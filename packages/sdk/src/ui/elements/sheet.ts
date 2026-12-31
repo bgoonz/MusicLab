@@ -430,7 +430,7 @@ export function sheet({
         onMove: (position, box) => {
           this.#follow(position.bar, box);
           if (this.#fields.where)
-            this.#fields.where.textContent = `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
+            this.#fields.where.textContent = `Bar ${position.bar}${position.pass ? ` · pass ${position.pass + 1}` : ""}${position.rate && position.rate !== 1 ? ` · ${Math.round(position.rate * 100)}%` : ""}`;
           this.dataset.bar = String(position.bar);
           this.dispatchEvent(new CustomEvent("move", { detail: position }));
         },

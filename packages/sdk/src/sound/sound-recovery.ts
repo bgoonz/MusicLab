@@ -265,6 +265,8 @@ export function createRecoverableSound(
     }
     // A press: replace a context that's interrupted, or didn't come back with the page, now, while
     // the press lets a new one start.
+    // Sound that came back by itself after a while (a call that ended) is left alone.
+    if (state() === "running") stale = false;
     const fresh = ran && (stale || state() === "interrupted");
     if (fresh) renew();
     if (fresh || !starting) {

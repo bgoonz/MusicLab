@@ -398,7 +398,7 @@ export function parseAbc(source: string): AbcMelody {
       continue;
     }
     if (c === "(" && /^\(\d/.test(rest)) {
-      const t = /^\((\d)(?::(\d)?)?(?::(\d))?/.exec(rest)!;
+      const t = /^\((\d)(?::(\d)?)?(?::(\d+))?/.exec(rest)!;
       i += t[0].length;
       const p = Number(t[1]);
       const compound = meter.beats % 3 === 0 && meter.beats > 3;

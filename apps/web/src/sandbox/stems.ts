@@ -228,18 +228,24 @@ export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
     body: idToken ? {} : { device: stemsDevice(env.storage) },
     appCheck: true,
   }).catch(() => null);
-  const ticket = (await answer?.json().catch(() => null)) as {
+  if (!answer)
+    throw new Error(
+      t(
+        "Practice Lab couldn't be reached. Check your connection, then try again.",
+      ),
+    );
+  const ticket = (await answer.json().catch(() => null)) as {
     url?: string;
     token?: string;
     error?: string;
     code?: string;
   } | null;
-  if (!answer?.ok || !ticket?.url || !ticket.token)
+  if (!answer.ok || !ticket?.url || !ticket.token)
     throw new StemsRefusal(
       ticket?.error ??
-        (idToken
-          ? "Separating isn't available right now."
-          : "Sign in to separate the instruments."),
+        (answer.status === 401
+          ? "Sign in to separate the instruments."
+          : "Separating isn't available right now."),
       ticket?.code ?? "unavailable",
     );
   // Never sent again by itself: up to 60 MB, another of the day's songs and a second wait of minutes,
@@ -340,12 +346,23 @@ export async function saveStems(key: string, set: StemSet): Promise<boolean> {
     for (const stem of stemParts(set)) {
       const handle = await dir.getFileHandle(stem, { create: true });
       const writer = await handle.createWritable();
-      await writer.write(set[stem]!);
-      await writer.close();
+      try {
+        await writer.write(set[stem]!);
+        await writer.close();
+      } catch (error) {
+        await writer.abort().catch(() => {});
+        throw error;
+      }
     }
     return true;
   } catch {
-    // No private file system here (older WebKit): separateAndKeep holds them until the page closes.
+    // No private file system here (older WebKit), or it is full: separateAndKeep holds them until the page
+    // closes. What was written is no use without the rest, so it doesn't stay to take up room.
+    await allStems(false)
+      .then(async (all) =>
+        all.removeEntry(await stemsFolderName(key), { recursive: true }),
+      )
+      .catch(() => {});
     return false;
   }
 }

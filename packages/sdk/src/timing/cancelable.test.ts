@@ -46,6 +46,22 @@ describe("cancelable sounds", () => {
     expect(2 - handedAt[0]!).toBeGreaterThanOrEqual(0.05);
   });
 
+  it("keeps a sound until it is due when asked to, so a Stop just before it still drops it", () => {
+    const timers = fakeTimers();
+    const played: string[] = [];
+    const queue = createCancelable(timers);
+    queue.run(0.12, () => played.push("kept"), true);
+    timers.advance(0.1);
+    expect(played).toEqual([]);
+    timers.advance(0.03);
+    expect(played).toEqual(["kept"]);
+    queue.run(0.25, () => played.push("stopped"), true);
+    timers.advance(0.1);
+    queue.cancel();
+    timers.advance(1);
+    expect(played).toEqual(["kept"]);
+  });
+
   it("drops sounds queued for later when cancelled (Stop)", () => {
     const timers = fakeTimers();
     const sounds = createCancelable(timers);

@@ -120,8 +120,9 @@ describe("saved recordings", () => {
         ]),
       }),
     };
-    const { recordings, files } = await listSavedRecordings(sources);
+    const { recordings, files, unread } = await listSavedRecordings(sources);
     expect(files).toBe("ready");
+    expect(unread).toBe(false);
     expect(recordings.map((r) => [r.name, r.from, r.seconds])).toEqual([
       ["Lesson.m4a", "My files › Lessons", null],
       ["Loop 3 · layer 1", "Bryan's Looper, loop layer", 8],
@@ -175,7 +176,7 @@ describe("saved recordings", () => {
   });
 
   it("keeps the stored file when it can't be decoded, and leaves out places that fail", async () => {
-    const { recordings, files } = await listSavedRecordings({
+    const { recordings, files, unread } = await listSavedRecordings({
       toolTakes: async () => [toolTake({ offset: 0.5, mime: "audio/webm" })],
       practiceTakes: async () => {
         throw new Error("blocked");
@@ -184,6 +185,8 @@ describe("saved recordings", () => {
       render: async () => null,
     });
     expect(files).toBe("locked");
+    // The list says that some are missing, instead of "none yet".
+    expect(unread).toBe(true);
     expect(recordings).toHaveLength(1);
     const opened = await recordings[0]!.file();
     expect(opened.type).toBe("audio/wav");

@@ -598,6 +598,7 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   so only call it when the range really changes. It throws a readable error for a bad range.
 - To jump while playing (a bar clicked mid-song), pass `setRange(range, { countIn: 0 })`: play
   moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
+- A range set while paused plays from its start at the next `start()`.
 
 Scoring a tap against the beat:
 
@@ -1499,7 +1500,8 @@ resolves to the saved value or `null`. Save at meaningful moments (a new best sc
 changed setting), not on every frame. Saves close together (every step of a slider) are merged:
 the newest data is sent, at most a few times a second, and anything waiting is sent when the page
 is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
-the failure. The app tells the musician once when the device can't keep it.
+the failure. The app tells the musician once when the device can't keep it. Data over 100 KB isn't saved
+at all, and only the tool can say why: if its list can grow, `catch` that and ask the musician to delete something.
 
 ## `lab.memory`: things kept between visits
 

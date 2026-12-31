@@ -28,6 +28,7 @@ import {
   type StoredTake,
   type TakeStore,
 } from "../services/tool-takes";
+import { headphoneDelayNow } from "./looper";
 import { recordingTypes } from "./media-recorder";
 import { transcribeBlob } from "./transcribe";
 
@@ -66,6 +67,8 @@ export interface TakeEnv {
   ): Promise<Transcription>;
   /** This device's microphone latency in ms. */
   latencyMs(): number;
+  /** With headphones, how much later (s) the musician hears a sound than it is played; 0 on a speaker. */
+  heardDelay(): Promise<number>;
   setTimeout(fn: () => void, ms: number): number;
   clearTimeout(id: number): void;
   setInterval(fn: () => void, ms: number): number;
@@ -159,6 +162,8 @@ interface Recording {
   reference: { time: number; rate: number } | null;
   /** The reference is playing (or about to) for this take, so its end stops it. */
   referenceOn: boolean;
+  /** How late (s) the musician heard what they played along with; 0 for a take of nothing but themselves. */
+  heardDelay: Promise<number>;
   done: Promise<TakeSummary | null>;
   finish: (summary: TakeSummary | null) => void;
   reason?: string;
@@ -421,6 +426,13 @@ export class TakeHost {
       bpm: options.bpm ?? null,
       reference: null,
       referenceOn: false,
+      // Played along with a recording or the tool's own sound: in headphones that is heard late, and the
+      // playing is as late. Looked up now the microphone is open, as opening it can move a phone's route.
+      heardDelay:
+        options.startAt !== undefined ||
+        (options.withReference && this.#o.reference)
+          ? env.heardDelay().catch(() => 0)
+          : Promise.resolve(0),
       done,
       finish,
     };
@@ -586,7 +598,8 @@ export class TakeHost {
     const offset = Math.max(
       0,
       (recording.startAt - recording.recordedFrom) / 1000 +
-        env.latencyMs() / 1000,
+        env.latencyMs() / 1000 +
+        (await recording.heardDelay),
     );
     const unread: StoredTake = {
       id: recording.id,
@@ -980,6 +993,7 @@ export function browserTakeEnv(
     },
     transcribe: (blob, options) => transcribeBlob(blob, options),
     latencyMs,
+    heardDelay: () => headphoneDelayNow(0, latencyMs() / 1000),
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
     clearTimeout: (id) => window.clearTimeout(id),
     setInterval: (fn, ms) => window.setInterval(fn, ms),

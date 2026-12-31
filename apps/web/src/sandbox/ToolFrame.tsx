@@ -99,6 +99,7 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
 import { isAndroid, isAppleMobile } from "./midi-support";
+import { loadAgain } from "./load-again";
 import type { LooperHost } from "./looper";
 import { offerLooperUndo } from "./looper-undo";
 import { loadLatency } from "../services/latency";
@@ -850,14 +851,26 @@ function RunningFrame({
       setLooper(loop);
       return { takes, loop };
     };
+    // Not there yet (a bad connection as the tool started): the next press asks for it again.
     const recorders = tool.manifest.permissions.includes("record")
-      ? loadRecordKit().then((kit) => {
-          if (disposed) throw new Error("This tool was closed.");
-          return createRecorders(kit);
-        })
+      ? loadAgain(() =>
+          loadChunk(loadRecordKit, (kit) => kit).then(
+            (kit) => {
+              if (disposed) throw new Error("This tool was closed.");
+              return createRecorders(kit);
+            },
+            () => {
+              throw new Error(
+                t(
+                  "Recording couldn't be loaded. Check your connection and try again.",
+                ),
+              );
+            },
+          ),
+        )
       : null;
     // Unhandled only if nothing asks; the request that does gets the error.
-    recorders?.catch(() => {});
+    recorders?.().catch(() => {});
     const sandboxOrigin = chooseSandboxOrigin({
       live: SANDBOX_ORIGIN,
       offline: OFFLINE_SANDBOX_ORIGIN,
@@ -950,11 +963,13 @@ function RunningFrame({
         ? {
             takes: {
               handle: (request, activated) =>
-                recorders.then(({ takes }) => takes.handle(request, activated)),
+                recorders().then(({ takes }) =>
+                  takes.handle(request, activated),
+                ),
             },
             looper: {
               handle: (request, activated) =>
-                recorders.then(({ loop }) => loop.handle(request, activated)),
+                recorders().then(({ loop }) => loop.handle(request, activated)),
             },
           }
         : {}),

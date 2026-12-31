@@ -310,18 +310,23 @@ export function shelf(deps: { memory: Memory }) {
       this.#undo = null;
       // The item is back in its place: the next Delete is meant.
       this.#deleting = false;
+      let back = false;
       try {
         const added = await deps.memory(this.shelfName).add({
           name: undo.item.name,
           ...(undo.data === undefined ? {} : { data: undo.data }),
           ...(undo.file ? { file: undo.file } : {}),
         });
+        back = true;
         if (undo.wasCurrent) this.current = added.id;
         await this.refresh();
         this.#focus(added.id);
       } catch (error) {
         this.#error =
           error instanceof Error ? error.message : "Couldn't put it back.";
+        // Still not on the shelf: Undo stays, to be pressed again.
+        if (!back && !this.#undo)
+          this.#undo = { ...undo, timer: this.#undoEnds() };
         this.#render();
       }
     }

@@ -227,6 +227,9 @@ export function MediaPanel({
   const [playing, setPlaying] = useState(false);
   const [passes, setPasses] = useState(0);
   const [error, setError] = useState("");
+  /** Takes one message away once the same thing is tried again; another problem's stays. */
+  const clearError = (message: string) =>
+    setError((shown) => (shown === message ? "" : shown));
   const [hint, setHint] = useState("");
   const [dragging, setDragging] = useState(false);
   /** Markers on this file, saved on the device under `markerKey` once its length is known. */
@@ -770,11 +773,13 @@ export function MediaPanel({
       else change();
     };
     if (full) {
+      clearError(t("This browser couldn't mix the separated parts."));
       if (latest.current.file && mixUrlRef.current) swap(null);
       return () => {
         stale = true;
       };
     }
+    clearError(t("This browser couldn't mix the separated parts."));
     // One part alone is its own file: no mixing, so it plays at once.
     const alone = stemAlone(levels, fine);
     const timer = setTimeout(
@@ -819,6 +824,7 @@ export function MediaPanel({
     const el = media.current;
     if (!el || !file) return;
     if (!graph.current && transpose === 0 && focus === "full") return;
+    clearError(t("This browser can't transpose or filter this file."));
     try {
       graph.current ??= createMediaGraph(el);
       graph.current.set({ transpose, focus });
@@ -1073,6 +1079,7 @@ export function MediaPanel({
           const blob = set?.[command.stem];
           if (!blob || !onSaveStem || !latest.current.file) break;
           const song = latest.current.file.name;
+          clearError(t("This part couldn't be saved. Try again."));
           void stemFile(song, command.stem, blob)
             .then((saved) =>
               onSaveStem(saved.name, saved.blob, Boolean(pressed)),

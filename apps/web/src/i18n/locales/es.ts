@@ -2514,6 +2514,11 @@ const catalog: Catalog = {
   "Couldn't start the lesson.": "No se pudo empezar la clase.",
   "Your live lessons didn't load.": "Tus clases en vivo no se cargaron.",
   "Your passages didn't load.": "Tus pasajes no se cargaron.",
+  "Recording couldn't be loaded. Check your connection and try again.": "No se pudo cargar la grabación. Revisa tu conexión y vuelve a intentarlo.",
+  "The sound couldn't start. Press the button again.": "El sonido no pudo empezar. Pulsa el botón otra vez.",
+  "{name} (not connected)": "{name} (no conectado)",
+  "Your saved recordings couldn't be read.": "No se pudieron leer tus grabaciones guardadas.",
+  "Some of your recordings couldn't be read, so they aren't listed.": "Algunas de tus grabaciones no se pudieron leer, así que no aparecen en la lista.",
 };
 
 export default catalog;

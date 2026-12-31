@@ -17,7 +17,7 @@ import {
 } from "./takes";
 
 /** A fake browser: time moves only when the test says, the microphone and recorder are stand-ins. */
-function fakeEnv(options: { refuseMic?: boolean } = {}) {
+function fakeEnv(options: { refuseMic?: boolean; heardDelay?: number } = {}) {
   let now = 1_000_000;
   const timers = new Map<
     number,
@@ -103,6 +103,7 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
       };
     },
     latencyMs: () => 50,
+    heardDelay: async () => options.heardDelay ?? 0,
     setTimeout: (fn, ms) => {
       const id = nextTimer++;
       timers.set(id, { at: now + ms, fn });
@@ -143,6 +144,8 @@ function setup(
     owner?: string;
     fromCommunity?: boolean;
     refuseMic?: boolean;
+    /** The headphones' delay in seconds. */
+    heardDelay?: number;
     answer?: boolean;
     takes?: StoredTake[];
     onePress?: boolean;
@@ -269,6 +272,26 @@ describe("the app's take recorder", () => {
     });
     // Asks the browser to keep the take (D-5: Safari clears it after seven days otherwise).
     expect(vi.mocked(keepDataOnDevice)).toHaveBeenCalled();
+  });
+
+  it("moves a take played along with something back by the headphones' delay, and leaves a free take", async () => {
+    const { host, advance, recorders, store } = setup({ heardDelay: 0.2 });
+    const offsetOf = async (request: {
+      startAt?: number;
+      withReference?: true;
+    }) => {
+      const { id } = (await host.handle(
+        { action: "record", ...request },
+        true,
+      )) as { id: string };
+      recorders.at(-1)!.chunk(500);
+      advance(3_000);
+      await host.stop();
+      return (await store.get(id))!.offset;
+    };
+    expect(await offsetOf({ withReference: true })).toBeCloseTo(0.25);
+    expect(await offsetOf({ startAt: 1_004_000 })).toBeCloseTo(1.25);
+    expect(await offsetOf({})).toBeCloseTo(0.05);
   });
 
   it("keeps a take before reading its waveform, so closing the page meanwhile doesn't lose it", async () => {

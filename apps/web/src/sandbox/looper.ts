@@ -428,6 +428,8 @@ const TICK_MS = 50;
 const SILENT_INPUT_MS = 2_500;
 /** How long to wait for a stopped context to start again before making a new one. */
 const RESUME_WAIT_MS = 1_000;
+/** How long (ms) a new context may take to start; slow Bluetooth headphones need a moment. */
+const START_WAIT_MS = 4_000;
 /** After the context stops: resume again this long after, as iOS settles the audio session. */
 const RESUME_RETRIES_MS = [250, 1_000] as const;
 const MIC_STOPPED =
@@ -629,6 +631,8 @@ export class LooperHost {
   readonly #o: LooperHostOptions;
   #ctx: LooperContext | null = null;
   #creating: Promise<LooperContext> | null = null;
+  /** The loop was playing when its last undone layer went: bringing the first one back starts it again. */
+  #redoPlays = false;
   #master: GainLike | null = null;
   #volume = 1;
   /** After #master: at 1, or the louder loop's gains while an overdub records on a speaker (#raise). */
@@ -1254,6 +1258,9 @@ export class LooperHost {
       throw new Error(
         `The microphone was refused a moment ago. ${micBlockedText()}`,
       );
+    // A check that has been on for a while opens its microphone anew now: a recording can't take over an old
+    // one, and opening another under the count-in would change an iPhone's audio in the middle of the clicks.
+    if (this.#monitor?.mic && !this.#readyMic()) this.stopMonitor();
     if (this.#monitor) {
       this.#monitor.startedAt = env.now();
       return;
@@ -1357,6 +1364,8 @@ export class LooperHost {
         throw new Error("Add a file at normal speed, forwards.");
     };
     check();
+    // Woken in the press: Safari won't start a context made once the file has been chosen and read.
+    void this.#context().catch(() => {});
     const picked = await this.#o.env.pickFile();
     if (!picked) return null;
     if (
@@ -2238,6 +2247,7 @@ export class LooperHost {
     }
     const layer = this.#layers.pop();
     if (!layer) return;
+    this.#redoPlays = this.#play !== null;
     this.#fadeOut(layer);
     this.#redo.push(layer);
     this.#afterRemoving();
@@ -2252,7 +2262,7 @@ export class LooperHost {
     this.#renumber();
     const ctx = this.#ctx;
     if (ctx && this.#play) this.#startSource(layer, ctx.currentTime + LEAD);
-    else if (ctx && this.#layers.length === 1)
+    else if (ctx && this.#layers.length === 1 && this.#redoPlays)
       this.#startPlaying(ctx.currentTime + LEAD, 0);
     this.#emit();
   }
@@ -2361,6 +2371,7 @@ export class LooperHost {
     // Layers undone earlier stay gone; the ones on screen move to the end of the redo list, first layer last.
     for (const layer of this.#redo) this.#release(layer);
     const kept = [...this.#layers].reverse();
+    this.#redoPlays = this.#play !== null;
     for (const layer of kept) this.#fadeOut(layer);
     this.#layers = [];
     this.#redo = kept;
@@ -3102,6 +3113,13 @@ function cleanInWorker(job: CleanJob): Promise<CleanAnswer | null> {
   });
 }
 
+/** `headphoneDelay` after a fresh look at the route, but never more than 0.15 s: then the output as last seen. */
+export const headphoneDelayNow = (reported: number, micLatency: number) =>
+  Promise.race([
+    refreshOutput().catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 150)),
+  ]).then(() => headphoneDelay(reported, micLatency));
+
 export function browserLooperEnv(
   latencyMs: () => number,
   onMicError?: MicFailureReport,
@@ -3109,15 +3127,10 @@ export function browserLooperEnv(
    * With headphones, the output delay (s) the microphone's latency and the browser's figure leave out
    * (output-device.ts): a layer is heard that much later, so it moves back by as much.
    */
-  outputExtra: (reported: number, micLatency: number) => Promise<number> = (
-    reported,
-    micLatency,
-  ) =>
-    // A fresh look at the route, but never more than 0.15 s: then the output as last seen.
-    Promise.race([
-      refreshOutput().catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, 150)),
-    ]).then(() => headphoneDelay(reported, micLatency)),
+  outputExtra: (
+    reported: number,
+    micLatency: number,
+  ) => Promise<number> = headphoneDelayNow,
 ): LooperEnv {
   const loaded = new WeakSet<object>();
   const stampOf = (context: AudioContext) => {
@@ -3159,7 +3172,15 @@ export function browserLooperEnv(
       } catch {
         context = new AudioContext(options);
       }
-      await context.resume();
+      // Outside a press Safari may never answer: give up, so the next press can make another.
+      await Promise.race([
+        context.resume(),
+        new Promise((resolve) => setTimeout(resolve, START_WAIT_MS)),
+      ]);
+      if (context.state === "suspended") {
+        void context.close().catch(() => {});
+        throw new Error(t("The sound couldn't start. Press the button again."));
+      }
       return context as unknown as LooperContext;
     },
     contextTime(context, ms) {

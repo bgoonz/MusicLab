@@ -391,6 +391,39 @@ function pool<T>(create: () => T, size: number) {
   };
 }
 
+/**
+ * Notes on a synth, from the moment they start. PolySynth keeps an end still ahead in a timer that Stop
+ * can't reach, and ends whichever note of that pitch sounds by then: one of the next run. So the end waits
+ * in the queue Stop empties.
+ */
+export function playSynth(
+  queued: Pick<ReturnType<typeof createCancelable>, "run">,
+  synth: Pick<Tone.PolySynth, "triggerAttack" | "triggerRelease">,
+  notes: number | number[],
+  seconds: number,
+  at: number,
+  velocity: number,
+) {
+  synth.triggerAttack(notes, at, velocity);
+  queued.run(
+    at + seconds,
+    () => synth.triggerRelease(notes, at + seconds),
+    true,
+  );
+}
+
+/**
+ * End every note on a synth. PolySynth's releaseAll() doesn't note that they are over, so a note of the
+ * same pitch started while one fades would never end: its end would go to the old one.
+ */
+export function releaseSynth(synth: Pick<Tone.PolySynth, "releaseAll">) {
+  synth.releaseAll();
+  const { _activeVoices: active } = synth as unknown as {
+    _activeVoices?: { released: boolean }[];
+  };
+  for (const note of active ?? []) note.released = true;
+}
+
 export function createSound(
   session: AudioSession = createAudioSession({
     context: () => Tone.getContext().rawContext as unknown as ContextLike,
@@ -433,21 +466,51 @@ export function createSound(
   });
 
   /** Play a sound at `at`, through the queue Stop can cancel, opening the music bus after a Stop. */
-  function play(at: number, start: () => void) {
+  function play(at: number, start: () => void, whenDue = false) {
     if (musicBus) stopGate.open(musicBus.gain, Tone.immediate(), at);
-    queued.run(at, () => {
-      if (musicBus) stopGate.settle(musicBus.gain, Tone.immediate());
-      start();
-    });
+    queued.run(
+      at,
+      () => {
+        if (musicBus) stopGate.settle(musicBus.gain, Tone.immediate());
+        start();
+      },
+      whenDue,
+    );
+  }
+
+  /** Play notes at `at` on a sampler or a synth. `before` runs just before they start. */
+  function playNotes(
+    instrument: Tone.PolySynth | Tone.Sampler,
+    notes: number | number[],
+    duration: string | number,
+    at: number,
+    velocity: number,
+    before?: () => void,
+  ) {
+    const poly = instrument instanceof Tone.PolySynth;
+    play(
+      at,
+      () => {
+        before?.();
+        if (!poly) {
+          instrument.triggerAttackRelease(notes, duration, at, velocity);
+          return;
+        }
+        const seconds = Tone.Time(duration).toSeconds();
+        playSynth(queued, instrument, notes, seconds, at, velocity);
+      },
+      poly,
+    );
   }
 
   /** Release every note, drop queued ones and fade the music bus out (drones carry on). */
   function cancelScheduled() {
     queued.cancel();
-    for (const synth of instruments.values()) synth.releaseAll();
+    for (const synth of instruments.values()) releaseSynth(synth);
     for (const voices of busVoices.values()) {
       for (const voice of voices.values())
-        if (!(voice instanceof Tone.Volume)) voice.releaseAll();
+        if (voice instanceof Tone.PolySynth) releaseSynth(voice);
+        else if (!(voice instanceof Tone.Volume)) voice.releaseAll();
     }
     library.releaseAll();
     for (const source of openHats) source.stop();
@@ -972,15 +1035,10 @@ export function createSound(
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.8);
       if (options.muted) {
-        play(at, () => {
-          playScratch(at, velocity, options.bus);
-          instrument.triggerAttackRelease(
-            frequency,
-            0.03,
-            at,
-            velocity * 0.35 * hintLevel(instrument),
-          );
-        });
+        const quiet = velocity * 0.35 * hintLevel(instrument);
+        playNotes(instrument, frequency, 0.03, at, quiet, () =>
+          playScratch(at, velocity, options.bus),
+        );
         return;
       }
       if (options.glide) {
@@ -991,9 +1049,7 @@ export function createSound(
         );
         return;
       }
-      play(at, () =>
-        instrument.triggerAttackRelease(frequency, duration, at, velocity),
-      );
+      playNotes(instrument, frequency, duration, at, velocity);
     },
 
     /** Play several notes together. */
@@ -1010,20 +1066,13 @@ export function createSound(
       const at = time ?? Tone.now();
       const velocity = clamp01(options.velocity, 0.7);
       if (options.muted) {
-        play(at, () => {
-          playScratch(at, velocity, options.bus);
-          instrument.triggerAttackRelease(
-            frequencies,
-            0.03,
-            at,
-            velocity * 0.3 * hintLevel(instrument),
-          );
-        });
+        const quiet = velocity * 0.3 * hintLevel(instrument);
+        playNotes(instrument, frequencies, 0.03, at, quiet, () =>
+          playScratch(at, velocity, options.bus),
+        );
         return;
       }
-      play(at, () =>
-        instrument.triggerAttackRelease(frequencies, duration, at, velocity),
-      );
+      playNotes(instrument, frequencies, duration, at, velocity);
     },
 
     /**

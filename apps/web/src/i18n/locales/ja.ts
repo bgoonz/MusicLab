@@ -2514,6 +2514,11 @@ const catalog: Catalog = {
   "Couldn't start the lesson.": "レッスンを開始できませんでした。",
   "Your live lessons didn't load.": "ライブレッスンを読み込めませんでした。",
   "Your passages didn't load.": "パッセージを読み込めませんでした。",
+  "Recording couldn't be loaded. Check your connection and try again.": "録音機能を読み込めませんでした。接続を確認して、もう一度お試しください。",
+  "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
+  "{name} (not connected)": "{name}（未接続）",
+  "Your saved recordings couldn't be read.": "保存した録音を読み込めませんでした。",
+  "Some of your recordings couldn't be read, so they aren't listed.": "一部の録音を読み込めなかったため、一覧に表示されていません。",
 };
 
 export default catalog;
