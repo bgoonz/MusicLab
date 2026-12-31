@@ -1219,6 +1219,19 @@ const catalog: Catalog = {
   "The copy couldn't be checked": "コピーを確認できませんでした",
   "One of the two services refused it": "どちらかのサービスに拒否されました",
   "Show them": "表示する",
+  "Moving the originals to {cloud}'s trash": "元のファイルを {cloud} のゴミ箱に移しています",
+  "{done} of {files} files": "{files} 個中 {done} 個",
+  "{count} stayed because they changed.": "変更があった {count} 個は残しました。",
+  "{count} files went to {cloud}'s trash.": "{count} 個のファイルを {cloud} のゴミ箱に移しました。",
+  "Remove {count} files from {cloud}?": "{cloud} から {count} 個のファイルを削除しますか？",
+  "Each one is first checked in {cloud} again.": "その前に、1 個ずつ {cloud} でもう一度確認します。",
+  "They go to Google Drive's trash, where you can get them back for 30 days. They take up room there until you empty it. People you shared them with can open them until they are gone for good.": "Google ドライブのゴミ箱に移り、30 日間は元に戻せます。ゴミ箱を空にするまでは容量を使います。共有した相手は、完全に削除されるまで開くことができます。",
+  "They go to Dropbox's deleted files, where you can get them back for at least 30 days. They don't take up room there.": "Dropbox の削除したファイルに移り、少なくとも 30 日間は元に戻せます。容量は使いません。",
+  "Move to {cloud}'s trash": "{cloud} のゴミ箱に移す",
+  "Remove them from {cloud}": "{cloud} から削除",
+  "Keep them": "残す",
+  "Not all of them could be removed.": "一部は削除できませんでした。",
+  "The {count} originals are still in {cloud}.": "元の {count} 個はまだ {cloud} にあります。",
   "{count} files were copied to {cloud}.": "{count} 個のファイルを {cloud} にコピーしました。",
   "Copy them to {cloud}": "{cloud} にコピーする",
   "{count} files came into {cloud} since you moved.": "移したあと、{cloud} に {count} 個のファイルが入りました。",
@@ -1474,10 +1487,6 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "ツール {title} ができました。",
-  "Your build finished, but its result couldn't be read.": "作成は完了しましたが、結果を読み取れませんでした。",
-  "It ran short of credits. Add credits, then continue it on the device you started it on.": "クレジットが足りなくなりました。クレジットを追加してから、作成を始めた端末で続けてください。",
-  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "完了するまでこのページを開いたままにしてください。自分のキーを使う場合はこのページで作成するため、閉じると作成が止まります。",
-  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "このページは閉じてもかまいません。作成はそのまま続き、次に Practice Lab を開くと、ログインしているどの端末でもマイツールにツールが入っています。",
   "Your tool is ready.": "ツールができました。",
   "Open": "開く",
   "A build failed: {error}": "作成に失敗しました：{error}",
@@ -2326,6 +2335,8 @@ const catalog: Catalog = {
   "Watch on YouTube": "YouTube で見る",
 
   // workshop/AiBar.tsx
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "このページは閉じてもかまいません。作成はそのまま続き、次に Practice Lab を開くと、ログインしているどの端末でもマイツールにツールが入っています。",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "完了するまでこのページを開いたままにしてください。自分のキーを使う場合はこのページで作成するため、閉じると作成が止まります。",
   "Request and plan": "リクエストとプラン",
 
   // workshop/ModelPicker.tsx
@@ -2343,6 +2354,10 @@ const catalog: Catalog = {
 
   // workshop/WorkshopPage.tsx
   "Describe a change": "変更内容を書く",
+
+  // workshop/collect-builds.ts
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "クレジットが足りなくなりました。クレジットを追加してから、作成を始めた端末で続けてください。",
+  "Your build finished, but its result couldn't be read.": "作成は完了しましたが、結果を読み取れませんでした。",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",

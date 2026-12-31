@@ -43,6 +43,15 @@ class Clouds {
     return this.chosen ?? this.first;
   }
 
+  /** The musician writes over a file in the service itself. */
+  edit(service: Service, name: string, text: string) {
+    const fake = this.fakes[service];
+    if (fake instanceof FakeDrive) {
+      const node = [...fake.nodes.values()].find((each) => each.name === name)!;
+      fake.editThere(node.id, text);
+    } else fake.editThere(`/Notes & data/${name}`, text);
+  }
+
   signIn(page: Page) {
     return page.evaluate(async () => {
       const at = "/src/files/sync/drive-files.ts";
@@ -230,6 +239,37 @@ for (const first of ["google-drive", "dropbox"] as const) {
     await expect(device.getByTestId("file-row")).toHaveCount(4);
     await elsewhere.close();
 
+    // The originals go only after a press and a question of their own; this one was edited since.
+    const originals = page.getByTestId("move-originals");
+    await expect(originals).toContainText(
+      `The 3 originals are still in ${from}.`,
+    );
+    await clouds.edit(first, "Two.txt", "Two, edited");
+    const question = page.getByRole("dialog", {
+      name: `Remove 3 files from ${from}?`,
+    });
+    const remove = page.getByRole("button", {
+      name: `Remove them from ${from}`,
+    });
+    await remove.click();
+    await expect(question).toContainText(
+      `Each one is first checked in ${to} again.`,
+    );
+    await question.getByRole("button", { name: "Cancel" }).click();
+    expect(tree(clouds, first)).toHaveLength(3);
+    await remove.click();
+    await question
+      .getByRole("button", { name: `Move to ${from}'s trash` })
+      .click();
+    await expect(page.getByTestId("move-removed")).toContainText(
+      `2 files went to ${from}'s trash. 1 stayed because it changed.`,
+    );
+    expect(tree(clouds, first)).toEqual(["Notes & data/Two.txt=Two, edited"]);
+    expect(tree(clouds, second)).toHaveLength(4);
+    expect(
+      clouds.asked.filter((ask) => /^DELETE|permanently|emptyTrash/i.test(ask)),
+    ).toEqual([]);
+
     await page.getByRole("button", { name: `Disconnect ${from}` }).click();
     await expect(page.getByTestId("other-connected")).toHaveCount(0);
     expect([...clouds.connected]).toEqual([second]);
@@ -396,6 +436,17 @@ test("files that can't be copied are named, and Use Dropbox anyway says what bec
   await expect(copied).toContainText("It stays in Google Drive.");
   await copied.getByRole("button", { name: "Use Dropbox anyway" }).click();
   await expect(bar(page)).toContainText("Dropbox › Practice Lab");
+  // The one that isn't there is no original to remove.
+  const originals = page.getByTestId("move-originals");
+  await expect(originals).toContainText(
+    "The 2 originals are still in Google Drive.",
+  );
+  await originals.getByRole("button", { name: "Keep them" }).click();
+  await expect(originals).toHaveCount(0);
+  await expect(page.getByTestId("other-connected")).toBeVisible();
+  await clouds.open(page);
+  await expect(page.getByTestId("other-connected")).toBeVisible();
+  await expect(originals).toHaveCount(0);
   expect(tree(clouds, "google-drive")).toHaveLength(3);
 });
 
@@ -440,5 +491,26 @@ test.describe("on a phone", () => {
     await page.screenshot({
       path: test.info().outputPath("copied-phone.png"),
     });
+    await page.getByTestId("move-use").click();
+    const originals = page.getByTestId("move-originals");
+    await expect(originals).toBeVisible();
+    expect(await fits()).toBe(true);
+    await originals.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: test.info().outputPath("originals-phone.png"),
+    });
+    await page.getByTestId("remove-originals").click();
+    const move = page.getByRole("button", {
+      name: "Move to Google Drive's trash",
+    });
+    await expect(move).toBeInViewport();
+    await page.screenshot({ path: test.info().outputPath("remove-phone.png") });
+    await move.click();
+    await expect(page.getByTestId("move-removed")).toContainText(
+      "3 files went to Google Drive's trash.",
+    );
+    // The button went: the keyboard is in the notes, not lost.
+    await expect(page.getByTestId("move-notes")).toBeFocused();
+    expect(await fits()).toBe(true);
   });
 });

@@ -1219,6 +1219,19 @@ const catalog: Catalog = {
   "The copy couldn't be checked": "La copie n'a pas pu être vérifiée",
   "One of the two services refused it": "L'un des deux services l'a refusé",
   "Show them": "Les afficher",
+  "Moving the originals to {cloud}'s trash": "Déplacement des originaux dans la corbeille de {cloud}",
+  "{done} of {files} files": "{done} fichiers sur {files}",
+  "{count} stayed because they changed.": { one: "{count} est resté parce qu'il avait changé.", other: "{count} sont restés parce qu'ils avaient changé." },
+  "{count} files went to {cloud}'s trash.": { one: "{count} fichier est allé dans la corbeille de {cloud}.", other: "{count} fichiers sont allés dans la corbeille de {cloud}." },
+  "Remove {count} files from {cloud}?": { one: "Supprimer {count} fichier de {cloud} ?", other: "Supprimer {count} fichiers de {cloud} ?" },
+  "Each one is first checked in {cloud} again.": "Chacun est d'abord vérifié à nouveau dans {cloud}.",
+  "They go to Google Drive's trash, where you can get them back for 30 days. They take up room there until you empty it. People you shared them with can open them until they are gone for good.": "Ils vont dans la corbeille de Google Drive, où vous pouvez les récupérer pendant 30 jours. Ils y prennent de la place jusqu'à ce que vous la vidiez. Les personnes avec qui vous les avez partagés peuvent les ouvrir jusqu'à leur suppression définitive.",
+  "They go to Dropbox's deleted files, where you can get them back for at least 30 days. They don't take up room there.": "Ils vont dans les fichiers supprimés de Dropbox, où vous pouvez les récupérer pendant au moins 30 jours. Ils n'y prennent pas de place.",
+  "Move to {cloud}'s trash": "Mettre dans la corbeille de {cloud}",
+  "Remove them from {cloud}": { one: "Le supprimer de {cloud}", other: "Les supprimer de {cloud}" },
+  "Keep them": { one: "Le garder", other: "Les garder" },
+  "Not all of them could be removed.": "Tous n'ont pas pu être supprimés.",
+  "The {count} originals are still in {cloud}.": { one: "{count} original est toujours dans {cloud}.", other: "Les {count} originaux sont toujours dans {cloud}." },
   "{count} files were copied to {cloud}.": { one: "{count} fichier a été copié vers {cloud}.", other: "{count} fichiers ont été copiés vers {cloud}." },
   "Copy them to {cloud}": { one: "Le copier vers {cloud}", other: "Les copier vers {cloud}" },
   "{count} files came into {cloud} since you moved.": { one: "{count} fichier est arrivé dans {cloud} depuis le déplacement.", other: "{count} fichiers sont arrivés dans {cloud} depuis le déplacement." },
@@ -1474,10 +1487,6 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Votre outil {title} est prêt.",
-  "Your build finished, but its result couldn't be read.": "La création est terminée, mais son résultat n'a pas pu être lu.",
-  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Il n'y avait plus assez de crédits. Ajoutez des crédits, puis continuez sur l'appareil où vous avez commencé.",
-  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Gardez cette page ouverte jusqu'à la fin. Avec votre propre clé, l'outil est créé ici : fermer la page arrête la création.",
-  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Vous pouvez fermer cette page. La création continue, et votre outil sera dans Vos outils la prochaine fois que vous ouvrirez Practice Lab, sur tout appareil où vous êtes connecté.",
   "Your tool is ready.": "Votre outil est prêt.",
   "Open": "Ouvrir",
   "A build failed: {error}": "Une création a échoué\u00a0: {error}",
@@ -2326,6 +2335,8 @@ const catalog: Catalog = {
   "Watch on YouTube": "Regarder sur YouTube",
 
   // workshop/AiBar.tsx
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Vous pouvez fermer cette page. La création continue, et votre outil sera dans Vos outils la prochaine fois que vous ouvrirez Practice Lab, sur tout appareil où vous êtes connecté.",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Gardez cette page ouverte jusqu'à la fin. Avec votre propre clé, l'outil est créé ici : fermer la page arrête la création.",
   "Request and plan": "Demande et plan",
 
   // workshop/ModelPicker.tsx
@@ -2343,6 +2354,10 @@ const catalog: Catalog = {
 
   // workshop/WorkshopPage.tsx
   "Describe a change": "Décrire un changement",
+
+  // workshop/collect-builds.ts
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Il n'y avait plus assez de crédits. Ajoutez des crédits, puis continuez sur l'appareil où vous avez commencé.",
+  "Your build finished, but its result couldn't be read.": "La création est terminée, mais son résultat n'a pas pu être lu.",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto : choisit un modèle pour chaque demande",

@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 31 December 2026: steps 1 to 4 are built, switched off** ([as built](#as-built)); step 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
+**Status, 31 December 2026: steps 1 to 5 are built, switched off** ([as built](#as-built)). Step 6, going live, waits for Bryan ([A38](../human-tasks.md#a38)). Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -358,6 +358,17 @@ so it never runs today.
 - Moving back clears the records of the first move, so its originals can't be removed any more after that.
 - Not in the phone apps. The switch going off stops what is being copied; **Continue** is there when it is on again.
 - Browser tests: `tests/e2e/library/move-clouds.spec.ts`, both ways.
+
+**Step 5, removing the originals** (`remove` in `sync/cloud-move.ts`; the note and its question are in `connect/MoveFiles.tsx`). Offered once the second service is in use, never before.
+
+- Our server is asked which service is in use at the start and about each minute. No answer: it waits. The other one: it stops, and nothing more goes.
+- An original goes only while it is the version that was copied and the copy still has the checksum noted then, both asked just before. A copy that was replaced by a file of the same name and bytes will do. Everything else stays, and is counted.
+- **Late files never go,** nor does an original that changed after the change-over.
+- Drive can't refuse to trash a file that changed in that very moment. As in the sync, a file that comes back with newer bytes is taken out of the trash again. New here: that also holds when Drive's answer was lost (`settle` in `google-drive.ts`).
+- One they take out of the trash themselves stays out, also if the removing goes on after.
+- **Stop**, or closing the page, leaves the rest where it is, and the note comes back with the number left. **Keep them** ends it for good.
+- For Dropbox the question says "deleted files, at least 30 days, no room taken", and leaves out who can still open a shared file, until step 6 has tried it.
+- Tests: 25 made-up histories each way are kept, with edits, deletes, lost answers and stops at random; 2,400 each way ran and passed on 31 December.
 
 ## Bryan's answers
 

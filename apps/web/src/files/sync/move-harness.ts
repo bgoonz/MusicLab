@@ -185,6 +185,13 @@ export function expectSafe(from: PretendCloud, to: PretendCloud) {
   expect(from.asked.filter((call) => !reads.test(call))).toEqual([]);
   expectNoGoodbye(from, to);
 }
+/** Removing only looks, renames and puts in the trash: at Dropbox a delete by our mark, at Drive a flag. */
+export function expectOnlyTrash(from: PretendCloud) {
+  const fine =
+    /^GET |files\/(list_folder|list_folder\/continue|get_metadata|list_revisions|download|move_v2|delete_v2)$|^PATCH \/drive\/v3\/files\/[^/]+$/;
+  expect(from.asked.filter((call) => !fine.test(call))).toEqual([]);
+  expectNoGoodbye(from);
+}
 export function expectNoGoodbye(...clouds: PretendCloud[]) {
   for (const { asked } of clouds)
     expect(

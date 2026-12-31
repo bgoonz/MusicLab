@@ -73,6 +73,8 @@ export interface CloudSides {
   storage(side: CloudSide): CloudService;
   /** My files uses this one from now on, on every device. */
   use(service: ServiceId): Promise<void>;
+  /** Asks our server whether `inUse` still is. Throws when it can't say. */
+  stillInUse(): Promise<boolean>;
   /** Asks our server how things stand. */
   recheck(): Promise<void>;
   disconnectOther(): Promise<{ cancelled: boolean }>;

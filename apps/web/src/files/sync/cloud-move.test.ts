@@ -7,6 +7,7 @@ import type { CloudFile } from "./cloud-service";
 import { FakeDrive } from "./fake-drive";
 import {
   expectNoGoodbye,
+  expectOnlyTrash,
   expectSafe,
   moving,
   pretend,
@@ -524,6 +525,99 @@ describe.each([
       for (const value of alive.to) expect(there).toContain(value);
       expect((await trip.records.all()).every(isCopied)).toBe(true);
       expectSafe(from, to);
+    },
+  );
+});
+
+describe.each([
+  ["google-drive", "dropbox"],
+  ["dropbox", "google-drive"],
+] as const)("removing from %s after moving to %s", (a, b) => {
+  it.each(Array.from({ length: 25 }, (_, n) => n + 1))(
+    "never takes the last copy of anything, whatever happens meanwhile (%i)",
+    async (seed) => {
+      const pick = random(seed * 9_973);
+      const from = pretend(a);
+      const to = pretend(b);
+      const trip = moving(from, to);
+      const alive = new Set<string>();
+      let count = 0;
+      /** One thing at a time by the musician: never an edit in the middle of another. */
+      let busy = false;
+      const textOf = (line: string) => line.slice(line.indexOf("=") + 1);
+      for (let n = 0; n < 6; n++) {
+        const value = `bytes ${++count}`;
+        await from.put(`Other/${n}.txt`, value);
+        alive.add(value);
+      }
+      let move = trip.move;
+      await move.enter("copying");
+      await move.run();
+      await move.enter("used");
+      const act = async (during = false) => {
+        const cloud = pick(2) ? from : to;
+        /** Written over or deleted by them: gone by their own hand, unless the original has it still. */
+        const lose = (value: string) => {
+          // In the very moment between the last check and the trash nobody can tell.
+          if (during || !from.tree().map(textOf).includes(value))
+            alive.delete(value);
+        };
+        const { faults } = cloud.fake;
+        cloud.fake.faults = [];
+        const lines = cloud.tree();
+        const line = lines[pick(Math.max(1, lines.length))];
+        const place = line?.slice(0, line.indexOf("="));
+        const value = `bytes ${++count}`;
+        try {
+          if (!place || pick(4) === 0) {
+            await cloud.put(`Other/new ${count}.txt`, value);
+            alive.add(value);
+          } else if (pick(3)) {
+            await cloud.edit(place, value);
+            alive.add(value);
+            lose(textOf(line!));
+          } else {
+            await cloud.remove(place);
+            lose(textOf(line!));
+          }
+        } catch {
+          // It went to the trash in that moment.
+        } finally {
+          (cloud.fake as { faults: unknown[] }).faults = faults;
+        }
+      };
+      for (let n = pick(3); n > 0; n--) await act();
+      for (let go = 0; go < 5; go++) {
+        let until = 2 + pick(25);
+        from.fake.meanwhile = to.fake.meanwhile = async () => {
+          if (busy) return;
+          busy = true;
+          if (pick(10) === 0) await act(true);
+          if (pick(12) === 0)
+            (pick(3) ? from : to).trouble({
+              call: (["look", "trash"] as const)[pick(2)]!,
+              after: pick(2) === 0,
+              ...(pick(2) ? { status: 500, reason: "other" } : {}),
+            });
+          if (--until === 0) void move.pause();
+          busy = false;
+        };
+        busy = true;
+        if (pick(3) === 0) await act();
+        busy = false;
+        if (pick(3) === 0) await move.late();
+        await move.remove(async () => true);
+        if (pick(2)) move = trip.again();
+      }
+      from.fake.meanwhile = to.fake.meanwhile = null;
+      from.trouble();
+      to.trouble();
+      await move.remove(async () => true);
+      expect(move.status).toMatchObject({ state: "removed", originals: 0 });
+      const everywhere = [...from.tree(), ...to.tree()].map(textOf);
+      for (const value of alive) expect(everywhere).toContain(value);
+      expectOnlyTrash(from);
+      expectNoGoodbye(from, to);
     },
   );
 });

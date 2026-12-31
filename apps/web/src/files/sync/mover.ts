@@ -54,6 +54,10 @@ export class Mover {
   elsewhere = false;
   /** The other service was connected when this began, and isn't now. */
   lost = false;
+  /** Putting the originals in the trash, now, in this tab. */
+  removing = false;
+  /** That ended on this page: what came of it stands there until the page is opened again. */
+  cleared = false;
   /** The last press came to nothing. */
   failed = false;
   /** Files that came into the first service since. */
@@ -212,7 +216,10 @@ export class Mover {
     }
   }
 
-  async #run(move: CloudMove): Promise<void> {
+  async #run(
+    move: CloudMove,
+    work: () => Promise<void> = () => move.run(),
+  ): Promise<void> {
     if (this.#left || this.running) return;
     this.running = true;
     this.elsewhere = false;
@@ -222,7 +229,7 @@ export class Mover {
     void globalThis.navigator?.storage?.persist?.().catch(() => {});
     this.#changed();
     try {
-      await move.run();
+      await work();
     } finally {
       this.running = false;
       this.#deps.awake?.set(false);
@@ -333,6 +340,29 @@ export class Mover {
     this.late = 0;
     this.#changed();
     return move.status.failed.length === 0;
+  }
+
+  /** "Move to Google Drive's trash", once they were asked. */
+  async remove(): Promise<void> {
+    const move = this.behind;
+    if (!move || this.running) return;
+    this.removing = true;
+    try {
+      await this.#run(move, () => move.remove(() => this.#sides.stillInUse()));
+    } finally {
+      this.removing = false;
+      this.cleared = move.status.state === "removed";
+      this.#changed();
+    }
+    // Another device chose the other one: this page goes by that.
+    if (move.status.state === "not-in-use") await this.#sides.recheck();
+  }
+
+  /** "Keep them": nothing asks again. */
+  keepOriginals(): Promise<void> {
+    return this.#press(async () => {
+      await this.behind?.enter("done");
+    });
   }
 
   async disconnectOther(): Promise<boolean> {

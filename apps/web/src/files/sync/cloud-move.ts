@@ -32,7 +32,7 @@ import { LockTimeout, type Locks } from "./sync-locks";
  * (docs/plans/move-between-clouds.md#how-one-file-is-copied-safely). It works from the records (move-records.ts), so
  * one that was cut off anywhere is simply done again. What must stay true:
  *
- * - The originals are only read. Nothing here writes to the first service.
+ * - Copying only reads the originals. Only `remove`, after a press of its own, puts them in the first service's trash.
  * - A file counts as copied only once the second service gives the checksum that these bytes have to have there.
  * - A file of theirs at the second service is never overwritten, moved or put in the trash: only a copy this move made,
  *   and only while it is exactly as it was made.
@@ -48,6 +48,12 @@ const TRIES = 2;
 /** New names tried for a file when others there keep taking the one it was to have. */
 const NAMES = 5;
 /** Waits after which Drive is asked again for the checksum of what it was just sent. */
+/** Its trash was asked for, and the answer never came: only `remove` can tell what became of it. */
+const isUnsure = (record: MoveRecord) =>
+  record.going === true && !record.removed && !record.stays;
+
+/** How often our server is asked, while removing, whether the second service is still the one in use. */
+const ASK_USE_MS = 60_000;
 const HASH_WAITS_MS = [1_000, 3_000, 10_000];
 const WAIT_FIRST_MS = 2_000;
 const WAIT_MOST_MS = 60_000;
@@ -82,6 +88,12 @@ export interface MoveStatus {
     | "elsewhere"
     /** Everything that can be is there. */
     | "copied"
+    /** Putting the originals in the trash. */
+    | "removing"
+    /** That is done. */
+    | "removed"
+    /** It stopped, because the second service isn't the one in use any more. */
+    | "not-in-use"
     | "error";
   side: Side | null;
   /** What there is to copy, and how much of it is there, checked. */
@@ -92,6 +104,10 @@ export interface MoveStatus {
   /** Copies that got another name, because a file there had theirs. */
   renamed: number;
   failed: readonly FailedCopy[];
+  /** Once the second service is in use: originals that can go, that went, and that stay because one of the two changed. */
+  originals: number;
+  removed: number;
+  stayed: number;
 }
 
 export interface MoveOptions {
@@ -156,6 +172,9 @@ export class CloudMove {
     doneBytes: 0,
     renamed: 0,
     failed: [],
+    originals: 0,
+    removed: 0,
+    stayed: 0,
   };
 
   constructor(options: MoveOptions) {
@@ -273,6 +292,118 @@ export class CloudMove {
     return this.#toCopy().length;
   }
 
+  /**
+   * Puts the originals in the first service's trash, never further: each one only if it is still the version that was
+   * copied, and the second service, asked just before, still has the copy with the checksum noted then. Any doubt, and it
+   * stays. `inUse` asks our server whether the second service is the one in use; it throws when that can't be said.
+   */
+  remove(inUse: () => Promise<boolean>): Promise<void> {
+    return this.#exclusive(async () => {
+      await this.#load();
+      if (!this.#inUse) return;
+      this.#set({ state: "removing", side: null });
+      // Changed at the first service since: that version is only there.
+      await this.#save(
+        [...this.#all.values()]
+          .filter((record) => record.late && record.copy && !isCopied(record))
+          .map((record) => ({ ...record, stays: true })),
+        [],
+        { phase: "removing" },
+      );
+      this.#count();
+      let asked = -Infinity;
+      const refused = new Set<string>();
+      await this.#persist(async () => {
+        this.#set({ state: "removing", side: null });
+        for (const record of this.#originals()) {
+          if (refused.has(record.key)) continue;
+          if (performance.now() - asked > ASK_USE_MS) {
+            if (!(await inUse())) return this.#set({ state: "not-in-use" });
+            asked = performance.now();
+          }
+          this.#stop.signal.throwIfAborted();
+          try {
+            await this.#removeOne(record);
+            this.#steps += 1;
+          } catch (error) {
+            if (this.#stops(error)) throw error;
+            refused.add(record.key);
+          }
+          this.#count();
+        }
+        if (this.#originals().length)
+          return this.#set({ state: "error", side: "from" });
+        await this.#save([], [], { phase: "done" });
+        this.#set({ state: "removed" });
+      });
+    });
+  }
+
+  /** The originals that may go: copied before the second service was in use, and checked. Late ones never. */
+  #originals(): MoveRecord[] {
+    return [...this.#all.values()].filter(
+      (record) =>
+        isCopied(record) &&
+        !record.late &&
+        !record.removed &&
+        !record.stays &&
+        !record.gone,
+    );
+  }
+
+  async #removeOne(record: MoveRecord): Promise<void> {
+    const { key, copy } = record;
+    const original = await this.#ask("from", (from, signal) =>
+      from.look(key, signal),
+    );
+    const kept = async (work: Promise<void>) => {
+      try {
+        await work;
+        return false;
+      } catch (error) {
+        if (error instanceof SideError && reasonOf(error.cause) === "changed")
+          return true;
+        throw error;
+      }
+    };
+    let stays: boolean;
+    if (!original)
+      // Deleted by them, or by a try whose answer was lost: new bytes may have gone with it in that moment.
+      stays =
+        record.going === true &&
+        (await kept(
+          this.#ask("from", async (from, signal) =>
+            from.settle?.(key, copy!.of, signal),
+          ),
+        ));
+    else if (original.rev !== copy!.of || !(await this.#isThere(record)))
+      stays = true;
+    else {
+      await this.#change(key, { going: true });
+      stays = await kept(
+        this.#ask("from", (from, signal) =>
+          from.trash(key, original.rev, signal),
+        ),
+      );
+    }
+    await this.#change(key, stays ? { stays: true } : { removed: true });
+  }
+
+  /** The second service has these bytes now: in the copy, or in a file that took its place there. */
+  async #isThere({ copy }: MoveRecord): Promise<boolean> {
+    const look = (id: string) =>
+      this.#ask("to", (to, signal) => to.look(id, signal));
+    const there = await look(copy!.id);
+    if (there) return there.hash === copy!.hash;
+    const { place } = copy!;
+    if (!place) return false;
+    await this.#lookThere();
+    const other = [...this.#there.values()].find(
+      (file) => file.hash === copy!.hash && atPlace(file, place),
+    );
+    return Boolean(other && (await look(other.id))?.hash === copy!.hash);
+  }
+
   /** One thing at a time, in this tab and in the browser. */
   #exclusive(work: () => Promise<void>): Promise<void> {
     if (this.#running) return this.#running.then(() => this.#exclusive(work));
@@ -313,21 +444,28 @@ export class CloudMove {
         .map(({ key }) => key),
     );
     this.#count();
+    await this.#persist(async () => {
+      let more = true;
+      while (more) {
+        await this.#hear();
+        await this.#lookThere();
+        this.#set({ state: "copying" });
+        this.#count();
+        more = await this.#pass();
+      }
+      if (this.#info.phase === "copying")
+        await this.#save([], [], { phase: "copied" });
+      this.#set({ state: "copied" });
+    });
+  }
+
+  /** Does it again, after a wait, for what passes by itself. Anything else ends it, in `status`. */
+  async #persist(work: () => Promise<void>): Promise<void> {
     let waits = 0;
     let errors = 0;
     for (let steps = this.#steps; ; ) {
       try {
-        let more = true;
-        while (more) {
-          await this.#hear();
-          await this.#lookThere();
-          this.#set({ state: "copying" });
-          this.#count();
-          more = await this.#pass();
-        }
-        if (this.#info.phase === "copying")
-          await this.#save([], [], { phase: "copied" });
-        return this.#set({ state: "copied" });
+        return await work();
       } catch (error) {
         const { signal } = this.#stop;
         const cause = error instanceof SideError ? error.cause : error;
@@ -446,8 +584,13 @@ export class CloudMove {
       doneBytes: Math.floor(sending),
       renamed: 0,
       failed: [] as FailedCopy[],
+      originals: this.#inUse ? this.#originals().length : 0,
+      removed: 0,
+      stayed: 0,
     };
     for (const record of this.#all.values()) {
+      if (record.removed) status.removed += 1;
+      else if (record.stays) status.stayed += 1;
       if (record.gone || record.removed) continue;
       if (this.#inUse && (!record.late || this.#before.has(record.key)))
         continue;
@@ -481,7 +624,7 @@ export class CloudMove {
     for (const change of latest.values()) {
       if (change.type === "gone") {
         const record = this.#all.get(change.id);
-        if (!record || record.removed) continue;
+        if (!record || record.removed || isUnsure(record)) continue;
         // Out of reach isn't deleted: its copy stays.
         const follows = !this.#inUse && this.#info.phase !== "copied";
         if (change.trashed && record.copy && follows)
@@ -510,8 +653,9 @@ export class CloudMove {
           from: versionOf(file),
           place: placeOf(file),
           gone: false,
-          // Taken out of the trash again.
+          // Taken out of the trash again: they want it there.
           removed: false,
+          stays: record.stays || record.removed,
           ...(same
             ? {}
             : { tries: 0, problem: null, late: record.late || this.#inUse }),
@@ -521,7 +665,8 @@ export class CloudMove {
     // A full list has no "gone": what it leaves out is out of reach.
     if (whole)
       for (const record of this.#all.values())
-        if (!latest.has(record.key) && !record.removed) drop.push(record.key);
+        if (!latest.has(record.key) && !record.removed && !isUnsure(record))
+          drop.push(record.key);
     await this.#save(put, drop, { cursor });
   }
 

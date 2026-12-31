@@ -242,6 +242,17 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a37"></a>
 
+<a id="a38"></a>
+
+- [ ] **A38. Moving My files between Google Drive and Dropbox: read a paragraph, then try it** (~45 min, once it is live and switched off for others; added 31 December). [What it is](plans/move-between-clouds.md).
+  1. Read [the privacy paragraph](plans/move-between-clouds.md#privacy-and-safety) in full and say yes or what to change. Nothing is switched on before that.
+  2. The session sets `CLOUD_MOVE` to `"staff"`: only staff accounts see **Move to Dropbox** in My files.
+  3. In Chrome on a computer, with about 200 small files: move to Dropbox, close the page half way, open it again and press **Continue**. Then **Use Dropbox**, and look on your phone's browser too.
+  4. In Safari on the Mac: the same with one file of about 500 MB. Watch whether the page stays up.
+  5. With a Dropbox that has less room than the files need: it should stop in plain words, and go on after you make room.
+  6. **Remove them from Google Drive**, and look in Drive's trash. Then move everything back the other way.
+  7. Before removing originals from Dropbox, share one of them with a link, and see whether the link still opens afterwards. The question should then say so.
+
 - [ ] **A37. Builds that finish after the page is closed: try it** (~15 min, once it is live; added 31 December). [What it is](plans/builds-outlive-the-page.md). It goes
   live switched off, then on for everyone who is signed in, with the sentence in step 4. Your yes to all four steps is below; left is [the try](#a37-try).
   - **31 December, Bryan: "OK to land switched off"**, knowing the Worker can't go back past that deploy. That covers steps 1 and 2, which come with the landing. Still his: steps 3 and 4.

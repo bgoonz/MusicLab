@@ -2,8 +2,15 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CloudSide, CloudSides } from "../storage/location";
+import { CloudError } from "./cloud-service";
+import type { FakeDrive } from "./fake-drive";
 import type { ServiceId } from "../connect/cloud-name";
-import { expectNoGoodbye, pretend, type PretendCloud } from "./move-harness";
+import {
+  expectNoGoodbye,
+  expectOnlyTrash,
+  pretend,
+  type PretendCloud,
+} from "./move-harness";
 import { MoveRecords, moveDatabase, moveId } from "./move-records";
 import { Mover } from "./mover";
 import { memoryLocks } from "./sync-locks";
@@ -17,6 +24,8 @@ let locks: ReturnType<typeof memoryLocks>;
 /** What our server does with "use". */
 let useFails: "no" | "before" | "after";
 let named: number;
+/** Whether the second service is still the one in use. */
+let serverSays: "yes" | "no" | "nothing";
 let awake: boolean[];
 
 const other = (service: ServiceId): ServiceId =>
@@ -34,6 +43,7 @@ beforeEach(() => {
   locks = memoryLocks();
   useFails = "no";
   named = 0;
+  serverSays = "yes";
   awake = [];
 });
 afterEach(() => {
@@ -44,6 +54,7 @@ afterEach(() => {
 /** As drive-files.ts hands them over. */
 function sides(): CloudSides {
   const service = other(used);
+  const mine = used;
   return {
     account: "ana",
     inUse: { service: used, id: ids[used]! },
@@ -54,6 +65,10 @@ function sides(): CloudSides {
       if (useFails === "before") throw new Error("503");
       used = chosen;
       if (useFails === "after") throw new TypeError("Failed to fetch");
+    },
+    stillInUse: async () => {
+      if (serverSays === "nothing") throw new CloudError("offline");
+      return serverSays === "yes" && used === mine;
     },
     recheck: async () => {},
     async disconnectOther() {
@@ -231,6 +246,185 @@ describe.each(["google-drive", "dropbox"] as const)("from %s", (first) => {
     await tab.leave();
     end();
     expect((await opened()).elsewhere).toBe(false);
+  });
+
+  describe("removing the originals", () => {
+    /** Copied, in use, and the page opened again. */
+    const moved = async () => {
+      await (await opened()).start();
+      await (await opened()).use();
+      from.asked.length = to.asked.length = 0;
+      return opened();
+    };
+    afterEach(() => expectOnlyTrash(from));
+
+    it("is never offered before the other one is in use", async () => {
+      const mover = await opened();
+      await mover.start();
+      await mover.remove();
+      expect(mover.going?.status.originals).toBe(0);
+      expect(from.tree()).toHaveLength(3);
+    });
+
+    it("puts them all in the trash, and says so", async () => {
+      const mover = await moved();
+      expect(mover.behind?.status.originals).toBe(3);
+      await mover.remove();
+      expect(mover.cleared).toBe(true);
+      expect(mover.behind?.status).toMatchObject({
+        state: "removed",
+        originals: 0,
+        removed: 3,
+        stayed: 0,
+      });
+      expect(from.tree()).toEqual([]);
+      expect(to.tree()).toHaveLength(3);
+      const after = await opened();
+      expect(after.behind?.phase).toBe("done");
+      expect(after.cleared).toBe(false);
+    });
+
+    it("keeps an original that changed, one whose copy changed or went, and every late file", async () => {
+      for (const name of ["D", "E"]) await from.put(`Other/${name}`, name);
+      await moved();
+      await from.edit("Other/A", "A2");
+      await to.edit("Other/B", "B2");
+      await to.remove("Other/C");
+      // This one has another file in its place with the same bytes: that will do.
+      await to.remove("Other/D");
+      await to.put("Other/D", "D");
+      await from.put("Other/Late", "late");
+      const mover = await opened();
+      expect(mover.late).toBe(2);
+      expect(await mover.copyLate()).toBe(true);
+      await mover.remove();
+      expect(mover.behind?.status).toMatchObject({ state: "removed" });
+      expect(from.tree()).toEqual([
+        "Other/A=A2",
+        "Other/B=B",
+        "Other/C=C",
+        "Other/Late=late",
+      ]);
+      expect(mover.behind?.status).toMatchObject({ removed: 2, stayed: 2 });
+    });
+
+    it("stops half way, and the rest is still there to be removed", async () => {
+      const mover = await moved();
+      let stopped = false;
+      mover.onChange(() => {
+        if (stopped || mover.behind?.status.removed !== 1) return;
+        stopped = true;
+        void mover.leave();
+      });
+      await mover.remove();
+      const again = await opened();
+      const { originals } = again.behind!.status;
+      expect(again.behind?.phase).toBe("removing");
+      expect(originals).toBeGreaterThan(0);
+      expect(from.tree()).toHaveLength(originals);
+      await again.remove();
+      expect(from.tree()).toEqual([]);
+      expect(to.tree()).toHaveLength(3);
+    });
+
+    it("keeps everything when the second one isn't in use any more", async () => {
+      const mover = await moved();
+      serverSays = "no";
+      await mover.remove();
+      expect(mover.behind?.status.state).toBe("not-in-use");
+      expect(from.tree()).toHaveLength(3);
+    });
+
+    it("waits while our server doesn't say which is in use", async () => {
+      const mover = await moved();
+      serverSays = "nothing";
+      let waited = 0;
+      mover.onChange(() => {
+        if (mover.behind?.status.state === "offline" && ++waited === 3) {
+          expect(from.tree()).toHaveLength(3);
+          serverSays = "yes";
+        }
+      });
+      await mover.remove();
+      expect(waited).toBeGreaterThanOrEqual(3);
+      expect(from.tree()).toEqual([]);
+    });
+
+    it("keeps what one of the two gives no clear answer about, and tries again when asked", async () => {
+      const mover = await moved();
+      const refused = Array.from({ length: 3 }, () => ({
+        call: "look" as const,
+        status: 403,
+        reason: "other",
+      }));
+      to.trouble(...refused);
+      await mover.remove();
+      expect(from.tree()).toHaveLength(3);
+      expect(mover.behind?.status).toMatchObject({
+        state: "error",
+        originals: 3,
+      });
+      to.trouble();
+      await mover.remove();
+      expect(from.tree()).toEqual([]);
+    });
+
+    it("counts one whose answer was lost only once", async () => {
+      const mover = await moved();
+      from.trouble({ call: "trash", after: true });
+      await mover.remove();
+      expect(mover.behind?.status).toMatchObject({ removed: 3, stayed: 0 });
+      expect(from.tree()).toEqual([]);
+    });
+
+    it("brings back what changed in the moment it went, even when that answer was lost", async () => {
+      const mover = await moved();
+      let changed = false;
+      from.fake.meanwhile = async () => {
+        if (changed || !mover.removing) return;
+        const last = from.asked.at(-1)!;
+        if (!/^PATCH|delete_v2/.test(last)) return;
+        changed = true;
+        const place = from.tree()[0]!.split("=")[0]!;
+        await from.edit(place, "just now");
+      };
+      from.trouble({ call: "trash", after: true });
+      await mover.remove();
+      from.fake.meanwhile = null;
+      expect(changed).toBe(true);
+      expect(from.tree().map((line) => line.split("=")[1])).toEqual([
+        "just now",
+      ]);
+      expect(mover.behind?.status).toMatchObject({ removed: 2, stayed: 1 });
+    });
+
+    it("leaves one they took out of the trash again", async () => {
+      const mover = await moved();
+      await mover.behind!.enter("removing");
+      from.trouble({ call: "look", status: 403, reason: "other" });
+      await mover.remove();
+      expect(mover.behind?.status).toMatchObject({ originals: 1, removed: 2 });
+      from.trouble();
+      const again = await opened();
+      if (from.id === "google-drive") {
+        const fake = from.fake as FakeDrive;
+        const node = [...fake.nodes.values()].find((each) => each.trashed)!;
+        fake.change(node.id, { trashed: false });
+        await again.wake();
+        await again.remove();
+        expect(from.tree()).toHaveLength(1);
+      } else {
+        await again.remove();
+        expect(from.tree()).toEqual([]);
+      }
+    });
+
+    it("asks no more after Keep them", async () => {
+      const mover = await moved();
+      await mover.keepOriginals();
+      expect((await opened()).behind?.phase).toBe("done");
+      expect(from.tree()).toHaveLength(3);
+    });
   });
 
   it("does nothing more once they signed out", async () => {

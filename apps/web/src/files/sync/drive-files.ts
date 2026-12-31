@@ -26,7 +26,7 @@ import {
 import { setDownloadOffer, TabBlocked, type Downloaded } from "../saving/offer";
 import { saveToMyFiles } from "../saving/save";
 import { partKey, sameBytes, type FileEntry, type FileStore } from "../store";
-import { placeKey, type CloudService } from "./cloud-service";
+import { CloudError, placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
   DriveAccount,
@@ -606,6 +606,12 @@ export class DriveFiles {
       storage: (side) =>
         this.deps.service(side.service, account.tokens(side.service, side.id)),
       use: (chosen) => account.use(chosen),
+      stillInUse: async () => {
+        const { connections: now } = await account.connections().catch(() => {
+          throw new CloudError("offline");
+        });
+        return now.some((each) => each.inUse && each.id === id);
+      },
       recheck: () => this.recheck(),
       disconnectOther: async () => {
         const answer = await account.disconnect(second);

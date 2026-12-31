@@ -40,12 +40,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest — Moving My files between Google Drive and Dropbox (`claude/intelligent-edison-93p3bp`, cloud, 31 December)
 
-[The plan](docs/plans/move-between-clouds.md), steps 1 to 5, each switched off (`CLOUD_MOVE` in `apps/worker/src/settings.ts`). **Step 1 is built and can go live by itself:** the server knows which connection is in use, so a
-new device no longer opens the wrong service when both are connected. Parts **worker,app** with migration `0029`. Nobody sees a change otherwise. [As built, and how to go back](docs/plans/move-between-clouds.md#as-built).
-**Step 2, the copier** (`apps/web/src/files/sync/cloud-move.ts`), is built and tested both ways with the pretend Drive and Dropbox; nothing opens it yet.
-**Step 3, the change-over** (`change-over.ts`), brings each device's files along once a service was chosen, which nobody can do yet.
-**Step 4, the screens** (`MoveFiles.tsx`, `mover.ts`), show only when our server says `canMove`, so for nobody.
-**Next:** step 5, removing the originals.
+Steps 1 to 5 of [the plan](docs/plans/move-between-clouds.md#as-built) are built and switched off (`CLOUD_MOVE`): copying, changing over, the screens, removing the originals. Nobody sees a change, but a new device
+no longer opens the wrong service. Parts **worker,app**, migration `0029`. Tried only with a pretend Drive and Dropbox, not in Safari. **Next:** land it; then step 6 with Bryan ([A38](docs/human-tasks.md#a38)).
 
 ## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
 

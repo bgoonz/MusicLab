@@ -7,6 +7,7 @@ import {
 } from "react";
 import { useSearchParams } from "react-router";
 import { classes } from "../../app/interaction/classes";
+import { useConfirm } from "../../app/interaction/ConfirmDialog";
 import { Modal } from "../../app/interaction/Modal";
 import { focusIfLost } from "../../app/interaction/motion";
 import { showNotice } from "../../app/interaction/undo";
@@ -94,6 +95,7 @@ export function MoveNotes({
   const region = useRef<HTMLDivElement>(null);
   const { from, to } = names(sides);
   const { going, behind } = mover;
+  const asksOriginals = behind !== null && hasOriginals(behind);
 
   // Back from the other service's Allow screen.
   const asked = params.get("move") === sides.other.service;
@@ -123,6 +125,8 @@ export function MoveNotes({
     mover.busy,
     mover.asking,
     mover.late > 0,
+    behind?.phase,
+    behind?.status.state,
   ].join();
   useEffect(() => {
     if (pressed.current)
@@ -179,40 +183,59 @@ export function MoveNotes({
       ) : (
         behind && (
           // The other way round: they moved away from what is the other one now.
-          <Late mover={mover} move={behind} from={to} to={from} press={press} />
+          <>
+            <Originals
+              mover={mover}
+              move={behind}
+              sides={sides}
+              from={to}
+              to={from}
+              press={press}
+            />
+            <Late
+              mover={mover}
+              move={behind}
+              from={to}
+              to={from}
+              press={press}
+            />
+          </>
         )
       )}
-      {!going && !mover.running && sides.other.id !== null && (
-        <Notice
-          tone="info"
-          data-testid="other-connected"
-          action={
-            <Button
-              size="sm"
-              variant="ghost"
-              data-testid="disconnect-other"
-              disabled={mover.busy}
-              onClick={() =>
-                press(async () => {
-                  if (await mover.disconnectOther())
-                    showNotice(
-                      t("{cloud} is disconnected. Your files stay there.", {
-                        cloud: to,
-                      }),
-                    );
-                })
-              }
-            >
-              {t("Disconnect {cloud}", { cloud: to })}
-            </Button>
-          }
-        >
-          {t("{cloud} is connected too. My files uses {other}.", {
-            cloud: to,
-            other: from,
-          })}
-        </Notice>
-      )}
+      {!going &&
+        !mover.running &&
+        !asksOriginals &&
+        sides.other.id !== null && (
+          <Notice
+            tone="info"
+            data-testid="other-connected"
+            action={
+              <Button
+                size="sm"
+                variant="ghost"
+                data-testid="disconnect-other"
+                disabled={mover.busy}
+                onClick={() =>
+                  press(async () => {
+                    if (await mover.disconnectOther())
+                      showNotice(
+                        t("{cloud} is disconnected. Your files stay there.", {
+                          cloud: to,
+                        }),
+                      );
+                  })
+                }
+              >
+                {t("Disconnect {cloud}", { cloud: to })}
+              </Button>
+            }
+          >
+            {t("{cloud} is connected too. My files uses {other}.", {
+              cloud: to,
+              other: from,
+            })}
+          </Notice>
+        )}
     </div>
   );
 }
@@ -656,9 +679,157 @@ function Failed({ failed }: { failed: readonly FailedCopy[] }) {
   );
 }
 
+/** They are still in the first service, and nobody has said what is to become of them. */
+const hasOriginals = ({ phase, status }: CloudMove) =>
+  (phase === "used" || phase === "removing") && status.originals > 0;
+
+/** After the move: the originals go to the first service's trash, or stay, as the musician says. */
+function Originals({
+  mover,
+  move,
+  sides,
+  from,
+  to,
+  press,
+}: NoteProps & { sides: CloudSides }) {
+  const { confirm, dialog } = useConfirm();
+  const { originals, removed, stayed, state } = move.status;
+  const google = sides.other.service === "google-drive";
+  if (mover.removing) {
+    const all = originals + removed + stayed;
+    const title =
+      state === "offline"
+        ? t("Offline. It goes on by itself.")
+        : t("Moving the originals to {cloud}'s trash", { cloud: from });
+    const far = t("{done} of {files} files", {
+      done: removed + stayed,
+      files: all,
+    });
+    return (
+      <Notice
+        tone="info"
+        data-testid="remove-progress"
+        action={
+          <Button
+            size="sm"
+            data-testid="remove-stop"
+            disabled={mover.busy}
+            onClick={() => press(() => mover.pause())}
+          >
+            {t("Stop")}
+          </Button>
+        }
+      >
+        <span role="status">{title}</span>
+        <span className={c("move-far")}>{far}</span>
+        <progress
+          className={c("move-progress")}
+          aria-label={title}
+          aria-valuetext={far}
+          max={Math.max(1, all)}
+          value={removed + stayed}
+        />
+      </Notice>
+    );
+  }
+  if (mover.running) return null;
+  const stay =
+    stayed > 0 &&
+    tn(
+      stayed,
+      "{count} stayed because it changed.",
+      "{count} stayed because they changed.",
+    );
+  if (mover.cleared)
+    return (
+      <Notice tone="good" role="status" data-testid="move-removed">
+        {tn(
+          removed,
+          "{count} file went to {cloud}'s trash.",
+          "{count} files went to {cloud}'s trash.",
+          { cloud: from },
+        )}{" "}
+        {stay}
+      </Notice>
+    );
+  if (!hasOriginals(move)) return null;
+  const remove = async () => {
+    const yes = await confirm({
+      title: tn(
+        originals,
+        "Remove {count} file from {cloud}?",
+        "Remove {count} files from {cloud}?",
+        { cloud: from },
+      ),
+      body: (
+        <p>
+          {t("Each one is first checked in {cloud} again.", { cloud: to })}{" "}
+          {google
+            ? t(
+                "They go to Google Drive's trash, where you can get them back for 30 days. They take up room there until you empty it. People you shared them with can open them until they are gone for good.",
+              )
+            : t(
+                "They go to Dropbox's deleted files, where you can get them back for at least 30 days. They don't take up room there.",
+              )}
+        </p>
+      ),
+      action: t("Move to {cloud}'s trash", { cloud: from }),
+    });
+    if (yes) await mover.remove();
+  };
+  return (
+    <>
+      {dialog}
+      <Notice
+        tone={state === "error" ? "warn" : "info"}
+        role="status"
+        data-testid="move-originals"
+        action={
+          <Actions>
+            <Button
+              size="sm"
+              data-testid="remove-originals"
+              disabled={mover.busy}
+              onClick={() => press(remove)}
+            >
+              {tn(
+                originals,
+                "Remove it from {cloud}",
+                "Remove them from {cloud}",
+                { cloud: from },
+              )}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              data-testid="keep-originals"
+              disabled={mover.busy}
+              onClick={() => press(() => mover.keepOriginals())}
+            >
+              {tn(originals, "Keep it", "Keep them")}
+            </Button>
+          </Actions>
+        }
+      >
+        {state === "error" && `${t("Not all of them could be removed.")} `}
+        {state === "signed-out" &&
+          `${t("{cloud} isn't connected any more.", { cloud: move.status.side === "to" ? to : from })} `}
+        {tn(
+          originals,
+          "{count} original is still in {cloud}.",
+          "The {count} originals are still in {cloud}.",
+          { cloud: from },
+        )}{" "}
+        {stay}
+      </Notice>
+    </>
+  );
+}
+
 /** After the move: what still came into the first service, from a device that hadn't heard yet. */
 function Late({ mover, move, from, to, press }: NoteProps) {
   const { state, failed } = move.status;
+  if (mover.removing) return null;
   if (mover.running)
     return (
       <Notice

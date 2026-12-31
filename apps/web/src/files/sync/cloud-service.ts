@@ -84,6 +84,11 @@ export interface CloudService {
   relocate(id: string, to: Place, signal: AbortSignal): Promise<CloudFile>;
   /** Puts a file still at `rev` in the service's trash; throws `changed` when it isn't. */
   trash(id: string, rev: string, signal: AbortSignal): Promise<void>;
+  /**
+   * After a `trash` whose answer was lost, for a service that can't refuse one for newer bytes: a file in the trash that
+   * isn't at `rev` any more comes back out, and it throws `changed`.
+   */
+  settle?(id: string, rev: string, signal: AbortSignal): Promise<void>;
   /** The file as it is now; null when it is in the trash, moved out of our folder or gone. */
   look(id: string, signal: AbortSignal): Promise<CloudFile | null>;
   read(file: CloudFile, signal: AbortSignal): Promise<Blob>;

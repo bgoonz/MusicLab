@@ -61,6 +61,8 @@ export interface MoveRecord {
   late: boolean;
   /** The original is in the first service's trash. */
   removed: boolean;
+  /** It was about to go there; without `removed` or `stays`, the answer never came. */
+  going?: boolean;
   /** Asked to remove it, but one of the two had changed. */
   stays: boolean;
 }

@@ -783,6 +783,13 @@ export class GoogleDrive implements CloudService {
     throw new CloudError("changed");
   }
 
+  async settle(id: string, rev: string, signal: AbortSignal): Promise<void> {
+    const file = await this.#getOr404(id, signal);
+    if (!file?.explicitlyTrashed || file.headRevisionId === rev) return;
+    await this.#setTrashed(id, false, signal);
+    throw new CloudError("changed");
+  }
+
   /** As for a token's file: Drive's token is the file's id. */
   look(id: string, signal: AbortSignal): Promise<CloudFile | null> {
     return this.created(id, signal);

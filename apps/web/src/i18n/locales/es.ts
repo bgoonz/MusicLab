@@ -1219,6 +1219,19 @@ const catalog: Catalog = {
   "The copy couldn't be checked": "No se pudo comprobar la copia",
   "One of the two services refused it": "Uno de los dos servicios lo rechazó",
   "Show them": "Mostrarlos",
+  "Moving the originals to {cloud}'s trash": "Enviando los originales a la papelera de {cloud}",
+  "{done} of {files} files": "{done} de {files} archivos",
+  "{count} stayed because they changed.": { one: "{count} se quedó porque había cambiado.", other: "{count} se quedaron porque habían cambiado." },
+  "{count} files went to {cloud}'s trash.": { one: "{count} archivo fue a la papelera de {cloud}.", other: "{count} archivos fueron a la papelera de {cloud}." },
+  "Remove {count} files from {cloud}?": { one: "¿Quitar {count} archivo de {cloud}?", other: "¿Quitar {count} archivos de {cloud}?" },
+  "Each one is first checked in {cloud} again.": "Antes, cada uno se vuelve a comprobar en {cloud}.",
+  "They go to Google Drive's trash, where you can get them back for 30 days. They take up room there until you empty it. People you shared them with can open them until they are gone for good.": "Van a la papelera de Google Drive, de donde puedes recuperarlos durante 30 días. Ocupan espacio allí hasta que la vacíes. Las personas con las que los compartiste pueden abrirlos hasta que se eliminen definitivamente.",
+  "They go to Dropbox's deleted files, where you can get them back for at least 30 days. They don't take up room there.": "Van a los archivos eliminados de Dropbox, de donde puedes recuperarlos durante al menos 30 días. Allí no ocupan espacio.",
+  "Move to {cloud}'s trash": "Enviar a la papelera de {cloud}",
+  "Remove them from {cloud}": { one: "Quitarlo de {cloud}", other: "Quitarlos de {cloud}" },
+  "Keep them": { one: "Conservarlo", other: "Conservarlos" },
+  "Not all of them could be removed.": "No se pudieron quitar todos.",
+  "The {count} originals are still in {cloud}.": { one: "{count} original sigue en {cloud}.", other: "Los {count} originales siguen en {cloud}." },
   "{count} files were copied to {cloud}.": { one: "Se copió {count} archivo a {cloud}.", other: "Se copiaron {count} archivos a {cloud}." },
   "Copy them to {cloud}": { one: "Copiarlo a {cloud}", other: "Copiarlos a {cloud}" },
   "{count} files came into {cloud} since you moved.": { one: "Desde el cambio llegó {count} archivo a {cloud}.", other: "Desde el cambio llegaron {count} archivos a {cloud}." },
@@ -1474,10 +1487,6 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Tu herramienta {title} está lista.",
-  "Your build finished, but its result couldn't be read.": "La creación terminó, pero no se pudo leer el resultado.",
-  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Se quedó sin créditos. Añade créditos y continúa en el dispositivo en el que empezaste.",
-  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Deja esta página abierta hasta que termine. Con tu propia clave, la herramienta se crea aquí, así que cerrar la página detiene la creación.",
-  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Puedes cerrar esta página. La creación sigue, y tu herramienta estará en Tus herramientas la próxima vez que abras Practice Lab, en cualquier dispositivo en el que hayas iniciado sesión.",
   "Your tool is ready.": "Tu herramienta está lista.",
   "Open": "Abrir",
   "A build failed: {error}": "Falló una creación: {error}",
@@ -2326,6 +2335,8 @@ const catalog: Catalog = {
   "Watch on YouTube": "Ver en YouTube",
 
   // workshop/AiBar.tsx
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Puedes cerrar esta página. La creación sigue, y tu herramienta estará en Tus herramientas la próxima vez que abras Practice Lab, en cualquier dispositivo en el que hayas iniciado sesión.",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Deja esta página abierta hasta que termine. Con tu propia clave, la herramienta se crea aquí, así que cerrar la página detiene la creación.",
   "Request and plan": "Petición y plan",
 
   // workshop/ModelPicker.tsx
@@ -2343,6 +2354,10 @@ const catalog: Catalog = {
 
   // workshop/WorkshopPage.tsx
   "Describe a change": "Describe un cambio",
+
+  // workshop/collect-builds.ts
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Se quedó sin créditos. Añade créditos y continúa en el dispositivo en el que empezaste.",
+  "Your build finished, but its result couldn't be read.": "La creación terminó, pero no se pudo leer el resultado.",
 
   // workshop/model-choices.ts
   "Auto: picks a model for each request": "Auto: elige un modelo para cada petición",
