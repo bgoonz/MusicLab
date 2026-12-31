@@ -14,7 +14,8 @@ MuScriptor, each on a GPU of its own, `Dettato` and `Tsumugi` below); the app se
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
   and expiry, spends the ticket once (a shared modal.Dict), checks the file is a WAV no longer than the limit, and
   starts the job: `POST /transcribe` answers 202 `{ job }` at once. The app then asks `GET /transcribe/<job>`
-  every few seconds: 202 while it works, then the notes (or the error) once, and the job is gone.
+  every few seconds: 202 while it works, then the notes (or the error) once, and the job is gone. An app that lost the
+  answer on the way gets a second ticket from the Worker (`POST /free/notes/again`) and asks `GET /transcribe/again`.
 - `Notes.run`, on the GPU: writes the notes down (notes.py), leaves the answer for the front door, and tells the
   Worker how it ended (`POST /notes/settle`, signed), so a song that failed doesn't count against the free
   budget for long.
@@ -23,8 +24,12 @@ A job, not one long request: on a T4 a song takes about 0.3 s a second of audio,
 start together could pass Modal's 150 s limit on one web request (measured 20 December 2026: a 2-minute song,
 36 s of work, 50 s with the cold start, about 1 cent).
 
-Nothing is kept: the audio lives in memory for the job; its notes wait in a modal.Dict until the app takes them
-(an answer never taken is dropped by Modal after 7 idle days).
+This code never keeps the recording: it lives in memory for the job. The finished notes stay KEPT_SECONDS (10 minutes; Bryan,
+31 December 2026) in a modal.Queue that clears them by itself, so that a dropped connection doesn't lose them. That is
+this code's own copy: Modal itself keeps what goes in and out of any Function, a web one too, for up to 7 days, encrypted
+(modal.com/docs/guide/security, read 31 December 2026), so the recording, the notes and the parts are there that long. Only the
+one who asked for the song can fetch them again: the Worker checks that. This code logs neither notes nor
+ids; Modal's own request log, which only the account's owner sees, has the address with the job in it, good for one answer.
 
 The tickets are signed with a key of their own, made from the separation service's secret (the Modal secret
 `stems`, the Worker's STEMS_SECRET): `notes_key` below and `notesKey` in the Worker. So no new secret is needed,
@@ -48,6 +53,7 @@ import os
 import re
 import time
 import wave
+import zlib
 
 import modal
 
@@ -62,10 +68,10 @@ PARTS_MAX_BYTES = 110 * 1024 * 1024
 PARTS = "|".join(part_models.STEMS)
 # The most a job may take on the GPU: a 6.5-minute song is about 2 minutes of work.
 JOB_SECONDS = 600
-# T4 with half-precision weights: the fastest and the cheapest of those measured (20 December 2026: a 2-minute
-# song 36 s on a T4 in float16, 42 s on an L4 in float16, 43 s on an L4 as MuScriptor sets CUDA up).
+# The cheapest of those measured (README.md). The weights stay in MuScriptor's own precision: in float16 on this GPU it wrote
+# other notes than on a Mac, and fell into loops (notes.py, `hear`; 31 December 2026).
 GPU = "T4"
-DTYPE = "float16"
+DTYPE = ""
 HUB = "/weights/hub"
 # Dettato and Tsumugi start with the song, while MuScriptor hears it: one not back by then is given up, and MuScriptor writes its part.
 # Measured 30 December 2026 on a 5-minute song: Dettato 81 s a part, Tsumugi 42 s for its four, about 25 s to start.
@@ -146,9 +152,10 @@ def signed_report(nonce: str, ok: bool, key: str, now: float):
     return body, hmac.new(key.encode(), body.encode(), hashlib.sha256).hexdigest()
 
 
-def ticket_nonce(token: str, key: str, now: float):
+def ticket_nonce(token: str, key: str, now: float, use: str = None):
     """`<body>.<mac>`: body is base64url JSON { v, exp, nonce }, mac is HMAC-SHA256 of the body text.
-    The ticket's nonce when the signature is right and it hasn't expired, else None."""
+    The ticket's nonce when the signature is right and it hasn't expired, else None. A ticket for fetching notes again
+    says so (`use: "again"`): it starts no song, and a song's ticket fetches nothing again."""
     try:
         body, mac = token.split(".")
         want = hmac.new(key.encode(), body.encode(), hashlib.sha256).digest()
@@ -156,7 +163,7 @@ def ticket_nonce(token: str, key: str, now: float):
         if not hmac.compare_digest(want, got):
             return None
         claims = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
-        if claims.get("v") != 1 or float(claims.get("exp", 0)) < now:
+        if claims.get("v") != 1 or claims.get("use") != use or float(claims.get("exp", 0)) < now:
             return None
         nonce = claims.get("nonce")
         return nonce if isinstance(nonce, str) and 8 <= len(nonce) <= 64 else None
@@ -202,10 +209,34 @@ async def tell_worker(nonce: str, ok: bool, key: str, report_url: str) -> None:
     print(f"notes: report for a ticket not delivered (ok={ok})")
 
 
-# Each job's answer, from the GPU to the front door: { job: PENDING } while it works, then [status, body], taken
-# once. A job not in it is unknown, or its answer was taken.
+# Each song on its way, by its ticket's nonce and by its job: { nonce: PENDING } while it is written, { job: nonce } until its
+# answer is taken. Ids alone. (An older version of this service left [status, body] under the job.)
 PENDING = "pending"
 answers = modal.Dict.from_name("practice-lab-notes-answers", create_if_missing=True)
+# Each finished song's (status, body), packed, in a partition named by its nonce. Modal clears it KEPT_SECONDS after it was
+# written; the time beside it holds even if Modal is late.
+KEPT_SECONDS = 600
+kept = modal.Queue.from_name("practice-lab-notes-kept", create_if_missing=True)
+GONE = "Those notes aren't there any more: they are kept for about 10 minutes."
+
+
+async def keep_answer(nonce: str, status: int, body) -> None:
+    """The song's answer, there for KEPT_SECONDS."""
+    packed = zlib.compress(json.dumps([status, body], separators=(",", ":")).encode())  # a queue takes 1 MiB; notes pack to a tenth
+    await kept.put.aio((time.time() + KEPT_SECONDS, packed), partition=nonce, partition_ttl=KEPT_SECONDS)
+    await answers.pop.aio(nonce, None)
+
+
+async def kept_answer(nonce: str):
+    """[status, body] of a finished song, PENDING while it is written, None when it is gone or never came."""
+    async def look():
+        async for until, packed in kept.iterate.aio(partition=nonce):
+            return json.loads(zlib.decompress(packed)) if time.time() < until else None
+
+    found = await look()
+    if found is None and await answers.get.aio(nonce) == PENDING:
+        return PENDING
+    return found or await look()  # finished between the two
 
 
 # A machine for each of the two: gone as soon as nothing waits for it, since its idle time is paid too.
@@ -309,7 +340,7 @@ class Others:
 class Notes:
     """One song at a time per container (Modal's default). Only the front door (and `bench`) calls this."""
 
-    # The weights' precision: "float16", or "" for MuScriptor's own CUDA choice (float32 weights, float16 compute).
+    # The weights' precision: "" for MuScriptor's own CUDA choice (float32 weights, float16 compute), or "float16" to compare.
     dtype: str = modal.parameter(default=DTYPE)
 
     @modal.enter()
@@ -360,9 +391,15 @@ class Notes:
             print(f"notes: job failed: {e!r}")
         finally:
             del data
-            await answers.put.aio(job, [status, body])
+            try:
+                await keep_answer(nonce, status, body)
+            except Exception as e:  # noqa: BLE001
+                status = 500
+                print(f"notes: an answer couldn't be kept: {type(e).__name__}")
             key = notes_key(os.environ["STEMS_SECRET"])
-            await tell_worker(nonce, status == 200, key, os.environ.get("NOTES_REPORT_URL", REPORT_URL))
+            # A song that came back without a note doesn't count against the person who sent it.
+            wrote = status == 200 and bool(body["notes"] or body["drums"])
+            await tell_worker(nonce, wrote, key, os.environ.get("NOTES_REPORT_URL", REPORT_URL))
 
 
 @app.function(
@@ -397,6 +434,7 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
     )
 
     report_url = os.environ.get("NOTES_REPORT_URL", REPORT_URL)
+    NO_STORE = {"Cache-Control": "no-store"}
 
     @api.post("/transcribe")
     async def transcribe(request: Request):
@@ -422,6 +460,8 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
         # From here the ticket ends in a report: from the GPU once the job starts, else from here.
         started = False
         try:
+            # Known from here, so an app whose upload arrived but whose answer didn't is told to wait.
+            await answers.put.aio(nonce, PENDING)
             data = await request.body()
             if not data or len(data) > most:
                 raise HTTPException(413, "The song is too large.")
@@ -431,14 +471,36 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
             if seconds > MAX_SECONDS + 5:
                 raise HTTPException(413, "Songs up to six and a half minutes can be written down this way.")
             job = secrets.token_urlsafe(18)
-            await answers.put.aio(job, PENDING)
+            await answers.put.aio(job, nonce)
             await Notes().job.spawn.aio(data, instruments, nonce, job, takes, bool(named))
             started = True
             del data
         finally:
             if not started:
+                await answers.pop.aio(nonce, None)
                 await tell_worker(nonce, False, key, report_url)
-        return JSONResponse({"job": job}, status_code=202, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"job": job}, status_code=202, headers=NO_STORE)
+
+    def told(entry):
+        """What the app gets: 202 while the song is written, then its notes or why there are none."""
+        if entry == PENDING:
+            return JSONResponse({"pending": True}, status_code=202, headers=NO_STORE)
+        status, body = entry
+        if status != 200:
+            raise HTTPException(status, body, headers=NO_STORE)
+        return JSONResponse(body, headers=NO_STORE)
+
+    @api.get("/transcribe/again")
+    async def again(request: Request):
+        """The same for an app that lost the answer, as often as it asks, with the Worker's word that the song is its own."""
+        token = request.headers.get("authorization", "").removeprefix("Bearer ")
+        nonce = ticket_nonce(token, key, time.time(), "again")
+        if nonce is None:
+            raise HTTPException(401, "This ticket is not valid any more.", headers=NO_STORE)
+        entry = await kept_answer(nonce)
+        if entry is None:
+            raise HTTPException(404, GONE, headers=NO_STORE)
+        return told(entry)
 
     @api.get("/transcribe/{job}")
     async def answer(job: str):
@@ -448,13 +510,13 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
         entry = await answers.get.aio(job)
         if entry is None:
             raise HTTPException(404, "That song's notes were already taken, or it was never sent.")
-        if entry == PENDING:
-            return JSONResponse({"pending": True}, status_code=202, headers={"Cache-Control": "no-store"})
-        await answers.pop.aio(job)
-        status, body = entry
-        if status != 200:
-            raise HTTPException(status, body)
-        return JSONResponse(body, headers={"Cache-Control": "no-store"})
+        if isinstance(entry, str):
+            entry = PENDING if entry == PENDING else await kept_answer(entry)
+        if entry != PENDING:
+            await answers.pop.aio(job, None)
+        if entry is None:
+            raise HTTPException(404, GONE)
+        return told(entry)
 
     return api
 

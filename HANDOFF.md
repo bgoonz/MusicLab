@@ -49,24 +49,27 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **Also changed with the setting off:** a page that reads nothing for 10 seconds (a phone asleep) no longer holds up its build's result; a build replaced in its last moment says so; a deleted account's build results go with it, and old ones are swept daily; the line about keeping the page open on your own key shows.
 - **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0028_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
 - **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
-- **Merged with `main` `eca899cc3`** (31 December), free builds for anyone among it. A signed-in person's build that the monthly pool pays for goes on after closing too; if the pool can't finish it, the
+- **Merged with `main` `c310c7d5c`** (31 December), free builds for anyone and Song Studio's new wording among it. A signed-in person's build that the monthly pool pays for goes on after closing too; if the pool can't finish it, the
   account's own rules do, and only one of them is paid. **Without an account nothing changes:** not handed over, never listed, never told the page may close. The daily sweep and the account clean-up of build results are one each, main's.
-- **Checks, in the cloud:** `npm run checks` passed (7,791 unit and 658 Worker tests), and so did the 65 browser tests of the AI specs and the admin page, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`).
-  The home page is 220.2 KiB of its 225 limit. **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620); this machine can't measure it.
+- **Checks, in the cloud:** `npm run checks` passed (7,794 unit and 661 Worker tests), and so did the 65 browser tests of the AI specs and the admin page, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`).
+  GitHub passed the merge before this one (`679541da5`): 982 browser tests, one of them (`golden-path.spec.ts:47`) only when rerun alone. The home page is 220.2 KiB of its 225 limit. **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620); this machine can't measure it.
 - **Not tested:** the Worker's real deploy (a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
 **Next step:** two landings from the Mac, `worker,app` each time. First this work **switched off**, by the hash of its last commit, not the branch's tip. Then the tip: one commit more, which sets `BACKGROUND_BUILDS = "everyone"` and adds the
 [privacy sentence](docs/human-tasks.md#a37) Bryan approved (by voice, 31 December, passed on by the Main Chat session). It covers signed-in people only; anything else needs new wording and Bryan again. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
 [wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8).
 
-## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
+
+The privacy page, the guide on your data, the FAQ, the search text and Song Studio's own offers said that a song sent to be separated or written down is deleted straight after. Our copy is; Modal, whose
+computers the service runs on, can hold what went in and came back for up to 7 days ([its security page](https://modal.com/docs/guide/security)). Bryan approved the privacy page's sentence word for word (31 December); the short
+texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
+**Next:** land it with `song-studio-notes-kept` (both are on `claude/song-studio-wording-and-notes`), minutes from that service's deploy. App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
 
 ## Latest — Community rules (`private/community-rules`, 31 December)
 
 `firestore.rules` for posts and comments, with their tests (`npm run test:rules`, 62 pass). Part **rules** only: the app already says why a write was refused (`services/community/public-write.ts`).
 Going back is the rules alone, to the version before it. **Next:** land it.
-
-## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
 ## Latest — A routine made offline keeps its steps (`claude/offline-routine-steps`, 31 December)
 
@@ -77,8 +80,6 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
-- 31 Dec — Free builds for anyone from a monthly pool, live with migration 0027 (`claude/free-builds-grouped`). Off: `POOL_LIVE = "false"`, land worker. Next: Bryan's [A36](docs/human-tasks.md#a36). [Plan](docs/plans/monthly-build-pool.md), [the full entry](docs/archive/records/handoff-entries-2026-12-30.md).
-- 31 Dec — The full entries of 29 December moved to [the archive](docs/archive/records/handoff-entries-2026-12-30.md), to keep this note short enough for the admin chat: Google Drive in My files, phone layouts, the piano's first key, the Worker's settings and files.
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
 
 ## Latest — Dropbox in My files for everyone on the website (`claude/dropbox-for-everyone`, 31 December)
@@ -106,8 +107,10 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
   whole song and from its separated parts: both came, by MuScriptor alone, as they should while the switch is off. Main is merged in up to `d21a0785` and `npm run checks` passes.
 - **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. The released mix was billed 8.1
   cents for 5 minutes, so each song counts as 11 (`NOTES_PARTS_COST`): 181 a month and 18 a day, not 200 and 20.
-- **Found on the way, on the old service too:** MuScriptor can get stuck on a nearly silent part ("did not emit EOS within 2000 tokens") and run into its 10-minute limit: no notes, about 12 cents.
-  Seen once, 31 December, 11:58 EST, on a separated 5-minute song. Not fixed.
+- **Next service, on `song-studio-notes-kept`, not deployed** (needs Bryan's yes, and a true privacy sentence live first or with it: Modal itself keeps what goes in and out of its Functions up to 7 days, the recording too, here and in the separation service; Bryan chooses the words, or both services are rebuilt): finished notes stay 10 minutes and can be fetched again by whoever
+  asked (`POST /free/notes/again`, then `GET /transcribe/again`; Song Studio's side is Song-lab's); a song that gave no notes no longer counts against the person; and MuScriptor no longer loops.
+- **The loop:** on the live service MuScriptor can repeat one note until the 10-minute limit: no notes, about 12 cents. Seen on 31 December, 11:58 EST. The cause is float16 on Modal's T4 together with the notes
+  carried over from one five seconds to the next. Fixed by its own precision, with a stop for any other loop ([how it was found](services/transcription/README.md#cost-and-speed-measured-20-december-2026-the-2-minute-neo-soul-backing-track)).
 
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 - 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
@@ -170,10 +173,62 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
 - 29 Dec — Eleven open topics researched, and the common-sense decisions made ([list](docs/proposals/README.md#researched-and-decided-29-december-2026)); packs sold in the US only (`SELL_COUNTRIES`), honest pack estimates, inquiry credit fix (`d11c5bc5`). Known, not fixed: an inquiry holds the credit until it closes (needs `charge.dispute.funds_withdrawn` on the live webhook first); refunds of payments the app didn't start get a 503, fix before the teacher pilot. Next: the rest of TE1 once the security branch lands. Bryan: [E35](docs/human-tasks.md#e35), one date, 12 January.
 - 21 Dec — Song Studio: separating is free with daily limits, no credits; Solo adds up across stems. Next: Bryan tries drums and bass together.
 
+- 29 Dec — Google Drive for everyone on the website.
+- 29 Dec — A folder can be picked while Google Drive is connected.
+- 29 Dec — A second Google account gets no files without a yes.
+- 29 Dec — Signing out offers to remove the files that stay.
+- 30 Dec — Offline, a page says it needs a connection instead of going blank.
+- 30 Dec — Every stop always works.
+- 30 Dec — The microphone goes off when you turn it off.
+- 30 Dec — Staff Reader's Scales always fits a phone.
+- 29 Dec — The tempo fits beside Start on a phone.
+- 30 Dec — Teachers' links and unsent recaps.
+- 30 Dec — The tuner follows a wide vibrato.
+- 29 Dec — Room for the Worker's settings.
+- 29 Dec — My files: Google Drive on the website, switched off.
+- 29 Dec — The first key plays the real piano sooner; speed after the first load measured.
+- 29 Dec — The Worker's app.ts and its tests split by area.
+- 30 Dec — Files grouped into folders: the staff pages.
+- 29 Dec — Pages don't jump when the site's font arrives.
+
 The full entries behind these lines, and older lines, are in the archive: [to 30 December](docs/archive/records/handoff-entries-2026-12-30.md),
 [20 and 21 December](docs/archive/records/handoff-entries-2026-12-21.md).
 
 ## Latest
+
+### 30 December 2026 — A monthly pool of free builds for anyone, on when it lands (Claude Opus, cloud session)
+
+On `claude/free-builds-grouped` (it replaces `claude/free-builds-for-anyone` and `claude/modest-brahmagupta-duldlf`), parts **sandbox,worker,app**. **Not landed, nothing live.** [The plan](docs/plans/monthly-build-pool.md) has Anthropic's
+terms with links, the limits and why, and the switch-on steps. Bryan's Claude plan comes with $100 of API credits a month; the tool
+builder spends those first, for anyone, and is as today once they are gone.
+
+- **Worker:** `src/build-pool/` calls Anthropic itself (new dependency `@anthropic-ai/sdk`), sets $2 aside for each run and settles to the real cost;
+  `/free/generate` asks it first. Off, or in any trouble, the same request goes on by today's rules (tested for each kind of trouble).
+- **App:** a visitor can build while there is room, keeps the tool in the browser and takes it into an account; Pricing and "How free AI
+  works" name the pool only while it is on. Admin › Money has "Free builds for anyone".
+- **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
+- **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
+- **Reviewed with main's bug hunt merged in:** the pool is a row in `ai-payer.ts` `availability()`; credits follow the pool and the account's own free builds;
+  one network may cost at most $10 a month (`POOL_NETWORK_USD`; Bryan, 31 December), about 12 builds, and a free fix it can't pay for gets a plain word in the Workshop, not an error; a visitor can collect a tool after a reload.
+- **Rolling the Worker back** is safe with migration 0027 in place (two tables the old one never reads), but the old one doesn't do the 35-day forgetting:
+  if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
+- **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
+
+- **Later on 30 December:** the cloud branch's newer merge and today's main are in. A fix that names no purse is free when the pool made the tool, and otherwise goes to
+  the person's credits on the model they chose. Prices checked again on Anthropic's page.
+
+- **31 December:** brought into the grouped folders on top of bug hunt rounds 2 to 4. Someone with a key of their own goes on to it, never to credits, when neither the
+  pool nor their free builds can pay; a signed-out visitor's key works the same way (`free-then-key.ts`).
+- **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
+  [how](docs/plans/monthly-build-pool.md#if-0027-is-taken).
+- **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
+  The pool's own requests load when first needed (`services/ai/build-pool.ts`). Then the lighter practice pages and Song Studio's models for each part.
+
+**Next step:** the main chat merges what lands before it, then lands `sandbox,worker,app` with Bryan's words of 31 December in `--bryan-ok` (by voice, passed on
+by the main chat): "Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network." The migration hasn't run.
+**Landing it switches the pool on:** the notes say Bryan stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
+"true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
+If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
 
 ### 30 December 2026 — Song Studio: a model for each part, on Bryan's Mac (`claude/dettato-notes`, Claude Opus)
 
@@ -519,96 +574,3 @@ test message ([E36](docs/human-tasks.md#e36)), and a look at the live processor 
   export (B3).
 - **Not live, part `app`, on `claude/peaceful-shannon-gxibxe`:** the guide says what happens to files with Google Drive connected, in the privacy
   policy's words and all six languages. **Next step:** the review compares it with the policy, then land.
-
-### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
-
-**What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does
-after a deploy. The browser then showed its own blank offline page, and a running tool was gone.
-**Now** (`app/chunk-recovery.ts`): nothing reloads while the browser says it is offline. The page shows "This page needs a
-connection. It opens by itself when you're back online." and reloads its address once the site answers, never during a live lesson. Page
-help and the dialogs say so in the banner, with Reload once online. After a deploy everything works as before.
-**Tested:** `offline-page.spec.ts` and `offline-page-webkit.spec.ts` (both failed on the old code), unit tests, and the offline, stale-chunk
-and help specs. **Not covered:** a network that is on but gets nothing through (`navigator.onLine` says yes): that still reloads, as before.
-**Next:** review, then land with part `app`. No Worker, sandbox or data change.
-
-### 30 December 2026 — Every stop always works (Claude Opus, side session)
-
-Branch `claude/stops-always-work`, part app, cut from `claude/tuner-mic-stays-on` (the entry below). Not landed.
-
-- **What was left:** "Stop recording" in Song Studio and Video Loop Practice, and pausing or hiding a song or video, could still be refused in
-  a second with more than ten requests. All are now always answered (`STOPS` in `sandbox/controller.ts`). Play, open and seek are still refused.
-- **A stop that fails anyway** (no answer, an older app) is no longer silent: both tools go on showing the recording and say "Still recording.
-  Press Stop again." Their version numbers stay: saved copies get the app's fix without an update.
-- **Tested:** unit tests that fail on the old code; a browser test in `media-open.spec.ts` for the message.
-
-**Next step:** land it (part app), with or after the branch below.
-
-### 30 December 2026 — The microphone goes off when you turn it off (Claude Opus, side session)
-
-Branch `claude/tuner-mic-stays-on`, part app. Not landed. In the tuner's Drone, turning "Measure my notes" off sometimes left the
-microphone on (`chromatic-tuner.spec.ts:389`, failing now and then since 20 December).
-
-- **Cause:** the app answers a tool ten requests a second. Saves, starts and stops within one second used them up, the request to turn the
-  microphone off was refused ("Too many requests"), and nothing asked again. The traces of two failed runs show it.
-- **Fix:** requests that end listening or recording (microphone, MIDI, a take, the Looper) are always answered and never counted
-  (`onlyStops` in `sandbox/controller.ts`). It was the same for every tool that listens, so they are all covered.
-- **Tested:** a unit test and a browser test that fail on the old code. `packages/sdk/src/input/pitch.ts` and `sandbox/input.ts` are untouched
-  (`claude/tuner-vibrato` is changing the first).
-- **Left:** starting the microphone in such a busy second can still be refused; the tool then says so and the microphone stays off.
-
-**Next step:** land it (part app).
-
-### 30 December 2026 — Staff Reader's Scales always fits a phone (`claude/note-reader-fits-phone`, Claude Opus, side session)
-
-- **Why:** `phone-fit.spec.ts` "note-reader in scales" failed now and then. The page was at fault: it picks a scale at random, and one on ledger
-  lines drew a taller staff. Of 30 openings, 25 had 4 to 5 px to spare and 5 ran 1 to 4 px past the screen (C♯ minor was the tallest).
-- **What changed:** on phones the staff keeps one height in Scales and a taller scale is drawn a little smaller, so the answers don't move
-  between scales either (template version 14). The grand staff is as before.
-- **Test:** "note-reader in scales keeps its height and fits, whatever scale is drawn" draws the lowest and highest on purpose.
-
-- **Run on the Mac (muted):** 30 openings all end 3 px above the bottom of the screen; the two scales tests passed 20 times each in a row; the 48
-  tests of `note-reader` and `phone-fit` that name a reader passed; the new test fails on the old page. Not measured: the grand staff.
-
-**Next step:** `npm run checks` hasn't run on this branch (the Mac was kept quiet for a landing). Then review and `npm run land -- worker,app "Staff Reader's Scales always fits a phone"` (`land` checks the parts).
-
-### 30 December 2026 — Teachers' links and unsent recaps (Claude Opus, cloud session)
-
-Branch `claude/teacher-links`, part app, not landed. Two repairs of TE1 ([plan](docs/proposals/teaching-assignments-and-reminders.md)).
-
-- **Links:** one drill and the whole routine each keep their own link; sharing one no longer writes over the other.
-- **Recaps:** one that doesn't reach the teacher says so, with Try again, and the note and results stay, also after a reload.
-- **Checked:** `npm run checks`, 79 browser tests here and on GitHub, and `tests/live/teacher-links.spec.ts` on the emulators.
-- **Known gap:** a drill taken out of the routine keeps its link, and the panel can't stop it
-  ([where](docs/code-architecture/06-web-app.md#routines)).
-
-**Next step:** on the Mac, `npm run test:e2e:live -- teacher-links --project chromium`, then land.
-
-### 30 December 2026 — The tuner follows a wide vibrato (Claude Opus, cloud session)
-
-Branch `claude/tuner-vibrato`, LI1 of [better listening](docs/proposals/better-listening.md#the-vibrato-fault-li1). Not landed.
-
-- **What changed:** only `packages/sdk/src/input/pitch.ts`. When the 8192-sample window has no one period, short pieces of it are
-  read and averaged, so a swing gives the note being sung. Slides, steps and noise still give nothing. The microphone window
-  is as it was.
-- **Not the plan's single short window:** that follows the swing, and the tuner then showed a wrong name 31% to 60% of the time at 100
-  to 160 cents. The table and what is left out are in the proposal.
-- **Same as before:** every reading the old code gave. **Costs:** a window with loud noise or wide vibrato takes two to two and a half times
-  as long as it did, still less than a steady note's; a fast trill reads between its notes a little more often.
-- **Not tried:** a real singer or a phone.
-
-**Next step:** land it, parts `sandbox,app`; then [vibrato](docs/test-later.md#vibrato) with a singer.
-
-### 30 December 2026 — Files grouped into folders: the staff pages (Claude Opus, cloud session)
-
-Bryan asked for every crowded folder to be grouped into subfolders. The Worker is live; this is the second, on `claude/group-admin`, parts
-`worker,app`. **Not landed.** Moves and path fixes only, and one small fix.
-
-- **Where the staff pages' files are now:** `apps/web/src/admin` has `people/`, `money/`, `system/`, `docs/`, `pictures/`, `models/` and
-  `sound-review/`; the shell they share stays at the top.
-- **The rest:** [folder-grouping.md](docs/plans/folder-grouping.md) has the order and what each folder waits for. The places are in
-  `scripts/group-folder.lists.mjs`, and `scripts/group-folder.mjs` moves a folder and fixes its paths, so each is redone on the newest
-  main when its turn comes.
-- **Fixed on the way:** Admin → Docs lists `apps/mobile/README.md`, which it always meant to.
-- **A branch that changes the staff pages:** git follows the renames; new files and import lines are fixed by hand.
-
-**Next step:** on the Mac, review, then `npm run land -- worker,app "The staff pages' files grouped into folders"`.

@@ -58,6 +58,58 @@ def load(size: str = SIZE, device: str = "cuda", dtype: str | None = None):
     return TranscriptionModel.load_model(size, device=device, dtype=dtype)
 
 
+# MuScriptor writes a song five seconds at a time, and can fall into a loop: one note over and over, up to its own limit of
+# 2,000 steps, piece after piece. On 31 December 2026 a 5-minute song ran into the service's 10 minutes that way. The
+# busiest real piece measured took 367 steps, so one that reaches PIECE_STEPS is looping. The loop starts from the notes
+# carried over from the piece before (never without them, on the same song), so the sound is heard once more without.
+PIECE_STEPS = 1000
+LOOPS = 3  # so many pieces may loop then; one more and the song is given up
+
+
+class Looping(RuntimeError):
+    pass
+
+
+def hear(model, samples, rate: int, instruments: list, heard=lambda event: None) -> list:
+    """MuScriptor's events for one sound. `heard` gets each as it comes (again, should the sound be heard twice)."""
+    import torch
+    from muscriptor.events import ChunkBoundary, ProgressEvent
+
+    def run(carried: bool, allowed: int) -> list:
+        def limited(*args):
+            args = [*args]
+            args[3] = PIECE_STEPS  # its max_gen_len, which `transcribe` doesn't let a caller choose
+            steps = loops = 0
+            for one in whole(*args):
+                if isinstance(one, ChunkBoundary):
+                    steps = 0
+                elif isinstance(one, ProgressEvent):
+                    loops += one.completed > 0 and steps >= PIECE_STEPS
+                    if loops > allowed:
+                        raise Looping("MuScriptor repeats itself on this sound.")
+                else:
+                    steps += 1
+                yield one
+
+        whole = model._generate_token_stream
+        model._generate_token_stream = limited
+        try:
+            events = []
+            for event in model.transcribe((torch.from_numpy(samples), rate), instruments=instruments or None,
+                                          prelude_forcing=carried, batch_size=1):
+                heard(event)
+                events.append(event)
+            return events
+        finally:
+            model._generate_token_stream = whole
+
+    try:
+        return run(True, 0)
+    except Looping:
+        print("notes: a loop; heard again without the notes carried over", flush=True)
+        return run(False, LOOPS)
+
+
 def beat_grid(model, audio):
     """MuScriptor's beat grid for the recording. Its beat tracker runs on the CPU unless told otherwise: on a
     GPU service that was 13 s of a 2-minute song's 57 (20 December 2026), so there it runs on the GPU."""
@@ -137,7 +189,7 @@ def transcribe(model, wav_bytes: bytes, instruments: list, size: str = SIZE, tak
     # Each take's notes as (instrument, pitch, start, end): a take's events are numbered on their own.
     heard = []
     for samples, names in jobs:
-        events = list(model.transcribe((torch.from_numpy(samples), rate), instruments=names or None))
+        events = hear(model, samples, rate, names)
         starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
         for e in events:
             if isinstance(e, NoteEndEvent):
