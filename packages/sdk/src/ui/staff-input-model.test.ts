@@ -15,6 +15,8 @@ import {
   staffInputAbc,
   staffStep,
   topLine,
+  typedLetter,
+  typedPitch,
   withAccidental,
 } from "./staff-input-model";
 
@@ -53,6 +55,21 @@ describe("staff input model", () => {
     expect(withAccidental("Bb4", "n")).toBe("B4");
     expect(withAccidental("C4", "#")).toBe("C#4");
     expect(topLine("alto")).toBe("G4");
+  });
+
+  it("takes typed letters in the names chosen: German H is B natural and B is B flat", () => {
+    const type = (key: string, names?: string, signature = "C") => {
+      const typed = typedLetter(key, names);
+      return typed && typedPitch(typed, null, "treble", signature);
+    };
+    expect(type("b")).toBe("B4");
+    expect(type("h")).toBeNull();
+    expect(type("x", "german")).toBeNull();
+    expect(type("b", "german")).toBe("Bb4");
+    expect(type("H", "german")).toBe("B4");
+    expect(type("h", "german", "F")).toBe("B4");
+    expect(type("f", "german", "G")).toBe("F#4");
+    expect(type("b", "solfege", "F")).toBe("Bb4");
   });
 
   it("says notes the way a person would", () => {

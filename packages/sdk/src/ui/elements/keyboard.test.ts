@@ -52,6 +52,15 @@ const sound = {
 beforeAll(async () => {
   vi.stubGlobal("HTMLElement", FakeHost);
   vi.stubGlobal("window", win);
+  vi.stubGlobal("document", new EventTarget());
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal("cancelAnimationFrame", () => {});
   const { keyboard } = await import("./keyboard");
   Keyboard = keyboard({ sound: sound as never, midi: {} as never }) as never;
 });
@@ -88,6 +97,49 @@ describe("<lab-keyboard> fingers (bug hunt 15 December)", () => {
     el.dispatchEvent(pointer("pointerdown", 3, 62));
     win.dispatchEvent(pointer("pointerup", 3));
     expect(played).toEqual([[62, "4n", 12.345]]);
+  });
+});
+
+describe("<lab-keyboard> taken out or redrawn", () => {
+  it("lets its held keys go when it leaves the page", () => {
+    const el = new Keyboard();
+    (el as unknown as { subscribe(): void }).subscribe();
+    const lit = new Set(["pressed"]);
+    const key = Object.assign(new FakeEl(), {
+      classList: { add() {}, remove: (name: string) => lit.delete(name) },
+    });
+    el.querySelectorAll = ((selector: string) =>
+      selector.includes("pressed") ? [key] : []) as never;
+    (el as unknown as { disconnectedCallback(): void }).disconnectedCallback();
+    expect(lit.size).toBe(0);
+  });
+
+  it("follows a changed range and labels, and one press still sounds once", () => {
+    played.length = 0;
+    const el = new Keyboard();
+    const change = (name: string, now: string) => {
+      const old = el.getAttribute(name);
+      el.setAttribute(name, now);
+      (
+        el as unknown as {
+          attributeChangedCallback(...args: unknown[]): void;
+        }
+      ).attributeChangedCallback(name, old, now);
+    };
+    change("from", "C4"); // not built yet: nothing to draw
+    expect(el.html).toBe("");
+    el.setAttribute("sound", "");
+    Object.assign(el, { built: true });
+    (el as unknown as { build(): void }).build();
+    change("from", "C2");
+    change("to", "E2");
+    expect(el.html.match(/data-midi="\d+"/g)).toHaveLength(5);
+    expect(el.html).not.toContain(">D<");
+    change("labels", "all");
+    expect(el.html).toContain(">D<");
+    el.dispatchEvent(pointer("pointerdown", 4, 36));
+    win.dispatchEvent(pointer("pointerup", 4));
+    expect(played).toHaveLength(1);
   });
 });
 

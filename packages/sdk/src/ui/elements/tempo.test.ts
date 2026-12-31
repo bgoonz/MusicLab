@@ -71,15 +71,18 @@ const pointer = (type: string, extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-let Tempo: new () => FakeHost & { value: number; connectedCallback(): void };
+const clock = { bpm: 100, running: false, on: () => () => {} };
+let Tempo: new () => FakeHost & {
+  value: number;
+  connectedCallback(): void;
+  disconnectedCallback(): void;
+};
 beforeAll(async () => {
   vi.stubGlobal("HTMLElement", FakeHost);
   vi.stubGlobal("document", doc);
   vi.stubGlobal("window", globalThis);
   const { tempo } = await import("./tempo");
-  Tempo = tempo({
-    clock: { bpm: 100, running: false, on: () => () => {} } as never,
-  }) as never;
+  Tempo = tempo({ clock: clock as never }) as never;
 });
 
 function make() {
@@ -144,5 +147,36 @@ describe("<lab-tempo> presses (bug hunt 5)", () => {
     plus.dispatchEvent(click(1));
     expect(el.value).toBe(71);
     expect(field.value).toBe("71");
+  });
+});
+
+describe("<lab-tempo> attributes changed later", () => {
+  const change = (el: FakeHost, name: string, value: string) => {
+    el.setAttribute(name, value);
+    (
+      el as unknown as { attributeChangedCallback(name: string): void }
+    ).attributeChangedCallback(name);
+  };
+  it("follows min, max and value, without a change event", () => {
+    const el = make();
+    const changes = vi.fn();
+    el.addEventListener("change", changes);
+    change(el, "max", "60");
+    expect([el.kids.range!.max, el.kids.number!.max]).toEqual(["60", "60"]);
+    expect(el.value).toBe(60);
+    change(el, "value", "45");
+    expect(el.kids.range!.value).toBe("45");
+    expect(changes).not.toHaveBeenCalled();
+  });
+  it("keeps the clock it is bound to in step", () => {
+    clock.bpm = 100;
+    const el = new Tempo();
+    el.setAttribute("clock", "");
+    el.connectedCallback();
+    change(el, "value", "120");
+    expect(clock.bpm).toBe(120);
+    change(el, "max", "90");
+    expect([el.value, clock.bpm]).toEqual([90, 90]);
+    el.disconnectedCallback();
   });
 });

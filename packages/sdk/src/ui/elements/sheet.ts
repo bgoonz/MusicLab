@@ -252,9 +252,13 @@ export function sheet({
         midi.onNote((event) => {
           const engine = this.#sheet;
           if (event.type !== "note-on" || !engine?.waiting) return;
+          // Counted first: the last note ends the run, whose stop event carries the count.
+          this.#right++;
           const result = engine.played(event.midi);
-          if (result === "wrong") this.#wrong++;
-          else this.#right++;
+          if (result === "wrong") {
+            this.#right--;
+            this.#wrong++;
+          }
           this.dispatchEvent(
             new CustomEvent("played", { detail: { midi: event.midi, result } }),
           );
@@ -471,8 +475,8 @@ export function sheet({
       name = input instanceof File ? input.name : "",
     ) {
       const mine = ++this.#loads;
-      // A Play still loading its sounds was for the score before.
-      if (this.#isStarting) this.stop();
+      // What was playing, waiting or loading its sounds was the score before: it ends, and says so.
+      if (this.playing) this.stop();
       // The website's spinner beside the words, while the score is drawn (the first time, its drawing code loads).
       const spinner = document.createElement("span");
       spinner.className = "lab-spinner";
@@ -573,6 +577,7 @@ export function sheet({
           error instanceof Error ? error.message : "Couldn't start MIDI.";
         return false;
       }
+      if (engine.waiting) this.stop(); // the run before ends, with its own count
       this.#line = -1;
       this.#follows(true);
       const values = this.#controlValues();
@@ -610,6 +615,7 @@ export function sheet({
         await this.wait();
         return;
       }
+      if (engine.waiting) this.stop(); // the run waiting for notes ends, with its own count
       // Stop pressed while the sounds load: it never starts.
       const run = ++this.#run;
       this.#starting = run;

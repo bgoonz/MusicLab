@@ -13,6 +13,9 @@ export const LIMITS_EXCERPT = {
   measures: 400,
   notes: 6_000,
   pitchesPerNote: 12,
+  /** A measure's length, in quarter notes. */
+  measureQuarters: 64,
+  tempoMarks: 200,
 } as const;
 
 export const MeterSchema = z.object({
@@ -34,7 +37,7 @@ export const ExcerptMeasureSchema = z.object({
   /** Quarters from the excerpt's start. */
   start: z.number().min(0),
   /** Length in quarters (a pickup measure is shorter than its meter). */
-  length: z.number().min(0).max(64),
+  length: z.number().min(0).max(LIMITS_EXCERPT.measureQuarters),
   meter: MeterSchema,
   /** Key signature in effect, e.g. "G", "Bbm" (null when the piece has none). */
   key: z.string().max(4).nullable(),
@@ -113,7 +116,7 @@ export const ExcerptSchema = z.object({
     .array(
       z.object({ start: z.number().min(0), bpm: z.number().min(10).max(500) }),
     )
-    .max(200),
+    .max(LIMITS_EXCERPT.tempoMarks),
   measures: z.array(ExcerptMeasureSchema).min(1).max(LIMITS_EXCERPT.measures),
   notes: z.array(ExcerptNoteSchema).max(LIMITS_EXCERPT.notes),
   /**

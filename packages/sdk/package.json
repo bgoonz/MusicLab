@@ -14,6 +14,7 @@
     "./wav": "./src/recordings/wav.ts",
     "./spaced": "./src/saving/spaced.ts",
     "./zip": "./src/saving/zip.ts",
+    "./text": "./src/saving/text.ts",
     "./sheet": "./src/score/sheet.ts",
     "./sound-sets": "./src/sound/sound-sets.ts"
   },
