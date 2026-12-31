@@ -25,7 +25,7 @@ isn't removed live.
 licences allow it here, and what the Mac should measure next.
 
 [Lesson notes from a picture](lesson-notes-from-a-picture.md) (30 December): turning a photo or screenshot of lesson notes into a clean lesson.
-Which AI model to try, which diagrams can be drawn safely, the build plan, and four questions for Bryan.
+Which AI model to try, which diagrams can be drawn safely, Bryan's answers, the build plan and its risks. Building waits for Bryan's word.
 
 ## Archived research
 

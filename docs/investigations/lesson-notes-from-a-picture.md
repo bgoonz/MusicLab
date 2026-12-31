@@ -3,8 +3,19 @@
 30 December 2026. Bryan asked for it: share a screenshot or photo of lesson notes on the Lessons page and get a clean,
 organized lesson, with diagrams only where they can be right, and perhaps a tidy handwritten look.
 
-Research only. Nothing is built, no AI was called for it, and no real person's notes were used. Read against `23e84ac3`; the live site
-(`68edb964`) has lesson fixes that weren't on GitHub, so check small details of the lesson code before building.
+Research only. Nothing is built, no AI was called for it, and no real person's notes were used. Bryan answered the four questions the same day,
+and what this page says about our code was checked again at `9b6bc141`. **Building waits for Bryan's word.**
+
+## What Bryan decided
+
+30 December 2026, by voice:
+
+| Question | Answer |
+|---|---|
+| How much is free? | **Three per account, once.** Then credits or the person's own OpenRouter key. No monthly allowance. The $30-a-month limit on all free AI stays as it is |
+| Where does the original live? | **On the device.** We keep only the AI's version |
+| How do the notes look? | **Handwritten from the start,** with a switch to plain text always in view |
+| What may the trial cost? | **At most $5.** It waits until Bryan gives their own handwritten notes and says go |
 
 ## Recommendation
 
@@ -18,15 +29,15 @@ Research only. Nothing is built, no AI was called for it, and no real person's n
 4. **Start the trial with GPT-6.2 Sol, with Claude Sonnet 5.5 as the runner-up.** Both cost about the same, roughly 4 cents for one picture. We found no
    published test of handwritten chord names, grids or tab, so [our own test](#7-how-to-measure-it) decides, not this page.
 5. **We don't keep the pictures.** The originals stay on the musician's device, and OpenRouter is asked to use only services that keep nothing.
-6. **Handwritten look: yes,** in the free font Shantell Sans, with a plain-text switch.
+6. **Handwritten look from the start,** in the free font Shantell Sans, with the plain-text switch always in view.
 7. **The iPhone app shows these lessons but doesn't read pictures.** That keeps the decision to leave AI out of the app.
 
-About 9 to 13 working sessions in all; the first useful version is steps 1 to 6 of the [build plan](#build-plan).
+About 12 to 14 working sessions in all; the first version staff can use is steps 1 to 7 of the [build plan](#build-plan).
 
 ## How sure the facts are
 
 - **Read:** the maker's own page or the paper itself was opened, on 30 December: the prices, OpenAI's and Claude's privacy terms, OpenRouter's
-  guides and price list, the research papers and the font files. For all five models in the trial, OpenRouter charges the maker's own price.
+  guides and price list, the research papers and the font files. For the five models we first meant to try, OpenRouter charges the maker's own price.
 - **Extract:** only a search tool's summary of the page was seen: Google's Gemini API terms, Mistral's training terms and Apple's rule. **Check these
   again before building.**
 - **Worked out:** our own sums. They are marked.
@@ -43,7 +54,7 @@ is a guess until the trial. Prices are per million tokens, in and out.
 | **GPT-6.2 Sol** | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6.2-sol) (read) | $0.04 | Version 6.1: finds 91% of notes and rests; 31% error copying a page | [Not trained on; logs up to 30 days](https://developers.openai.com/api/docs/guides/your-data) (read) | **Try first** |
 | **Claude Sonnet 5.5** | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (read) | $0.04 | Not tested | [Not trained on; not kept by default](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) (read) | **Runner-up** |
 | GPT-6.2 Astra | [$8 / $40](https://developers.openai.com/api/docs/models/gpt-6.2-astra) (read) | $0.17 | Version 6: finds 90%; 27% error, the lowest | As Sol | Only if Sol just misses |
-| Claude Opus 5.5 | $4 / $20 (read) | $0.09 | Finds 8% of notes and rests; 44% error | As Sonnet 5.5 | Trial only, to see what more money buys |
+| Claude Opus 5.5 | $4 / $20 (read) | $0.09 | Finds 8% of notes and rests; 44% error | As Sonnet 5.5 | Not in the trial: $5 doesn't stretch to it |
 | Claude Haiku 5.5 | $0.10 / $0.50 (read) | $0.002 | Not tested | As Sonnet 5.5 | In the trial: 20 times cheaper |
 | Gemini 4 Hydrogen | [$1.50 / $7.50](https://cloud.google.com/vertex-ai/generative-ai/pricing) (read) | $0.03 | Not tested | [Paid use not trained on; kept "for a limited period"](https://ai.google.dev/gemini-api/terms) (extract) | In the trial |
 | Gemini 3.8 Flash | $0.75 / $3.75, **double from 1 January 2027** (read) | $0.03 | Finds 0.2% of notes and rests; 86% error | As Hydrogen | No |
@@ -76,8 +87,9 @@ same as 5.5 and isn't on that 30-day list, but it isn't in our `PAID_MODELS` yet
 
 **How to ask.** Send the picture larger than the tool builder does now: 2,000 px on the long side instead of 1,280, so small
 writing survives. Claude 4.7 and later take up to [2,576 px without shrinking](https://platform.claude.com/docs/en/build-with-claude/vision) (read). Ask
-for a fixed data shape (`response_format` on [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs), read; all five trial models take it), and still check it with zod: it promises the
-shape, not the truth. Don't use the Auto picker: choosing a model costs $0.01 to $0.03, about as much as the reading.
+for a fixed data shape (`response_format` on [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs), read; all the trial models take it), and still check it with zod: it promises the
+shape, not the truth. Our OpenRouter client (`packages/generator/src/models/openrouter.ts`) sends neither `response_format` nor `provider` today, so
+both are new fields there. Don't use the Auto picker: choosing a model costs $0.01 to $0.03, about as much as the reading.
 
 ## 2. Diagrams
 
@@ -94,9 +106,11 @@ shape, not the truth. Don't use the Auto picker: choosing a model costs $0.01 to
 **Two traps, found by running today's code on made-up notes:**
 
 - **`parseTab` skips what it can't read, silently.** `5@3 77 8@2` gives two notes, not three. The check must compare the number of words in and out.
-- **Chord names need a translation first.** `chordParts` reads Cm7, C-7, C°7 and D7(b9), but not Aø7, B♭maj7, C△7 or anything with a real ♭ or ♯.
-  `chart-font.ts` already understands those, so share its reading. `chordOf` wants every note of a chord, so a normal D7 grip
-  without its fifth gets no name. The check should be: nothing outside the chord, and the third and seventh present.
+- **`chordOf` can't be the check.** It wants every note of a chord, so a normal D7 grip without its fifth gets no name. The check should be:
+  nothing outside the chord `chordParts` gives, and the third and seventh present.
+
+Chord names themselves are no longer a trap: since bug hunt round 1, `chordParts` reads Aø7, B♭maj7, C△7 and real ♭ and ♯ signs as well as Cm7 and
+D7(b9). It knows no German H; the voicing version throws an error for a name it can't read, the bass-line version returns nothing.
 
 Musicians also write chords differently by country: in German, H is B and B is B♭; Spanish, French and Portuguese use Do Re Mi. The model
 returns the name **as written**; our code translates only when it is certain, and asks otherwise.
@@ -117,12 +131,15 @@ Today a lesson has `title`, `summary`, `topics`, `notes` (light Markdown), `tran
 | `title`, `lessonDate` | As written; the date only if the page has one |
 | **`blocks`** (new, at most 120) | The page in reading order: `heading`, `text`, `list`, `chords`, `grid`, `tab`, `scale`, `crop` |
 | `notes` | Made **by our code** from the blocks, so search, tool building, older app versions and the plan keep working |
-| `transcript` | The same as plain text, so "Redo with AI" works |
-| `plan`, `summary`, `topics` | Made afterwards, only when asked, by today's text clean-up, from the **corrected** notes |
+| `transcript` | The same as plain text |
+| `plan`, `summary`, `topics` | Made afterwards, only when asked, by today's text clean-up, from the **corrected** notes. Its own `notes` are thrown away |
 
 Every block has the picture's number, its place on the page, `sure`, and for doubtful ones `doubt` (what is unclear, with other possible readings).
 
 - **Why the plan comes second:** a practice plan made from a misread chord spreads the mistake. It also reuses what is built.
+- **Today's clean-up would destroy the blocks.** `applyDigest` replaces `notes` as well as the plan, for a first plan and for "Redo with AI". A lesson
+  with blocks needs a version that changes only the plan, summary and topics.
+- **Edit must work on the blocks.** Today it is one text box for `notes`. Left like that, fixing one typo would cost the lesson its diagrams.
 - **If the two disagree:** when `notes` no longer matches what the blocks give, because an older version of the app changed it, the text wins and the
   blocks are dropped. Nobody loses an edit.
 - **Several pictures:** up to four for one lesson, in an order the musician can change. Each is read by itself, then our code joins them. One bad photo can
@@ -208,7 +225,8 @@ files of 12 fonts were opened and checked:
   those three signs come from the app's usual font.
 - **Japanese:** Klee One, cut into small files that load only for the characters used. Until then Japanese shows in the plain font, which is fine.
 - **Numbers in chord boxes and tab stay in the plain font.** A 1 that looks like a 7 is a wrong note.
-- **Plain text switch** on every such lesson, remembered. Plain from the start when the device asks for more contrast. Text at least 17 px, no slant.
+- **Handwritten from the start, with the plain-text switch always in view** (Bryan): it stays on the screen while the notes scroll, and the choice is
+  remembered. One exception of ours: plain from the start when the device asks for more contrast. Text at least 17 px, no slant.
 - **It stays real text:** it can be selected, enlarged, searched and read aloud. Each diagram has a spoken version: "A half diminished 7. From the
   lowest string: 5, not played, 5, 5, 4, not played."
 
@@ -223,7 +241,7 @@ files of 12 fonts were opened and checked:
 | iPhone app | **Not in the app.** It shows the finished lesson, checks included |
 
 - It goes on `/lessons/new`, beside the text box. Most parts exist: `usePromptImages`, the paste and drop handling and the camera button of the tool
-  builder. HEIC photos work only where the browser can open them; the message for the others exists.
+  builder. They are fixed at three pictures of 1,280 px and 220,000 characters (`PROMPT_IMAGE_LIMITS`), so those limits must become settings. HEIC photos work only where the browser can open them; the message for the others exists.
 - **iPhone app:** AI clean-up is hidden there today (`useAiOff`), on Bryan's decision of 6 December not to ship AI building in the app. A lesson read on
   the website arrives through the account. The drawings need no AI and must work offline. Cut-outs aren't there (they stay on the device that
   added them), so a marked spot says "The original is on the device where you added it".
@@ -233,29 +251,64 @@ files of 12 fonts were opened and checked:
 
 ## 6. Paying, limits and privacy
 
-**One lesson** (worked out, first try; a second try doubles it):
+### What one picture costs, step by step
 
-| | 1 picture | 2 pictures, the usual guess | 4 pictures |
+Worked out for Sol or Sonnet 5.5, the likely choice:
+
+| Step | Cost for one picture |
+|---|---|
+| Shrink it in the browser | Nothing |
+| **Read it** | **$0.04** |
+| One more try, only when the answer doesn't fit the shape | $0.04 more |
+| Our checks, the drawings, the cut-outs, saving | Nothing |
+| A practice plan, only when asked, once for the whole lesson | Under $0.01 on DeepSeek, today's free lesson model; more if Auto picks a bigger one |
+
+| Model | 1 picture | 2 pictures, the usual guess | 4 pictures |
 |---|---|---|---|
 | GPT-6.2 Sol or Sonnet 5.5 | $0.04 | $0.09 | $0.17 |
 | Haiku 5.5 | $0.002 | $0.004 | $0.01 |
 
-- **Credits:** 140 for $1 of AI, so about 12 credits for two pictures. **Own key:** the musician pays OpenRouter directly.
-- **Free:** the $30 a month for everybody would be gone after about 340 such lessons, and free tool builds with it. Today's ten free AI requests must
-  **not** simply cover pictures. Suggestion: **two free picture lessons per account**, up to four pictures in all, and at most **$5 a month**
-  of the $30. That needs a new counter in the database (a small migration). If Haiku passes the test, free could be far more generous.
-- **Failures** stay free, as now.
+### Who pays
 
-**Limits:** four pictures, 2,000 px, about 900 KB each after shrinking. `/free/lesson` takes 512 KB today and must allow one picture per request. **The Worker is
-the risk:** its free plan allows about 10 ms of processor time, and three pictures of 220,000 characters
-[already took 9.4 ms](../features/feedback-pictures.md#processor-time). One larger picture per request may not fit, so step 1 measures it. If it doesn't: smaller pictures, or
-Cloudflare's paid plan (Bryan's call; price not checked).
+1. **Three free per account, once.** We count lessons: one free lesson is up to four pictures. It costs us about $0.26 for each new account at two
+   pictures a lesson, and $0.52 at most, or twice that if every picture needed a second try.
+2. **Then credits or an own key,** in the order the app already uses (`ai-payer.ts`). Someone with a key saved pays with it from the start, unless they
+   choose free. Credits: 140 for $1 of AI, so about 6 for a picture. Own key: OpenRouter's price, paid to OpenRouter.
 
-**Where the picture lives:** drawn again as a new JPEG in the browser, which removes the location and camera details. Then sent, read, and not kept by our
-Worker. Originals and cut-outs stay in the browser on that device, like a lesson's scores, until the lesson or its pictures are deleted. OpenRouter and the
-company running the model see the picture. **Send `provider: { zdr: true }`**, which asks OpenRouter to use only services that keep nothing
-([guide](https://openrouter.ai/docs/guides/routing/provider-selection), read). [Its list](https://openrouter.ai/api/v1/endpoints/zdr) has all five trial models at the
-normal price. One gap: services that keep requests only to stop abuse still count, unless our OpenRouter account is set to "ZDR only".
+**What the code needs for that:**
+
+- **A counter of its own.** Today's ten free requests (`assist`) must not cover pictures. That is a migration: a row for each lesson with its number of
+  pictures. Take the next free number when building; `0027` is used on the unlanded branch for the monthly pool of free builds.
+- **Its own fixed model,** as page help has. Otherwise a free request runs on DeepSeek, and a paid one on whatever model the person last chose.
+- **A smaller hold.** Lesson notes set aside $1, so somebody with fewer than 140 credits would be refused a picture that costs 6. Suggestion:
+  $0.20 (28 credits) and at most 8,000 tokens of answer. A request makes no new call once half its hold is spent, so that leaves room for one more try.
+- **One picture after another.** An account can run one free and one paid request at a time, so four pictures take four times as long, not the time of one.
+- **Failures are free, but counted.** Three paid requests a day that fail or are cancelled pause paid AI until midnight UTC, tool builds
+  included. Six failed free ones pause free AI for good. A blurred photo must therefore come back as a normal answer ("nothing readable here"), not a failure.
+- **Settings:** the new names go in `apps/worker/src/settings.ts`; Cloudflare allows only 64 in all.
+- **Own key:** the browser asks OpenRouter directly, so the picture never reaches our Worker. The reader and its checks must run in both places.
+
+### Limits
+
+Four pictures, 2,000 px, about 900 KB each after shrinking. `/free/lesson` takes 512 KB today, so reading gets its own route, one picture a request.
+**The Worker is the risk:** its free plan allows about 10 ms of processor time, and three pictures of 220,000 characters
+[already took 9.4 ms](../features/feedback-pictures.md#processor-time). One of 900 KB is about 1.2 million characters, nearly twice as much. Step 1 measures it, with
+no AI call. If it doesn't fit: smaller pictures, or Cloudflare's paid plan (Bryan's call; price not checked).
+
+### Where the picture lives
+
+- **The original and the cut-outs stay in the browser on that device** (Bryan), like a lesson's scores, until the lesson or its pictures are deleted. They don't go
+  into My files, which can copy to Google Drive or Dropbox.
+- **What is sent** is a new, smaller JPEG drawn in the browser, which removes the location and camera details. Our Worker passes it on and doesn't keep it.
+- **What we keep is the AI's version:** the lesson in the account, and a copy of the answer in `run_results`, so that a broken connection doesn't lose it.
+  That copy is removed at the account's next AI request once it is a day old, so it can stay longer for somebody who doesn't come back.
+- **The device can lose the originals.** Safari may clear a site's storage after seven days without a visit (`keep-data.ts`). Then the cut-outs are gone
+  everywhere, staff notation included, because that is never drawn. The page must say so when the pictures are added, and offer to download them.
+- **Deleting the lesson on another device** leaves the pictures on this one. Remove them the next time Lessons opens here.
+
+OpenRouter and the company running the model see the picture. **Send `provider: { zdr: true }`**, also with an own key. It asks OpenRouter to use only services
+that keep nothing ([guide](https://openrouter.ai/docs/guides/routing/provider-selection), read). [Its list](https://openrouter.ai/api/v1/endpoints/zdr) has all the trial
+models at the normal price. One gap: services that keep requests only to stop abuse still count, unless our OpenRouter account is set to "ZDR only".
 
 **Other people's names:** the model replaces private people's names, phone numbers, emails and addresses with `[name]` and so on, and keeps composers, artists
 and song titles. This will sometimes miss one, so the check step is also where to look for it. The picture itself still goes to the AI with the names
@@ -276,12 +329,15 @@ shown as text and never as HTML, nothing runs by itself, and the musician checks
 
 ## 7. How to measure it
 
-**40 pictures made for this**, in `tests/bench/lesson-pictures/`, each with its right answer in the format above:
+**40 pictures:**
 
-- 24 handwritten by Bryan and two or three people who agree to it, copying pages we give them, so there are no real notes. Different pens, papers and phones.
+- 24 handwritten: Bryan's own lesson notes, as many as they want to give, and made-up pages copied by hand to fill the gaps. Different pens, papers and phones.
 - 10 made by a script: typed notes, chat screenshots, printed tab and grids.
 - 6 awkward ones: blurred, sideways, a page with no music, names and phone numbers, and two with orders to the AI.
 - Together at least 300 chord names, 150 grids and 40 lines of tab, with some in German and Japanese. **10 are kept aside** and used once, at the end.
+
+**This repository is public.** Only made-up pages and their right answers go in `tests/bench/lesson-pictures/`. Bryan's notes, their answers and every reply
+about them stay in the main checkout's git-ignored `scratch/`, and names on them are covered before anything is sent.
 
 | What we count | Good enough to switch on |
 |---|---|
@@ -298,33 +354,54 @@ A wrong diagram that looks right is the one failure to avoid, so it decides firs
 sample: the true rate could still be about 3 in 100. So switch on for staff, then as a beta, and count how often people correct a block without
 storing what they wrote.
 
-**Cost of the trial:** five models (Sol, Sonnet, Haiku, Hydrogen, Opus), 40 pictures, twice: about $16, worked out from the sums above. Start with
-10 pictures once, about $2, and drop the models that clearly fail.
+**The trial costs at most $5** (Bryan), in two rounds. The first plan, five models twice over, would have cost about $16.
+
+| Round | What | Worked out |
+|---|---|---|
+| 1 | 10 pictures, once: Sol, Sonnet, Haiku, Hydrogen | $1.20 |
+| 2 | The other 30, once, with the best two | $2.60 at most |
+| Kept back | Second tries and longer answers than guessed | $1.20 |
+
+- **What $5 leaves out:** Opus, and reading every picture twice. So we won't know what more money buys, or how much a model's answers change from one try to the next.
+- **The limit is kept twice:** the script adds up what OpenRouter reports and stops at $4.50, and the trial uses its own OpenRouter key with a $5 limit, which Bryan makes.
+- **It starts only** when Bryan has given their notes and said go.
 
 ## Build plan
 
-One session is a few hours of an agent's work, with its tests. Everything stays behind a staff-only switch until step 7.
+One session is a few hours of an agent's work, with its tests. **Nothing starts before Bryan's word.** Everything stays behind a staff-only switch until step 8.
 
-| Step | What | Size |
-|---|---|---|
-| 1 | **Test set and trial:** the format, the checks above as pure code, 10 pictures, then 40. Measure the Worker with one large picture. *Stop here if no model passes.* | 2 sessions, about $16, and 1 to 2 hours of handwriting |
-| 2 | **Chord box:** one small drawing with its spoken text; share the chord-name reading of `chart-font.ts` | 1 |
-| 3 | **Show blocks in a lesson:** all kinds, notes made from blocks, the size limit in `firestore.rules`, offline and in the iPhone app | 2 |
-| 4 | **Read a picture:** prompt, shape, one retry, Worker route, credits and own key | 2 |
-| 5 | **Add and check:** paste, drop, camera, several pictures, the check step, cut-outs kept on the device | 2 to 3 |
-| 6 | **Privacy words, then on for staff** | Half |
-| 7 | **Free allowance** (migration), five languages, beta for everyone | 1 to 2 |
-| 8 | **Handwritten look** with the plain switch; Japanese later | 1 |
-| Later | Scales on a neck; reading in the iPhone app; printed staff notation | Not sized |
+| Step | What | Size | AI cost |
+|---|---|---|---|
+| 1 | **Format, checks and test set:** the shape above in zod, our checks as pure code, the made-up pictures, the trial script. Measure the Worker with one large picture | 1 | None |
+| 2 | **The trial.** Needs Bryan's notes, the key and their go. *Stop here if no model passes* | 1 | At most $5, once |
+| 3 | **Chord box:** one small drawing with its spoken text | 1 | None |
+| 4 | **Blocks in a lesson:** show every kind, handwritten with the plain switch; notes made from blocks; Edit by block; a plan that leaves the notes alone; the size limit in `firestore.rules`; offline and in the iPhone app | 3 | None |
+| 5 | **Read a picture:** the two new fields in the OpenRouter client, one more try, the Worker route with its own model and hold, and the same reader in the browser for an own key | 2 | $0.04 a picture, $0.09 with a second try |
+| 6 | **Add and check:** paste, drop, camera, several pictures, the check step, originals and cut-outs kept on the device and deleted with the lesson | 2 to 3 | None more |
+| 7 | **Privacy words** (Bryan's yes), **then on for staff** | Half | As step 5 |
+| 8 | **Three free per account** (migration), five languages, beta for everyone | 1 to 2 | $0.26 for each new account, $0.52 at most without second tries |
+| Later | Scales on a neck; Japanese handwriting; reading in the iPhone app; printed staff notation | Not sized | |
 
-Step 3 is useful by itself: the same blocks could later come from typed notes.
+**Why this order:** step 1 is free and shows whether the Worker can carry a picture at all. Step 2 can end the project for $5. Steps 3 and 4 use no AI and are
+useful by themselves: the same blocks could later come from typed notes. The free ones come last, once real use by staff has shown what a picture costs.
 
-## Questions for Bryan
+## Open risks
 
-1. **May the trial spend up to $20 of AI, and will you write out about ten pages by hand?** Suggestion: yes. Nothing else can tell us whether it is accurate enough.
-2. **How much is free?** Suggestion: two picture lessons per account and at most $5 a month in all, then credits or an own key. Look again if Haiku passes.
-3. **Should originals stay only on the device that added them?** Suggestion: yes. It is the most private and costs nothing. The price: on another device the
-   cut-outs are missing.
-4. **Handwritten look on from the start for these lessons?** Suggestion: yes, with the plain switch in sight.
+1. **Accuracy is unknown.** No published test covers handwritten chord names, grids or tab. Only step 2 can answer it, and $5 buys a small sample.
+2. **Free pictures share the $30 a month with free tool builds.** At $0.26 each, about 115 new accounts would use all of it, and free builds would then stop until the
+   next month too. Watch it from step 8. If Haiku passes the trial, this risk is gone.
+3. **"Three" was read as three lessons,** because the question to Bryan counted lessons. Counting pictures would cost $0.13 for each account. Confirm before step 8.
+4. **The Worker's processor time** may be too short for a sharp picture (step 1).
+5. **Originals can disappear** from the device, and staff notation with them.
+6. **Names and orders in a picture** can slip past the model. The check step is the last guard.
+7. **Not checked at the source yet:** Google's Gemini API terms, Mistral's training terms and Apple's rule.
+8. **Prices and models change.** Read them again before step 2.
 
-Already assumed from your earlier decision: the iPhone app shows these lessons but doesn't read pictures.
+## What still needs Bryan
+
+- **Now:** nothing.
+- **To start:** the word to build. Step 1 needs nothing else.
+- **For step 2:** their handwritten notes, an OpenRouter key with a $5 limit, and "go".
+- **For step 7:** a yes to the privacy words.
+
+Already assumed from an earlier decision: the iPhone app shows these lessons but doesn't read pictures.

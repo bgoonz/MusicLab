@@ -99,20 +99,21 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — Lesson notes from a picture, researched (Claude Opus, cloud session)
+### 30 December 2026 — Lesson notes from a picture, researched and planned (Claude Opus, cloud session, then a side session)
 
-Branch `claude/sleepy-carson-vj6q64`, docs only. Bryan asked for a report on turning a photo or screenshot of lesson notes into a clean lesson.
-**Nothing is built, landed or live**, and no AI was called.
+Branch `claude/lesson-notes-from-a-picture-c1d507`, docs only, lands with `none`. Bryan asked for a report on turning a photo or screenshot of lesson
+notes into a clean lesson. **Nothing is built or live**, and no AI was called.
 
 - **The report:** [lesson-notes-from-a-picture.md](docs/investigations/lesson-notes-from-a-picture.md). In short: one vision model returns data, our code
   draws and checks the diagrams, and the musician checks the doubtful spots beside a cut-out of the original. Website first; the iPhone app only shows the result.
-- **Found on the way:** `parseTab` skips words it can't read without saying so, and `chordParts` can't read ø, △ or a real ♭ or ♯ (`chart-font.ts` can).
-- **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule were seen only as search extracts; the report marks each. The
-  lesson code was read at `23e84ac3`, before the live lesson fixes.
-- **For cloud sessions:** `npm run checks` needs Node 26 there (one unit test fails on 24), the full git history and `PRACTICE_LAB_HEAVY_HELD=1`.
+- **Bryan's four answers are in it:** three free per account, once, then credits or an own key; the original stays on the device; handwritten from the start with a
+  plain switch always in view; a trial of at most $5, only after Bryan gives their notes and says go.
+- **Corrected against the code:** paid lesson requests set aside $1, too much for a picture that costs 4 cents; today's clean-up and Edit would destroy the
+  diagrams; the copy of an answer in `run_results` can stay longer than a day.
+- **Also here:** two model licence decisions in [E31.4](docs/human-tasks.md#e31), from `claude/awesome-goldberg-lc10sw`.
+- **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule, seen only as search extracts.
 
-**Next step:** Bryan answers [the four questions](docs/investigations/lesson-notes-from-a-picture.md#questions-for-bryan). With a yes to the first, build step 1, the
-test set and the trial.
+**Next step:** wait for Bryan's word to build, then step 1 of [the build plan](docs/investigations/lesson-notes-from-a-picture.md#build-plan). It uses no AI.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
