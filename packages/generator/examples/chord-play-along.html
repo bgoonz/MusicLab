@@ -897,26 +897,40 @@ C G Am F</textarea>
   // The scale to improvise with over a chord, from its third, fifth and seventh. The simpler
   // (pentatonic) scale keeps the major or minor sound; diminished and whole-tone chords keep their own.
   function scaleFor(symbol) {
-    // Without a slash chord's bass: tonal counts the intervals from it, so Am7/G would have no third.
+    // Without its bass note, which the intervals would be counted from (Am7/G has no minor third then).
     const chord = lab.theory.Chord.get(symbol.replace(/\/[A-G][#b]*$/, ""));
     if (chord.empty || !chord.tonic) return null;
     const has = (interval) => chord.intervals.includes(interval);
     let name;
     if (has("3m")) {
-      if (has("5d"))
-        name = has("7m") ? "locrian" : "diminished";
+      if (has("6m") && !has("5P")) name = "aeolian";
+      else if (has("5d")) name = has("7m") ? "locrian" : "diminished";
       else if (has("7M")) name = "melodic minor";
       else if (has("7m") || has("6M") || has("9M")) name = "dorian";
       else name = "aeolian";
-    } else if (has("5A") && !has("7M")) name = "whole tone";
+    } else if (
+      has("7m") &&
+      (has("5A") || has("5d")) &&
+      (has("9m") || has("9A"))
+    )
+      name = "altered";
+    else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
+    else if (has("9A") || (has("9m") && has("13M")))
+      name = "half-whole diminished";
+    else if (has("9m")) name = "phrygian dominant";
+    else if (has("11A") || has("5d"))
+      name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("13m")) name = "mixolydian b6";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
-      if (["major", "mixolydian"].includes(name)) name = "major pentatonic";
+      if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
+        name = "major pentatonic";
       else if (["dorian", "aeolian", "melodic minor"].includes(name))
         name = "minor pentatonic";
     }
+    // The scale's own names, E♯ and C♭ too; only a double sharp or flat gives way to the plain note.
     const notes = lab.theory.Scale.get(`${chord.tonic} ${name}`).notes.map(
-      (n) => lab.theory.Note.simplify(n),
+      (n) => (/##|bb/.test(n) ? lab.theory.Note.simplify(n) : n),
     );
     return notes.length ? { root: chord.tonic, name, notes } : null;
   }

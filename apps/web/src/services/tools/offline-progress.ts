@@ -239,15 +239,22 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     };
     // With no copy on the device there's nothing to fall back to, so wait for the account however long
     // it takes (Firestore answers from its own cache when offline).
-    if (!local)
+    if (!local) {
+      // The tool gives up waiting before this page does and starts afresh: a save made meanwhile hasn't seen the account.
+      this.#unsure.add(toolId);
       try {
-        return answered(await remote);
+        const answer = await remote;
+        const saved = this.#read(toolId);
+        // Saved while the account was asked: what the tool has is that, not this answer, which its save is joined with.
+        if (saved && this.#view.has(toolId)) return this.#view.get(toolId);
+        return answered(answer);
       } catch (error) {
         if (isSetup(toolId) || !outOfReach(error)) throw error;
         // The tool starts afresh, and what it saves is joined with what the account turns out to have.
         keep(null, null);
         return opened(null);
       }
+    }
     try {
       return answered(await withTimeout(remote, this.#loadTimeoutMs));
     } catch {
@@ -298,7 +305,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
       data,
       pending: "save",
       at: this.#stamp(toolId),
-      seen: before?.seen,
+      // No copy here and no answer from the account yet: whatever is there is news.
+      seen: before ? before.seen : this.#unsure.has(toolId) ? null : undefined,
       base: baseOf(before),
       unsure: this.#unsure.has(toolId) || before?.unsure,
     });

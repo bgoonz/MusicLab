@@ -23,6 +23,12 @@ import {
 import { collectWaitingBuilds, saveWaitingBuild } from "./collect-builds";
 import { onToolCollected } from "./tool-collected";
 
+const presence = vi.hoisted(() => ({ open: false }));
+vi.mock("../services/ai/build-history", async (original) => ({
+  ...(await original<typeof import("../services/ai/build-history")>()),
+  workshopOpen: () => presence.open,
+}));
+
 const OWNER = "ann";
 const runId = "run-0123456789abcdef";
 const tool = (id = "drone-1", title = "Drone Lab") =>
@@ -149,6 +155,19 @@ describe("collecting a build whose page was closed", () => {
       stopped: () => true,
     });
     expect(await tools.list()).toEqual([]);
+  });
+
+  it("one this device started is looked for again while the Workshop is open", async () => {
+    presence.open = true;
+    startBuild(OWNER, {
+      mode: "create",
+      prompt: "a drone",
+      run: { id: runId, label: "Built: a drone", attempt: 1, review: false },
+    } as never);
+    expect(await collect(repo(), worker(waiting(), done()))).toEqual({
+      running: true,
+    });
+    presence.open = false;
   });
 
   it("one that can't be saved now still waits", async () => {

@@ -516,6 +516,21 @@ it("a build our free budget finished has free automatic fixes, one after the oth
   expect(sent(2)).toMatchObject({ mode: "repair", payWith: "free" });
 });
 
+it("asks for the free budget's own generator for a fix it owes, whoever is set to pay", async () => {
+  const { generation, watchers } = setup();
+  generation.create("first");
+  calls[0]!.resolve({
+    tool,
+    summary: "Done.",
+    cost: { paid: true, credits: 30, chargedMicro: 1, finishedFree: true },
+  });
+  await flush();
+  const toolGenerator = vi.fn(() => null);
+  Object.assign(fake.ai, { toolGenerator });
+  watchers[0]!({ status: "errors", errors: ["Boom"] });
+  expect(toolGenerator.mock.calls).toEqual([["fix", true]]);
+});
+
 it("sends a fix on the fix's own purse", () => {
   const { generation } = setup();
   const toolGenerator = vi.fn(() => null);

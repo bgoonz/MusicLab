@@ -246,7 +246,7 @@ export function shelf(deps: { memory: Memory }) {
       }
     }
 
-    /** Undo goes after a while, but not from under the keyboard. */
+    /** Undo goes after a while, but not from under the keyboard, nor while a new name is being typed. */
     #undoEnds(): ReturnType<typeof setTimeout> {
       return setTimeout(() => {
         const undo = this.#undo;
@@ -254,8 +254,8 @@ export function shelf(deps: { memory: Memory }) {
         const button = this.querySelector('[data-act="undo"]');
         if (
           this.isConnected &&
-          button?.matches(":focus-visible") &&
-          document.hasFocus()
+          (this.#editing ||
+            (button?.matches(":focus-visible") && document.hasFocus()))
         ) {
           undo.timer = this.#undoEnds();
           return;

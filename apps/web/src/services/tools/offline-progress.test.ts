@@ -498,6 +498,27 @@ describe("practice progress offline", () => {
       });
     });
 
+    it("a save made before the account has answered is joined with what it holds, and so is the next", async () => {
+      const { account, repo, at } = later({
+        data: { bpm: 90, bests: { "C-G": 40, "D-A": 30 } },
+        at: HOUR,
+      });
+      at(24 * HOUR);
+      const there = account.data.get("t");
+      let answer: (data: never) => void = () => {};
+      account.load = () => new Promise((resolve) => (answer = resolve));
+      const loading = repo.load("t");
+      await repo.save("t", { bpm: 60, bests: { "C-G": 35 } });
+      await repo.flush();
+      const joined = { bpm: 60, bests: { "C-G": 40, "D-A": 30 } };
+      expect(account.data.get("t")).toEqual(joined);
+      answer(there as never);
+      await loading;
+      await repo.save("t", { bpm: 65, bests: { "C-G": 36 } });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ ...joined, bpm: 65 });
+    });
+
     it("a Reset pressed there still clears it", async () => {
       const { account, repo, at } = later({ data: { best: 9 }, at: HOUR });
       account.online = false;

@@ -1751,8 +1751,8 @@ const save = () => lab.save(lab.settings.preset
 ## `lab.result(result)`: what happened this session
 
 Report how the session is going so the routine's recap and the practice history can show it.
-Call it whenever the tally changes (after an answer, when the clock stops); each call replaces
-the previous report. Every field is optional:
+Call it whenever the tally changes (after an answer, at each bar, not only when the clock stops);
+each call replaces the previous report. Every field is optional:
 
 ```js
 lab.result({

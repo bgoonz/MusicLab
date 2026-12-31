@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 24,
+    "version": 25,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1461,11 +1461,18 @@ C G Am F</textarea
     const has = (interval) => chord.intervals.includes(interval);
     let name;
     if (has("3m")) {
-      if (has("5d")) name = has("7m") ? "locrian" : "diminished";
+      if (has("6m") && !has("5P")) name = "aeolian";
+      else if (has("5d")) name = has("7m") ? "locrian" : "diminished";
       else if (has("7M")) name = "melodic minor";
       else if (has("7m") || has("6M") || has("9M")) name = "dorian";
       else name = "aeolian";
-    } else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
+    } else if (
+      has("7m") &&
+      (has("5A") || has("5d")) &&
+      (has("9m") || has("9A"))
+    )
+      name = "altered";
+    else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
     else if (has("9A") || (has("9m") && has("13M")))
       name = "half-whole diminished";
     else if (has("9m")) name = "phrygian dominant";

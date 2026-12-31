@@ -42,6 +42,8 @@ describe("a tool that really uses them is still refused", () => {
   it.each([
     ["network", "fetch('/x')"],
     ["network", "window.fetch(url)"],
+    ["dialogs", 'if (window.confirm("Clear all?")) clear()'],
+    ["dialogs", "globalThis.alert(1)"],
     ["network", 'window["fetch"](url)'],
     ["network", "const x = new XMLHttpRequest()"],
     ["network", "new WebSocket(url)"],

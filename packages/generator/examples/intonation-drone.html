@@ -462,15 +462,21 @@
   // The drone sounds unless it's measuring with the drone turned off.
   const sounding = () => !measuring() || $("with-drone").checked;
 
+  let lastReport = 0;
+  /** Seconds the drone has sounded, the run still sounding included. */
+  const sounded = () =>
+    droneSeconds +
+    (drones.length ? (performance.now() - droneStart) / 1000 : 0);
   function report() {
     if (tones.length) return reportTones();
+    const count = paced + (drones.length ? pacedThisRun : 0);
     lab.result({
-      summary: paced
-        ? `${paced} long ${paced === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${Math.round(droneSeconds / 60)} min`
-        : `Drone on ${$("name").textContent} for ${Math.round(droneSeconds / 60)} min`,
-      reps: paced,
+      summary: count
+        ? `${count} long ${count === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${Math.round(sounded() / 60)} min`
+        : `Drone on ${$("name").textContent} for ${Math.round(sounded() / 60)} min`,
+      reps: count,
       measurements: {
-        "drone minutes": Math.round(droneSeconds / 6) / 10,
+        "drone minutes": Math.round(sounded() / 6) / 10,
         "long tone seconds": $("hold").value,
       },
     });
@@ -619,8 +625,14 @@
   // checks as well.
   setInterval(() => {
     if (!playing) return;
-    stepKeys(performance.now());
-    countPaced(performance.now());
+    const now = performance.now();
+    stepKeys(now);
+    countPaced(now);
+    // While it plays, not only at Stop: a routine's Next takes the tool away without one.
+    if (now - lastReport >= 1000) {
+      lastReport = now;
+      report();
+    }
   }, 500);
   function stepKeys(now) {
     if (
@@ -857,7 +869,7 @@
         "average cents off": meanOff,
         "average wobble cents": meanWobble,
         "notes measured": rows.length,
-        "drone minutes": Math.round(droneSeconds / 6) / 10,
+        "drone minutes": Math.round(sounded() / 6) / 10,
       },
     });
   }

@@ -21,6 +21,12 @@ describe("Chord Play-Along: the scale over a chord", () => {
     ["Cmaj7", "major"],
     ["C7#5", "whole tone"],
     ["Cm7", "dorian"],
+    ["G7alt", "altered"],
+    ["G7#5#9", "altered"],
+    ["G7#5b9", "altered"],
+    ["G7b5b9", "altered"],
+    ["Gm7#5", "aeolian"],
+    ["Bm7b5", "locrian"],
   ])
     it(`${symbol}: ${name}`, () => {
       const scale = scaleOver(symbol!);

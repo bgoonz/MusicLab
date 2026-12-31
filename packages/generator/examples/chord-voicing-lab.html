@@ -556,6 +556,7 @@
       hear(i, time);
       barsPlayed += 1;
       ui(() => {
+        report(); // while it plays, not only at Stop: a routine's Next takes the tool away without one
         document
           .querySelectorAll(".card")
           .forEach((card) =>
@@ -576,6 +577,9 @@
     document
       .querySelectorAll(".card.playing")
       .forEach((card) => card.classList.remove("playing"));
+    report();
+  });
+  function report() {
     if (!barsPlayed) return;
     lab.result({
       summary:
@@ -589,7 +593,7 @@
         "tempo BPM": Math.round(lab.clock.bpm),
       },
     });
-  });
+  }
 
   // A routine sets everything kept here, and its settings never replace the musician's own.
   function persist() {

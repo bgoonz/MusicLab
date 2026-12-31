@@ -210,7 +210,10 @@ export function useGeneration(deps: GenerationDeps) {
     // Where the build was started. It can end after the musician has gone to another page, and a
     // paused build is offered again only on the page it belongs to.
     const startedOn = location.pathname;
-    const generator = ai.toolGenerator(kindOf(request.mode));
+    const generator =
+      request.payWith === "free"
+        ? ai.toolGenerator(kindOf(request.mode), true)
+        : ai.toolGenerator(kindOf(request.mode));
     const payer = ai.payers[kindOf(request.mode)];
     if (!generator && request.mode === "repair" && ai.freeOffer?.pool) {
       setState({ busy: false, notice: noFreeFix() });
@@ -692,7 +695,10 @@ export function useGeneration(deps: GenerationDeps) {
       forgetUnsaved(run.historyId);
     if (run.runId) rememberBuildRun(saved.manifest.id, run.runId);
     const linked =
-      run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
+      run.mode === "create" &&
+      // One sent before this page opened isn't the lesson's that waits here now.
+      run.path !== "reconnect" &&
+      (await deps.linkCreated(saved.manifest.id));
     // A paused build on the page this one was started from is replaced by it; one paused on another
     // page is still that page's to carry on.
     if (run.startedOn !== undefined) clearPausedBuild(owner, run.startedOn);
