@@ -149,7 +149,8 @@ No model was downloaded or run.
 - **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
   Transkun the bench ran is already the hardened version.
 - **Bryan listened to the localhost version** (`claude/dettato-notes`, on his Mac only) on 30 December: Dettato sounds better than today's notes. What is left before a release is in
-  that branch's own entry: the licence question, then a timed Modal run with his OK to the amount.
+  that branch's own entry. **Its author said yes on 30 December: free features only, with a credit and a link** ([E31.4](docs/human-tasks.md#e31)). Left: try it without the
+  stage that names instruments, whose training music is still an open point, then a timed Modal run with Bryan's OK to the amount.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
