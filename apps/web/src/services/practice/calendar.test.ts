@@ -610,6 +610,41 @@ describe("planner proposals", () => {
       expect(saved.title).toBe("Evening");
       expect(saved.drills[0]!.minutes).toBe(9);
     });
+
+    it("offline on an account, hands the one change over to be sent later", async () => {
+      const s = stores();
+      const routine = starterRoutine("g");
+      await s.routines.save(routine);
+      const edit = vi.fn(
+        async (_id: string, _opened: unknown, to: unknown) => to,
+      );
+      const patch = vi.spyOn(s.routines, "patch");
+      vi.spyOn(s.routines, "update").mockRejectedValue(
+        Object.assign(new Error("offline"), { code: "unavailable" }),
+      );
+      Object.assign(s.routines, { edit });
+      const first = routine.drills[0]!;
+      const result = await applyPlannerAction(
+        {
+          type: "adjust_drill",
+          routineId: routine.id,
+          drillId: first.id,
+          minutes: 9,
+        },
+        s,
+        "2026-12-01",
+      );
+      expect(result.ok).toBe(true);
+      expect(patch).not.toHaveBeenCalled();
+      const [id, opened, edited] = edit.mock.calls[0]! as unknown as [
+        string,
+        RoutineRecord,
+        RoutineRecord,
+      ];
+      expect(id).toBe(routine.id);
+      expect(opened.drills[0]!.minutes).toBe(first.minutes);
+      expect(edited.drills[0]!.minutes).toBe(9);
+    });
   });
 
   it("does not send free play (practice outside a routine) to the planner", () => {
