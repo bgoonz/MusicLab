@@ -107,6 +107,18 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 31 December 2026 — Bug hunt, rounds 3 and 4 (`claude/bug-hunt-rounds-3-4`, Claude Opus)
+
+Rounds 3 (138 findings by eight fresh readers) and 4 (about 150 by eleven), nearly all fixed, brought into the grouped folders as one branch and landing. It replaces
+`claude/bug-hunt-round-3` and `claude/bug-hunt-round-4`. What was wrong, why it was missed and what is left on purpose: the hunt's
+[Round 3](docs/plans/bug-hunt-2026-12-30.md#round-3) and [Round 4](docs/plans/bug-hunt-2026-12-30.md#round-4).
+
+- **To know:** stored AI results are deleted after a day, and with their account (Bryan's yes). Every kept browser database opens again after Safari
+  closed it (`services/kept-database.ts`: use it for new ones). Microphone and MIDI times now take off the output delay the browser reports, and takes made along with
+  something the headphones' delay: undo `72aa44e8c` if good playing is judged early. The band counts the meter's own beats. In a live lesson a guest takes the seat on Join.
+- **Checked:** `npm run checks` and `npm run test:rules`. Not run on the branch: the browser tests (`land` runs them all), anything by ear or on a phone.
+- **Next:** land parts **sandbox,worker,app**. Then round 5, a full broad pass.
+
 ### 30 December 2026 — Every crowded folder is grouped by subject (`claude/group-services`, Claude Opus, two sessions)
 
 Bryan asked for all the folders, not only `services`. Moves, the paths that follow them, comments and docs; no code changed. Parts

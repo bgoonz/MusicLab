@@ -13,7 +13,11 @@ import {
   leanCore,
   splitReference,
 } from "./lean-prompt";
-import type { ChatMessage, ChatModel, CompletionRequest } from "../models/openrouter";
+import type {
+  ChatMessage,
+  ChatModel,
+  CompletionRequest,
+} from "../models/openrouter";
 
 const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const read = (dir: string) =>
@@ -141,7 +145,7 @@ describe("the gear's choices", () => {
       plan!.messages,
       tool!.messages,
     ]);
-    expect(plan!.mostUsd).toBeUndefined();
+    expect(plan!.mostUsd).toBe(BRIEF_MOST_USD);
     expect(JSON.stringify(tool!.messages)).toContain(
       JSON.stringify(leanCore(sources.reference).slice(0, 2_000)).slice(1, -1),
     );

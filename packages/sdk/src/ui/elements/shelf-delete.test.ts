@@ -119,6 +119,24 @@ describe("<lab-shelf>: Delete pressed twice", () => {
     expect(kept[0]).toMatchObject({ name: "A", data: { of: "A" } });
   });
 
+  it("keeps Undo when putting it back failed, to press again", async () => {
+    const { el, press } = await make();
+    press("delete", "A");
+    await settle();
+    const add = vi
+      .spyOn(store, "add")
+      .mockRejectedValueOnce(new Error("Too many requests."));
+    press("undo");
+    await settle();
+    expect(names()).toEqual(["B", "C"]);
+    expect(el.innerHTML).toContain("Too many requests.");
+    expect(el.innerHTML).toContain('data-act="undo"');
+    press("undo");
+    await settle();
+    expect(kept[0]).toMatchObject({ name: "A", data: { of: "A" } });
+    add.mockRestore();
+  });
+
   it("deletes another when asked again a moment later", async () => {
     const { press } = await make();
     press("delete", "A");

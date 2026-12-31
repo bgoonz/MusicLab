@@ -1,9 +1,11 @@
 import { t } from "../../i18n";
 import { isKnownFolder, nameKey, uniqueName } from "../layout";
 import {
+  FileChangedError,
   checkName,
   checkPath,
   ownName,
+  sameBytes,
   samePath,
   type Entry,
   type FileEntry,
@@ -309,6 +311,12 @@ export class DirectoryStore implements FileStore {
       const dir = await this.#dir(entry.path);
       if (!dir) return;
       try {
+        if (entry.kind === "file") {
+          const handle = await dir.getFileHandle(ownName(entry.name));
+          const { size, lastModified: modified } = await handle.getFile();
+          if (!sameBytes({ size, modified }, entry))
+            throw new FileChangedError(entry.name);
+        }
         await dir.removeEntry(ownName(entry.name), { recursive: true });
       } catch (error) {
         if (!isMissing(error)) throw error;

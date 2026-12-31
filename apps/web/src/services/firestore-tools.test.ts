@@ -11,6 +11,8 @@ let auto = 0;
 const reads = vi.fn();
 /** Offline: a write is applied here at once, and its promise never settles. */
 let offline = false;
+/** What the server holds where this device's copy is older. */
+let onServer: Map<string, Record<string, unknown>> | null = null;
 const answered = () => (offline ? new Promise<void>(() => {}) : undefined);
 
 type Ref = { path: string; id: string };
@@ -47,6 +49,12 @@ vi.mock("firebase/firestore", () => {
     orderBy: (field: string, dir: "asc" | "desc" = "asc") => ({ field, dir }),
     query: (col: Col, order?: Query["order"]): Query => ({ ...col, order }),
     getDoc: async (ref: Ref) => snap(ref),
+    getDocFromServer: async (ref: Ref) => {
+      if (offline) throw new Error("client is offline");
+      return onServer?.has(ref.path)
+        ? { exists: () => true, data: () => onServer!.get(ref.path) }
+        : snap(ref);
+    },
     getDocs: async (q: Query) => {
       reads(q.col);
       const prefix = `${q.col}/`;
@@ -220,6 +228,56 @@ describe("Recently deleted (Firestore)", () => {
     expect([...store.keys()].some((p) => p.includes("old-one"))).toBe(false);
     expect((await tools.listDeleted()).map((t) => t.id)).toEqual(["new-one"]);
   });
+
+  it("never purges from an old copy: a tool restored on another device stays, and offline nothing goes", async () => {
+    const tools = repo();
+    const now = 90 * DAY;
+    await tools.addVersion({
+      tool: tool("drill-x"),
+      label: "v1",
+      kind: "created",
+    });
+    await tools.trash("drill-x", now - 31 * DAY);
+    const path = "users/uid-1/tools/drill-x";
+    offline = true;
+    try {
+      expect(
+        await remainingDeleted(tools, undefined, undefined, now),
+      ).toMatchObject([{ id: "drill-x" }]);
+      expect(store.has(path)).toBe(true);
+    } finally {
+      offline = false;
+    }
+    const { deletedAt: _, ...restored } = store.get(path)!;
+    const clear = vi.fn(async () => {});
+    try {
+      onServer = new Map([[path, restored]]);
+      expect(await remainingDeleted(tools, { clear }, undefined, now)).toEqual(
+        [],
+      );
+      // Deleted again since: its 30 days start over.
+      onServer.set(path, { ...restored, deletedAt: now - DAY });
+      expect(
+        await remainingDeleted(tools, { clear }, undefined, now),
+      ).toMatchObject([{ id: "drill-x", deletedAt: now - DAY }]);
+    } finally {
+      onServer = null;
+    }
+    expect(store.has(path)).toBe(true);
+    expect(clear).not.toHaveBeenCalled();
+  });
+});
+
+it("keepOnly leaves a version the page never showed (Firestore)", async () => {
+  store.clear();
+  const tools = new FirestoreToolRepository({} as never, "uid-1");
+  const add = async (label: string) =>
+    (await tools.addVersion({ tool: tool("drill-d"), label, kind: "changed" }))
+      .version.id;
+  const [v1, v2, v3] = [await add("v1"), await add("v2"), await add("v3")];
+  await tools.keepOnly("drill-d", v3, [v1]);
+  expect((await tools.versions("drill-d")).map((v) => v.id)).toEqual([v2, v3]);
+  expect((await tools.get("drill-d"))?.currentVersionId).toBe(v3);
 });
 
 describe("offline (Firestore)", () => {
@@ -230,9 +288,9 @@ describe("offline (Firestore)", () => {
       const tools = new FirestoreToolRepository({} as never, "uid-1", 5);
       const add = (label: string) =>
         tools.addVersion({ tool: tool("drill-1"), label, kind: "created" });
-      await add("v1");
+      const first = await add("v1");
       const { version } = await add("v2");
-      await tools.keepOnly("drill-1", version.id);
+      await tools.keepOnly("drill-1", version.id, [first.version.id]);
       expect(await tools.versions("drill-1")).toHaveLength(1);
       await tools.trash("drill-1");
       await tools.restore("drill-1");

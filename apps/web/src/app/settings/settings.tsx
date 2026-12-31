@@ -35,7 +35,12 @@ interface SettingsContextValue {
   settings: UserSettings;
   /** True once the stored settings have been read. */
   loaded: boolean;
-  update: (change: Partial<UserSettings>) => void;
+  /** The changed fields; a function gets the settings as they are by then (an Undo pressed later). */
+  update: (
+    change:
+      | Partial<UserSettings>
+      | ((now: UserSettings) => Partial<UserSettings>),
+  ) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -83,7 +88,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, [sync]);
 
   const update = useCallback(
-    (change: Partial<UserSettings>) => {
+    (asked: Parameters<SettingsContextValue["update"]>[0]) => {
+      const change = typeof asked === "function" ? asked(sync.settings) : asked;
       sync.update(change);
       // Typing in a text field shouldn't write on every key; every other choice saves right away.
       const typing = Object.keys(change).every((key) => TEXT_FIELDS.has(key));

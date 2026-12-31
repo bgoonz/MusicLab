@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../app/frame/icons";
-import { t, intlLocale, matchesApp } from "../i18n";
+import { t } from "../i18n";
 import { IS_NATIVE } from "../platform";
-import { appendSpoken, recognizer, type Recognition } from "../services/lessons/speech";
+import {
+  appendSpoken,
+  recognizer,
+  spokenLanguage,
+  type Recognition,
+} from "../services/lessons/speech";
 
 /**
  * Say it instead of typing it (Bryan, 19 December: a mic on every place people talk to the AI). The words
@@ -70,9 +75,7 @@ export function MicButton({
     heardTexts.current = [before];
     recognition.continuous = true;
     recognition.interimResults = true;
-    // Someone whose language the app doesn't have speaks their own, though they read the app in another.
-    const own = navigator.language;
-    recognition.lang = own && !matchesApp(own) ? own : intlLocale();
+    recognition.lang = spokenLanguage();
     recognition.onresult = (event) => {
       if (current.current !== recognition) return;
       // In one continuous session `results` holds every phrase so far, finished or not.

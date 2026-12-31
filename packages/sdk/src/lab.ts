@@ -72,7 +72,12 @@ import { createFiles, type Files } from "./saving/files";
 import { createLooper } from "./recordings/looper";
 import { createView } from "./view";
 import { clockShift } from "./input/output-time";
-import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
+import {
+  audioTimeToWallClock,
+  clockTimeToWallClock,
+  wallClockToAudioTime,
+  wallClockToClockTime,
+} from "./input/time";
 import { announce } from "./ui/announce";
 import { createSaver } from "./saving/save";
 import { defineElements, optionalParts, type LoadedModules } from "./optional";
@@ -354,7 +359,8 @@ function createLab(host: LabHost, loaded: LoadedModules) {
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
   connectAudioSession(session, { onInput: host.onInput, mic });
-  connectInterruptions({ onInput: host.onInput, clock, sound });
+  const startStop = () => startStopTarget();
+  connectInterruptions({ onInput: host.onInput, clock, sound, startStop });
   if (host.lockScreen)
     connectLockScreen({
       title: host.manifest.title,
@@ -362,6 +368,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       session,
       clock,
       sound,
+      startStop,
     });
   // lab.save, coalesced: never more sends than the app answers, the newest data always sent (save.ts).
   let toldSaveFailed = false;
@@ -525,8 +532,10 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       host.onInput,
       {
         now: () => clock.now(),
-        toWall: audioTimeToWallClock,
-        fromWall: wallClockToAudioTime,
+        // The app plays a take, and the recording it was made to, through an output delay of its own, and
+        // moves a take back by it (apps/web sandbox/recording/takes.ts, `heardDelay`).
+        toWall: clockTimeToWallClock,
+        fromWall: wallClockToClockTime,
         bpm: () => clock.bpm,
         // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
         countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
@@ -715,7 +724,8 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved.
      * Call it as often as you like (every slider step): calls close together are merged and only the
      * newest data is sent. It never throws an uncaught error: await it to know it landed or to catch
-     * a failure; the app tells the musician once when this device can't keep it.
+     * a failure; the app tells the musician once when this device can't keep it. Data over the limit isn't
+     * saved, and only the tool can say so on screen: catch it.
      */
     save(data: unknown): Promise<void> {
       const size = jsonByteLength(data);
@@ -724,7 +734,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
           new TypeError("lab.save: data must be JSON-serializable"),
         );
       if (size > LIMITS.stateBytes)
-        return Promise.reject(
+        return saver.refuse(
           new RangeError(
             `lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`,
           ),
@@ -862,7 +872,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         sound,
         looper: lab.looper,
         media: lab.media,
-        startStop: () => startStopTarget(),
+        startStop,
       });
     } catch {
       remote = null;

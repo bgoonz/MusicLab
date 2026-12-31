@@ -144,6 +144,22 @@ describe("the output's delay (lab.timing)", () => {
     expect(uiTime(() => 0)).toBe(384);
   });
 
+  it("keeps an error in a ui() update from Tone's drawing loop, and still reports it", () => {
+    const late = vi
+      .spyOn(globalThis, "queueMicrotask")
+      .mockImplementation(() => {});
+    const c = createClock({ cancelScheduled: () => {} } as never, () => 0);
+    c.onBeat(({ ui }) =>
+      ui(() => {
+        throw new Error("no such light");
+      }),
+    );
+    transport.repeats.at(-1)!(384);
+    expect(() => draw.scheduled.at(-1)![0]()).not.toThrow();
+    expect(late.mock.calls.at(-1)![0]).toThrow("no such light");
+    late.mockRestore();
+  });
+
   it("never runs a ui() update before its time, whatever the offset says", () => {
     expect(uiTime(() => -0.05)).toBe(384);
     expect(uiTime(() => Number.NaN)).toBe(384);

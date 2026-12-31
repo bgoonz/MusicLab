@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -496,6 +496,13 @@
     );
     return options[0];
   }
+  // A tritone goes by the name its pair usually has: C F♯, but B F and E B♭, not E A♯.
+  const TRITONES =
+    "C F#,C# G,D G#,Eb A,E Bb,F B,F# C,G C#,Ab D,A Eb,Bb E,B F".split(",");
+  const spellInterval = (pc, item) =>
+    item.semis === 6
+      ? TRITONES[pc].split(" ")
+      : spellRoot(pc, ["1P", item.id]).notes;
   // Whole-tone and diminished scales are spelled loosely by musicians: no double sharps or flats.
   const tidy = (note) => (/##|bb/.test(note) ? Note.enharmonic(note) : note);
 
@@ -804,11 +811,10 @@
     if (mode === "intervals") {
       const bottom = lab.random.int(low, high - item.semis);
       // A black key is spelled whichever way the pair needs fewer accidentals: D♯ up a minor 6th is B, not E♭ to C♭.
-      const { notes } = spellRoot(bottom % 12, ["1P", item.id]);
       return {
         item,
         midis: [bottom, bottom + item.semis],
-        names: notes,
+        names: spellInterval(bottom % 12, item),
         start: bottom,
       };
     }
@@ -968,7 +974,8 @@
     showStep("quality");
   }
   // After an answer, a root plays its own note, to compare.
-  const playRootAnswer = (pc) => lab.sound.note(60 + pc, "4n");
+  const playRootAnswer = (pc) =>
+    lab.sound.note(60 + pc, "4n", lab.sound.pressTime());
 
   /** Name it: is this (root, kind) a right reading of the lit keys? */
   function chooseQuality(item, button) {
@@ -1129,10 +1136,15 @@
       const parts = [];
       if (missing.length)
         parts.push(`missing ${missing.map(nameAt).join(", ")}`);
-      if (extra.length)
+      if (extra.length) {
+        // The same note in two octaves is said once.
+        const wrong = [
+          ...new Set(extra.map((m) => Note.pitchClass(Note.fromMidi(m)))),
+        ];
         parts.push(
-          `${[...new Set(extra.map((m) => Note.pitchClass(Note.fromMidi(m))))].map(nameOf).join(", ")} ${extra.length > 1 ? "aren't" : "isn't"} in it`,
+          `${wrong.map(nameOf).join(", ")} ${wrong.length > 1 ? "aren't" : "isn't"} in it`,
         );
+      }
       if (!bassOk && !missing.length && !extra.length)
         parts.push(
           `the lowest note should be the root, ${nameOf(current.root)}`,

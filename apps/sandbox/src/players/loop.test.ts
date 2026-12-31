@@ -125,3 +125,16 @@ it("a player's error goes once it plays after all", async () => {
   expect(app.state).toMatchObject({ playing: true });
   expect(app.state).not.toHaveProperty("error");
 });
+
+it("repeats when the video says it ended before the passage's end was noticed, and counts that pass once", async () => {
+  const video = await player(0);
+  command({ action: "play" });
+  vi.advanceTimersByTime(2_000);
+  // YouTube stops at the end it was given; a hidden tab looks at the clock only once a second.
+  video.at(20);
+  video.controls.ended();
+  expect(app.state).toMatchObject({ passes: 1, time: 10, playing: true });
+  // Said late, once the next pass has begun: not another.
+  video.controls.ended();
+  expect(app.state).toMatchObject({ passes: 1 });
+});

@@ -26,7 +26,7 @@ import { useSignIn } from "../app/interaction/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { explainActionError } from "../app/load-state";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice, showUndo } from "../app/interaction/undo";
 import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
@@ -145,11 +145,21 @@ export function ToolCard({
   }
 
   async function removePicture() {
+    const before = drawing;
     try {
       await replaceDrawing(pictureDeps, tool.id, "");
       setChanged("");
       forgetPublishedIds(community, user.id);
       setPictureNote("");
+      if (before)
+        showUndo({
+          message: t("The picture was removed."),
+          onUndo: async () => {
+            await replaceDrawing(pictureDeps, tool.id, before);
+            setChanged(before);
+            forgetPublishedIds(community, user.id);
+          },
+        });
     } catch {
       setPictureNote(t("Couldn't remove the picture. Try again."));
     }

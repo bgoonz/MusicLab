@@ -1,5 +1,5 @@
 import { extensionOf, markedName, typeFor, uniqueName } from "../layout";
-import { samePath, type FileEntry, type FileStore } from "../store";
+import { sameBytes, samePath, type FileEntry, type FileStore } from "../store";
 import type { FolderOwner } from "./folder-owner";
 import type { Locks } from "./sync-locks";
 import {
@@ -74,6 +74,8 @@ export interface SyncStatus {
   kept: number;
   /** Of those waiting: big ones that go up on Wi-Fi, or with `sendNow()`. */
   held: number;
+  /** Names of those the cloud wouldn't take (or that can't be read here): they wait longer and longer, or `retryFailed()`. */
+  failed: readonly string[];
   /** The size of the file going up now, in bytes. */
   sending: number | null;
   /** The musician's cloud storage is full; uploads wait. */
@@ -129,11 +131,6 @@ export const entryOf = (copy: LocalCopy): FileEntry => ({
   ...copy,
 });
 
-export const sameBytes = (
-  a: { size: number; modified: number },
-  b: { size: number; modified: number },
-) => a.size === b.size && a.modified === b.modified;
-
 /** Whether the cloud's file is what this record last sent. Dropbox keeps times in whole seconds. */
 const isOurs = ({ sent }: SyncRecord, file: CloudFile) =>
   sent !== null &&
@@ -161,6 +158,10 @@ export function isWaiting(record: SyncRecord): boolean {
     (record.local && !record.cloud),
   );
 }
+
+/** Its last try failed for a reason of its own, not the connection's. A delete has nothing left to show. */
+const isRefused = (record: SyncRecord): boolean =>
+  isWaiting(record) && !record.trash && record.problem === "failed";
 
 /** The size of what this record has to upload; null when it is a delete, a new place or nothing. */
 const toUpload = (record: SyncRecord): number | null =>
@@ -191,6 +192,7 @@ export class SyncEngine {
     uploading: null,
     kept: 0,
     held: 0,
+    failed: [],
     sending: null,
     full: false,
     syncedAt: null,
@@ -272,6 +274,19 @@ export class SyncEngine {
   async sendNow(): Promise<void> {
     for (const record of await this.#options.index.all())
       if (this.#isHeld(record)) this.#anyway.add(record.key);
+    await this.sync();
+  }
+
+  /** Tries the files the cloud wouldn't take again now, not once their wait is over. */
+  async retryFailed(): Promise<void> {
+    const { index } = this.#options;
+    this.#set({ failed: [] });
+    await this.change(async () => {
+      const failed = (await index.all()).filter(isRefused);
+      await index.write({
+        put: failed.map((record) => ({ ...record, retryAt: 0 })),
+      });
+    });
     await this.sync();
   }
 
@@ -411,6 +426,10 @@ export class SyncEngine {
       waiting: records.filter(isWaiting).length,
       kept: records.filter((record) => record.kept).length,
       held: records.filter((record) => this.#isHeld(record)).length,
+      failed: records
+        .filter(isRefused)
+        .map((record) => shownPlace(record)?.name ?? "")
+        .filter(Boolean),
       full: this.#full,
       heard: true,
     });
@@ -849,7 +868,9 @@ export class SyncEngine {
   async #push(): Promise<boolean> {
     const now = this.#now();
     const ready = (await this.#options.index.all())
-      .filter((record) => isWaiting(record) && record.retryAt <= now)
+      .filter(isWaiting)
+      // Later than any wait is a time from a clock that was wrong.
+      .filter(({ retryAt }) => retryAt <= now || retryAt > now + RETRY_MOST_MS)
       .sort((a, b) => (a.local?.size ?? 0) - (b.local?.size ?? 0));
     let surprised = false;
     const attempt = async (

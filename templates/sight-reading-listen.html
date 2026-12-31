@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -18,7 +18,7 @@
         {"key": "tune", "label": "Tunes: tune", "type": "select", "default": "ode-to-joy", "options": [{"value": "ode-to-joy", "label": "Ode to Joy"}, {"value": "frere-jacques", "label": "Frère Jacques"}, {"value": "au-clair", "label": "Au clair de la lune"}, {"value": "lightly-row", "label": "Lightly Row"}, {"value": "mary", "label": "Mary Had a Little Lamb"}, {"value": "row-your-boat", "label": "Row, Row, Row Your Boat"}, {"value": "london-bridge", "label": "London Bridge"}, {"value": "yankee-doodle", "label": "Yankee Doodle"}, {"value": "old-macdonald", "label": "Old MacDonald"}, {"value": "amazing-grace", "label": "Amazing Grace"}, {"value": "auld-lang-syne", "label": "Auld Lang Syne"}, {"value": "oh-susanna", "label": "Oh! Susanna"}, {"value": "minuet-in-g", "label": "Minuet in G"}, {"value": "greensleeves", "label": "Greensleeves"}, {"value": "eine-kleine", "label": "Eine kleine Nachtmusik"}, {"value": "fur-elise", "label": "Für Elise"}, {"value": "ode-bass", "label": "Ode to Joy (bass clef)"}, {"value": "lightly-row-bass", "label": "Lightly Row (bass clef)"}, {"value": "amazing-grace-bass", "label": "Amazing Grace (bass clef)"}, {"value": "twinkle-alto", "label": "Twinkle, Twinkle (alto clef)"}]},
         {"key": "timing", "label": "Tunes: timing", "type": "select", "default": "beat", "options": [{"value": "beat", "label": "With the beat"}, {"value": "free", "label": "My own pace"}]},
         {"key": "speed", "label": "Tunes: speed", "type": "number", "default": 100, "min": 40, "max": 150, "step": 5, "unit": "%"},
-        {"key": "reads", "label": "Tunes: my instrument reads", "type": "select", "default": "C", "help": "For the microphone: a B♭, E♭ or F instrument is heard at the pitch it reads", "options": [{"value": "C", "label": "Concert pitch"}, {"value": "Bb", "label": "B♭"}, {"value": "Eb", "label": "E♭"}, {"value": "F", "label": "F"}]},
+        {"key": "reads", "label": "Tunes: my instrument reads", "type": "select", "default": "C", "help": "For the microphone: a B♭, E♭ or F instrument is heard at the pitch it reads", "options": [{"value": "C", "label": "Concert pitch"}, {"value": "Bb", "label": "B♭"}, {"value": "Bb-tenor", "label": "B♭, tenor sax"}, {"value": "Eb", "label": "E♭"}, {"value": "Eb-baritone", "label": "E♭, baritone sax"}, {"value": "F", "label": "F"}]},
         {"key": "octaves", "label": "Tunes: any octave counts", "type": "boolean", "default": false},
         {"key": "metronome", "label": "Tunes: metronome while I play", "type": "boolean", "default": true},
         {"key": "passage", "label": "Wait for me: passage", "type": "select", "default": "five-finger", "options": [{"value": "five-finger", "label": "Five-finger warm-up (C)"}, {"value": "ode", "label": "Ode to Joy (Beethoven)"}, {"value": "chorale", "label": "Little chorale in G (3/4)"}]},
@@ -270,8 +270,10 @@
           ><span class="lab-label">My instrument reads</span>
           <select id="reads">
             <option value="C">Concert pitch</option>
-            <option value="Bb">B♭ (clarinet, trumpet, tenor sax)</option>
-            <option value="Eb">E♭ (alto and baritone sax)</option>
+            <option value="Bb">B♭ (clarinet, trumpet)</option>
+            <option value="Bb-tenor">B♭ (tenor sax)</option>
+            <option value="Eb">E♭ (alto sax)</option>
+            <option value="Eb-baritone">E♭ (baritone sax)</option>
             <option value="F">F (horn)</option>
           </select></label
         >
@@ -390,6 +392,38 @@
 </template>
 
 <script>
+  /* name-math:start */
+  /**
+   * A MIDI note named as the staff prints it in `key` ("Bb", "F#m", null for none), by lab.excerpt.toAbc's
+   * rules: the name nearest the key on the line of fifths (C♭ in G♭ major; in C: C♯ E♭ F♯ A♭ B♭), and a
+   * minor key's leading note a letter under its tonic (C♯ in D minor).
+   */
+  function writtenName(midi, key) {
+    const LINE = "FCGDAEB";
+    const signs = (name) => name.split("#").length - name.split("b").length;
+    const minor = /m$/.test(key ?? "");
+    const tonic = LINE.indexOf(key?.[0] ?? "C") - 1 + 7 * signs(key ?? "C");
+    const centre = tonic - (minor ? 3 : 0) + 2;
+    const alterOf = (fifth) => Math.floor((fifth + 1) / 7);
+    const pitchClass = ((midi % 12) + 12) % 12;
+    let best = null;
+    for (let fifth = -20; fifth <= 20; fifth++) {
+      if ((((7 * fifth) % 12) + 12) % 12 !== pitchClass) continue;
+      // As far either way: the plainer name, then the flat (in minor, the sharp).
+      const off =
+        Math.abs(fifth - centre) * 100 +
+        Math.abs(alterOf(fifth)) * 10 +
+        (minor === fifth > centre ? 0 : 1);
+      if (!best || off < best.off) best = { fifth, off };
+      if (minor && fifth === tonic + 5) best = { fifth, off: -1 };
+    }
+    const alter = alterOf(best.fifth);
+    const letter = LINE[(((best.fifth + 1) % 7) + 7) % 7];
+    const sign = { "-2": "𝄫", "-1": "♭", 0: "", 1: "♯", 2: "𝄪" }[alter];
+    return `${letter}${sign}${Math.floor((midi - alter) / 12) - 1}`;
+  }
+  /* name-math:end */
+
   function tunesMode(
     lab,
     __mode,
@@ -490,7 +524,7 @@
         id: "eine-kleine",
         level: "Medium",
         by: "Wolfgang Amadeus Mozart, Eine kleine Nachtmusik (1787)",
-        abc: "T:Eine kleine Nachtmusik\nM:4/4\nL:1/8\nQ:1/4=90\nK:G\nG2 z D G2 z D | G D G B d4 | c2 z A c2 z A | c A F A D4 |]",
+        abc: "T:Eine kleine Nachtmusik\nM:4/4\nL:1/8\nQ:1/4=90\nK:G\nG2 z D G2 z D | G D G B d2 z2 | c2 z A c2 z A | c A F A D2 z2 |]",
       },
       {
         id: "fur-elise",
@@ -847,9 +881,9 @@
       // G-4 (16 December 2026): a transposing part says how it reads (a B♭ clarinet's, from the file), so
       // the microphone hears it at the pitch it reads. Concert-pitch music leaves the choice as it is.
       const transpose = passage?.transpose ?? 0;
-      const reads = { 0: "C", 10: "Bb", 3: "Eb", 5: "F" }[
-        ((transpose % 12) + 12) % 12
-      ];
+      const reads =
+        { "-14": "Bb-tenor", "-21": "Eb-baritone" }[transpose] ??
+        { 0: "C", 10: "Bb", 3: "Eb", 5: "F" }[((transpose % 12) + 12) % 12];
       if (transpose && reads) {
         setting.reads.value = reads;
         octaveShift = -transpose - shiftOf(reads);
@@ -1311,8 +1345,10 @@
       return shiftOf(setting.reads.value) + octaveShift;
     }
     function shiftOf(reads) {
-      const heard = lab.score.pitch(440, { transpose: reads });
-      return heard.written - heard.midi;
+      // A tenor or baritone sax sounds an octave below the others that read in its key.
+      const [transpose, low] = reads.split("-");
+      const heard = lab.score.pitch(440, { transpose });
+      return heard.written - heard.midi + (low ? 12 : 0);
     }
 
     /** The keys on screen, the octaves the passage is in: a keyboard is drawn once, so a new one. */
@@ -1361,22 +1397,15 @@
 
     // ---- Scoring -----------------------------------------------------------------------------
 
-    const NAMES = [
-      "C",
-      "C♯",
-      "D",
-      "E♭",
-      "E",
-      "F",
-      "F♯",
-      "G",
-      "A♭",
-      "A",
-      "B♭",
-      "B",
-    ];
-    const named = (midi) =>
-      `${NAMES[((Math.round(midi) % 12) + 12) % 12]}${Math.floor(Math.round(midi) / 12) - 1}`;
+    /** What was heard for a result's note, or the note itself, as its bar's key signature writes them. */
+    function namesOf(r) {
+      const { pitch, index } = written[r.index];
+      const { key } = passage.measures[passage.notes[index].measure];
+      return {
+        heard: r.heard && writtenName(Math.round(r.heard.pitch), key),
+        want: writtenName(pitch, key),
+      };
+    }
 
     function finish() {
       if (!listening) return;
@@ -1524,19 +1553,19 @@
     /* drill-math:end */
     /** A slip in a few words: "F4 for F♯4, a half step flat: check the key signature". */
     function slipText(r) {
-      const want = written[r.index].pitch;
-      const why = slipReason(r.verdict, r.heard.pitch, want);
+      const { heard, want } = namesOf(r);
+      const why = slipReason(r.verdict, r.heard.pitch, written[r.index].pitch);
       return r.verdict === "wrong"
-        ? `${named(r.heard.pitch)} for ${named(want)}${why ? `, ${why}` : ""}`
-        : `${named(want)}, ${why}`;
+        ? `${heard} for ${want}${why ? `, ${why}` : ""}`
+        : `${want}, ${why}`;
     }
     const tip = (r) =>
       r.verdict === "missed"
         ? "Missed"
         : r.verdict === "wrong"
-          ? `Played ${named(r.heard.pitch)}`
+          ? `Played ${namesOf(r).heard}`
           : r.verdict === "octave"
-            ? `Another octave (${named(r.heard.pitch)})`
+            ? `Another octave (${namesOf(r).heard})`
             : r.verdict === "early" || r.verdict === "late"
               ? `${Math.abs(r.offset)} beat ${r.verdict}`
               : "Right";
@@ -1747,8 +1776,14 @@
       hints: $("hints"),
       midiSound: $("midiSound"),
     };
-    const pretty = (midi) =>
-      lab.theory.Note.fromMidiSharps(midi).replace("#", "♯");
+    /** The key signature over a step (the one to play now): an imported passage can change key. */
+    function keyAt(step = steps[index]) {
+      if (select.passage.value !== "excerpt")
+        return PASSAGES[select.passage.value].key;
+      const { measures, notes } = lab.excerpt;
+      return measures[notes[step?.refs[0].index]?.measure ?? 0].key;
+    }
+    const pretty = (midi) => writtenName(midi, keyAt());
     const chordName = (pitches) => pitches.map(pretty).join(" + ");
 
     for (const [value, passage] of Object.entries(PASSAGES))
@@ -1862,8 +1897,12 @@
 
     // ---- The passage ---------------------------------------------------------------------------
 
+    /** The scores given new music and not yet drawn. */
+    const undrawn = new Set();
+
     function load(bpm) {
       stopAll();
+      undrawn.add(rh).add(lh);
       const excerpt = select.passage.value === "excerpt" ? lab.excerpt : null;
       $("hand-row").hidden = $("accompany-row").hidden = !!excerpt;
       if (excerpt) {
@@ -1890,13 +1929,12 @@
       reset();
     }
 
-    // The scores tell us where every note falls once they're drawn.
-    rh.addEventListener("render", () => {
-      if (!paused) reset();
-    });
-    lh.addEventListener("render", () => {
-      if (!paused) reset();
-    });
+    // The scores tell us where every note falls once they're drawn. Drawn again at another width (the phone
+    // turned, full page) they are the same music, and how the run went stays.
+    for (const score of [rh, lh])
+      score.addEventListener("render", () => {
+        if (undrawn.delete(score) && !paused) reset();
+      });
 
     /** How long the passage is, in the clock's beats. An imported one can change its time signature. */
     function passageBeats() {
@@ -1971,6 +2009,7 @@
 
     function reset() {
       if (running || lab.clock.running) return;
+      clearTimeout(scoring); // a run stopped by another choice isn't scored as that one
       paused = false;
       playedMs = 0;
       build();
@@ -2086,25 +2125,32 @@
       }
     });
 
+    // A transposing part (a B♭ clarinet's) sounds this many semitones above what it reads.
+    const partShift = () =>
+      select.passage.value === "excerpt" ? (lab.excerpt.transpose ?? 0) : 0;
     function heard(note) {
       sounding = prune(sounding, note.time);
+      // Judged as the player reads it; what the tool itself plays is told apart by its sound.
+      const shift = partShift();
+      const read = note.pitch - shift;
+      const heardFor = (pitches) => pitches.map((pitch) => pitch + shift);
       if (running) {
         const step = steps[index];
         // In wait mode the other hand starts right after your note: its attack is never yours.
-        if (isBleed(note, sounding, step.pitches, 0.12)) return;
+        if (isBleed(note, sounding, heardFor(step.pitches), 0.12)) return;
         // Another octave counts: a voice or a guitar sounds where it sounds.
-        if (judgeHeard(note.pitch, step.pitches) !== "wrong") {
+        if (judgeHeard(read, step.pitches) !== "wrong") {
           for (const pitch of step.pitches) got.add(pitch);
           return advance();
         }
-        return wrongNote(Math.round(note.pitch));
+        return wrongNote(Math.round(read));
       }
       if (listening) {
         const at = nearestStep(note.time, stepTimes, missMs() / 1000 + 0.1);
         const pitches = at === null ? [] : steps[at].pitches;
-        if (isBleed(note, sounding, pitches, 0)) return;
+        if (isBleed(note, sounding, heardFor(pitches), 0)) return;
         press(
-          at === null ? Math.round(note.pitch) : heardAs(note.pitch, pitches),
+          at === null ? Math.round(read) : heardAs(read, pitches),
           note.time,
         );
       }
@@ -2229,10 +2275,14 @@
         const note = result.results.find(
           (r) => r.played?.index === played.length - 1,
         );
+        const name = writtenName(
+          midi,
+          keyAt(steps[nearestStep(time, stepTimes, Infinity)]),
+        );
         $("last").textContent = !note
-          ? `${pretty(midi)}: not in the music here`
+          ? `${name}: not in the music here`
           : note.pitchOk === false
-            ? `Wrong note (${pretty(midi)})${Math.abs(note.offsetMs) <= goodMs ? "" : `, ${lab.score.words(note.offsetMs)}`}`
+            ? `Wrong note (${name})${Math.abs(note.offsetMs) <= goodMs ? "" : `, ${lab.score.words(note.offsetMs)}`}`
             : lab.score.words(note.offsetMs);
       }
     }
@@ -2290,7 +2340,7 @@
         return;
       const notes = accompaniment.filter((n) => n.beat >= from && n.beat < to);
       if (!notes.length) return;
-      const perBeat = 60 / lab.clock.bpm;
+      const perBeat = rh.beatSeconds(lab.clock.bpm);
       const base = Number.isFinite(from) ? from : notes[0].beat;
       const now = lab.clock.now() + 0.03;
       for (const note of notes) {
@@ -2315,7 +2365,7 @@
       );
       const percent = Math.round((cleanSteps / steps.length) * 100);
       const key = passageKey();
-      const best = !bests[key] || percent > bests[key];
+      const best = percent > (bests[key] ?? 0);
       if (best) {
         bests[key] = percent;
         lab.save(preferences());
@@ -2338,8 +2388,9 @@
 
     // ---- Play in time -----------------------------------------------------------------------------
 
+    let runBpm = 0; // the tempo the run is played and scored at
     const missMs = () => {
-      const perBeat = rh.beatSeconds(lab.clock.bpm * lab.clock.speed);
+      const perBeat = rh.beatSeconds(runBpm);
       const gaps = steps.slice(1).map((s, i) => s.beat - steps[i].beat);
       return Math.min(150, (Math.min(1, ...gaps) * perBeat * 1000) / 2);
     };
@@ -2356,6 +2407,7 @@
           return;
         }
         if (bar === 0 && beat === 0) {
+          runBpm = bpm;
           // The score counts a 6/8 bar in dotted quarters, the tempo in quarters.
           const perBeat = rh.beatSeconds(bpm);
           expected = [];
@@ -2415,6 +2467,15 @@
     );
 
     let scoring = 0; // the run's score, due once its last note has rung
+    // The notes are timed and the other hand is on its way from the first beat, so a run can't change its
+    // tempo part-way and still be marked right. In the count-in it still can.
+    lab.clock.on("tempo", () => {
+      if (!listening || !lab.clock.running || reachedEnd) return;
+      if (Math.abs(lab.clock.bpm * lab.clock.speed - runBpm) < 0.01) return;
+      stopAll();
+      $("phase").textContent = "New tempo, so this run isn't scored.";
+    });
+
     lab.clock.on("stop", () => {
       transport(false);
       if (select.mode.value !== "time") return;
@@ -2468,7 +2529,7 @@
         );
       }
       const key = passageKey();
-      const best = !bests[key] || result.score > bests[key];
+      const best = result.score > (bests[key] ?? 0);
       if (best) {
         bests[key] = result.score;
         lab.save(preferences());
@@ -2508,7 +2569,7 @@
       lab.result(
         lastRun.mode === "wait"
           ? {
-              summary: `${what}, wait mode: ${lastRun.percent}% of steps clean, ${lastRun.wrong} wrong notes, ${lastRun.seconds} s`,
+              summary: `${what}, wait mode: ${lastRun.percent}% of steps clean, ${lastRun.wrong} wrong ${lastRun.wrong === 1 ? "note" : "notes"}, ${lastRun.seconds} s`,
               attempts: runs,
               reps: runs,
               measurements: {
@@ -2518,7 +2579,7 @@
               },
             }
           : {
-              summary: `${what}, in time at ${Math.round(lab.clock.bpm * lab.clock.speed)} BPM: score ${lastRun.score}`,
+              summary: `${what}, in time at ${Math.round(runBpm)} BPM: score ${lastRun.score}`,
               attempts: runs,
               reps: runs,
               measurements: {
@@ -2527,7 +2588,7 @@
                 "wrong notes": lastRun.wrong,
                 "average ms off": lastRun.offset,
                 "timing spread ms": lastRun.spread,
-                BPM: Math.round(lab.clock.bpm * lab.clock.speed),
+                BPM: Math.round(runBpm),
               },
             },
       );
@@ -2545,7 +2606,7 @@
     lab.midi.onNote((note) => {
       if (note.type !== "note-on" || micInput()) return;
       if (checks.midiSound.checked)
-        lab.sound.note(note.midi, "4n", undefined, {
+        lab.sound.note(note.midi, "4n", lab.sound.pressTime(), {
           instrument: "piano",
           velocity: note.velocity,
         });
@@ -2596,8 +2657,7 @@
       const start = lab.clock.now() + 0.1;
       let end = start;
       // Guitar and bass, and some other parts, are written higher or lower than they sound.
-      const shift =
-        select.passage.value === "excerpt" ? (lab.excerpt.transpose ?? 0) : 0;
+      const shift = partShift();
       const sounding = (pitch) => pitch + shift;
       for (const score of select.passage.value === "excerpt" ? [rh] : [rh, lh])
         for (const note of score.notes) {

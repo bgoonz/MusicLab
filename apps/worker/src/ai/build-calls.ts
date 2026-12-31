@@ -180,10 +180,12 @@ export class BuildCallStore {
       writes: num(v.writes),
     }));
 
-    // Gaps between builds on the same model (the cache is per model and prefix).
+    // Gaps between builds on the same model (the cache is per model and prefix): the model first asked to
+    // write the tool, not the one that planned it or picked the model. SQLite reads `model` and `at` from
+    // the row with the lowest seq.
     const { results: starts } = await this.db
       .prepare(
-        `SELECT model, MIN(at) AS at FROM build_calls WHERE at >= ? GROUP BY build_id ORDER BY model, at`,
+        `SELECT model, at, MIN(seq) AS seq FROM build_calls WHERE at >= ? AND role NOT IN ('brief', 'picker') GROUP BY build_id ORDER BY model, at`,
       )
       .bind(since)
       .all<{ model: string; at: number }>();

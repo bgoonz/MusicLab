@@ -1,4 +1,4 @@
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, forceCloseDatabase } from "fake-indexeddb";
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -20,6 +20,7 @@ import { AUTO_DOWNLOAD_BYTES, WIFI_ONLY_BYTES } from "./sync-engine";
 import { FakeService } from "./fake-service";
 import { OWNER_FILE, folderOwner } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
+import { DeviceIndex } from "./sync-index";
 
 const platform = vi.hoisted(() => ({ native: false }));
 vi.mock("../../platform", async (original) => ({
@@ -395,6 +396,36 @@ describe("when something goes wrong", () => {
     },
   );
 
+  it("sends a file again though its last try was made while the clock was a year ahead", async () => {
+    const { service, mac } = await fakePair();
+    const year = 365 * 24 * 60 * 60_000;
+    mac.wait(year);
+    service.faults = [{ call: "create", reason: "failed" }];
+    await mac.store.save(["Tools"], "A.html", text("a"));
+    await mac.engine.sync();
+    expect(await service.tree()).toEqual([]);
+    mac.wait(-year);
+    await mac.engine.sync();
+    expect(await service.tree()).toEqual(["Tools/A.html=a"]);
+  });
+
+  it("goes on after the browser closed the database, as Safari does in the background", async () => {
+    const opened: IDBDatabase[] = [];
+    const { open } = indexedDB;
+    const watch = vi.spyOn(indexedDB, "open").mockImplementation((...args) => {
+      const request = open.apply(indexedDB, args);
+      request.addEventListener("success", () => opened.push(request.result));
+      return request;
+    });
+    const index = new DeviceIndex("connection:browser", "closing");
+    await index.write({ cursor: "here" });
+    watch.mockRestore();
+    forceCloseDatabase(
+      opened[0] as unknown as Parameters<typeof forceCloseDatabase>[0],
+    );
+    await vi.waitFor(async () => expect(await index.cursor()).toBe("here"));
+  });
+
   it("keeps both when an outdated copy was edited elsewhere, then moved here", async () => {
     const { service, mac, pc, both } = await fakePair();
     await mac.store.save(["Tools"], "A.html", text("one"));
@@ -464,6 +495,31 @@ describe("when something goes wrong", () => {
     await mac.store.remove(await find(mac, "A.html"));
     await both();
     expect(await service.tree()).toEqual([]);
+  });
+
+  it("doesn't delete an edit made in another app that no round has seen", async () => {
+    const { service, mac, both } = await fakePair();
+    await mac.store.save(["Tools"], "A.html", text("first"));
+    await both();
+    const seen = await find(mac, "A.html");
+    await editOnDisk(mac, ["Tools"], "A.html", "edited since");
+    await expect(mac.store.remove(seen)).rejects.toThrow("has changed");
+    expect(await onDisk(mac)).toEqual(["Tools/A.html=edited since"]);
+    await both();
+    expect(await service.tree()).toEqual(["Tools/A.html=edited since"]);
+    // Seen as it is now, it goes.
+    await mac.store.remove(await find(mac, "A.html"));
+    await both();
+    expect(await service.tree()).toEqual([]);
+  });
+
+  it("doesn't delete a new file edited in another app before its first round", async () => {
+    const { service, mac } = await fakePair();
+    service.offline = true;
+    const seen = await mac.store.save(["Tools"], "A.html", text("first"));
+    await editOnDisk(mac, ["Tools"], "A.html", "edited since");
+    await expect(mac.store.remove(seen)).rejects.toThrow("has changed");
+    expect(await onDisk(mac)).toEqual(["Tools/A.html=edited since"]);
   });
 
   it("doesn't bring back a file deleted while it was uploading", async () => {
@@ -546,6 +602,24 @@ describe("when something goes wrong", () => {
     mac.wait(30_000);
     await mac.engine.sync();
     expect(service.live()).toHaveLength(2);
+  });
+
+  it("names a file the cloud wouldn't take, and sends it at once when asked", async () => {
+    const { service, mac } = await fakePair();
+    service.faults = [{ call: "create", reason: "failed" }];
+    await mac.store.save(REC, "A.m4a", text("a"));
+    await mac.engine.sync();
+    expect(mac.engine.status).toMatchObject({
+      state: "idle",
+      waiting: 1,
+      failed: ["A.m4a"],
+    });
+    // Another round leaves it until its wait is over, and it is still named.
+    await mac.engine.sync();
+    expect(mac.engine.status.failed).toEqual(["A.m4a"]);
+    await mac.engine.retryFailed();
+    expect(service.live()).toHaveLength(1);
+    expect(mac.engine.status).toMatchObject({ waiting: 0, failed: [] });
   });
 
   it("opens a file from memory when this device has no room for it", async () => {

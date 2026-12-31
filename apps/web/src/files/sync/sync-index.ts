@@ -1,4 +1,5 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DBSchema } from "idb";
+import { keptDatabase } from "../../services/kept-database";
 import type { CloudFile, CloudReason, Place } from "./cloud-service";
 
 /**
@@ -99,26 +100,20 @@ interface Schema extends DBSchema {
  * (never an email address: it stays after sign-out).
  */
 export class DeviceIndex implements SyncIndex {
-  #database: Promise<IDBPDatabase<Schema>> | null = null;
+  readonly #db;
 
   constructor(
     private readonly connection: string,
-    private readonly name = "practice-lab-files-sync",
-  ) {}
-
-  #db() {
-    this.#database ??= openDB<Schema>(this.name, 1, {
+    name = "practice-lab-files-sync",
+  ) {
+    this.#db = keptDatabase<Schema>(name, 1, {
       upgrade(database) {
         database
           .createObjectStore("records", { keyPath: ["connection", "key"] })
           .createIndex("byConnection", "connection");
         database.createObjectStore("meta");
       },
-    }).catch((error: unknown) => {
-      this.#database = null;
-      throw error;
     });
-    return this.#database;
   }
 
   /** The places on this device with records of this connection: `open-cloud-store.ts` names them. */

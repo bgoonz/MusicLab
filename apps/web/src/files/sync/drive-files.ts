@@ -24,7 +24,7 @@ import {
 } from "../storage/location";
 import { setDownloadOffer, TabBlocked, type Downloaded } from "../saving/offer";
 import { saveToMyFiles } from "../saving/save";
-import type { FileEntry, FileStore } from "../store";
+import { sameBytes, type FileEntry, type FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
@@ -44,7 +44,6 @@ import {
   CHANGE,
   entryOf,
   isWaiting,
-  sameBytes,
   type Network,
   type SyncEvent,
 } from "./sync-engine";
@@ -573,6 +572,7 @@ export class DriveFiles {
       begin: () => engine.begin(),
       uploadKept: () => engine.uploadKept(),
       sendNow: () => engine.sendNow(),
+      retryFailed: () => engine.retryFailed(),
       disconnect: () => this.disconnect(),
     };
     // Everything in the browser's own folder was saved with this connection. A picked one may hold anything.
@@ -787,6 +787,7 @@ export class DriveFiles {
     setCloudFiles({
       connect: offers.map((service) => this.#connect(service)),
       refused: this.#refused,
+      unsure: this.#unsure ? () => void this.recheck() : null,
       sync: open?.sync ?? null,
       inBrowser,
       over: open?.folder ? { folder: open.folder, store: open.store } : null,

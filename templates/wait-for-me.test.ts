@@ -259,6 +259,34 @@ describe("starting, stopping and leaving", () => {
     expect(scope.passageEnd).toBe(13);
   });
 
+  it("plays the other hand by the score's own beat while it waits, as in time", () => {
+    const played: number[][] = [];
+    runScript(
+      `${cut("function playAccompaniment(")} playAccompaniment(0, 2);`,
+      {
+        checks: { accompany: { checked: true } },
+        select: { passage: { value: "jig" } },
+        accompaniment: [0, 1].map((beat) => ({
+          beat,
+          beats: 1,
+          pitches: [48],
+        })),
+        // 6/8 at 60: a beat is a dotted quarter.
+        rh: { beatSeconds: (bpm: number) => (60 / bpm) * 1.5 },
+        sounds: () => {},
+        lab: {
+          clock: { bpm: 60, now: () => 10 },
+          sound: {
+            notes: (_: number[], seconds: number, at: number) =>
+              played.push([at, seconds]),
+          },
+        },
+      },
+    );
+    expect(played[0]![1]).toBe(1.5);
+    expect(played[1]![0]! - played[0]![0]!).toBeCloseTo(1.5, 6);
+  });
+
   it("counts each bar of an imported passage at its own length", () => {
     const beats = (passage: string, lengths: number[], meter: object) =>
       runScript(`${cut("function passageBeats(")} return passageBeats();`, {
@@ -321,5 +349,72 @@ describe("starting, stopping and leaving", () => {
     };
     expect(await opened("Minuet")).toBe(55);
     expect(await opened("Gavotte")).toBeUndefined();
+  });
+});
+
+describe("Play in time: the tempo changed during a run", () => {
+  const FILE = "sight-reading-listen.html";
+  /** Presses + while the run is at `state`; answers what the page says and whether the run ended. */
+  const faster = (state: Record<string, unknown>) => {
+    let changed = () => {};
+    const phase = { textContent: "Bar 2 of 8" };
+    const scope: Record<string, any> = {
+      listening: true,
+      reachedEnd: false,
+      runBpm: 70,
+      ...state,
+      stopAll: vi.fn(),
+      $: () => phase,
+      lab: {
+        clock: {
+          running: true,
+          bpm: 71,
+          speed: 1,
+          on: (_: string, then: () => void) => (changed = then),
+        },
+      },
+    };
+    runScript(cutScript(FILE, 'lab.clock.on("tempo"'), scope);
+    changed();
+    return { stopped: scope.stopAll.mock.calls.length > 0, phase };
+  };
+
+  it("ends the run unscored, as its notes were timed at the old tempo", () => {
+    const { stopped, phase } = faster({});
+    expect(stopped).toBe(true);
+    expect(phase.textContent).toBe("New tempo, so this run isn't scored.");
+  });
+
+  it("goes on in the count-in, on the last beat, and when the tempo is the run's own", () => {
+    expect(faster({ listening: false }).stopped).toBe(false);
+    expect(faster({ reachedEnd: true }).stopped).toBe(false);
+    expect(faster({ runBpm: 71 }).stopped).toBe(false);
+  });
+});
+
+describe("Wait for me: the score drawn again", () => {
+  it("starts over for new music, not for another width", () => {
+    const FILE = "sight-reading-listen.html";
+    const draw: Record<string, () => void> = {};
+    const score = (name: string) => ({
+      addEventListener: (_: string, then: () => void) => (draw[name] = then),
+    });
+    const [rh, lh] = [score("rh"), score("lh")];
+    const reset = vi.fn();
+    const scope: Record<string, any> = {
+      ...{ rh, lh, reset, paused: false },
+      undrawn: new Set([rh, lh]), // as load() leaves it
+    };
+    runScript(
+      cutScript(FILE, "for (const score of [rh, lh])", "once they're drawn"),
+      scope,
+    );
+    draw.rh!();
+    draw.lh!();
+    expect(reset).toHaveBeenCalledTimes(2);
+    // The phone turned: the same music, and the result stays.
+    draw.rh!();
+    draw.lh!();
+    expect(reset).toHaveBeenCalledTimes(2);
   });
 });

@@ -49,18 +49,29 @@ let cachedKey: Promise<CryptoKey> | null = null;
 /** The browser-held encryption key, created on first use. */
 function encryptionKey(): Promise<CryptoKey> {
   cachedKey ??= (async () => {
-    const existing = await idb<CryptoKey | undefined>("readonly", (store) =>
-      store.get(KEY_ID),
-    );
+    const stored = () =>
+      idb<CryptoKey | undefined>("readonly", (store) => store.get(KEY_ID));
+    const existing = await stored();
     if (existing) return existing;
     const key = await crypto.subtle.generateKey(
       { name: "AES-GCM", length: 256 },
       false,
       ["encrypt", "decrypt"],
     );
-    await idb("readwrite", (store) => store.put(key, KEY_ID));
-    return key;
-  })();
+    // Another tab may be making the first key at the same moment: the one stored first is used by both.
+    try {
+      await idb("readwrite", (store) => store.add(key, KEY_ID));
+      return key;
+    } catch (error) {
+      const first = await stored();
+      if (first) return first;
+      throw error;
+    }
+  })().catch((error: unknown) => {
+    // The browser's database didn't open this time: try again at the next use.
+    cachedKey = null;
+    throw error;
+  });
   return cachedKey;
 }
 
@@ -72,11 +83,18 @@ export class BrowserSecretStore implements SecretStore {
   async get(name: string) {
     const raw = localStorage.getItem(PREFIX + name);
     if (!raw) return null;
+    let key: CryptoKey;
+    try {
+      key = await encryptionKey();
+    } catch {
+      // Can't be read now, which says nothing about the value: it stays for the next time.
+      return null;
+    }
     try {
       const { iv, data } = JSON.parse(raw) as { iv: string; data: string };
       const plain = await crypto.subtle.decrypt(
         { name: "AES-GCM", iv: fromBase64(iv) },
-        await encryptionKey(),
+        key,
         fromBase64(data),
       );
       return new TextDecoder().decode(plain);

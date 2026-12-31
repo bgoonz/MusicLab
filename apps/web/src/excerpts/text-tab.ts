@@ -57,7 +57,13 @@ const STANDARD: Record<number, number[]> = {
   7: [35, 40, 45, 50, 55, 59, 64],
   8: [30, 35, 40, 45, 50, 55, 59, 64],
 };
-const UKULELE = [67, 60, 64, 69]; // G4 C4 E4 A4, the G string on the bottom line
+/** Tunings known by their labels, top line first, that the number of strings alone would read as a bass or a guitar. */
+const NAMED: Record<string, number[]> = {
+  AECG: [67, 60, 64, 69], // ukulele: G4 C4 E4 A4, the G string on the bottom line
+  EADG: [55, 62, 69, 76], // mandolin (and violin)
+  DBGDG: [67, 50, 55, 59, 62], // banjo, its short G string on the bottom line
+  CGDAEB: [23, 28, 33, 38, 43, 48], // six-string bass
+};
 /** Natural harmonic at a fret → semitones above the open string it sounds. */
 const HARMONIC_PITCH: Record<number, number> = {
   12: 12,
@@ -116,11 +122,15 @@ export function tabLineOf(text: string, line = 0): TabLine | null {
 /** Open strings (MIDI, lowest first) for a system's labels, top line first. */
 export function tuningOf(labels: (string | null)[]): number[] {
   const count = labels.length;
-  if (count === 4 && labels.map((l) => l?.toUpperCase()).join("") === "AECG")
-    return [...UKULELE];
+  const named = labels.every((l) => l?.length === 1)
+    ? NAMED[labels.join("").toUpperCase()]
+    : undefined;
+  if (named) return [...named];
   const standard = STANDARD[count] ?? STANDARD[6]!.slice(-count);
-  return [...labels].reverse().map((label, i) => {
-    const fallback = standard[i] ?? 40;
+  /** The string above the one being read. */
+  let above = Infinity;
+  const read = (label: string | null, i: number) => {
+    const fallback = standard[count - 1 - i] ?? 40;
     if (!label) return fallback;
     const letter = PITCH_CLASS[label[0]!.toUpperCase()]!;
     const accidental = /[#♯]/.test(label)
@@ -132,10 +142,14 @@ export function tuningOf(labels: (string | null)[]): number[] {
     const pc = (letter + accidental + 12) % 12;
     if (octave !== undefined)
       return (Number(octave) + 1) * 12 + letter + accidental;
-    // The pitch of that name nearest the standard string (ties go down).
+    // The pitch of that name nearest the standard string (ties go down), and never above the string over it
+    // (drop A's low A is under the E). A guitar's top string isn't tuned far up: A there is a baritone's.
     const below = fallback - ((fallback - pc + 120) % 12);
-    return fallback - below <= below + 12 - fallback ? below : below + 12;
-  });
+    const up = below + 12 - fallback;
+    const most = count >= 6 && i === 0 ? 3 : 5;
+    return up <= most && below + 12 <= above ? below + 12 : below;
+  };
+  return labels.map((label, i) => (above = read(label, i))).reverse();
 }
 
 interface RawNote {

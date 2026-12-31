@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -775,7 +775,7 @@
     function saveTempo() {
       clearTimeout(tempoSave);
       tempoSave = 0;
-      if (!lab.clock.running) lab.save(preferences());
+      lab.save(preferences()); // while it plays too: they keep the tempo chosen, not the ramp's
     }
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
@@ -1710,7 +1710,8 @@
       realLab.sound?.stopAll?.();
     } catch {}
     try {
-      if (realLab.mic?.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic?.stop?.();
     } catch {}
   }
 

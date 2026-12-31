@@ -128,7 +128,8 @@ export function tab() {
     }
     /**
      * Notes and rests in order (bar lines left out): { positions: [{ string, fret, midi, bend?, hammer?,
-     * pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }. `bar` counts from 0.
+     * pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, held?, bar }. `bar` counts from 0;
+     * `held` is a rest in which the note before goes on (tied).
      * The same array until the notes change, so `tab.notes[i]` is cheap; copy a note before changing it.
      */
     get notes() {
@@ -144,6 +145,7 @@ export function tab() {
             midi: positions.filter((p) => !p.mute).map((p) => p.midi),
             beats: token.beats,
             rest: token.kind === "rest",
+            ...(token.kind === "rest" && token.held ? { held: true } : {}),
             bar: this.#barOf[index++] ?? 0,
           },
         ];
@@ -538,7 +540,8 @@ export function tab() {
           parts.push(
             `<g class="lab-tab-note lab-tab-rest" data-index="${index}" data-bar="${this.#barOf[index]}"></g>`,
           );
-          spoken.push(rhythm ? `${speakLength(token.beats)} rest` : "rest");
+          const what = token.held ? "held" : "rest";
+          spoken.push(rhythm ? `${speakLength(token.beats)} ${what}` : what);
         }
         index++;
       });
@@ -726,12 +729,17 @@ function drawRhythm(
       const x = column.x;
       const inBeat = Math.floor(beat + 1e-6);
       beat += token.beats;
-      if (token.kind === "rest") {
+      if (token.kind === "rest" && !token.held) {
         flush();
         parts.push(drawRest(x, middle, value));
         if (dotted) parts.push(dot(x + 7, middle - 2));
         continue;
       }
+      // A note held over from the one before: a tie into its stem.
+      if (token.kind === "rest")
+        parts.push(
+          `<path class="lab-tab-tie" d="M${at(x - 12)} ${bottom + 3} q6 4 12 0"/>`,
+        );
       if (value < 4)
         parts.push(
           `<line x1="${at(x)}" x2="${at(x)}" y1="${top}" y2="${value === 2 ? top + 6 : end}"/>`,

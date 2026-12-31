@@ -852,7 +852,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         );
       };
       const beats = clock.meter.beats;
-      const bpm = clock.bpm;
+      const bpm = clock.bpm * (clock.meter.unit / 4);
       let state = initialArrangeState();
       const bars = Math.min(passBars(), PREDICT_BARS);
       for (let bar = 0; bar < bars; bar += 1) {
@@ -1018,8 +1018,10 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     }
 
     const handle = (info: BeatInfo) => {
-      const { time, bar, beat, bpm, isDownbeat } = info;
-      const beats = info.meter?.beats ?? clock.meter.beats;
+      const { time, bar, beat, isDownbeat } = info;
+      const { beats, unit } = info.meter ?? clock.meter;
+      // The clock's tempo counts quarter notes; a bar's beats are the meter's own (eighths in 6/8).
+      const bpm = info.bpm * (unit / 4);
       const settings = settingsAt(bar);
       const groove = resolve(settings.groove, GROOVES);
       const comping = resolve(settings.comping, COMPING);
@@ -1102,7 +1104,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           const note = line[into];
           if (note !== undefined) {
             if (into === line.length - 1) lastBass = note;
-            named.bass.note(note, "4n", time, {
+            named.bass.note(note, perBeat, time, {
               instrument: settings.bassInstrument,
               velocity: into === 0 ? 0.8 : 0.65,
             });
@@ -1121,7 +1123,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           settings.bass === "two-beat" && beat % 4 === 2
             ? answerBelow(symbol, rootMidi, 28)
             : rootMidi;
-        named.bass.note(note, "4n", time, {
+        named.bass.note(note, perBeat, time, {
           instrument: settings.bassInstrument,
           velocity: beat === 0 ? 0.8 : 0.6,
         });

@@ -59,6 +59,7 @@ import {
 import { classes } from "../app/interaction/classes";
 import styles from "./ToolFrame.module.css";
 import { chooseNow } from "./media/choose-now";
+import { closedMediaState } from "./media/media-closed";
 import { tabAudioSupport } from "./media/tab-audio";
 import { featureNow } from "../app/features";
 import { SoundCheckBar, SoundCheckCover } from "./sound-check/SoundCheck";
@@ -98,6 +99,7 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./recording/takes";
 import { isAndroid, isAppleMobile } from "./sound-check/midi-support";
+import { loadAgain } from "./tool-view/load-again";
 import type { LooperHost } from "./looper/looper";
 import { offerLooperUndo } from "./looper/looper-undo";
 import { loadLatency } from "../services/sound/latency";
@@ -812,6 +814,12 @@ function RunningFrame({
           }),
         reference,
         onePress,
+        onNotKept: (message, save) =>
+          void showUndo({
+            message,
+            undoLabel: t("Save"),
+            onUndo: save,
+          }),
         onState: (state) => {
           setTakesState(state);
           controller.current?.sendTakesState(state);
@@ -843,14 +851,26 @@ function RunningFrame({
       setLooper(loop);
       return { takes, loop };
     };
+    // Not there yet (a bad connection as the tool started): the next press asks for it again.
     const recorders = tool.manifest.permissions.includes("record")
-      ? loadRecordKit().then((kit) => {
-          if (disposed) throw new Error("This tool was closed.");
-          return createRecorders(kit);
-        })
+      ? loadAgain(() =>
+          loadChunk(loadRecordKit, (kit) => kit).then(
+            (kit) => {
+              if (disposed) throw new Error("This tool was closed.");
+              return createRecorders(kit);
+            },
+            () => {
+              throw new Error(
+                t(
+                  "Recording couldn't be loaded. Check your connection and try again.",
+                ),
+              );
+            },
+          ),
+        )
       : null;
     // Unhandled only if nothing asks; the request that does gets the error.
-    recorders?.catch(() => {});
+    recorders?.().catch(() => {});
     const sandboxOrigin = chooseSandboxOrigin({
       live: SANDBOX_ORIGIN,
       offline: OFFLINE_SANDBOX_ORIGIN,
@@ -943,11 +963,13 @@ function RunningFrame({
         ? {
             takes: {
               handle: (request, activated) =>
-                recorders.then(({ takes }) => takes.handle(request, activated)),
+                recorders().then(({ takes }) =>
+                  takes.handle(request, activated),
+                ),
             },
             looper: {
               handle: (request, activated) =>
-                recorders.then(({ loop }) => loop.handle(request, activated)),
+                recorders().then(({ loop }) => loop.handle(request, activated)),
             },
           }
         : {}),
@@ -1573,6 +1595,9 @@ function RunningFrame({
             controller.current?.sendMediaState(state);
           }}
           onClose={() => {
+            // The panel is gone before it could say so itself: the tool would go on as if the song played.
+            const closed = closedMediaState(mediaState.current);
+            if (closed) controller.current?.sendMediaState(closed);
             mediaState.current = null;
             mediaFile.current = null;
             setMediaOffer(null);

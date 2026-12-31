@@ -28,7 +28,10 @@ export async function scoreFromFile(
   const xml = await readScoreText(file);
   let title = "";
   try {
-    const parsed = parseMusicXml(xml);
+    const parsed = parseMusicXml(
+      xml,
+      file.name.replace(/\.(musicxml|xml|mxl)$/i, "") || undefined,
+    );
     if (!parsed.parts.length) throw new Error("no parts");
     title = parsed.title;
   } catch {
@@ -43,10 +46,7 @@ export async function scoreFromFile(
     updatedAt: now,
     createdAt: now,
     lessonId,
-    title: (title || file.name.replace(/\.(musicxml|xml|mxl)$/i, "")).slice(
-      0,
-      120,
-    ),
+    title: title.slice(0, 120),
     fileName: file.name.slice(0, 200),
     xml,
   };

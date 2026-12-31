@@ -6,8 +6,8 @@ import type { DeliveryPath, DeliveryStep } from "../../workshop/delivery";
 /**
  * E-2 (Bryan, 16 December 2026): a finished build whose save fails is kept, not thrown away; it was
  * paid for. The save is tried again a few times straight away (saveWithRetry). If it still fails, the
- * build waits on this device, one per account, and the Workshop page it was built on offers Save again,
- * also after a reload, until it is saved or the musician discards it.
+ * build waits on this device, and the Workshop page it was built on offers Save again, also after a
+ * reload and after other builds, until it is saved or the musician discards it.
  */
 export interface UnsavedBuild {
   /** The finished build as the Worker or the model sent it. */
@@ -40,6 +40,10 @@ export const UNSAVED_TEXT =
 export const UNKEPT_TEXT =
   "Your tool was built, but it couldn't be saved, and this device couldn't keep it. Press Save again before you leave this page.";
 
+/** Said beside whatever else the page shows, while an earlier build still waits. */
+export const STILL_UNSAVED_TEXT = (title: string) =>
+  `“${title}” was built earlier and still isn't saved. Press Save again to keep it.`;
+
 /** A kept build is offered for a week; after that it's dropped. */
 export const UNSAVED_KEEP_MS = 7 * 24 * 60 * 60_000;
 
@@ -55,52 +59,81 @@ const storage = (): Store | null => {
   }
 };
 
-/** Keep the build on this device; false when the device refused it (then only this page has it). */
+/** Every build kept for this account, oldest first; ones over a week old or unreadable are left out. */
+function read(owner: string, now: number, store: Store | null): UnsavedBuild[] {
+  try {
+    const raw = store?.getItem(key(owner));
+    if (!raw) return [];
+    // Before 30 December 2026 only one was kept, not a list.
+    const parsed = JSON.parse(raw) as UnsavedBuild | UnsavedBuild[];
+    return [parsed]
+      .flat()
+      .filter(
+        (build) =>
+          build?.result?.tool &&
+          typeof build.keptAt === "number" &&
+          now - build.keptAt <= UNSAVED_KEEP_MS,
+      );
+  } catch {
+    return [];
+  }
+}
+
+function write(owner: string, builds: UnsavedBuild[], store: Store) {
+  if (builds.length) store.setItem(key(owner), JSON.stringify(builds));
+  else store.removeItem(key(owner));
+}
+
+/**
+ * Keep the build on this device, beside any others that wait; false when the device refused it (then only
+ * this page has it, and the ones kept before stay).
+ */
 export function keepUnsavedBuild(
   owner: string,
   build: UnsavedBuild,
   store: Store | null = storage(),
 ): boolean {
+  if (!store) return false;
   try {
-    store?.setItem(key(owner), JSON.stringify(build));
-    return Boolean(store);
+    const others = read(owner, build.keptAt, store).filter(
+      (kept) => kept.run.historyId !== build.run.historyId,
+    );
+    write(owner, [...others, build], store);
+    return true;
   } catch {
     return false;
   }
 }
 
-/** The build kept for this account on `page`, if any (an old or unreadable one is dropped). */
-export function loadUnsavedBuild(
+/** The builds kept for this account on `page`, oldest first (old and unreadable ones are dropped). */
+export function loadUnsavedBuilds(
   owner: string,
   page: string,
   now = Date.now(),
   store: Store | null = storage(),
-): UnsavedBuild | null {
-  let raw: string | null | undefined = null;
-  let build: UnsavedBuild | null = null;
-  try {
-    raw = store?.getItem(key(owner));
-    build = raw ? (JSON.parse(raw) as UnsavedBuild) : null;
-  } catch {
-    build = null;
-  }
-  if (!build?.result?.tool || typeof build.keptAt !== "number") {
-    if (raw) clearUnsavedBuild(owner, store);
-    return null;
-  }
-  if (now - build.keptAt > UNSAVED_KEEP_MS) {
-    clearUnsavedBuild(owner, store);
-    return null;
-  }
-  return build.page === page ? build : null;
+): UnsavedBuild[] {
+  const builds = read(owner, now, store);
+  if (!builds.length) clearUnsavedBuild(owner, null, store);
+  return builds.filter((build) => build.page === page);
 }
 
+/** Forget one kept build (saved, or thrown away by the musician), or all of them with null. */
 export function clearUnsavedBuild(
   owner: string,
+  historyId: string | null,
   store: Store | null = storage(),
 ) {
   try {
-    store?.removeItem(key(owner));
+    if (!store) return;
+    write(
+      owner,
+      historyId === null
+        ? []
+        : read(owner, Date.now(), store).filter(
+            (build) => build.run.historyId !== historyId,
+          ),
+      store,
+    );
   } catch {
     /* nothing kept */
   }

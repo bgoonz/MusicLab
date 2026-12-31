@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1915,17 +1915,21 @@
       )
         return;
       // The loop may have been stopped or cleared meanwhile.
-      if (lab.looper.state.status === "empty") return;
+      if (lab.looper.state.status === "empty") return closeInput();
       await armOverdub();
     } catch (error) {
       message(error.message);
-      // The microphone openInput() opened for a recording that didn't begin doesn't stay open.
-      if (lab.looper.state.monitoring && !lab.looper.state.recording)
-        lab.looper.monitor(false).catch(() => {});
+      closeInput();
     } finally {
       busy = false;
       render(lab.looper.state);
     }
+  }
+
+  /** The microphone openInput() opened for a recording that didn't begin doesn't stay open. */
+  function closeInput() {
+    if (lab.looper.state.monitoring && !lab.looper.state.recording)
+      lab.looper.monitor(false).catch(() => {});
   }
 
   // ---------- overdubs: a count-in, then from the top of the loop ----------
@@ -2339,21 +2343,53 @@
         : Promise.resolve();
   }
 
-  // Tap tempo: the average of the last few taps; a pause of 2 seconds starts again.
+  /**
+   * One tap of a tempo: the taps so far and the BPM they give (null for the first). As the SDK's tap tempo
+   * (packages/sdk/src/ui/tap-tempo.ts): one stumbled tap is left out, two gaps at a new speed start again.
+   */
+  function tapTempo(earlier, now) {
+    const last = earlier.at(-1);
+    let taps =
+      last !== undefined && now - last <= 3300 && now > last
+        ? [...earlier, now].slice(-8)
+        : [now];
+    if (taps.length < 2) return { taps, bpm: null };
+    const gapsOf = (times) => times.slice(1).map((t, i) => t - times[i]);
+    const middle = (values) => {
+      const sorted = [...values].sort((a, b) => a - b);
+      const half = sorted.length >> 1;
+      return sorted.length % 2
+        ? sorted[half]
+        : (sorted[half - 1] + sorted[half]) / 2;
+    };
+    const near = (gap, target) => Math.abs(gap - target) <= target * 0.25;
+    let gaps = gapsOf(taps);
+    if (gaps.length >= 4) {
+      const [a, b] = gaps.slice(-2);
+      const before = middle(gaps.slice(0, -2));
+      if (near(a, b) && !near(a, before) && !near(b, before)) {
+        taps = taps.slice(-3);
+        gaps = gapsOf(taps);
+      }
+    }
+    const mid = middle(gaps);
+    let kept = gaps.filter((gap) => near(gap, mid));
+    if (!kept.length) kept = gaps.slice(-1);
+    return {
+      taps,
+      bpm: 60_000 / (kept.reduce((a, b) => a + b, 0) / kept.length),
+    };
+  }
   let taps = [];
   function tap() {
     if (lab.looper.state.length || values.mode !== "click") return;
-    const now = performance.now();
-    taps = taps
-      .filter((t) => now - t < 2000)
-      .concat(now)
-      .slice(-6);
-    if (taps.length < 2) {
+    const tapped = tapTempo(taps, performance.now());
+    taps = tapped.taps;
+    if (tapped.bpm === null) {
       message("Keep tapping…");
       return;
     }
-    const gap = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
-    values.bpm = Math.min(240, Math.max(40, Math.round(60000 / gap)));
+    values.bpm = Math.min(240, Math.max(40, Math.round(tapped.bpm)));
     $("bpm").value = values.bpm;
     message(`Tempo ${values.bpm} BPM.`);
     changed();
@@ -2366,6 +2402,37 @@
     } catch (error) {
       message(error.message);
     }
+  }
+
+  /** The sliders whose newest value is on its way: what the app says meanwhile doesn't move them back. */
+  const sliding = new Set();
+  /** Between two values sent: the app answers ten requests a second, and a drag has twenty steps. */
+  const SLIDE_MS = 150;
+  /** A volume slider sends its newest value, one at a time, so the place it is let go at always arrives. */
+  function slide(slider, send) {
+    let next = null;
+    slider.addEventListener("input", () => {
+      next = Number(slider.value);
+      if (sliding.has(slider)) return;
+      sliding.add(slider);
+      press(async () => {
+        try {
+          while (next !== null) {
+            const value = next;
+            next = null;
+            try {
+              await send(value);
+            } catch (error) {
+              if (!/^Too many requests/.test(error.message)) throw error;
+              next ??= value;
+            }
+            await new Promise((done) => setTimeout(done, SLIDE_MS));
+          }
+        } finally {
+          sliding.delete(slider);
+        }
+      });
+    });
   }
 
   function toggleMute(number) {
@@ -2416,7 +2483,13 @@
 
   $("play").addEventListener("click", () => press(playOrPause));
   $("stop").addEventListener("click", () => press(stop));
-  $("tap").addEventListener("click", tap);
+  // On the press, when the finger lands. A click from the keyboard (detail 0) has no press before it.
+  $("tap").addEventListener("pointerdown", (event) => {
+    if (event.button === 0) tap();
+  });
+  $("tap").addEventListener("click", (event) => {
+    if (event.detail === 0) tap();
+  });
   $("click").addEventListener("click", toggleClick);
   /** Undo: during an overdub's count-in it cancels that overdub, never a layer already recorded. */
   async function undo() {
@@ -2450,9 +2523,7 @@
       speedChanged();
     }),
   );
-  $("volume").addEventListener("input", () =>
-    press(() => lab.looper.setVolume(Number($("volume").value))),
-  );
+  slide($("volume"), (volume) => lab.looper.setVolume(volume));
   $("save").addEventListener("click", () =>
     press(async () => {
       const tempo = tempoOf(lab.looper.state);
@@ -2613,7 +2684,10 @@
 
   function layerRow(layer) {
     let row = rows.get(layer.id);
-    if (row) return row;
+    if (row) {
+      drawLayer(row, layer);
+      return row;
+    }
     const li = document.createElement("li");
     li.innerHTML = `<strong></strong><canvas width="480" height="72" role="img"></canvas><button class="mute" aria-pressed="false">Mute</button>
       <div class="layer-tools"><label>Volume <input type="range" min="0" max="1" step="0.05" /></label><button class="delete">Delete</button></div>`;
@@ -2626,19 +2700,27 @@
         ),
       ),
     );
-    li.querySelector("input").addEventListener("input", (event) =>
-      press(() => lab.looper.volume(layer.id, Number(event.target.value))),
+    slide(li.querySelector("input"), (volume) =>
+      lab.looper.volume(layer.id, volume),
     );
     li.querySelector(".delete").addEventListener("click", () =>
       press(() => lab.looper.remove(layer.id)),
     );
+    drawLayer(li, layer);
+    row = li;
+    rows.set(layer.id, row);
+    return row;
+  }
+
+  /** The layer's waveform, again once the clean-up after its take has changed its sound. */
+  function drawLayer(li, layer) {
+    const heard = JSON.stringify([layer.trimmed, layer.bleedDb, layer.bleed]);
+    if (li.dataset.heard === heard) return;
+    li.dataset.heard = heard;
     lab.looper.peaks(layer.id).then(
       (peaks) => draw(li.querySelector("canvas"), peaks),
       () => {},
     );
-    row = li;
-    rows.set(layer.id, row);
-    return row;
   }
 
   function draw(canvas, peaks) {
@@ -2930,7 +3012,7 @@
     $("transcribe").disabled = !has || recording || transcribing;
     $("half").setAttribute("aria-pressed", String(state.speed === 0.5));
     $("reverse").setAttribute("aria-pressed", String(state.reverse));
-    $("volume").value = state.volume;
+    if (!sliding.has($("volume"))) $("volume").value = state.volume;
     if (state.status === "empty" && !hasLoop && !state.redo) {
       $("numbers").textContent = o.onSound
         ? "Free length · starts when you play, stops after 3 s of quiet"
@@ -2954,7 +3036,8 @@
       mute.setAttribute("aria-pressed", String(layer.muted));
       label(mute, layer.muted ? "Unmute" : "Mute");
       const volume = row.querySelector("input");
-      if (document.activeElement !== volume) volume.value = layer.volume;
+      if (document.activeElement !== volume && !sliding.has(volume))
+        volume.value = layer.volume;
       // Moved only when out of place: moving a row takes the focus off its Mute button or slider.
       if (list.children[index] !== row)
         list.insertBefore(row, list.children[index] ?? null);

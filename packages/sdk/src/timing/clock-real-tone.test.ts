@@ -459,6 +459,30 @@ describe("lab.clock on the real Tone: every beat still comes, once", () => {
     });
   });
 
+  it("a range set while paused is the one that plays next, from its start", async () => {
+    const rig = setUp();
+    const { clock, play } = rig;
+    const heard = beatsOf(rig);
+    clock.bpm = 120;
+    clock.setRange({ from: 0, bars: 1 });
+    await clock.start();
+    play(1.2);
+    clock.pause();
+    play(0.3);
+    heard.length = 0;
+    clock.setRange({ from: 4, bars: 1 });
+    await clock.start();
+    play(2.3);
+    clock.stop();
+    expect(heard.slice(0, 5).map(({ bar, beat }) => [bar, beat])).toEqual([
+      [4, 0],
+      [4, 1],
+      [4, 2],
+      [4, 3],
+      [4, 0],
+    ]);
+  });
+
   it("a loop, a jump back, a tempo change, swing and a pause keep their beats", async () => {
     const rig = setUp();
     const { clock, play } = rig;

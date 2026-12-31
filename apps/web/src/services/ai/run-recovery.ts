@@ -3,7 +3,7 @@ import {
   CREDITS_SHORT_CODE,
   type RunStatus,
 } from "@practice-lab/protocol";
-import { ServerError } from "../credits/paid-limit";
+import { ServerError, serverError } from "../credits/paid-limit";
 
 /**
  * When the stream of an AI request breaks (9 December: iOS drops it while Safari is in the
@@ -21,6 +21,16 @@ export class ConnectionLost extends Error {
   constructor() {
     super(
       "The connection dropped before the answer arrived. Check your connection and try again.",
+    );
+  }
+}
+
+/** The request never left this device, or never arrived: nothing of it is running, so nothing is looked up. */
+export class NotSent extends Error {
+  override name = "NotSent";
+  constructor() {
+    super(
+      "The request didn't reach Practice Lab, so nothing was used. Check your connection and try again.",
     );
   }
 }
@@ -85,9 +95,13 @@ function failedRun(status: RunStatus): Error {
     return new ServerError(
       friendlyError(status.error ?? "The request failed."),
       status.code,
+      false,
+      status.resumable !== false,
     );
-  return new Error(
+  // With its code: a paid spending limit also offers the refund, as when its stream hadn't broken.
+  return serverError(
     `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
+    status.code,
   );
 }
 
@@ -127,9 +141,7 @@ export async function waitForRun<T>(options: {
       status?.status === "unknown" &&
       ++unknown >= (options.unknownTries ?? 3)
     ) {
-      throw new Error(
-        "The request didn't reach Practice Lab, so nothing was used. Check your connection and try again.",
-      );
+      throw new NotSent();
     }
     await sleepOrVisible(pollMs, options.signal);
   }

@@ -13,7 +13,7 @@ export const LISTS = {
       "community": "community community-rules community-suggest rank moderation publish-check report-alert public-profiles announcement public-profiles-names",
       "tools": "tools tool-busy setups memory progress offline-progress recent drawings thumbnail youtube-library",
       "practice": "routines routine-progress shared-routines shared-links completion-codes drill-timer calendar calendar-ics practiced free-play review firestore-calendar",
-      "lessons": "lessons live recordings scores excerpts speech",
+      "lessons": "lessons live live-rooms recordings scores excerpts speech",
       "sound": "audio-session raw-mic phone-mic mic-access record-input output-device output-route phone-sound latency instrument-sounds haptics",
       "recordings": "takes tool-takes saved-recordings decode-audio makeup-gain peaks looper-report",
       "files": "download device-files",
@@ -104,7 +104,7 @@ export const LISTS = {
   "apps/web/src/sandbox": {
     groups: {
       "top": "ToolFrame controller input input-broker head-start offline-sandbox local-origin save-file",
-      "tool-view": "tool-starting frame-height full-page tool-bar ToolTrouble Interrupted StatusPill page-keys wake-lock",
+      "tool-view": "tool-starting load-again frame-height full-page tool-bar ToolTrouble Interrupted StatusPill page-keys wake-lock",
       "looper": "looper looper-bleed looper-clean-worker looper-dsp looper-fft looper-tip LooperPanel looper-undo",
       "media": "media-kit open-handed MediaPanel mediaGraph choose-now media-recorder tab-audio LinkCapture RecordingNow offers pass-gap MarkerList Markers markerStore VideoPanel video-layout stems local-stems stored-zip media-recorder-types media-closed",
       "chord-chart": "chord-analysis chord-features chord-spectrum chord-worker drum-hits",

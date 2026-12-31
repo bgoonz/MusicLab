@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a band. It plays, then it's your turn: echo its rhythm, echo its notes, or answer with your own. Each trade is scored.",
@@ -391,11 +391,29 @@
   }
   /* phrase-plan:end */
   /* answers:start */
-  /** Where an answer can land, in beats: on the sixteenths, and over Swing on the triplets too. */
+  /** How late the Swing band plays the eighth between two beats, in beats (its "medium swing" feel). */
+  const SWING = 0.1;
+  /**
+   * The bandmate's rhythm ({ beat, duration }) over the band: with Swing its off-beat eighths fall with the
+   * ride's, except in a beat that has sixteenths. Everything after this (the call, what the answer is
+   * marked against, hearing it back) uses these places.
+   */
+  function overBand(notes, groove) {
+    if (groove !== "swing") return notes;
+    const sixteenths = new Set(
+      notes.filter((n) => (n.beat * 2) % 1).map((n) => Math.floor(n.beat)),
+    );
+    return notes.map((n) =>
+      n.beat % 1 === 0.5 && !sixteenths.has(Math.floor(n.beat))
+        ? { ...n, beat: n.beat + SWING, duration: n.duration - SWING }
+        : n,
+    );
+  }
+  /** Where an answer can land, in beats: on the sixteenths, and over Swing on the band's off-beat and the triplets too. */
   function answerGrid(bars, groove) {
     const places =
       groove === "swing"
-        ? [0, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4]
+        ? [0, 1 / 4, 1 / 3, 1 / 2, 1 / 2 + SWING, 2 / 3, 3 / 4]
         : [0, 1 / 4, 1 / 2, 3 / 4];
     return Array.from({ length: bars * 4 }, (_, beat) =>
       places.map((place) => beat + place),
@@ -436,6 +454,7 @@
           lab.patterns.transposeChord(
             chord,
             lab.theory.Note.chroma(startNote()),
+            "C",
           ),
         )
       : CHORDS;
@@ -564,7 +583,7 @@
       notes[0].midi = first;
       notes[0].note = lab.theory.Note.fromMidi(first);
     }
-    return notes;
+    return overBand(notes, $("groove").value);
   }
 
   /** A fresh phrase of `bars` bars: random cells, never an empty bar, a pitch on each note. */
@@ -578,23 +597,23 @@
     while (!grid.includes("x") || grid.split("x").length < 3);
     let step = lab.random.int(0, 3);
     const rhythm = lab.patterns.rhythm(grid, { step: 0.25 });
-    return lab.patterns.pattern(
-      rhythm.events.map((e) => {
-        step = Math.max(
-          0,
-          Math.min(
-            SCALE.length - 1,
-            step + lab.random.pick([-2, -1, -1, 1, 1, 2]),
-          ),
-        );
-        return {
-          ...e,
-          duration: Math.min(e.duration, 0.5),
-          pitch: SCALE[step],
-        };
-      }),
-      { beats: bars * 4 },
-    );
+    const events = rhythm.events.map((e) => {
+      step = Math.max(
+        0,
+        Math.min(
+          SCALE.length - 1,
+          step + lab.random.pick([-2, -1, -1, 1, 1, 2]),
+        ),
+      );
+      return {
+        ...e,
+        duration: Math.min(e.duration, 0.5),
+        pitch: SCALE[step],
+      };
+    });
+    return lab.patterns.pattern(overBand(events, $("groove").value), {
+      beats: bars * 4,
+    });
   }
 
   lab.clock.onBeat(
@@ -786,13 +805,13 @@
     const secondsPerBeat = round.beat;
     const echo = round.mode === "echo";
     const goodMs = echo ? lab.score.windows.goodMs : 25;
-    // Close on average: said so, with no figure. Further off: by how much, and which way.
-    const onTime = ({ meanAbsOffsetMs: ms, tendency }) =>
-      ms === null
-        ? ""
-        : ms <= goodMs
-          ? ", on time"
-          : `, ${ms} ms ${!tendency || tendency === "centered" ? "off" : tendency}`;
+    // Close on average: said so, with no figure. Further off: by how much, and which way when it is one way.
+    const onTime = ({ meanAbsOffsetMs: ms, meanOffsetMs, tendency }) => {
+      if (ms === null) return "";
+      if (ms <= goodMs) return ", on time";
+      const lean = Math.abs(meanOffsetMs ?? 0);
+      return lean > goodMs ? `, ${lean} ms ${tendency}` : `, ${ms} ms off`;
+    };
     let result, score, text;
     if (echo) {
       result = lab.score.match(mine, takes, {

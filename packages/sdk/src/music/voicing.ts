@@ -102,8 +102,11 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
       if (d.third === 2) return [2, d.fifth ?? 7, d.seventh ?? 12];
       if (d.third === 5)
         return [5, t(9) ? 9 : (d.fifth ?? 7), d.seventh ?? 12, t(1) ? 1 : 2];
-      if (d.third === 3 && d.fifth === 6)
-        return d.seventh === 9 ? [3, 6, 9, 12] : [3, 6, 10, 12];
+      // Diminished: the seventh the symbol names, and none for a plain triad (Cdim isn't Cm7b5).
+      if (d.third === 3 && d.fifth === 6) {
+        if (d.seventh === null) return [3, 6, 12];
+        return d.seventh === 11 ? [3, 6, 11, 2] : [3, 6, d.seventh, 12];
+      }
       if (d.dominant) return [4, fifthOr13, 10, ninth];
       if (d.seventh === 11) return [d.third, d.fifth ?? 7, 11, 2];
       if (d.seventh === 10) return [3, d.fifth ?? 7, 10, 2];

@@ -5,6 +5,7 @@ import {
   runUndo,
   showNotice,
   showUndo,
+  showUndoFirst,
   subscribeUndo,
   undoInTime,
 } from "./undo";
@@ -57,6 +58,18 @@ it("passes a failed undo on, so the message can say so", async () => {
   await expect(runUndo(currentUndo()!)).rejects.toThrow("offline");
 });
 
+it("lets a failed undo be pressed again, and then only until it worked", async () => {
+  const onUndo = vi
+    .fn(async () => {})
+    .mockRejectedValueOnce(new Error("offline"));
+  showUndo({ message: "Removed A", onUndo });
+  const note = currentUndo()!;
+  await expect(undoInTime(note, () => {})).rejects.toThrow("offline");
+  expect(await undoInTime(note, () => {})).toBe(true);
+  expect(await undoInTime(note, () => {})).toBe(false);
+  expect(onUndo).toHaveBeenCalledTimes(2);
+});
+
 it("doesn't wait for ever for an undo the server hasn't answered, and says so if it fails later", async () => {
   let fail = (_: Error) => {};
   showUndo({
@@ -68,4 +81,39 @@ it("doesn't wait for ever for an undo the server hasn't answered, and says so if
   expect(late).not.toHaveBeenCalled();
   fail(new Error("denied"));
   await vi.waitFor(() => expect(late).toHaveBeenCalledOnce());
+});
+
+describe("a removal nothing can bring back", () => {
+  const removal = () => {
+    const options = { message: "Gone", onUndo: vi.fn(), forGood: vi.fn() };
+    showUndoFirst(options);
+    return options;
+  };
+
+  it("waits for Undo to go, however it goes", () => {
+    const closed = removal();
+    expect(closed.forGood).not.toHaveBeenCalled();
+    dismissUndo();
+    expect(closed.forGood).toHaveBeenCalledOnce();
+    const replaced = removal();
+    showNotice("Something else");
+    expect(replaced.forGood).toHaveBeenCalledOnce();
+    expect(closed.forGood).toHaveBeenCalledOnce();
+  });
+
+  it("never happens after an Undo that failed either", async () => {
+    const { onUndo, forGood } = removal();
+    onUndo.mockRejectedValueOnce(new Error("no"));
+    await runUndo(currentUndo()!).catch(() => {});
+    dismissUndo();
+    expect(forGood).not.toHaveBeenCalled();
+  });
+
+  it("never happens after Undo", async () => {
+    const { onUndo, forGood } = removal();
+    await runUndo(currentUndo()!);
+    dismissUndo();
+    expect(onUndo).toHaveBeenCalledOnce();
+    expect(forGood).not.toHaveBeenCalled();
+  });
 });

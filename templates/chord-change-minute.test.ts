@@ -74,7 +74,7 @@ describe("Chord-Change Minute: saved pairs", () => {
   });
 });
 
-/** Practice my weakest pair: weakestPair, cut out of the template, picks the saved pair with the lowest best. */
+/** Practice my weakest pair: weakestPair, cut out of the template, picks the saved pair with the fewest changes a minute. */
 const weakestPair = new Function(
   `${cut("function weakestPair(")}
   return weakestPair;`,
@@ -93,7 +93,7 @@ describe("Chord-Change Minute: the weakest pair", () => {
       ),
     ).toBeNull();
   });
-  it("picks the lowest best, with its chords and time", () => {
+  it("picks the slowest pace, whatever each pair's time, with its chords and time", () => {
     expect(
       weakestPair(
         {
@@ -105,7 +105,17 @@ describe("Chord-Change Minute: the weakest pair", () => {
         },
         "guitar",
       ),
-    ).toEqual({ chords: ["Am", "E"], seconds: "30", best: 7 });
+    ).toEqual({ chords: ["Cadd9", "G"], seconds: "60", best: 12 });
+    // 25 in half a minute is a better pace than 60 in two.
+    expect(
+      weakestPair(
+        {
+          "C ↔ G · 30 s · guitar": { best: 25, last: [25] },
+          "Am ↔ F · 120 s · guitar": { best: 60, last: [60] },
+        },
+        "guitar",
+      ),
+    ).toEqual({ chords: ["Am", "F"], seconds: "120", best: 60 });
   });
 });
 

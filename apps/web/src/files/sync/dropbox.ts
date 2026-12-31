@@ -732,7 +732,17 @@ export class Dropbox implements CloudService {
   }
 
   async trash(id: string, rev: string, signal: AbortSignal): Promise<void> {
-    let now = await this.#still(id, rev, signal);
+    let now = await this.#still(id, rev, signal).catch(
+      async (error: unknown) => {
+        // New bytes after a delete that was cut off halfway: the change wins, and the file gets its name back.
+        const kept =
+          reasonOf(error) === "changed" &&
+          (await this.#get(id, signal))?.path_display;
+        if (kept && isMarked(kept))
+          await this.#move(id, withoutMark(kept), signal).catch(() => {});
+        throw error;
+      },
+    );
     const from = now.path_display!;
     // Marked already: a delete that was cut off halfway goes on. One that was undone in Dropbox gets a mark of its own.
     const begun =

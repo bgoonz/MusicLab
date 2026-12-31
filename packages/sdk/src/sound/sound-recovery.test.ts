@@ -284,6 +284,18 @@ describe("lab.sound after the phone paused it", () => {
     await started;
   });
 
+  it("sound that comes back by itself later is left as it is at the next press", async () => {
+    const w = world();
+    await w.sound.unlock();
+    w.pause();
+    w.recovery.pageShown();
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS);
+    w.current().state = "running";
+    w.current().stuck = false;
+    await w.sound.unlock();
+    expect(w.contexts).toHaveLength(1);
+  });
+
   it("an interrupted context is replaced by the next press", async () => {
     const w = world();
     await w.sound.unlock();

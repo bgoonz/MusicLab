@@ -193,7 +193,7 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
     .toBeGreaterThan(0);
   await sandbox.evaluate("tap(expected[0].time + 0.015)");
   await expect(frame.locator("#last")).toHaveText("You got it");
-  await expect(frame.locator("#phase")).toHaveText(/1 hits/, {
+  await expect(frame.locator("#phase")).toHaveText(/1 hit, /, {
     timeout: 12_000,
   });
   await expect(frame.locator("#passage-score .lab-score-good")).not.toHaveCount(

@@ -265,6 +265,22 @@ describe("free builds", () => {
     });
   });
 
+  it("keeps lesson notes and the planner open while the month's money still covers them", async () => {
+    const t = setup();
+    const { period, capMicro } = budgetPeriod(
+      readConfig({ FIREBASE_PROJECT_ID: "p", LAUNCH_ENDS: "2026-12-31" }),
+      new Date("2026-12-05T12:00:00Z"),
+    );
+    await t.db
+      .prepare("INSERT INTO free_budget (period, spent_micro) VALUES (?, ?)")
+      .bind(period, capMicro - 500_000)
+      .run();
+    expect(await t.status("ann")).toMatchObject({
+      budgetOpen: false,
+      assistsOpen: true,
+    });
+  });
+
   it("gives 10 requests on DeepSeek for lesson notes and the planner, apart from tool builds", async () => {
     const t = setup({
       reply: (request) =>

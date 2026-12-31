@@ -62,11 +62,7 @@ export function AppHome({ attempt }: { attempt: number }) {
         if (library.deleted.length)
           void remainingDeleted(
             tools,
-            savedByTool(
-              services.progress,
-              services.memory,
-              services.memoryFiles,
-            ),
+            savedByTool(services),
             library.deleted,
           ).then(
             (list) => {

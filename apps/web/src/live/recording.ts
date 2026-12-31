@@ -31,6 +31,63 @@ export async function recordingFolder(
   }
 }
 
+/** The most of a recording held in memory while it can't be written: about 15 minutes. */
+const HOLD_BYTES = 300 * 1024 * 1024;
+
+/**
+ * Writes a recording's pieces one at a time, in order. A piece that couldn't be written (the disk was full or busy for
+ * a moment) is held and written before the next one, or by `finish`, so that the video has no hole in it.
+ */
+export function pieceWriter(
+  write: (index: number, blob: Blob) => Promise<void>,
+  heard: {
+    /** What is written now, in bytes. */
+    saved(bytes: number): void;
+    /** A piece couldn't be written; null once all of them are. */
+    trouble(error: Error | null): void;
+  },
+  most = HOLD_BYTES,
+) {
+  const held = new Map<number, Blob>();
+  let lost = 0;
+  let bytes = 0;
+  let work = Promise.resolve();
+  const next = async () => {
+    const before = held.size;
+    for (const [index, blob] of held) {
+      try {
+        await write(index, blob);
+      } catch (error) {
+        heard.trouble(error as Error);
+        return;
+      }
+      held.delete(index);
+      bytes += blob.size;
+      heard.saved(bytes);
+    }
+    if (before > 0) heard.trouble(null);
+  };
+  return {
+    add(index: number, blob: Blob) {
+      let holding = 0;
+      for (const each of held.values()) holding += each.size;
+      // Far too much to hold: this one is lost, and the end of the recording says so.
+      if (holding + blob.size <= most) held.set(index, blob);
+      else lost++;
+      work = work.then(next);
+    },
+    /** Once more for what is held; gives the pieces that still aren't written, and how many are gone. */
+    async finish(): Promise<{
+      held: ReadonlyMap<number, Blob>;
+      lost: number;
+    }> {
+      work = work.then(next);
+      await work;
+      return { held, lost };
+    },
+  };
+}
+
 /** Minutes and seconds; never below zero (the clock on screen ticks once a second, so it can be behind). */
 export function formatElapsed(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));

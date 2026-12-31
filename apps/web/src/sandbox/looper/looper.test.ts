@@ -1902,6 +1902,36 @@ describe("the app's looper", () => {
     expect(host.state.layers).toEqual([]);
   });
 
+  it("brings back a stopped loop without starting it, by Undo and by redo", async () => {
+    const { host, advance, sources } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    await host.handle({ action: "stop" }, true);
+    advance(100);
+    const before = sources.length;
+    expect(host.restoreCleared(host.clearKeeping())).toBe(true);
+    host.undo();
+    host.redo();
+    expect(host.state.layers).toHaveLength(1);
+    expect(sources).toHaveLength(before);
+    // Undone while it plays, it plays again.
+    await host.handle({ action: "play" }, true);
+    host.undo();
+    host.redo();
+    expect(playing(sources)).toHaveLength(1);
+  });
+
+  it("starts its sound in the press that asks for a file, before the file is chosen", async () => {
+    const { host, env, audio } = setup();
+    let made = -1;
+    env.pickFile = async () => {
+      made = audio.made;
+      return null;
+    };
+    await host.loadFile();
+    expect(made).toBe(1);
+  });
+
   it("offers a loop the tool cleared back as it was, until the message goes or the loop changes", async () => {
     const { host, advance, sources, asides } = setup();
     const record = async () => {
@@ -2066,7 +2096,7 @@ describe("the app's looper", () => {
     };
     await expect(
       host.handle({ action: "keep", layers: true }, true),
-    ).rejects.toThrow("No room");
+    ).rejects.toThrow("couldn't keep the loop");
     expect(await takes.all()).toHaveLength(1);
     expect(takesChanged()).toBe(1);
   });
@@ -2094,6 +2124,33 @@ describe("the app's looper", () => {
     expect(playing(sources)).toHaveLength(0);
     await host.handle({ action: "play" }, false);
     expect(host.state.status).toBe("playing");
+  });
+
+  it("plays a new loop as it was played, after one at half speed or reversed", async () => {
+    const { host, advance, sources, asides } = setup();
+    const record = async () => {
+      await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+      advance(2_600);
+    };
+    const slow = { speed: 0.5, reverse: true } as const;
+    await record();
+    await host.handle({ action: "playback", ...slow }, false);
+    await host.handle({ action: "clear" }, false);
+    expect(host.state).toMatchObject({ speed: 1, reverse: false });
+    // Undo of the Clear brings the loop back as it sounded.
+    expect(host.restoreAside(asides.at(-1)!)).toBe(true);
+    expect(host.state).toMatchObject(slow);
+    // Every layer undone, and nothing recorded after all: Redo sounds as before.
+    await host.handle({ action: "undo" }, false);
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    expect(host.state).toMatchObject({ speed: 1, reverse: false });
+    await host.handle({ action: "undo" }, false);
+    expect(host.state).toMatchObject(slow);
+    advance(1_100);
+    await record();
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.state).toMatchObject({ speed: 1, reverse: false });
+    expect(playing(sources)[0]!.playbackRate.value).toBe(1);
   });
 
   it("holds at most eight layers and limits how fast recordings start", async () => {
@@ -2161,7 +2218,27 @@ describe("the app's looper", () => {
       duration: 4,
       bpm: 60,
     });
+    // The layer as the mix plays it, so the two line up and its tempo is right.
+    expect(all[1]).toMatchObject({ duration: 4, bpm: 60 });
     expect(takesChanged()).toBe(1);
+  });
+
+  it("keeps the layers of a reversed loop backwards too, as its mix is", async () => {
+    const { host, advance, takes } = setup({
+      signal: (frame) => frame / 10_000,
+    });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, trim: false },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "playback", reverse: true }, false);
+    await host.handle({ action: "keep", layers: true }, true);
+    for (const take of await takes.all()) {
+      const wav = new DataView(await take.blob!.arrayBuffer());
+      const at = (frame: number) => wav.getInt16(44 + frame * 2, true);
+      expect(at(200)).toBeGreaterThan(at(1_800));
+    }
   });
 
   it("records the chosen audio input, and a MIDI keyboard the same way", async () => {
@@ -2266,6 +2343,18 @@ describe("the app's looper", () => {
     await expect(
       host.handle({ action: "monitor", on: true }, true),
     ).rejects.toThrow(/microphone or audio interface/);
+  });
+
+  it("opens the microphone anew before the count-in when the check has been on for a while", async () => {
+    const { host, advance, mics } = setup({ signal: () => 0.4 });
+    await host.handle({ action: "monitor", on: true }, true);
+    advance(11_000);
+    // The Looper asks for the check again before its count-in, then records.
+    await host.handle({ action: "monitor", on: true }, true);
+    expect(mics.map((mic) => mic.open)).toEqual([false, true]);
+    await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
+    expect(mics).toHaveLength(2);
+    expect(mics[1]!.open).toBe(true);
   });
 
   it("opens its own microphone when the check's is old, and closes a waiting one when the recording fails", async () => {
@@ -2481,6 +2570,28 @@ describe("looper helpers", () => {
     expect(view.getInt16(44, true)).toBe(0);
     expect(view.getInt16(46, true)).toBe(32767);
     expect(view.getInt16(48, true)).toBe(-32768);
+  });
+});
+
+describe("the browser's sound for the loop", () => {
+  it("gives up on a context that never starts, so the next press makes another", async () => {
+    vi.useFakeTimers();
+    const closed: string[] = [];
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "suspended";
+        resume = () => new Promise<void>(() => {});
+        close = async () => void closed.push("closed");
+      },
+    );
+    const made = browserLooperEnv(() => 0).context();
+    const failed = expect(made).rejects.toThrow(/Press the button again/);
+    await vi.advanceTimersByTimeAsync(5_000);
+    await failed;
+    expect(closed).toEqual(["closed"]);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });
 

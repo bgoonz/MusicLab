@@ -84,10 +84,22 @@ export async function moveDeviceTools(
     const current = moved.find((v) => v.number === currentNumber);
     // An earlier attempt may have selected it already and then put the tool in Recently deleted, where
     // its version can't be changed: asking again would fail every retry.
-    const shown = (await account.get(id, { includeDeleted: true }))
-      ?.currentVersionId;
-    if (current && current.id !== shown)
+    const there = await account.get(id, { includeDeleted: true });
+    if (current && current.id !== there?.currentVersionId)
       await account.setCurrent(id, current.id);
+    // Its drawing and its picture (of the same version there). Without them the card draws its own again.
+    if (record.drawing !== undefined && there?.drawing === undefined)
+      await account.setDrawing(id, record.drawing).catch(() => {});
+    const pictured = versions.findIndex(
+      (v) => v.id === record.thumbnail?.versionId,
+    );
+    if (record.thumbnail && !there?.thumbnail && moved[pictured])
+      await account
+        .setThumbnail(id, {
+          ...record.thumbnail,
+          versionId: moved[pictured].id,
+        })
+        .catch(() => {});
     if (record.deletedAt !== undefined)
       await account.trash(id, record.deletedAt);
     const saved = await from.progress.load(record.id);
@@ -122,7 +134,11 @@ const RECORD_ORDER: readonly [string, 1 | -1][] = [
   ["score", 1],
 ];
 
-/** Tools whose own `best` is better the lower it is: Rhythm Reading keeps the average milliseconds off. */
+/**
+ * Tools whose own `best` is better the lower it is: Rhythm Reading keeps the average milliseconds off. It says
+ * so itself now (`bestIs: "lowest"` beside the best), which a copy of it carries too; this is for what it saved
+ * before.
+ */
 const LOWER_IS_BETTER: ReadonlySet<string> = new Set([
   "template:rhythm-reading",
   "rhythm-reading",
@@ -161,6 +177,28 @@ function mergeTally(account: Plain, device: Plain, shared: boolean): Plain {
   return out;
 }
 
+/** Several tallies by name (Staff Writer's `{ note: …, interval: … }`): each keeps both histories. */
+function mergeTallies(account: Plain, device: Plain, shared: boolean): Plain {
+  const out: Plain = { ...account, ...device };
+  for (const name of Object.keys(out)) {
+    const [a, d] = [account[name], device[name]];
+    if (isPlain(a) && isPlain(d)) out[name] = mergeTally(a, d, shared);
+  }
+  return out;
+}
+
+/** A list of things that each have an id (My tabs in the Tab & Riff Trainer): made work, not a setting. */
+const isKeptList = (value: unknown): value is { id: string }[] =>
+  Array.isArray(value) &&
+  value.every((item) => isPlain(item) && typeof item.id === "string");
+
+/** Everything in both lists, once: the account's in their order, then the device's. The device's copy wins. */
+function mergeKept(account: { id: string }[], device: { id: string }[]) {
+  const byId = new Map(account.map((item) => [item.id, item]));
+  for (const item of device) byId.set(item.id, item);
+  return [...byId.values()];
+}
+
 /** How many letters two texts begin with in common. */
 function sameStart(a: string, b: string): number {
   let n = 0;
@@ -172,7 +210,8 @@ function sameStart(a: string, b: string): number {
  * C-1 (Bryan, 16 December 2026): after "Sign in to keep your score", when the account already has
  * progress for that tool, keep the best of both. What a tool saves is its own JSON, so this goes by
  * the names the templates use: a `best…` number keeps the higher (`best`, `bestBpm`, a held tone's
- * seconds), and a `best…` map (`bests`) the better record per key; a `tally` keeps both histories. Everything else
+ * seconds; the lower one beside `bestIs: "lowest"`), and a `best…` map (`bests`) the better record per key; a `tally` (and each of `tallies`) keeps both histories, and a list of
+ * things with ids (tabs someone wrote) every one of them. Everything else
  * (settings, the last pair or level chosen) is the device's, since that is what was just played, and
  * per-mode slots (`{ slots: { tuner: … } }`) are merged the same way, one level at a time. `toolId` is whose
  * progress it is: in a few tools the lower `best` is the better one.
@@ -189,6 +228,10 @@ export function bestOfBoth(
   if (isNumber(account) && isNumber(device)) return Math.max(account, device);
   if (!isPlain(account) || !isPlain(device)) return device;
   const out: Plain = { ...account, ...device };
+  const lowest =
+    LOWER_IS_BETTER.has(toolId) ||
+    account.bestIs === "lowest" ||
+    device.bestIs === "lowest";
   for (const key of Object.keys(out)) {
     const a = account[key];
     const d = device[key];
@@ -202,8 +245,11 @@ export function bestOfBoth(
       out[key] = merged;
     } else if (key === "tally" && isPlain(a) && isPlain(d))
       out[key] = mergeTally(a, d, shared);
+    else if (key === "tallies" && isPlain(a) && isPlain(d))
+      out[key] = mergeTallies(a, d, shared);
     else if (/^best/.test(key) && isNumber(a) && isNumber(d))
-      out[key] = LOWER_IS_BETTER.has(toolId) ? Math.min(a, d) : Math.max(a, d);
+      out[key] = lowest ? Math.min(a, d) : Math.max(a, d);
+    else if (isKeptList(a) && isKeptList(d)) out[key] = mergeKept(a, d);
     else if (isPlain(a) && isPlain(d))
       out[key] = bestOfBoth(a, d, toolId, shared);
   }
@@ -226,7 +272,8 @@ export function withLateSave(
 /**
  * Move the rest of what tools saved on this device: templates (`gap-click-ramp`…), community tools
  * (`community:<id>`) and anything else not moved with a guest tool. An entry the account already has
- * is kept as the account has it. Each entry leaves the device once handled. Returns how many were copied.
+ * keeps the account's settings, with the best scores and the made things of both (a saved setup is kept as the
+ * account has it). Each entry leaves the device once handled. Returns how many were copied.
  * Run after moveDeviceTools, which moves (and renames) the guest's own tools' progress. With `only`,
  * just those entries move (a public page's score after "Sign in to keep your score"): one the account
  * already has is merged with it, keeping the best of both (bestOfBoth, C-1), and leaves the device
@@ -247,6 +294,9 @@ export async function moveDeviceProgress(
     } else if (only && data !== null) {
       // The score they asked to keep: merged with the account's, never thrown away.
       await to.save(toolId, bestOfBoth(existing, data, toolId));
+      copied += 1;
+    } else if (data !== null && !toolId.startsWith("setup:")) {
+      await to.save(toolId, bestOfBoth(data, existing, toolId));
       copied += 1;
     }
     await from.clear(toolId);

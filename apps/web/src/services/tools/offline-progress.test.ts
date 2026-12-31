@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   OfflineFirstProgressRepository,
   forgetAccountProgress,
+  offlineFirstProgress,
   type KeyValueStore,
 } from "./offline-progress";
 import type { ProgressRepository } from "./progress";
@@ -25,6 +26,10 @@ class MapStore implements KeyValueStore {
   }
 }
 
+/** As Firestore says it can't be reached. */
+const unreachable = () =>
+  Object.assign(new Error("client is offline"), { code: "unavailable" });
+
 /** A stand-in for Firestore that can go offline: offline, writes hang and reads fail, as with no network. */
 class FakeAccount implements ProgressRepository {
   data = new Map<string, unknown>();
@@ -42,7 +47,7 @@ class FakeAccount implements ProgressRepository {
   }
   async load(toolId: string) {
     if (this.hangOnLoad) return new Promise<never>(() => {});
-    if (!this.online) throw new Error("client is offline");
+    if (!this.online) throw unreachable();
     return this.data.get(toolId) ?? null;
   }
   async save(toolId: string, data: unknown) {
@@ -54,7 +59,7 @@ class FakeAccount implements ProgressRepository {
     this.data.delete(toolId);
   }
   async list() {
-    if (!this.online) throw new Error("client is offline");
+    if (!this.online) throw unreachable();
     return [...this.data].map(([toolId, data]) => ({ toolId, data }));
   }
   async clearAll() {
@@ -160,10 +165,16 @@ describe("practice progress offline", () => {
     expect(await repo.load("t")).toEqual({ n: 5 });
   });
 
-  it("still reports an error when there is no copy anywhere", async () => {
+  it("still reports an error when the account refuses, and for a setup, which is replaced whole", async () => {
     const { account, repo } = setup();
     account.online = false;
-    await expect(repo.load("never-seen")).rejects.toThrow("offline");
+    await expect(repo.load("setup:never-seen")).rejects.toThrow("offline");
+    account.load = async () => {
+      throw Object.assign(new Error("Missing permissions"), {
+        code: "permission-denied",
+      });
+    };
+    await expect(repo.load("never-seen")).rejects.toThrow("permissions");
   });
 
   it("keeps a clear made offline", async () => {
@@ -271,7 +282,7 @@ describe("practice progress offline", () => {
     function later(there: { data: unknown; at: number } | null) {
       const base = setup();
       const loadDated = async () => {
-        if (!base.account.online) throw new Error("client is offline");
+        if (!base.account.online) throw unreachable();
         return there;
       };
       if (there) base.account.data.set("t", there.data);
@@ -378,6 +389,96 @@ describe("practice progress offline", () => {
       });
     });
 
+    it("keeps what another device saved while this one had an older copy, whatever the dates", async () => {
+      const { account, repo, at } = later({
+        data: { bpm: 60, best: 5 },
+        at: 0,
+      });
+      at(HOUR);
+      expect(await repo.load("t")).toEqual({ bpm: 60, best: 5 });
+      // Tuesday, on the phone; this tablet has no connection until Thursday.
+      const there = {
+        data: { bpm: 90, best: 20, tally: { C: "1" } },
+        at: 24 * HOUR,
+      };
+      (account as unknown as { loadDated: unknown }).loadDated = async () =>
+        there;
+      account.data.set("t", there.data);
+      account.online = false;
+      at(72 * HOUR);
+      expect(await repo.load("t")).toEqual({ bpm: 60, best: 5 });
+      // The connection is back before the save: no wait tells of it.
+      account.online = true;
+      await repo.save("t", { bpm: 70, best: 8 });
+      await repo.flush();
+      const kept = { bpm: 70, best: 20, tally: { C: "1" } };
+      expect(account.data.get("t")).toEqual(kept);
+      // And so do the next ones, from the tool that never saw it.
+      await repo.save("t", { bpm: 75, best: 9 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ ...kept, bpm: 75 });
+    });
+
+    it("a tool left open looks again before it saves", async () => {
+      const { account, repo, at } = later({ data: { best: 5 }, at: 0 });
+      at(HOUR);
+      await repo.load("t");
+      const there = { data: { best: 20 }, at: HOUR + 60_000 };
+      (account as unknown as { loadDated: unknown }).loadDated = async () =>
+        there;
+      account.data.set("t", there.data);
+      at(2 * HOUR);
+      await repo.save("t", { best: 8 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ best: 20 });
+    });
+
+    it("a tool first opened with no connection starts afresh and doesn't replace the account's progress", async () => {
+      const { account, repo, at } = later({
+        data: { bpm: 90, bests: { "C-G": 40, "D-A": 30 } },
+        at: HOUR,
+      });
+      account.online = false;
+      at(24 * HOUR);
+      expect(await repo.load("t")).toBeNull();
+      expect(await repo.load("t")).toBeNull();
+      await repo.save("t", { bpm: 60, bests: { "C-G": 35 } });
+      account.reconnect();
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({
+        bpm: 60,
+        bests: { "C-G": 40, "D-A": 30 },
+      });
+    });
+
+    it("a Reset pressed there still clears it", async () => {
+      const { account, repo, at } = later({ data: { best: 9 }, at: HOUR });
+      account.online = false;
+      at(24 * HOUR);
+      await repo.load("t");
+      await repo.clear("t");
+      account.reconnect();
+      await repo.flush();
+      expect(account.data.has("t")).toBe(false);
+    });
+
+    it("two tabs of one browser keep the best of both", async () => {
+      const { account, repo, store, at } = later({ data: { best: 5 }, at: 0 });
+      at(HOUR);
+      const other = new OfflineFirstProgressRepository(account, "uid1", {
+        store,
+        loadTimeoutMs: 20,
+        now: () => HOUR,
+      });
+      await repo.load("t");
+      await other.load("t");
+      await other.save("t", { best: 20, bpm: 90 });
+      await other.flush();
+      await repo.save("t", { best: 8, bpm: 60 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ best: 20, bpm: 60 });
+    });
+
     it("stays waiting when the account can't be read", async () => {
       const { account, repo, waiting, at } = later(newer);
       account.online = false;
@@ -388,6 +489,24 @@ describe("practice progress offline", () => {
     });
   });
 
+  it("a backup waits for the account, and fails rather than leave some out", async () => {
+    const { account, repo } = setup();
+    account.data.set("elsewhere", 1);
+    await repo.save("here", 2);
+    await settle();
+    const list = account.list.bind(account);
+    // Slower than the device's own answer.
+    account.list = () =>
+      new Promise((resolve) => setTimeout(() => resolve(list()), 60));
+    expect((await repo.list()).map((p) => p.toolId)).toEqual(["here"]);
+    expect((await repo.list({ whole: true })).map((p) => p.toolId)).toEqual([
+      "elsewhere",
+      "here",
+    ]);
+    account.list = async () => Promise.reject(new Error("no answer"));
+    await expect(repo.list({ whole: true })).rejects.toThrow("no answer");
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });
@@ -395,7 +514,24 @@ describe("practice progress offline", () => {
     account.online = false;
     await one.save("t", "mine");
     expect(two.pendingCount()).toBe(0);
-    await expect(two.load("t")).rejects.toThrow();
+    expect(await two.load("t")).toBeNull();
+  });
+});
+
+describe("signing in again on the same page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends what this account saved here before it signed out", async () => {
+    vi.stubGlobal("localStorage", new MapStore());
+    const account = new FakeAccount();
+    account.save = async () => Promise.reject(new Error("no connection"));
+    await offlineFirstProgress(account, "again").save("t", { best: 4 });
+    await settle();
+    // Signed out, connected, and signed in again.
+    account.save = FakeAccount.prototype.save.bind(account);
+    offlineFirstProgress(account, "again");
+    await settle();
+    expect(account.data.get("t")).toEqual({ best: 4 });
   });
 });
 

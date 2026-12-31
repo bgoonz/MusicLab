@@ -16,6 +16,7 @@ import {
   type MemoryRepository,
   type StoredMemoryRecord,
 } from "./memory";
+import type { SetupRecord } from "./setups";
 import { describeToolMemory, summarizeToolMemory } from "../../app/settings/ToolMemory";
 
 let next = 0;
@@ -227,18 +228,30 @@ describe("tool memory on this device", () => {
     });
     await ask(backend, "kept", { action: "add", shelf: "riffs", name: "B" });
     const cleared: string[] = [];
-    const saved = savedByTool(
-      {
+    const setups = new Map(
+      ["gone", "kept"].map((id) => [
+        `setup-${id}`,
+        { id: `setup-${id}`, tool: { kind: "saved", id } } as SetupRecord,
+      ]),
+    );
+    const saved = savedByTool({
+      progress: {
         clear: async (id) => {
           cleared.push(id);
-          throw new Error("offline");
+          if (id === "gone") throw new Error("offline");
         },
       },
-      records,
-      files,
-    );
+      memory: records,
+      memoryFiles: files,
+      setups: {
+        list: async () => [...setups.values()],
+        remove: async (id) => void setups.delete(id),
+      },
+    });
     await saved.clear("gone");
-    expect(cleared).toEqual(["gone"]);
+    // Its setups go too, with their state: nothing lists them once the tool is gone.
+    expect(cleared).toEqual(["gone", "setup:setup-gone"]);
+    expect([...setups.keys()]).toEqual(["setup-kept"]);
     expect((await records.list()).map((r) => r.tool)).toEqual(["kept"]);
     expect(await files.list()).toEqual([]);
   });

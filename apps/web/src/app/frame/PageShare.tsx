@@ -9,17 +9,30 @@ import { t } from "../../i18n";
 export type SharedLink = { title: string; url: string; text?: string };
 type ShareTarget = { name: string; label: string; href: string };
 
-async function copyPageLink(url: string, browser = navigator) {
+/** What became of a press on Share or Copy: "" when the share sheet took it, or was closed. */
+type Shared = "" | "copied" | "failed";
+
+async function copyPageLink(url: string, browser = navigator): Promise<Shared> {
   try {
     await browser.clipboard.writeText(url);
-    return t("Link copied");
+    return "copied";
   } catch {
-    return t("Couldn’t copy automatically");
+    return "failed";
   }
 }
 
+const sharedWords = (shared: Shared) =>
+  shared === "copied"
+    ? t("Link copied")
+    : shared === "failed"
+      ? t("Couldn’t copy automatically")
+      : "";
+
 /** The device's own share sheet (Messages, AirDrop, Mail… on phones and Macs), else copy the link. */
-export async function sharePage(page: SharedLink, browser = navigator) {
+export async function sharePage(
+  page: SharedLink,
+  browser = navigator,
+): Promise<Shared> {
   if (browser.share) {
     try {
       await browser.share(page);
@@ -111,7 +124,7 @@ export function ShareMenu({
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [message, setMessage] = useState("");
+  const [shared, setShared] = useState<Shared>("");
   // Opens toward the side with room: leftward from a button near the right edge (the page header), rightward
   // from one near the left (the invite link on a phone, where it wraps under the link).
   const [align, setAlign] = useState<"end" | "start">("end");
@@ -153,10 +166,12 @@ export function ShareMenu({
           // The app goes straight to the phone's own share sheet, as other apps do (Android's web view has
           // none, so it keeps the menu).
           if (IS_NATIVE && typeof navigator.share === "function") {
-            void sharePage(page).then((said) => said && showNotice(said));
+            void sharePage(page).then(
+              (done) => done && showNotice(sharedWords(done)),
+            );
             return;
           }
-          setMessage("");
+          setShared("");
           setAlign(
             (trigger.current?.getBoundingClientRect().right ?? Infinity) < 240
               ? "start"
@@ -193,21 +208,21 @@ export function ShareMenu({
           <div className="page-share-actions">
             <button
               type="button"
-              onClick={async () => setMessage(await copyPageLink(page.url))}
+              onClick={async () => setShared(await copyPageLink(page.url))}
             >
               {t("Copy link")}
             </button>
             {typeof navigator.share === "function" && (
               <button
                 type="button"
-                onClick={async () => setMessage(await sharePage(page))}
+                onClick={async () => setShared(await sharePage(page))}
               >
                 {t("More sharing options")}
               </button>
             )}
           </div>
-          <span role="status">{message}</span>
-          {message === t("Couldn’t copy automatically") && (
+          <span role="status">{sharedWords(shared)}</span>
+          {shared === "failed" && (
             <input
               readOnly
               aria-label={t("Page link")}

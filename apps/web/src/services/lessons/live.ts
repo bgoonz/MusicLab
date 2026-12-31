@@ -20,6 +20,7 @@ import {
 import type { AppUser } from "../sign-in/auth";
 import { deleteInBatches } from "../batch-writes";
 import { FORMER_OWNER_ID, FORMER_OWNER_NAME } from "../community/community";
+import { needConnection, sentOrQueued } from "../queued-write";
 
 /**
  * Live lessons: a one-to-one video call between a teacher and a student, with a transcript that
@@ -128,6 +129,25 @@ export function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
   };
 }
 
+const untitled = (name: string) =>
+  `Lesson with ${name}`.slice(0, LIVE_LIMITS.title);
+
+/** What a room is saved as in this person's Lessons: one left without a title is named after the other person. */
+export function savedTitle(
+  room: Pick<LiveRoom, "title" | "hostId" | "hostName" | "guestName">,
+  userId: string,
+): string {
+  return room.hostId === userId &&
+    room.guestName &&
+    room.title === untitled(room.hostName)
+    ? untitled(room.guestName)
+    : room.title;
+}
+
+/** How long a new room may take to reach the server before it's given up. */
+const CREATE_WAIT_MS = 15_000;
+
+/** A room to send a link to, so it has to be there: without a connection it says so, and none is made later. */
 export async function createRoom(
   db: Firestore,
   user: AppUser,
@@ -136,8 +156,7 @@ export async function createRoom(
   const room: LiveRoom = {
     id: newRoomId(),
     title:
-      title.trim().slice(0, LIVE_LIMITS.title) ||
-      `Lesson with ${displayName(user)}`,
+      title.trim().slice(0, LIVE_LIMITS.title) || untitled(displayName(user)),
     hostId: user.id,
     hostName: displayName(user),
     guestId: null,
@@ -151,10 +170,19 @@ export async function createRoom(
     endedAt: null,
     recordingBy: null,
   };
-  await setDoc(roomDoc(db, room.id), {
-    ...room,
-    expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)),
-  });
+  needConnection();
+  const ref = roomDoc(db, room.id);
+  const sent = await sentOrQueued(
+    setDoc(ref, {
+      ...room,
+      expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)),
+    }),
+    CREATE_WAIT_MS,
+  );
+  if (!sent) {
+    void deleteDoc(ref).catch(() => {});
+    throw Object.assign(new Error("No answer"), { code: "unavailable" });
+  }
   return room;
 }
 
@@ -165,11 +193,15 @@ export type JoinResult =
 const permissionDenied = (error: unknown) =>
   (error as { code?: string })?.code === "permission-denied";
 
-/** Open a room from its link: the host gets their room back; the first other person becomes the guest. */
+/**
+ * Open a room from its link: the host gets their room back; the first other person becomes the guest. With
+ * `take` false a free seat is only looked at, so an account that opened the link by mistake doesn't keep it.
+ */
 export async function joinRoom(
   db: Firestore,
   roomId: string,
   user: AppUser,
+  take = true,
 ): Promise<JoinResult> {
   // The rules show a room to someone outside it only while it's open with a free seat, so a
   // refusal means it's full, has ended or has expired (or never existed).
@@ -183,12 +215,18 @@ export async function joinRoom(
   if (room.hostId === user.id) return { room, role: "host" };
   if (room.guestId === user.id) return { room, role: "guest" };
   if (room.guestId) return { error: "full" };
+  if (!take) return { room, role: "guest" };
   // The rules only let this through while the guest seat is empty, so two people can't both take it.
-  await updateDoc(roomDoc(db, roomId), {
-    guestId: user.id,
-    guestName: displayName(user),
-    guestSession: null,
-  });
+  try {
+    await updateDoc(roomDoc(db, roomId), {
+      guestId: user.id,
+      guestName: displayName(user),
+      guestSession: null,
+    });
+  } catch (error) {
+    if (permissionDenied(error)) return { error: "full" };
+    throw error;
+  }
   return {
     room: { ...room, guestId: user.id, guestName: displayName(user) },
     role: "guest",
@@ -359,11 +397,13 @@ export function watchSignals(
   );
 }
 
+/** One finished phrase; `at` is in the host's clock, so both people's lines are in the order they were said. */
 export async function addSegment(
   db: Firestore,
   roomId: string,
   user: AppUser,
   text: string,
+  at = Date.now(),
 ) {
   const trimmed = text.trim().slice(0, LIVE_LIMITS.segment);
   if (!trimmed) return;
@@ -371,7 +411,7 @@ export async function addSegment(
     speakerId: user.id,
     speakerName: displayName(user),
     text: trimmed,
-    at: Date.now(),
+    at,
     expiresAt: Timestamp.fromMillis(liveExpiry()),
   });
 }

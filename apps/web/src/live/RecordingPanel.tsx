@@ -1,9 +1,8 @@
-import { intlLocale } from "../i18n";
+import { intlLocale, t } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useCallback, useEffect, useState } from "react";
 import { classes } from "../app/interaction/classes";
 import {
-  deleteRecording,
   extensionFor,
   recordingBlob,
   recordingsForRoom,
@@ -14,6 +13,7 @@ import { LESSONS } from "../files/layout";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import { Button, Card } from "../ui";
 import styles from "./Live.module.css";
+import { isLeaving, removeRecording } from "./remove-recording";
 import { useNow } from "./useNow";
 import { formatElapsed, recordingName } from "./recording";
 
@@ -39,10 +39,11 @@ export function RecordingPanel({
 }) {
   const now = useNow(recorder.recording);
   const [stored, setStored] = useState<RecordingInfo[]>([]);
+  const [unread, setUnread] = useState("");
   const refresh = useCallback(
     () =>
       void recordingsForRoom(roomId)
-        .then(setStored)
+        .then((list) => setStored(list.filter((r) => !isLeaving(r.id))))
         .catch(() => {}),
     [roomId],
   );
@@ -51,8 +52,10 @@ export function RecordingPanel({
   if (!canRecord()) return null;
 
   async function download(info: RecordingInfo) {
-    const blob = await recordingBlob(info.id);
-    if (blob)
+    setUnread("");
+    const blob = await recordingBlob(info.id).catch(() => null);
+    if (!blob) setUnread(info.id);
+    else
       downloadBlob(
         `${recordingName(info.title, info.startedAt)}.${extensionFor(info.mimeType)}`,
         blob,
@@ -150,11 +153,16 @@ export function RecordingPanel({
                 </Button>
                 <Button
                   size="sm"
-                  onClick={() => void deleteRecording(info.id).then(refresh)}
+                  onClick={() => removeRecording(info.id, refresh)}
                 >
                   Delete from browser
                 </Button>
               </span>
+              {unread === info.id && (
+                <span className="error" role="alert">
+                  {t("That recording couldn't be read.")}
+                </span>
+              )}
             </li>
           ))}
         </ul>

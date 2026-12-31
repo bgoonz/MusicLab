@@ -1,38 +1,66 @@
 import { useState } from "react";
 import { classes } from "../app/interaction/classes";
 import { Modal } from "../app/interaction/Modal";
+import { explainActionError } from "../app/load-state";
+import { showNotice } from "../app/interaction/undo";
+import { t } from "../i18n";
 import { addDays, weekId, type CalendarWeek } from "../services/practice/calendar";
 import {
   DEFAULT_START_TIME,
   ICS_FILE_NAME,
   buildPracticeIcs,
   practiceEvents,
+  type IcsWeek,
 } from "../services/practice/calendar-ics";
 import { downloadBlob } from "../services/files/download";
 import type { RoutineRecord } from "../services/practice/routines";
 import styles from "../app/interaction/ConfirmDialog.module.css";
 import page from "./CalendarPage.module.css";
+import { label } from "./shared";
 
 const c = classes(page, styles);
+const DAY = { month: "long", day: "numeric" } as const;
 
-/** How many weeks the file covers: the one on screen and the next three. */
-const WEEKS = 4;
+/** The weeks of the file. One that can't be read offline is left out, and `unread` says why. */
+export async function readWeeks(
+  mondays: readonly string[],
+  visibleWeek: CalendarWeek | null,
+  loadWeek: (id: string) => Promise<CalendarWeek | null>,
+): Promise<{ weeks: IcsWeek[]; unread?: unknown }> {
+  let unread: unknown;
+  const weeks = await Promise.all(
+    mondays.map(async (start) => {
+      const id = weekId(start);
+      if (visibleWeek?.id === id) return { start, week: visibleWeek };
+      try {
+        return { start, week: await loadWeek(id) };
+      } catch (error) {
+        if ((error as { code?: unknown } | null)?.code !== "unavailable")
+          throw error;
+        unread = error;
+        return { start, week: null };
+      }
+    }),
+  );
+  return { weeks, unread };
+}
 
 /**
  * "Add to my calendar": downloads practice-lab.ics with the planned days of the week on screen and
- * the next three weeks, at a start time picked here. No service, no permission: the phone's calendar
+ * the next three weeks (or of the month on screen), at a start time picked here. No service, no permission: the phone's calendar
  * imports the file, and importing it again updates the same events.
  */
 export function AddToCalendar({
-  start,
+  mondays,
   visibleWeek,
   loadWeek,
   routineById,
 }: {
-  /** Monday of the week on screen. */
-  start: string;
+  /** The Monday of each week the file covers. */
+  mondays: string[];
   /** The week on screen as it is now, including changes still saving. */
   visibleWeek: CalendarWeek | null;
+  /** Offline, refuses a week this device has no copy of. */
   loadWeek: (id: string) => Promise<CalendarWeek | null>;
   routineById: Map<string, RoutineRecord>;
 }) {
@@ -45,22 +73,14 @@ export function AddToCalendar({
     setBusy(true);
     setMessage("");
     try {
-      const starts = Array.from({ length: WEEKS }, (_, i) =>
-        addDays(start, 7 * i),
-      );
-      const weeks = await Promise.all(
-        starts.map(async (monday, i) => ({
-          start: monday,
-          week:
-            i === 0 && visibleWeek?.id === weekId(monday)
-              ? visibleWeek
-              : await loadWeek(weekId(monday)),
-        })),
-      );
+      const { weeks, unread } = await readWeeks(mondays, visibleWeek, loadWeek);
       const events = practiceEvents(weeks, routineById);
       if (events.length === 0) {
+        if (unread) throw unread;
         setMessage(
-          "Nothing is planned in these four weeks yet. Add a routine to a day first.",
+          t(
+            "Nothing is planned in these weeks yet. Add a routine to a day first.",
+          ),
         );
         return;
       }
@@ -71,8 +91,14 @@ export function AddToCalendar({
         }),
       );
       setOpen(false);
+      if (unread)
+        showNotice(
+          t(
+            "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.",
+          ),
+        );
     } catch (e) {
-      setMessage(`Couldn't make the file: ${(e as Error).message}`);
+      setMessage(explainActionError(t("Couldn't make the file."), e));
     } finally {
       setBusy(false);
     }
@@ -107,9 +133,14 @@ export function AddToCalendar({
             <h2 id="ics-title">Add to my calendar</h2>
             <div className={c("confirm-body")}>
               <p>
-                Downloads {ICS_FILE_NAME} with each planned day of this week and
-                the next three. Open it on your phone or computer to add the
-                days to your calendar. Rest days and empty days are left out.
+                {t(
+                  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.",
+                  {
+                    file: ICS_FILE_NAME,
+                    from: label(mondays[0]!, DAY),
+                    to: label(addDays(mondays.at(-1)!, 6), DAY),
+                  },
+                )}
               </p>
               <p>
                 Opening a newer file later updates the same days instead of

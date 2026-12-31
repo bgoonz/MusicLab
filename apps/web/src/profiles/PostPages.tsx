@@ -190,8 +190,24 @@ export function PostPage() {
     setReplyTo(null);
   }
 
-  function removeComment(id: string) {
+  async function removeComment({ id, uid }: PostComment) {
     if (!db) return;
+    const answered = comments.some((x) => x.parentId === id);
+    if (
+      (uid !== user.id || answered) &&
+      !(await confirm({
+        title: t("Delete this comment?"),
+        body: (
+          <p>
+            {answered
+              ? t("Its replies go too. It can't be undone.")
+              : t("It can't be undone.")}
+          </p>
+        ),
+        action: t("Delete comment"),
+      }))
+    )
+      return;
     void uncommenting.run(async () => {
       await deleteComment(db, postId, id);
       setComments((list) =>
@@ -288,7 +304,7 @@ export function PostPage() {
                     ? undefined
                     : () => setReplyTo(comment.id)
                 }
-                onRemove={() => removeComment(comment.id)}
+                onRemove={() => void removeComment(comment)}
               />
               {replies.length > 0 && (
                 <ul>
@@ -298,7 +314,7 @@ export function PostPage() {
                         comment={reply}
                         canRemove={canRemove(reply)}
                         onBlock={blockFor(reply)}
-                        onRemove={() => removeComment(reply.id)}
+                        onRemove={() => void removeComment(reply)}
                       />
                     </li>
                   ))}
