@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DRIVE_RECORDS,
   driveHere,
+  myFilesHere,
   noteTriesNew,
   triesNew,
   wantsDrive,
@@ -60,4 +61,19 @@ it("sends uploads the new way only in a browser that asked for it, until it says
   expect(triesNew()).toBe(true);
   noteTriesNew("?try-new=off");
   expect(triesNew()).toBe(false);
+});
+
+describe("My files' entries", () => {
+  const plugins = (...names: string[]) => ({
+    Capacitor: { PluginHeaders: names.map((name) => ({ name })) },
+  });
+
+  it("are always there on the website, whatever the browser can do", () => {
+    expect(myFilesHere(false, {})).toBe(true);
+  });
+  it("are there in an app build with the file library, and only there", () => {
+    expect(myFilesHere(true, plugins("App", "FileLibrary"))).toBe(true);
+    expect(myFilesHere(true, plugins("App"))).toBe(false);
+    expect(myFilesHere(true, {})).toBe(false);
+  });
 });

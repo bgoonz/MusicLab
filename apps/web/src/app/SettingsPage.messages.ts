@@ -220,7 +220,7 @@ export const SETTINGS = {
       "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.",
     ),
     myFilesBody: msg(
-      "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.",
+      "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.",
     ),
     myFilesButton: msg("Open My files"),
     exportTitle: msg("Export everything"),
