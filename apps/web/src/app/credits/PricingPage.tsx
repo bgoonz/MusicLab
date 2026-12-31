@@ -189,7 +189,7 @@ export function PricingPage() {
               "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.",
             ),
             t(
-              "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.",
+              "**A build that fails costs nothing.** Automatic fixes (up to two) are charged like any other change; on a free build they're free. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.",
             ),
             t(
               "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.",

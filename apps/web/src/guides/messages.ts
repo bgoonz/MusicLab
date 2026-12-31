@@ -58,7 +58,7 @@ export const GUIDES: readonly Guide[] = [
             `The tool opens in the Workshop. Try it. If it isn't right, describe the change ("make the clicks louder, add a tempo slider") and press **Change this tool**. Then press **Keep change**, or **Undo** to go back.`,
           ),
           msg(
-            "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console.",
+            "If a tool shows an error, it goes back to the AI for up to two automatic fixes, or press **Fix with AI** in its console. With credits, each fix is charged like any other change; fixing a free build is free.",
           ),
         ],
       },
