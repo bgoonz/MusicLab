@@ -65,7 +65,7 @@ why it is a job the app asks after, not one long request (Modal's web limit is 1
 | `NOTES_MONTHLY_MAX`   | 2000    | Songs for everyone in 30 days: the budget. 0 turns it off. |
 | `NOTES_DAILY_MAX`     | 200     | Songs for everyone in 24 hours.                            |
 | `NOTES_PER_DAY`       | 15      | Songs per account or per signed-out browser in 24 hours.   |
-| `NOTES_NETWORK_DAILY` | 30      | Songs per network signed out in 24 hours.                  |
+| `NOTES_NETWORK_DAILY` | 30      | Songs per network signed out in 24 hours (`settings.ts`).  |
 
 Every ticket counts, failed songs too (the GPU's time costs the same).
 
@@ -100,6 +100,12 @@ once MuScriptor hears a singer. A model that fails or takes over 4 minutes is re
 The app sends six parts only when the Worker's offer says so (`NOTES_PARTS = "1"`), so deploy the service first. The two models' weights are in their images; nothing goes on the volume.
 **These notes stay free:** Dettato's author allows it for free features. What is left: [the plan](../../docs/plans/song-studio-transcription.md#release-a-model-for-each-part).
 Tests: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) and `test_ticket.py`.
+
+### A piano playing alone (31 December 2026, only with `NOTES_PIANO`)
+
+`POST /transcribe?instruments=acoustic_piano&piano=1` with a WAV of one channel, on a ticket whose `use` is `"piano"` (that ticket starts nothing else, and no other starts this): `Dettato.piano_job`
+writes it alone, with no MuScriptor machine. The answer also has `beats` and `downbeats` (seconds, from Beat This!), or empty lists when those fail. One line is logged for each piano: its
+length, notes, model, beats and time, never the file's name. Here: `local_server.py --trial` answers the same way. Measured on Modal with `bench --piano --path a.wav,b.wav --out folder`.
 
 ## Changing it, turning it off
 

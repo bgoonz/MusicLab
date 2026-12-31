@@ -756,13 +756,18 @@ describe("the answer on writing instruments apart, late (a slow connection, 31 D
       transcribeMedia: async () => ({}),
       partsMedia: () => offered,
       mediaNotesBy: () => "MuScriptor and Dettato",
+      mediaPiano: () => true,
     });
     send({ type: "ready", sdkVersion: "1" });
     offered = true;
     controller.sendMediaParts();
     expect(posted).toContainEqual({
       type: "input",
-      event: { kind: "media-parts", notesBy: "MuScriptor and Dettato" },
+      event: {
+        kind: "media-parts",
+        notesBy: "MuScriptor and Dettato",
+        piano: true,
+      },
     });
   });
 
@@ -770,11 +775,12 @@ describe("the answer on writing instruments apart, late (a slow connection, 31 D
     const { controller, send, posted } = fakeController(() => 0, {
       transcribeMedia: async () => ({}),
       partsMedia: () => true,
+      mediaPiano: () => true,
     });
     send({ type: "ready", sdkVersion: "1" });
     controller.sendMediaParts();
     expect(posted).toContainEqual(
-      expect.objectContaining({ mediaParts: true }),
+      expect.objectContaining({ mediaParts: true, mediaPiano: true }),
     );
     expect(partsSent(posted)).toBe(0);
   });

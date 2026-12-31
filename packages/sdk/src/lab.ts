@@ -278,6 +278,8 @@ export interface LabHost {
   mediaModels?: readonly MediaPartModels[] | null;
   /** Who writes the notes, to credit (lab.media.notesBy). */
   mediaNotesBy?: string | null;
+  /** The app writes a piano playing alone better than the device does (lab.media.canHearPiano). */
+  mediaPiano?: boolean | null;
   /** The app finishes a song after the musician has left the page (lab.media.carryOn). */
   mediaCarryOn?: boolean | null;
   /** The page's passage picker takes a file from the tool (lab.reading.pickPassage). */
@@ -567,6 +569,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       host.mediaModels ?? [],
       host.mediaNotesBy ?? undefined,
       !!host.mediaCarryOn,
+      !!host.mediaPiano,
     ),
     /**
      * Takes: the app records the musician and plays takes back, lined up with the clock or the

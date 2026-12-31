@@ -68,6 +68,7 @@ vi.mock("./media/media-kit", () => ({
   notesAreOffered: async () => false,
   createEars: () => ({ transcribe: null, analyze: null, cancel() {} }),
   sixParts: () => false,
+  pianoAlone: () => false,
 }));
 vi.mock("./tool-view/full-page", () => ({
   useFullPage: () => ({ on: false, leave() {}, request: () => false }),

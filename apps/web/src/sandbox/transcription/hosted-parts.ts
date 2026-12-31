@@ -29,6 +29,7 @@ import { SENDS_SONGS } from "../media/stems";
 let offered: Promise<boolean> | null = null;
 let known: boolean | null = null;
 let six = false;
+let piano = false;
 
 /** Whether the service is set up and has budget this month (the Worker's public offer), asked until it answers. */
 export function notesAreOffered(): Promise<boolean> {
@@ -39,6 +40,7 @@ export function notesAreOffered(): Promise<boolean> {
       // No answer (offline, a passing error) isn't a no: ask again next time.
       if (!offer) offered = null;
       six = Boolean(offer?.notes?.parts);
+      piano = Boolean(offer?.notes?.piano);
       return (known = Boolean(offer?.notes));
     });
   return offered;
@@ -48,6 +50,8 @@ export function notesAreOffered(): Promise<boolean> {
 export const notesOfferedNow = (): boolean | null => known;
 /** Whether the service takes a separated song's six parts, a model for each: the offer's word, no until it is in. */
 export const notesTakeSix = (): boolean => six;
+/** Whether it writes a piano playing alone: the offer's word too. */
+export const notesTakePiano = (): boolean => piano;
 /** Who writes a song's notes when each part has its own model (services/transcription/part_models.py, AUTO). */
 export const NOTES_BY =
   "MuScriptor (Kyutai, Mirelo), Dettato (kobimusic) and Tsumugi (anime-song)";
@@ -113,7 +117,7 @@ export function createHostedParts(env: NotesEnv) {
   /** The Worker, asked as whoever is here: the same account or browser gets its own song again. */
   async function askWorker(
     path: string,
-    body: { song?: string },
+    body: { song?: string; piano?: boolean },
     idToken: string | null,
   ) {
     const ask = env.ticket ?? workerFetch;
@@ -141,7 +145,7 @@ export function createHostedParts(env: NotesEnv) {
   ): Promise<Sent> {
     const { answer, said: ticket } = await askWorker(
       "/free/notes/ticket",
-      {},
+      range.piano ? { piano: true } : {},
       await env.idToken().catch(() => null),
     );
     if (

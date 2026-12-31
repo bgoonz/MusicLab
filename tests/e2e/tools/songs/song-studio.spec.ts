@@ -352,7 +352,8 @@ test("one instrument, separated: written whole on two staves, its empty parts na
 
   // Settings: three named groups, and the two staves by the names they have on the page.
   await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.locator("#advanced h3")).toHaveText(["The page", "Chords", "Staves in the score"]);
+  // Only a page played from the notes service has a fourth.
+  await expect(frame.locator("#advanced h3:visible")).toHaveText(["The page", "Chords", "Staves in the score"]);
   await expect(frame.locator("#melody-name")).toHaveText("Upper staff");
   await expect(frame.locator("#bass-name")).toHaveText("Lower staff");
 });
@@ -1009,6 +1010,128 @@ test("MuScriptor on the app's service: free, a ticket from the Worker, the song 
   await ask.getByRole("button", { name: "Write it down" }).press("Enter");
   await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 120_000 });
   expect(sent.filter((s) => s.method === "POST")).toHaveLength(1);
+});
+
+// Bryan, 31 December 2026: a piano playing alone is written by Dettato, after a press on the Piano page (NOTES_PIANO).
+test("a piano alone on the app's service: nothing sent before the press, then the page is written from its notes", async ({ page }) => {
+  skipWithoutWorker();
+  test.setTimeout(200_000);
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+  };
+  const answer = (route: import("@playwright/test").Route, json: unknown, status = 200) =>
+    route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: cors })
+      : route.fulfill({ status, json, headers: cors });
+  const offered = page.waitForRequest("**/free/offer*", { timeout: 30_000 }).catch(() => null);
+  await page.route("**/free/offer*", (route) =>
+    answer(route, {
+      limit: 2,
+      tiers: [],
+      assists: { model: "x", effort: "medium", builds: 0 },
+      packs: [],
+      notes: { perDay: 15, piano: true },
+    }),
+  );
+  let refuse = true;
+  const tickets: unknown[] = [];
+  await page.route("**/free/notes/ticket", (route) => {
+    if (route.request().method() === "POST") tickets.push(route.request().postDataJSON());
+    return refuse
+      ? answer(route, { error: "Used up for everyone this month.", code: "notes_monthly" }, 429)
+      : answer(route, { url: "https://notes.test/transcribe", token: "t.k", expires: 0 });
+  });
+  const sent: string[] = [];
+  await page.route("https://notes.test/**", (route) => {
+    const request = route.request();
+    if (request.method() === "POST") sent.push(request.url());
+    return request.method() === "POST"
+      ? answer(route, { job: "job-0123456789abcdefghij" }, 202)
+      : answer(route, {
+          // A waltz: bass, chord, chord, with a tune over them; the bar lines are what the service heard.
+          notes: Array.from({ length: 8 }, (_, bar) =>
+            [
+              [44, 0],
+              [72 + (bar % 3), 0],
+              ...[1, 2].flatMap((beat) => [60, 63, 68].map((midi) => [midi, beat])),
+            ].map(([midi, beat]) => ({
+              midi: midi!,
+              time: 0.5 + bar * 1.5 + beat! / 2,
+              duration: beat ? 0.4 : 0.48,
+              instrument: "acoustic_piano",
+            })),
+          ).flat(),
+          drums: [],
+          beats: Array.from({ length: 24 }, (_, i) => 0.5 + i / 2),
+          downbeats: Array.from({ length: 8 }, (_, bar) => 0.5 + bar * 1.5),
+          meter: null,
+        });
+  });
+
+  await page.goto("/templates/song-studio");
+  test.skip(!(await offered), NO_WORKER);
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await frame.getByRole("button", { name: "Not sure: the usual way" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down", { timeout: 120_000 });
+  const offer = frame.locator("#piano-offer");
+  await expect(offer).toBeHidden();
+  await frame.locator("#layout").selectOption("piano");
+  await expect(offer).toContainText("Modal, the company whose computers it runs on, can hold a copy");
+  expect([tickets, sent]).toEqual([[], []]);
+
+  // No room: said, the page stays as it was written, and the press is still there.
+  const press = offer.getByRole("button", { name: "Write it more accurately" });
+  await press.press("Enter");
+  await expect(frame.locator("#status")).toContainText("Used up for everyone this month. The piano is written the usual way instead.", {
+    timeout: 60_000,
+  });
+  await expect(press).toBeEnabled();
+  expect(sent).toEqual([]);
+
+  refuse = false;
+  await press.press("Enter");
+  await expect(offer).toContainText("Notes by Dettato (kobimusic).", { timeout: 60_000 });
+  await expect(press).toBeHidden();
+  expect(tickets.at(-1)).toEqual({ piano: true, device: expect.any(String) });
+  expect(sent).toEqual(["https://notes.test/transcribe?instruments=acoustic_piano&piano=1"]);
+  // Settings now offers one steady tempo instead of the player's own.
+  await expect(frame.locator("#piano-play")).toHaveValue("played");
+  await expect(frame.locator("#set-piano")).not.toHaveAttribute("hidden", "");
+  // The beat is the notes', with the bar lines the service heard.
+  await expect(frame.locator("#facts")).toContainText("3/4");
+
+  // Play sounds as it was played: each note at its own moment, for as long as it was held.
+  type Played = { midi: number; seconds: number; time: number };
+  await frame.locator("#sheet").evaluate(() => {
+    type Note = (midi: number, seconds: number, time: number, ...rest: unknown[]) => unknown;
+    const page = window as unknown as { lab: { sound: { note: Note } }; heardNotes: Played[] };
+    const note = page.lab.sound.note.bind(page.lab.sound);
+    page.heardNotes = [];
+    page.lab.sound.note = (midi, seconds, time, ...rest) => {
+      page.heardNotes.push({ midi, seconds, time });
+      return note(midi, seconds, time, ...rest);
+    };
+  });
+  const heardNotes = () =>
+    frame.locator("#sheet").evaluate(() => (window as unknown as { heardNotes: Played[] }).heardNotes);
+  await frame.getByRole("button", { name: "Play", exact: true }).press("Enter");
+  await expect.poll(async () => (await heardNotes()).filter((n) => n.midi === 44).length, { timeout: 20_000 }).toBeGreaterThan(1);
+  const played = await heardNotes();
+  await frame.getByRole("button", { name: "Stop", exact: true }).press("Enter");
+  const bass = played.filter((n) => n.midi === 44);
+  expect(bass[1]!.time - bass[0]!.time).toBeCloseTo(1.5, 1);
+  expect(bass[0]!.seconds).toBeGreaterThan(0.45);
+
+  // Another page and back: kept, and nothing sent again.
+  await frame.locator("#layout").selectOption("auto");
+  await expect(offer).toBeHidden();
+  await frame.locator("#layout").selectOption("piano");
+  await expect(offer).toContainText("Notes by Dettato (kobimusic).");
+  expect(sent).toHaveLength(1);
 });
 
 // Bryan, 31 December 2026: the full Auto mix, a model for each separated part (NOTES_PARTS, off until he has tried it). From

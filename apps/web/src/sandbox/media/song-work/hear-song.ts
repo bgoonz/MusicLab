@@ -45,6 +45,8 @@ interface Parted {
 }
 
 export interface HeardSong {
+  /** A piano alone, written by the service: the beats it heard, which the page's bars come from. */
+  piano?: { beats: readonly number[]; downbeats: readonly number[] };
   analysis: ChordAnalysis | null;
   notes: readonly TranscribedNote[];
   lines?: Transcription["lines"];
@@ -139,6 +141,24 @@ export async function hearSong(
     return { analysis, notes, lines, single, trouble };
   };
 
+  // A piano page they had the recording sent for: the notes the service wrote, else the device's own.
+  if (plan.whole && plan.instruments?.length)
+    try {
+      const heard = await asks.transcribe({
+        ...range,
+        instruments: plan.instruments,
+      });
+      if (heard.notes.length)
+        return {
+          analysis,
+          notes: heard.notes,
+          piano: heard.grid ?? { beats: [], downbeats: [] },
+          single: false,
+          trouble,
+        };
+    } catch (error) {
+      trouble = words(error);
+    }
   if (plan.instruments?.length && !plan.whole)
     try {
       const parted = namedLines(
@@ -194,6 +214,7 @@ export function scoreOf(heard: HeardSong, plan: CarryOn): string | null {
     title: plan.title || "Song",
     layout: single && plan.layout === "auto" ? "chords" : plan.layout,
     strums: plan.strums,
+    ...(heard.piano ? { piano: heard.piano } : {}),
     ...(parted
       ? {
           ...(parted.instruments ? { instruments: parted.instruments } : {}),

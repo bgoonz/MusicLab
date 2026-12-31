@@ -63,8 +63,13 @@ variable in the Cloudflare dashboard, then the same line soon). Opus 5.5 writes 
 `NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
 
+<a id="notes-piano"></a>**Song Studio, a piano alone written by Dettato: off.** Set `NOTES_PIANO = "0"` in `apps/worker/wrangler.toml` and land part worker; in a hurry, the same in the
+Cloudflare dashboard. The Piano page then shows no press and is written on the device, as before. No data to undo; do this before going back to an older notes service.
+**A Worker from before pianos counts each one of the last 30 days as a whole song** (3.7 times its share), so many pianos can use up everyone's month: after going back that far, look at the count, and raise `NOTES_MONTHLY_MAX` only as far as the bill allows.
+The service before pianos is **v4** (`7973229e6`, next paragraph): with the switch off it does all the app asks.
+
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
-with the models is v3 (31 December, 17:12 UTC, `e6db4d70`), also the one to go back to from the version that keeps finished notes 10 minutes (the app then can't fetch them again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
+out now is **v4** (31 December, 20:07 UTC, `7973229e6`), which keeps finished notes 10 minutes; go back from it to **v3** (31 December, 17:12 UTC, `e6db4d70`), the first with the models (the app then can't fetch notes again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
 
 ```bash
 git worktree add --detach .claude/worktrees/notes-rollback f171c4d

@@ -225,6 +225,9 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       daily: Math.floor(number("NOTES_DAILY_MAX", 200) / notesCost),
       perDay: number("NOTES_PER_DAY", 15),
       networkDaily: number("NOTES_NETWORK_DAILY", 30),
+      // A piano alone, on Dettato's machine only: its share of what a song counts as.
+      piano: Math.max(1, number("NOTES_PIANO_COST", 3)) / notesCost,
+      takesPiano: String(env.NOTES_PIANO ?? "").trim() === "1",
     },
     // Whether the notes service takes a separated song as its six parts, a model for each (31 December 2026). Off until
     // the service that does is deployed; the app then sends them.

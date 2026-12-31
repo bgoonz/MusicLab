@@ -431,6 +431,21 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
 - **A model for each part of a separated song** (31 December 2026, only while the Worker has `NOTES_PARTS = "1"`): Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor
   the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as eleven: 181 a month, 18 a day.
   [Why these, the licences and the cost](../plans/song-studio-transcription.md#release-a-model-for-each-part); [off again](../rollback.md#notes-models).
+- **A piano playing alone** (built 31 December 2026, only while the Worker has `NOTES_PIANO = "1"`; off until Bryan has tried it): on **Written as: Piano, two hands**, a box
+  says what is sent and what Modal can keep, and **Write it more accurately** sends the recording. Dettato writes it. Without the press nothing is sent and the page is written on the
+  device, as before; so it is, with the reason in the status, when the service can't. A recording from a link is never offered it. It counts as three songs of the month's budget
+  (`NOTES_PIANO_COST`), one of the person's day. On 12 piano recordings 98.6 % of the notes' starts were right, against 63 % on the device ([numbers](../../tests/bench/specialists/README.md)).
+  Ticking only Piano in the opening question still has MuScriptor or the device write it, not Dettato. [Off again](../rollback.md#notes-piano).
+  - **Its beat, key and hands** (31 December, after Bryan tried it: "I think the problem was the length of the notes"): the notes were right and the bar lines were not. `piano-beat.ts` now finds
+    the bar lines, tempo and time signature from the notes themselves with the beats the service hears (Beat This!), following a player who speeds up and slows down; the key is the one that needs
+    the fewest accidentals; each hand's chords share one length. Only this page uses it (`songScore`'s `piano` option). Taps and a chosen time signature still win.
+  - **Measured** (notes in the right place in the bar, half or double values allowed): on 54 takes of scores the rules had never seen, 21 % before, 54 % now; note lengths 28 % and 61 %. Those takes
+    are the repository's scores played by invented players. On the 12 real recordings, which the rules were tuned on, 20 % and about 86 %. **About one page in five that
+    seems sure is still wrong**, so every page asks for its time signature and bar lines to be checked by ear, and says that the beat wasn't clear where the two best readings are close. A higher bar for "sure" was tried
+    on the same kept-aside pages (twice as high: 5 wrong of 21, against 6 of 32) and so was asking the beat tracker to agree (5 wrong of 22, though 0 of 25 on the pages it was chosen on): neither helps, because in pieces such as
+    Schubert's Ave Maria the notes and the tracker agree on the same wrong reading. Nine pop and band piano parts without a printed score have only been looked at, not marked.
+  - **Play** (What is written) keeps the player's own timing and how long each note was held, so it sounds like the recording and not like a metronome (`lab.notation.songPerformance`, `<lab-sheet>.play({ performance })`). Every note plays equally firmly:
+    so were the two test songs Bryan chose this from, 31 December ("These were the best one"). Settings has **At one steady tempo** instead. The cursor, the loop, the speed and the key work with both.
 - **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
   (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 15 per account or signed-out browser
   (`NOTES_PER_DAY`) and 30 per network signed out (`NOTES_NETWORK_DAILY`). Each ticket is a row in D1 `notes_uses`

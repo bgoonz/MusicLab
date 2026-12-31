@@ -214,6 +214,7 @@ def muscriptor(model, wav, instruments, size=None, takes=None):
             "drums": [{"drum": "snare", "time": 1}] if takes[2] else [], "beats": []}
 
 
+REAL_DETTATO = app.Dettato
 app.notes.transcribe, app.Dettato, app.Tsumugi = muscriptor, machine("Dettato"), machine("Tsumugi")
 
 
@@ -384,5 +385,40 @@ with contextlib.redirect_stdout(said):
     app.time = types.SimpleNamespace(time=lambda: now() + 601)
     assert again("song-of-ann-5", seconds=900) == by_job(job) == (404, {"detail": app.GONE})
     app.time = time
+# A piano alone: a ticket of its own starts Dettato and nothing else, and no other ticket starts it.
+class Piano:
+    piano_job = types.SimpleNamespace(spawn=types.SimpleNamespace(aio=spawn))
+
+
+machines, app.Dettato = app.Dettato, Piano
+ALONE = "piano=1&instruments=acoustic_piano"
+send = lambda query, channels=1, **claims: ask("POST", "/transcribe", query, song(channels), token=ticket(**claims))[0]
+count = len(started)
+assert send(ALONE, use="piano", nonce="piano-of-ann") == 202 and started[-1] == (song(1), "piano-of-ann") and len(started) == count + 1
+assert send(ALONE) == send(BAND, use="piano") == send(f"{BAND}&{SIX}", 6, use="piano") == send(ALONE, use="again") == 401
+assert send(f"piano=1&{BAND}", use="piano") == send(f"{ALONE}&{SIX}", 6, use="piano") == send("piano=1", use="piano") == 400
+assert len(started) == count + 1
+app.Dettato, RealPiano = machines, REAL_DETTATO
+reports.clear()
+# Its beats: what the tracker hears, or none when it can't (here: as if it weren't installed).
+sys.modules["beat_this.inference"] = None
+with contextlib.redirect_stdout(said):
+    assert app.notes.heard_beats([0.0], 22050) == ([], [])
+tracked, app.notes.heard_beats = app.notes.heard_beats, lambda sound, rate, device: ([0.5, 1.0], [0.5])
+with contextlib.redirect_stdout(said):
+    for nonce, model, want in (("piano-of-bob", lambda x, rate, part: [one(60), one(64)], 2), ("piano-of-cid", lambda *_: [], 0),
+                               ("piano-of-dan", lambda *_: 1 / 0, None)):
+        gpu = RealPiano()
+        gpu.model, write_piano = model, gpu.piano
+        gpu.piano = types.SimpleNamespace(local=write_piano)
+        asyncio.run(gpu.piano_job(song(2), nonce))
+        status, got = again(nonce)
+        assert status == (500 if want is None else 200) and (want is None or [n["instrument"] for n in got["notes"]] == ["acoustic_piano"] * want), got
+        assert want is None or (got["beats"], got["downbeats"], got["seconds"], got["notes"][:1]) == ([0.5, 1.0], [0.5], 1.0, [one(60, "acoustic_piano")][:want]), got
+    gpu = RealPiano()
+    assert gpu.piano(b"not a recording")[0] == 415
+app.notes.heard_beats = tracked
+assert "notes: a piano of 1 s: 2 notes (dettato), 2 beats, in 0.0 s" in said.getvalue(), said.getvalue()
+assert reports == [("piano-of-bob", True), ("piano-of-cid", False), ("piano-of-dan", False)], reports
 assert "song-of" not in said.getvalue() and "voice" not in said.getvalue(), said.getvalue()
 print("door ok")

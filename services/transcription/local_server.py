@@ -18,6 +18,7 @@ POST /transcribe?instruments=…&takes=electric_bass|electric_piano|drums
 With --trial (part_models.py; 30 December 2026, never deployed) /health also gives `choices`, the models offered for each
 part, and a separated song can come as six channels, `parts=bass|vocals|guitar|piano|rest|drums`, with
 `models=keys:transkun,…` for the parts not left on Auto. The answer adds {models: {part: name}, fellBack: [{part, wanted}]}.
+A piano alone (`instruments=acoustic_piano&piano=1`) is written by Dettato, as on the service; /health then says "piano".
 GET  /                                the page to compare by ear (compare.html)
 POST /compare?instruments=…&name=…    the six channels, kept in scratch/song-studio-compare of the main checkout:
      GET /songs lists them, GET /songs/<id>.json (notes) and .wav (the song, mono) give one
@@ -80,6 +81,17 @@ def open_song(wav_bytes: bytes, instruments: list[str]) -> part_models.Song:
     if data.shape[1] != len(part_models.STEMS):
         raise ValueError("The separated parts didn't arrive as they were sent.")
     return part_models.Song(notes, load(), args.size, workers.run, data, rate, instruments)
+
+
+def write_piano(wav_bytes: bytes) -> dict:
+    """A piano alone, as the service's Dettato.piano answers."""
+    t0 = time.time()
+    sound, rate = notes.read_wav(wav_bytes)
+    found = workers.run("dettato-notes", "piano", sound, rate)
+    beats, downbeats = notes.heard_beats(sound, rate)
+    print(notes.piano_line(len(sound) / rate, found, beats, time.time() - t0), flush=True)
+    return {"engine": "dettato", "notes": [{**n, "instrument": "acoustic_piano"} for n in found], "drums": [], "beats": beats,
+            "downbeats": downbeats, "meter": None, "seconds": round(len(sound) / rate, 2)}
 
 
 def kept_folder() -> str:
@@ -200,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
         if path != "/health":
             return self._send(404, {"error": "not found"})
         self._send(200, {"ok": True, "engine": "muscriptor", "model": args.size, "loaded": model is not None,
-                         "instruments": group_names(), **({"choices": part_models.choices()} if workers else {})})
+                         "instruments": group_names(), **({"choices": part_models.choices(), "piano": True} if workers else {})})
 
     def do_POST(self):
         url = urlparse(self.path)
@@ -235,7 +247,13 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/compare":
             return self._answer(lambda: {"id": compare(query.get("name", ["Song"])[0], body, names)})
 
+        piano = query.get("piano", [""])[0] == "1"
+        if piano and (not workers or names != ["acoustic_piano"]):
+            return self._send(400, {"error": "a piano alone is instruments=acoustic_piano, with --trial"})
+
         def write():
+            if piano:
+                return write_piano(body)
             if not parts:
                 return transcribe(body, names, takes or None)
             with model_lock:

@@ -6,6 +6,7 @@ import {
 import { drumHits } from "../../chord-chart/drum-hits";
 import {
   createHostedParts,
+  notesTakePiano,
   notesTakeSix,
   type NotesEnv,
 } from "../../transcription/hosted-parts";
@@ -13,6 +14,7 @@ import {
   createLocalParts,
   localModels,
   localPartsOrigin,
+  localPiano,
 } from "../../transcription/local-parts";
 import {
   createMediaAnalyser,
@@ -37,6 +39,10 @@ export interface OpenSong {
 /** Whether a model writes each part of a separated song: a local server's --trial, or the service once it is offered. */
 export const sixParts = () =>
   localPartsOrigin() ? localModels().length > 0 : notesTakeSix();
+
+/** Whether a piano playing alone can be written better than on this device: the same two. */
+export const pianoAlone = () =>
+  localPartsOrigin() ? localPiano() : notesTakePiano();
 
 /**
  * Everything the app hears in an open song: its beats and chords, its notes, and each instrument named apart. One
@@ -73,6 +79,7 @@ export function createEars(
         parts: local ? createLocalParts(local) : createHostedParts(env),
         mayHearParts: env.mayHearParts,
         sixParts,
+        pianoAlone,
         rate: SAMPLE_RATE,
       },
       song.stems,

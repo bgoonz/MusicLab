@@ -132,6 +132,34 @@ export function ring(
 }
 
 /**
+ * One hand of a piano as a pianist reads it (31 December 2026). Fingers leave a chord a little apart, and overlap the next
+ * one as they move on: a note let go up to a sixteenth after the next of its hand is written to there, not tied into it,
+ * and a chord's notes that were all let go before it share one length. What is held longer stays held.
+ */
+export function oneHand(notes: readonly ScoreNote[]): ScoreNote[] {
+  const starts = [...new Set(notes.map((n) => n.start))].sort((a, b) => a - b);
+  const longest = new Map<number, number>();
+  const ends = notes.map((n) => {
+    const next = starts.find((s) => s > n.start) ?? Infinity;
+    const over = n.start + n.length - next;
+    const length = over > 0 && over <= APART ? next - n.start : n.length;
+    if (n.start + length <= next)
+      longest.set(n.start, Math.max(longest.get(n.start) ?? 0, length));
+    return { next, length };
+  });
+  return notes.map((n, i) => {
+    const { next, length } = ends[i]!;
+    if (n.start + length > next) return { ...n, length };
+    const together = longest.get(n.start)!;
+    const room = next - n.start;
+    return {
+      ...n,
+      length: room !== Infinity && together >= FILLS * room ? room : together,
+    };
+  });
+}
+
+/**
  * The tune of an instrument playing chords and a line at once: the highest note struck at each place,
  * left out when a higher note of the tune is still ringing over it (the accompaniment under a held
  * note), or when it is far under where the tune usually is (a bass note struck alone).

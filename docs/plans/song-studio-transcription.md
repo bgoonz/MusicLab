@@ -378,7 +378,12 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
   10.7 cents, worked out from that bill with MuScriptor's idle 30 s, so 181 of them are about $19.40, under Modal's $20 limit, which separation shares. It was 10, for 200 songs, by the first bill (7.2 cents).
   Chosen because it needs no new data: it also counts a cheap song as a dear one. Counting by length and parts would allow more songs, but the ticket is given before the Worker
   knows either, so the app would have to say and the service check it. Worth building if 181 a month turns out too few.
-- **Tests on Modal: $1.65 left** of Bryan's $2 (16.3 cents billed on 30 December, 18.4 on 31 December). Temporary `modal run` only.
+- **A piano alone (`NOTES_PIANO`), 31 December:** Dettato by itself, on Modal: 12 recordings, 18 minutes, 5.2 minutes of work, 6.8 cents (`ap-8nBGTxENMIRi5oJbAUL5kr`), so about 2 cents for 5 minutes.
+  Its notes were as right as on the Mac (starts 0.986). The longest allowed (6.5 minutes), from a cold start: 112 s of work, model load included, of the 240 a call may take, 2.1 cents (`ap-KzQxFK0SRnD1zlLNcSwDQt`). Not tried: what the app says if Modal does stop a call there.
+  The 12 are four classical pieces on one grand piano: "more accurate" is measured for that, not for an upright recorded on a phone. It counts as 3 (`NOTES_PIANO_COST`). To go live: Bryan's yes, the Modal service, then the app, sandbox and Worker, then `NOTES_PIANO = "1"`.
+  **The service must go out first:** version 4 takes no piano alone, and the page needs the beats the new one hears (Beat This!). Without them, on the 54 pages kept aside, 24 % of the notes land in the right place instead of 54 % (the page live
+  today: 21 %). The tracker adds about 2 s to Dettato's 159 s for 5 minutes on a Mac, so about 2 cents still (1.7 to 2.5); not measured on Modal yet.
+- **Tests on Modal: $1.56 left** of Bryan's $2 (16.3 cents billed on 30 December, 27.4 on 31 December). Temporary `modal run` only.
 - Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
 
 ### Steps

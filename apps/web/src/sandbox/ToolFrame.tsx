@@ -973,6 +973,7 @@ function RunningFrame({
               transcribeMedia: ears.transcribe,
               mediaModels: () => (local ? kit.localModels() : []),
               mediaNotesBy: () => (kit.sixParts() ? kit.NOTES_BY : null),
+              mediaPiano: () => kit.pianoAlone(),
               partsMedia: () =>
                 mayHearParts() &&
                 (local !== null || kit.notesOfferedNow() === true),

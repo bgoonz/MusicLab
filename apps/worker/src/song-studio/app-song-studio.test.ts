@@ -1,4 +1,4 @@
-import { notesKey, type NotesLimits } from "./notes";
+import { NotesUses, notesId, notesKey, type NotesLimits } from "./notes";
 import { stemsToken, untilNextDay } from "./stems";
 import { describe, expect, it } from "vitest";
 import type { FreeOffer } from "@practice-lab/protocol";
@@ -217,6 +217,115 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
     expect((await day.ticket({ user: "zed" })).json.code).toBe(
       "notes_daily_all",
     );
+  });
+
+  it("writes a piano alone on a ticket of its own, counted as its share of a song", async () => {
+    // Bryan, 31 December 2026: Dettato for a piano playing alone, on its own.
+    const claims = (token: unknown) =>
+      JSON.parse(
+        atob(
+          String(token).split(".")[0]!.replace(/-/g, "+").replace(/_/g, "/"),
+        ),
+      ) as Record<string, unknown>;
+    const offer = async (t: ReturnType<typeof notes>) =>
+      ((await (await t.app.request("/free/offer")).json()) as FreeOffer).notes;
+    const off = notes();
+    expect(await offer(off)).toEqual({ perDay: 3 });
+    const none = await off.ticket({ user: "ann", body: { piano: true } });
+    expect([none.status, none.json.code]).toEqual([404, "unavailable"]);
+
+    const piano = 3 / 11;
+    const t = notes({
+      monthly: 2,
+      daily: 2,
+      perDay: 50,
+      piano,
+      takesPiano: true,
+    });
+    expect(await offer(t)).toEqual({ perDay: 50, piano: true });
+    const got = await t.ticket({ user: "ann", body: { piano: true } });
+    expect(got.status).toBe(200);
+    // The service starts nothing but a piano with it; its row says what it was.
+    expect(claims(got.json.token)).toMatchObject({
+      use: "piano",
+      nonce: got.json.song,
+    });
+    expect(String(got.json.song)).toMatch(/^piano-/);
+    expect(
+      claims((await t.ticket({ user: "ann" })).json.token),
+    ).not.toHaveProperty("use");
+    // One song and a piano: a second song no longer fits, two more pianos do.
+    expect((await t.ticket({ user: "bob" })).json.code).toBe("notes_monthly");
+    for (let i = 0; i < 2; i++)
+      expect(
+        (await t.ticket({ user: "bob", body: { piano: true } })).status,
+      ).toBe(200);
+    const full = await t.ticket({ user: "bob", body: { piano: true } });
+    expect(full.json).toMatchObject({
+      code: "notes_monthly",
+      error:
+        "Writing a piano more accurately is used up for everyone this month.",
+    });
+    // Eleven pianos are three songs, to the last one.
+    const even = notes({
+      monthly: 3,
+      daily: 3,
+      perDay: 50,
+      piano,
+      takesPiano: true,
+    });
+    for (let i = 0; i < 11; i++)
+      expect(
+        (await even.ticket({ user: "ann", body: { piano: true } })).status,
+      ).toBe(200);
+    expect(
+      (await even.ticket({ user: "ann", body: { piano: true } })).status,
+    ).toBe(429);
+    // A person's own day counts it as any song.
+    const day = notes({ perDay: 1, piano, takesPiano: true });
+    expect(
+      (await day.ticket({ user: "ann", body: { piano: true } })).status,
+    ).toBe(200);
+    expect((await day.ticket({ user: "ann" })).json.code).toBe("notes_daily");
+    expect(
+      (await day.ticket({ user: "ann", body: { piano: true } })).json.error,
+    ).toContain("The notes service writes");
+
+    // Switched off, those already written keep their share: they don't use up everyone's month as whole songs.
+    const month = { monthly: 2, daily: 2, perDay: 50, networkDaily: 50, piano };
+    const uses = new NotesUses(d1());
+    const ann = { uid: "ann" };
+    for (const id of ["1", "2", "3"])
+      expect(
+        await uses.take(
+          notesId("piano", id),
+          ann,
+          1,
+          { ...month, takesPiano: true },
+          "piano",
+        ),
+      ).toBe("ok");
+    expect(
+      await uses.take("4", ann, 2, { ...month, takesPiano: false }),
+    ).toBe("ok");
+    expect(await uses.refusal(ann, 3, { ...month, takesPiano: false })).toBe(
+      "notes_monthly",
+    );
+
+    const set = (env: Record<string, string>) => {
+      const { piano, takesPiano } = readConfig({
+        FIREBASE_PROJECT_ID: "p",
+        ...env,
+      }).notes;
+      return [takesPiano, Number(piano!.toFixed(4))];
+    };
+    expect(set({ NOTES_PARTS: "1" })).toEqual([false, 0.2727]);
+    expect(set({ NOTES_PARTS: "1", NOTES_PIANO: "0" })).toEqual([
+      false,
+      0.2727,
+    ]);
+    expect(set({ NOTES_PARTS: "1", NOTES_PIANO: "1" })).toEqual([true, 0.2727]);
+    expect(set({ NOTES_PIANO: "1" })).toEqual([true, 3]);
   });
 
   it("gives a song that brought no notes back to the person, not to the month, and not without end", async () => {

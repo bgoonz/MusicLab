@@ -266,6 +266,54 @@ describe("lab.media.transcribe with the instruments named, on a separated song",
     }
   });
 
+  it("has a piano alone written from the whole recording, separated or not, every note as firm as the next", async () => {
+    const rate = 1000;
+    // Loud for a second, then soft.
+    const samples = Float32Array.from({ length: 2000 }, (_, i) =>
+      i < 1000 ? 0.8 : 0.2,
+    );
+    const ask = async (instruments: string[], can: boolean) => {
+      const parts = vi.fn(async (..._: unknown[]) => ({
+        ...(await heardNothing()),
+        parts: [
+          {
+            instrument: "acoustic_piano",
+            notes: [0.2, 1.2].map((time) => ({
+              midi: 60,
+              time,
+              duration: 0.3,
+              velocity: 0.8,
+            })),
+          },
+        ],
+      }));
+      const run = createMediaTranscriber(
+        () => new Blob(["x"]),
+        () => player(),
+        {
+          decode: async () => samples,
+          transcribe: vi.fn(),
+          parts: parts as never,
+          sixParts: () => true,
+          pianoAlone: () => can,
+          rate,
+        },
+        () => async () => new Float32Array(2000),
+      );
+      const heard = await run({ from: 0, to: 200, instruments });
+      return { heard, sent: parts.mock.calls[0]![2] as PartsRange };
+    };
+    const { heard, sent } = await ask(["acoustic_piano"], true);
+    expect(sent.piano).toBe(true);
+    expect([sent.six, sent.takes]).toEqual([undefined, undefined]);
+    expect(heard.notes.map((n) => n.loudness)).toEqual([undefined, undefined]);
+    // A band with a piano in it, or a service that writes none alone: as before.
+    expect(
+      (await ask(["acoustic_piano", "electric_bass"], true)).sent.piano,
+    ).toBeUndefined();
+    expect((await ask(["acoustic_piano"], false)).sent.piano).toBeUndefined();
+  });
+
   it("hears the drums part for the beat only when the drums weren't named", async () => {
     expect(
       separatedTakes(["acoustic_bass", "organ"])!.map((t) => t.instruments),

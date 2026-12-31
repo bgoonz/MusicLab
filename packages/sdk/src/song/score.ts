@@ -4,7 +4,7 @@ import type {
   Transcription,
 } from "@practice-lab/protocol";
 import type { SongMap } from "./form";
-import { keyForNotes, keyOfNotes } from "./key";
+import { keyByAccidentals, keyForNotes, keyOfNotes } from "./key";
 import {
   instrumentOrder,
   scoreInstrument,
@@ -12,8 +12,9 @@ import {
 } from "./instruments";
 import { findRhythm, moments, type HeardBars, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
+import { pianoBeat, SURE } from "./piano-beat";
 import { reduceChords } from "./reduce";
-import { gather, ring, topLine } from "./ring";
+import { gather, oneHand, ring, topLine } from "./ring";
 import {
   barTicks,
   TICKS,
@@ -111,6 +112,13 @@ export interface ScoreOptions {
     /** Seconds each beat may move toward the notes: 0 for a click or a tracker, about 0.045 for taps. */
     loose?: number;
   };
+  /**
+   * With `layout: "piano"`: the notes come from a model that hears a piano's every attack, and these are the beats
+   * and bar lines a tracker heard with them (empty: none). The beat is then read from the notes as a pianist plays
+   * them, pushing and pulling (piano-beat.ts), a note played again is written again, each hand keeps its notes
+   * across middle C, and the key is the one with the fewest accidentals. `unsure` on the score: the beat wasn't clear.
+   */
+  piano?: { beats: readonly number[]; downbeats: readonly number[] };
   /**
    * The beats and bar lines a beat tracker heard (Transcription.grid): where its beats are the page's own,
    * they say which one starts a bar, and when there are three to it. `grid` wins over it.
@@ -333,7 +341,8 @@ export function songScore(
   options: ScoreOptions = {},
 ): SongScore {
   const split = options.split ?? 55;
-  const joined = joinNotes(notes);
+  const alone = options.layout === "piano" ? options.piano : undefined;
+  const joined = alone ? [...notes] : joinNotes(notes);
   const asked = options.instruments ?? [];
   // With nothing heard of any of them there is no band to write.
   const named = (asked.some((i) => i.notes.length) ? asked : [])
@@ -442,6 +451,8 @@ export function songScore(
           pickLine(notes, "bottom", split),
       });
   }
+  const read = alone && !options.grid ? pianoBeat(notes, alone, options) : null;
+  const grid = read ?? options.grid;
   // The pulse is read from everything that is written, with drums as the steadiest of it.
   const forPulse = lines.flatMap((l) =>
     l.pulse === false ? [] : [...l.notes],
@@ -470,9 +481,9 @@ export function songScore(
         : { bars: map?.bars.map((b) => b.beat) ?? [], changes }),
       ...(options.drums?.length ? { drums: options.drums } : {}),
       ...(options.meter ? { meter: options.meter } : {}),
-      ...(options.tempo ? { tempo: options.tempo } : {}),
+      ...(options.tempo && !read ? { tempo: options.tempo } : {}),
       ...(options.shift ? { shift: options.shift } : {}),
-      ...(options.grid ? { grid: options.grid } : {}),
+      ...(grid ? { grid } : {}),
       ...(options.heard ? { heard: options.heard } : {}),
       also: lines.flatMap((l) => (l.pulse === false ? l.notes : [])),
     },
@@ -528,17 +539,24 @@ export function songScore(
         ...loudnessOf(note),
       };
     });
+  const hand = (played: readonly TranscribedNote[]) =>
+    new Set(played.map((n) => `${n.midi}:${n.time}`));
   const parts: ScorePart[] = lines.map((line) => {
     if (line.id) return namedPart(line.id, line.with ?? [], line.notes);
     if (whole) {
-      // Middle C and above on the upper staff.
+      const played = hand(alone ? line.notes : []);
+      // Middle C and above on the upper staff; a pianist's hands keep their own notes across it.
       const own = whole.filter(
-        (n) => (line.clef === "treble") === n.midi >= 60,
+        alone
+          ? (n) => played.has(`${n.midi}:${n.time}`)
+          : (n) => (line.clef === "treble") === n.midi >= 60,
       );
       return {
         name: line.name,
         clef: line.clef ?? clefFor(line.notes),
-        notes: ring(own, joined, rhythm, beatTicks),
+        notes: alone
+          ? oneHand(ring(own, joined, rhythm, beatTicks))
+          : ring(own, joined, rhythm, beatTicks),
       };
     }
     const placed = rhythm.place(line.notes).map((r) => {
@@ -727,7 +745,7 @@ export function songScore(
   const key = named.length ? keyForNotes(all, heardKey) : heardKey;
   return {
     title,
-    key,
+    key: alone ? (keyByAccidentals(all) ?? map?.key ?? keyOfNotes(all)) : key,
     tempo: rhythm.tempo,
     meter: rhythm.meter,
     pickup,
@@ -736,6 +754,7 @@ export function songScore(
     chords,
     sections: form,
     layout,
+    ...(read && read.sure < SURE ? { unsure: true } : {}),
     ...(lead.length ? { lead } : {}),
     ...(rhythm.swing ? { swing: true } : {}),
     ...(swing16 ? { swing16: true } : {}),

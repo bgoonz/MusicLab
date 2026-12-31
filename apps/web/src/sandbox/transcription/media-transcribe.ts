@@ -16,6 +16,7 @@ import {
 } from "../chord-chart/chord-analysis";
 import {
   STEMS_SENT,
+  isPianoAlone,
   namedOf,
   type HeardParts,
   type PartsRange,
@@ -93,6 +94,8 @@ export interface MediaTranscribeEnv {
    * computer's trial, or the app's service once the Worker says it takes them. Otherwise it is sent as `takes`.
    */
   sixParts?: () => boolean;
+  /** Whether `parts` writes a piano alone (Dettato), asked at each request; without it one is written as any instrument. */
+  pianoAlone?: () => boolean;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
 }
@@ -231,23 +234,30 @@ export function createMediaTranscriber(
         throw new Error("This browser can't read the sound in this file.");
       }
       onProgress?.(0);
+      // A piano alone: the whole recording, separated or not.
+      const piano =
+        isPianoAlone(range.instruments) && env.pianoAlone?.() === true;
       // A separated song: each part written with the instruments it holds.
-      const six = env.sixParts?.()
-        ? await readSix(stems, range.instruments)
-        : null;
-      const takes = six ? null : await readTakes(stems, range.instruments);
+      const six =
+        !piano && env.sixParts?.()
+          ? await readSix(stems, range.instruments)
+          : null;
+      const takes =
+        six || piano ? null : await readTakes(stems, range.instruments);
       const heard = await env.parts(samples, env.rate ?? DECODED_RATE, {
         from,
         to,
         instruments: range.instruments,
+        ...(piano ? { piano } : {}),
         ...(six
           ? { six, ...(range.models ? { models: range.models } : {}) }
           : takes
             ? { takes }
             : {}),
       });
-      // A separated song: how loud each note was in its own part, for playing them back.
-      const read = stems();
+      // A separated song: how loud each note was in its own part, for playing them back. A piano alone plays them all
+      // equally firmly, as in the two songs Bryan chose it from (31 December 2026).
+      const read = piano ? null : stems();
       const { parts, drums } = read
         ? await heardLoudness(
             heard,

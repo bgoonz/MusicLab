@@ -577,6 +577,34 @@ describe("Song Studio: what leaves the device", () => {
     // No band named: the notes under way are left alone.
     expect(listen).not.toHaveBeenCalled();
   });
+  it.each([
+    [false, 1],
+    [true, 0], // listen() looks again itself when it is done
+  ])(
+    "a late offer shows what the app kept (still writing: %s)",
+    (working, times) => {
+      const listen = vi.fn();
+      runScript(`${cut("function namesArrived(")} namesArrived();`, {
+        current: "a|10",
+        state: { name: "a", duration: 9.6, playing: false, loaded: true },
+        saved: { songs: {} },
+        document: { activeElement: null },
+        ahead: false,
+        choosing: false,
+        screen: "",
+        asking: null,
+        working,
+        takeKept: () => true,
+        hearAgain: () => true,
+        drawHeard: vi.fn(),
+        recallHeard: vi.fn(),
+        listen,
+        $: () => ({ open: false }),
+      });
+      expect(listen).toHaveBeenCalledTimes(times);
+      if (times) expect(listen).toHaveBeenCalledWith(true);
+    },
+  );
 });
 
 describe("Song Studio: chord shapes with a capo", () => {
@@ -879,7 +907,11 @@ describe("Song Studio: a song that isn't separated, its instruments named", () =
       namedHeard: "",
       namedFailed: "",
       single: false,
+      piano: null,
+      pianoAsked: false,
+      partsTrouble: "",
       maySend: true,
+      mayLeave: () => "",
       $: (id: string) =>
         id === "layout" ? { value: scope.layout } : standIn(),
       namedBand: () => (scope.ticked.length > 1 ? scope.ticked : null),
@@ -893,15 +925,17 @@ describe("Song Studio: a song that isn't separated, its instruments named", () =
         media: {
           stems: { status: "off" },
           transcribe: async (ask: { instruments?: string[] }) => {
-            asked.push(ask.instruments ? "band" : "whole");
+            const alone = ask.instruments?.join() === "acoustic_piano";
+            asked.push(alone ? "piano" : ask.instruments ? "band" : "whole");
             if (ask.instruments && !muScriptor) throw new Error("No room.");
+            if (alone) return { notes: [{ midi: 72 }], parts: [] };
             return { notes: [{ midi: 60 }, { midi: 50 }], parts: [] };
           },
         },
       },
     };
     const { hearAgain, hearNotes } = runScript(
-      `${["const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain =", "const message =", "async function hearNamed(", "async function hearNotes("].map(cut).join("\n")}
+      `${["const PIANO =", "const pianoPage =", "const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain =", "const message =", "async function hearPiano(", "async function hearNamed(", "async function hearNotes("].map(cut).join("\n")}
        return { hearAgain, hearNotes };`,
       scope,
     );
@@ -948,7 +982,7 @@ describe("Song Studio: a song that isn't separated, its instruments named", () =
     scope.lab.media.stems.status = "ready";
     const again = () =>
       runScript(
-        `${["const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain ="].map(cut).join("\n")} return hearAgain();`,
+        `${["const pianoPage =", "const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain ="].map(cut).join("\n")} return hearAgain();`,
         scope,
       );
     expect(again()).toBe(true);
@@ -961,6 +995,57 @@ describe("Song Studio: a song that isn't separated, its instruments named", () =
     await go("piano");
     await go("auto");
     expect(asked).toEqual(["band", "whole"]);
+  });
+  it("sends a piano alone only once they press for it, and keeps what came for its page", async () => {
+    const { scope, asked, go } = page();
+    scope.ticked = [];
+    await go("piano");
+    expect(asked).toEqual(["whole"]);
+    // The press, as its button does it.
+    scope.pianoAsked = true;
+    scope.notes = null;
+    await go("piano");
+    expect(asked).toEqual(["whole", "piano"]);
+    expect(scope.notes).toEqual([{ midi: 72 }]);
+    // Another page and back: nothing is sent or heard again.
+    await go("auto");
+    await go("piano");
+    expect(asked).toEqual(["whole", "piano"]);
+  });
+  it("hears another page for itself when the piano was sent before the device had written the song", async () => {
+    const { scope, asked, go } = page();
+    scope.ticked = [];
+    scope.pianoAsked = true;
+    await go("piano");
+    await go("auto");
+    expect(asked).toEqual(["piano", "whole"]);
+    expect(scope.notes).toHaveLength(2);
+    await go("piano");
+    await go("auto");
+    expect(asked).toEqual(["piano", "whole"]);
+  });
+  it("shows a piano they had sent also when the device wrote the page first", async () => {
+    const { scope, asked, go } = page();
+    scope.ticked = [];
+    await go("piano");
+    scope.pianoAsked = true; // the app's offer came, and it had kept their piano
+    await go("piano");
+    expect(asked).toEqual(["whole", "piano"]);
+    expect(scope.notes).toEqual([{ midi: 72 }]);
+  });
+  it("writes the piano the usual way when the service can't, says why, and doesn't send it again by itself", async () => {
+    const { scope, asked, go } = page(false);
+    scope.ticked = [];
+    scope.pianoAsked = true;
+    await go("piano");
+    expect(asked).toEqual(["piano", "whole"]);
+    expect(scope.partsTrouble).toBe(
+      "No room. The piano is written the usual way instead.",
+    );
+    expect(scope.pianoAsked).toBe(false);
+    await go("auto");
+    await go("piano");
+    expect(asked).toEqual(["piano", "whole"]);
   });
 });
 

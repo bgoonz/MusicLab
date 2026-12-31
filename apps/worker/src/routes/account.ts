@@ -38,6 +38,7 @@ export function offerRoute(app: Hono<Env>, ctx: AppContext) {
             notes: {
               perDay: deps.notes.limits.perDay,
               ...(deps.notes.parts ? { parts: true } : {}),
+              ...(deps.notes.limits.takesPiano ? { piano: true } : {}),
             },
           }
         : {}),
