@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openFromSidebar, practiceOverASecond, toolFrame } from "../helpers";
+import {
+  openFromSidebar,
+  passMinutes,
+  practiceOverASecond,
+  toolFrame,
+} from "../helpers";
 
 /**
  * Practice time for any tool (professional tool plan, task 0.7): time a tool sounds outside a routine is
@@ -64,9 +69,7 @@ async function playMetronome(page: Page, minutes: number) {
   const view = toolFrame(page);
   await view.getByRole("button", { name: "Play" }).press("Enter");
   await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
-  await page.evaluate((ms) => {
-    window.__skewMs += ms;
-  }, minutes * 60_000);
+  await passMinutes(page, minutes);
   await view.getByRole("button", { name: "Stop" }).press("Enter");
   await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
 }
