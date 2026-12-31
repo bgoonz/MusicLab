@@ -99,6 +99,20 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Lesson notes from a picture, researched (Claude Opus, cloud session)
+
+Branch `claude/sleepy-carson-vj6q64`, docs only. Bryan asked for a report on turning a photo or screenshot of lesson notes into a clean lesson.
+**Nothing is built, landed or live**, and no AI was called.
+
+- **The report:** [lesson-notes-from-a-picture.md](docs/investigations/lesson-notes-from-a-picture.md). In short: one vision model returns data, our code
+  draws and checks the diagrams, and the musician checks the doubtful spots beside a cut-out of the original. Website first; the iPhone app only shows the result.
+- **Found on the way:** `parseTab` skips words it can't read without saying so, and `chordParts` can't read ø, △ or a real ♭ or ♯ (`chart-font.ts` can).
+- **Not checked:** some prices and privacy terms (OpenAI, DeepSeek, Mistral, OpenRouter, Google's AI site) were seen only as search extracts; the report
+  marks each. The lesson code was read at `23e84ac3`, before the live lesson fixes.
+
+**Next step:** Bryan answers [the four questions](docs/investigations/lesson-notes-from-a-picture.md#questions-for-bryan). With a yes to the first, build step 1, the
+test set and the trial.
+
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
 Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
