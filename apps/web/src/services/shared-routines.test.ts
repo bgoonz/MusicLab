@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import type { Firestore } from "firebase/firestore";
+import { describe, expect, it, vi } from "vitest";
 import type { CommunityRepository, PublishedTool } from "./community";
 import { publishedId } from "./community";
 import { newDrill } from "./routines";
 import {
+  listRecaps,
   recapFrom,
   stopSharing,
   toRecap,
@@ -12,6 +14,16 @@ import {
   UnpublishedToolsError,
   type ShareStore,
 } from "./shared-routines";
+
+/** The recap documents listRecaps finds. */
+const sent = vi.hoisted(() => ({
+  recaps: [] as { id: string; data: () => Record<string, unknown> }[],
+}));
+vi.mock("firebase/firestore", async (original) => ({
+  ...(await original<object>()),
+  collection: () => ({}),
+  getDocs: async () => ({ docs: sent.recaps }),
+}));
 
 /** A ShareStore in memory; `denyRecaps` acts like rules that don't let the teacher delete recaps. */
 function fakeShares(
@@ -215,5 +227,17 @@ describe("recapFrom", () => {
       pickUp: "",
     });
     expect(toRecap("y", {}).drills).toEqual([]);
+  });
+
+  it("lists every recap that way, newest first", async () => {
+    sent.recaps = [
+      { id: "a_1", data: () => ({ name: "Ann", endedAt: 1, drills: [null] }) },
+      { id: "b_1", data: () => ({ name: "Bo", endedAt: 2 }) },
+    ];
+    const listed = await listRecaps({} as Firestore, "share-1");
+    expect(listed).toEqual([
+      toRecap("b_1", { name: "Bo", endedAt: 2 }),
+      toRecap("a_1", { name: "Ann", endedAt: 1 }),
+    ]);
   });
 });
