@@ -121,7 +121,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
   // the same money is fewer songs, every song counted as the dear kind.
   const notesParts = String(env.NOTES_PARTS ?? "").trim() === "1";
   const notesCost = notesParts
-    ? Math.max(1, number("NOTES_PARTS_COST", 10))
+    ? Math.max(1, number("NOTES_PARTS_COST", 11))
     : 1;
   const tiers = parseTiers(
     String(

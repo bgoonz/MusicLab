@@ -68,15 +68,22 @@ computers the service runs on, can hold what went in and came back for up to 7 d
 texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
 **Next:** land it before the other Song Studio branches; then that service. App Store: audio stays "not collected" only while the app sends no song ([listing](docs/plans/app-store-listing.md)).
 
-## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+## Latest — Community rules (`private/community-rules`, 31 December)
 
-- **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
-  (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
-- **A payment refunded while a bank's inquiry on it is open** no longer comes back as credit too when the inquiry closes (Bryan's yes, 31 December).
-  `routes/stripe-webhook.ts`, `credits/ledger.ts`, `credits/payments.ts`; tried with simulated payments, not in Stripe. No migration.
+`firestore.rules` for posts and comments, with their tests (`npm run test:rules`, 62 pass). Part **rules** only: the app already says why a write was refused (`services/community/public-write.ts`).
+Going back is the rules alone, to the version before it. **Next:** land it.
 
-Parts **worker, app**, independent of each other: either can go back alone. Not live until `land` writes its rollback row.
-**Next:** land it before free builds, background builds and Song Studio's models, which each add to the start-up code. The bug hunt's deciding broad pass (twelve readers) follows.
+## Latest — A routine made offline keeps its steps (`claude/offline-routine-steps`, 31 December)
+
+Signed in with no connection, someone makes a routine and adds steps: when the connection came back the routine could arrive without them, unsaid. The steps were sent before the routine itself had reached the account, which answered
+"no longer available", and that was taken as final. Now they stay on the device and go again once the routine is there (`services/practice/routine-edits.ts`); a routine really deleted elsewhere still drops its waiting edit.
+Shown against the Firestore emulator (`npm run test:rules`), where it failed before. Part **app** only; no stored data, rule or limit changes. Found by the bug hunt's tenth pass; the rest of round 10 is on `claude/bug-hunt-round-10`.
+**Next:** land it, then round 10.
+
+## Recent
+
+- 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
+- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 
@@ -88,12 +95,12 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
   back: [rollback](docs/rollback.md#notes-models).
 - **Where it stands:** the service is out since 31 December, 12:12 EST (Modal version 3, `e6db4d70`); the one before is version 2. Today's notes were tried on the live site after it, as a visitor, from the
   whole song and from its separated parts: both came, by MuScriptor alone, as they should while the switch is off. Main is merged in up to `d21a0785` and `npm run checks` passes.
-- **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. Modal's bill for the released mix
-  (`modal billing report --start 2026-12-31 -r h`, app `ap-Um4YGH37psikKE4XHGQFwB`): if the longest song passes 10 cents, `NOTES_PARTS_COST` 11 keeps the month under $20.
+- **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. The released mix was billed 8.1
+  cents for 5 minutes, so each song counts as 11 (`NOTES_PARTS_COST`): 181 a month and 18 a day, not 200 and 20.
+- **Found on the way, on the old service too:** MuScriptor can get stuck on a nearly silent part ("did not emit EOS within 2000 tokens") and run into its 10-minute limit: no notes, about 12 cents.
+  Seen once, 31 December, 11:58 EST, on a separated 5-minute song. Not fixed.
 
-## Recent
-
-- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 - 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
 - 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
 - 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
