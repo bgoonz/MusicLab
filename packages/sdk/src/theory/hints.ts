@@ -1,5 +1,12 @@
 import { Chord, Interval, Key, Note, Scale } from "tonal";
-import { accidentalSymbol, asciiAccidentals, parseKey } from "./note-names";
+import {
+  accidentalSymbol,
+  asciiAccidentals,
+  keyScale,
+  type NamingSystem,
+  noteLabel,
+  parseKey,
+} from "./note-names";
 import { splitSlash } from "../chords/chord-symbol";
 import { numeral as spellNumeral } from "./numerals";
 
@@ -43,6 +50,13 @@ export const prettyNote = (name: string) => {
     (n.oct === undefined ? "" : String(n.oct))
   );
 };
+export interface HintOptions {
+  /** How notes are named, as lab.theory.noteLabel's `names`. Default "letter". */
+  names?: NamingSystem;
+}
+/** A note in the names the musician reads: "Bb" → "B♭", in German "B", in fixed do "Si♭". */
+const named = (note: string, { names = "letter" }: HintOptions) =>
+  names === "letter" ? prettyNote(note) : noteLabel(note, { names });
 const list = (items: readonly string[]) =>
   items.length <= 1
     ? (items[0] ?? "")
@@ -316,6 +330,7 @@ function bassOf(chord: ChordAnswer): { tone: Tone; note: string } {
 export function chord(
   right: string | ChordAnswer,
   pick: string | ChordAnswer,
+  options: HintOptions = {},
 ): string {
   const r = parseChord(right);
   const p = parseChord(pick);
@@ -323,8 +338,8 @@ export function chord(
   if (Note.get(r.root).pc !== Note.get(p.root).pc)
     parts.push(
       Note.chroma(r.root) === Note.chroma(p.root)
-        ? `The root is spelled ${prettyNote(r.root)}, not ${prettyNote(p.root)}.`
-        : `The root is ${prettyNote(r.root)}, not ${prettyNote(p.root)}${r.inversion && r.quality === p.quality ? ": stack the notes in 3rds and the lowest is the root" : ""}.`,
+        ? `The root is spelled ${named(r.root, options)}, not ${named(p.root, options)}.`
+        : `The root is ${named(r.root, options)}, not ${named(p.root, options)}${r.inversion && r.quality === p.quality ? ": stack the notes in 3rds and the lowest is the root" : ""}.`,
     );
   const q = quality(r.quality, p.quality);
   if (q) parts.push(q);
@@ -332,13 +347,13 @@ export function chord(
   const pi = p.inversion ?? 0;
   if (ri !== pi) {
     const bass = bassOf(r);
-    const named = ({ tone, note }: ReturnType<typeof bassOf>) =>
-      `the ${tone.num === 1 ? "root" : ordinal(tone.num)} (${prettyNote(note)})`;
+    const toneName = ({ tone, note }: ReturnType<typeof bassOf>) =>
+      `the ${tone.num === 1 ? "root" : ordinal(tone.num)} (${named(note, options)})`;
     // Past the 3rd inversion (C9/D) there is no name for it: say what the other has in the bass.
     parts.push(
       INVERSIONS[ri]
-        ? `${cap(named(bass))} is in the bass: ${INVERSIONS[ri]}, not ${INVERSIONS[pi] ?? `${ordinal(pi)} inversion`}.`
-        : `${cap(named(bass))} is in the bass, not ${named(bassOf(p))}.`,
+        ? `${cap(toneName(bass))} is in the bass: ${INVERSIONS[ri]}, not ${INVERSIONS[pi] ?? `${ordinal(pi)} inversion`}.`
+        : `${cap(toneName(bass))} is in the bass, not ${toneName(bassOf(p))}.`,
     );
   }
   return parts.join(" ");
@@ -399,13 +414,17 @@ export const scaleTypeName = (type: string) => SCALE_NAMES[type] ?? type;
  * Two scales, "D dorian" or just "dorian" (tonal's scale names): the tonic, then the degrees that differ.
  * scale("dorian", "minor") → "Only the 6th differs: dorian has 6, natural minor ♭6."
  */
-export function scale(right: string, pick: string): string {
+export function scale(
+  right: string,
+  pick: string,
+  options: HintOptions = {},
+): string {
   const r = parseScale(right);
   const p = parseScale(pick);
   const parts: string[] = [];
   if (r.tonic && p.tonic && r.tonic !== p.tonic)
     parts.push(
-      `The tonic, the note it starts and ends on, is ${prettyNote(r.tonic)}, not ${prettyNote(p.tonic)}.`,
+      `The tonic, the note it starts and ends on, is ${named(r.tonic, options)}, not ${named(p.tonic, options)}.`,
     );
   const R = scaleTypeName(r.type);
   const P = scaleTypeName(p.type);
@@ -484,21 +503,26 @@ const MAJOR_BY_COUNT = (count: number) =>
     "C#",
   ][count + 7]!;
 
-const keyLabel = (key: string) => {
+const keyLabel = (key: string, options: HintOptions = {}) => {
   const k = parseKey(key);
-  return `${prettyNote(k.tonic)} ${k.minor ? "minor" : "major"}`;
+  return `${named(k.tonic, options)} ${k.minor ? "minor" : "major"}`;
 };
 
 /**
  * Two keys ("Eb", "c", "C minor", "Am"): their signatures and how they're related.
  * key("Eb", "Bb") → "E♭ major has 3 flats; B♭ major has 2 flats, one step away on the circle of 5ths."
+ * With `names`, in the note names the musician reads (chord and scale take it too).
  */
-export function key(right: string, pick: string): string {
+export function key(
+  right: string,
+  pick: string,
+  options: HintOptions = {},
+): string {
   const r = parseKey(right);
   const p = parseKey(pick);
   if (r.tonic === p.tonic && r.minor === p.minor) return "";
-  const R = keyLabel(right);
-  const P = keyLabel(pick);
+  const R = keyLabel(right, options);
+  const P = keyLabel(pick, options);
   const rn = signatureCount(right);
   const pn = signatureCount(pick);
   if (rn === pn)
@@ -934,6 +958,7 @@ export function accidental(
 /**
  * Note names in the key: which degree each is.
  * noteInKey("E", "D", "C") → "E is the 3rd of C major; D is the 2nd."
+ * noteInKey("F#", "F", "G") → "F♯ is the 7th of G major; F is a half step too low."
  */
 export function noteInKey(right: string, pick: string, inKey: string): string {
   if (
@@ -947,7 +972,19 @@ export function noteInKey(right: string, pick: string, inKey: string): string {
       LETTERS.indexOf(asciiAccidentals(n)[0]!.toUpperCase()) - tonicLetter,
       7,
     ) + 1;
-  return `${prettyNote(right)} is the ${ordinal(num(right))} of ${keyLabel(inKey)}; ${prettyNote(pick)} is the ${ordinal(num(pick))}.`;
+  const answer = `${prettyNote(right)} is the ${ordinal(num(right))} of ${keyLabel(inKey)}`;
+  const r = Note.get(asciiAccidentals(right));
+  const p = Note.get(asciiAccidentals(pick));
+  // The same letter with another sign: the degree is right, the note isn't.
+  if (r.letter === p.letter)
+    return `${answer}; ${prettyNote(pick)} is ${stepSize(p.alt - r.alt)} too ${p.alt < r.alt ? "low" : "high"}.`;
+  const scale = keyScale(k);
+  // Minor's raised 6th and 7th belong to it too.
+  if (k.minor)
+    scale.push(Note.transpose(k.tonic, "6M"), Note.transpose(k.tonic, "7M"));
+  if (!scale.includes(p.pc))
+    return `${answer}; ${prettyNote(pick)} isn't in the key.`;
+  return `${answer}; ${prettyNote(pick)} is the ${ordinal(num(pick))}.`;
 }
 
 /** Everything above, for lab.theory.hint. */

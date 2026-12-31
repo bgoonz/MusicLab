@@ -321,6 +321,8 @@ export interface FreeStatus {
   remaining: number;
   /** False once this month's free-build budget is spent by everyone together. */
   budgetOpen: boolean;
+  /** The same for lesson notes and the planner, which need far less of it. Missing from older Workers. */
+  assistsOpen?: boolean;
   /** True once too many of this account's free requests ended without a result. */
   paused: boolean;
   /** Free fixes allowed per build, for tools the free AI made. */

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createRandom, mulberry32 } from "../packages/sdk/src/theory/random";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "sing-back.html";
 const theory = fullTheory();
@@ -112,6 +112,16 @@ describe("Sing-Back: melodies", () => {
     for (const { notes } of many("55-67", 5, 6000))
       notes.slice(1).forEach((n, i) => expect(n).not.toBe(notes[i]));
   });
+
+  it("never leap more than an octave, so every note has a name", () => {
+    for (const { notes, names } of many("36-84", 5, 20000)) {
+      notes.slice(1).forEach((n, i) => {
+        expect(Math.abs(n - notes[i]!)).toBeLessThanOrEqual(12);
+      });
+      expect(names.every(Boolean)).toBe(true);
+    }
+    // 20,000 melodies: slow on a busy computer.
+  }, 30_000);
 
   it("are spelled in their key, every key", () => {
     const keys = new Set<string>();
@@ -300,7 +310,7 @@ describe("Sing-Back: a take asked for while the microphone still opens", () => {
     opened[0]!();
     await started;
     expect(stop).toHaveBeenCalledOnce();
-    expect(scope.recordingTake).toBe(false);
+    expect(scope.recordingTake).toBeFalsy();
   });
   it("gives way to the next question's take", async () => {
     const { opened, stop, scope, startTake } = setup();
@@ -314,6 +324,227 @@ describe("Sing-Back: a take asked for while the microphone still opens", () => {
     opened[1]!();
     await second;
     expect(stop).toHaveBeenCalledOnce();
-    expect(scope.recordingTake).toBe(true);
+    expect(scope.recordingTake).toBe(scope.current);
   });
+});
+
+describe("Sing-Back: pressed again while the take is being saved", () => {
+  /** A question being answered and recorded; `saved` lets the app finish saving the take. */
+  function recording() {
+    let saved = (_: string) => {};
+    const first = { mode: "interval", notes: [60, 63], label: "minor 3rd up" };
+    const scope: Record<string, any> = {
+      $: page(),
+      asked: 1,
+      starting: 1,
+      listening: true,
+      segment: [],
+      current: first,
+      recordingTake: first,
+      lastTake: null,
+      skippedText: "",
+      askedNames: () => ["C4", "Eb4"],
+      pretty: (name: string) => name,
+      buttons: vi.fn(),
+      next: vi.fn(),
+      lab: {
+        announce: () => {},
+        mic: { stop: vi.fn() },
+        sound: { cancelScheduled: vi.fn() },
+        takes: {
+          stop: () => new Promise<string>((done) => (saved = done)),
+          setData: vi.fn(async () => {}),
+          note: async () => {},
+        },
+      },
+    };
+    const run = runScript(
+      `${cut("async function endTake(")} ${cut("async function stop(")} ${cut("async function skip(")}
+       return { endTake, stop, skip };`,
+      scope,
+    ) as Record<"stop" | "skip", () => Promise<void>> & {
+      endTake(results: unknown): Promise<void>;
+    };
+    return { scope, first, saved: () => saved("take-1"), ...run };
+  }
+
+  it("Stop then Start: the new run keeps its question and its microphone", async () => {
+    const { scope, stop, saved } = recording();
+    const stopping = stop();
+    const second = { notes: [67] };
+    scope.asked += 1; // Start
+    scope.current = second;
+    saved();
+    await stopping;
+    expect(scope.current).toBe(second);
+    expect(scope.lab.mic.stop).not.toHaveBeenCalled();
+  });
+
+  it("Stop alone closes the microphone once the take is saved", async () => {
+    const { scope, stop, saved } = recording();
+    const stopping = stop();
+    expect(scope.current).toBeNull();
+    saved();
+    await stopping;
+    expect(scope.lab.mic.stop).toHaveBeenCalledOnce();
+    expect(scope.lab.sound.cancelScheduled).toHaveBeenCalledOnce();
+  });
+
+  it("Skip then Stop: no new question", async () => {
+    const { scope, skip, stop, saved } = recording();
+    const skipping = skip();
+    const stopping = stop();
+    saved();
+    await Promise.all([skipping, stopping]);
+    expect(scope.next).not.toHaveBeenCalled();
+  });
+
+  it("a take keeps the question it answers, though Next asked another", async () => {
+    const { scope, first, endTake, saved } = recording();
+    const ending = endTake([]);
+    scope.current = { notes: [67] };
+    saved();
+    await ending;
+    expect(scope.lab.takes.setData).toHaveBeenCalledWith("take-1", {
+      targets: first.notes,
+      results: [],
+    });
+    expect(scope.lastTake).toEqual({ take: "take-1", question: first });
+  });
+});
+
+describe("Sing Back: what it reports", () => {
+  /** Answers questions of the given kinds, each right or wrong, and gives the last report. */
+  function report(...answers: [mode: string, label: string, ok: boolean][]) {
+    const $ = page();
+    const select = { mode: { value: "" }, tolerance: { value: "25" } };
+    const result = vi.fn();
+    const scope: Record<string, any> = {
+      ...{ $, select, tries: 0, right: 0, streak: 0, misses: 0 },
+      centsOff: [],
+      missed: new Map(),
+      bests: { interval: 0, melody: 0, note: 0 },
+      levels: { interval: 1, melody: 1 },
+      sung: [],
+      askedNames: () => ["C4"],
+      verb: () => "sing",
+      judge: () => [{ ok: scope.ok, sung: 60, cents: 0 }],
+      lab: standIn({ result }),
+    };
+    const finish = runScript(
+      `${[
+        "const answeredRight =",
+        "const kinds =",
+        "const levelled =",
+        "const level =",
+        "function report(",
+        "function finish(",
+      ]
+        .map(cut)
+        .join("\n")} return finish;`,
+      scope,
+    );
+    for (const [mode, label, ok] of answers) {
+      select.mode.value = mode;
+      Object.assign(scope, { ok, current: { mode, label, notes: [60] } });
+      finish();
+    }
+    return result.mock.lastCall![0];
+  }
+
+  it("the notes and intervals sung right, so routines stop bringing them back", () => {
+    expect(
+      report(
+        ["interval", "perfect 4th down", true],
+        ["interval", "major 3rd up", true],
+        ["interval", "major 3rd up", false],
+        ["melody", "major melody, 4 notes", true],
+      ),
+    ).toMatchObject({
+      missed: ["major 3rd up"],
+      correctItems: ["perfect 4th down"],
+    });
+  });
+
+  it("says one note and one cent", () => {
+    let summary = "";
+    runScript(`${cut("function report(")} report();`, {
+      ...{ centsOff: [1], tries: 1, right: 1, verb: () => "sing" },
+      kinds: new Set(["note"]),
+      missed: new Map(),
+      answeredRight: new Set(),
+      bests: {},
+      levelled: () => false,
+      select: { tolerance: { value: "25" } },
+      lab: { result: (r: { summary: string }) => (summary = r.summary) },
+    });
+    expect(summary).toContain("1 of 1 note sung in tune");
+    expect(summary).toContain("1 cent off on average");
+  });
+
+  it("names the kind only when every try was that kind", () => {
+    const notes = report(["note", "C4", true], ["note", "D4", true]).summary;
+    expect(notes).toMatch(/^2 of 2 notes sung in tune/);
+    const mixed = report(["note", "C4", true], ["melody", "x", true]).summary;
+    expect(mixed).toMatch(/^2 of 2 sung in tune/);
+  });
+});
+
+describe("Sing-Back: the microphone goes off", () => {
+  function goesOff(over: Record<string, unknown>, answered = false) {
+    let changed: (on: boolean) => void = () => {};
+    const scope: Record<string, any> = {
+      $: page(),
+      current: { notes: [60] },
+      asked: 1,
+      listening: true,
+      segment: [],
+      micError: "",
+      buttons: vi.fn(),
+      endTake: vi.fn(),
+      lab: {
+        mic: { onChange: (then: typeof changed) => (changed = then) },
+        sound: { cancelScheduled: vi.fn() },
+      },
+      ...over,
+    };
+    scope.$("start").playing = true;
+    scope.$("skip").disabled = answered;
+    runScript(cut("lab.mic.onChange((on) =>"), scope);
+    changed(false);
+    return scope;
+  }
+  it("closes the open question without counting it", () => {
+    const scope = goesOff({});
+    expect([scope.listening, scope.asked]).toEqual([false, 2]);
+    expect(scope.buttons).toHaveBeenCalledWith("idle");
+    expect(scope.$("verdict").textContent).toContain("doesn't count");
+  });
+  it("leaves an answered question's verdict, and Hear it again doesn't listen", () => {
+    const scope = goesOff({ listening: false }, true);
+    expect(scope.asked).toBe(1);
+    expect(scope.micError).not.toBe("");
+  });
+  it("says nothing when Stop turned it off", () => {
+    expect(goesOff({ current: null }).micError).toBe("");
+  });
+});
+
+it("Sing-Back: a wrong note doesn't make the right ones around it wrong", () => {
+  const judge = runScript(`${cut("function judge(")} return judge;`, {}) as (
+    targets: number[],
+    notes: number[],
+    tolerance: number,
+  ) => { ok: boolean; sung: number | null }[];
+  const right = (targets: number[], notes: number[]) =>
+    judge(targets, notes, 25).map((r) => r.ok);
+  // E4 C4 G4 asked: A3 C4 G4 sung, there and an octave down.
+  expect(right([64, 60, 67], [57, 60, 67])).toEqual([false, true, true]);
+  expect(right([64, 60, 67], [45, 48, 55])).toEqual([false, true, true]);
+  expect(right([60, 67], [67, 67])).toEqual([false, true]);
+  // One octave for the whole answer, the first note's when nothing else tells.
+  expect(right([60, 72], [60, 60])).toEqual([true, false]);
+  expect(judge([60, 67], [49, 49], 25).map((r) => r.sung)).toEqual([61, 61]);
+  expect(judge([60, 67], [48], 25)[1]).toMatchObject({ sung: null, ok: false });
+  expect(right([60, 67], [])).toEqual([false, false]);
 });

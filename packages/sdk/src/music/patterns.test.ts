@@ -96,6 +96,51 @@ describe("patterns", () => {
     ).toEqual(["G", true]);
   });
 
+  it("spells a chart's chords as the key it moves to does", () => {
+    const moved = (chart: string, by: number, key: string) =>
+      chart
+        .split(" ")
+        .map((symbol) => transposeChord(symbol, by, key))
+        .join(" ");
+    // ii V I in every key, up from B♭.
+    const twoFiveOne = [
+      "Cm7 F7 Bb",
+      "C#m7 F#7 B",
+      "Dm7 G7 C",
+      "Ebm7 Ab7 Db",
+      "Em7 A7 D",
+      "Fm7 Bb7 Eb",
+      "F#m7 B7 E",
+      "Gm7 C7 F",
+      "G#m7 C#7 F#",
+      "Am7 D7 G",
+      "Bbm7 Eb7 Ab",
+      "Bm7 E7 A",
+    ];
+    twoFiveOne.forEach((chart, up) => {
+      expect(moved("Cm7 F7 Bb", up, "Bb")).toBe(chart);
+      expect(moved(chart, 12 - up, chart.split(" ")[2]!)).toBe("Cm7 F7 Bb");
+    });
+    // I IV V7 vi, from a sharp and a flat key; an E♭ instrument (9 up) reads B major in A♭.
+    expect(moved("Eb Ab Bb7 Cm", 1, "Eb")).toBe("E A B7 C#m");
+    expect(moved("Eb Ab Bb7 Cm", 1, "Cm")).toBe("E A B7 C#m");
+    expect(moved("B E F#7", 9, "B")).toBe("Ab Db Eb7");
+    // Minor: ii V i, and the flat side's own C♭.
+    expect(moved("Bm7b5 E7 Am", 1, "Am")).toBe("Cm7b5 F7 Bbm");
+    expect(moved("Bm7b5 E7 Am", 4, "Am")).toBe("D#m7b5 G#7 C#m");
+    expect(moved("Am F G", 6, "Am")).toBe("Ebm Cb Db");
+    // Chords from outside the key take the plain name, never F♭ or a double flat.
+    expect(moved("C Eb Ab Bb C#dim7", 1, "C")).toBe("Db E A B Ddim7");
+    expect(moved("C F# B7", 11, "C")).toBe("B F A#7");
+    // A bass note keeps its place in the chord.
+    expect(moved("C/E G7/B Ab/C", 1, "C")).toBe("Db/F Ab7/C A/C#");
+    expect(moved("D/F# A7/C#", 9, "D")).toBe("B/D# F#7/A#");
+    // Not moved: as written.
+    expect(moved("C# F# Cb/Eb", 0, "C#")).toBe("C# F# Cb/Eb");
+    expect(moved("C# F# G#7", 2, "C#")).toBe("Eb Ab Bb7");
+    expect(moved("nope %", 1, "C")).toBe("nope %");
+  });
+
   it("stretches, shifts, joins, repeats and slices", () => {
     const r = rhythm("xx", { step: 1 });
     expect(beats(r.stretch(0.5))).toEqual([0, 0.5]);
@@ -299,4 +344,11 @@ describe("bug hunt 2", () => {
     expect(transposeChord("C/E", 2)).toBe("D/F#");
     expect(transposeChord("C6/9/E", 2)).toBe("D6/9/F#");
   });
+});
+
+it("a pattern returned from an async function says what is wrong, and never waits for ever", async () => {
+  const pattern = Object.values(GROOVES)[0]!;
+  await expect(Promise.resolve(pattern as never)).rejects.toThrow(
+    "return { pattern }",
+  );
 });

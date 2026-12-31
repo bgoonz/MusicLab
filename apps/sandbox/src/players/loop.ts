@@ -99,6 +99,14 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
   let player: Driver | undefined;
   let waitingForSeek = 0;
   let gapTimer = 0;
+  /** Until then a time past the end is one from before the seek, said late: no pass. */
+  let settled = 0;
+  /** Where a seek in the gap went: the next pass begins there, when it is in the passage. */
+  let soughtInGap: number | null = null;
+  /** Not played yet, or played to its end: YouTube would start playing by itself on a seek. */
+  let idle = true;
+  /** Where to go once it plays: a seek asked for while `idle`, or the start of a passage set before the player came. */
+  let held: number | null = null;
   let initialRate = video.rate;
   let passes = 0;
   let error = "";
@@ -110,19 +118,25 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     report();
   };
 
+  /** The gap as the player keeps it: the field takes any number that is typed. */
+  const gapSeconds = () =>
+    Math.min(10, Math.max(0, gapInput.valueAsNumber || 0));
+  /** Where the video is, or will be when it plays. */
+  const position = () => held ?? player?.time() ?? 0;
+
   function state(): VideoPlayback {
     const duration = player?.duration() ?? 0;
     return {
       provider,
       loaded: Boolean(player),
       playing,
-      time: Math.min(86_400, Math.max(0, player?.time() ?? 0)),
+      time: Math.min(86_400, Math.max(0, position())),
       duration: Math.min(86_400, Math.max(0, duration || 0)),
       rate: Math.min(2, Math.max(0.25, player?.rate() ?? 1)),
       start: active.start,
       end: active.end ?? null,
       loop: repeat.checked,
-      gap: gapInput.valueAsNumber || 0,
+      gap: gapSeconds(),
       passes,
       ...(error ? { error } : {}),
     };
@@ -158,26 +172,48 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     }
   }
 
-  function playFromStart() {
+  function playFrom(from: number) {
     if (!player) return;
     clearTimeout(gapTimer);
     gapTimer = 0;
+    held = null;
     waitingForSeek = performance.now() + 1_000;
-    player.seek(active.start);
+    // Less for a very short passage, which has to end on time too.
+    const length = active.end === undefined ? Infinity : active.end - from;
+    settled =
+      performance.now() + Math.min(300, (length * 500) / (player.rate() || 1));
+    player.seek(from);
     player.play();
+  }
+  const playFromStart = () => playFrom(active.start);
+
+  /** The gap is over: the next pass, unless Repeat was turned off meanwhile. */
+  function nextPass() {
+    gapTimer = 0;
+    if (!repeat.checked) return report(true);
+    const from = soughtInGap;
+    if (
+      from !== null &&
+      from >= active.start &&
+      (active.end === undefined || from < active.end)
+    )
+      playFrom(from);
+    else playFromStart();
   }
 
   function finishPass() {
     if (!player) return;
     passes += 1;
     passesText.textContent = passes === 1 ? "1 pass" : `${passes} passes`;
-    const gap = gapInput.valueAsNumber || 0;
+    const gap = gapSeconds();
     if (!repeat.checked || gap > 0) {
       // Some players say they've paused a moment later; don't finish the same pass twice meanwhile.
       waitingForSeek = Infinity;
       player.pause();
-      if (repeat.checked)
-        gapTimer = window.setTimeout(playFromStart, gap * 1000);
+      if (repeat.checked) {
+        soughtInGap = null;
+        gapTimer = window.setTimeout(nextPass, gap * 1000);
+      }
     } else playFromStart();
     report(true);
   }
@@ -189,26 +225,48 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     report();
   }
 
+  function setRate(rate: number) {
+    // Asked before the player came: it starts at that speed (syncRates).
+    if (!player) {
+      initialRate = rate;
+      return;
+    }
+    const options = player.rates();
+    if (options.length > 1) player.setRate(supportedRate(rate, options));
+  }
+
+  // The passage, Repeat, gap and speed are kept for a player that isn't here yet (TikTok's comes only with the
+  // first press in it); only play, pause and seek need one.
   function apply(command: VideoPlayerControl) {
-    if (!player) return;
-    const time = player.time();
+    const time = position();
     switch (command.action) {
       case "play":
+        if (!player) return;
         if (
           time < active.start ||
           (active.end !== undefined && time >= active.end)
         )
           playFromStart();
-        else player.play();
+        else {
+          // In the gap: it plays now, and not again when the gap is over.
+          clearTimeout(gapTimer);
+          gapTimer = 0;
+          if (held !== null) playFrom(held);
+          else player.play();
+        }
         break;
       case "pause":
+        if (!player) return;
         clearTimeout(gapTimer);
         // Cleared, or playing on by hand would never watch the passage's end again (playingChanged).
         gapTimer = 0;
         player.pause();
         break;
       case "seek":
-        player.seek(command.time);
+        if (!player) return;
+        if (gapTimer) soughtInGap = command.time;
+        if (idle && provider === "youtube") held = command.time;
+        else player.seek(command.time);
         break;
       case "range":
         if (command.end !== null && command.end <= command.start) return;
@@ -220,12 +278,9 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
       case "gap":
         gapInput.value = String(command.gap);
         break;
-      case "rate": {
-        const options = player.rates();
-        if (options.length > 1)
-          player.setRate(supportedRate(command.rate, options));
+      case "rate":
+        setRate(command.rate);
         break;
-      }
       case "set": {
         const { start: from, end: to, loop, rate, gap } = command.settings;
         if (from !== undefined || to !== undefined) {
@@ -236,9 +291,7 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
         }
         if (loop !== undefined) repeat.checked = loop;
         if (gap !== undefined) gapInput.value = String(gap);
-        const options = player.rates();
-        if (rate !== undefined && options.length > 1)
-          player.setRate(supportedRate(rate, options));
+        if (rate !== undefined) setRate(rate);
         break;
       }
     }
@@ -267,15 +320,17 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     playFromStart();
   });
   get("mark-start").addEventListener("click", () => {
-    if (player) start.value = String(Number(player.time().toFixed(2)));
+    if (player) start.value = String(Number(position().toFixed(2)));
   });
   get("mark-end").addEventListener("click", () => {
     // Rounded down: a hundredth past the song's end isn't a loop.
-    if (player)
-      end.value = String(Math.floor(player.time() * 100 + 1e-6) / 100);
+    if (player) end.value = String(Math.floor(position() * 100 + 1e-6) / 100);
   });
   repeat.addEventListener("change", () => report());
-  gapInput.addEventListener("change", () => report());
+  gapInput.addEventListener("change", () => {
+    gapInput.value = String(gapSeconds());
+    report();
+  });
   speed.addEventListener("change", () => {
     if (!player) return;
     initialRate = undefined;
@@ -288,11 +343,14 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
   // Sites forget an end point after a seek, so the passage end is enforced on the player's clock.
   window.setInterval(() => {
     if (!player) return;
-    const time = player.time();
+    const time = position();
     currentTime.textContent = `${time.toFixed(1)} s`;
     if (playing && active.end !== undefined) {
       if (time < active.end && waitingForSeek !== Infinity) waitingForSeek = 0;
-      if (time >= active.end && performance.now() >= waitingForSeek)
+      if (
+        time >= active.end &&
+        performance.now() >= Math.max(waitingForSeek, settled)
+      )
         finishPass();
     }
     report();
@@ -302,6 +360,8 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     /** The site's player is ready for commands. */
     attach(driver: Driver) {
       player = driver;
+      // The passage was moved before the player came: the site's player may be cued at the old start.
+      if (active.start !== (video.start ?? 0)) held = active.start;
       controls.disabled = false;
       speedLabel.hidden = driver.rates().length < 2;
       // A slow start said it took too long; it's here now.
@@ -311,6 +371,16 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     },
     playingChanged(now: boolean) {
       playing = now;
+      if (now) {
+        idle = false;
+        // Played by hand in the site's player.
+        if (held !== null && player) {
+          const to = held;
+          held = null;
+          waitingForSeek = performance.now() + 1_000;
+          player.seek(to);
+        }
+      }
       if (now && error) {
         error = "";
         setStatus("");
@@ -326,8 +396,10 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     /** The video reached its own end. */
     ended() {
       playing = false;
-      if (active.end === undefined || (player && player.time() < active.end))
-        finishPass();
+      idle = true;
+      // It can end at the passage's own end before the check above comes round (once a second in a hidden tab):
+      // that is the end of a pass too, unless this pass was already counted.
+      if (performance.now() >= Math.max(waitingForSeek, settled)) finishPass();
       else report(true);
     },
     rateChanged(rate: number) {

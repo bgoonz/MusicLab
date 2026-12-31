@@ -63,6 +63,20 @@ describe("lab.music voicings", () => {
     }
   });
 
+  it("voices each diminished chord with its own seventh, and a triad with none", () => {
+    for (const style of ["rootless", "quartal"] as const) {
+      const notes = (symbol: string) =>
+        new Set(voiceFor(symbol, { style }).map((midi) => midi % 12));
+      // C♯ E G, with no B (that's C♯m7♭5) and no B♭ (that's C♯dim7).
+      expect(notes("C#dim")).toEqual(new Set([1, 4, 7]));
+      expect(notes("Bdim")).toEqual(new Set([11, 2, 5]));
+      expect(notes("Bdim/D")).toEqual(new Set([11, 2, 5]));
+      expect(notes("C#dim7")).toEqual(new Set([1, 4, 7, 10]));
+      expect(notes("C#m7b5")).toEqual(new Set([1, 4, 7, 11]));
+      expect(notes("CoM7")).toEqual(new Set([3, 6, 11, 2])); // and its ninth, as Cm(maj7) has
+    }
+  });
+
   it("alters the fourths voicing where the dominant is altered (bug hunt, 30 December)", () => {
     const quartal = (symbol: string) =>
       pcs(voiceFor(symbol, { style: "quartal" }));
@@ -433,6 +447,13 @@ describe("lab.music toTracks", () => {
 });
 
 describe("phrase", () => {
+  it("keeps the place of a chord it can't read, going on over the one before", () => {
+    const phrase = music.phrase({ chords: ["Dm7", "%", "G7", "C"], seed: 3 });
+    expect(phrase).toEqual(
+      music.phrase({ chords: ["Dm7", "Dm7", "G7", "C"], seed: 3 }),
+    );
+    expect(music.phrase({ chords: ["%"], seed: 3 }).bars).toBe(0);
+  });
   const chords = ["Dm7", "G7", "Cmaj7", "Cmaj7"];
   it("is repeatable for a seed and fills every bar", () => {
     const a = music.phrase({ chords, seed: 3 });

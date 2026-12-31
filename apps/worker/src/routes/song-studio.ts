@@ -5,10 +5,16 @@ import {
   STEMS_HOLD_PREFIX,
   stemsHash,
   stemsToken,
+  untilNextDay,
   type StemsLimits,
   type StemsQuote,
 } from "../song-studio/stems";
-import { notesHash, notesReportOk, notesToken, type NotesWho } from "../song-studio/notes";
+import {
+  notesHash,
+  notesReportOk,
+  notesToken,
+  type NotesWho,
+} from "../song-studio/notes";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type Env, type AppContext, APP_CHECK_FAILED } from "../app-context";
@@ -21,15 +27,16 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
   // Song Studio stems (stems.ts): what the next song costs, a ticket to the separation service, and
   // the service's report. The song itself goes from the app straight to that service.
   const stemsWords = (limits: StemsLimits, code: string): string => {
+    const again = `try again ${untilNextDay(now().getTime())}.`;
     switch (code) {
       case "stems_sign_in":
-        return `You've used today's ${limits.visitorDaily} free separations without an account. Sign in for ${limits.accountDaily} a day, or try again tomorrow.`;
+        return `You've used today's ${limits.visitorDaily} free separations without an account. Sign in for ${limits.accountDaily} a day, or ${again}`;
       case "stems_daily":
-        return `You've used today's ${limits.accountDaily} free separations. Try again tomorrow.`;
+        return `You've used today's ${limits.accountDaily} free separations; ${again}`;
       case "stems_tries":
-        return "Too many tries at separating a song today. Try again tomorrow.";
+        return `Too many tries at separating a song today; ${again}`;
       case "stems_all":
-        return "Free separations are used up for today. Try again tomorrow.";
+        return `Free separations are used up for today; ${again}`;
       default:
         return "Separating isn't available right now.";
     }
@@ -178,10 +185,11 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
       case "notes_monthly":
         return "Writing each instrument apart is used up for everyone this month.";
       case "notes_daily_all":
-        return "Writing each instrument apart is used up for today. Try again tomorrow.";
-      case "notes_daily":
+        return "Writing each instrument apart is used up for now. Try again later.";
       case "notes_network":
-        return `Each instrument can be written apart for ${perDay} songs a day. Try again tomorrow.`;
+        return "Your network has had as many songs written apart as it can in 24 hours. Try again later, or sign in.";
+      case "notes_daily":
+        return `Each instrument can be written apart for ${perDay} songs a day. Try again later.`;
       default:
         return "Writing each instrument apart isn't available right now.";
     }

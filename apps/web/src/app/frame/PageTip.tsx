@@ -5,11 +5,39 @@ import { Link, useLocation } from "react-router";
 import { useServices } from "../services";
 import { useAiOff, useUserSettings } from "../settings/settings";
 import { useHiddenPaths } from "../features";
-import { tipFor } from "./tour";
+import { afterStartup } from "../../services/after-startup";
 import { useHelpOffered } from "../../help/offered";
 import { openHelp } from "../../help/store";
 import { t } from "../../i18n";
 import { Text } from "../text/RichText";
+
+type TipFor = (typeof import("./tour"))["tipFor"];
+/** Every page's tips are a lot of text, so they come once the page works: the "?" takes no room to appear in. */
+let tips: TipFor | null = null;
+const noTips: TipFor = () => null;
+
+function useTips(): TipFor | null {
+  const [found, setFound] = useState(() => tips);
+  useEffect(() => {
+    if (tips) return;
+    let live = true;
+    const cancel = afterStartup(() => {
+      void import("./tour").then(
+        ({ tipFor }) => {
+          tips = tipFor;
+          if (live) setFound(() => tipFor);
+        },
+        // Without them the "?" still has its question box.
+        () => live && setFound(() => noTips),
+      );
+    });
+    return () => {
+      live = false;
+      cancel();
+    };
+  }, []);
+  return found;
+}
 
 /**
  * The tip for each page: what the page is for, how to use it, and the features it works with. It's a
@@ -23,7 +51,9 @@ export function PageTip() {
   const { settings, loaded, update } = useUserSettings();
   const hidden = useHiddenPaths();
   const aiOff = useAiOff();
-  const found = tipFor(pathname, { aiOff, signedIn: !user.isGuest, hidden });
+  const tipFor = useTips();
+  const found =
+    tipFor?.(pathname, { aiOff, signedIn: !user.isGuest, hidden }) ?? null;
   const tip =
     found && settings.pageTips && !settings.hiddenTips.includes(found.id)
       ? found
@@ -41,7 +71,7 @@ export function PageTip() {
   }, [found?.id, pathname]);
 
   // With no tip to show, the "?" stays for its question box: it is the only way into page help.
-  if (!loaded || (!tip && !helpOffered)) return null;
+  if (!loaded || !tipFor || (!tip && !helpOffered)) return null;
 
   const hide = () =>
     tip && update({ hiddenTips: [...settings.hiddenTips, tip.id].slice(-60) });
@@ -53,10 +83,10 @@ export function PageTip() {
   };
 
   return (
-    // A pinned tip closes on Escape or a click elsewhere; a hovered one closes when the mouse leaves.
+    // Closes on Escape or a click elsewhere, and a hovered one also when the mouse leaves.
     <Popover
       as="aside"
-      open={pinned}
+      open={open}
       onDismiss={() => {
         setPinned(false);
         setHovered(false);

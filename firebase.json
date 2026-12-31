@@ -88,12 +88,12 @@
       },
       {
         "source": "/practice/note-reading-race",
-        "destination": "/practice/note-reading-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJtb2RlIjoicmFjZSJ9",
         "type": 301
       },
       {
         "source": "/templates/note-reading-race",
-        "destination": "/practice/note-reading-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJtb2RlIjoicmFjZSJ9",
         "type": 301
       },
       {
@@ -103,12 +103,12 @@
       },
       {
         "source": "/practice/jazz-chord-chart-play-along",
-        "destination": "/practice/chord-progression-play-along",
+        "destination": "/practice/chord-progression-play-along?settings=eyJkcnVtcyI6InN3aW5nIiwiYmFzcyI6IndhbGtpbmcifQ",
         "type": 301
       },
       {
         "source": "/templates/chart-play-along",
-        "destination": "/practice/chord-progression-play-along",
+        "destination": "/practice/chord-progression-play-along?settings=eyJkcnVtcyI6InN3aW5nIiwiYmFzcyI6IndhbGtpbmcifQ",
         "type": 301
       },
       {
@@ -118,12 +118,12 @@
       },
       {
         "source": "/practice/online-tuner-long-tones",
-        "destination": "/practice/chromatic-tuner",
+        "destination": "/practice/chromatic-tuner?settings=eyJob2xkIjp0cnVlfQ",
         "type": 301
       },
       {
         "source": "/templates/tuner-long-tones",
-        "destination": "/practice/chromatic-tuner",
+        "destination": "/practice/chromatic-tuner?settings=eyJob2xkIjp0cnVlfQ",
         "type": 301
       },
       {
@@ -343,12 +343,12 @@
       },
       {
         "source": "/practice/jam-tracks-all-12-keys",
-        "destination": "/practice/chord-progression-play-along",
+        "destination": "/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJiYXNzIjoid2Fsa2luZyIsImtleXMiOiI1Iiwic2NhbGUiOiJrZXlib2FyZCJ9",
         "type": 301
       },
       {
         "source": "/templates/improv-jam-tracks",
-        "destination": "/practice/chord-progression-play-along",
+        "destination": "/practice/chord-progression-play-along?settings=eyJwcm9ncmVzc2lvbiI6IkRtNyBHNyBDbWFqNyBDbWFqNyIsImRydW1zIjoic3dpbmciLCJiYXNzIjoid2Fsa2luZyIsImtleXMiOiI1Iiwic2NhbGUiOiJrZXlib2FyZCJ9",
         "type": 301
       },
       {
@@ -358,12 +358,12 @@
       },
       {
         "source": "/practice/interval-identification-practice",
-        "destination": "/practice/note-reading-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoiaW50ZXJ2YWxzIn0",
         "type": 301
       },
       {
         "source": "/templates/interval-reader",
-        "destination": "/practice/note-reading-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoiaW50ZXJ2YWxzIn0",
         "type": 301
       },
       {
@@ -373,12 +373,12 @@
       },
       {
         "source": "/practice/chord-identification-practice",
-        "destination": "/practice/note-reading-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoiY2hvcmRzIn0",
         "type": 301
       },
       {
         "source": "/templates/chord-reader",
-        "destination": "/practice/note-reading-practice",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoiY2hvcmRzIn0",
         "type": 301
       },
       {
@@ -388,12 +388,12 @@
       },
       {
         "source": "/practice/key-signature-practice",
-        "destination": "/practice/key-signature-identification",
+        "destination": "/practice/key-signature-identification?settings=eyJ0YXNrIjoid3JpdGUifQ",
         "type": 301
       },
       {
         "source": "/templates/key-signature-writer",
-        "destination": "/practice/key-signature-identification",
+        "destination": "/practice/key-signature-identification?settings=eyJ0YXNrIjoid3JpdGUifQ",
         "type": 301
       },
       {
@@ -418,12 +418,12 @@
       },
       {
         "source": "/practice/scale-identification-practice",
-        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+        "destination": "/practice/note-reading-practice?settings=eyJyZWFkIjoic2NhbGVzIn0",
         "type": 301
       },
       {
         "source": "/templates/scale-reader",
-        "destination": "/templates/note-reader?settings=eyJyZWFkIjoic2NhbGVzIiwicmFjZSI6IjYwcyJ9",
+        "destination": "/templates/note-reader?settings=eyJyZWFkIjoic2NhbGVzIn0",
         "type": 301
       },
       {

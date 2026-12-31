@@ -1,4 +1,5 @@
 import type { InputEvent, RequestMethod } from "@practice-lab/protocol";
+import { tell } from "./listeners";
 
 /**
  * `lab.view`: ask the app to show the tool full page. The tool's frame then covers the window (on an
@@ -25,15 +26,22 @@ export function createView(
     fullPage = on;
     if (typeof document !== "undefined")
       document.documentElement.toggleAttribute("data-lab-full-page", on);
-    for (const listener of listeners) listener(on);
+    tell(listeners, on);
   };
   onInput((event) => {
     if (event.kind === "view") set(event.fullPage);
   });
-  // Escape inside the tool leaves full page too (the app's own Escape can't see keys pressed in here).
-  if (typeof document !== "undefined") {
-    document.addEventListener("keydown", (event) => {
-      if (fullPage && event.key === "Escape")
+  // Escape inside the tool leaves full page too (the app's own Escape can't see keys pressed in here), unless it
+  // was used already (a rename, a typed tempo, Stop) or closes a dialog. On `window`, and set up after the
+  // shortcuts (lab.ts), so that everything else has had the key by then.
+  if (typeof window !== "undefined") {
+    window.addEventListener("keydown", (event) => {
+      if (
+        fullPage &&
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector("dialog[open]")
+      )
         void request("view", { fullPage: false }).finally(() => set(false));
     });
   }

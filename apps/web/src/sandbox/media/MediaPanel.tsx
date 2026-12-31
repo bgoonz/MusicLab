@@ -28,8 +28,15 @@ import {
   useState,
   type DragEvent,
 } from "react";
-import { clampLoop, formatTime, waveformPeaks } from "../../services/recordings/takes";
-import { decodeAudio } from "../../services/recordings/decode-audio";
+import {
+  clampLoop,
+  formatTime,
+  waveformPeaks,
+} from "../../services/recordings/takes";
+import {
+  decodeAudio,
+  roomToDecode,
+} from "../../services/recordings/decode-audio";
 import { classes } from "../../app/interaction/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { CHOOSER_SHOWN_MS } from "./choose-now";
@@ -91,7 +98,7 @@ const STEM_NAMES: Record<Stem, string> = {
 };
 
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|webm|ogv)$/i;
-/** Files bigger than this play, but aren't decoded for a waveform (it would take too much memory). */
+/** Files bigger than this, or too long (roomToDecode), play but aren't decoded for a waveform: too much memory. */
 const PEAKS_MAX_BYTES = 150 * 1024 * 1024;
 
 const clampRate = (rate: number) =>
@@ -110,6 +117,7 @@ export function MediaPanel({
   onState,
   onFile,
   onOwnPause,
+  onLeftRecording,
   onClose,
   separator,
   stemsQuote,
@@ -142,6 +150,8 @@ export function MediaPanel({
    * passage's end. A pause without it may be the phone's (headphones going away; ToolFrame, M7).
    */
   onOwnPause?: () => void;
+  /** The panel closed while "Record yourself" ran: what it has, and its seconds. It is the musician's playing. */
+  onLeftRecording?: (file: File, seconds: number) => void;
   onClose: () => void;
   /**
    * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
@@ -183,6 +193,8 @@ export function MediaPanel({
   const media = useRef<HTMLVideoElement>(null);
   const ownPause = useRef(onOwnPause);
   ownPause.current = onOwnPause;
+  const leftRecording = useRef(onLeftRecording);
+  leftRecording.current = onLeftRecording;
   const graph = useRef<MediaGraph | null>(null);
   const [file, setFile] = useState<{
     url: string;
@@ -206,6 +218,7 @@ export function MediaPanel({
   /** Record yourself (offer `record`): the recording running now and when it started. */
   const recorder = useRef<Recording | null>(null);
   const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  const recordedFrom = useRef(0);
   const [recordedSeconds, setRecordedSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState(0);
@@ -227,6 +240,9 @@ export function MediaPanel({
   const [playing, setPlaying] = useState(false);
   const [passes, setPasses] = useState(0);
   const [error, setError] = useState("");
+  /** Takes one message away once the same thing is tried again; another problem's stays. */
+  const clearError = (message: string) =>
+    setError((shown) => (shown === message ? "" : shown));
   const [hint, setHint] = useState("");
   const [dragging, setDragging] = useState(false);
   /** Markers on this file, saved on the device under `markerKey` once its length is known. */
@@ -264,7 +280,12 @@ export function MediaPanel({
   const stemsChanged = useRef(onStems);
   stemsChanged.current = onStems;
   const applied = useRef(0);
-  const sentPeaks = useRef(false);
+  /** The waveform the tool has: an empty one, as a song opens, takes the last song's away. */
+  const sentPeaks = useRef<readonly number[] | null>(null);
+  /** The file whose waveform has been asked for. */
+  const waved = useRef<Blob | null>(null);
+  /** Where a press moved the song to, until it is played from somewhere else: past a passage's end is no pass. */
+  const soughtTo = useRef<number | null>(null);
   const passGap = useRef(createPassGap());
   const latest = useRef({
     file,
@@ -369,6 +390,12 @@ export function MediaPanel({
           }
         : {}),
     };
+    const newPeaks = l.file !== null && sentPeaks.current !== l.peaks;
+    if (newPeaks) {
+      sentPeaks.current = l.peaks;
+      // With a song's waveform the tool lets go of its parts': they go again.
+      sentPictures.current = null;
+    }
     // Each part's waveform goes once, as the song's does: the tool keeps it.
     const pictured =
       mode === "media" &&
@@ -380,11 +407,8 @@ export function MediaPanel({
     if (pictured) sentPictures.current = pictured;
     const extra = {
       ...(pictured ? { stemPeaks: pictured.peaks } : {}),
+      ...(newPeaks ? { peaks: l.peaks } : {}),
     };
-    if (!sentPeaks.current && l.peaks.length) {
-      sentPeaks.current = true;
-      return { ...base, ...extra, peaks: l.peaks };
-    }
     return { ...base, ...extra };
   };
   const report = () => onState(state());
@@ -402,7 +426,7 @@ export function MediaPanel({
     const gap = passGap.current;
     return () => gap.cancel();
   }, []);
-  // A recording still running when the panel closes is thrown away, and the microphone let go.
+  // A recording still running when the panel closes ends there and is handed over, and the microphone let go.
   // One still waiting for the permission prompt is thrown away when the answer comes (record).
   const starter = useRef(recordingStarter());
   const mounted = useRef(true);
@@ -410,9 +434,10 @@ export function MediaPanel({
     mounted.current = true;
     return () => {
       mounted.current = false;
-      recorder.current?.cancel();
-      recorder.current = null;
+      void stopRecording();
     };
+    // stopRecording reads refs only. -- why: once, as the panel closes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (recordingSince === null) return;
@@ -448,7 +473,8 @@ export function MediaPanel({
         if (recorder.current === started) void stopRecording();
       };
       setRecordedSeconds(0);
-      setRecordingSince(Date.now());
+      recordedFrom.current = Date.now();
+      setRecordingSince(recordedFrom.current);
     } catch (error) {
       recorder.current = null;
       setError(recordError(error));
@@ -461,8 +487,14 @@ export function MediaPanel({
     const running = recorder.current;
     if (!running) return;
     recorder.current = null;
+    const seconds = (Date.now() - recordedFrom.current) / 1000;
     setRecordingSince(null);
     const recorded = await running.stop();
+    // Left meanwhile: there is no player to open it in.
+    if (!mounted.current) {
+      if (recorded.size) leftRecording.current?.(recorded, seconds);
+      return;
+    }
     if (!recorded.size) {
       setError(t("Nothing was recorded. Check the microphone and try again."));
       return;
@@ -522,8 +554,17 @@ export function MediaPanel({
     setPeaks([]);
     setPasses(0);
     setRange(null);
-    sentPeaks.current = false;
-    if (chosen.size > PEAKS_MAX_BYTES) return;
+    soughtTo.current = null;
+    // The same file opened again needs its waveform again.
+    waved.current = null;
+  }
+
+  /** The open song's waveform, once its length is known. Too big or too long to decode, it plays without one. */
+  async function drawWave(seconds: number) {
+    const chosen = opened.current;
+    if (!chosen || !seconds || waved.current === chosen) return;
+    waved.current = chosen;
+    if (chosen.size > PEAKS_MAX_BYTES || !roomToDecode(seconds)) return;
     try {
       // Its context is closed even when the sound can't be decoded.
       const buffer = await decodeAudio(chosen.arrayBuffer());
@@ -582,22 +623,25 @@ export function MediaPanel({
     }
     const d = Number.isFinite(el.duration) ? el.duration : 0;
     setDuration(d);
-    void findStems(d);
-    const f = latest.current.file;
+    void drawWave(d);
+    const was = latest.current.file;
+    // A video file with no picture is a recording.
+    const f: typeof was =
+      was?.kind === "video" && el.videoWidth === 0
+        ? { ...was, kind: "audio" }
+        : was;
+    if (f !== was) setFile(f);
+    void findStems(d, f);
     if (f && d) {
       markerKey.current = mediaMarkerKey(f, d);
       setMarkers(tidyMarkers(loadMarkers(markerKey.current), d));
     }
-    // An .mp4 with no picture is a recording.
-    if (latest.current.file?.kind === "video" && el.videoWidth === 0)
-      setFile((f) => (f ? { ...f, kind: "audio" } : f));
     if (offer.start !== undefined || offer.end !== undefined)
       setRange(clampLoop(offer.start ?? 0, offer.end ?? d, d));
   }
 
   /** Once the song's length is known: its stems from an earlier visit, or whether it can be separated. */
-  async function findStems(d: number) {
-    const f = latest.current.file;
+  async function findStems(d: number, f = latest.current.file) {
     const blob = opened.current;
     // A video link's sound is held in memory only: never kept, never sent to be separated.
     if (!offersStems || !f || !blob || !d || f.source === "link") return;
@@ -750,11 +794,13 @@ export function MediaPanel({
       else change();
     };
     if (full) {
+      clearError(t("This browser couldn't mix the separated parts."));
       if (latest.current.file && mixUrlRef.current) swap(null);
       return () => {
         stale = true;
       };
     }
+    clearError(t("This browser couldn't mix the separated parts."));
     // One part alone is its own file: no mixing, so it plays at once.
     const alone = stemAlone(levels, fine);
     const timer = setTimeout(
@@ -799,6 +845,7 @@ export function MediaPanel({
     const el = media.current;
     if (!el || !file) return;
     if (!graph.current && transpose === 0 && focus === "full") return;
+    clearError(t("This browser can't transpose or filter this file."));
     try {
       graph.current ??= createMediaGraph(el);
       graph.current.set({ transpose, focus });
@@ -839,7 +886,7 @@ export function MediaPanel({
     setLoop(true);
     if (play) playFrom(passage.start);
     else {
-      el.currentTime = passage.start;
+      seekTo(passage.start);
       setTime(passage.start);
     }
   }
@@ -849,6 +896,7 @@ export function MediaPanel({
     if (!el) return;
     passGap.current.cancel();
     wanted.current = true;
+    soughtTo.current = null;
     el.currentTime = start;
     void graph.current?.resume();
     void el.play().catch((error: unknown) => {
@@ -860,20 +908,34 @@ export function MediaPanel({
     });
   }
 
+  /** Move to where the musician, or the tool, pressed. */
+  function seekTo(to: number) {
+    const el = media.current;
+    if (!el) return;
+    soughtTo.current = to;
+    el.currentTime = to;
+  }
+
   /** Pause for a reason of the panel's own (onOwnPause). */
   function pauseSong() {
     wanted.current = false;
     ownPause.current?.();
     media.current?.pause();
+    // A player that is loading a new mix is paused already, and says nothing when it is paused again.
+    setPlaying(false);
   }
 
-  /** Play as the tool asks: from the loop's start when outside it, from the top after the end. */
+  /**
+   * Play, from the tool or this player's button: from the loop's start when outside it or between two passes,
+   * from the top after the end. It asks the player where it is: `time` can be a tenth of a second behind.
+   */
   function playAsAsked() {
     const el = media.current;
     if (!el) return;
     const d = latest.current.duration || el.duration || 0;
     const r = latest.current.range;
-    if (r && (el.currentTime < r.start || el.currentTime >= r.end))
+    if (passGap.current.waiting) playFrom(nextPassStart());
+    else if (r && (el.currentTime < r.start || el.currentTime >= r.end))
       playFrom(r.start);
     else playFrom(el.currentTime >= d ? 0 : el.currentTime);
   }
@@ -891,23 +953,47 @@ export function MediaPanel({
     };
   });
 
+  /** Where the pass after the gap begins: the passage's start, or where the musician moved to in it meanwhile. */
+  function nextPassStart() {
+    const l = latest.current;
+    const start = l.range?.start ?? 0;
+    const to = soughtTo.current;
+    return to !== null && to >= start && to < (l.range?.end ?? l.duration)
+      ? to
+      : start;
+  }
+
   /** The passage finished: count it, speed up if training, then repeat (after the gap) or stop. */
   function finishPass() {
     const el = media.current;
     const l = latest.current;
     if (!el || passGap.current.waiting) return;
+    // A press past the end isn't a pass that was played: back to the start, uncounted.
+    if (
+      soughtTo.current !== null &&
+      soughtTo.current >= (l.range?.end ?? l.duration)
+    ) {
+      if (l.loop) playFrom(l.range?.start ?? 0);
+      else pauseSong();
+      return;
+    }
+    // Only a move made from here on, in the gap, is where the next pass begins.
+    soughtTo.current = null;
     setPasses((n) => n + 1);
     if (l.trainer)
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
-    const start = l.range?.start ?? 0;
+    // Read when it plays: the passage can be moved in the gap, or Loop turned off.
+    const again = () => {
+      if (latest.current.loop) playFrom(nextPassStart());
+    };
     if (!l.loop) {
       pauseSong();
       return;
     }
     if (l.gap > 0) {
       pauseSong();
-      passGap.current.wait(() => playFrom(start), l.gap);
-    } else playFrom(start);
+      passGap.current.wait(again, l.gap);
+    } else again();
   }
 
   // While recording, the tool hears the time about once a second.
@@ -989,7 +1075,7 @@ export function MediaPanel({
           pauseSong();
           break;
         case "seek":
-          el.currentTime = Math.min(d, command.time);
+          seekTo(Math.min(d, command.time));
           setTime(el.currentTime);
           report();
           break;
@@ -1034,6 +1120,7 @@ export function MediaPanel({
           const blob = set?.[command.stem];
           if (!blob || !onSaveStem || !latest.current.file) break;
           const song = latest.current.file.name;
+          clearError(t("This part couldn't be saved. Try again."));
           void stemFile(song, command.stem, blob)
             .then((saved) =>
               onSaveStem(saved.name, saved.blob, Boolean(pressed)),
@@ -1195,9 +1282,13 @@ export function MediaPanel({
     setRange(clampLoop(next.start, next.end, duration));
   }
 
+  /** A recording under way keeps the player: its Stop is there, and Close or a dropped file would end it. */
+  const capturing = recordingSince !== null || linkSeconds !== null;
+
   function drop(event: DragEvent) {
     event.preventDefault();
     setDragging(false);
+    if (capturing) return;
     void open(event.dataTransfer.files?.[0]);
   }
 
@@ -1238,7 +1329,7 @@ export function MediaPanel({
       data-testid="media-panel"
       onDragOver={(event) => {
         event.preventDefault();
-        setDragging(true);
+        setDragging(!capturing);
       }}
       onDragLeave={() => setDragging(false)}
       onDrop={drop}
@@ -1262,9 +1353,11 @@ export function MediaPanel({
                 ? t("Open a recording to practice with")
                 : t("Open a song or video to practice with"))}
           </strong>
-          <button type="button" className={c("link small")} onClick={onClose}>
-            {t("Close")}
-          </button>
+          {!capturing && (
+            <button type="button" className={c("link small")} onClick={onClose}>
+              {t("Close")}
+            </button>
+          )}
         </div>
       )}
       {!file && !busy && (
@@ -1409,13 +1502,8 @@ export function MediaPanel({
             <button
               type="button"
               onClick={() => {
-                if (!playing)
-                  return playFrom(
-                    range && (time < range.start || time >= range.end)
-                      ? range.start
-                      : time,
-                  );
-                pauseSong();
+                if (playing) pauseSong();
+                else playAsAsked();
               }}
             >
               {playing ? t("player\u0004Pause") : t("player\u0004Play")}
@@ -1430,13 +1518,15 @@ export function MediaPanel({
                 })}
               </span>
             )}
-            <button
-              type="button"
-              className={c("link small media-close")}
-              onClick={onClose}
-            >
-              {t("Close")}
-            </button>
+            {!capturing && (
+              <button
+                type="button"
+                className={c("link small media-close")}
+                onClick={onClose}
+              >
+                {t("Close")}
+              </button>
+            )}
           </div>
           <video
             key={file.url}
@@ -1454,10 +1544,14 @@ export function MediaPanel({
               setHint("");
               setBlocked(false);
             }}
-            onPause={() => setPlaying(false)}
+            onPause={() => {
+              setPlaying(false);
+              setTime(media.current?.currentTime ?? 0);
+            }}
             onEnded={() => {
               ownPause.current?.();
               setPlaying(false);
+              setTime(media.current?.currentTime ?? 0);
               if (
                 !latest.current.range ||
                 latest.current.range.end >= latest.current.duration - 0.05
@@ -1495,10 +1589,7 @@ export function MediaPanel({
               })}
               onClick={(event) => {
                 const box = event.currentTarget.getBoundingClientRect();
-                const el = media.current;
-                if (el)
-                  el.currentTime =
-                    ((event.clientX - box.left) / box.width) * duration;
+                seekTo(((event.clientX - box.left) / box.width) * duration);
               }}
               onKeyDown={(event) => {
                 const el = media.current;
@@ -1515,7 +1606,7 @@ export function MediaPanel({
                 }[event.key];
                 if (to === undefined) return;
                 event.preventDefault();
-                el.currentTime = Math.max(0, Math.min(duration, to));
+                seekTo(Math.max(0, Math.min(duration, to)));
               }}
             >
               <svg
@@ -1806,9 +1897,7 @@ export function MediaPanel({
                 );
               }}
               onJump={(m) => {
-                const el = media.current;
-                if (!el) return;
-                el.currentTime = m.time;
+                seekTo(m.time);
                 setTime(m.time);
               }}
               onLoop={(m) => loopBetween(m.id, null, markers, true)}

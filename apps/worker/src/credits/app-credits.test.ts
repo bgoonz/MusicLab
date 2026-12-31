@@ -151,6 +151,7 @@ describe("buying and spending credits", () => {
     const t = live(new CreditLedger(d1()), fetcher);
     for (const returnTo of [
       "/t/abc123/edit",
+      "/templates/looper/edit",
       "https://evil.example/",
       "//evil.example",
       "/settings",
@@ -169,7 +170,10 @@ describe("buying and spending credits", () => {
     expect(success[0]).toBe(
       `${APP}/t/abc123/edit?credits=bought&order=ID&pack=small&cents=500`,
     );
-    for (const url of success.slice(1))
+    expect(success[1]).toBe(
+      `${APP}/templates/looper/edit?credits=bought&order=ID&pack=small&cents=500`,
+    );
+    for (const url of success.slice(2))
       expect(url).toBe(
         `${APP}/settings?credits=bought&order=ID&pack=small&cents=500#billing`,
       );
@@ -258,6 +262,41 @@ describe("buying and spending credits", () => {
       "Here it is, without a file.",
     );
     expect((await ledger.balance("a")).balanceMicro).toBe(500_000);
+  });
+
+  it("carries on from the draft when credits end up paying for a Continue sent as free", async () => {
+    const ledger = new CreditLedger(d1());
+    const credit = (amountMicro: number, now: number) =>
+      ledger.credit({ uid: "a", kind: "grant", amountMicro, now });
+    await credit(600_000, 1);
+    const t = setup({
+      ledger,
+      config: { billing: { ...BILLING, holdUsd: 0.5 } },
+      cost: 0.35,
+      reply: (request) =>
+        JSON.stringify(request.messages).includes("can't be used yet")
+          ? TOOL_REPLY
+          : "Here it is, without a file.",
+    });
+    const body = { mode: "create", prompt: "a drone" };
+    await t.build("a", { ...body, payWith: "credits", runId: "run-free-1" });
+    await credit(600_000, 2);
+    // The free builds are used up, so credits pay for one sent as free.
+    Object.assign(t.store, {
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    });
+    const before = t.calls.length;
+    const resumed = await t.build("a", {
+      ...body,
+      payWith: "free",
+      runId: "run-free-2",
+      resume: "run-free-1",
+    });
+    expect(resumed.events?.at(-1)).toMatchObject({
+      type: "tool",
+      cost: { paid: true, chargedMicro: 350_000 },
+    });
+    expect(t.calls.length - before).toBe(1);
   });
 
   it("says a cost limit, not credits, when the build held all it may", async () => {

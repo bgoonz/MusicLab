@@ -2,12 +2,14 @@
  * Keyboard shortcuts every tool gets (and a foot pedal that sends keys):
  * - K starts and stops: the tool's <lab-play-button>, or else its main (.lab-primary) button. When a
  *   <lab-keyboard> is on screen, K plays its C instead (the computer-keyboard piano, computer-keys.ts).
- * - Space does the same, unless the tool uses Space itself (tapping the beat) or a control has focus
- *   (then Space presses that control, as usual).
+ * - Space does the same, unless the tool uses Space itself (tapping the beat) or a button, link or tick box
+ *   has focus (then Space presses that control, as usual). On a slider it starts and stops.
  * - 1–9 pick the n-th answer in the visible `.lab-choices`.
  * - Enter presses the visible Next (`button.lab-next`), also right after an answer was clicked (U3).
  * - Escape stops a running `<lab-play-button escape-stops>`: a tool that taps with Space while it runs (U3).
  * - ? shows (and hides) the list of every key the tool offers (keys-overlay.ts).
+ *
+ * None of them while typing in a box or on a list (typing.ts).
  *
  * The listener is on `window`, so it runs after the tool's own `document` listeners: a key the tool
  * handled (`preventDefault()`) is left alone.
@@ -16,11 +18,13 @@
 import { digitKey } from "@practice-lab/protocol";
 import { computerKeys } from "./computer-keys";
 import { keysShown, toggleKeys } from "./keys-overlay";
+import { isTyping } from "./typing";
 
-const EDITABLE =
-  "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
-/** Elements where Space already means something (press, toggle, open). */
-const INTERACTIVE = `${EDITABLE}, button, a[href], summary, [role='button'], [role='checkbox'], [role='radio'], [role='slider'], [role='tab'], [tabindex]:not([tabindex='-1'])`;
+/** Elements where Space and Enter already mean something (press, toggle, open). */
+const INTERACTIVE = `button, input[type='button'], input[type='submit'], input[type='reset'], a[href], summary, [role='button'], [role='checkbox'], [role='radio'], [role='slider'], [role='tab'], [tabindex]:not([tabindex='-1'])`;
+
+/** Space ticks these; Enter does nothing on them. */
+const TICKED = "input[type='checkbox'], input[type='radio']";
 
 const shown = (element: Element) =>
   element.getClientRects().length > 0 && !element.closest("[hidden], [inert]");
@@ -97,7 +101,7 @@ export function installShortcuts() {
     )
       return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(EDITABLE)) return;
+    if (isTyping(target)) return;
     if (
       event.key === "?" &&
       (keysShown() || !document.querySelector("dialog[open]"))
@@ -111,7 +115,10 @@ export function installShortcuts() {
     if (event.key === "k" || event.key === "K")
       button = computerKeys.claims(event) ? null : startStopTarget();
     else if (event.key === " ")
-      button = target?.closest(INTERACTIVE) ? null : startStopTarget();
+      // A slider has no use for Space, so there it starts and stops; a tick box does.
+      button = target?.closest(`${INTERACTIVE}, ${TICKED}`)
+        ? null
+        : startStopTarget();
     else if (Number(digitKey(event)) > 0)
       button = choiceTarget(Number(digitKey(event)));
     else if (event.key === "Enter")

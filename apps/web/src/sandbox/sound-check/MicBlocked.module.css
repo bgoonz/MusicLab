@@ -42,7 +42,7 @@
   margin-left: auto;
 }
 
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   /* Above the app's tab bar (--tab-bar-height in global.css, plus the home bar). */
   :global(html.native-app) .blocked {
     bottom: calc(

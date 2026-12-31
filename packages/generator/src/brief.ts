@@ -10,6 +10,10 @@ import { BRIEF_MATERIAL_RULE, materialBlock } from "./prompt/material";
 import type { ChatModel } from "./models/openrouter";
 import type { TemplateSource } from "./prompt/prompt-variants";
 import { SDK_ELEMENTS, SDK_NAMESPACES } from "./checks/sdk-names";
+import { wholeText } from "./whole-text";
+
+// The Worker cuts what it sends the same way.
+export { wholeText };
 
 /**
  * The brief (step 3 of docs/plans/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built
@@ -32,7 +36,7 @@ export const BRIEF_MAX_TOKENS = 1_500;
 /** The build doesn't wait longer than this for its plan. */
 export const BRIEF_TIMEOUT_MS = 8_000;
 /**
- * More than any plan costs on any model we offer. A chosen model that is too slow is stopped at the limit
+ * More than any plan costs on any model we offer. A plan that is too slow is stopped at the limit
  * with its cost unreported; counted as a whole build call, it could use up the room for a correction.
  */
 export const BRIEF_MOST_USD = 0.15;
@@ -117,11 +121,11 @@ Answer with only a JSON object:
     ? `${request.images.length} picture(s) attached: the developer sees them, you don't. A picture to follow makes the build hard.`
     : "";
   const user = [
-    materialBlock("request", request.prompt.trim().slice(0, REQUEST_CHARS)),
+    materialBlock("request", wholeText(request.prompt.trim(), REQUEST_CHARS)),
     request.lesson?.trim()
       ? materialBlock(
           "lesson_notes",
-          request.lesson.trim().slice(0, LESSON_CHARS),
+          wholeText(request.lesson.trim(), LESSON_CHARS),
         )
       : "",
     request.about?.trim()
@@ -234,7 +238,7 @@ export async function writeBrief(
       effort: BRIEF_EFFORT,
       messages: buildBriefMessages(request, options.sources),
       maxTokens: BRIEF_MAX_TOKENS,
-      ...(options.model ? { mostUsd: BRIEF_MOST_USD } : {}),
+      mostUsd: BRIEF_MOST_USD,
       signal: timeout.signal,
     });
     const brief = parseBrief(result.text, options.sources.templates);

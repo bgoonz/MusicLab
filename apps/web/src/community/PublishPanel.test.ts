@@ -22,7 +22,9 @@ vi.mock("../app/services", () => ({
   useServices: () => Object.assign(services, { community }),
 }));
 vi.mock("../app/settings/settings", () => ({ useAiOff: () => true }));
-vi.mock("../app/account/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
+vi.mock("../app/account/useWarmAppCheck", () => ({
+  useWarmAppCheck: () => {},
+}));
 vi.mock("../app/interaction/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
@@ -32,6 +34,9 @@ vi.mock("../app/interaction/action", () => ({
 }));
 
 import { PublishPanel } from "./PublishPanel";
+
+// Where the keyboard is, which the panel looks at after a press.
+vi.stubGlobal("document", { activeElement: null });
 
 const manifest = {
   id: "t1",
@@ -76,6 +81,27 @@ it("publishing a newer version keeps the name, category and tags chosen before",
       level: "beginner",
     }),
   );
+});
+
+it("publishes under the name of whoever signed in on the page, not the guest's", async () => {
+  community.get.mockResolvedValue(null);
+  const ana = services.user;
+  services.user = { id: "guest", name: "Guest", isGuest: true };
+  const panel = mount(() =>
+    PublishPanel({
+      record: { id: "t1" } as never,
+      version: { id: "v1", number: 1, tool: { manifest } } as never,
+      openRequest: 1,
+    }),
+  );
+  await panel.settle();
+  services.user = ana;
+  panel.render();
+  await panel.settle();
+  expect(
+    find(panel.result, (e) => e.props["data-testid"] === "publish-name")!.props
+      .value,
+  ).toBe("Ana");
 });
 
 it("doesn't offer Publish while it can't tell whether the tool is published, and looks again", async () => {

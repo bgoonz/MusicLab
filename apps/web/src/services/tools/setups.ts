@@ -1,6 +1,6 @@
 import type { SettingValues } from "@practice-lab/protocol";
 import { templatePath } from "../../library/practice-pages/practice-routes";
-import type { ProgressRepository } from "./progress";
+import { peekProgress, type ProgressRepository } from "./progress";
 import { sentOrQueued } from "../queued-write";
 import type { EditableRecords, OwnedRecord } from "../records";
 
@@ -87,7 +87,7 @@ export function nextSetupName(
   }
 }
 
-function newSetupId(): string {
+export function newSetupId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `setup-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
@@ -112,7 +112,7 @@ export async function createSetup(
   },
 ): Promise<SetupRecord> {
   const id = newSetupId();
-  const state = await stores.progress.load(input.fromKey);
+  const state = await peekProgress(stores.progress, input.fromKey);
   if (state !== null) await stores.progress.save(setupKey(id), state);
   const now = Date.now();
   const setup: SetupRecord = {
@@ -167,7 +167,7 @@ export function setupProgress(
   return {
     load: (toolId) => progress.load(toolId),
     clear: (toolId) => progress.clear(toolId),
-    list: () => progress.list(),
+    list: (options) => progress.list(options),
     clearAll: () => progress.clearAll(),
     async save(toolId, data) {
       await progress.save(toolId, data);

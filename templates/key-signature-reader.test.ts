@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "key-signature-reader.html";
 const cut = (heads: string[], after: string) =>
@@ -12,7 +12,7 @@ describe("Key Signatures, Write: the keys it reports", () => {
   function write(review: string[] = []) {
     const result = vi.fn();
     const scope: Record<string, any> = {
-      lab: { result, review, random: { chance: () => true, pick: first } },
+      lab: { result, review, random: { chance: () => true, pickOther: first } },
       attempts: 0,
       correct: 0,
       streak: 0,
@@ -92,4 +92,43 @@ describe("Key Signatures, Read on a phone: messages leave the question there", (
     expect(stop(true)).toBe("Challenge stopped. Which major key?");
     expect(stop(false)).toBe("Challenge stopped. Back to practice.");
   });
+});
+
+it("Key Signatures: a challenge with nothing right is no best", () => {
+  const ended = (right: number) => {
+    const feedback = { textContent: "" };
+    const scope: Record<string, any> = {
+      $: (id: string) => (id === "feedback" ? feedback : standIn()),
+      document: { querySelectorAll: () => [] },
+      bests: {},
+      challenge: { key: "k", right, asked: 5 },
+    };
+    runScript(
+      `${cutScript(FILE, "function endChallenge(", "function readMode(")} endChallenge(true);`,
+      scope,
+    );
+    return [feedback.textContent.includes("new best"), scope.bests.k];
+  };
+  expect(ended(0)).toEqual([false, undefined]);
+  expect(ended(1)).toEqual([true, { right: 1 }]);
+});
+
+it("the line under a wrong answer names keys as the answer does", () => {
+  const key = vi.fn(() => "");
+  runScript(
+    `${cutScript(FILE, "function check() {", "function readMode(")} check();`,
+    {
+      current: { signature: { major: "Bb", minor: "G" }, way: "major" },
+      asks: () => ["major"],
+      picks: { major: "B" },
+      rowButtons: () => [],
+      $: (id: string) => standIn(id === "names" ? { value: "german" } : {}),
+      matchMedia: () => ({ matches: false }),
+      showPairHint: (make: () => string) => make(),
+      lab: { theory: { hint: { key } } },
+      attempts: 0,
+      streak: 0,
+    },
+  );
+  expect(key).toHaveBeenCalledWith("Bb", "B", { names: "german" });
 });

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 6,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -446,6 +446,8 @@
     misses = 0,
     centsOff = [];
   const missed = new Map();
+  const answeredRight = new Set(); // labels, so routines stop bringing them back
+  const kinds = new Set(); // the modes tried: the summary names one only when it was the only one
 
   const levelled = () => select.mode.value !== "note";
   const level = () => levels[select.mode.value] ?? 1;
@@ -468,21 +470,21 @@
   });
 
   // ---- Takes: the app records each answer, so the singer can hear themselves -----------------------
-  let lastTake = null,
-    recordingTake = false,
+  let lastTake = null, // { take, question }: Next may have asked another question since
+    recordingTake = null, // the question being recorded
     starting = 0; // the take being started: Stop or the next question can come while the microphone opens
   async function endTake(results) {
     starting += 1;
     if (!recordingTake) return;
-    recordingTake = false;
+    const question = recordingTake;
+    const verdict = $("verdict").textContent.slice(0, 300);
+    recordingTake = null;
     try {
-      lastTake = await lab.takes.stop();
-      if (lastTake && results)
-        await lab.takes.setData(lastTake, { targets: current.notes, results });
-      if (lastTake)
-        lab.takes
-          .note(lastTake, $("verdict").textContent.slice(0, 300))
-          .catch(() => {});
+      const take = await lab.takes.stop();
+      lastTake = take && { take, question };
+      if (take && results)
+        await lab.takes.setData(take, { targets: question.notes, results });
+      if (take) lab.takes.note(take, verdict).catch(() => {});
     } catch (error) {
       lastTake = null;
     }
@@ -491,7 +493,9 @@
   let opening = Promise.resolve(); // the last start, until the microphone has answered
   async function startTake(at) {
     if (!$("record").checked) return;
+    const turn = asked;
     await endTake(null);
+    if (turn !== asked) return;
     const mine = ++starting;
     await opening;
     if (mine !== starting) return;
@@ -499,13 +503,14 @@
     await opening;
   }
   async function openTake(at, mine) {
+    const question = current;
     try {
       await lab.takes.record({
         at,
-        name: current.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60),
+        name: question.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60),
         maxSeconds: 30,
       });
-      if (mine === starting) recordingTake = true;
+      if (mine === starting) recordingTake = question;
       else await lab.takes.stop();
     } catch (error) {
       if (mine === starting)
@@ -517,22 +522,25 @@
     "click",
     () =>
       lastTake &&
-      lab.takes.play(lastTake).catch((error) => lab.announce(error.message)),
+      lab.takes
+        .play(lastTake.take)
+        .catch((error) => lab.announce(error.message)),
   );
   $("compare").addEventListener("click", () => {
-    if (!lastTake || !current) return;
+    if (!lastTake) return;
+    const { notes, mode } = lastTake.question;
     lab.sound.cancelScheduled(); // pressed again: from the start, not on top
-    const gap = gapFor(current.mode);
+    const gap = gapFor(mode);
     const start = lab.clock.now() + 0.1;
     const end =
-      lab.sound.sequence(current.notes, {
+      lab.sound.sequence(notes, {
         gap,
         duration: gap * 0.9,
         time: start,
         instrument: "piano",
-      }) ?? start + gap * current.notes.length;
+      }) ?? start + gap * notes.length;
     lab.takes
-      .play(lastTake, { at: end + 0.4 })
+      .play(lastTake.take, { at: end + 0.4 })
       .catch((error) => lab.announce(error.message));
   });
 
@@ -618,10 +626,15 @@
 
   function makeNote() {
     const [low, high] = bounds();
+    // Any octave counts, so the note just sung in another one is the same question.
     let note =
-      REVIEW_NOTES.length && lab.random.chance(0.5)
-        ? lab.random.pick(REVIEW_NOTES)
-        : lab.random.int(low, high);
+      (REVIEW_NOTES.length && lab.random.chance(0.5)
+        ? lab.random.pickOther(
+            REVIEW_NOTES,
+            current?.mode === "note" ? current.notes[0] : null,
+            (midi, last) => (midi - last) % 12 === 0,
+          )
+        : undefined) ?? lab.random.int(low, high);
     // A note to review is moved by octaves into the range (any octave counts anyway).
     while (note < low) note += 12;
     while (note > high && note - 12 >= low) note -= 12;
@@ -669,13 +682,16 @@
   function makeInterval() {
     const [low, high] = bounds();
     const spec = INTERVAL_LEVELS[level() - 1];
-    const asked =
-      REVIEW.length && lab.random.chance(0.5)
-        ? lab.random.pick(REVIEW)
-        : {
-            semis: lab.random.pick(spec.semis),
-            dir: lab.random.pick(spec.dirs),
-          };
+    const asked = (REVIEW.length && lab.random.chance(0.5)
+      ? lab.random.pickOther(
+          REVIEW,
+          current?.label,
+          ({ semis, dir }, last) => intervalLabel(semis, dir) === last,
+        )
+      : undefined) ?? {
+      semis: lab.random.pick(spec.semis),
+      dir: lab.random.pick(spec.dirs),
+    };
     // Both notes inside the range: an octave leap in a small range still fits by widening it.
     const top = Math.max(high, low + asked.semis);
     const first =
@@ -730,11 +746,15 @@
         .find((name) => lab.theory.Note.midi(name) === midi);
     });
     // One note raised or lowered a semitone (a chromatic neighbour) at the top level, never onto the notes
-    // beside it or out of the range.
+    // beside it, out of the range or more than an octave from the one before.
     if (spec.chromatic && lab.random.chance(spec.chromatic)) {
       const i = lab.random.int(1, notes.length - 2);
       const changes = [notes[i] + 1, notes[i] - 1].filter(
-        (note) => note !== notes[i - 1] && note >= low && note <= top,
+        (note) =>
+          note !== notes[i - 1] &&
+          Math.abs(note - notes[i - 1]) <= 12 &&
+          note >= low &&
+          note <= top,
       );
       if (notes[i - 1] === notes[i + 1] && changes.length) {
         notes[i] = lab.random.pick(changes);
@@ -913,10 +933,11 @@
   /** Can't sing this one: move on without counting it. */
   async function skip() {
     if (!current) return;
-    asked += 1;
+    const turn = ++asked;
     listening = false;
     segment = [];
     await endTake(null);
+    if (turn !== asked) return; // Stop, while the take was being saved
     skippedText = `Skipped: it was ${askedNames().map(pretty).join(" ")}.`;
     lab.announce(skippedText);
     next();
@@ -941,6 +962,23 @@
     }
     segment.push({ pitch, at: now });
     heardAt = now;
+  });
+
+  // Unplugged, or stopped from the app, with a question still open: nobody can be heard, so it isn't
+  // counted as a miss. Next opens the microphone again. (Stop has no question left by now.)
+  lab.mic.onChange((on) => {
+    if (on || !current || !$("start").playing) return;
+    micError = "The microphone went off.";
+    if ($("skip").disabled) return; // answered already
+    asked += 1;
+    listening = false;
+    segment = [];
+    lab.sound.cancelScheduled();
+    buttons("idle");
+    $("prompt").textContent = "Microphone off: press Next to go on";
+    $("verdict").textContent =
+      "The microphone went off, so this one doesn't count.";
+    endTake(null);
   });
 
   /** A note ends at a silence or a jump: keep it if it was held steady long enough. */
@@ -982,11 +1020,23 @@
 
   // ---- Scoring -----------------------------------------------------------------------------------
 
-  /** Each sung note against its target, in the octave of the first note sung (so any octave counts). */
+  /**
+   * Each sung note against its target, in one octave for all of them (so any octave counts): the one most of
+   * them are right in, so a wrong first note stays the only wrong one. As near the first note as any other.
+   */
   function judge(targets, notes, tolerance) {
-    const octave = notes.length
-      ? Math.round((notes[0] - targets[0]) / 12) * 12
-      : 0;
+    const near = notes
+      .slice(0, targets.length)
+      .map((note, i) => Math.round((note - targets[i]) / 12) * 12);
+    const right = (octave) =>
+      targets.filter(
+        (target, i) =>
+          Math.abs(Math.round((notes[i] - octave - target) * 100)) <= tolerance,
+      ).length;
+    const [octave] = [...near].sort(
+      (a, b) =>
+        right(b) - right(a) || Math.abs(a - near[0]) - Math.abs(b - near[0]),
+    );
     return targets.map((target, i) => {
       if (notes[i] === undefined)
         return { target, sung: null, cents: null, ok: false };
@@ -1011,6 +1061,7 @@
     const allRight = good === results.length;
     const mode = current.mode;
     tries += 1;
+    kinds.add(mode);
     for (const r of results)
       if (r.cents !== null && Math.abs(r.cents) < 100)
         centsOff.push(Math.abs(r.cents));
@@ -1032,6 +1083,7 @@
     const adapt = counts && mode !== "note" && $("adapt").checked;
     if (allRight) {
       right += 1;
+      if (mode !== "melody") answeredRight.add(current.label);
       if (counts) streak += 1;
       misses = 0;
       if (mode === "note") bests.note = Math.max(bests.note, streak);
@@ -1069,7 +1121,7 @@
             ? `${nameOf(i)} wasn't heard`
             : Math.abs(r.cents) >= 50
               ? `${nameOf(i)} came out as ${sungName(r.sung, i)}`
-              : `${nameOf(i)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`,
+              : `${nameOf(i)} was ${Math.abs(r.cents)} cent${Math.abs(r.cents) === 1 ? "" : "s"} ${r.cents > 0 ? "sharp" : "flat"}`,
       )
       .join("; ");
     // A note too short to measure counts as not heard: say how to fix that, not just that it happened.
@@ -1113,11 +1165,14 @@
     const average = centsOff.length
       ? Math.round(centsOff.reduce((a, b) => a + b, 0) / centsOff.length)
       : null;
-    const things = { note: "notes", interval: "intervals", melody: "melodies" }[
-      select.mode.value
-    ];
+    const things = {
+      note: tries === 1 ? "note " : "notes ",
+      interval: tries === 1 ? "interval " : "intervals ",
+      melody: tries === 1 ? "melody " : "melodies ",
+    };
+    const what = kinds.size === 1 ? things[[...kinds][0]] : "";
     lab.result({
-      summary: `${right} of ${tries} ${things} ${verb() === "play" ? "played" : "sung"} in tune (within ${select.tolerance.value} cents)${levelled() ? `, now at level ${level()}` : ""}${average !== null ? `, ${average} cents off on average` : ""}`,
+      summary: `${right} of ${tries} ${what}${verb() === "play" ? "played" : "sung"} in tune (within ${select.tolerance.value} cents)${levelled() ? `, now at level ${level()}` : ""}${average !== null ? `, ${average} ${average === 1 ? "cent" : "cents"} off on average` : ""}`,
       attempts: tries,
       correct: right,
       measurements: {
@@ -1126,20 +1181,26 @@
       },
       missed: [...missed.entries()]
         .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
         .map(([label]) => label),
+      correctItems: [...answeredRight]
+        .filter((label) => !missed.has(label))
+        .slice(-60),
     });
   }
 
   // Start asks the first one and becomes Stop, which ends the session: the microphone goes off.
   async function stop() {
-    asked += 1;
+    const turn = ++asked;
     listening = false;
     segment = [];
-    await endTake(null);
     current = null;
+    lab.sound.cancelScheduled(); // the question still playing
     buttons("idle");
     $("prompt").textContent = "Press Start to hear the next one.";
-    if (lab.mic.active) lab.mic.stop();
+    await endTake(null);
+    // Start pressed again while the take was being saved: the microphone is that run's.
+    if (turn === asked) lab.mic.stop();
   }
   $("start").addEventListener("toggle", (event) =>
     event.detail.playing ? next() : stop(),

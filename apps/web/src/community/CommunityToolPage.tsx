@@ -30,10 +30,13 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
 import type { ToolCommand } from "../tool/commands";
 import { downloadTool } from "../library/export/files";
+import { forgetPublishedIds } from "../library/published-ids";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
+import { pageItself } from "../app/interaction/keep-place";
+import { focusIfLost } from "../app/interaction/motion";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 import { SignInButton } from "../app/account/SignInButton";
 import type { ToolRecord } from "../services/tools/tools";
@@ -69,6 +72,11 @@ const COPY_NOTE = msg(
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
   const { publishedId = "" } = useParams();
+  // Another tool opened from this one is a page of its own: no message, copy or rating of the last one on it.
+  return <CommunityTool key={publishedId} publishedId={publishedId} />;
+}
+
+function CommunityTool({ publishedId }: { publishedId: string }) {
   const { community, tools, progress, user, analytics, auth } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();
@@ -241,6 +249,7 @@ export function CommunityToolPage() {
       return;
     try {
       await community.unpublish(entry.id);
+      forgetPublishedIds(community, user.id);
       navigate("/community");
     } catch (e) {
       setMessage(explainActionError(t("Couldn't unpublish it."), e));
@@ -251,6 +260,7 @@ export function CommunityToolPage() {
     if (!entry) return;
     try {
       await community.unpublish(entry.id);
+      forgetPublishedIds(community, user.id);
       setEntry(null);
     } catch (e) {
       setMessage(explainActionError(t("Couldn't unpublish it."), e));
@@ -295,7 +305,10 @@ export function CommunityToolPage() {
           }
         />
         <p>
-          <Button data-testid="unblock" onClick={() => unblock(entry.ownerId)}>
+          <Button
+            data-testid="unblock"
+            onClick={() => void unblock(entry.ownerId)}
+          >
             {t("Unblock {name}", { name: ownerLabel })}
           </Button>
         </p>
@@ -320,6 +333,12 @@ export function CommunityToolPage() {
     }, t("Couldn't add it to your library."));
   }
 
+  /** The form goes with what was pressed in it: the keyboard goes on from the page. */
+  function closeReport() {
+    setReporting(false);
+    focusIfLost(pageItself, { preventScroll: true });
+  }
+
   async function report(reason: string) {
     if (!entry) return;
     await community.report({
@@ -329,11 +348,12 @@ export function CommunityToolPage() {
     });
     // Email the people who run Practice Lab now, so the report is seen within a day.
     if (!user.isGuest)
-      void import("../services/community/report-alert").then(({ requestReportAlert }) =>
-        requestReportAlert(() => auth.idToken(), entry.id, reason),
+      void import("../services/community/report-alert").then(
+        ({ requestReportAlert }) =>
+          requestReportAlert(() => auth.idToken(), entry.id, reason),
       );
     setReviewing(true);
-    setReporting(false);
+    closeReport();
     setMessage(
       t(
         "Thanks. The report went to the people who run Practice Lab; they'll review the tool.",
@@ -453,9 +473,7 @@ export function CommunityToolPage() {
       }
       before={
         <>
-          {reporting && (
-            <ReportForm onSend={report} onCancel={() => setReporting(false)} />
-          )}
+          {reporting && <ReportForm onSend={report} onCancel={closeReport} />}
           {guestReport && (
             <>
               <Notice role="status" data-testid="report-sign-in">

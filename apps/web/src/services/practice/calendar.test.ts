@@ -3,13 +3,20 @@ import { describe, expect, it, vi } from "vitest";
 import {
   addDays,
   addSlot,
+  atMidnight,
   changeWeek,
   readWeek,
   emptyWeek,
   moveCalendarWeeks,
   plannedLeft,
   practicedDays,
+  putSlotBack,
+  sessionDay,
+  sessionsByDate,
+  toDateKey,
+  removeSlot,
   sessionsForSlots,
+  unplannedSessions,
   wasPracticed,
   weekId,
   weekStart,
@@ -124,6 +131,21 @@ describe("planner proposals", () => {
     expect(w50?.days.mon.slots).toEqual([{ routineId: routine.id }]);
   });
 
+  it("adds the planner's note to a day stored without one", async () => {
+    const s = stores();
+    const week = emptyWeek("2026-W49", "g");
+    delete (week.days.wed as Partial<(typeof week.days)["wed"]>).note;
+    await s.calendar.save(week);
+    await applyPlannerAction(
+      { type: "note", date: "2026-12-02", text: "Lesson at 5" },
+      s,
+      "2026-12-01",
+    );
+    expect((await s.calendar.get("2026-W49"))?.days.wed.note).toBe(
+      "Lesson at 5",
+    );
+  });
+
   it("keeps the musician's own note when the planner adds one", async () => {
     const s = stores();
     const note = (text: string) =>
@@ -208,13 +230,194 @@ describe("planner proposals", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(Object.keys(patch.mock.calls[0]![1])).toEqual(["days"]);
+    // Thursday alone: the other days may have been planned on another device meanwhile.
+    expect(patch.mock.calls[0]!.slice(1)).toEqual([
+      {},
+      {
+        days: {
+          thu: { slots: [{ routineId: "etude" }], rest: false, note: "" },
+        },
+      },
+    ]);
     vi.spyOn(s.calendar, "get").mockRejectedValue(offline);
     const save = vi.spyOn(s.calendar, "save");
     await expect(
       changeWeek(s.calendar, "2026-W50", "g", (week) => week),
     ).rejects.toThrow("offline");
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("keeps what another device planned when a change made offline is sent", async () => {
+    const s = stores();
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    // The change waits on the phone while the laptop plans Thursday.
+    vi.spyOn(s.calendar, "update").mockRejectedValueOnce(
+      Object.assign(new Error("offline"), { code: "unavailable" }),
+    );
+    const patch = s.calendar.patch.bind(s.calendar);
+    vi.spyOn(s.calendar, "patch").mockImplementation(async (...write) => {
+      await s.calendar.update("2026-W49", (week) =>
+        withDay(week, "2026-12-03", (day) => addSlot(day, "laptop")),
+      );
+      await patch(...write);
+    });
+    await changeWeek(s.calendar, "2026-W49", "g", (week) =>
+      withDay(week, "2026-11-30", (day) => addSlot(day, "phone")),
+    );
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.mon.slots).toEqual([{ routineId: "phone" }]);
+    expect(week?.days.thu.slots).toEqual([{ routineId: "laptop" }]);
+  });
+
+  it("two devices planning the same new week at once keep both plans", async () => {
+    const s = stores();
+    await Promise.all(
+      ["2026-11-30", "2026-12-03"].map((date) =>
+        changeWeek(s.calendar, "2026-W49", "g", (week) =>
+          withDay(week, date, (day) => addSlot(day, "etude")),
+        ),
+      ),
+    );
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.mon.slots).toHaveLength(1);
+    expect(week?.days.thu.slots).toHaveLength(1);
+  });
+
+  it("goes on when nothing answers, and the changes after it wait their turn behind it", async () => {
+    const s = stores();
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    // The connection is there in name only: the step on the account gets no answer until much later.
+    let answer = () => {};
+    let late: Promise<unknown> = Promise.resolve();
+    vi.spyOn(s.calendar, "update").mockImplementationOnce((_id, change) => {
+      late = new Promise((resolve) => {
+        answer = () => resolve(undefined);
+      }).then(() => change(emptyWeek("2026-W49", "g")));
+      return late as Promise<CalendarWeek>;
+    });
+    const patch = s.calendar.patch.bind(s.calendar);
+    // Kept on the device at once; the account's answer is still to come.
+    vi.spyOn(s.calendar, "patch").mockImplementation(async (...write) => {
+      await patch(...write);
+      await new Promise(() => {});
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (const [date, routine] of [
+        ["2026-11-30", "scales"],
+        ["2026-11-30", "etude"],
+      ] as const) {
+        const change = changeWeek(s.calendar, "2026-W49", "g", (week) =>
+          withDay(week, date, (day) => addSlot(day, routine)),
+        );
+        let done = false;
+        void change.then(() => (done = true));
+        for (let i = 0; i < 40 && !done; i++) {
+          await vi.advanceTimersByTimeAsync(1_000);
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        expect(done).toBe(true);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await s.calendar.get("2026-W49"))?.days.mon.slots).toEqual([
+      { routineId: "scales" },
+      { routineId: "etude" },
+    ]);
+    // The first step isn't made after all once the connection is back.
+    answer();
+    await expect(late).rejects.toThrow("No answer in time.");
+  });
+
+  describe("a step that reached the account although its answer didn't come in time", () => {
+    /** The step is made, but nobody hears of it; then the week is changed. */
+    async function changeUnheard(
+      s: ReturnType<typeof stores>,
+      change: (week: CalendarWeek) => CalendarWeek,
+      elsewhere?: (week: CalendarWeek) => CalendarWeek,
+    ) {
+      const update = s.calendar.update.bind(s.calendar);
+      vi.spyOn(s.calendar, "update").mockImplementationOnce(async (...step) => {
+        await update(...step);
+        if (elsewhere) await update("2026-W49", elsewhere);
+        throw Object.assign(new Error("No answer"), { code: "unavailable" });
+      });
+      await changeWeek(s.calendar, "2026-W49", "g", change);
+      return (await s.calendar.get("2026-W49"))!.days;
+    }
+    const add = (week: CalendarWeek) =>
+      withDay(week, "2026-12-03", (day) => addSlot(day, "etude"));
+
+    it("isn't made again: a routine is added once, and one of two is removed", async () => {
+      const s = stores();
+      await s.calendar.save(emptyWeek("2026-W49", "g"));
+      expect((await changeUnheard(s, add)).thu.slots).toHaveLength(1);
+      await s.calendar.save(add(add(emptyWeek("2026-W49", "g"))));
+      const days = await changeUnheard(s, (week) =>
+        withDay(week, "2026-12-03", (day) => removeSlot(day, "etude")),
+      );
+      expect(days.thu.slots).toHaveLength(1);
+    });
+
+    it("isn't made again in a week nobody had planned", async () => {
+      expect((await changeUnheard(stores(), add)).thu.slots).toHaveLength(1);
+    });
+
+    it("isn't made again when another device planned another day since", async () => {
+      const s = stores();
+      await s.calendar.save(emptyWeek("2026-W49", "g"));
+      const days = await changeUnheard(s, add, (week) =>
+        withDay(week, "2026-12-04", (day) => addSlot(day, "scales")),
+      );
+      expect(days.thu.slots).toHaveLength(1);
+      expect(days.fri.slots).toHaveLength(1);
+    });
+  });
+
+  it("Undo puts a routine back in its place, and a rest day stays one", () => {
+    const day = {
+      slots: [{ routineId: "a" }, { routineId: "c" }],
+      rest: true,
+      note: "",
+    };
+    expect(putSlotBack(day, "b", 1)).toEqual({
+      slots: [{ routineId: "a" }, { routineId: "b" }, { routineId: "c" }],
+      rest: true,
+      note: "",
+    });
+  });
+
+  it("a routine planned once and practiced twice leaves one practice beside the plan", () => {
+    const at = (id: string, endedAt: number) =>
+      ({ id, routineId: "scales", endedAt }) as SessionRecord;
+    const sessions = [at("morning", 1), at("evening", 2)];
+    const doneBy = sessionsForSlots([{ routineId: "scales" }], sessions);
+    expect(unplannedSessions(sessions, doneBy).map((s) => s.id)).toEqual([
+      "evening",
+    ]);
+  });
+
+  it("adds to a new week without replacing one planned elsewhere meanwhile", async () => {
+    const s = stores();
+    const elsewhere = emptyWeek("2026-W49", "g");
+    elsewhere.days.thu.note = "Lesson at 5";
+    const update = vi
+      .spyOn(s.calendar, "update")
+      .mockRejectedValueOnce(
+        Object.assign(new Error("offline"), { code: "unavailable" }),
+      );
+    vi.spyOn(s.calendar, "get").mockImplementationOnce(async () => {
+      await s.calendar.save(elsewhere);
+      return null;
+    });
+    await changeWeek(s.calendar, "2026-W49", "g", (week) =>
+      withDay(week, "2026-11-30", (day) => addSlot(day, "etude")),
+    );
+    expect(update).toHaveBeenCalled();
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.thu.note).toBe("Lesson at 5");
+    expect(week?.days.mon.slots).toHaveLength(1);
   });
 
   it("names the musician's own tools on a card, never an id", () => {
@@ -319,6 +522,129 @@ describe("planner proposals", () => {
     expect(Object.keys(json.calendar)).toEqual(["2026-12-02"]);
     expect(json.musician.instrument).toBe("cello");
     expect(json.templates.map((t) => t.file)).toContain("interval-ear");
+  });
+
+  it("reads the routines in use first when there are more than fit", () => {
+    const routines = Array.from(
+      { length: 60 },
+      (_, i): RoutineRecord => ({
+        ...starterRoutine("g"),
+        id: `r${i}`,
+        updatedAt: i,
+      }),
+    );
+    routines[0]!.lastPracticedAt = 1_000;
+    const week = emptyWeek("2026-W49", "g");
+    week.days.wed.slots.push({ routineId: "r1" });
+    const json = JSON.parse(
+      buildPlannerContext({
+        today: "2026-12-01",
+        settings: {
+          instrument: "",
+          generationInstructions: "",
+          defaultTempo: null,
+        },
+        routines,
+        sessions: [],
+        lessons: [],
+        tools: [],
+        weeks: [week],
+      }),
+    ) as { routines: { id: string }[] };
+    // The planned one, the practiced one, then the last changed.
+    expect(json.routines.slice(0, 4).map((r) => r.id)).toEqual([
+      "r1",
+      "r0",
+      "r59",
+      "r58",
+    ]);
+    expect(json.routines).toHaveLength(40);
+  });
+
+  describe("adjusting one drill of a routine", () => {
+    async function adjust(online: boolean) {
+      const s = stores();
+      const routine = starterRoutine("g");
+      const [first, second] = routine.drills;
+      await s.routines.save(routine);
+      const elsewhere = {
+        ...routine,
+        title: "Evening",
+        drills: [first!, second!],
+      };
+      if (!online)
+        vi.spyOn(s.routines, "update").mockRejectedValueOnce(
+          Object.assign(new Error("offline"), { code: "unavailable" }),
+        );
+      // Read here, then changed on another device before the answer is saved.
+      const get = s.routines.get.bind(s.routines);
+      vi.spyOn(s.routines, "get").mockImplementationOnce(async (id) => {
+        const known = await get(id);
+        await s.routines.save(elsewhere);
+        return known;
+      });
+      const result = await applyPlannerAction(
+        {
+          type: "adjust_drill",
+          routineId: routine.id,
+          drillId: first!.id,
+          minutes: 9,
+        },
+        s,
+        "2026-12-01",
+      );
+      return { result, saved: (await s.routines.get(routine.id))! };
+    }
+
+    it("leaves what another device changed meanwhile", async () => {
+      const { result, saved } = await adjust(true);
+      expect(result.ok).toBe(true);
+      expect(saved.title).toBe("Evening");
+      expect(saved.drills).toHaveLength(2);
+      expect(saved.drills[0]!.minutes).toBe(9);
+    });
+
+    it("offline, sends only the drills", async () => {
+      const { result, saved } = await adjust(false);
+      expect(result.ok).toBe(true);
+      expect(saved.title).toBe("Evening");
+      expect(saved.drills[0]!.minutes).toBe(9);
+    });
+
+    it("offline on an account, hands the one change over to be sent later", async () => {
+      const s = stores();
+      const routine = starterRoutine("g");
+      await s.routines.save(routine);
+      const edit = vi.fn(
+        async (_id: string, _opened: unknown, to: unknown) => to,
+      );
+      const patch = vi.spyOn(s.routines, "patch");
+      vi.spyOn(s.routines, "update").mockRejectedValue(
+        Object.assign(new Error("offline"), { code: "unavailable" }),
+      );
+      Object.assign(s.routines, { edit });
+      const first = routine.drills[0]!;
+      const result = await applyPlannerAction(
+        {
+          type: "adjust_drill",
+          routineId: routine.id,
+          drillId: first.id,
+          minutes: 9,
+        },
+        s,
+        "2026-12-01",
+      );
+      expect(result.ok).toBe(true);
+      expect(patch).not.toHaveBeenCalled();
+      const [id, opened, edited] = edit.mock.calls[0]! as unknown as [
+        string,
+        RoutineRecord,
+        RoutineRecord,
+      ];
+      expect(id).toBe(routine.id);
+      expect(opened.drills[0]!.minutes).toBe(first.minutes);
+      expect(edited.drills[0]!.minutes).toBe(9);
+    });
   });
 
   it("does not send free play (practice outside a routine) to the planner", () => {
@@ -532,4 +858,48 @@ describe("the planner's summary", () => {
     expect(text.length).toBeLessThanOrEqual(PLANNER_CONTEXT_MAX_CHARS);
     expect(JSON.parse(text).recentSessions[0].pickUp).toBe("note 0");
   });
+});
+
+describe("the day a session counts for", () => {
+  const at = (from: string, to: string) =>
+    ({
+      routineId: "scales",
+      startedAt: new Date(from).getTime(),
+      endedAt: new Date(to).getTime(),
+    }) as SessionRecord;
+
+  it("is the evening it began, not the next day whose plan it would tick", () => {
+    const late = at("2026-12-31T23:40:00", "2027-01-01T00:05:00");
+    expect([...sessionsByDate([late]).keys()]).toEqual(["2026-12-31"]);
+    expect(practicedDays([late], "2027-01-01", 1)).toBe(0);
+  });
+
+  it("is the day it ended when finished the next morning, or begun after midnight", () => {
+    expect(sessionDay(at("2026-12-31T20:00:00", "2027-01-01T07:00:00"))).toBe(
+      "2027-01-01",
+    );
+    expect(sessionDay(at("2027-01-01T00:30:00", "2027-01-01T01:00:00"))).toBe(
+      "2027-01-01",
+    );
+    expect(sessionDay(at("2026-12-29T23:00:00", "2027-01-01T01:00:00"))).toBe(
+      "2027-01-01",
+    );
+  });
+});
+
+it("tells a page left open at every midnight, until it stops waiting", () => {
+  vi.useFakeTimers({ now: new Date("2026-12-31T22:00:00") });
+  try {
+    const days: string[] = [];
+    const stop = atMidnight(() => days.push(toDateKey(new Date())));
+    vi.advanceTimersByTime(3 * 3_600_000);
+    expect(days).toEqual(["2027-01-01"]);
+    vi.advanceTimersByTime(24 * 3_600_000);
+    expect(days).toEqual(["2027-01-01", "2027-01-02"]);
+    stop();
+    vi.advanceTimersByTime(24 * 3_600_000);
+    expect(days).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

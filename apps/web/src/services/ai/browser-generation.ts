@@ -13,22 +13,23 @@ import {
   currentTemplateStatus,
   templateIsExample,
 } from "../../library/templates/template-status";
+import { loadAgain } from "../../sandbox/tool-view/load-again";
 import type { ToolGenerator } from "./generation";
 
 /**
  * Generation in the browser with the person's own OpenRouter key (the key goes only to openrouter.ai).
  * Its own chunk: the SDK reference and the templates' HTML are only needed for these requests.
  */
-let sources: Promise<GeneratorSources> | null = null;
-
 // One-tool versions of curated examples that a merge made longer (GeneratorSources.examples).
 const exampleFiles = import.meta.glob<string>(
   "../../../../../packages/generator/examples/*.html",
   { query: "?raw", import: "default", eager: true },
 );
 
-function loadSources(): Promise<GeneratorSources> {
-  return (sources ??= loadTemplateSources().then((templates) => ({
+// Once; a download that failed is tried again with the next request.
+const loadSources = loadAgain(async (): Promise<GeneratorSources> => {
+  const templates = await loadTemplateSources();
+  return {
     reference,
     conventions,
     templates: templates.map((t) => ({
@@ -39,8 +40,8 @@ function loadSources(): Promise<GeneratorSources> {
       file: path.replace(/^.*\//, ""),
       source,
     })),
-  })));
-}
+  };
+});
 
 export async function createBrowserGenerator(
   apiKey: string,

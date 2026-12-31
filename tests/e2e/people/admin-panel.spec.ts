@@ -56,6 +56,23 @@ test("admin Home shows what needs attention and the limits, and its change log i
   await table.getByRole("button", { name: "Next Page" }).click();
   await expect(summary).toContainText(/26 to \d+ of \d+/);
 
+  // Details opens the message under the table; Close hides it. Only a commit with more than a title has it, and a
+  // page of this checkout's own history may hold none: then on to the next page.
+  const details = table.getByRole("button", { name: "Details" }).first();
+  const found = () =>
+    details.waitFor({ timeout: 2_000 }).then(
+      () => true,
+      () => false,
+    );
+  for (let first = 51; !(await found()); first += 25) {
+    await table.getByRole("button", { name: "Next Page" }).click();
+    await expect(summary).toContainText(`${first} to `);
+  }
+  await details.click();
+  await expect(page.getByTestId("changelog-body")).toBeVisible();
+  await table.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("changelog-body")).toBeHidden();
+
   // Search narrows to one commit by its hash.
   const hash = (
     await table.getByRole("gridcell").locator("code").first().innerText()
@@ -63,14 +80,6 @@ test("admin Home shows what needs attention and the limits, and its change log i
   await table.getByRole("searchbox").fill(hash);
   await expect(table.getByRole("gridcell").locator("code")).toHaveCount(1);
   await expect(summary).toContainText("1 to 1 of 1");
-
-  // Details opens the message under the table; Close hides it.
-  await table.getByRole("searchbox").fill("");
-  const details = table.getByRole("button", { name: "Details" }).first();
-  await details.click();
-  await expect(page.getByTestId("changelog-body")).toBeVisible();
-  await table.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByTestId("changelog-body")).toBeHidden();
 });
 
 for (const [name, size] of [

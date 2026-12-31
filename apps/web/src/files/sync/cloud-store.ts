@@ -2,14 +2,16 @@ import type { ServiceId } from "../connect/cloud-name";
 import { typeFor, uniqueName } from "../layout";
 import {
   checkName,
+  FileChangedError,
   checkPath,
+  sameBytes,
   samePath,
   type Entry,
   type FileEntry,
   type FileStore,
   type OpenedFile,
 } from "../store";
-import { SyncEngine, entryOf, sameBytes, shownPlace } from "./sync-engine";
+import { SyncEngine, entryOf, shownPlace } from "./sync-engine";
 import { LockTimeout } from "./sync-locks";
 import { atPlace, placeKey, type Place } from "./cloud-service";
 import {
@@ -300,6 +302,8 @@ export class CloudStore implements FileStore {
       moved = await this.local.move(moved, to.path);
     if (moved.name !== to.name) moved = await this.local.rename(moved, to.name);
     if (record) {
+      const changed =
+        before?.kind === "file" && !sameBytes(record.local!, before);
       const local: LocalCopy = {
         path: [...moved.path],
         name: moved.name,
@@ -313,11 +317,9 @@ export class CloudStore implements FileStore {
             ...record,
             local,
             want: record.cloud ? want : null,
-            edited:
-              record.edited ||
-              (Boolean(record.cloud) &&
-                before?.kind === "file" &&
-                !sameBytes(record.local!, before)),
+            edited: record.edited || (Boolean(record.cloud) && changed),
+            // An upload part way up has the bytes from before: carried on, the file would be half of each.
+            session: changed ? null : record.session,
           },
         ],
       });
@@ -368,9 +370,14 @@ export class CloudStore implements FileStore {
             });
       const only = gone[0];
       if (entry.kind === "file" && only && !(await this.#isStill(entry, only)))
-        throw new DOMException(`${entry.name} has changed`, "NotFoundError");
-      if (entry.kind === "folder" || !only || only.local)
-        await this.local.remove(entry);
+        throw new FileChangedError(entry.name);
+      if (entry.kind === "folder" || !only) await this.local.remove(entry);
+      else if (only.local)
+        // The list shows the cloud's time for a copy in step with it; the folder knows that copy by its own time. Edited
+        // in another app and not noticed yet, it is neither, and the folder refuses.
+        await this.local.remove(
+          (await this.#isOnDisk(entry)) ? entry : entryOf(only.local),
+        );
       const put: SyncRecord[] = [];
       const drop: string[] = [];
       for (const record of gone) {

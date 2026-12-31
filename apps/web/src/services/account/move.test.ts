@@ -79,6 +79,32 @@ describe("moveDeviceTools", () => {
     expect(await device.progress.load("drill")).toBeNull();
   });
 
+  it("keeps the tool's drawing and picture", async () => {
+    const device = store("guest-art");
+    const account = store("uid-art");
+    for (const body of ["v1", "v2"])
+      await device.tools.addVersion({
+        tool: tool("drawn", "Drawn", body),
+        label: body,
+        kind: "created",
+      });
+    const shown = (await device.tools.get("drawn"))!.currentVersionId;
+    await device.tools.setDrawing("drawn", "data:image/jpeg;base64,drawing");
+    await device.tools.setThumbnail("drawn", {
+      image: "data:image/jpeg;base64,picture",
+      versionId: shown,
+      takenAt: 5,
+    });
+    await moveDeviceTools(device, account);
+    const moved = (await account.tools.get("drawn"))!;
+    expect(moved.drawing).toBe("data:image/jpeg;base64,drawing");
+    expect(moved.thumbnail).toEqual({
+      image: "data:image/jpeg;base64,picture",
+      versionId: moved.currentVersionId,
+      takenAt: 5,
+    });
+  });
+
   it("moves a deleted tool into the account's Recently deleted, keeping the day it was deleted", async () => {
     const device = store("guest-del");
     const account = store("uid-del");
@@ -237,6 +263,54 @@ describe("moveDeviceTools", () => {
     expect(moved?.currentVersionId).toBe(versions[0]!.id);
   });
 
+  it("goes on with a tool that was copied in part, under a new id too", async () => {
+    for (const taken of [false, true]) {
+      const device = store("guest-part");
+      const account = store("uid-part");
+      for (const body of ["v1", "v2", "v3"])
+        await device.tools.addVersion({
+          tool: tool("part", "Part", body),
+          label: body,
+          kind: "changed",
+        });
+      if (taken)
+        await account.tools.addVersion({
+          tool: tool("part", "Another one"),
+          label: "Built",
+          kind: "created",
+        });
+      const add = account.tools.addVersion.bind(account.tools);
+      let copied = 0;
+      account.tools.addVersion = async (input) => {
+        if (copied === 2) throw new Error("offline");
+        copied += 1;
+        return add(input);
+      };
+      const renamed = new Map<string, string>();
+      let kept: [string, string][] = [];
+      const keep = () => (kept = [...renamed]);
+      await expect(
+        moveDeviceTools(device, account, undefined, renamed, keep),
+      ).rejects.toThrow("offline");
+      // The page was closed: only what was kept is known.
+      account.tools.addVersion = add;
+      await moveDeviceTools(device, account, undefined, new Map(kept));
+      const tools = await account.tools.list();
+      expect(tools).toHaveLength(taken ? 2 : 1);
+      const id = taken ? kept[0]![1] : "part";
+      expect((await account.tools.versions(id)).map((v) => v.label)).toEqual([
+        "v1",
+        "v2",
+        "v3",
+      ]);
+      expect((await account.tools.current(id))?.label).toBe("v3");
+      expect((await account.tools.get(id))?.basedOn).toBe(
+        taken ? "part" : undefined,
+      );
+      expect(await device.tools.list()).toEqual([]);
+    }
+  });
+
   it("recognizes a copy under the same id from an earlier attempt", async () => {
     const device = store("guest-4");
     const account = store("uid-4");
@@ -281,7 +355,19 @@ describe("moving the rest of a guest's progress and scores", () => {
     ).toBe(3);
 
     await moveDeviceTools(device, account);
-    expect(await moveDeviceProgress(device.progress, account.progress)).toBe(2);
+    await account.progress.save("tabs", { bpm: 90, mine: [{ id: "a" }] });
+    await device.progress.save("tabs", {
+      bpm: 60,
+      best: 3,
+      mine: [{ id: "b" }],
+    });
+    expect(await moveDeviceProgress(device.progress, account.progress)).toBe(4);
+    // What was made on either side stays, with the account's settings.
+    expect(await account.progress.load("tabs")).toEqual({
+      bpm: 90,
+      best: 3,
+      mine: [{ id: "b" }, { id: "a" }],
+    });
     expect(await account.progress.load("drill")).toEqual({ best: 1 });
     expect(await account.progress.load("gap-click-ramp")).toEqual({
       tempo: 90,
@@ -289,6 +375,7 @@ describe("moving the rest of a guest's progress and scores", () => {
     expect(await account.progress.load("community:abc")).toEqual({ level: 3 });
     expect(await account.progress.load("interval-ear")).toEqual({
       account: true,
+      device: true,
     });
     expect(await device.progress.list()).toEqual([]);
   });
@@ -426,6 +513,110 @@ describe("bestOfBoth (C-1)", () => {
     ).toEqual({ best: 30, bestBpm: 150, tempo: 70, mine: ["b"] });
   });
 
+  it("keeps the tabs written on both sides", () => {
+    const tab = (id: string, text: string) => ({ id, name: id, tab: text });
+    const account = { bpm: 80, mine: [tab("a", "0@6"), tab("b", "1@6")] };
+    expect(bestOfBoth(account, { bpm: 60, mine: [] })).toEqual({
+      ...account,
+      bpm: 60,
+    });
+    expect(
+      bestOfBoth(account, { mine: [tab("b", "2@6"), tab("c", "3@6")] }),
+    ).toEqual({
+      bpm: 80,
+      mine: [tab("a", "0@6"), tab("b", "2@6"), tab("c", "3@6")],
+    });
+  });
+
+  it("keeps the passages saved on both sides, each once", () => {
+    const passage = (name: string) => ({ name, link: "x", start: 1, end: 2 });
+    const slots = (passages: unknown) => ({ slots: { video: { passages } } });
+    expect(
+      bestOfBoth(
+        slots([passage("a"), passage("b")]),
+        slots([passage("b"), passage("c")]),
+      ),
+    ).toEqual(slots([passage("a"), passage("b"), passage("c")]));
+    expect(bestOfBoth(slots([passage("a")]), slots([]))).toEqual(
+      slots([passage("a")]),
+    );
+  });
+
+  it("nothing never replaces a thing someone made", () => {
+    const custom = { levels: [2, 0, 1, 0] };
+    expect(bestOfBoth({ custom, bpm: 60 }, { custom: null, bpm: 90 })).toEqual({
+      custom,
+      bpm: 90,
+    });
+    expect(bestOfBoth({ custom: null }, { custom })).toEqual({ custom });
+    // A setting switched off is the device's.
+    expect(bestOfBoth({ drone: "C" }, { drone: null })).toEqual({
+      drone: null,
+    });
+  });
+
+  it("keeps the later copy of a tab written on both", () => {
+    const tab = (text: string, editedAt?: number) => ({
+      mine: [{ id: "a", tab: text, ...(editedAt && { editedAt }) }],
+    });
+    expect(bestOfBoth(tab("later", 9), tab("older", 5))).toEqual(
+      tab("later", 9),
+    );
+    expect(bestOfBoth(tab("dated", 9), tab("not"))).toEqual(tab("dated", 9));
+    expect(bestOfBoth(tab("older", 5), tab("later", 9))).toEqual(
+      tab("later", 9),
+    );
+  });
+
+  it("what one side took out stays out, unless the other changed it", () => {
+    const base = { songs: { a: 1, b: { capo: 1 }, c: null } };
+    expect(
+      bestOfBoth(
+        { songs: { a: 1, b: { capo: 2 }, c: null } },
+        { songs: {} },
+        "",
+        true,
+        base,
+      ),
+    ).toEqual({ songs: { b: { capo: 2 } } });
+  });
+
+  it("counts answers once when both went on from the same hundred", () => {
+    const was = "01".repeat(50);
+    const tally = (C: string) => ({ tally: { C } });
+    expect(
+      bestOfBoth(
+        tally((was + "11").slice(-100)),
+        tally((was + "000").slice(-100)),
+        "",
+        true,
+        tally(was),
+      ),
+    ).toEqual(tally((was + "11" + "000").slice(-100)));
+  });
+
+  it("a Reset on this device stays when another one changed something else", () => {
+    const base = { bpm: 80, tally: { fifth: "110", sixth: "01" } };
+    expect(
+      bestOfBoth(
+        { bpm: 90, tally: { fifth: "110", sixth: "011" } },
+        { bpm: 80, tally: { octave: "1" } },
+        "",
+        true,
+        base,
+      ),
+    ).toEqual({ bpm: 90, tally: { octave: "1", sixth: "1" } });
+    expect(
+      bestOfBoth(
+        { bpm: 90, tallies: { note: { C: "1" } } },
+        { bpm: 80, tallies: {} },
+        "",
+        true,
+        { bpm: 80, tallies: { note: { C: "1" } } },
+      ),
+    ).toEqual({ bpm: 90, tallies: { note: {} } });
+  });
+
   it("takes whichever side has data", () => {
     expect(bestOfBoth(null, { best: 1 })).toEqual({ best: 1 });
     expect(bestOfBoth({ best: 1 }, null)).toEqual({ best: 1 });
@@ -439,6 +630,23 @@ describe("bestOfBoth (C-1)", () => {
     expect(bestOfBoth({ best: 40 }, { best: 18 }, tool)).toEqual({ best: 18 });
     expect(bestOfBoth({ best: 40 }, { best: null }, tool)).toEqual({
       best: 40,
+    });
+  });
+
+  it("keeps the lower best of a copy that says the lowest is best", () => {
+    const mine = { best: 18, bestIs: "lowest" };
+    expect(bestOfBoth({ best: 40 }, mine, "my-copy-a1b2c3")).toEqual(mine);
+    expect(bestOfBoth(mine, { best: 40 }, "community:abc")).toEqual(mine);
+  });
+
+  it("keeps the answers of both sides in each of several tallies", () => {
+    expect(
+      bestOfBoth(
+        { tallies: { note: { C4: "110" }, interval: { "3": "1" } } },
+        { tallies: { note: { C4: "0", D4: "1" } } },
+      ),
+    ).toEqual({
+      tallies: { note: { C4: "1100", D4: "1" }, interval: { "3": "1" } },
     });
   });
 

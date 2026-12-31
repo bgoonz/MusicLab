@@ -109,6 +109,15 @@ export class AccountCacheAuth extends DeferredAuthService {
     private readonly steps: AccountCacheSteps,
   ) {
     super(loader);
+    // An account that ends by itself (signed out in another tab, or by Firebase): the practice progress the server
+    // already has goes. Whether Firestore's copy still holds something unsent can't be known by then, so it stays.
+    let last = this.currentUser();
+    this.onChange((user) => {
+      // The same account with a new name hasn't ended.
+      if (!last.isGuest && last.id !== user.id)
+        this.steps.forgetProgress(last.id, false);
+      last = user;
+    });
   }
 
   override async signOut() {

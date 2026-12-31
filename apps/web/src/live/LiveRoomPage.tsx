@@ -34,9 +34,11 @@ import {
   clearSignals,
   displayName,
   endRoom,
+  fetchRoom,
   joinRoom,
   newSessionId,
   releaseSession,
+  savedTitle,
   setRecordingBy,
   transcriptText,
   transcriptVtt,
@@ -56,6 +58,7 @@ import { useCall, type CallStatus } from "./useCall";
 import { closeLiveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/tool-view/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
+import { spokenLanguage } from "../services/lessons/speech";
 import { useTranscriber } from "./useTranscriber";
 import { CopyButton } from "../app/interaction/CopyButton";
 import { useIceServers } from "./useIceServers";
@@ -64,7 +67,7 @@ import { useFullScreen } from "./useFullScreen";
 import { useRecorder } from "./useRecorder";
 import { useEchoWatch } from "./useEchoWatch";
 import { EchoNotice } from "./EchoNotice";
-import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { Button, ButtonLink, Card, Notice, PageHeader, TryAgain } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import {
   lessonIdForRoom,
@@ -81,6 +84,13 @@ import { t } from "../i18n";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
 import { useStaleSync } from "./useStaleSync";
+import {
+  forgetSession,
+  lastMedia,
+  lastSession,
+  rememberMedia,
+  rememberSession,
+} from "./this-tab";
 import { RelayNote } from "./RelayNote";
 import { StatusLine } from "./StatusLine";
 import { CallSettings } from "./CallSettings";
@@ -90,6 +100,9 @@ import { RecordingPanel } from "./RecordingPanel";
 import { liveScene } from "../art/pages";
 
 const c = classes(styles);
+
+const refused = (error: unknown) =>
+  (error as { code?: string } | null)?.code === "permission-denied";
 
 export function LiveRoomPage() {
   usePageMeta("Live lesson | Practice Lab", "", { index: false });
@@ -164,24 +177,6 @@ function RoomSlot({
   return <div ref={setSlot} style={{ display: "contents" }} />;
 }
 
-/** This tab's last session id for a room (kept across reloads), so a reload isn't mistaken for another device. */
-const sessionKey = (roomId: string, userId: string) =>
-  `practice-lab:live-session:${roomId}:${userId}`;
-function lastSession(roomId: string, userId: string) {
-  try {
-    return sessionStorage.getItem(sessionKey(roomId, userId));
-  } catch {
-    return null;
-  }
-}
-function rememberSession(roomId: string, userId: string, session: string) {
-  try {
-    sessionStorage.setItem(sessionKey(roomId, userId), session);
-  } catch {
-    // Without storage a reload asks once before taking over; nothing else changes.
-  }
-}
-
 /** Set in this browser once this person has been in the call here, so the end of it is saved from here. */
 const joinedKey = (roomId: string, userId: string) =>
   `practice-lab:live-joined:${roomId}:${userId}`;
@@ -199,6 +194,26 @@ function rememberJoined(roomId: string, userId: string) {
     // Without storage a lesson that ended while this page was closed is saved with the button.
   }
 }
+
+/** The lesson this browser saved the room as. Only a note: without storage the lesson is looked up when saving. */
+export function savedHere(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberSaved(key: string, lessonId: string) {
+  try {
+    localStorage.setItem(key, lessonId);
+  } catch {
+    // Storage full or blocked: the lesson is saved all the same.
+  }
+}
+
+const FULL =
+  "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link.";
 
 function Room({
   db,
@@ -228,9 +243,29 @@ function Room({
   const [attempt, setAttempt] = useState(0);
   const [session, setSession] = useState(newSessionId);
   const [claimed, setClaimed] = useState(false);
+  /** In the room for good: its host, or its guest once Join was pressed. Before that the free seat is anyone's. */
+  const [seated, setSeated] = useState(false);
+  const seatedNow = useRef(false);
+  const takeSeat = useCallback((yes: boolean) => {
+    seatedNow.current = yes;
+    setSeated(yes);
+  }, []);
+  /** The seat went to someone else, or the lesson ended, while this person was checking their sound. */
+  const turnedAway = useCallback(() => {
+    setProblem(FULL);
+    if (seatedNow.current) return;
+    setRole(null);
+    setRoom(null);
+  }, []);
   /** Whether this person has done the pre-call check (a tab that was already in the call has). */
   const [checked, setChecked] = useState(() =>
     Boolean(lastSession(roomId, user.id)),
+  );
+  /** Back in the call without that check: what was off stays off. */
+  const [startWith] = useState(() =>
+    checked
+      ? lastMedia(roomId, user.id)
+      : { mic: true, camera: true, music: true },
   );
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
@@ -240,7 +275,8 @@ function Room({
   const [elsewhere, setElsewhere] = useState<Role | null>(null);
   const [takeOver, setTakeOver] = useState(false);
   const [left, setLeft] = useState(false);
-  const [music, setMusic] = useState(true);
+  const leftNow = useRef(false);
+  const [music, setMusic] = useState(startWith.music);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
   const [transcribe, setTranscribe] = useState(false);
   const [written, setWritten] = useState<TranscriptSegment[]>([]);
@@ -250,14 +286,11 @@ function Room({
     let live = true;
     setClaimed(false);
     setOpenError(null);
-    pageRead(() => joinRoom(db, roomId, user))
+    pageRead(() => joinRoom(db, roomId, user, checked))
       .then(async (result) => {
         if (!live) return;
         if ("error" in result) {
-          if (result.error === "full")
-            setProblem(
-              "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link.",
-            );
+          if (result.error === "full") turnedAway();
           else setMissing(true);
           return;
         }
@@ -275,12 +308,18 @@ function Room({
           return;
         }
         setElsewhere(null);
+        takeSeat(result.role === "host" || result.room.guestId === user.id);
         setRole(result.role);
         setRoom(result.room);
         // The other side isn't offered a call until this person has checked their sound and joined.
         if (result.room.status === "open" && !checked) return;
         if (result.room.status === "open") {
           await claimSession(db, roomId, result.role, session);
+          if (leftNow.current) {
+            // Leave was pressed meanwhile: the seat goes back.
+            void releaseSession(db, roomId, result.role).catch(() => {});
+            return;
+          }
           rememberSession(roomId, user.id, session);
           rememberJoined(roomId, user.id);
           // Reloaded or closed while recording: nothing is recorded from here now, so the notice goes.
@@ -293,25 +332,49 @@ function Room({
     return () => {
       live = false;
     };
-  }, [db, roomId, user, session, takeOver, checked, attempt]);
+  }, [
+    db,
+    roomId,
+    user,
+    session,
+    takeOver,
+    checked,
+    attempt,
+    takeSeat,
+    turnedAway,
+  ]);
 
   useEffect(() => {
     if (!role) return;
-    const stopRoom = watchRoom(
+    // Deleted with its host's account while it was open here: over, as with End.
+    const gone = () => setRoom((now) => now && { ...now, status: "ended" });
+    return watchRoom(
       db,
       roomId,
-      (next) => next && setRoom(next),
-      (e) =>
-        setProblem(
-          explainActionError(t("Lost the connection to the lesson."), e),
-        ),
+      (next) => (next ? setRoom(next) : gone()),
+      (e) => {
+        if (!seatedNow.current) return turnedAway();
+        const lost = () =>
+          setProblem(
+            explainActionError(t("Lost the connection to the lesson."), e),
+          );
+        // The two people in it may always read it: refused twice, it was deleted.
+        if (!refused(e)) return lost();
+        fetchRoom(db, roomId).then(lost, (again: unknown) =>
+          refused(again) ? gone() : lost(),
+        );
+      },
     );
-    const stopTranscript = watchTranscript(db, roomId, setWritten, () => {});
-    return () => {
-      stopRoom();
-      stopTranscript();
-    };
-  }, [db, roomId, role]);
+  }, [db, roomId, role, turnedAway]);
+
+  // Only the two people in the room may read it.
+  useEffect(() => {
+    if (!seated) return;
+    // Lines only ever come: none at all, after some, is the room being deleted. What was said is still saved here.
+    const keep = (next: TranscriptSegment[]) =>
+      setWritten((now) => (next.length ? next : now));
+    return watchTranscript(db, roomId, keep, () => {});
+  }, [db, roomId, seated]);
 
   const mySession = role === "host" ? room?.hostSession : room?.guestSession;
   // After Leave the seat is given back, which isn't another page taking it.
@@ -325,6 +388,8 @@ function Room({
   }, [active]);
 
   const stopRecording = useRef(async () => {});
+  /** Sends what is still being transcribed here, before the host's End takes no more. */
+  const lastWords = useRef(async () => {});
   const relay = useIceServers(roomId, () => stopRecording.current());
   const call = useCall({
     db,
@@ -334,7 +399,9 @@ function Room({
     session,
     music,
     active,
+    startWith,
     iceServers: relay.iceServers,
+    onEnding: () => lastWords.current(),
   });
   useStaleSync({
     db,
@@ -344,6 +411,16 @@ function Room({
     watching: Boolean(role),
     connected: call.status === "connected" || !active,
   });
+  // For a reload, also the one after buying the relay hour.
+  const { micOn, cameraWanted } = call;
+  useEffect(() => {
+    if (active)
+      rememberMedia(roomId, user.id, {
+        mic: micOn,
+        camera: cameraWanted,
+        music,
+      });
+  }, [active, roomId, user.id, micOn, cameraWanted, music]);
   const metronome = useSharedMetronome(call.channel, role);
   const [metroBpm, setMetroBpm] = useState(80);
   /** How loud the other person is here (their video element's volume), to balance against your own instrument. */
@@ -364,18 +441,35 @@ function Room({
     const timer = setTimeout(() => startMetronome(metroBpm), 400);
     return () => clearTimeout(timer);
   }, [metroRunning, runningBpm, metroBpm, startMetronome]);
+  /** The host's clock minus this one, once the call has measured it: every line's time is in the host's clock. */
+  const hostAhead = useRef(0);
+  hostAhead.current = metronome.offsetMs;
+  const phraseSent = useRef<Promise<void>>(Promise.resolve());
   const onPhrase = useCallback(
-    (text: string) => void addSegment(db, roomId, user, text).catch(() => {}),
+    (text: string) => {
+      phraseSent.current = addSegment(
+        db,
+        roomId,
+        user,
+        text,
+        Date.now() + hostAhead.current,
+      ).catch(() => {});
+    },
     [db, roomId, user],
   );
   const transcriber = useTranscriber(
     active && transcribe && call.micOn,
     onPhrase,
+    spokenLanguage(),
   );
+  lastWords.current = () => {
+    transcriber.finish();
+    return phraseSent.current;
+  };
   const recorder = useRecorder({
     local: call.local,
     remote: call.remote,
-    title: room?.title ?? "Lesson",
+    title: room ? savedTitle(room, user.id) : "Lesson",
     roomId,
   });
   stopRecording.current = async () => {
@@ -403,7 +497,7 @@ function Room({
   // The lesson's shared audio context goes with the page.
   useEffect(() => () => closeLiveAudio(), []);
 
-  // M mutes, V turns the camera on and off (not while typing).
+  // M mutes, V turns the camera on and off (not while typing; a volume slider or a tick box isn't).
   const { toggleMic, toggleCamera } = call;
   useEffect(() => {
     if (!active || !onPage) return;
@@ -411,7 +505,12 @@ function Room({
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
         return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      if (
+        target?.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), textarea, select, [contenteditable]",
+        )
+      )
+        return;
       if (event.key === "m" || event.key === "M") toggleMic();
       else if (event.key === "v" || event.key === "V") toggleCamera();
       else return;
@@ -494,7 +593,7 @@ function Room({
   // --- Saving the transcript as a lesson ---
   const savedKey = `practice-lab:live-lesson:${roomId}:${user.id}`;
   const [lessonId, setLessonId] = useState<string | null>(() =>
-    localStorage.getItem(savedKey),
+    savedHere(savedKey),
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -512,10 +611,11 @@ function Room({
     [written, hostId, hostName, guestName],
   );
   const text = useMemo(() => transcriptText(segments), [segments]);
-  const lessonDate = room
-    ? toDateKey(new Date(room.createdAt))
-    : toDateKey(new Date());
-  const lessonTitle = room?.title ?? "Live lesson";
+  // The day it took place: a link can be made days before. Until someone speaks, the day the link was made.
+  const lessonDate = toDateKey(
+    new Date(segments[0]?.at ?? room?.createdAt ?? Date.now()),
+  );
+  const lessonTitle = room ? savedTitle(room, user.id) : "Live lesson";
 
   /** The AI's notes, kept until they are saved: a save that failed doesn't cost a second request. */
   const digested = useRef<{
@@ -532,7 +632,7 @@ function Room({
         const there = await lessons.get(roomLessonId).catch(() => undefined);
         if (there) {
           foundSaved.current = true;
-          localStorage.setItem(savedKey, roomLessonId);
+          rememberSaved(savedKey, roomLessonId);
           setLessonId(roomLessonId);
           return;
         }
@@ -551,10 +651,16 @@ function Room({
           digest: result?.digest,
           usage: result?.usage,
         });
-        const lesson = await lessons.save(
-          there === null ? { ...fresh, id: roomLessonId } : fresh,
-        );
-        localStorage.setItem(savedKey, lesson.id);
+        // Asked again after the AI, which takes a while: the page may have been saved from another device meanwhile,
+        // and that lesson isn't replaced. These notes are saved beside it.
+        const free =
+          there === null &&
+          (!result ||
+            (await lessons.get(roomLessonId).catch(() => undefined)) === null);
+        const lesson = free ? { ...fresh, id: roomLessonId } : fresh;
+        // Offline it is on this device at once, and goes to the account when it can.
+        await sentOrQueued(lessons.save(lesson));
+        rememberSaved(savedKey, lesson.id);
         setLessonId(lesson.id);
       } catch (e) {
         setSaveError(explainActionError(t("Couldn't save the lesson."), e));
@@ -625,7 +731,8 @@ function Room({
         if (!lesson || !withWholeTranscript(lesson, text)) return;
         // Saved from "Edit first" or another device: words the musician changed there stay as they are.
         if (foundSaved.current && !text.startsWith(lesson.transcript)) {
-          if (segments.some((segment) => segment.at > lesson.createdAt))
+          const savedAt = lesson.createdAt + hostAhead.current;
+          if (segments.some((segment) => segment.at > savedAt))
             setSaveError(
               t(
                 "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.",
@@ -647,6 +754,7 @@ function Room({
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
     setChecked(true);
+    leftNow.current = false;
     setLeft(false);
     setTakeOver(true);
     setSession(newSessionId());
@@ -659,6 +767,7 @@ function Room({
     // The last words go in before the lesson ends and takes no more.
     transcriber.finish();
     if (role === "host") {
+      await call.askLastWords();
       await endRoom(db, roomId).catch((e: unknown) => {
         setTranscribe(false);
         setProblem(explainActionError(t("Couldn't end the lesson."), e));
@@ -666,7 +775,9 @@ function Room({
       void clearSignals(db, roomId).catch(() => {});
     } else {
       call.hangUp();
+      leftNow.current = true;
       setLeft(true);
+      forgetSession(roomId, user.id);
       if (role && mySession === session)
         void releaseSession(db, roomId, role).catch(() => {});
     }
@@ -730,7 +841,7 @@ function Room({
         {dialog}
         <FloatingCall
           roomId={roomId}
-          title={room.title}
+          title={lessonTitle}
           other={otherName}
           role={role}
           call={{ ...call, status }}
@@ -857,7 +968,7 @@ function Room({
               <p className={c("crumbs")}>
                 <Link to="/live">Live lessons</Link>
               </p>
-              <h1 data-help-private>{room.title}</h1>
+              <h1 data-help-private>{lessonTitle}</h1>
             </div>
             {/* The host can close a lesson before it starts (one made by mistake, or no longer needed). */}
             {role === "host" && (
@@ -894,6 +1005,7 @@ function Room({
           <PreCallCheck
             room={room}
             role={role}
+            account={user.email ?? user.name}
             music={music}
             setMusic={setMusic}
             audioInput={call.audioInput}
@@ -915,7 +1027,7 @@ function Room({
             <p className={c("crumbs")}>
               <Link to="/live">Live lessons</Link>
             </p>
-            <h1 data-help-private>{room.title}</h1>
+            <h1 data-help-private>{lessonTitle}</h1>
             <p className={c("muted small")} data-help-private>
               {other ? (
                 `With ${other}`
@@ -1008,7 +1120,15 @@ function Room({
           </Notice>
         )}
         {call.mediaError && (
-          <Notice tone="bad" role="alert">
+          <Notice
+            tone="bad"
+            role="alert"
+            action={
+              call.mediaFailed && (
+                <TryAgain reads={false} onRetry={call.retryMedia} />
+              )
+            }
+          >
             {call.mediaError}
           </Notice>
         )}
@@ -1252,9 +1372,11 @@ function Room({
                   )
                 }
               >
-                {room.status === "ended"
-                  ? "This lesson has ended."
-                  : "You left the lesson."}
+                {room.expired
+                  ? t("This link has expired. Start a new lesson.")
+                  : room.status === "ended"
+                    ? "This lesson has ended."
+                    : "You left the lesson."}
               </Notice>
             )}
             <RecordingPanel

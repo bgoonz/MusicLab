@@ -1,4 +1,4 @@
-import { apiFetch } from "@practice-lab/protocol";
+import { apiFetch, lowerTags } from "@practice-lab/protocol";
 import type { Tool } from "@practice-lab/protocol";
 import { appCheckHeaders } from "../sign-in/app-check";
 
@@ -31,7 +31,7 @@ export function toolText(html: string): string {
 /** `https` links in href or src attributes. */
 function httpsLinks(html: string): string[] {
   const links: string[] = [];
-  const lower = html.toLowerCase();
+  const lower = lowerTags(html);
   for (const name of ["href", "src"]) {
     let i = 0;
     while (i < html.length) {
@@ -68,7 +68,7 @@ function httpsLinks(html: string): string[] {
 
 /** Drop one kind of element, including a close tag like `</script >` or `</SCRIPT>`. */
 function stripElement(html: string, name: string): string {
-  const lower = html.toLowerCase();
+  const lower = lowerTags(html);
   const open = `<${name}`;
   const close = `</${name}`;
   let out = "";

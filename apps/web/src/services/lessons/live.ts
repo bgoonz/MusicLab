@@ -20,6 +20,7 @@ import {
 import type { AppUser } from "../sign-in/auth";
 import { deleteInBatches } from "../batch-writes";
 import { FORMER_OWNER_ID, FORMER_OWNER_NAME } from "../community/community";
+import { known, needConnection, sentOrQueued } from "../queued-write";
 
 /**
  * Live lessons: a one-to-one video call between a teacher and a student, with a transcript that
@@ -59,6 +60,8 @@ export interface LiveRoom {
   endedAt: number | null;
   /** Who is recording the call right now (their name), so the other person always knows. */
   recordingBy?: string | null;
+  /** Its 30 days are over: it counts as ended, as nothing sent to it is taken any more. */
+  expired?: boolean;
 }
 
 export interface TranscriptSegment {
@@ -110,6 +113,8 @@ const descriptionOf = (value: unknown): SessionDescription | null => {
  * but not in rooms from before 30 December 2026).
  */
 export function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
+  const expires = data.expiresAt as { toMillis?: () => number } | undefined;
+  const expired = (expires?.toMillis?.() ?? Infinity) <= Date.now();
   return {
     id,
     title: textOf(data.title, LIVE_LIMITS.title) ?? "Live lesson",
@@ -121,13 +126,34 @@ export function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
     guestSession: sessionOf(data.guestSession),
     offer: descriptionOf(data.offer),
     answer: descriptionOf(data.answer),
-    status: data.status === "open" ? "open" : "ended",
+    status: data.status === "open" && !expired ? "open" : "ended",
     createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
     endedAt: typeof data.endedAt === "number" ? data.endedAt : null,
     recordingBy: textOf(data.recordingBy, LIVE_LIMITS.name),
+    // One that was ended says so, whatever its age.
+    ...(expired && data.status === "open" ? { expired } : {}),
   };
 }
 
+const untitled = (name: string) =>
+  `Lesson with ${name}`.slice(0, LIVE_LIMITS.title);
+
+/** What a room is saved as in this person's Lessons: one left without a title is named after the other person. */
+export function savedTitle(
+  room: Pick<LiveRoom, "title" | "hostId" | "hostName" | "guestName">,
+  userId: string,
+): string {
+  return room.hostId === userId &&
+    room.guestName &&
+    room.title === untitled(room.hostName)
+    ? untitled(room.guestName)
+    : room.title;
+}
+
+/** How long a new room may take to reach the server before it's given up. */
+const CREATE_WAIT_MS = 15_000;
+
+/** A room to send a link to, so it has to be there: without a connection it says so, and none is made later. */
 export async function createRoom(
   db: Firestore,
   user: AppUser,
@@ -136,8 +162,7 @@ export async function createRoom(
   const room: LiveRoom = {
     id: newRoomId(),
     title:
-      title.trim().slice(0, LIVE_LIMITS.title) ||
-      `Lesson with ${displayName(user)}`,
+      title.trim().slice(0, LIVE_LIMITS.title) || untitled(displayName(user)),
     hostId: user.id,
     hostName: displayName(user),
     guestId: null,
@@ -151,10 +176,19 @@ export async function createRoom(
     endedAt: null,
     recordingBy: null,
   };
-  await setDoc(roomDoc(db, room.id), {
-    ...room,
-    expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)),
-  });
+  needConnection();
+  const ref = roomDoc(db, room.id);
+  const sent = await sentOrQueued(
+    setDoc(ref, {
+      ...room,
+      expiresAt: Timestamp.fromMillis(liveExpiry(room.createdAt)),
+    }),
+    CREATE_WAIT_MS,
+  );
+  if (!sent) {
+    void deleteDoc(ref).catch(() => {});
+    throw Object.assign(new Error("No answer"), { code: "unavailable" });
+  }
   return room;
 }
 
@@ -165,11 +199,15 @@ export type JoinResult =
 const permissionDenied = (error: unknown) =>
   (error as { code?: string })?.code === "permission-denied";
 
-/** Open a room from its link: the host gets their room back; the first other person becomes the guest. */
+/**
+ * Open a room from its link: the host gets their room back; the first other person becomes the guest. With
+ * `take` false a free seat is only looked at, so an account that opened the link by mistake doesn't keep it.
+ */
 export async function joinRoom(
   db: Firestore,
   roomId: string,
   user: AppUser,
+  take = true,
 ): Promise<JoinResult> {
   // The rules show a room to someone outside it only while it's open with a free seat, so a
   // refusal means it's full, has ended or has expired (or never existed).
@@ -183,12 +221,18 @@ export async function joinRoom(
   if (room.hostId === user.id) return { room, role: "host" };
   if (room.guestId === user.id) return { room, role: "guest" };
   if (room.guestId) return { error: "full" };
+  if (!take) return { room, role: "guest" };
   // The rules only let this through while the guest seat is empty, so two people can't both take it.
-  await updateDoc(roomDoc(db, roomId), {
-    guestId: user.id,
-    guestName: displayName(user),
-    guestSession: null,
-  });
+  try {
+    await updateDoc(roomDoc(db, roomId), {
+      guestId: user.id,
+      guestName: displayName(user),
+      guestSession: null,
+    });
+  } catch (error) {
+    if (permissionDenied(error)) return { error: "full" };
+    throw error;
+  }
   return {
     room: { ...room, guestId: user.id, guestName: displayName(user) },
     role: "guest",
@@ -203,8 +247,11 @@ export function watchRoom(
 ) {
   return onSnapshot(
     roomDoc(db, roomId),
-    (snapshot) =>
-      onRoom(snapshot.exists() ? toRoom(snapshot.id, snapshot.data()) : null),
+    (snapshot) => {
+      if (snapshot.exists()) onRoom(toRoom(snapshot.id, snapshot.data()));
+      // Offline, a room this device doesn't hold isn't a room that is gone.
+      else if (!snapshot.metadata.fromCache) onRoom(null);
+    },
     onError,
   );
 }
@@ -359,11 +406,13 @@ export function watchSignals(
   );
 }
 
+/** One finished phrase; `at` is in the host's clock, so both people's lines are in the order they were said. */
 export async function addSegment(
   db: Firestore,
   roomId: string,
   user: AppUser,
   text: string,
+  at = Date.now(),
 ) {
   const trimmed = text.trim().slice(0, LIVE_LIMITS.segment);
   if (!trimmed) return;
@@ -371,7 +420,7 @@ export async function addSegment(
     speakerId: user.id,
     speakerName: displayName(user),
     text: trimmed,
-    at: Date.now(),
+    at,
     expiresAt: Timestamp.fromMillis(liveExpiry()),
   });
 }
@@ -406,6 +455,9 @@ export async function listMyRooms(
     getDocs(query(collection(db, ROOMS), where("hostId", "==", userId))),
     getDocs(query(collection(db, ROOMS), where("guestId", "==", userId))),
   ]);
+  // Of the two lists one is often empty; none at all, from this device alone, isn't "no lessons yet".
+  if (hosted.empty) known(joined);
+  if (joined.empty) known(hosted);
   const rooms = new Map<string, LiveRoom>();
   for (const snapshot of [...hosted.docs, ...joined.docs])
     rooms.set(snapshot.id, toRoom(snapshot.id, snapshot.data()));
@@ -423,6 +475,9 @@ export async function deleteMyRooms(db: Firestore, userId: string) {
     const signals = collection(ref, "signals");
     const transcript = collection(ref, "transcript");
     const hosted = room.hostId === userId;
+    // The other person may still have it open: it ends for them as with End, and their page keeps its transcript.
+    if (hosted && room.status === "open")
+      await endRoom(db, room.id).catch(() => {});
     const found = await Promise.all(
       hosted
         ? [getDocs(signals), getDocs(transcript)]

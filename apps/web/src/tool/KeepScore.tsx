@@ -36,8 +36,10 @@ export function useKeepScore(progressKey: string | null): {
 } {
   const { auth, user, device, progress } = useServices();
   const { signIn: askToSignIn, error } = useSignIn();
+  // A setup's score moves with the setup itself, as the page looks that up (bringPendingSetup).
   const pendingHere = () =>
     progressKey !== null &&
+    !progressKey.startsWith("setup:") &&
     !user.isGuest &&
     session.get(KEEP_SCORE_PENDING) === progressKey;
   const [ready, setReady] = useState(() => !pendingHere());
@@ -77,11 +79,12 @@ export function useKeepScore(progressKey: string | null): {
 
   const onEvent = useCallback(
     (event: SandboxEvent) => {
-      if (event.kind !== "result" || !isScoredResult(event.result)) return;
+      if (event.kind !== "result") return;
+      if (!isScoredResult(event.result, progressKey)) return;
       scored.current = true;
       wait();
     },
-    [wait],
+    [wait, progressKey],
   );
 
   const onActivity = useCallback(() => {

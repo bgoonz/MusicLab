@@ -96,7 +96,9 @@
   position: absolute;
   right: 0;
   top: calc(100% + var(--space-3));
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(70vw, 420px);
+  background: var(--surface);
 }
 .hero-actions {
   display: flex;

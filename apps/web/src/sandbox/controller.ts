@@ -212,7 +212,12 @@ export interface SandboxOptions {
    */
   review?: readonly (string | ReviewItem)[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
-  defaults?: SettingValues | null;
+  defaults?: SettingValues | null | (() => SettingValues | null);
+  /**
+   * Asked as the tool is about to be told how to start: something its defaults still wait for (the account's
+   * settings), or null to start at once. It must end by itself, soon.
+   */
+  startAfter?: () => Promise<void> | null;
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
   excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
@@ -347,6 +352,9 @@ const OPEN_FILE_ANSWER_MS = 5_000;
  */
 export const READY_AFTER_LOAD_MS = 3_000;
 
+/** A start limit that fires this long after it was due: the page was suspended meanwhile. */
+const BOOT_LATE_MS = 2_000;
+
 /**
  * What a musician reads when the sandbox didn't start: no server names or commands. A development
  * build adds what the developer needs.
@@ -408,12 +416,15 @@ export class SandboxController {
   #opening: { id: number; done(ok: boolean): void } | null = null;
   #openFileId = 0;
   #ready = false;
+  /** The sandbox is ready and waits for `startAfter`. */
+  #held = false;
   #loads = 0;
   /** The sandbox page's address, for loading it once more (#retryStart). */
   #src = "";
   /** Whether the page was loaded again after it loaded without saying ready. */
   #retried = false;
   #bootTimer = 0;
+  #dropLastSave = false;
   /** When the tool said it had loaded (performance.now()), or null before. */
   #loadedAt: number | null = null;
   #startErrorSent = false;
@@ -519,6 +530,7 @@ export class SandboxController {
     this.#iframe = iframe;
 
     window.addEventListener("message", this.#onMessage);
+    window.addEventListener("visibilitychange", this.#onVisible);
     // Listeners go on before src is set, so the first load event is always the sandbox page.
     iframe.addEventListener("load", this.#onLoad);
     if (!early) {
@@ -615,6 +627,28 @@ export class SandboxController {
     );
   }
 
+  /** The sandbox is ready: start the tool, once what its defaults wait for is there. */
+  #startWhenSettled() {
+    if (this.#ready || this.#held) return;
+    const settled = this.#options.startAfter?.();
+    if (!settled) return this.#init();
+    this.#held = true;
+    // The sandbox did start: its limit is over.
+    window.clearTimeout(this.#bootTimer);
+    void settled.then(() => {
+      this.#held = false;
+      if (this.#status === "booting") this.#init();
+    });
+  }
+
+  #init() {
+    this.#ready = true;
+    this.#initMyFiles();
+    this.#partsTold = this.#hearsParts();
+    this.#post(this.#initMessage());
+    this.#afterInit();
+  }
+
   #afterInit() {
     // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
     if (isCapturing())
@@ -624,8 +658,15 @@ export class SandboxController {
 
   #startBootTimer() {
     window.clearTimeout(this.#bootTimer);
+    const due = performance.now() + this.#options.bootTimeoutMs;
     this.#bootTimer = window.setTimeout(() => {
       if (!this.#ready && this.#status === "booting") {
+        // Out of sight, or suspended with the app until long after it was due: that time doesn't count.
+        if (
+          document.visibilityState === "hidden" ||
+          performance.now() > due + BOOT_LATE_MS
+        )
+          return this.#startBootTimer();
         this.#halt(
           "unavailable",
           didNotStartReason(this.#options.sandboxOrigin),
@@ -635,12 +676,23 @@ export class SandboxController {
     this.#timers.push(this.#bootTimer);
   }
 
+  /** Back in view while still starting: a fresh limit, as nothing loads while a phone's app is away. */
+  #onVisible = () => {
+    if (
+      document.visibilityState === "visible" &&
+      !this.#ready &&
+      this.#status === "booting"
+    )
+      this.#startBootTimer();
+  };
+
   /**
    * The sandbox page loaded but never said ready (READY_AFTER_LOAD_MS): load it once more. No tool code has
    * run yet (it comes with "init", after ready), so this is the same as a first start.
    */
   #retryStart() {
-    if (this.#ready || this.#status !== "booting" || this.#retried) return;
+    if (this.#ready || this.#held || this.#status !== "booting") return;
+    if (this.#retried) return;
     this.#retried = true;
     this.#loads = 0;
     this.#startBootTimer();
@@ -860,8 +912,12 @@ export class SandboxController {
     });
   }
 
-  /** Stop the tool. Initiated by the app, so it emits no status event. */
-  dispose() {
+  /**
+   * Stop the tool. Initiated by the app, so it emits no status event. `lastSave` false: what it still had to save
+   * is dropped (Reset), also when it is disposed again.
+   */
+  dispose({ lastSave = true } = {}) {
+    if (!lastSave) this.#dropLastSave = true;
     this.#phone?.removeEventListener("change", this.#onPhone);
     this.#teardown();
     if (this.#status === "booting" || this.#status === "running")
@@ -893,13 +949,14 @@ export class SandboxController {
       waiting.reject(new Error("The tool closed."));
     this.#snapshots.clear();
     window.removeEventListener("message", this.#onMessage);
+    window.removeEventListener("visibilitychange", this.#onVisible);
     this.#iframe.removeEventListener("load", this.#onLoad);
     for (const timer of this.#timers) {
       window.clearTimeout(timer);
       window.clearInterval(timer);
     }
     this.#timers = [];
-    this.#acceptLastSave();
+    if (!this.#dropLastSave) this.#acceptLastSave();
     // Removing the iframe destroys its browsing context, including a frozen or navigated page.
     this.#iframe.remove();
   }
@@ -1206,12 +1263,7 @@ export class SandboxController {
 
     switch (message.type) {
       case "ready":
-        if (this.#ready) return;
-        this.#ready = true;
-        this.#initMyFiles();
-        this.#partsTold = this.#hearsParts();
-        this.#post(this.#initMessage());
-        this.#afterInit();
+        this.#startWhenSettled();
         break;
       case "loaded":
         this.#loadedAt ??= performance.now();
@@ -1346,9 +1398,11 @@ export class SandboxController {
   /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
   #defaultSettings(): { defaults?: SettingValues } {
     const fields = this.#options.tool.manifest.settings;
-    if (!this.#options.defaults || !fields?.length) return {};
+    const given = this.#options.defaults;
+    const wanted = typeof given === "function" ? given() : given;
+    if (!wanted || !fields?.length) return {};
     const defaults = Object.fromEntries(
-      Object.entries(this.#options.defaults).filter(([key]) =>
+      Object.entries(wanted).filter(([key]) =>
         fields.some((f) => f.key === key),
       ),
     );

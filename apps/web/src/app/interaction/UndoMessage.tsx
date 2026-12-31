@@ -16,9 +16,10 @@ import {
   UNDO_MS,
   currentUndo,
   dismissUndo,
-  showNotice,
+  pressUndo,
+  showUndo,
   subscribeUndo,
-  undoInTime,
+  undoWork,
   type UndoNote,
 } from "./undo";
 import styles from "./UndoMessage.module.css";
@@ -34,7 +35,7 @@ const nowhere = () =>
  * The one Undo message, at the bottom of the screen: what was removed and an Undo button. It stays about
  * 8 seconds, stays while the pointer or focus is on it or Undo is at work, and is read out by screen readers (a polite live
  * region that is always in the page, so the text it receives is announced). Rendered once, in App.tsx,
- * with the retry notice (RetryNotice.tsx) above it. While a tool or a video covers the window (cover.ts),
+ * with the retry notice (RetryNotice.tsx) above it. While a tool, a video or a dialog covers the window (cover.ts),
  * the whole region is drawn inside it instead: nothing outside it can be seen then.
  */
 export function UndoMessage() {
@@ -63,8 +64,9 @@ export function UndoMessage() {
 
 function Message({ note }: { note: UndoNote }) {
   const [held, setHeld] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const work = useSyncExternalStore(subscribeUndo, undoWork, undoWork);
+  const busy = work === "busy";
+  const failed = work === "failed";
   useEffect(() => {
     if (held || busy) return;
     const timer = window.setTimeout(() => dismissUndo(note.id), UNDO_MS);
@@ -92,19 +94,16 @@ function Message({ note }: { note: UndoNote }) {
     };
   }, []);
 
-  async function undo() {
-    setBusy(true);
-    try {
-      const late = () => {
-        // The message has gone; a newer one isn't replaced.
-        if (!currentUndo()) showNotice(t("Couldn't bring it back."));
-      };
-      if (await undoInTime(note, late)) dismissUndo(note.id);
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  }
+  const undo = () =>
+    pressUndo(note, () => {
+      // The message has gone; a newer one isn't replaced.
+      if (!currentUndo() && note.onUndo)
+        showUndo({
+          message: t("Couldn't bring it back."),
+          onUndo: note.onUndo,
+          undoLabel: t("Try again"),
+        });
+    });
 
   return (
     <div
@@ -119,7 +118,7 @@ function Message({ note }: { note: UndoNote }) {
       <span className={c("text")} data-testid="undo-text">
         {failed ? t("Couldn't bring it back.") : note.message}
       </span>
-      {note.onUndo && !failed && (
+      {note.onUndo && (
         <Button
           size="sm"
           variant="primary"
@@ -127,7 +126,7 @@ function Message({ note }: { note: UndoNote }) {
           disabled={busy}
           onClick={() => void undo()}
         >
-          {note.undoLabel ?? t("Undo")}
+          {failed ? t("Try again") : (note.undoLabel ?? t("Undo"))}
         </Button>
       )}
       <button

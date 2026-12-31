@@ -41,7 +41,7 @@ describe("templates", () => {
     expect(field?.type).toBe("select");
     if (field?.type !== "select") return;
     expect(field.options.map(optionValue)).toEqual(
-      TUNER_INSTRUMENTS.map((instrument) => instrument.id),
+      TUNER_INSTRUMENTS.map(({ id }) => id),
     );
   });
 

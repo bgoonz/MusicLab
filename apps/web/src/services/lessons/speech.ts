@@ -4,6 +4,8 @@
  * Chrome sends the audio to Google's speech service; Safari recognizes on the device or with Apple.
  */
 
+import { intlLocale, matchesApp } from "../../i18n";
+
 export interface RecognitionResult {
   readonly isFinal: boolean;
   readonly 0: { readonly transcript: string };
@@ -38,6 +40,15 @@ export function recognizer(): RecognitionConstructor | null {
 }
 
 export const speechSupported = () => recognizer() !== null;
+
+/**
+ * The language to listen in: the app's. Someone whose language the app doesn't have speaks their own, though they
+ * read the app in another.
+ */
+export function spokenLanguage(): string {
+  const own = navigator.language;
+  return own && !matchesApp(own) ? own : intlLocale();
+}
 
 /** Adds spoken words after what is already in the box, with one space between. */
 export function appendSpoken(before: string, spoken: string): string {

@@ -38,16 +38,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — iOS 1.0.2 (45) in TestFlight (`claude/ios-build-45-c600b2`, 30 December)
+## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
-Uploaded 01:54 UTC on 31 December from `8182f004` (main `68edb964` plus the build number); not submitted for App Review.
-The first build with the My files tab and the 30 December bug hunt; iPhone sync is in it but stays off (`CLOUD_SYNC` is `web` only).
-Not opened on a phone or in the Simulator. [Log](docs/log/2026-12-30-ios-build-45.md).
-
-**Next step:** Bryan tries it on his phone, the My files tab first ([C22](docs/test-later.md#c22)).
+The light pass: seven faults, none serious. A routine's recap keeps the score of every mode of a tool; what a pupil did before signing in is still found after it (shared link, Calendar, a routine left
+halfway); Chord Play-Along's keys go on after another chart is picked. Parts **sandbox, worker, app** (the Worker only for one example the AI learns from); not live until `land` writes its rollback row.
+Go back all together, the app first, to `17071b4e`. No Worker code, migration, rule, limit or stored data changes.
+What was found and why it was missed: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+**Next:** another pass, as this one found something; the hunt ends with a full broad pass that finds nothing new.
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
+- 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
+- 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
+- 31 Dec — Live lessons (`claude/live-lesson-camera-stays-off`): a reload keeps the microphone and camera off when they were (not known: both off), and after Leave the lesson opens at the sound check. `apps/web/src/live/this-tab.ts`. App only; live when its rollback row says so.
+- 31 Dec — Bug hunt, round 5, about 180 fixes, live (`2a3448c4`); go back all together, the app first. If the page tips' "?" stays away, look at `app/frame/PageTip.tsx`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-5).
+- 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
 - 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.
@@ -151,6 +157,27 @@ the live site shows no such setting: only a server on this computer, with a deve
 
 **Next step:** Bryan's answer on the drums (the Song-lab handoff chat is asking him), then his yes to deploying. Nothing lands before that.
 
+### 31 December 2026 — Bug hunt, round 5: the faults that lose people's work (`claude/bug-hunt-saved-work`, Claude Opus)
+
+Six faults of the fifth reading, each with a test that failed first. What was wrong and why it was missed: [Round 5](docs/plans/bug-hunt-2026-12-30.md#round-5).
+
+- **To know:** a waiting save (`services/tools/offline-progress.ts`) now carries `base`, the account's copy it was made from, and `bestOfBoth` merges against it.
+  A backup reads through `fromServer` (`services/firestore.ts`): a new kind of stored thing goes in `parts` there. `lowerTags` (protocol) is for finding tags in HTML,
+  never `toLowerCase`. No migration, rule or limit changes, and nothing stored is deleted.
+- **Next:** land parts **sandbox,worker,app**. Then the Stripe refund on its own branch, the other shares of round 5, and round 6.
+
+### 31 December 2026 — Bug hunt, rounds 3 and 4 (`claude/bug-hunt-rounds-3-4`, Claude Opus)
+
+Rounds 3 (138 findings by eight fresh readers) and 4 (about 150 by eleven), nearly all fixed, brought into the grouped folders as one branch and landing. It replaces
+`claude/bug-hunt-round-3` and `claude/bug-hunt-round-4`. What was wrong, why it was missed and what is left on purpose: the hunt's
+[Round 3](docs/plans/bug-hunt-2026-12-30.md#round-3) and [Round 4](docs/plans/bug-hunt-2026-12-30.md#round-4).
+
+- **To know:** stored AI results are deleted after a day, and with their account (Bryan's yes). Every kept browser database opens again after Safari
+  closed it (`services/kept-database.ts`: use it for new ones). Microphone and MIDI times now take off the output delay the browser reports, and takes made along with
+  something the headphones' delay: undo `72aa44e8c` if good playing is judged early. The band counts the meter's own beats. In a live lesson a guest takes the seat on Join.
+- **Checked:** `npm run checks` and `npm run test:rules`. Not run on the branch: the browser tests (`land` runs them all), anything by ear or on a phone.
+- **Next:** land parts **sandbox,worker,app**. Then round 5, a full broad pass.
+
 ### 31 December 2026 — Song Studio: a visitor on a slow connection is asked what's playing too (`claude/song-studio-late-offer`, Claude Opus)
 
 Found on the live site: the tool learned that MuScriptor is on offer only as it started, and the Worker's answer beat that by 0.1 s. When it came
@@ -225,6 +252,7 @@ wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](d
   and Android file changes aren't compiled; they go out with the next app build.
 - **Landing log:** docs that land beside a train, and a release finished by landing again, are logged with the commit main ends in, so the push check takes them.
 - **Next:** land parts **sandbox,worker,app**. Then round 3, a full broad pass.
+
 ### 30 December 2026 — My files: an empty folder goes with its last kept file (`claude/dropbox-empty-folder`, Claude Opus)
 
 **Live** since 31 December, 01:08 (merge `9c37d1a5`, app `7528e178`). Part **app** only; Dropbox is still staff only.
@@ -385,6 +413,16 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739
 
 - **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
   don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
+
+### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
+
+Bryan: "if the guitar was loud in the recording at a certain point, it should be loud in the playback of the notes". MuScriptor gives no
+loudness, so the full score played every note alike. In a separated song each note's is now measured in its own part and the score plays by it
+([how](docs/features/song-studio.md)). The page is unchanged, note for note (tested). Measured on Bryan's neo-soul and Hozier songs: the parts now
+differ, and it takes under 0.1 s. Imported scores play as before: `dynamics` counts only in a file Song Studio wrote (it now names itself in `software`). Parts **sandbox,worker,app** (REFERENCE.md is the worker's).
+
+**Next step:** Bryan listens to a separated song's score with it. Not built: a song that isn't separated, and the lead sheet's chords, still play evenly.
+
 ### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
 
 The app makes the tool as tall as its content, so in a short window the chords' lower lines sat under the window's edge and the playing bar

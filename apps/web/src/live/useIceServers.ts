@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { plainMessage } from "../app/load-state";
 import { useServices } from "../app/services";
 import { FREE_API } from "../services/ai/generation";
 import { ServerError } from "../services/credits/paid-limit";
@@ -82,6 +83,8 @@ export async function buyRelayHour(
   const json = (await response.json()) as {
     iceServers?: RTCIceServer | RTCIceServer[];
     expiresAt?: number;
+    /** What is left of the hour, which holds whatever this device's clock says. */
+    expiresInMs?: number;
     error?: string;
     code?: string;
   };
@@ -91,7 +94,10 @@ export async function buyRelayHour(
     iceServers: Array.isArray(json.iceServers)
       ? json.iceServers
       : [json.iceServers],
-    expiresAt: json.expiresAt,
+    expiresAt:
+      json.expiresInMs === undefined
+        ? json.expiresAt
+        : Date.now() + json.expiresInMs,
   };
 }
 
@@ -150,7 +156,12 @@ export function useIceServers(
       // That purchase went through and its hour is over: the next press buys a new one.
       if (error instanceof ServerError && error.code === "turn_ended")
         sessionStorage.removeItem(requestKey(roomId));
-      setState({ kind: "error", message: (error as Error).message });
+      setState({
+        kind: "error",
+        // The server's own answer is in plain words; a browser's isn't.
+        message:
+          error instanceof ServerError ? error.message : plainMessage(error),
+      });
     }
   }, [auth, roomId]);
 

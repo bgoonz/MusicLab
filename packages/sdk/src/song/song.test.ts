@@ -476,8 +476,9 @@ describe("MusicXML spelling and lengths", () => {
   it("writes the leading note as the raised seventh, and C flat in its own octave", () => {
     expect(pitches(2, "minor", [61, 62, 70])).toEqual(["C#4", "D4", "Bb4"]);
     expect(pitches(7, "minor", [66, 67, 63])).toEqual(["F#4", "G4", "Eb4"]);
-    // G flat major: B4's sound is C flat 5.
-    expect(pitches(6, "major", [71, 70, 66])).toEqual(["Cb5", "Bb4", "Gb4"]);
+    // F sharp major, as the app names it; and E flat minor, where B4's sound is C flat 5.
+    expect(pitches(6, "major", [71, 70, 66])).toEqual(["B4", "A#4", "F#4"]);
+    expect(pitches(3, "minor", [71, 70, 66])).toEqual(["Cb5", "Bb4", "Gb4"]);
     expect(pitches(8, "minor", [67, 68])).toEqual(["Fx4", "G#4"]);
     expect(pitches(0, "major", [60, 71])).toEqual(["C4", "B4"]);
   });
@@ -2376,5 +2377,49 @@ describe("SongScore.tickAt", () => {
       expect(n.velocity).toBeCloseTo(input.velocity, 9);
       expect(score.tickAt!(n.time!)).toBeCloseTo(n.start, 0);
     }
+  });
+});
+
+describe("a stretch with no chord (a drum break)", () => {
+  const analysis = analysisOf(["C", "C", "C", "C", "C", "G"]);
+  const heard = songMap(analysis)!;
+  const silent = (from: number, to: number) => ({
+    ...heard,
+    bars: heard.bars.map((bar, b) =>
+      b >= from && b < to
+        ? { ...bar, chords: [{ text: "N.C.", alternative: null }] }
+        : bar,
+    ),
+  });
+  const map = silent(2, 4);
+  const drums = Array.from({ length: 24 }, (_, i) => ({
+    drum: "kick" as DrumName,
+    time: 0.5 + i * 0.5,
+  }));
+  const written = [
+    { start: 0, text: "C" },
+    { start: 96, text: "N.C." },
+    { start: 192, text: "C" },
+    { start: 240, text: "G" },
+  ];
+
+  it("ends the chord before it, and the same chord comes back after it", () => {
+    expect(songScore([], analysis, map).chords).toEqual(written);
+    expect(songScore([], analysis, map, { drums }).chords).toEqual(written);
+  });
+
+  it("isn't written before the first chord", () => {
+    expect(songScore([], analysis, silent(0, 2)).chords[0]).toEqual({
+      start: 96,
+      text: "C",
+    });
+  });
+
+  it("is a harmony of its own in MusicXML, with no root to read", () => {
+    const xml = toMusicXML(songScore([], analysis, map, { drums }));
+    expect(xml.match(/<harmony>/g)).toHaveLength(4);
+    expect(xml).toContain(
+      '<harmony><root><root-step text="">C</root-step></root><kind text="N.C.">none</kind></harmony>',
+    );
   });
 });

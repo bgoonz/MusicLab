@@ -18,7 +18,8 @@ export interface Drawing {
 }
 
 /** Where art.css hides every drawing: keep the two the same. */
-const NO_DRAWINGS = "(max-width: 720px), (max-height: 500px)";
+const NO_DRAWINGS =
+  "(max-width: 720px), (max-width: 1020px) and (max-height: 500px)";
 const media = () =>
   typeof matchMedia === "function" ? matchMedia(NO_DRAWINGS) : null;
 function onMedia(changed: () => void) {

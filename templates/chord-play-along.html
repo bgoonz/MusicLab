@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 17,
+    "version": 23,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -632,7 +632,7 @@
             Jazz blues in F
           </option>
           <option
-            value="Cm7 | % | Fm7 | % | Cm7 | % | Abmaj7 | G7 | Cm7 | % | Dm7b5 | G7 |"
+            value="Cm7 | % | % | % | Fm7 | % | Cm7 | % | Ab7 | G7 | Cm7 | Dm7b5 G7 |"
             data-groove="swing"
             data-bass="walking"
           >
@@ -1006,18 +1006,20 @@ C G Am F</textarea
   // Transposing instruments: the chart, the chord and the shapes' names as written for a B♭, E♭ or F
   // instrument (concert C reads D on a B♭ instrument). The band and what's typed stay at concert pitch.
   const WRITTEN_FOR = ["0", "2", "9", "7"];
-  const asWritten = (symbol) => {
+  // `shown` is the chart the chord is in, whose key says how the moved one is spelled.
+  const asWritten = (symbol, shown = chart && chartFor(shift)) => {
     const up = Number($("writtenFor").value);
     return up && symbol && symbol !== "N.C."
-      ? lab.patterns.transposeChord(symbol, up)
+      ? lab.patterns.transposeChord(symbol, up, shown && keyOf(shown))
       : symbol;
   };
 
   // Number view: the chart's key, from its chords. Each major and minor key scores a point for every
   // chord that belongs to it (its triads; minor also has the major V) and one more when the first or
-  // the last chord is its tonic. The best key must fit most of the chart and beat every other key.
+  // the last chord is its tonic. The best key must fit most of the chart and beat every other key (with
+  // `tied`, the first of several that fit equally will do).
   const KEY_TONICS = "C Db D Eb E F F# G Ab A Bb B".split(" ");
-  function chartKey(symbols) {
+  function chartKey(symbols, tied = false) {
     const triad = (symbol) => {
       const chord = lab.theory.Chord.get(symbol);
       return chord.empty || !chord.tonic
@@ -1045,13 +1047,12 @@ C G Am F</textarea
         else if (score === top) tie = true;
       }
     }
-    return tie || top < heard.length * 0.6 ? null : best;
+    return (tie && !tied) || top < heard.length * 0.6 ? null : best;
   }
-  /** A function naming each chord as a Roman numeral in the chart's key, or null when there is no key. */
-  function numeralsFor(symbols) {
-    const key = chartKey(symbols);
+  /** chartKey, its tonic spelled as the chart spells it (C♯ or D♭). */
+  function spelledKey(symbols, tied) {
+    const key = chartKey(symbols, tied);
     if (!key) return null;
-    // The tonic spelled as the chart spells it (C♯ or D♭), so the numerals come out plain.
     const root = key.replace(/m$/, "");
     const tonic =
       symbols
@@ -1060,6 +1061,32 @@ C G Am F</textarea
           (t) =>
             t && lab.theory.Note.chroma(t) === lab.theory.Note.chroma(root),
         ) ?? root;
+    return `${tonic}${key.slice(root.length)}`;
+  }
+  const symbolsOf = (shown) =>
+    shown.bars
+      .flatMap((bar) => bar.chords.map((chord) => chord.symbol))
+      .filter(Boolean);
+  /** The key a chart's chords are spelled in when they move, worked out once a chart; null when none fits. */
+  const chartKeys = new WeakMap();
+  function keyOf(shown) {
+    if (!chartKeys.has(shown))
+      chartKeys.set(shown, spelledKey(symbolsOf(shown), true));
+    return chartKeys.get(shown);
+  }
+  /** The key to name on screen: null when several fit equally (C G). */
+  const namedKeys = new WeakMap();
+  function namedKey(shown) {
+    if (!namedKeys.has(shown))
+      namedKeys.set(shown, spelledKey(symbolsOf(shown)));
+    return namedKeys.get(shown);
+  }
+  /** A function naming each chord as a Roman numeral in the chart's key, or null when there is no key. */
+  function numeralsFor(symbols) {
+    const key = spelledKey(symbols);
+    if (!key) return null;
+    // Spelled as the chart spells it, so the numerals come out plain.
+    const tonic = key.replace(/m$/, "");
     return (symbol) =>
       lab.theory.Progression.toRomanNumerals(tonic, [symbol])[0]
         .replace(/b(?=[IV\d])/g, "♭")
@@ -1074,23 +1101,24 @@ C G Am F</textarea
   let chart = null; // lab.charts.parse of it
   let charts = new Map(); // the chart played, by version ("progression:semitones up")
 
-  // Through the keys: the chart moved up by `shift` semitones (section names and marks stay).
-  const transposeText = (text, shift) =>
+  // Through the keys: the chart, written in `key`, moved up by `shift` semitones (section names and marks stay).
+  const transposeText = (text, shift, key) =>
     !shift
       ? text
       : text.replace(/\[[^\]]*\]|[^\s|:[\]]+/g, (token) =>
           token.startsWith("[")
             ? token
-            : lab.patterns.transposeChord(token, shift),
+            : lab.patterns.transposeChord(plain(token), shift, key),
         );
   /** The chart a version plays: "2:5" is the third progression of the run, up 5 semitones; a number is a key of the written one. */
   function chartFor(version) {
     const key = typeof version === "number" ? `0:${version}` : version;
     if (!charts.has(key)) {
       const [run, up] = key.split(":").map(Number);
+      const from = up ? keyOf(chartFor(`${run}:0`)) : null;
       charts.set(
         key,
-        lab.charts.parse(transposeText(progressionText(run), up), {
+        lab.charts.parse(transposeText(progressionText(run), up, from), {
           beatsPerBar: playingBeats,
         }),
       );
@@ -1174,9 +1202,7 @@ C G Am F</textarea
   function progressionText(run) {
     if (!run || !chart) return baseText;
     if (!runProgressions.length) {
-      const symbols = chart.bars
-        .flatMap((bar) => bar.chords.map((chord) => chord.symbol))
-        .filter(Boolean);
+      const symbols = symbolsOf(chart);
       runProgressions = [
         { key: progressionKey(symbols), symbols, text: baseText },
       ];
@@ -1200,14 +1226,54 @@ C G Am F</textarea
   }
   /** Which progression of the run a bar plays: a new one every few times through, with Random progressions on. */
   function progressionAt(bar, pass) {
-    if (!$("switch").checked || !chart) return 0;
-    const time = lab.clock.range?.bars
-      ? pass
-      : Math.floor(Math.max(0, bar) / chart.bars.length);
-    return Math.floor(time / Number($("switchEvery").value));
+    const since = roundAt(bar, pass) - runsFrom.round;
+    if (since <= 0) return runsFrom.at;
+    if (!$("switch").checked) return 0;
+    return runsFrom.at + Math.floor(since / Number($("switchEvery").value));
   }
   const versionAt = (bar, pass) =>
     `${progressionAt(bar, pass)}:${keyShift(bar, pass)}`;
+
+  /** Which time around (or pass of a loop) a bar is in. */
+  const roundAt = (bar, pass) =>
+    lab.clock.range?.bars
+      ? pass
+      : Math.floor(Math.max(0, bar) / chart.bars.length);
+  // Where the keys and the progressions count from. Changed while the band plays, the time around being
+  // played stays as it is (at), and the new way begins with the next one.
+  let round = 0; // the time around being played
+  let beatAt = { bar: 0, pass: 0 }; // the beat last given to the band
+  let keysFrom = { round: 0, at: 0 };
+  let runsFrom = { round: 0, at: 0 };
+  function countAfresh() {
+    round = 0;
+    keysFrom = runsFrom = { round: 0, at: 0 };
+    randomShifts = [0];
+  }
+  function keysChanged() {
+    if (!lab.clock.running) return;
+    keysFrom = { round, at: Number(shift.split(":")[1]) };
+    randomShifts = [keysFrom.at];
+    told = ""; // the band hears again what comes next
+  }
+  function runsChanged() {
+    if (!lab.clock.running) return;
+    runsFrom = { round, at: parseInt(shift) };
+    runProgressions.splice(runsFrom.at + 1);
+    for (const key of charts.keys())
+      if (parseInt(key) > runsFrom.at) charts.delete(key);
+    told = "";
+  }
+
+  /** Another chart (it had `bars` bars) while the band plays: the times around are counted in its length from
+   * here, in the key being played. `other`: another text too, which is played before any random one. */
+  function chartChanged(bars, other) {
+    if (!lab.clock.running || (!other && chart.bars.length === bars)) return;
+    if (other) shift = `0:${shift.split(":")[1]}`;
+    round = roundAt(beatAt.bar, beatAt.pass);
+    keysChanged();
+    runsChanged();
+  }
 
   // A random key each time around: drawn when first needed, never the key just played, and kept
   // until play starts again (so looking ahead to the next chord gives the key that will come).
@@ -1222,23 +1288,55 @@ C G Am F</textarea
   /** Each time around (or each pass of a loop), everything moves up by the chosen interval. */
   function keyShift(bar, pass) {
     const value = $("keys").value;
-    if (value === "off" || !chart) return 0;
-    const time = lab.clock.range?.bars
-      ? pass
-      : Math.floor(Math.max(0, bar) / chart.bars.length);
-    if (value === "random") return randomShift(time);
-    return (Number(value) * time) % 12;
+    const since = roundAt(bar, pass) - keysFrom.round;
+    if (since <= 0) return keysFrom.at;
+    if (value === "off") return 0;
+    if (value === "random") return randomShift(since);
+    return (keysFrom.at + Number(value) * since) % 12;
   }
 
   // The key changes on the downbeat of a new time around, before the band plays that beat.
   let shift = "0:0"; // the version playing (chartFor)
-  lab.clock.onBeat(({ bar, pass }) => {
+  let told = null; // the one the band knows comes next, when it isn't the same again
+  /** The version the next time around plays, from two bars before it; till then, the one playing. */
+  function comingVersion(bar, pass) {
+    const { from = 0, bars } = lab.clock.range ?? {};
+    const length = bars ?? chart.bars.length;
+    const start = bars ? from : bar - (bar % length);
+    if (bar < start + length - 2) return shift;
+    return bars ? versionAt(start, pass + 1) : versionAt(start + length, pass);
+  }
+  lab.clock.onBeat(({ bar, beat, pass }) => {
     if (!chart) return;
+    beatAt = { bar, pass };
+    round = roundAt(bar, pass);
     const next = versionAt(bar, pass);
     if (next !== shift) {
       shift = next;
+      told = null;
       band.set({ chart: chartFor(shift) });
     }
+    if (beat !== 0) return;
+    // The last bar leads into the next key, not back into this one.
+    const coming = comingVersion(bar, pass);
+    if (coming !== (told ?? shift)) {
+      told = coming;
+      band.set({ nextChart: chartFor(coming) });
+    }
+  });
+
+  // A tempo set by hand while a loop climbs: { bpm, pass }. The passes after it climb from there, set
+  // before the band plays the pass's first beat. Stop keeps it.
+  let byHand = null;
+  function setByHand() {
+    if (lab.clock.running && lab.clock.range?.tempo)
+      byHand = { bpm: lab.clock.bpm, pass: lab.clock.position().pass };
+  }
+  lab.clock.onBeat(({ time, pass, passStart }) => {
+    if (!byHand || !passStart || pass <= byHand.pass) return;
+    const { step, to } = lab.clock.range.tempo;
+    const climbed = byHand.bpm + step * (pass - byHand.pass);
+    lab.clock.setBpm(Math.min(climbed, Math.max(to, byHand.bpm)), time);
   });
 
   const band = lab.band({
@@ -1259,13 +1357,18 @@ C G Am F</textarea
 
   function useTempoMap() {
     if (chart?.meterMap.length) {
-      // The chart's own time signatures; before the first, the groove's meter.
-      const start =
-        playingBeats !== lab.clock.meter.beats &&
-        !chart.meterMap.some((mark) => mark.bar === 0)
-          ? [{ bar: 0, meter: [playingBeats, 4] }]
-          : [];
-      lab.clock.setTempoMap([...start, ...chart.meterMap]);
+      // The chart's own time signatures, every time through: the clock counts its bars on (for about
+      // 2,000 of them, over an hour).
+      const length = chart.bars.length;
+      const times = Math.ceil(2000 / length);
+      lab.clock.setTempoMap(
+        Array.from({ length: times }, (_, time) =>
+          chart.meterMap.map((mark) => ({
+            ...mark,
+            bar: mark.bar + time * length,
+          })),
+        ).flat(),
+      );
     } else lab.clock.setTempoMap(grooveMarks.length ? grooveMarks : null);
   }
 
@@ -1329,12 +1432,16 @@ C G Am F</textarea
     $("error").textContent = problem;
     isChart = chartLike;
     // Another groove or meter plays the same progressions: only another text starts them again.
-    if (written !== baseText) runProgressions = [];
+    const other = written !== baseText;
+    if (other) runProgressions = [];
     baseText = written;
+    const bars = chart?.bars.length;
     chart = parsed;
     charts = new Map([["0:0", parsed]]);
+    chartChanged(bars, other);
     // Time signatures in the chart (| 3/4 Dm7 |) go to the clock, so bars and the band follow them.
     useTempoMap();
+    told = null;
     band.set({ chart: chartFor(shift) });
     renderGrid(chartFor(shift));
     if (!lab.clock.running) restingScale();
@@ -1347,7 +1454,8 @@ C G Am F</textarea
   // (pentatonic) scale keeps the major or minor sound; diminished, whole-tone and altered chords keep
   // their own.
   function scaleFor(symbol) {
-    const chord = lab.theory.Chord.get(symbol);
+    // Without its bass note, which the intervals would be counted from (Am7/G has no minor third then).
+    const chord = lab.theory.Chord.get(symbol.replace(/\/[A-G][#b]*$/, ""));
     if (chord.empty || !chord.tonic) return null;
     const has = (interval) => chord.intervals.includes(interval);
     let name;
@@ -1405,11 +1513,11 @@ C G Am F</textarea
   }
   const SHOW = (name) => name.replace(/b/g, "♭").replace(/#/g, "♯");
   /** Show the scale that fits `symbol` (the chord being played, or the first one). */
-  function showScale(symbol) {
+  function showScale(symbol, shown) {
     followShape(symbol);
     if (scaleKind() === "none") return;
     // Named, and marked, as the chart is: a transposing instrument's written notes.
-    const scale = symbol ? scaleFor(asWritten(symbol)) : null;
+    const scale = symbol ? scaleFor(asWritten(symbol, shown)) : null;
     const id = scale ? `${scale.root} ${scale.name}` : "";
     if (id === shownScale) return;
     shownScale = id;
@@ -1545,7 +1653,7 @@ C G Am F</textarea
     });
     const missing = shapeChords.filter((_, i) => !shapeOptions[i].length);
     $("shape-missing").textContent = missing.length
-      ? `No ${kind} shape found for ${missing.map(asWritten).join(", ")}`
+      ? `No ${kind} shape found for ${missing.map((symbol) => asWritten(symbol, shown)).join(", ")}`
       : "";
     // The chord being picked is the one to see; while the band plays, the shape follows the band.
     const want = (!lab.clock.running && chose && chosenChord()) || previous;
@@ -1553,16 +1661,33 @@ C G Am F</textarea
     renderShapes();
   }
 
+  /**
+   * Draw a row of buttons again with the keyboard still on the same one. After a click the focus goes, as
+   * before, so Space starts and stops the band.
+   */
+  function redraw(row, ...buttons) {
+    const on = document.activeElement;
+    const at = [...row.children].indexOf(on);
+    const keyed = at >= 0 && on.matches(":focus-visible");
+    row.replaceChildren(...buttons);
+    if (keyed) row.children[at]?.focus({ preventScroll: true });
+  }
+
   function renderShapes() {
-    $("shape-chips").replaceChildren(
+    redraw(
+      $("shape-chips"),
       ...shapeChords.map((symbol, i) => {
         const card = document.createElement("button");
         card.type = "button";
         card.className = `shape-chip${i === shapeSelected ? " selected" : ""}`;
+        card.setAttribute("aria-pressed", String(i === shapeSelected));
         card.dataset.index = i;
         const voicing = shapeOf(i);
         card.innerHTML = `<strong></strong><span class="shape"></span><span class="notes"></span>`;
-        card.querySelector("strong").textContent = asWritten(symbol);
+        card.querySelector("strong").textContent = asWritten(
+          symbol,
+          shapeShown,
+        );
         card.querySelector(".shape").textContent = voicing
           ? shapeText(voicing)
           : "–";
@@ -1585,14 +1710,14 @@ C G Am F</textarea
     });
     const total = moves.reduce((x, y) => x + y, 0);
     $("shape-movement").textContent = moves.length
-      ? `The voices move ${total} semitones in total${moves.length <= 12 ? ` (${moves.join(" + ")})` : ` over ${moves.length} changes`}.`
+      ? `The voices move ${total} semitone${total === 1 ? "" : "s"} in total${moves.length <= 12 ? ` (${moves.join(" + ")})` : ` over ${moves.length} changes`}.`
       : "";
   }
 
   const SHAPE_DEGREES = {
     "1P": "root",
     "2m": "♭9",
-    "2M": "9",
+    "2M": "2nd",
     "2A": "♯9",
     "3m": "minor 3rd",
     "3M": "major 3rd",
@@ -1620,7 +1745,7 @@ C G Am F</textarea
   // The chord tones and the shape in words, so they can be read as well as seen. The chord is named as the
   // chart names it; the keys and strings are the ones pictured, so for a transposing instrument they say so.
   function spellShape(symbol, voicing) {
-    const name = asWritten(symbol);
+    const name = asWritten(symbol, shapeShown);
     const pitch = name === symbol ? "" : ", at concert pitch";
     const chord = lab.theory.Chord.get(name.replace(/\/[A-G][#b]*$/, ""));
     const tones = chord.notes
@@ -1655,7 +1780,7 @@ C G Am F</textarea
     const voicing = shapeOf(shapeSelected);
     const symbol = shapeChords[shapeSelected];
     $("shape-spelled").textContent = symbol ? spellShape(symbol, voicing) : "";
-    $("shape-name").textContent = symbol ? asWritten(symbol) : "–";
+    $("shape-name").textContent = symbol ? asWritten(symbol, shapeShown) : "–";
     $("shape-which").textContent = shapeOptions[shapeSelected]?.length
       ? `${shapeChosen[shapeSelected] + 1} of ${shapeOptions[shapeSelected].length}`
       : "";
@@ -1729,11 +1854,10 @@ C G Am F</textarea
       showShapeDetail();
     }
     for (const card of $("shape-chips").children) {
-      card.classList.toggle("playing", Number(card.dataset.index) === i);
-      card.classList.toggle(
-        "selected",
-        Number(card.dataset.index) === shapeSelected,
-      );
+      const index = Number(card.dataset.index);
+      card.classList.toggle("playing", index === i);
+      card.classList.toggle("selected", index === shapeSelected);
+      card.setAttribute("aria-pressed", String(index === shapeSelected));
     }
   }
 
@@ -1799,13 +1923,7 @@ C G Am F</textarea
   }
 
   function renderGrid(shown) {
-    const numeral = $("numbers").checked
-      ? numeralsFor(
-          shown.bars.flatMap((bar) =>
-            bar.chords.map((chord) => chord.symbol).filter(Boolean),
-          ),
-        )
-      : null;
+    const numeral = $("numbers").checked ? numeralsFor(symbolsOf(shown)) : null;
     let count = 0;
     const cells = shown.bars.map((bar, i) => {
       const cell = document.createElement("button");
@@ -1832,7 +1950,7 @@ C G Am F</textarea
           ? "N.C."
           : numeral
             ? numeral(chord.symbol)
-            : asWritten(chord.symbol);
+            : asWritten(chord.symbol, shown);
         if (chord.symbol) name.dataset.chord = String(count++);
         cell.append(name);
       }
@@ -1908,6 +2026,21 @@ C G Am F</textarea
     applyParts();
   }
 
+  /**
+   * A groove in another meter, picked while it played, is the meter from bar 0 on: before a jump or a loop,
+   * whose bars would be in the meter before it, and on Stop.
+   */
+  function settleGroove() {
+    if (!grooveMarks.length && !grooveWaiting) return;
+    grooveMarks = [];
+    grooveWaiting = false;
+    const { beats } = FEEL[$("drums").value];
+    if (lab.clock.meter.beats !== beats) lab.clock.setMeter(beats);
+    applyFeel();
+    read();
+    applyParts();
+  }
+
   // Loop the hard part: clicking bars picks them; the clock plays just that range.
   let pickStart = null;
   const loopAt = { from: 1, to: 2 };
@@ -1934,8 +2067,12 @@ C G Am F</textarea
     // Only set the range when it really changes. While playing, a new range is a jump: the band moves
     // there at once, with no count-in (that belongs to pressing Play).
     const setRange = (range) => {
-      if (JSON.stringify(range) !== JSON.stringify(lab.clock.range))
-        lab.clock.setRange(range, { countIn: 0 });
+      if (JSON.stringify(range) === JSON.stringify(lab.clock.range)) return;
+      lab.clock.setRange(range, { countIn: 0 });
+      countAfresh();
+      // The jump put back the tempo Play was pressed at: go on from the one set by hand since.
+      if (byHand) lab.clock.bpm = byHand.bpm;
+      byHand = null;
     };
     $("loop-line").hidden = !on;
     if (!on) {
@@ -1944,11 +2081,13 @@ C G Am F</textarea
         setRange(lab.clock.running ? { from: playingBar } : null);
       return;
     }
+    settleGroove();
     const { from, to } = loopBars();
     const repeat = Number($("loopRepeat").value);
     const step = Number($("rampStep").value);
     const target = Math.max(40, Math.min(280, Number($("rampTo").value) || 95));
-    if (!lab.clock.running || !lab.clock.range) startTempo = lab.clock.bpm;
+    if (!lab.clock.running || !lab.clock.range?.bars)
+      startTempo = lab.clock.bpm;
     // Already past "Up to": play at the tempo chosen, rather than drop to it.
     const climbs = step > 0 && target > startTempo;
     // Bars count from 0 in the SDK; people count from 1.
@@ -2125,7 +2264,10 @@ C G Am F</textarea
   let changing = false; // a chord being shaped (pressed in the chart, or just added): a note changes it
   let adding = false; // the chord being shaped is a new one, until Next chord
   let chose = false; // the musician has picked something, so its shape or scale is the one to show
+  // What Undo puts back: { text, feel }, with the drums and bass a ready-made progression changed too.
   const undoTexts = [];
+  let keptText = ""; // the chords as last saved: what a run of typing starts from
+  let typing = false; // in a run of typing, which one Undo takes back
 
   const typedChords = () => chordTokens($("progression").value);
   const chosenIndex = (tokens) =>
@@ -2134,8 +2276,9 @@ C G Am F</textarea
     const tokens = typedChords();
     return plain(tokens[chosenIndex(tokens)]?.text ?? "");
   }
-  function remember() {
-    undoTexts.push($("progression").value);
+  function remember(text = $("progression").value, feel = null) {
+    typing = false;
+    undoTexts.push({ text, feel });
     if (undoTexts.length > 50) undoTexts.shift();
   }
 
@@ -2165,7 +2308,7 @@ C G Am F</textarea
     } catch {}
     if (notes?.length && bass) notes = [`${bass}2`, ...notes];
     if (notes?.length)
-      lab.sound.notes(notes, "2n", undefined, {
+      lab.sound.notes(notes, "2n", lab.sound.pressTime(), {
         instrument: $("sound").value,
       });
   }
@@ -2305,8 +2448,13 @@ C G Am F</textarea
   $("undo").addEventListener("click", () => {
     if (!undoTexts.length) return;
     stopPicking();
-    $("progression").value = undoTexts.pop();
-    read();
+    typing = false;
+    const { text, feel } = undoTexts.pop();
+    $("progression").value = text;
+    if (feel) {
+      $("bass").value = feel.bass;
+      setGroove(feel.drums);
+    } else read();
     applyLoop();
     persist();
   });
@@ -2380,7 +2528,8 @@ C G Am F</textarea
     const option = (value, label) => new Option(label, value);
     // Each extension of the chord's kind as the chord it makes (C, C6, C7 …); a major's, unpressable, before a chord is picked.
     const ends = KINDS[parts?.kind]?.ends ?? (parts ? [] : KINDS[0].ends);
-    $("extensions").replaceChildren(
+    redraw(
+      $("extensions"),
       ...ends.map(([name, symbol], i) => {
         const b = button(
           parts ? SHOW(parts.root + symbol) : name || "Triad",
@@ -2442,11 +2591,68 @@ C G Am F</textarea
     topBpm = 0,
     passesPlayed = 0,
     choruses = 0,
+    lastPassDone = false, // the last pass of a loop that ends, played to its last beat
+    counted = "", // the chords and the loop these counts are of
+    countedWords = { what: "", loop: "" },
     shownShift = "0:0";
+
+  /** Before a bar is counted: other chords, or another loop, start the counts again. */
+  function countFor(range) {
+    const now = JSON.stringify([
+      baseText,
+      range?.bars ? [range.from, range.bars] : null,
+    ]);
+    if (now === counted) return;
+    counted = now;
+    barsPlayed = topBpm = passesPlayed = choruses = 0;
+    const from = (range?.from ?? 0) + 1;
+    countedWords = {
+      what: isChart
+        ? "the chart"
+        : $("progression")
+            .value.split(/[\s,]+/)
+            .filter(Boolean)
+            .join(" "),
+      loop: !range?.bars
+        ? ""
+        : range.bars === 1
+          ? `bar ${from}`
+          : `bars ${from}–${from + range.bars - 1}`,
+    };
+  }
+
+  /** What was played, told at every bar: Next in a routine takes the tool away with no Stop. */
+  function report() {
+    if (!barsPlayed) return;
+    const looped = passesPlayed
+      ? `, looping ${countedWords.loop} ${passesPlayed === 1 ? "once" : `${passesPlayed} times`}`
+      : "";
+    const part =
+      $("bass").value === "off"
+        ? " playing bass"
+        : !$("chords").checked
+          ? " comping"
+          : "";
+    lab.result({
+      summary:
+        `${barsPlayed} ${barsPlayed === 1 ? "bar" : "bars"} of ${countedWords.what}${part} up to ${topBpm} BPM${looped}`.slice(
+          0,
+          200,
+        ),
+      reps: passesPlayed || choruses || barsPlayed,
+      measurements: {
+        "top BPM": topBpm,
+        "bars played": barsPlayed,
+        ...(passesPlayed ? { "loop passes": passesPlayed } : {}),
+        ...(isChart && choruses ? { choruses } : {}),
+      },
+    });
+  }
+
   lab.clock.on("start", () => {
-    topBpm = Math.max(topBpm, Math.round(lab.clock.bpm));
+    lastPassDone = false;
     // A random key order is new every time play starts; it begins in the written key.
-    randomShifts = [0];
+    countAfresh();
     runProgressions = [];
     for (const key of charts.keys())
       if (!key.startsWith("0:")) charts.delete(key);
@@ -2476,11 +2682,14 @@ C G Am F</textarea
       const range = lab.clock.range;
       const looping = Boolean(range?.bars);
       if (beat === 0) {
+        countFor(range);
         barsPlayed += 1;
         topBpm = Math.max(topBpm, Math.round(bpm));
-        if (!looping && index === 0 && bar > 0) choruses += 1;
+        // Times through are counted once finished; a jump to a first bar finished none.
+        if (!looping && index === 0 && bar > 0 && !passStart) choruses += 1;
+        if (looping && passStart && pass > 0) passesPlayed += 1;
+        report();
       }
-      if (looping && passStart) passesPlayed += 1;
       const here = versionAt(bar, pass);
       const shown = chartFor(here);
       const now = shown.chordAt(bar, beat);
@@ -2490,9 +2699,15 @@ C G Am F</textarea
           : (range.from?.bar ?? 0)
         : 0;
       const end = looping ? start + range.bars - 1 : Infinity;
+      lastPassDone =
+        looping &&
+        pass + 1 === range.repeat &&
+        bar === end &&
+        beat === meter.beats - 1;
       // The next different chord, looking ahead up to two bars (bars can change meter, so step each bar's own beats).
       let upcoming = "",
-        upcomingBar = -1;
+        upcomingBar = -1,
+        upcomingIn = shown;
       for (let b = bar, at = beat; b <= bar + 2 && !upcoming; b++, at = 0) {
         const wraps = b > end;
         const playBar = wraps ? start + (b - end - 1) : b;
@@ -2502,6 +2717,7 @@ C G Am F</textarea
           if (symbol !== now) {
             upcoming = symbol || "N.C.";
             upcomingBar = playBar % length;
+            upcomingIn = ahead;
           }
         }
       }
@@ -2513,7 +2729,7 @@ C G Am F</textarea
           : "";
       const keyText =
         $("keys").value !== "off" || $("switch").checked
-          ? ` · in ${asWritten(firstChord(shown))}`
+          ? ` · in ${asWritten(namedKey(shown) ?? firstChord(shown), shown)}`
           : "";
       ui(() => {
         if (shownShift !== here) {
@@ -2529,10 +2745,12 @@ C G Am F</textarea
         });
         keepInView($("grid").children[index], true);
         $("current").classList.remove("count");
-        $("current").textContent = asWritten(now) || "N.C.";
+        $("current").textContent = asWritten(now, shown) || "N.C.";
         sounding = now || "";
-        showScale(sounding);
-        $("next").textContent = upcoming ? `Next: ${asWritten(upcoming)}` : " ";
+        showScale(sounding, shown);
+        $("next").textContent = upcoming
+          ? `Next: ${asWritten(upcoming, upcomingIn)}`
+          : " ";
         $("bar").textContent =
           `${section ? `${section.name} · ` : ""}Bar ${index + 1} of ${length} · beat ${beat + 1}${passText}${keyText}`;
       });
@@ -2543,16 +2761,15 @@ C G Am F</textarea
   lab.clock.on("stop", () => {
     // A jump (an arrow key, or looping turned off) lasts until Stop; Play starts from the top again.
     if (!$("loop").checked && lab.clock.range) lab.clock.setRange(null);
+    playingBar = 0; // an arrow key in the next count-in counts from there
     // A groove picked while it played starts the next run from its first bar.
-    if (grooveMarks.length || grooveWaiting) {
-      grooveMarks = [];
-      grooveWaiting = false;
-      applyFeel();
-      read();
-      applyParts();
-    }
+    settleGroove();
+    if (byHand) lab.clock.bpm = byHand.bpm;
+    byHand = null;
+    applyLoop(); // from this tempo there may be speeding up to do
     // Back to the written key.
     shift = "0:0";
+    told = null;
     shownShift = "0:0";
     if (chart) {
       band.set({ chart });
@@ -2565,42 +2782,14 @@ C G Am F</textarea
     sounding = null;
     restingScale();
     persist();
-    if (!barsPlayed) return;
-    const { from, to } = loopBars();
-    const looped =
-      $("loop").checked && passesPlayed
-        ? `, looping bars ${from}–${to} ${passesPlayed} times`
-        : "";
-    const part =
-      $("bass").value === "off"
-        ? " playing bass"
-        : !$("chords").checked
-          ? " comping"
-          : "";
-    const what = isChart
-      ? "the chart"
-      : $("progression")
-          .value.split(/[\s,]+/)
-          .filter(Boolean)
-          .join(" ");
-    lab.result({
-      summary:
-        `${barsPlayed} bars of ${what}${part} up to ${topBpm} BPM${looped}`.slice(
-          0,
-          200,
-        ),
-      reps: passesPlayed || choruses || barsPlayed,
-      measurements: {
-        "top BPM": topBpm,
-        "bars played": barsPlayed,
-        ...(passesPlayed ? { "loop passes": passesPlayed } : {}),
-        ...(isChart && choruses ? { choruses } : {}),
-      },
-    });
+    if (lastPassDone) passesPlayed += 1;
+    lastPassDone = false;
+    report();
   });
 
   let kept = null; // what the musician had saved
   function persist() {
+    keptText = $("progression").value;
     const now = {
       progression: $("progression").value,
       barsPerChord: Number($("barsPerChord").value),
@@ -2636,15 +2825,19 @@ C G Am F</textarea
   }
 
   $("progression").addEventListener("input", () => {
+    if (!typing) remember(keptText);
+    typing = true;
     stopPicking();
     read();
     applyLoop();
     persist();
   });
+  // Leaving the box ends the run.
+  $("progression").addEventListener("change", () => (typing = false));
   $("examples").addEventListener("change", (event) => {
     const option = event.target.selectedOptions[0];
     if (!option?.value) return;
-    remember();
+    remember(undefined, { drums: $("drums").value, bass: $("bass").value });
     stopPicking();
     $("progression").value = option.value;
     if (option.dataset.bass) $("bass").value = option.dataset.bass;
@@ -2676,12 +2869,19 @@ C G Am F</textarea
       persist();
     });
   }
-  $("keys").addEventListener("change", persist);
-  $("switch").addEventListener("change", () => {
-    $("switchEvery").disabled = !$("switch").checked;
+  $("keys").addEventListener("change", () => {
+    keysChanged();
     persist();
   });
-  $("switchEvery").addEventListener("change", persist);
+  $("switch").addEventListener("change", () => {
+    $("switchEvery").disabled = !$("switch").checked;
+    runsChanged();
+    persist();
+  });
+  $("switchEvery").addEventListener("change", () => {
+    runsChanged();
+    persist();
+  });
   $("pentatonic").addEventListener("change", () => {
     shownScale = "";
     showScaleAgain();
@@ -2689,13 +2889,16 @@ C G Am F</textarea
   });
   for (const id of ["loop", "loopRepeat", "rampStep", "rampTo"]) {
     $(id).addEventListener("change", () => {
+      if (id === "rampTo" && !Number($(id).value)) $(id).value = 95; // what an empty box counts as
       pickStart = null;
       applyLoop();
       persist();
     });
   }
   document.querySelector("lab-tempo").addEventListener("change", () => {
-    if (!lab.clock.running) applyLoop(); // whether there is any speeding up to do
+    setByHand();
+    if (lab.clock.running) startTempo = lab.clock.bpm;
+    else applyLoop(); // whether there is any speeding up to do
     persist();
   });
 
@@ -2730,7 +2933,9 @@ C G Am F</textarea
       !lab.clock.running ||
       $("loop").checked ||
       !chart ||
-      event.target.closest?.("input, select, textarea, [contenteditable]")
+      event.target.closest?.(
+        "input:not([type=checkbox]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();
@@ -2738,6 +2943,7 @@ C G Am F</textarea
       0,
       playingBar + (event.key === "ArrowRight" ? 1 : -1),
     );
+    settleGroove();
     lab.clock.setRange({ from: playingBar }, { countIn: 0 });
   });
 
@@ -2771,7 +2977,7 @@ C G Am F</textarea
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };
-    $("progression").value = start.progression;
+    $("progression").value = keptText = start.progression;
     $("barsPerChord").value = Number(start.barsPerChord);
     $("drums").value = FEEL[start.drums] ? start.drums : "pop";
     // Not presettable: the chord sound and the five-note scales are this tool's own.

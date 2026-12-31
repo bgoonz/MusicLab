@@ -15,7 +15,7 @@ import {
 const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import { DRILL_PLANNED_MAX_MINUTES } from "./drill-timer";
 import type { LessonRecord } from "../lessons/lessons";
-import type { OwnedRecord } from "../records";
+import type { EditableRecords, OwnedRecord } from "../records";
 import type { ToolRepository } from "../tools/tools";
 import type { VideoResources } from "../tools/youtube-library";
 
@@ -184,6 +184,17 @@ export function applyRoutineEdit(
     );
     return [{ ...live, ...Object.fromEntries(changed) }];
   });
+  const order = (list: readonly Drill[]) => list.map((d) => d.id);
+  // Not moved here: the order is the one there now.
+  if (same(order(edited.drills), order(opened.drills))) {
+    const at = (drill: Drill) => order(current.drills).indexOf(drill.id);
+    const there = drills
+      .filter((d) => at(d) >= 0)
+      .sort((a, b) => at(a) - at(b));
+    drills.forEach((drill, i) => {
+      if (at(drill) >= 0) drills[i] = there.shift()!;
+    });
+  }
   // Added elsewhere: each goes after the drill it follows there.
   current.drills.forEach((drill, i) => {
     if (before.has(drill.id) || drills.some((d) => d.id === drill.id)) return;
@@ -196,6 +207,42 @@ export function applyRoutineEdit(
     drills: drills.slice(0, MAX_DRILLS),
   };
 }
+
+/** A place that keeps an edit until it can be laid over the routine as it is by then (routine-edits.ts). */
+export interface RoutineEdits {
+  edit(
+    id: string,
+    opened: RoutineEdit,
+    edited: RoutineEdit,
+  ): Promise<RoutineEdit>;
+}
+
+/** Save what an edit changed on top of the routine as it is stored by then; gives what is stored after it. */
+export async function editRoutine(
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>,
+  id: string,
+  opened: RoutineEdit,
+  edited: RoutineEdit,
+): Promise<RoutineEdit> {
+  if (routines.edit) return routines.edit(id, opened, edited);
+  return routines.update(id, (stored) => ({
+    ...stored,
+    ...applyRoutineEdit(stored, opened, edited),
+  }));
+}
+
+/** Whether a drill's tool said anything about how it went. */
+export const saidSomething = (result: SessionResult | null): boolean =>
+  Boolean(
+    result &&
+    (result.summary ||
+      result.attempts ||
+      result.correct ||
+      result.reps ||
+      result.missed?.length ||
+      result.correctItems?.length ||
+      Object.keys(result.measurements ?? {}).length),
+  );
 
 /** What a routine's player says when a drill's tool can't be opened. */
 export function missingDrillMessage(source: DrillSource): string {
@@ -353,20 +400,39 @@ export function recentMissed(
   const key = sourceKey(source);
   const outcomes = [...sessions]
     .sort((a, b) => b.endedAt - a.endedAt)
+    // One without a miss counts too: what was missed long ago and right since isn't asked for ever.
     .flatMap((s) =>
-      s.drills.filter(
-        (d) => sourceKey(d.source) === key && d.result?.missed?.length,
-      ),
+      s.drills.filter((d) => sourceKey(d.source) === key && d.result),
     )
     .slice(0, REVIEW_SESSIONS);
   const counts = new Map<string, number>();
   for (const outcome of outcomes)
-    for (const item of outcome.result!.missed!)
+    for (const item of outcome.result!.missed ?? [])
       counts.set(item, (counts.get(item) ?? 0) + 1);
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([item]) => item);
+}
+
+/** Skip after this much practice goes on to the next drill; it doesn't make the drill a skipped one. */
+export const skipsDrill = (seconds: number) => seconds < 60;
+
+/** A drill's time as it is kept: a skipped one has none, in the recap, the teacher's copy and the calendar alike. */
+export function countedTime(
+  seconds: number,
+  skipped: boolean,
+): Pick<DrillOutcome, "seconds" | "skipped"> {
+  return skipped || seconds < 1
+    ? { seconds: 0, skipped: true }
+    : { seconds: Math.round(seconds), skipped: false };
+}
+
+/** How much was right, or null for a tool that counts tries (passes, takes) and not right answers. */
+export function percentRight(result: SessionResult | null): number | null {
+  return result?.attempts && result.correct !== undefined
+    ? Math.round((result.correct / result.attempts) * 100)
+    : null;
 }
 
 /** Suggested "pick up next time" text from what the drills reported. */
@@ -381,44 +447,6 @@ export function suggestPickUp(outcomes: DrillOutcome[]): string {
   ]
     .filter(Boolean)
     .join(" ");
-}
-
-/**
- * A drill's result when its tool started again (a reload, Back to the drills, Reset): the tool counts from nothing,
- * so what it says now goes with `before`, the result from before that start.
- */
-export function joinResults(
-  before: SessionResult | undefined,
-  now: SessionResult,
-): SessionResult {
-  if (!before) return now;
-  const sum = (key: "attempts" | "correct" | "reps") =>
-    before[key] === undefined && now[key] === undefined
-      ? {}
-      : { [key]: Math.min(1_000_000, (before[key] ?? 0) + (now[key] ?? 0)) };
-  const items = (key: "missed" | "correctItems", most: number) => {
-    // The newest are kept when there are too many.
-    const all = [...new Set([...(now[key] ?? []), ...(before[key] ?? [])])];
-    return all.length ? { [key]: all.slice(0, most) } : {};
-  };
-  const measurements = Object.entries({
-    ...now.measurements,
-    ...before.measurements,
-    ...now.measurements,
-  }).slice(0, 10);
-  const both = [before.summary, now.summary].filter(Boolean).join("; ");
-  const summary = both.length <= 200 ? both : (now.summary ?? before.summary);
-  return {
-    ...(summary ? { summary } : {}),
-    ...sum("attempts"),
-    ...sum("correct"),
-    ...sum("reps"),
-    ...(measurements.length
-      ? { measurements: Object.fromEntries(measurements) }
-      : {}),
-    ...items("missed", 30),
-    ...items("correctItems", 60),
-  };
 }
 
 export const formatSeconds = (seconds: number) =>

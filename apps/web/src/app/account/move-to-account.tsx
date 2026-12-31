@@ -8,6 +8,8 @@ import {
   moveDeviceTools,
   otherProgressCount,
 } from "../../services/account/move";
+import { moveRoutineProgress } from "../../services/practice/routine-progress";
+import { guestUser } from "../../services/sign-in/auth";
 import { moveRecords } from "../../services/records";
 import type { DrillSource } from "../../services/practice/routines";
 import type { SetupRecord } from "../../services/tools/setups";
@@ -28,6 +30,7 @@ async function countOnDevice(device: Services["device"]): Promise<number> {
     device.playlists.list(),
     device.scores.list(),
     device.memory.list(),
+    device.setups.list(),
   ]);
   // Progress saved by templates and community tools counts too (a guest's own tools' progress moves with them).
   const progress = await otherProgressCount(
@@ -35,6 +38,22 @@ async function countOnDevice(device: Services["device"]): Promise<number> {
     lists[0].map((tool) => tool.id),
   );
   return lists.reduce((count, list) => count + list.length, progress);
+}
+
+/** The new ids of tools moved in an attempt that didn't finish, per account, for as long as the page is open. */
+const renames = new Map<string, Map<string, string>>();
+
+/** The same from before a reload. */
+function storedRenames(key: string): Map<string, string> {
+  try {
+    return new Map(
+      Object.entries(
+        JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, string>,
+      ),
+    );
+  } catch {
+    return new Map();
+  }
 }
 
 /** Move all of it into the account. Resolves with the tools that got a new id there: old id to new. */
@@ -46,13 +65,15 @@ async function moveEverything(
   // Remember renamed tools across attempts, so a retry after a failure still links lessons and
   // routines to the right copies.
   const key = `practice-lab:move-renames:${user.id}`;
-  const renamed = new Map<string, string>(
-    Object.entries(
-      JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, string>,
-    ),
-  );
-  const remember = () =>
-    localStorage.setItem(key, JSON.stringify(Object.fromEntries(renamed)));
+  const renamed = renames.get(user.id) ?? storedRenames(key);
+  renames.set(user.id, renamed);
+  const remember = () => {
+    try {
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(renamed)));
+    } catch {
+      // No room: they are remembered until the page is closed, and the move goes on.
+    }
+  };
   await moveDeviceTools(
     device,
     { tools, progress: services.progress },
@@ -61,6 +82,7 @@ async function moveEverything(
       onTool(done, total);
     },
     renamed,
+    remember,
   );
   remember();
   for (const playlist of await device.playlists.list()) {
@@ -82,6 +104,9 @@ async function moveEverything(
     const id = toolKey.replace(/^tool:/, "");
     return renamed.has(id) ? `tool:${renamed.get(id)!}` : toolKey;
   };
+  // First: the device's list says which there are.
+  for (const { id } of await device.routines.list())
+    moveRoutineProgress(guestUser().id, user.id, id);
   await moveRecords(device.routines, services.routines, (r) => ({
     ...r,
     drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })),
@@ -118,7 +143,12 @@ async function moveEverything(
       await services.videos.save(video);
     await device.videos.remove(video.id);
   }
-  localStorage.removeItem(key);
+  renames.delete(user.id);
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage blocked: nothing was kept there.
+  }
   return renamed;
 }
 

@@ -36,11 +36,19 @@ export function refundCredit(
 
 /** Workshop pages Stripe Checkout may return to (POST /free/checkout `returnTo`). */
 export const WORKSHOP_RETURN =
-  /^\/(new|t\/[A-Za-z0-9_-]{1,100}\/edit|templates\/[A-Za-z0-9_-]{1,100}\.html\/edit)$/;
+  /^\/(new|t\/[A-Za-z0-9_-]{1,100}\/edit|templates\/[A-Za-z0-9_-]{1,100}(\.html)?\/edit)$/;
 
 export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
-  const { deps, config, now, newId, appChecked, keepAlive, purchasesAreOpen } =
-    ctx;
+  const {
+    deps,
+    config,
+    store,
+    now,
+    newId,
+    appChecked,
+    keepAlive,
+    purchasesAreOpen,
+  } = ctx;
 
   // The signed-in user's paid credits, ledger and available packs.
   app.get("/free/credits", async (c) => {
@@ -83,13 +91,20 @@ export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
     "/free/credits/refund",
     bodyLimit({ maxSize: SMALL_BODY_BYTES }),
     async (c) => {
-      if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
       const input = (await c.req.json().catch(() => null)) as {
         reason?: unknown;
         note?: unknown;
       } | null;
       const reason =
         input?.reason === "account_deleted" ? "account_deleted" : "requested";
+      // Every build of the app asks this just before an account goes. If this fails, the daily sweep takes them.
+      if (reason === "account_deleted")
+        await store
+          .forgetRunResults(c.get("uid"))
+          .catch((error: unknown) =>
+            console.error("AI results not removed", error),
+          );
+      if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
       const note =
         typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
       const uid = c.get("uid");

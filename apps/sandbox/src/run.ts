@@ -20,6 +20,7 @@ import {
 } from "@practice-lab/protocol";
 import { installPanel, prepareLab } from "@practice-lab/sdk/lean";
 import "./fonts.css";
+import { badInit } from "./bad-init";
 import { postToParent } from "./parent-origin";
 import { requestTimeout } from "./request-timeouts";
 
@@ -440,7 +441,12 @@ window.addEventListener("message", (event: MessageEvent<unknown>) => {
   if (hostOrigin && event.origin !== hostOrigin) return;
 
   const parsed = HostToSandboxSchema.safeParse(event.data);
-  if (!parsed.success) return;
+  if (!parsed.success) {
+    const problem = started ? null : badInit(event.data, parsed.error);
+    if (problem)
+      send({ type: "error", source: "load", message: clip(problem) });
+    return;
+  }
   const message = parsed.data;
 
   if (message.type === "init") {

@@ -1,4 +1,5 @@
-import { sizeText } from "../../files/FileList";
+import { useBlocking } from "../../community/blocking";
+import { sizeText } from "../../files/size-text";
 import { t } from "../../i18n";
 import { showNotice } from "../interaction/undo";
 import {
@@ -108,6 +109,7 @@ export function SettingsPage() {
   const services = useServices();
   const { user, auth } = services;
   const { settings, update } = useUserSettings();
+  const { unblock } = useBlocking();
   // The app only: "Practice Lab Music <version> (<build>)" in About.
   const appVersion = useAppVersion();
   // Everywhere but an app build without the file library.
@@ -204,10 +206,19 @@ export function SettingsPage() {
     what: string,
     action: string,
     task: () => Promise<void>,
+    /** What else goes with it, or isn't in an export. */
+    also: string[] = [],
   ) {
     const ok = await confirm({
       title: `${action}?`,
-      body: <p>{T.danger.confirmBulk(what, user.isGuest)}</p>,
+      body: (
+        <>
+          <p>{T.danger.confirmBulk(what, user.isGuest)}</p>
+          {also.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </>
+      ),
       action,
     });
     if (!ok) return;
@@ -284,7 +295,10 @@ export function SettingsPage() {
                     await import("../../services/practice/shared-routines")
                   ).deleteSentRecaps(db, user.id),
                 async () =>
-                  (await import("../../services/lessons/live")).deleteMyRooms(db, user.id),
+                  (await import("../../services/lessons/live")).deleteMyRooms(
+                    db,
+                    user.id,
+                  ),
               ]
             : []),
           // Last: once Drive is disconnected, its files count as only here if the deletion has to be tried again.
@@ -462,13 +476,7 @@ export function SettingsPage() {
                           <span>{person.name || t("Someone")}</span>
                           <Button
                             variant="link"
-                            onClick={() =>
-                              update({
-                                blockedPeople: settings.blockedPeople.filter(
-                                  (p) => p.uid !== person.uid,
-                                ),
-                              })
-                            }
+                            onClick={() => void unblock(person.uid)}
                           >
                             {T.blocked.unblock}
                           </Button>
@@ -859,7 +867,8 @@ export function SettingsPage() {
                       data-testid="export-all"
                       onClick={() =>
                         void run(T.data.exporting, async () => {
-                          downloadExport(await exportAll(stores));
+                          const why = downloadExport(await exportAll(stores));
+                          if (why) throw new Error(T.data.exportedTooBig(why));
                           return savesToMyFiles()
                             ? T.data.exportedToFiles
                             : T.data.exported;
@@ -1014,6 +1023,15 @@ export function SettingsPage() {
                                 repository: services.community,
                                 uid: user.id,
                               }),
+                            [
+                              ...(user.isGuest
+                                ? []
+                                : [T.danger.bulk.tools.published]),
+                              // As long as that button is there.
+                              ...(files?.count
+                                ? [T.danger.bulk.tools.files]
+                                : []),
+                            ],
                           )
                         }
                       >
@@ -1026,7 +1044,10 @@ export function SettingsPage() {
                           void confirmDelete(
                             T.danger.bulk.lessons.what,
                             T.danger.bulk.lessons.action,
-                            () => deleteAllLessons(stores),
+                            () =>
+                              deleteAllLessons(stores, {
+                                account: !user.isGuest,
+                              }),
                           )
                         }
                       >
@@ -1040,6 +1061,9 @@ export function SettingsPage() {
                             T.danger.bulk.routines.what,
                             T.danger.bulk.routines.action,
                             () => deleteAllRoutines(stores, unshareAllRoutines),
+                            unshareAllRoutines
+                              ? [T.danger.bulk.routines.shared]
+                              : [],
                           )
                         }
                       >

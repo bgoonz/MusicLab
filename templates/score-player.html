@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 13,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -404,6 +404,7 @@
     <button type="button" value="songs" aria-pressed="false">Songs</button>
     <button type="button" value="strings" aria-pressed="false">Strings</button>
   </div>
+  <p class="lab-bad" id="sampleProblem" role="alert" hidden></p>
   <ul id="sampleList"></ul>
 </section>
 
@@ -576,19 +577,30 @@
     show("reader");
     try {
       await sheet.load(await input, fileName);
-    } catch {
-      if (mine === opening) goHome(cantOpen(fileName));
+    } catch (error) {
+      if (mine !== opening) return false;
+      if (what.sample) sampleFailed(title);
+      // Its own words when it was the code that draws scores that didn't arrive, and not the file.
+      else
+        goHome(
+          /connection/.test(error.message) ? error.message : cantOpen(fileName),
+        );
       return false;
     }
     if (mine !== opening) return false;
     open = what;
     passes = bestSpeed = 0; // the results are this score's
+    waited = { right: 0, wrong: 0 };
+    runPass = -1;
+    leftAt = null;
     played = false;
     $("title").textContent = title || sheet.info.title || fileName;
     setPractice(data ?? {});
     showCredit();
     return true;
   }
+  /** The title as Your scores and the results take it: they have room for 120 characters. */
+  const shortTitle = () => $("title").textContent.slice(0, 120);
   function cantOpen(fileName = "") {
     if (/\.mscz?x?$/i.test(fileName))
       return "That is MuseScore's own file. In MuseScore, choose File, Export, MusicXML, then open the new file here.";
@@ -655,7 +667,7 @@
     // Before iOS 16.4 the browser can't zip: kept as it is there.
     const zips = typeof CompressionStream === "function";
     const item = {
-      name: $("title").textContent,
+      name: shortTitle(),
       data: practice(),
       fileName: zips ? `${sheet.fileName}.gz` : sheet.fileName,
       fileType: zips ? "application/gzip" : "application/xml",
@@ -703,14 +715,20 @@
     instrument: "piano",
     level: "easy",
   };
-  const library = lab.library
-    .list({ format: "musicxml" })
-    .then((entries) => [
-      ode,
-      ...entries.sort(
-        (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level),
-      ),
-    ]);
+  let samples = null; // the list, asked for again while only the tune in here has come
+  async function library() {
+    samples ??= lab.library
+      .list({ format: "musicxml" })
+      .then((entries) => [
+        ode,
+        ...entries.sort(
+          (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level),
+        ),
+      ]);
+    const entries = await samples;
+    if (entries.length < 2) samples = null;
+    return entries;
+  }
   const baseName = (entry) =>
     entry.file?.split("/").pop() ?? `${entry.id}.musicxml`;
   const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -718,8 +736,14 @@
   async function listSamples(kind) {
     for (const button of $("kinds").children)
       button.setAttribute("aria-pressed", String(button.value === kind));
-    const entries = (await library).filter(
+    const all = await library();
+    const entries = all.filter(
       (entry) => !kind || (KINDS[entry.instrument] ?? "strings") === kind,
+    );
+    sampleProblem(
+      all.length < 2
+        ? "Most samples couldn't be loaded. Check your connection, then press All again."
+        : "",
     );
     $("sampleList").replaceChildren(
       ...entries.map((entry) => {
@@ -742,6 +766,18 @@
         row.append(button);
         return row;
       }),
+    );
+  }
+  function sampleProblem(problem) {
+    $("sampleProblem").textContent = problem;
+    $("sampleProblem").hidden = !problem;
+  }
+  /** Back at the samples, to press it again. */
+  function sampleFailed(title) {
+    goHome();
+    show("samples");
+    sampleProblem(
+      `“${title}” couldn't be opened. Check your connection and choose it again.`,
     );
   }
   $("trySample").addEventListener("click", () => {
@@ -841,9 +877,13 @@
   // The parts to hear: one switch each, and one for each hand of a piano.
   function listParts(off) {
     const { parts, staves } = sheet.info;
-    const tab = /<sign>TAB</.test(sheet.xml); // the same notes written twice, not two hands
+    // A part with a tab staff has the same notes written twice, not two hands.
+    const tabs = sheet.xml
+      .split(/<part[\s>]/)
+      .slice(1)
+      .map((music) => /<sign>\s*TAB/.test(music));
     const hands = (part) =>
-      !tab && staves.filter((stave) => stave.part === part).length === 2;
+      !tabs[part] && staves.filter((stave) => stave.part === part).length === 2;
     const pianos = parts.filter((_, part) => hands(part)).length;
     const list = parts.flatMap((name, part) =>
       hands(part)
@@ -986,7 +1026,9 @@
         .map((one) => one.part),
       staves: silent.filter((one) => one.staff !== undefined),
     });
+  let press = 0; // each Play and Stop: an earlier Play still waiting for the MIDI answer is over then
   async function play(single = false) {
+    const mine = ++press;
     onePass = single && !!loop;
     hideDrill();
     firstTap = null;
@@ -998,7 +1040,9 @@
       : (once ?? { from: start, to: sheet.info.bars });
     if ($("wait").checked) {
       wrongBars = new Map();
-      running = await waitFor(range);
+      const waits = await waitFor(range);
+      if (mine !== press) return;
+      running = waits;
       return render();
     }
     await sheet.play({
@@ -1010,6 +1054,7 @@
     });
   }
   function stop() {
+    press += 1;
     running = false;
     silence();
     render();
@@ -1058,7 +1103,9 @@
   }
   $("pick").addEventListener("click", () => pick(!picking));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && picking) pick(false);
+    if (event.key !== "Escape" || !picking) return;
+    event.preventDefault(); // used here: it doesn't leave full page too
+    pick(false);
   });
 
   // Looping: the button loops four bars from where you are, then two taps on the music choose others.
@@ -1100,7 +1147,11 @@
   }
   for (const id of ["from", "to"])
     $(id).addEventListener("change", () =>
-      setLoop(Number($("from").value), Number($("to").value)),
+      // An empty box keeps the bar it had.
+      setLoop(
+        Number($("from").value) || (loop?.from ?? start),
+        Number($("to").value) || (loop?.to ?? start),
+      ),
     );
 
   // Speed, click and the speed trainer change while it plays, from the next bar line or pass.
@@ -1146,14 +1197,45 @@
   });
 
   // ---- While it plays ----
-  let passes = 0,
+  let passes = 0, // of the runs that have stopped
     played = false,
     bestSpeed = 0;
+  let waited = { right: 0, wrong: 0 }; // the notes of every Wait for me run
+  // This run: its pass (from 0; -1 before its first note), its first bar and the bar it is at.
+  let runPass = -1,
+    firstBar = 0,
+    lastBar = 0,
+    leftAt = null; // the bar the last run stopped in, partway through the piece
+  /** A run stopped: add its passes. Going on from the bar it was stopped in is still the same pass. */
+  function countRun() {
+    if (runPass < 0) return;
+    const looping = !!(loop || drill);
+    if (looping)
+      passes += runPass + (switching ? 0 : 1); // started again at once: the pass begins again
+    else if (firstBar !== leftAt) passes += 1;
+    // `running` still: it came to the end by itself.
+    leftAt = looping || (running && !switching) ? null : lastBar;
+    runPass = -1;
+  }
+  /** A Wait for me run stopped: add its notes. */
+  function countWaited(run) {
+    waited.right += run?.right ?? 0;
+    waited.wrong += run?.wrong ?? 0;
+  }
+  /** The passes of the run still going, the one it is in too: none once countRun has added them. */
+  const passesNow = () =>
+    runPass < 0 ? 0 : loop || drill ? runPass + 1 : Number(firstBar !== leftAt);
   sheet.addEventListener("move", (event) => {
     const { bar, pass, rate: speed, bpm, notes } = event.detail;
+    const newBar = runPass < 0 || bar !== lastBar || pass !== runPass;
     played = true;
-    passes = Math.max(passes, pass);
+    if (runPass < 0) firstBar = bar;
+    runPass = pass;
+    lastBar = bar;
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
+    // In time (waiting has no speed), told at every bar and not only at Stop: a routine's Next drill takes
+    // the tool away without one.
+    if (speed && newBar) report();
     if (!loop && !drill && !dragging) {
       start = bar;
       $("position").value = bar;
@@ -1173,6 +1255,8 @@
   });
   sheet.addEventListener("stop", (event) => {
     keys.clear();
+    countRun();
+    countWaited(event.detail);
     if (switching) return;
     // It came to the end by itself: next time from the top again.
     if (once) start = once.from;
@@ -1292,7 +1376,10 @@
       top: null,
     };
     wrongBars = new Map();
-    running = await waitFor({ from: bars.from, to: bars.to, loop: true });
+    const mine = ++press;
+    const waits = await waitFor({ from: bars.from, to: bars.to, loop: true });
+    if (mine !== press) return;
+    running = waits;
     if (!running) {
       drill = null;
       return showDrill("Wait for me needs a MIDI keyboard.");
@@ -1380,20 +1467,23 @@
     saving = setTimeout(flush, 400);
   }
 
-  function report(waited) {
+  function report(run) {
     if (!played) return;
-    const title = $("title").textContent;
-    if (waited?.right !== undefined) {
+    const title = shortTitle();
+    if (run?.right !== undefined) {
+      if (!run.right && !run.wrong) return; // nothing played: what was reported stands
+      const { right, wrong } = waited;
       lab.result({
-        summary: `${title}: ${waited.right} right notes, ${waited.wrong} wrong, waiting for you`,
-        attempts: waited.right + waited.wrong,
-        correct: waited.right,
+        summary: `${title}: ${right} right note${right === 1 ? "" : "s"}, ${wrong} wrong, waiting for you`,
+        attempts: right + wrong,
+        correct: right,
       });
       return;
     }
+    const count = passes + passesNow();
     lab.result({
-      summary: `${title}: ${passes + 1} pass${passes ? "es" : ""}, up to ${bestSpeed}% speed`,
-      attempts: passes + 1,
+      summary: `${title}: ${count} pass${count === 1 ? "" : "es"}, up to ${bestSpeed}% speed`,
+      attempts: count,
       measurements: { "top speed": bestSpeed },
     });
   }
@@ -1437,7 +1527,7 @@
    * Only an exact copy goes: one the musician changed and opened under the same name is their own score.
    */
   async function sortOutSamples() {
-    const entries = await library;
+    const entries = await library();
     if (saved.sorted || entries.length < 2) return;
     let all = true;
     for (const item of await shelf.list()) {

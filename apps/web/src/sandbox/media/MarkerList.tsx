@@ -1,7 +1,8 @@
-import { backToRow } from "../../app/interaction/motion";
-import type { Marker } from "@practice-lab/protocol";
-import { useState } from "react";
+import { backToRow, focusIfLost } from "../../app/interaction/motion";
+import { composing, type Marker } from "@practice-lab/protocol";
+import { useEffect, useRef, useState } from "react";
 import { classes } from "../../app/interaction/classes";
+import { cutName } from "../../services/files/cut-name";
 import { formatTime } from "../../services/recordings/takes";
 import { t } from "../../i18n";
 import styles from "./Markers.module.css";
@@ -60,13 +61,32 @@ export function MarkerList({
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const removed = useRef<number | null>(null);
+  // A removed marker takes its button with it: the keyboard goes on at the marker now in its place (not at its
+  // Remove: a held Enter would take them all), or at Add marker.
+  useEffect(() => {
+    const at = removed.current;
+    if (at === null) return;
+    removed.current = null;
+    focusIfLost(
+      () =>
+        box.current
+          ?.querySelectorAll("li")
+          [
+            Math.min(at, markers.length - 1)
+          ]?.querySelector<HTMLButtonElement>("button:enabled") ??
+        box.current?.querySelector("button"),
+    );
+  }, [markers]);
   const finish = (marker: Marker) => {
-    const name = draft.trim().slice(0, 60);
+    const name = cutName(draft.trim(), 60);
     if (name && name !== marker.name) onRename(marker, name);
     setEditing(null);
   };
   return (
     <div
+      ref={box}
       className={c("markers small")}
       role="group"
       aria-label={t("Markers")}
@@ -94,6 +114,8 @@ export function MarkerList({
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => finish(m)}
                   onKeyDown={(event) => {
+                    // Enter and Escape for a word being composed don't end the name.
+                    if (composing(event)) return;
                     if (event.key === "Enter" || event.key === "Escape")
                       backToRow(event.currentTarget);
                     if (event.key === "Enter") finish(m);
@@ -154,7 +176,10 @@ export function MarkerList({
               <button
                 type="button"
                 className="link"
-                onClick={() => onRemove(m)}
+                onClick={() => {
+                  removed.current = i;
+                  onRemove(m);
+                }}
                 aria-label={t("Remove {name}", { name: m.name })}
                 title={t("Remove")}
               >

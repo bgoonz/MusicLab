@@ -34,6 +34,8 @@ describe("why a load or an action failed (pass 3, B1)", () => {
     for (const error of [
       new TypeError("Failed to fetch"),
       new TypeError("x is undefined"),
+      // An error page where JSON was due.
+      new SyntaxError("Unexpected token '<'"),
       Object.assign(new Error("Missing or insufficient permissions."), {
         code: "permission-denied",
       }),
@@ -58,6 +60,13 @@ describe("why a load or an action failed (pass 3, B1)", () => {
     expect(explainError(new DOMException("x", "UnknownError"), true)).toMatch(
       /storage/,
     );
+  });
+
+  it("says a full device is full, online or not, instead of asking to try again or connect", () => {
+    const full = new DOMException("x", "QuotaExceededError");
+    for (const online of [true, false])
+      expect(explainError(full, online)).toMatch(/out of space.*Free some/);
+    expect(plainMessage(full)).toMatch(/out of space/);
   });
 
   it("falls back to our side, and never shows the raw message", () => {

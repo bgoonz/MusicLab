@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createPdf } from "../packages/sdk/src/score/pdf";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "staff-paper.html";
 
@@ -56,5 +56,54 @@ describe("Staff Paper: the title", () => {
     expect(long.size).toBeLessThan(18);
     expect(long.width).toBeLessThanOrEqual(532.5);
     expect(long.width).toBeGreaterThan(525);
+  });
+});
+
+it("Staff Paper: a saved page is told in words, never as a score", async () => {
+  let save = async () => {};
+  let sent = {};
+  const button = {
+    addEventListener: (_: string, press: typeof save) => (save = press),
+  };
+  runScript(cutScript(FILE, '$("save").addEventListener("click"'), {
+    $: (id: string) => (id === "save" ? button : {}),
+    options: () => ({ title: "", paper: "staff", page: "a4", pages: 2 }),
+    PAPER_NAMES: { staff: "staff" },
+    pageMarkup: () => ({ markup: "" }),
+    lab: {
+      pdf: () => standIn(),
+      export: async () => ({ saved: true, name: "Staff paper.pdf" }),
+      result: (result: object) => (sent = result),
+    },
+  });
+  await save();
+  expect(sent).toEqual({ summary: "Saved 2 pages of staff paper" });
+});
+
+it("Staff Paper: a change made before last time's paper came stays, and the rest of that paper too", async () => {
+  const shown: Record<string, unknown> = { paper: "staff", title: "" };
+  const save = vi.fn();
+  let arrive = async (_: unknown) => {};
+  const persist = runScript(
+    `${["const persist =", "let opened =", "lab.load().then("].map((head) => cutScript(FILE, head)).join("\n")} return persist;`,
+    {
+      window: { clearTimeout: () => {} },
+      navigator: { language: "en-US" },
+      lab: {
+        settings: { values: { paper: "staff", title: "" }, preset: false },
+        load: () => ({ then: (run: typeof arrive) => (arrive = run) }),
+        save,
+      },
+      options: () => ({ ...shown }),
+      applyStart: (start: object) => Object.assign(shown, start),
+    },
+  ) as () => void;
+  shown.title = "Scales";
+  persist();
+  expect(save).not.toHaveBeenCalled();
+  await arrive({ paper: "tab", title: "Old" });
+  expect(save).toHaveBeenCalledExactlyOnceWith({
+    paper: "tab",
+    title: "Scales",
   });
 });

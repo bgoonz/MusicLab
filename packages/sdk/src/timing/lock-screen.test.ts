@@ -6,7 +6,7 @@ import {
 } from "./lock-screen";
 
 /** The iPhone app with a tool playing: the screen, the clock, the lock screen and the app's input. */
-function lockedPhone({ withSession = true } = {}) {
+function lockedPhone({ withSession = true, label = "" } = {}) {
   let time = 0;
   let hidden = false;
   const timers: { at: number; callback: () => void }[] = [];
@@ -38,6 +38,15 @@ function lockedPhone({ withSession = true } = {}) {
     },
     clock,
     sound: { stopAll: () => log.push("stopAll") },
+    startStop: () =>
+      label
+        ? ({
+            getAttribute: () => null,
+            closest: () => null,
+            textContent: label,
+            click: () => log.push("press"),
+          } as unknown as Element)
+        : null,
     mediaSession: () => (withSession ? mediaSession : undefined),
     metadata: (init) => ({ ...init }),
     hidden: () => hidden,
@@ -82,6 +91,14 @@ describe("the lock screen (iPhone app, phone app plan M12)", () => {
     phone.wait(DECIDE_AFTER_MS);
     expect(phone.log).toEqual(["clock.stop", "stopAll"]);
     expect(phone.clock.running).toBe(false);
+  });
+
+  it("presses the Stop of a tool that keeps its own time, such as a score", () => {
+    const phone = lockedPhone({ label: "Stop" });
+    phone.lock();
+    phone.suspend();
+    phone.wait(DECIDE_AFTER_MS);
+    expect(phone.log).toEqual(["press", "clock.stop", "stopAll"]);
   });
 
   it("decides once for several suspends in a row", () => {

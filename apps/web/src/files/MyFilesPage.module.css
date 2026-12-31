@@ -7,6 +7,16 @@
   font-size: var(--text-lg);
   margin: 0 0 var(--space-3);
 }
+/* What a search found, as close over its files as a heading in their own section is. */
+.found {
+  margin-bottom: calc(var(--space-3) - var(--space-5));
+}
+.found .section-title {
+  margin: 0;
+}
+.found p {
+  margin: var(--space-3) 0;
+}
 .summary {
   margin: var(--space-3) 0 0;
   font-size: var(--text-sm);
@@ -363,7 +373,7 @@
 }
 /* Files can't be dropped from another app on a phone; on an iPad they can. */
 @media (pointer: coarse) and (max-width: 720px),
-  (pointer: coarse) and (max-height: 500px) {
+  (pointer: coarse) and (max-width: 1020px) and (max-height: 500px) {
   .add-hint {
     display: none;
   }

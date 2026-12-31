@@ -45,7 +45,7 @@ export function keyFacts(
     "The built-in tools are free and open with no account and no sign-up. They run in a web browser on a computer, tablet or phone; nothing to install.",
     "Progress is kept in the browser. Signing in with Google syncs tools, lessons and routines across devices.",
     "Microphone audio stays on the device: tools that listen receive pitch and timing from the app, never the raw audio. If you ask Song Studio to separate the instruments or write each one apart, that recording is sent to our processing service for that one job and deleted when it's done.",
-    "An AI builder makes a custom practice tool from a sentence. An account adds free AI tool builds; optional credit packs pay for more; your own OpenRouter key is free and unlimited.",
+    "An AI builder makes a custom practice tool from a sentence. An account adds free AI tool builds; optional credit packs pay for more; with your own OpenRouter key there is no limit and nothing to pay here, only what OpenRouter charges.",
     "Paste lesson notes to turn them into a practice plan and a timed routine on a practice calendar. Musicians share tools they built in the Community, rated out of 10.",
     ...(store
       ? [

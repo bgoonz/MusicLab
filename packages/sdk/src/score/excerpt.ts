@@ -313,7 +313,11 @@ export function excerptToAbc(
   return `${lines.join("\n")}\n${bars.join(" | ")} |]`;
 }
 
-/** Expected notes for lab.score.match: { time, pitch, bar, id } with `id` = index in `notes`. */
+/**
+ * Expected notes for lab.score.match: { time, pitch, bar, id }. `id` is the note's index in the whole passage's
+ * `notes`, whatever `from` is, and `bar` counts from `from`. toAbc({ from }) numbers its notes from 0, so to mark a
+ * score drawn that way take the first note's `id` off each.
+ */
 export function excerptExpected(
   excerpt: Excerpt,
   options: {
@@ -395,7 +399,7 @@ export function fretText(fret: ExcerptFret) {
 }
 
 export interface ExcerptTab {
-  /** For <lab-tab notes>: the file's strings and frets, with bar lines and rests. */
+  /** For <lab-tab notes>: the file's strings and frets, with bar lines, rests and notes held over a bar line. */
   notes: string;
   /** For <lab-tab tuning>: open strings lowest first ("E2 A2 D3 G3 B3 E4"); "guitar" when the file doesn't say. */
   tuning: string;
@@ -432,6 +436,8 @@ export function excerptToTab(
     );
     return value === 1 ? "" : `:${formatLength(value)}`;
   };
+  /** Where the last note written ends: past its bar's end, the next bar begins with "-", not a rest. */
+  let ringing = 0;
   for (let m = from; m <= to; m++) {
     const measure = excerpt.measures[m]!;
     const end = measure.start + measure.length;
@@ -440,6 +446,12 @@ export function excerptToTab(
     const inMeasure = excerpt.notes
       .map((note, i) => ({ note, i }))
       .filter(({ note }) => note.measure === m);
+    const held = Math.min(ringing, inMeasure[0]?.note.start ?? end, end);
+    if (held > cursor + GAP) {
+      words.push(`-${length(held - cursor)}`);
+      index++;
+      cursor = held;
+    }
     inMeasure.forEach(({ note, i }, k) => {
       if (note.start > cursor + GAP) {
         words.push(`z${length(note.start - cursor)}`);
@@ -460,6 +472,7 @@ export function excerptToTab(
       );
       indexes[i] = index++;
       cursor = Math.max(cursor, until);
+      ringing = note.start + note.length;
     });
     if (cursor < end - GAP) {
       words.push(`z${length(end - cursor)}`);

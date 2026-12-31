@@ -103,6 +103,36 @@ describe("Stop on notes whose end is already set", () => {
   });
 });
 
+describe("a note held like a key", () => {
+  it("is ended by its own release or by Stop, never by the same pitch played meanwhile", () => {
+    const sampler = new LayeredSampler({ urls: {} });
+    const active = (
+      sampler as unknown as { _activeSources: Map<number, object[]> }
+    )._activeSources;
+    // Tone's own attack: one more source under its pitch.
+    const sources: { stop: ReturnType<typeof vi.fn> }[] = [];
+    sampler.triggerAttack = ((midi: number) => {
+      const source = { stop: vi.fn(), onended: () => {} };
+      sources.push(source);
+      active.set(midi, [...(active.get(midi) ?? []), source]);
+      return sampler;
+    }) as never;
+    const release = sampler.hold(60, 1, 0.8);
+    sampler.triggerAttack(60, 2); // a backing note on the same pitch
+    expect(active.get(60)).toEqual([sources[1]]);
+    sampler.triggerRelease(60, 3);
+    expect(sources[0]!.stop).not.toHaveBeenCalled();
+    release(4);
+    release(5);
+    expect(sources[0]!.stop.mock.calls).toEqual([[4]]);
+    // Stop ends a held note too, and its key let go afterwards changes nothing.
+    const letGo = sampler.hold(60, 6, 0.8);
+    sampler.releaseAll();
+    letGo(12);
+    expect(sources[2]!.stop).toHaveBeenCalledOnce();
+  });
+});
+
 describe("drum velocity layers", () => {
   it("picks the nearest layer and scales it so loudness follows velocity", async () => {
     serve({

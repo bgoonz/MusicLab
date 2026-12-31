@@ -1,9 +1,13 @@
-import { intlLocale } from "../../i18n";
+import { intlLocale, t } from "../../i18n";
 import { acceptsFile } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
+import { leaveRow } from "../../app/interaction/keep-place";
+import { explainActionError } from "../../app/load-state";
+import { showUndo } from "../../app/interaction/undo";
 import { Modal } from "../../app/interaction/Modal";
 import { classes } from "../../app/interaction/classes";
 import { Button, EmptyState } from "../../ui";
+import { TryAgain } from "../../ui/TryAgain";
 import { cloudProblem } from "../../files/opening/read-entry";
 import { formatTime } from "../../services/recordings/takes";
 import {
@@ -55,6 +59,8 @@ export function SavedRecordingsDialog({
   const [files, setFiles] = useState<SavedFilesStatus>("none");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  /** Some of the places couldn't be read, so the list may be short. */
+  const [unread, setUnread] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
@@ -74,11 +80,12 @@ export function SavedRecordingsDialog({
         if (!live) return;
         setList(result.recordings);
         setFiles(result.files);
+        setUnread(result.unread);
       })
       .catch(() => {
         if (live) {
           setList([]);
-          setError("Your saved recordings couldn't be read in this browser.");
+          setUnread(true);
         }
       });
     return () => {
@@ -102,6 +109,7 @@ export function SavedRecordingsDialog({
   async function preview(item: SavedRecording) {
     if (playing === item.id) return stopPreview();
     stopPreview();
+    setError("");
     setPlaying(item.id);
     const mine = pressed.current;
     try {
@@ -137,6 +145,31 @@ export function SavedRecordingsDialog({
       );
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** Deleted at once, with Undo: here for a recording no tool lists as its own. */
+  async function remove(item: SavedRecording, button: HTMLElement) {
+    if (!item.remove) return;
+    const leave = leaveRow(button);
+    if (playing === item.id) stopPreview();
+    setError("");
+    setBusy(item.id);
+    try {
+      const restore = await item.remove();
+      setList((now) => now && now.filter(({ id }) => id !== item.id));
+      showUndo({
+        message: t("Deleted the recording."),
+        onUndo: async () => {
+          await restore();
+          setReload((n) => n + 1);
+        },
+      });
+    } catch (e) {
+      setError(explainActionError(t("Couldn't delete the recording."), e));
+    } finally {
+      setBusy(null);
+      leave();
     }
   }
 
@@ -177,6 +210,16 @@ export function SavedRecordingsDialog({
           {error}
         </p>
       )}
+      {list && unread && (
+        <p className={c("error small")} role="alert">
+          {list.length
+            ? t(
+                "Some of your recordings couldn't be read, so they aren't listed.",
+              )
+            : t("Your saved recordings couldn't be read.")}{" "}
+          <TryAgain size="sm" onRetry={() => setReload((n) => n + 1)} />
+        </p>
+      )}
       {files === "locked" && (
         <p className={c("small")}>
           Your files in My files need the browser&apos;s OK again.{" "}
@@ -192,7 +235,7 @@ export function SavedRecordingsDialog({
           </Button>
         </p>
       )}
-      {list && list.length === 0 && (
+      {list && list.length === 0 && !unread && (
         <EmptyState title="No saved recordings yet">
           Takes you keep in a tool, loops kept in the Looper and audio files in
           My files show up here.
@@ -235,6 +278,18 @@ export function SavedRecordingsDialog({
                   {playing === item.id ? "■" : "▶"}
                 </span>
               </Button>
+              {item.remove && (
+                <Button
+                  size="sm"
+                  variant="danger"
+                  data-testid="saved-delete"
+                  aria-label={t("Delete {name}", { name: item.name })}
+                  disabled={busy !== null}
+                  onClick={(event) => void remove(item, event.currentTarget)}
+                >
+                  {t("Delete")}
+                </Button>
+              )}
             </li>
           ))}
         </ul>

@@ -3,7 +3,6 @@ import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { budgetPeriod, toMicro } from "../config";
 import {
-  MODERATION_LIMITS,
   SHORT_ANSWER_TOKENS,
   moderationPrompt,
   parseVerdict,
@@ -42,7 +41,8 @@ export function moderateRoutes(app: Hono<Env>, ctx: AppContext) {
     if (!allowed)
       return c.json(
         {
-          error: "You've checked a lot of tools today. Try again tomorrow.",
+          error:
+            "You've checked a lot of tools in the last 24 hours. Try again later.",
           code: "moderation_limit",
         },
         429,
@@ -56,12 +56,9 @@ export function moderateRoutes(app: Hono<Env>, ctx: AppContext) {
           effort: config.moderation.effort,
           maxTokens: SHORT_ANSWER_TOKENS,
           messages: moderationPrompt({
-            title: input.title.slice(0, MODERATION_LIMITS.title),
-            description: String(input.description ?? "").slice(
-              0,
-              MODERATION_LIMITS.description,
-            ),
-            text: String(input.text ?? "").slice(0, MODERATION_LIMITS.text),
+            title: input.title,
+            description: String(input.description ?? ""),
+            text: String(input.text ?? ""),
           }),
         },
         { policy: "once" },

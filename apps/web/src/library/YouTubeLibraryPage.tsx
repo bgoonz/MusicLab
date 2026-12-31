@@ -16,7 +16,7 @@ import {
   type SavedVideo,
   type VideoResources,
 } from "../services/tools/youtube-library";
-import { sentOrQueued } from "../services/queued-write";
+import { sentOrQueued, stillThere } from "../services/queued-write";
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import {
   explainVideoError,
@@ -29,12 +29,18 @@ import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
 import { Art } from "../art/Art";
 import { videosScene } from "../art/scenes";
 import styles from "./YouTubeLibraryPage.module.css";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 import { Sentence } from "../app/text/RichText";
 
 const c = classes(styles);
 const byTitle = (a: SavedVideo, b: SavedVideo) =>
   a.title.localeCompare(b.title);
+
+/** Offline, a video this device never held can't be asked for: the list on screen has already been looked through. */
+export const notHere = (error: unknown): null => {
+  if ((error as { code?: unknown } | null)?.code === "unavailable") return null;
+  throw error;
+};
 
 export function YouTubeLibraryPage() {
   usePageMeta(
@@ -87,8 +93,10 @@ function YouTubeLibrary() {
   const search = query.trim().toLowerCase();
   const shown = (items ?? []).filter(
     (video) =>
-      (!categoryFilter || video.category.toLowerCase() === categoryFilter) &&
-      `${video.title} ${video.category}`.toLowerCase().includes(search),
+      // The one being edited stays, or what was typed in it would go with it.
+      video.id === editing ||
+      ((!categoryFilter || video.category.toLowerCase() === categoryFilter) &&
+        `${video.title} ${video.category}`.toLowerCase().includes(search)),
   );
 
   async function save(
@@ -100,12 +108,17 @@ function YouTubeLibrary() {
     const id = savedVideoId(videoId);
     if (
       !existing &&
-      (items?.some((video) => video.id === id) || (await videos.get(id)))
+      (items?.some((video) => video.id === id) ||
+        (await videos.get(id).catch(notHere)))
     ) {
       throw new Error(t("This video is already in your library."));
     }
+    const stored = existing && (await stillThere(videos, existing));
+    if (existing && !stored)
+      throw new Error(t("This video was removed from your library."));
     const label = sharedCategory(items ?? [], id, category);
     const next: SavedVideo = {
+      ...stored,
       id,
       videoId,
       title,
@@ -253,9 +266,19 @@ function YouTubeLibrary() {
                   {removeError}
                 </p>
               )}
-              {shown.length === 0 ? (
-                <EmptyState>{t("No saved videos match.")}</EmptyState>
-              ) : (
+              {/* Always here, so a screen reader says what a search finds. */}
+              <div
+                aria-live="polite"
+                className={shown.length ? "sr-only" : undefined}
+              >
+                {shown.length === 0 ? (
+                  <EmptyState>{t("No saved videos match.")}</EmptyState>
+                ) : (
+                  (search || categoryFilter) &&
+                  tn(shown.length, "{count} video", "{count} videos")
+                )}
+              </div>
+              {shown.length > 0 && (
                 <ul className={c("video-list")}>
                   {shown.map((video) => (
                     <Card as="li" pad="sm" key={video.id}>
@@ -289,7 +312,8 @@ function YouTubeLibrary() {
                           </button>
                           <div className={c("row wrap")}>
                             <Button
-                              disabled={deleting !== null}
+                              // One at a time: another would throw away what was typed.
+                              disabled={deleting !== null || editing !== null}
                               onClick={() => setEditing(video.id)}
                             >
                               {t("Edit")}

@@ -16,8 +16,13 @@ import { ClickTrack } from "./click-track";
 type Message =
   | { t: "ping"; a: number }
   | { t: "pong"; a: number; b: number }
-  | { t: "start"; bpm: number; beats: number; at: number }
-  | { t: "stop" };
+  | ({ t: "start"; bpm: number; beats: number; at: number } & Numbered)
+  | ({ t: "stop" } & Numbered);
+
+/** Which press this was, counted by both sides together. A page from before that sends none. */
+interface Numbered {
+  n?: number;
+}
 
 export interface MetronomeState {
   running: boolean;
@@ -53,6 +58,9 @@ export function readMessage(data: unknown): Message | null {
   } catch {
     return null;
   }
+  const n = value?.n;
+  const press: Numbered =
+    typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? { n } : {};
   switch (value?.t) {
     case "ping":
       return isTime(value.a) ? { t: "ping", a: value.a } : null;
@@ -69,14 +77,22 @@ export function readMessage(data: unknown): Message | null {
         (beats as number) >= 1 &&
         (beats as number) <= MAX_BEATS &&
         isTime(at)
-        ? { t: "start", bpm, beats: beats as number, at }
+        ? { t: "start", bpm, beats: beats as number, at, ...press }
         : null;
     }
     case "stop":
-      return { t: "stop" };
+      return { t: "stop", ...press };
     default:
       return null;
   }
+}
+
+/**
+ * Whether a Start or Stop from the other side comes after the last press known here (`last`). Two presses that
+ * crossed on the way have the same number: the host's counts for both, so both end on the same click.
+ */
+export function comesAfter(n: number | undefined, last: number, role: Role) {
+  return n === undefined || n > last || (n === last && role === "guest");
 }
 
 /** One NTP-style sample: how far the remote clock is ahead, given send, remote and receive times. */
@@ -124,6 +140,9 @@ export function useSharedMetronome(
   const offset = useRef(0);
   /** The running pattern in this side's clock, so a tempo change can land on its next beat. */
   const pattern = useRef<{ start: number; beatMs: number } | null>(null);
+
+  /** The number of the last Start or Stop, either side's. */
+  const presses = useRef(0);
 
   const clicks = useRef<ClickTrack | null>(null);
 
@@ -173,12 +192,17 @@ export function useSharedMetronome(
   // because the call uses the same channel for its own messages.
   useEffect(() => {
     if (!channel) return;
+    presses.current = 0; // a new connection: the other side counts from the beginning too
     const send = (message: Message) => {
       if (channel.readyState === "open") channel.send(JSON.stringify(message));
     };
     const onMessage = (event: MessageEvent) => {
       const message = readMessage(event.data);
       if (!message) return;
+      if (message.t === "start" || message.t === "stop") {
+        if (!comesAfter(message.n, presses.current, role ?? "guest")) return;
+        presses.current = message.n ?? presses.current;
+      }
       if (message.t === "ping")
         send({ t: "pong", a: message.a, b: Date.now() });
       else if (message.t === "pong") {
@@ -247,6 +271,7 @@ export function useSharedMetronome(
             bpm,
             beats,
             at: hostStart,
+            n: ++presses.current,
           } satisfies Message),
         );
     },
@@ -256,7 +281,9 @@ export function useSharedMetronome(
   const stop = useCallback(() => {
     stopLocal();
     if (channel?.readyState === "open")
-      channel.send(JSON.stringify({ t: "stop" } satisfies Message));
+      channel.send(
+        JSON.stringify({ t: "stop", n: ++presses.current } satisfies Message),
+      );
   }, [channel, stopLocal]);
 
   return {

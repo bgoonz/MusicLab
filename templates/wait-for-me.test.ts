@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "../packages/protocol/src/index";
+import type { Mic } from "../packages/sdk/src/input/mic";
+import { createReading } from "../packages/sdk/src/reading/index";
 import { cutScript, runScript } from "./cut-script";
 
 /**
@@ -259,6 +261,35 @@ describe("starting, stopping and leaving", () => {
     expect(scope.passageEnd).toBe(13);
   });
 
+  it("plays the other hand by the score's own beat while it waits, as in time", () => {
+    const played: number[][] = [];
+    runScript(
+      `${cut("function playAccompaniment(")} playAccompaniment(0, 2);`,
+      {
+        checks: { accompany: { checked: true } },
+        select: { passage: { value: "jig" } },
+        accompaniment: [0, 1].map((beat) => ({
+          beat,
+          beats: 1,
+          pitches: [48],
+        })),
+        // 6/8 at 60: a beat is a dotted quarter.
+        rh: { beatSeconds: (bpm: number) => (60 / bpm) * 1.5 },
+        sounds: () => {},
+        lab: {
+          clock: { bpm: 60 },
+          sound: {
+            pressTime: () => 10,
+            notes: (_: number[], seconds: number, at: number) =>
+              played.push([at, seconds]),
+          },
+        },
+      },
+    );
+    expect(played[0]![1]).toBe(1.5);
+    expect(played[1]![0]! - played[0]![0]!).toBeCloseTo(1.5, 6);
+  });
+
   it("counts each bar of an imported passage at its own length", () => {
     const beats = (passage: string, lengths: number[], meter: object) =>
       runScript(`${cut("function passageBeats(")} return passageBeats();`, {
@@ -321,5 +352,148 @@ describe("starting, stopping and leaving", () => {
     };
     expect(await opened("Minuet")).toBe(55);
     expect(await opened("Gavotte")).toBeUndefined();
+  });
+});
+
+describe("Play in time: the tempo changed during a run", () => {
+  const FILE = "sight-reading-listen.html";
+  /** Presses + while the run is at `state`; answers what the page says and whether the run ended. */
+  const faster = (state: Record<string, unknown>) => {
+    let changed = () => {};
+    const phase = { textContent: "Bar 2 of 8" };
+    const scope: Record<string, any> = {
+      listening: true,
+      reachedEnd: false,
+      runBpm: 70,
+      ...state,
+      stopAll: vi.fn(),
+      $: () => phase,
+      lab: {
+        clock: {
+          running: true,
+          bpm: 71,
+          speed: 1,
+          on: (_: string, then: () => void) => (changed = then),
+        },
+      },
+    };
+    runScript(cutScript(FILE, 'lab.clock.on("tempo"'), scope);
+    changed();
+    return { stopped: scope.stopAll.mock.calls.length > 0, phase };
+  };
+
+  it("ends the run unscored, as its notes were timed at the old tempo", () => {
+    const { stopped, phase } = faster({});
+    expect(stopped).toBe(true);
+    expect(phase.textContent).toBe("New tempo, so this run isn't scored.");
+  });
+
+  it("goes on in the count-in, on the last beat, and when the tempo is the run's own", () => {
+    expect(faster({ listening: false }).stopped).toBe(false);
+    expect(faster({ reachedEnd: true }).stopped).toBe(false);
+    expect(faster({ runBpm: 71 }).stopped).toBe(false);
+  });
+});
+
+describe("Wait for me: the score drawn again", () => {
+  it("starts over for new music, not for another width", () => {
+    const FILE = "sight-reading-listen.html";
+    const draw: Record<string, () => void> = {};
+    const score = (name: string) => ({
+      addEventListener: (_: string, then: () => void) => (draw[name] = then),
+    });
+    const [rh, lh] = [score("rh"), score("lh")];
+    const reset = vi.fn();
+    const scope: Record<string, any> = {
+      ...{ rh, lh, reset, paused: false },
+      undrawn: new Set([rh, lh]), // as load() leaves it
+    };
+    runScript(
+      cutScript(FILE, "for (const score of [rh, lh])", "once they're drawn"),
+      scope,
+    );
+    draw.rh!();
+    draw.lh!();
+    expect(reset).toHaveBeenCalledTimes(2);
+    // The phone turned: the same music, and the result stays.
+    draw.rh!();
+    draw.lh!();
+    expect(reset).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Wait for me: a note played again while the tool's left hand answers the last one", () => {
+  const perBeat = 60 / 70;
+  // Ode to Joy's third line from its second bar's end: the left hand's C3 + G3 answers the first C4.
+  const steps = [62, 60, 60, 62, 64].map((midi) => ({ pitches: [midi] }));
+  const LEFT_AT = 1; // the step the left hand comes in with
+
+  /** How many steps a player gets through, one try each, with speakers that sound `delay` seconds late. */
+  function played(delay: number, apart: number) {
+    let now = 10; // what the audio clock says; what is heard is `delay` behind it
+    let index = 0;
+    const hear = {
+      pitch: (_: object) => {},
+      onset: (_: object) => {},
+      any: () => {},
+    };
+    const reading = createReading({
+      onPitch: (cb: typeof hear.pitch) => ((hear.pitch = cb), () => {}),
+      onOnset: (cb: typeof hear.onset) => ((hear.onset = cb), () => {}),
+    } as unknown as Mic);
+    const tool = runScript(
+      `${block}
+       let sounding = [], clicks = [], micFrom = 0;
+       ${cutScript("sight-reading-listen.html", "const judged = new Set()")}
+       ${cutScript("sight-reading-listen.html", "const listener = lab.reading.listen(", "let micRefused")}
+       ${cutScript("sight-reading-listen.html", "function sounds(")}
+       ${cutScript("sight-reading-listen.html", "function playAccompaniment(")}
+       ${cutScript("sight-reading-listen.html", "const partShift =")}
+       ${cutScript("sight-reading-listen.html", "function heard(note) {")}
+       ${cutScript("sight-reading-listen.html", "lab.mic.onPitch(", "let micRefused")}
+       return { play: playAccompaniment };`,
+      {
+        struck: new Set(),
+        lab: {
+          reading,
+          excerpt: {},
+          clock: { bpm: 70, now: () => now + 0.1 }, // Tone's look-ahead
+          sound: { notes: () => {}, pressTime: () => now + 0.005 },
+          mic: { onPitch: (cb: () => void) => (hear.any = cb) },
+        },
+        rh: { beatSeconds: () => perBeat },
+        checks: { accompany: { checked: true } },
+        select: { passage: { value: "ode" } },
+        accompaniment: [{ beat: LEFT_AT, beats: 2, pitches: [48, 55] }],
+        micInput: () => true,
+        running: true,
+        listening: false,
+        steps,
+        got: new Set(),
+        get index() {
+          return Math.min(index, steps.length - 1);
+        },
+        advance() {
+          tool.play(index, index + 1);
+          index += 1;
+        },
+        wrongNote: () => {},
+      },
+    ) as { play(from: number, to: number): void };
+    for (const { pitches } of steps) {
+      const start = now;
+      hear.onset({ time: now - delay, level: 0.5 });
+      for (let i = 0; i < 8; i++, now += 0.025) {
+        hear.pitch({ midi: pitches[0], cents: 0, time: now - delay });
+        hear.any();
+      }
+      now = start + apart;
+    }
+    return index;
+  }
+
+  it("counts, whatever the speakers' delay", () => {
+    for (const delay of [0, 0.02, 0.04, 0.06])
+      expect(played(delay, 0.29), `${delay} s late`).toBe(steps.length);
   });
 });

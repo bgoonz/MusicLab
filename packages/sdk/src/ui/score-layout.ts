@@ -43,6 +43,71 @@ export function scoreBeatSeconds(
   return ((60 / bpm) * ((4 * meter.num) / meter.den)) / scoreBeats;
 }
 
+/** One of abcjs's timing events: notes starting together, or a rest; the last, "end", is where the music ends. */
+export interface ScoreTiming<E> {
+  type: string;
+  milliseconds: number;
+  millisecondsPerMeasure: number;
+  elements?: E[][];
+  /** The notes that start here. */
+  midiPitches?: { pitch: number }[];
+}
+
+/** One of <lab-score>'s notes or chords, with what draws it. */
+export interface ScoreNote<E> {
+  /** Index among the score's notes and chords (rests aren't counted). */
+  index: number;
+  /** Measure from 0 within the score. */
+  measure: number;
+  /** Beats from the start of the score. */
+  beat: number;
+  /** Length in beats. */
+  beats: number;
+  /** MIDI numbers sounding (one for a note, several for a chord). */
+  pitches: number[];
+  elements: E[];
+}
+
+/**
+ * The notes in a score's timing, each lasting until the next note or rest. A tied note's later noteheads are
+ * events of their own that start nothing: they belong to the note they hold.
+ */
+export function scoreNotes<
+  E extends { getAttribute(name: string): string | null },
+>(timings: readonly ScoreTiming<E>[], scoreBeats: number): ScoreNote<E>[] {
+  const beatsAt = (ms: number, perMeasure: number) =>
+    Math.round((ms / perMeasure) * scoreBeats * 1000) / 1000;
+  const notes: ScoreNote<E>[] = [];
+  let held: ScoreNote<E> | null = null; // the note still sounding
+  let since = 0; // where it began
+  for (const event of timings) {
+    const { milliseconds, millisecondsPerMeasure } = event;
+    if (event.type !== "event" && event.type !== "end") continue;
+    if (held)
+      held.beats = beatsAt(milliseconds - since, millisecondsPerMeasure);
+    const elements = (event.elements ?? []).flat();
+    const starts = event.midiPitches ?? [];
+    if (starts.length) {
+      held = {
+        index: notes.length,
+        measure: Math.floor(milliseconds / millisecondsPerMeasure + 1e-6),
+        beat: beatsAt(milliseconds, millisecondsPerMeasure),
+        beats: 0,
+        pitches: starts.map((p) => p.pitch),
+        elements,
+      };
+      since = milliseconds;
+      notes.push(held);
+    } else if (
+      held &&
+      elements.some((e) => /\babcjs-note\b/.test(e.getAttribute("class") ?? ""))
+    )
+      held.elements.push(...elements);
+    else held = null; // a rest
+  }
+  return notes;
+}
+
 /** Fields that can sit inside a line of music as [K:G] and still mean the same. */
 const INLINE_FIELDS = new Set(["K", "L", "M", "P", "Q", "R", "N"]);
 

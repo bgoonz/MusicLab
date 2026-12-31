@@ -19,7 +19,7 @@ function inline(text: string): ReactNode {
 
 type Block =
   | { kind: "heading"; level: 3 | 4 | 5; text: string }
-  | { kind: "list"; ordered: boolean; items: string[] }
+  | { kind: "list"; ordered: boolean; start?: number; items: string[] }
   | { kind: "paragraph"; text: string };
 
 export function parseNotes(source: string): Block[] {
@@ -34,7 +34,7 @@ export function parseNotes(source: string): Block[] {
     const line = raw.trim();
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     const bullet = /^[-*•]\s+(.*)$/.exec(line);
-    const numbered = /^\d+[.)]\s+(.*)$/.exec(line);
+    const numbered = /^(\d+)[.)]\s+(.*)$/.exec(line);
     if (!line) {
       flush();
     } else if (heading) {
@@ -49,10 +49,17 @@ export function parseNotes(source: string): Block[] {
       flush();
       const ordered = Boolean(numbered);
       const last = blocks.at(-1);
-      const text = (bullet ?? numbered)![1]!;
+      const text = bullet?.[1] ?? numbered![2]!;
       if (last?.kind === "list" && last.ordered === ordered)
         last.items.push(text);
-      else blocks.push({ kind: "list", ordered, items: [text] });
+      else
+        blocks.push({
+          kind: "list",
+          ordered,
+          // A list goes on with its own numbers after a line of text.
+          ...(numbered ? { start: Number(numbered[1]) } : {}),
+          items: [text],
+        });
     } else {
       paragraph.push(line);
     }
@@ -77,7 +84,7 @@ export function Notes({ source }: { source: string }) {
         if (block.kind === "list") {
           const Tag = block.ordered ? "ol" : "ul";
           return (
-            <Tag key={i}>
+            <Tag key={i} {...(block.ordered ? { start: block.start } : {})}>
               {block.items.map((item, j) => (
                 <li key={j}>{inline(item)}</li>
               ))}

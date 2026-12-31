@@ -8,50 +8,29 @@ const catalog: Catalog = {
   // accuracy/AccuracyLink.tsx
   "How accurate is this?": "¿Qué tan preciso es?",
 
-  // app/public/AboutPage.tsx
-  "About Practice Lab": "Acerca de Practice Lab",
-  "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.": "Practice Lab Music convierte clases e ideas en herramientas de práctica musical a tu medida. Prueba un entrenador auditivo gratis y descubre cómo se tratan tus datos.",
-  "About {site}": "Acerca de {site}",
-  "Practice Lab Music is a set of free music practice tools: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music es un conjunto de herramientas gratuitas para practicar música: metrónomos, entrenadores auditivos, afinadores y ejercicios de ritmo, sin necesidad de cuenta.",
-  "Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music es un conjunto de herramientas gratuitas para practicar música que funcionan en tu navegador: metrónomos, entrenadores auditivos, afinadores y ejercicios de ritmo, sin necesidad de cuenta.",
-  "Keep the ones you like, put them in a routine, and plan it on your calendar.": "Guarda las que te gusten, ponlas en una rutina y planifícala en tu calendario.",
-  "When you need something more specific, describe it and AI builds a practice tool made for you.": "Cuando necesites algo más concreto, descríbelo y la IA creará una herramienta de práctica hecha para ti.",
-  "Try a two-minute drill": "Prueba un ejercicio de dos minutos",
-  "Browse {count} free tools": "Explora {count} herramientas gratis",
-  "Build your own tool": "Crea tu propia herramienta",
-  "Start practicing": "Empieza a practicar",
-  "Each tool opens straight away, free and without signing in. Your progress is saved on this device.": "Cada herramienta se abre al instante, gratis y sin iniciar sesión. Tu progreso se guarda en este dispositivo.",
-  "Each tool opens straight away, free and without signing in. Your progress is saved in this browser.": "Cada herramienta se abre al instante, gratis y sin iniciar sesión. Tu progreso se guarda en este navegador.",
-  "Wondering how far to trust the tuner and the timing tools? See {accuracy}, with the measured figures and what they leave out.": "¿Te preguntas cuánto puedes fiarte del afinador y de las herramientas de ritmo? Consulta {accuracy}, con las cifras medidas y lo que no cubren.",
-  "how accurate Practice Lab is": "qué tan preciso es Practice Lab",
-  "Try one right here": "Prueba una aquí mismo",
-  "This is a real Practice Lab tool, running on this page: the Ear Trainer, on intervals. Press Start, listen, and pick the interval. No account needed.": "Esta es una herramienta real de Practice Lab, funcionando en esta página: el entrenador auditivo, con intervalos. Pulsa «Start», escucha y elige el intervalo. No necesitas cuenta.",
-  "Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine on your calendar. [How it all fits together](/guides) · [Open it full size](/practice/interval-ear-training)": "Todas las herramientas funcionan así. Guarda las que te gusten, ponlas en una rutina con unos minutos para cada una y planifica la rutina en tu calendario. [Cómo encaja todo](/guides) · [Abrirla a tamaño completo](/practice/interval-ear-training)",
-  "What you can do": "Lo que puedes hacer",
-  "**Practice with ready-made tools** from the [templates](/templates).": "**Practica con herramientas listas** de las [plantillas](/templates).",
-  "**Find tools other musicians made** in the [community library](/community).": "**Encuentra herramientas creadas por otros músicos** en la [biblioteca de la comunidad](/community).",
-  "**Make your own** on practicelabmusic.com: sign in with the same account and it shows up in your library here.": "**Crea las tuyas** en practicelabmusic.com: inicia sesión con la misma cuenta y aparecerán aquí en tu biblioteca.",
-  "New here? The [guides](/guides) walk through [practicing with routines](/guides/practice-routines) and [saving and sharing](/guides/save-and-share).": "¿Eres nuevo? Las [guías](/guides) explican cómo [practicar con rutinas](/guides/practice-routines) y cómo [guardar y compartir](/guides/save-and-share).",
-  "**Build a tool** from a sentence, or start from one of the [ready-made templates](/templates).": "**Crea una herramienta** a partir de una frase, o empieza con una de las [plantillas listas](/templates).",
-  "**Turn a lesson into a plan.** [Paste your notes or a transcript](/lessons/new) to get clean notes and drills.": "**Convierte una clase en un plan.** [Pega tus notas o una transcripción](/lessons/new) para obtener notas ordenadas y ejercicios.",
-  "**Practice on a schedule** with routines and the [practice calendar](/calendar).": "**Practica con un horario** gracias a las rutinas y el [calendario de práctica](/calendar).",
-  "**Share and find tools** in the [community library](/community).": "**Comparte y encuentra herramientas** en la [biblioteca de la comunidad](/community).",
-  "New here? The [guides](/guides) walk through [building a tool](/guides/build-a-tool), [practicing with routines](/guides/practice-routines), [turning a lesson into a routine](/guides/lessons-to-routines) and [saving and sharing](/guides/save-and-share). Developers: see the [developer guide](/guides/developers).": "¿Eres nuevo? Las [guías](/guides) explican cómo [crear una herramienta](/guides/build-a-tool), [practicar con rutinas](/guides/practice-routines), [convertir una clase en una rutina](/guides/lessons-to-routines) y [guardar y compartir](/guides/save-and-share). Si desarrollas: consulta la [guía para desarrolladores](/guides/developers).",
-  "See pricing": "Ver precios",
-  "Browse the free practice tools": "Explora las herramientas de práctica gratuitas",
-  "Your data": "Tus datos",
-  "If you use your own OpenRouter key, it is encrypted in your browser.": "Si usas tu propia clave de OpenRouter, se cifra en tu navegador.",
-  "Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.": "Cada herramienta funciona en un entorno aislado en un sitio aparte. No puede leer tu clave, tu cuenta ni tus otras herramientas. Si una herramienta usa el micrófono, recibe de la app la altura y el ritmo, nunca el audio en bruto.",
-  "You can export or delete everything from [Settings](/settings). [Where your data goes](/guides/your-data) explains each place it's kept, and the [privacy policy](/privacy) has the details.": "Puedes exportar o borrar todo desde [Ajustes](/settings). [Adónde van tus datos](/guides/your-data) explica cada lugar donde se guardan, y la [política de privacidad](/privacy) tiene los detalles.",
-  "Sound credits": "Créditos de sonido",
-  "All are recorded samples, trimmed and re-encoded to load quickly.": "Todas son muestras grabadas, recortadas y recodificadas para que carguen rápido.",
-  "Score credits": "Créditos de partituras",
-  "The scores and tabs in the library (Library… beside a tool's music, and in tools that open scores) are public domain or free to share with credit:": "Las partituras y tablaturas de la biblioteca (Biblioteca… junto a la música de una herramienta, y en las herramientas que abren partituras) son de dominio público o se pueden compartir libremente citando la fuente:",
-  "Every file, with its source and licence: [the full list]({url}).": "Cada archivo, con su fuente y licencia: [la lista completa]({url}).",
-  "Get in touch": "Contacto",
-  "Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.": "Preguntas, ideas, errores o una herramienta que te gustaría que existiera: llega directamente a quien crea Practice Lab.",
-  "This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.": "Este formulario es también el lugar privado para informar de un problema de seguridad. Se envía por correo y no se publica en GitHub. No incluyas una clave activa ni una contraseña.",
-  "Thanks! Your message was sent. You can send another below.": "¡Gracias! Tu mensaje se envió. Puedes enviar otro abajo.",
+  // app/App.tsx
+  "On the website | Practice Lab": "En el sitio web | Practice Lab",
+  "On the website": "En el sitio web",
+  "Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. [Back to the library](/).": "Crear y editar herramientas no forma parte de la app. Tus herramientas y las plantillas están aquí para practicar. [Volver a la biblioteca](/).",
+  "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).": "Las clases en vivo están en el sitio web, practicelabmusic.com. [Volver a la biblioteca](/).",
+  "About": "Acerca de",
+  "Guides": "Guías",
+  "Templates": "Plantillas",
+  "Pricing": "Precios",
+  "Terms of use": "Términos de uso",
+  "Privacy policy": "Política de privacidad",
+  "Send feedback": "Enviar comentarios",
+  "Not found | Practice Lab": "No encontrada | Practice Lab",
+  "Skip to content": "Ir al contenido",
+  "Skip to the tool": "Ir a la herramienta",
+
+  // app/PageErrorBoundary.tsx
+  "Something went wrong": "Algo salió mal",
+  "This page couldn't be shown. {reload} or go [back to the library](/).": "No se pudo mostrar esta página. {reload} o [vuelve a la biblioteca](/).",
+  "Reload": "Recargar",
+  "Practice Lab was just updated": "Practice Lab se acaba de actualizar",
+  "Loading the new version…": "Cargando la nueva versión…",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Esta página necesita la nueva versión. {reload} para obtenerla. Si se está creando una herramienta, espera primero a que termine.",
 
   // app/account/Account.tsx
   "Sign in": "Iniciar sesión",
@@ -59,17 +38,52 @@ const catalog: Catalog = {
   "Account: {name}": "Cuenta: {name}",
   "Your tools are saved to your account.": "Tus herramientas se guardan en tu cuenta.",
   "Settings": "Ajustes",
-  "Send feedback": "Enviar comentarios",
   "Admin": "Administración",
   "Sign out": "Cerrar sesión",
+
+  // app/account/MissingItem.tsx
+  "Still on this device": "Sigue en este dispositivo",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Lo guardaste antes de iniciar sesión, así que todavía no está en tu cuenta. No se ha perdido nada: pulsa Mover a mi cuenta.",
+
+  // app/account/SignInCard.tsx
+  "Build your first tool": "Crea tu primera herramienta",
+  "Close": "Cerrar",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": { one: "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} creación gratis de herramientas con IA. Lo que ya guardaste en este dispositivo viene contigo cuando pulses «Mover a mi cuenta» en la página de inicio. O crea sin iniciar sesión, con tu propia clave de OpenRouter.", other: "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} creaciones gratis de herramientas con IA. Lo que ya guardaste en este dispositivo viene contigo cuando pulses «Mover a mi cuenta» en la página de inicio. O crea sin iniciar sesión, con tu propia clave de OpenRouter." },
+  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "La IA gratis necesita una cuenta. Inicia sesión para obtener creaciones gratis de herramientas con IA. Lo que ya guardaste en este dispositivo viene contigo cuando pulses «Mover a mi cuenta» en la página de inicio. O crea sin iniciar sesión, con tu propia clave de OpenRouter.",
+  "Use my own OpenRouter key": "Usar mi propia clave de OpenRouter",
+
+  // app/account/SignInChooser.tsx
+  "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.": "Tus herramientas, clases y rutinas te siguen a tus otros dispositivos. ¿Ya usas Practice Lab en el sitio web? Inicia sesión del mismo modo que allí.",
+  "Sign in with Apple": "Iniciar sesión con Apple",
+  "Sign in with Google": "Iniciar sesión con Google",
+  "Not now": "Ahora no",
+
+  // app/account/SignInNudge.tsx
+  "Keep this on all your devices:": "Tenlo en todos tus dispositivos:",
+
+  // app/account/move-to-account.tsx
+  "Moving…": "Moviendo…",
+  "Moving tool {done} of {total}…": "Moviendo la herramienta {done} de {total}…",
+  "Couldn't move everything: {error}": "No se pudo mover todo: {error}",
+  "Move to my account": "Mover a mi cuenta",
+  "{count} items are saved only on this device from before you signed in.": { one: "{count} elemento está guardado solo en este dispositivo, de antes de que iniciaras sesión.", other: "{count} elementos están guardados solo en este dispositivo, de antes de que iniciaras sesión." },
+
+  // app/account/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "Google no permite iniciar sesión dentro de otra app. Abre esta página en Safari o Chrome e inicia sesión allí.",
+  "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para este sitio y vuelve a pulsar Iniciar sesión.",
+  "Couldn't reach Google to sign in. Check your connection and try again.": "No se pudo conectar con Google para iniciar sesión. Revisa tu conexión y vuelve a intentarlo.",
+  "Google sign-in isn't enabled for this project yet.": "El inicio de sesión con Google aún no está activado en este proyecto.",
+  "Signing in isn't available in this version of the app yet.": "Iniciar sesión aún no está disponible en esta versión de la app.",
+  "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Esta dirección no tiene permiso para iniciar sesión. Añádela en Authentication → Settings → Authorized domains.",
+  "Sign-in didn't work. Please try again.": "No se pudo iniciar sesión. Vuelve a intentarlo.",
 
   // app/ai/AiOptions.tsx
   "Your key": "Tu clave",
   "Free": "Gratis",
   "Credits": "Créditos",
-  "{count} builds left, once. It does not reset.": "Quedan {count} creaciones, una sola vez. No se renueva.",
+  "{count} builds left, once. It does not reset.": { one: "Queda {count} creación, una sola vez. No se renueva.", other: "Quedan {count} creaciones, una sola vez. No se renueva." },
   "Once per account. It does not reset.": "Una vez por cuenta. No se renueva.",
-  "{count} requests left, once. It does not reset.": "Quedan {count} solicitudes, una sola vez. No se renueva.",
+  "{count} requests left, once. It does not reset.": { one: "Queda {count} solicitud, una sola vez. No se renueva.", other: "Quedan {count} solicitudes, una sola vez. No se renueva." },
   "Practice Lab's model": "el modelo de Practice Lab",
   "Effort": "Esfuerzo",
   "AI options": "Opciones de IA",
@@ -122,29 +136,157 @@ const catalog: Catalog = {
   "Working…": "Trabajando…",
   "Choose a model": "Elegir un modelo",
 
+  // app/ai/KeySettings.tsx
+  "Checking with OpenRouter…": "Comprobando con OpenRouter…",
+  "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "Eso no parece una clave de OpenRouter. Las claves de OpenRouter empiezan por sk-or-v1-.",
+  "Couldn't save the key.": "No se pudo guardar la clave.",
+  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "Guardada. Las solicitudes de IA siguen usando tus créditos de pago. Para usar tu clave, elígela en Opciones.",
+  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "Guardada. Primero se usa tu IA gratuita y después tu clave. Para usar solo tu clave, elígela en Opciones.",
+  "Saved. Tools are now generated with your key.": "Guardada. Ahora las herramientas se generan con tu clave.",
+  "Key removed from this browser.": "Se quitó la clave de este navegador.",
+  "Couldn't remove the key.": "No se pudo quitar la clave.",
+  "Using your key": "Usando tu clave",
+  "Test": "Probar",
+  "Remove": "Quitar",
+  "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.": "Este servidor tiene su propia clave, así que puedes generar sin una. Añade la tuya para usar tu propia cuenta de OpenRouter.",
+  "Add a key to generate tools. You pay OpenRouter directly for what you use.": "Añade una clave para generar herramientas. Pagas directamente a OpenRouter por lo que uses.",
+  "How to get a key": "Cómo conseguir una clave",
+  "Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay OpenRouter for what you use, and you decide the limit.": "Practice Lab usa OpenRouter, un servicio que da acceso a muchos modelos de IA con una sola cuenta. Pagas a OpenRouter por lo que uses y tú decides el límite.",
+  "**Create an account** at [openrouter.ai](https://openrouter.ai) with *Sign up*.": "**Crea una cuenta** en [openrouter.ai](https://openrouter.ai) con *Sign up*.",
+  "**Add credits** on the [Credits page](https://openrouter.ai/settings/credits). A few dollars is plenty to start. OpenRouter adds a small fee to each purchase.": "**Añade créditos** en la [página de créditos](https://openrouter.ai/settings/credits). Con unos pocos dólares basta para empezar. OpenRouter cobra una pequeña comisión en cada compra.",
+  "**Create a key** on the [Keys page](https://openrouter.ai/keys). Name it \"Practice Lab\" and set a **credit limit** (for example $5), so the key can never spend more than that.": "**Crea una clave** en la [página de claves](https://openrouter.ai/keys). Llámala \"Practice Lab\" y fija un **límite de crédito** (por ejemplo, $5), para que la clave nunca pueda gastar más.",
+  "**Copy the key** (it starts with `sk-or-v1-`), paste it below and press *Save*. Practice Lab checks it with OpenRouter before saving.": "**Copia la clave** (empieza por `sk-or-v1-`), pégala abajo y pulsa *Guardar*. Practice Lab la comprueba con OpenRouter antes de guardarla.",
+  "Each build shows what it cost under the prompt box. Auto, the default, picks a model for each request; cheaper models in the model picker cost less per build.": "Cada creación muestra lo que costó debajo del cuadro de texto. Auto, la opción predeterminada, elige un modelo para cada solicitud; los modelos más baratos del selector cuestan menos por creación.",
+  "Replace with a new key": "Reemplazar por una clave nueva",
+  "Save": "Guardar",
+  "If a key leaks, delete it on the [Keys page](https://openrouter.ai/keys) and make a new one.": "Si una clave se filtra, bórrala en la [página de claves](https://openrouter.ai/keys) y crea una nueva.",
+  "The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.": "La clave se cifra en este navegador con una clave que no se puede exportar, y solo se envía a openrouter.ai.",
+  "Tools can't read it: they run on a separate, sandboxed origin.": "Las herramientas no pueden leerla: funcionan en un origen aislado y separado.",
+  "Anyone using this browser profile can still use it. Remove it on shared computers.": "Cualquiera que use este perfil del navegador puede usarla. Quítala en computadoras compartidas.",
+  "OpenRouter API key": "Clave de API de OpenRouter",
+
+  // app/ai/RequestError.tsx
+  "Abort and start": "Cancelar y empezar",
+
+  // app/ai/ai-progress.ts
+  "Low": "Bajo",
+  "Medium": "Medio",
+  "High": "Alto",
+  "Low effort": "Esfuerzo bajo",
+  "Medium effort": "Esfuerzo medio",
+  "High effort": "Esfuerzo alto",
+  "{model} at low effort": "{model} con esfuerzo bajo",
+  "{model} at medium effort": "{model} con esfuerzo medio",
+  "{model} at high effort": "{model} con esfuerzo alto",
+  "Starting…": "Empezando…",
+  "{count} seconds": { one: "{count} segundo", other: "{count} segundos" },
+  "{count} minutes": { one: "{count} minuto", other: "{count} minutos" },
+  "{thousands}k characters written": "{thousands} mil caracteres escritos",
+  "Thinking before writing": "Pensando antes de escribir",
+  "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "Nada nuevo de la IA desde hace {time}. Las solicitudes largas pueden quedarse en silencio mientras el modelo piensa. Puedes seguir esperando, o cancelar y volver a intentarlo.",
+  "Auto couldn't choose this time, so {model} is used.": "Auto no pudo elegir esta vez, así que se usa {model}.",
+  "Auto chose {model}: {reason}": "Auto eligió {model}: {reason}",
+
+  // app/ai/ai.tsx
+  "Your free AI allowance couldn't be checked. {reason}": "No se pudo comprobar tu IA gratuita. {reason}",
+  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para continuar. Si algo va mal, envía comentarios.",
+  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Añade tu propia clave de OpenRouter para continuar, o envía comentarios si algo va mal.",
+  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Otras personas ya agotaron el presupuesto compartido de IA gratis de este mes. Vuelve el {date}. Tu propio cupo gratuito no se renueva. Hasta entonces, usa tu clave o créditos de pago.",
+  "Add your OpenRouter key in Options.": "Añade tu clave de OpenRouter en Opciones.",
+  "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter.",
+  "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Añade tu propia clave de OpenRouter.",
+  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Ya usaste tus {count} creaciones gratis de herramientas y sus correcciones. Son una vez por cuenta y no vuelven. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para seguir creando.",
+  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "Ya usaste tus {count} creaciones gratis de herramientas y sus correcciones. Son una vez por cuenta y no vuelven. Añade tu propia clave de OpenRouter para seguir creando.",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).": "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} creaciones gratis de herramientas con IA, o añade tu propia clave de OpenRouter (sin iniciar sesión).",
+  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "Ya usaste tus {count} solicitudes gratis de IA para notas de clase y el planificador. Son una vez por cuenta y no vuelven. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para seguir usándolos.",
+  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "Ya usaste tus {count} solicitudes gratis de IA para notas de clase y el planificador. Son una vez por cuenta y no vuelven. Añade tu propia clave de OpenRouter para seguir usándolos.",
+  "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} solicitudes gratis de IA para notas de clase y el planificador, o añade tu propia clave de OpenRouter (sin iniciar sesión).",
+
+  // app/ai/free-ai.tsx
+  "the first {count} on {model}": "las primeras {count} con {model}",
+  "then {count} on {model}": "luego {count} con {model}",
+  "{count} free AI tool builds on {model}": { one: "{count} creación gratis de herramienta con IA en {model}", other: "{count} creaciones gratis de herramientas con IA en {model}" },
+  "{count} free AI tool builds: {models}": { one: "{count} creación gratis de herramienta con IA: {models}", other: "{count} creaciones gratis de herramientas con IA: {models}" },
+  "Every account gets {count} free AI tool builds on {model}. Building or changing a tool counts as one.": { one: "Cada cuenta recibe {count} creación gratis de herramienta con IA en {model}. Crear o cambiar una herramienta cuenta como una.", other: "Cada cuenta recibe {count} creaciones gratis de herramientas con IA en {model}. Crear o cambiar una herramienta cuenta como una." },
+  "Every account gets {count} free AI tool builds: {models}. Building or changing a tool counts as one.": { one: "Cada cuenta recibe {count} creación gratis de herramienta con IA: {models}. Crear o cambiar una herramienta cuenta como una.", other: "Cada cuenta recibe {count} creaciones gratis de herramientas con IA: {models}. Crear o cambiar una herramienta cuenta como una." },
+  "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.": "La IA gratis necesita una cuenta: inicia sesión con Google para usarla. Sin iniciar sesión, puedes crear con tu propia clave de OpenRouter.",
+  "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.": "Corregir errores en una herramienta que te hizo la IA gratis es gratis: {count} correcciones por creación, con el modelo que la creó. Corregir cualquier otra herramienta (una plantilla, o una que hayas editado) cuenta como una creación.",
+  "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.": "También recibes {count} solicitudes gratis de IA para notas de clase y el planificador de práctica, en las que la IA elige el modelo cada vez. No sirven para crear: después de tus creaciones gratis, crea con créditos de pago (paquetes desde $5) o con tu propia clave de OpenRouter.",
+  "Requests that fail don't use up anything, but after several, free AI pauses for your account.": "Las solicitudes que fallan no gastan nada, pero después de varias, la IA gratis se pausa en tu cuenta.",
+  "Your free builds and requests are once per account. They do not come back next month, or ever.": "Tus creaciones y solicitudes gratis son una vez por cuenta. No vuelven el mes que viene ni nunca.",
+  "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.": "La IA gratis elige el modelo, elijas lo que elijas. Practice Lab la paga con un presupuesto mensual compartido por todos. Ese presupuesto compartido puede volver el mes siguiente para quienes aún tengan su propio cupo. Para elegir tú el modelo, ve a Opciones y elige tu clave o créditos de pago.",
+  "You have {count} free AI tool builds left,": { one: "Te queda {count} creación gratis de herramienta con IA", other: "Te quedan {count} creaciones gratis de herramientas con IA" },
+  "and {count} free AI requests for lessons and the planner.": { one: "y {count} solicitud gratis de IA para clases y el planificador.", other: "y {count} solicitudes gratis de IA para clases y el planificador." },
+  "How free AI works": "Cómo funciona la IA gratis",
+  "Building tools": "Crear herramientas",
+  "Lesson notes and the planner": "Las notas de clase y el planificador",
+  "Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose.": "Usa tu clave de OpenRouter: pagas a OpenRouter cada solicitud, según el modelo que elijas.",
+  "Uses this server's OpenRouter key.": "Usa la clave de OpenRouter de este servidor.",
+  "Uses your paid credits, at the model and effort in Options. [Plan & billing](/settings#billing) shows what's left.": "Usa tus créditos de pago, con el modelo y el esfuerzo de Opciones. [Plan y facturación](/settings#billing) muestra lo que te queda.",
+  "Your free AI is used up, so this uses your credits. [Plan & billing](/settings#billing) shows what's left.": "Ya agotaste tu IA gratis, así que esto usa tus créditos. [Plan y facturación](/settings#billing) muestra lo que te queda.",
+  "Free build: {left} of {limit} left. Fixing a tool the free AI made is free ({fixes} per build).": "Creación gratis: quedan {left} de {limit}. Corregir una herramienta hecha por la IA gratis es gratis ({fixes} por creación).",
+  "Your {limit} free tool builds are used. Fixing errors in them stays free ({left} left); for a new build or a change, buy credits or {addKey}.": "Ya usaste tus {limit} creaciones gratis. Corregir sus errores sigue siendo gratis (quedan {left}); para crear o cambiar algo, compra créditos o {addKey}.",
+  "add your own key": "añade tu propia clave",
+  "Free AI request: {left} of {limit} left for lesson notes and the planner.": "Solicitud gratis de IA: quedan {left} de {limit} para notas de clase y el planificador.",
+  "{what} needs an OpenRouter API key.": "{what} necesita una clave de API de OpenRouter.",
+  "Add a key": "Añadir una clave",
+  "Uses your paid credits": "Usa tus créditos de pago",
+  "{left} of {limit} free tool builds left": "Quedan {left} de {limit} creaciones gratis",
+  "Your {limit} free tool builds are used": "Ya usaste tus {limit} creaciones gratis",
+  "[Buy credits](/settings#billing) to keep building": "[Compra créditos](/settings#billing) para seguir creando",
+  "{left} of {limit} free AI requests left": "Quedan {left} de {limit} solicitudes gratis de IA",
+  "Your free AI is used up, so building uses your credits": "Ya agotaste tu IA gratis, así que crear usa tus créditos",
+  "{signIn} to get {count} free AI tool builds, or {addKey}.": { one: "{signIn} para obtener {count} creación gratis de herramienta con IA, o {addKey}.", other: "{signIn} para obtener {count} creaciones gratis de herramientas con IA, o {addKey}." },
+  "{signIn} to get free AI tool builds, or {addKey}.": "{signIn} para obtener creaciones gratis de herramientas con IA, o {addKey}.",
+  "Building tools needs an OpenRouter key.": "Crear herramientas necesita una clave de OpenRouter.",
+  "You've used all your free AI. Buy credits in {billing}, or {addKey}.": "Ya usaste toda tu IA gratis. Compra créditos en {billing}, o {addKey}.",
+  "You've used all your free AI. {addKey} to keep building.": "Ya usaste toda tu IA gratis. {addKey} para seguir creando.",
+  "Add your own key": "Añade tu propia clave",
+
   // app/banners/AnnouncementBanner.tsx
   "Dismiss announcement": "Cerrar aviso",
-
-  // app/App.tsx
-  "On the website | Practice Lab": "En el sitio web | Practice Lab",
-  "On the website": "En el sitio web",
-  "Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. [Back to the library](/).": "Crear y editar herramientas no forma parte de la app. Tus herramientas y las plantillas están aquí para practicar. [Volver a la biblioteca](/).",
-  "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).": "Las clases en vivo están en el sitio web, practicelabmusic.com. [Volver a la biblioteca](/).",
-  "About": "Acerca de",
-  "Guides": "Guías",
-  "Templates": "Plantillas",
-  "Pricing": "Precios",
-  "Terms of use": "Términos de uso",
-  "Privacy policy": "Política de privacidad",
-  "Not found | Practice Lab": "No encontrada | Practice Lab",
-  "Skip to content": "Ir al contenido",
-  "Skip to the tool": "Ir a la herramienta",
 
   // app/banners/BannerText.tsx
   "Less": "Menos",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "Tu herramienta aún se está creando. Aparecerá un aviso aquí cuando esté lista, y estará en [Tus herramientas](/tools).",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Tu herramienta aún se está creando. Deja Practice Lab abierto: aparecerá un aviso aquí cuando esté lista, y estará en [Tus herramientas](/tools).",
+
+  // app/banners/GetAppBanner.tsx
+  "Practice Lab for {device}": "Practice Lab para {device}",
+  "Get the app": "Descargar la app",
+  "Close the app banner": "Cerrar el aviso de la app",
+
+  // app/banners/NativeVersionGate.tsx
+  "the App Store": "App Store",
+  "Google Play": "Google Play",
+  "Update Practice Lab": "Actualiza Practice Lab",
+  "This version of Practice Lab Music is too old to keep working. Update it to the newest version to carry on practicing. Your tools, routines and progress are kept.": "Esta versión de Practice Lab Music es demasiado antigua para seguir funcionando. Actualízala a la versión más reciente para seguir practicando. Tus herramientas, rutinas y progreso se conservan.",
+  "Open {store}": "Abrir {store}",
+  "Open {store} on this phone, find Practice Lab Music and tap Update.": "Abre {store} en este teléfono, busca Practice Lab Music y toca Actualizar.",
+  "Practice Lab Music {version} is out. Update it from {store} when you can.": "Ya salió Practice Lab Music {version}. Actualízala desde {store} cuando puedas.",
+  "Update": "Actualizar",
+  "Dismiss": "Cerrar",
+
+  // app/banners/PromotionBanner.tsx
+  "Give feedback": "Dar tu opinión",
+  "Dismiss promotion": "Cerrar promoción",
+
+  // app/banners/UpdateBanner.tsx
+  "Your account changed in another tab. Reload this page to carry on here.": "Tu cuenta cambió en otra pestaña. Recarga esta página para continuar aquí.",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab se acaba de actualizar. Recarga para obtener la nueva versión. Si se está creando una herramienta, espera primero a que termine.",
+  "A new version of Practice Lab is available.": "Hay una nueva versión de Practice Lab.",
+
+  // app/banners/offline.ts
+  "Community": "Comunidad",
+  "Live lessons": "Clases en vivo",
+  "Offline. Templates and your saved tools still work.": "Sin conexión. Las plantillas y tus herramientas guardadas siguen funcionando.",
+  "Offline. An open tool still works; opening another needs a connection.": "Sin conexión. Una herramienta abierta sigue funcionando; para abrir otra hace falta conexión.",
+  "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} necesita conexión. Las plantillas y tus herramientas guardadas funcionan sin conexión.",
+  "{feature} needs a connection.": "{feature} necesita conexión.",
+  "This page needs a connection. It opens by itself when you're back online.": "Esta página necesita conexión. Se abre sola cuando vuelvas a tener internet.",
+  "This part needs a connection. Reload when you're back online to open it.": "Esta parte necesita conexión. Recarga cuando vuelvas a tener internet para abrirla.",
+  "Signing in needs a connection. You can keep practising without an account.": "Iniciar sesión necesita conexión. Puedes seguir practicando sin cuenta.",
 
   // app/credits/BuyCredits.tsx
   "Buy credits": "Comprar créditos",
@@ -154,42 +296,9 @@ const catalog: Catalog = {
   "Buy {credits} credits, {price}": "Comprar {credits} créditos, {price}",
   "About {count} more builds. [Other packs](/settings#billing)": "Unas {count} creaciones más. [Otros paquetes](/settings#billing)",
 
-  // app/interaction/ConfirmDialog.tsx
-  "Type {word} to confirm": "Escribe {word} para confirmar",
-  "Cancel": "Cancelar",
-
-  // app/feedback/ContactForm.tsx
-  "Speak your message": "Di tu mensaje",
-  "Message": "Mensaje",
-  "Send": "Enviar",
-  "The contact form isn't set up on this copy of Practice Lab.": "El formulario de contacto no está configurado en esta copia de Practice Lab.",
-  "Also filed as public GitHub issue #{number}.": "También se registró como el issue público de GitHub n.º {number}.",
-  "The public issue wasn't filed: {error} Your message was still delivered.": "No se registró el issue público: {error} Tu mensaje sí llegó.",
-  "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Se registró como el issue público de GitHub n.º {number}. El correo no se envió: {error}",
-  "Sending…": "Enviando…",
-  "Send the pictures again": "Volver a enviar las imágenes",
-  "Your message was sent, but not the pictures.": "Tu mensaje se envió, pero las imágenes no.",
-  "The pictures were sent.": "Las imágenes se enviaron.",
-  "Picture {number}": "Imagen {number}",
-  "Reading picture…": "Leyendo imagen…",
-  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Añade hasta 3 imágenes, como capturas de pantalla: pulsa la cámara, o pégalas o suéltalas aquí.",
-  "Your email": "Tu correo",
-  "(optional, if you'd like a reply)": "(opcional, si quieres una respuesta)",
-  "Couldn't send: {error}": "No se pudo enviar: {error}",
-  "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "Esto parece una clave o un token. Se enviará por correo de forma privada y no se publicará en GitHub. Quítalo si no querías incluirlo.",
-  "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Se envía con Formspree. Tu mensaje y tu correo (si lo das) solo se usan para leerlo y responderte.",
-  "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "El mismo mensaje, sin tu correo, también se publica como issue en la página pública de Practice Lab en GitHub. El correo y el issue se envían por separado, así que uno puede llegar aunque el otro falle. No incluyas nada privado, como claves.",
-  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Las imágenes nunca se publican. Se envían por correo de forma privada a quien crea Practice Lab, y nadie más las ve.",
-
-  // app/interaction/CopyButton.tsx
-  "Copied": "Copiado",
-  "Couldn't copy": "No se pudo copiar",
-  "Copy": "Copiar",
-
   // app/credits/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "Lo que tienes, lo que te queda y lo que puedes comprar. ¿Dudas sobre un pago? [Escríbenos](/feedback).",
   "Your plan and credits belong to your account.": "Tu plan y tus créditos pertenecen a tu cuenta.",
-  "Sign in with Google": "Iniciar sesión con Google",
   "Thanks for your purchase. Your credits appear below as soon as Stripe confirms the payment, usually within a few seconds. Reload if they don't.": "Gracias por tu compra. Tus créditos aparecerán abajo en cuanto Stripe confirme el pago, normalmente en unos segundos. Recarga si no aparecen.",
   "Checkout was cancelled. You weren't charged.": "Se canceló el pago. No se te cobró nada.",
   "Your plan": "Tu plan",
@@ -200,6 +309,9 @@ const catalog: Catalog = {
   "What the free plan includes": "Qué incluye el plan gratuito",
   "{left} of {total} left": "Quedan {left} de {total}",
   "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.": "Unas {builds} creaciones de herramientas con Claude Opus 5.5 con esfuerzo medio. Los créditos no caducan.",
+  "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.": "Una creación de herramienta, más o menos, con Claude Opus 5.5 con esfuerzo medio. Los créditos no caducan.",
+  "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.": "Muy pocos para empezar una solicitud: se reservan {needed} mientras se procesa. Sirven para la ayuda de la página y no caducan.",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "Muy pocos para empezar una solicitud: se reservan {needed} mientras se procesa. Los créditos no caducan.",
   "Credits pay for AI once your free allowance is used. They never expire.": "Los créditos pagan la IA cuando se agota tu cupo gratuito. No caducan.",
   "You're out of credits.": "Te quedaste sin créditos.",
   "Buy": "Comprar",
@@ -214,7 +326,7 @@ const catalog: Catalog = {
   "How credits are used": "Cómo se usan los créditos",
   "**Your own OpenRouter key comes first.** With one added, AI uses it and OpenRouter bills you; credits aren't touched.": "**Primero va tu propia clave de OpenRouter.** Si la añadiste, la IA la usa y OpenRouter te cobra; los créditos no se tocan.",
   "**Then your plan's free allowance.**": "**Después, el cupo gratuito de tu plan.**",
-  "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.": "**Después, los créditos**, para crear y cambiar herramientas y dibujar sus imágenes, las notas de clase y el planificador, y el repetidor de las clases en vivo cuando una llamada directa no logra conectarse. Cada solicitud usa créditos según el modelo y el trabajo que hace, y una solicitud que falla no usa ninguno. Si tus créditos se agotan a mitad de una creación, pagas la parte ya hecha y puedes añadir créditos para continuar.",
+  "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.": "**Después, los créditos**, para crear y cambiar herramientas y dibujar sus imágenes, las notas de clase y el planificador, la ayuda de la página (también con tu propia clave) y el repetidor de las clases en vivo cuando una llamada directa no logra conectarse. Cada solicitud usa créditos según el modelo y el trabajo que hace, y una solicitud que falla no usa ninguno. Si tus créditos se agotan a mitad de una creación, pagas la parte ya hecha y puedes añadir créditos para continuar.",
   "Activity": "Actividad",
   "Date": "Fecha",
   "What": "Concepto",
@@ -249,6 +361,76 @@ const catalog: Catalog = {
   "You don't have any unused purchased credits to refund.": "No tienes créditos comprados sin usar para reembolsar.",
   "Only the credits you bought are refunded.": "Solo se reembolsan los créditos que compraste.",
 
+  // app/credits/PaidLimitNotice.tsx
+  "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "No se pudo hacer el reembolso ahora. Vuelve a intentarlo desde Ajustes › Plan y facturación, o infórmalo abajo.",
+  "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "Se reembolsaron {amount} a tu tarjeta. Los bancos suelen mostrarlo en 5–10 días hábiles.",
+  "We'll refund the rest by hand within 10 days.": "Reembolsaremos el resto a mano en un plazo de 10 días.",
+  "Your refund is on its way; we'll finish it by hand within 10 days.": "Tu reembolso está en camino; lo terminaremos a mano en un plazo de 10 días.",
+  "Paid AI reached a limit": "La IA de pago llegó a un límite",
+  "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.": "**Pide un reembolso:** tus créditos comprados sin usar vuelven directamente a tu tarjeta, impuestos incluidos.",
+  "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**O infórmalo:** cuéntanos qué estabas haciendo y, cuando lo leamos, añadiremos **$5 en créditos** (500) a tu cuenta.",
+  "Report it, get $5 of credits": "Infórmalo y recibe $5 en créditos",
+
+  // app/credits/PricingPage.tsx
+  "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Practicar en Practice Lab Music es gratis. Una cuenta añade creaciones gratis de herramientas con IA, y los paquetes de créditos opcionales pagan más. Tu propia clave de OpenRouter es gratis e ilimitada.",
+  "{page} · Practice Lab Music": "{page} · Practice Lab Music",
+  "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "Practicar es gratis. Solo pagas si quieres más creaciones de herramientas con IA que las gratuitas de tu cuenta, y pagas una sola vez, por créditos que no caducan.",
+  "Free, no account": "Gratis, sin cuenta",
+  "Every built-in practice tool and template": "Todas las herramientas de práctica y plantillas incluidas",
+  "The community library": "La biblioteca de la comunidad",
+  "Routines, the practice calendar and recaps": "Rutinas, el calendario de práctica y los resúmenes",
+  "Saved in this browser": "Guardado en este navegador",
+  "AI tool builds with your own OpenRouter key (free AI needs an account)": "Creaciones de herramientas con IA con tu propia clave de OpenRouter (la IA gratis necesita una cuenta)",
+  "Try a two-minute drill": "Prueba un ejercicio de dos minutos",
+  "Free account": "Cuenta gratuita",
+  "Everything free, synced across your devices": "Todo lo gratuito, sincronizado entre tus dispositivos",
+  "Free AI tool builds": "Creaciones gratis de herramientas con IA",
+  "{count} free AI requests for lesson notes and the practice planner": "{count} solicitudes gratis de IA para notas de clase y el planificador de práctica",
+  "Free AI requests for lesson notes and the practice planner": "Solicitudes gratis de IA para notas de clase y el planificador de práctica",
+  "Free AI needs an account: once per account, while the shared free budget lasts": "La IA gratis necesita una cuenta: una vez por cuenta, mientras dure el presupuesto gratuito compartido",
+  "Build a tool": "Crear una herramienta",
+  "From {price}": "Desde {price}",
+  "Pay once": "Pago único",
+  "**{price}**: {credits} credits, about {builds} tool builds on {model}": "**{price}**: {credits} créditos, unas {builds} creaciones de herramientas con {model}",
+  "Buy a pack of credits when your free builds run out": "Compra un paquete de créditos cuando se agoten tus creaciones gratis",
+  "Any recommended model, at the effort you choose": "Cualquier modelo recomendado, con el esfuerzo que elijas",
+  "Credits never expire": "Los créditos no caducan",
+  "Good to know": "Conviene saber",
+  "**Prices include sales tax** where it applies.": "**Los precios incluyen impuestos** cuando corresponde.",
+  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**Los créditos siguen a la IA gratis.** Cuando tu IA gratis se agota o está en pausa, las solicitudes de IA usan los créditos que tengas. Tu propia clave de OpenRouter, si añadiste una, va primero.",
+  "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**Una creación que falla no cuesta nada.** Las correcciones automáticas forman parte de la misma creación. Si tus créditos se agotan a mitad, pagas la parte ya hecha y puedes añadir créditos para continuar.",
+  "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Los créditos sin usar son reembolsables.** Pídelo en Ajustes y la parte sin usar vuelve a tu tarjeta al instante. Borrar tu cuenta también los reembolsa.",
+  "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Tu propia clave de OpenRouter es gratis e ilimitada.** Añádela en Ajustes y pagas directamente a OpenRouter; Practice Lab no cobra nada.",
+  "**No subscriptions.** Nothing renews.": "**Sin suscripciones.** Nada se renueva.",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Por ahora, los paquetes de créditos solo se venden en Estados Unidos.** Todo lo gratuito funciona en cualquier lugar.",
+  "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "¿Preguntas? [Escríbenos](/about#contact), o lee [cómo funciona crear una herramienta](/guides/build-a-tool).",
+
+  // app/credits/credit-math.ts
+  "under 1": "menos de 1",
+
+  // app/feedback/ContactForm.tsx
+  "Speak your message": "Di tu mensaje",
+  "Message": "Mensaje",
+  "Send": "Enviar",
+  "The contact form isn't set up on this copy of Practice Lab.": "El formulario de contacto no está configurado en esta copia de Practice Lab.",
+  "Also filed as public GitHub issue #{number}.": "También se registró como el issue público de GitHub n.º {number}.",
+  "The public issue wasn't filed: {error} Your message was still delivered.": "No se registró el issue público: {error} Tu mensaje sí llegó.",
+  "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Se registró como el issue público de GitHub n.º {number}. El correo no se envió: {error}",
+  "Sending…": "Enviando…",
+  "Send the pictures again": "Volver a enviar las imágenes",
+  "Your message was sent, but not the pictures.": "Tu mensaje se envió, pero las imágenes no.",
+  "The pictures were sent.": "Las imágenes se enviaron.",
+  "Picture {number}": "Imagen {number}",
+  "Reading picture…": "Leyendo imagen…",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "Añade hasta 3 imágenes, como capturas de pantalla: pulsa la cámara, o pégalas o suéltalas aquí.",
+  "Your email": "Tu correo",
+  "(optional, if you'd like a reply)": "(opcional, si quieres una respuesta)",
+  "Couldn't send: {error}": "No se pudo enviar: {error}",
+  "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "Esto parece una clave o un token. Se enviará por correo de forma privada y no se publicará en GitHub. Quítalo si no querías incluirlo.",
+  "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Se envía con Formspree. Tu mensaje y tu correo (si lo das) solo se usan para leerlo y responderte.",
+  "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "El mismo mensaje, sin tu correo, también se publica como issue en la página pública de Practice Lab en GitHub. El correo y el issue se envían por separado, así que uno puede llegar aunque el otro falle. No incluyas nada privado, como claves.",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Las imágenes nunca se publican. Se envían por correo de forma privada a quien crea Practice Lab, y nadie más las ve.",
+
   // app/feedback/FeedbackPage.tsx
   "Feedback | Practice Lab": "Comentarios | Practice Lab",
   "Send feedback about Practice Lab.": "Envía comentarios sobre Practice Lab.",
@@ -266,70 +448,26 @@ const catalog: Catalog = {
   "Reporting a security problem? Use the [About page form](/about#contact) instead. That message is emailed privately and is not posted on GitHub.": "¿Vas a informar de un problema de seguridad? Usa mejor el [formulario de la página Acerca de](/about#contact). Ese mensaje se envía por correo de forma privada y no se publica en GitHub.",
   "Thanks! Your message was sent. Got another? Write it below.": "¡Gracias! Tu mensaje se envió. ¿Tienes otro? Escríbelo abajo.",
 
-  // app/banners/GetAppBanner.tsx
-  "Practice Lab for {device}": "Practice Lab para {device}",
-  "Get the app": "Descargar la app",
-  "Close the app banner": "Cerrar el aviso de la app",
+  // app/feedback/RewardFeedbackForm.tsx
+  "Waiting to be read": "Pendiente de leer",
+  "Used: credits added": "Usado: créditos añadidos",
+  "Read, not used this time": "Leído, no usado esta vez",
+  "Feedback rewards aren't set up on this copy of Practice Lab.": "Las recompensas por comentarios no están configuradas en esta copia de Practice Lab.",
+  "Sign in first, so the credits reach your account.": "Inicia sesión primero para que los créditos lleguen a tu cuenta.",
+  "Sign in again, then send.": "Vuelve a iniciar sesión y luego envía.",
+  "Your feedback": "Tus comentarios",
+  "Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.": "Tu cuenta va adjunta para que los créditos te lleguen. Solo lo leen las personas que gestionan Practice Lab; no se publica en ningún sitio.",
+  "Used: {count} credits added": "Usado: {count} créditos añadidos",
+  "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "Los créditos que recibes aparecen en [Ajustes › Plan y facturación](/settings#billing).",
 
-  // app/settings/InstrumentSounds.tsx
-  "Couldn't play that sound.": "No se pudo reproducir ese sonido.",
-
-  // app/ai/KeySettings.tsx
-  "Checking with OpenRouter…": "Comprobando con OpenRouter…",
-  "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "Eso no parece una clave de OpenRouter. Las claves de OpenRouter empiezan por sk-or-v1-.",
-  "Couldn't save the key.": "No se pudo guardar la clave.",
-  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "Guardada. Las solicitudes de IA siguen usando tus créditos de pago. Para usar tu clave, elígela en Opciones.",
-  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "Guardada. Primero se usa tu IA gratuita y después tu clave. Para usar solo tu clave, elígela en Opciones.",
-  "Saved. Tools are now generated with your key.": "Guardada. Ahora las herramientas se generan con tu clave.",
-  "Key removed from this browser.": "Se quitó la clave de este navegador.",
-  "Couldn't remove the key.": "No se pudo quitar la clave.",
-  "Using your key": "Usando tu clave",
-  "Test": "Probar",
-  "Remove": "Quitar",
-  "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.": "Este servidor tiene su propia clave, así que puedes generar sin una. Añade la tuya para usar tu propia cuenta de OpenRouter.",
-  "Add a key to generate tools. You pay OpenRouter directly for what you use.": "Añade una clave para generar herramientas. Pagas directamente a OpenRouter por lo que uses.",
-  "How to get a key": "Cómo conseguir una clave",
-  "Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay OpenRouter for what you use, and you decide the limit.": "Practice Lab usa OpenRouter, un servicio que da acceso a muchos modelos de IA con una sola cuenta. Pagas a OpenRouter por lo que uses y tú decides el límite.",
-  "**Create an account** at [openrouter.ai](https://openrouter.ai) with *Sign up*.": "**Crea una cuenta** en [openrouter.ai](https://openrouter.ai) con *Sign up*.",
-  "**Add credits** on the [Credits page](https://openrouter.ai/settings/credits). A few dollars is plenty to start. OpenRouter adds a small fee to each purchase.": "**Añade créditos** en la [página de créditos](https://openrouter.ai/settings/credits). Con unos pocos dólares basta para empezar. OpenRouter cobra una pequeña comisión en cada compra.",
-  "**Create a key** on the [Keys page](https://openrouter.ai/keys). Name it \"Practice Lab\" and set a **credit limit** (for example $5), so the key can never spend more than that.": "**Crea una clave** en la [página de claves](https://openrouter.ai/keys). Llámala \"Practice Lab\" y fija un **límite de crédito** (por ejemplo, $5), para que la clave nunca pueda gastar más.",
-  "**Copy the key** (it starts with `sk-or-v1-`), paste it below and press *Save*. Practice Lab checks it with OpenRouter before saving.": "**Copia la clave** (empieza por `sk-or-v1-`), pégala abajo y pulsa *Guardar*. Practice Lab la comprueba con OpenRouter antes de guardarla.",
-  "Each build shows what it cost under the prompt box. Auto, the default, picks a model for each request; cheaper models in the model picker cost less per build.": "Cada creación muestra lo que costó debajo del cuadro de texto. Auto, la opción predeterminada, elige un modelo para cada solicitud; los modelos más baratos del selector cuestan menos por creación.",
-  "Replace with a new key": "Reemplazar por una clave nueva",
-  "Save": "Guardar",
-  "If a key leaks, delete it on the [Keys page](https://openrouter.ai/keys) and make a new one.": "Si una clave se filtra, bórrala en la [página de claves](https://openrouter.ai/keys) y crea una nueva.",
-  "The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.": "La clave se cifra en este navegador con una clave que no se puede exportar, y solo se envía a openrouter.ai.",
-  "Tools can't read it: they run on a separate, sandboxed origin.": "Las herramientas no pueden leerla: funcionan en un origen aislado y separado.",
-  "Anyone using this browser profile can still use it. Remove it on shared computers.": "Cualquiera que use este perfil del navegador puede usarla. Quítala en computadoras compartidas.",
-  "OpenRouter API key": "Clave de API de OpenRouter",
-  "Close": "Cerrar",
-
-  // app/account/MissingItem.tsx
-  "Still on this device": "Sigue en este dispositivo",
-  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Lo guardaste antes de iniciar sesión, así que todavía no está en tu cuenta. No se ha perdido nada: pulsa Mover a mi cuenta.",
-
-  // app/banners/NativeVersionGate.tsx
-  "the App Store": "App Store",
-  "Google Play": "Google Play",
-  "Update Practice Lab": "Actualiza Practice Lab",
-  "This version of Practice Lab Music is too old to keep working. Update it to the newest version to carry on practicing. Your tools, routines and progress are kept.": "Esta versión de Practice Lab Music es demasiado antigua para seguir funcionando. Actualízala a la versión más reciente para seguir practicando. Tus herramientas, rutinas y progreso se conservan.",
-  "Open {store}": "Abrir {store}",
-  "Open {store} on this phone, find Practice Lab Music and tap Update.": "Abre {store} en este teléfono, busca Practice Lab Music y toca Actualizar.",
-  "Practice Lab Music {version} is out. Update it from {store} when you can.": "Ya salió Practice Lab Music {version}. Actualízala desde {store} cuando puedas.",
-  "Update": "Actualizar",
-  "Dismiss": "Cerrar",
+  // app/feedback/public-feedback.ts
+  "The form service answered {status}.": "El servicio del formulario respondió {status}.",
+  "The email couldn't be sent.": "No se pudo enviar el correo.",
+  "The public issue couldn't be filed.": "No se pudo registrar el issue público.",
 
   // app/frame/PageBack.tsx
   "Back": "Atrás",
   "Back to the previous page": "Volver a la página anterior",
-
-  // app/PageErrorBoundary.tsx
-  "Something went wrong": "Algo salió mal",
-  "This page couldn't be shown. {reload} or go [back to the library](/).": "No se pudo mostrar esta página. {reload} o [vuelve a la biblioteca](/).",
-  "Reload": "Recargar",
-  "Practice Lab was just updated": "Practice Lab se acaba de actualizar",
-  "Loading the new version…": "Cargando la nueva versión…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "Esta página necesita la nueva versión. {reload} para obtenerla; lo que estabas creando sigue en marcha.",
 
   // app/frame/PagePlaceholder.tsx
   "Loading page…": "Cargando página…",
@@ -358,72 +496,163 @@ const catalog: Catalog = {
   "Hide on this page": "Ocultar en esta página",
   "Turn tips off in [Settings](/settings#appearance).": "Desactiva los consejos en [Ajustes](/settings#appearance).",
 
-  // app/credits/PaidLimitNotice.tsx
-  "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "No se pudo hacer el reembolso ahora. Vuelve a intentarlo desde Ajustes › Plan y facturación, o infórmalo abajo.",
-  "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "Se reembolsaron {amount} a tu tarjeta. Los bancos suelen mostrarlo en 5–10 días hábiles.",
-  "Your refund is on its way; we'll finish it by hand within a few days.": "Tu reembolso está en camino; lo terminaremos a mano en unos días.",
-  "Paid AI reached a limit": "La IA de pago llegó a un límite",
-  "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.": "**Pide un reembolso:** tus créditos comprados sin usar vuelven directamente a tu tarjeta, impuestos incluidos.",
-  "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**O infórmalo:** cuéntanos qué estabas haciendo y, cuando lo leamos, añadiremos **$5 en créditos** (500) a tu cuenta.",
-  "Report it, get $5 of credits": "Infórmalo y recibe $5 en créditos",
+  // app/frame/Sidebar.tsx
+  "Close menu": "Cerrar menú",
+  "Open menu": "Abrir menú",
+  "Main": "Principal",
+  "More beta features": "Más funciones beta",
+  "Turn on Calendar, Lessons and more": "Activa Calendario, Clases y más",
+  "Feedback": "Comentarios",
+  "Switch between light, dark and your system's setting": "Cambiar entre claro, oscuro y el ajuste de tu sistema",
+  "Theme: Auto": "Tema: automático",
+  "Theme: Dark": "Tema: oscuro",
+  "Theme: Light": "Tema: claro",
 
-  // app/credits/PricingPage.tsx
-  "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Practicar en Practice Lab Music es gratis. Una cuenta añade creaciones gratis de herramientas con IA, y los paquetes de créditos opcionales pagan más. Tu propia clave de OpenRouter es gratis e ilimitada.",
-  "{page} · Practice Lab Music": "{page} · Practice Lab Music",
-  "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "Practicar es gratis. Solo pagas si quieres más creaciones de herramientas con IA que las gratuitas de tu cuenta, y pagas una sola vez, por créditos que no caducan.",
-  "Free, no account": "Gratis, sin cuenta",
-  "Every built-in practice tool and template": "Todas las herramientas de práctica y plantillas incluidas",
-  "The community library": "La biblioteca de la comunidad",
-  "Routines, the practice calendar and recaps": "Rutinas, el calendario de práctica y los resúmenes",
-  "Saved in this browser": "Guardado en este navegador",
-  "AI tool builds with your own OpenRouter key (free AI needs an account)": "Creaciones de herramientas con IA con tu propia clave de OpenRouter (la IA gratis necesita una cuenta)",
-  "Free account": "Cuenta gratuita",
-  "Everything free, synced across your devices": "Todo lo gratuito, sincronizado entre tus dispositivos",
-  "Free AI tool builds": "Creaciones gratis de herramientas con IA",
-  "{count} free AI requests for lesson notes and the practice planner": "{count} solicitudes gratis de IA para notas de clase y el planificador de práctica",
-  "Free AI requests for lesson notes and the practice planner": "Solicitudes gratis de IA para notas de clase y el planificador de práctica",
-  "Free AI needs an account: once per account, while the shared free budget lasts": "La IA gratis necesita una cuenta: una vez por cuenta, mientras dure el presupuesto gratuito compartido",
-  "Build a tool": "Crear una herramienta",
-  "From {price}": "Desde {price}",
-  "Pay once": "Pago único",
-  "**{price}**: {credits} credits, about {builds} tool builds on {model}": "**{price}**: {credits} créditos, unas {builds} creaciones de herramientas con {model}",
-  "Buy a pack of credits when your free builds run out": "Compra un paquete de créditos cuando se agoten tus creaciones gratis",
-  "Any recommended model, at the effort you choose": "Cualquier modelo recomendado, con el esfuerzo que elijas",
-  "Credits never expire": "Los créditos no caducan",
-  "Good to know": "Conviene saber",
-  "**Prices include sales tax** where it applies.": "**Los precios incluyen impuestos** cuando corresponde.",
-  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**Los créditos siguen a la IA gratis.** Cuando tu IA gratis se agota o está en pausa, las solicitudes de IA usan los créditos que tengas. Tu propia clave de OpenRouter, si añadiste una, va primero.",
-  "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**Una creación que falla no cuesta nada.** Las correcciones automáticas forman parte de la misma creación. Si tus créditos se agotan a mitad, pagas la parte ya hecha y puedes añadir créditos para continuar.",
-  "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Los créditos sin usar son reembolsables.** Pídelo en Ajustes y la parte sin usar vuelve a tu tarjeta al instante. Borrar tu cuenta también los reembolsa.",
-  "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Tu propia clave de OpenRouter es gratis e ilimitada.** Añádela en Ajustes y pagas directamente a OpenRouter; Practice Lab no cobra nada.",
-  "**No subscriptions.** Nothing renews.": "**Sin suscripciones.** Nada se renueva.",
-  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**Por ahora, los paquetes de créditos solo se venden en Estados Unidos.** Todo lo gratuito funciona en cualquier lugar.",
-  "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "¿Preguntas? [Escríbenos](/about#contact), o lee [cómo funciona crear una herramienta](/guides/build-a-tool).",
+  // app/frame/TabBar.tsx
+  "tab\u0004My files": "Archivos",
+  "Tabs": "Pestañas",
 
-  // app/banners/PromotionBanner.tsx
-  "Give feedback": "Dar tu opinión",
-  "Dismiss promotion": "Cerrar promoción",
+  // app/frame/leave-warning.tsx
+  "Leave without saving?": "¿Salir sin guardar?",
+  "You have changes that aren't saved. If you leave now, you'll lose them.": "Tienes cambios sin guardar. Si sales ahora, los perderás.",
+  "Leave": "Salir",
 
-  // app/ai/RequestError.tsx
-  "Abort and start": "Cancelar y empezar",
+  // app/interaction/ConfirmDialog.tsx
+  "Type {word} to confirm": "Escribe {word} para confirmar",
+  "Cancel": "Cancelar",
+
+  // app/interaction/CopyButton.tsx
+  "Copied": "Copiado",
+  "Couldn't copy": "No se pudo copiar",
+  "Copy": "Copiar",
 
   // app/interaction/RetryNotice.tsx
   "Some of this page didn't load.": "Parte de esta página no se cargó.",
   "Try again": "Reintentar",
 
-  // app/feedback/RewardFeedbackForm.tsx
-  "Waiting to be read": "Pendiente de leer",
-  "Used: credits added": "Usado: créditos añadidos",
-  "Read, not used this time": "Leído, no usado esta vez",
-  "Feedback rewards aren't set up on this copy of Practice Lab.": "Las recompensas por comentarios no están configuradas en esta copia de Practice Lab.",
-  "Sign in first, so the credits reach your account.": "Inicia sesión primero para que los créditos lleguen a tu cuenta.",
-  "Sign in again, then send.": "Vuelve a iniciar sesión y luego envía.",
-  "Your feedback": "Tus comentarios",
-  "Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.": "Tu cuenta va adjunta para que los créditos te lleguen. Solo lo leen las personas que gestionan Practice Lab; no se publica en ningún sitio.",
-  "Used: {count} credits added": "Usado: {count} créditos añadidos",
-  "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "Los créditos que recibes aparecen en [Ajustes › Plan y facturación](/settings#billing).",
+  // app/interaction/UndoMessage.tsx
+  "Couldn't bring it back.": "No se pudo recuperar.",
+  "Undo": "Deshacer",
+
+  // app/interaction/action.tsx
+  "Couldn't sign out.": "No se pudo cerrar la sesión.",
+
+  // app/load-state.ts
+  "You're offline. Connect to the internet, then try again.": "No tienes conexión. Conéctate a internet y vuelve a intentarlo.",
+  "Practice Lab couldn't be reached. Check your connection, then try again.": "No se pudo conectar con Practice Lab. Revisa tu conexión y vuelve a intentarlo.",
+  "You don't have access to this. It may be private, or you may need to sign in.": "No tienes acceso a esto. Puede que sea privado o que tengas que iniciar sesión.",
+  "Your account can't publish to the community.": "Tu cuenta no puede publicar en la comunidad.",
+  "This device's clock is wrong. Set its date and time to automatic, then try again.": "El reloj de este dispositivo está mal. Pon la fecha y la hora en automático y vuelve a intentarlo.",
+  "It wasn't accepted. Check that this device's date and time are right, then try again.": "No se aceptó. Comprueba que la fecha y la hora de este dispositivo sean correctas y vuelve a intentarlo.",
+  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab está muy ocupado ahora. Espera un minuto y vuelve a intentarlo.",
+  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "El almacenamiento de este dispositivo no respondió. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo falló de nuestro lado. Vuelve a intentarlo; si sigue pasando, recarga la página.",
+
+  // app/load.tsx
+  "This is taking longer than it should.": "Esto está tardando más de lo normal.",
+  "Check your connection, then press Try again.": "Revisa tu conexión y pulsa Reintentar.",
+  "This page didn't load": "Esta página no se cargó",
+  "Back to the library": "Volver a la biblioteca",
+  "Not found": "Página no encontrada",
+  "That page doesn't exist.": "Esa página no existe.",
+
+  // app/nav.ts
+  "Library": "Biblioteca",
+  "Your tools": "Tus herramientas",
+  "My files": "Mis archivos",
+  "Calendar": "Calendario",
+  "Lessons": "Clases",
+  "YouTube library": "Biblioteca de YouTube",
+  "Discover": "Descubrir",
+
+  // app/public/AboutPage.tsx
+  "About Practice Lab": "Acerca de Practice Lab",
+  "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.": "Practice Lab Music convierte clases e ideas en herramientas de práctica musical a tu medida. Prueba un entrenador auditivo gratis y descubre cómo se tratan tus datos.",
+  "About {site}": "Acerca de {site}",
+  "Practice Lab Music is a set of free music practice tools: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music es un conjunto de herramientas gratuitas para practicar música: metrónomos, entrenadores auditivos, afinadores y ejercicios de ritmo, sin necesidad de cuenta.",
+  "Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music es un conjunto de herramientas gratuitas para practicar música que funcionan en tu navegador: metrónomos, entrenadores auditivos, afinadores y ejercicios de ritmo, sin necesidad de cuenta.",
+  "Keep the ones you like, put them in a routine, and plan it on your calendar.": "Guarda las que te gusten, ponlas en una rutina y planifícala en tu calendario.",
+  "When you need something more specific, describe it and AI builds a practice tool made for you.": "Cuando necesites algo más concreto, descríbelo y la IA creará una herramienta de práctica hecha para ti.",
+  "Browse {count} free tools": "Explora {count} herramientas gratis",
+  "Build your own tool": "Crea tu propia herramienta",
+  "Start practicing": "Empieza a practicar",
+  "Each tool opens straight away, free and without signing in. Your progress is saved on this device.": "Cada herramienta se abre al instante, gratis y sin iniciar sesión. Tu progreso se guarda en este dispositivo.",
+  "Each tool opens straight away, free and without signing in. Your progress is saved in this browser.": "Cada herramienta se abre al instante, gratis y sin iniciar sesión. Tu progreso se guarda en este navegador.",
+  "Wondering how far to trust the tuner and the timing tools? See {accuracy}, with the measured figures and what they leave out.": "¿Te preguntas cuánto puedes fiarte del afinador y de las herramientas de ritmo? Consulta {accuracy}, con las cifras medidas y lo que no cubren.",
+  "how accurate Practice Lab is": "qué tan preciso es Practice Lab",
+  "Try one right here": "Prueba una aquí mismo",
+  "This is a real Practice Lab tool, running on this page: the Ear Trainer, on intervals. Press Start, listen, and pick the interval. No account needed.": "Esta es una herramienta real de Practice Lab, funcionando en esta página: el entrenador auditivo, con intervalos. Pulsa «Start», escucha y elige el intervalo. No necesitas cuenta.",
+  "Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine on your calendar. [How it all fits together](/guides) · [Open it full size](/practice/interval-ear-training)": "Todas las herramientas funcionan así. Guarda las que te gusten, ponlas en una rutina con unos minutos para cada una y planifica la rutina en tu calendario. [Cómo encaja todo](/guides) · [Abrirla a tamaño completo](/practice/interval-ear-training)",
+  "What you can do": "Lo que puedes hacer",
+  "**Practice with ready-made tools** from the [templates](/templates).": "**Practica con herramientas listas** de las [plantillas](/templates).",
+  "**Find tools other musicians made** in the [community library](/community).": "**Encuentra herramientas creadas por otros músicos** en la [biblioteca de la comunidad](/community).",
+  "**Make your own** on practicelabmusic.com: sign in with the same account and it shows up in your library here.": "**Crea las tuyas** en practicelabmusic.com: inicia sesión con la misma cuenta y aparecerán aquí en tu biblioteca.",
+  "New here? The [guides](/guides) walk through [practicing with routines](/guides/practice-routines) and [saving and sharing](/guides/save-and-share).": "¿Eres nuevo? Las [guías](/guides) explican cómo [practicar con rutinas](/guides/practice-routines) y cómo [guardar y compartir](/guides/save-and-share).",
+  "**Build a tool** from a sentence, or start from one of the [ready-made templates](/templates).": "**Crea una herramienta** a partir de una frase, o empieza con una de las [plantillas listas](/templates).",
+  "**Turn a lesson into a plan.** [Paste your notes or a transcript](/lessons/new) to get clean notes and drills.": "**Convierte una clase en un plan.** [Pega tus notas o una transcripción](/lessons/new) para obtener notas ordenadas y ejercicios.",
+  "**Practice on a schedule** with routines and the [practice calendar](/calendar).": "**Practica con un horario** gracias a las rutinas y el [calendario de práctica](/calendar).",
+  "**Share and find tools** in the [community library](/community).": "**Comparte y encuentra herramientas** en la [biblioteca de la comunidad](/community).",
+  "New here? The [guides](/guides) walk through [building a tool](/guides/build-a-tool), [practicing with routines](/guides/practice-routines), [turning a lesson into a routine](/guides/lessons-to-routines) and [saving and sharing](/guides/save-and-share). Developers: see the [developer guide](/guides/developers).": "¿Eres nuevo? Las [guías](/guides) explican cómo [crear una herramienta](/guides/build-a-tool), [practicar con rutinas](/guides/practice-routines), [convertir una clase en una rutina](/guides/lessons-to-routines) y [guardar y compartir](/guides/save-and-share). Si desarrollas: consulta la [guía para desarrolladores](/guides/developers).",
+  "See pricing": "Ver precios",
+  "Browse the free practice tools": "Explora las herramientas de práctica gratuitas",
+  "Your data": "Tus datos",
+  "If you use your own OpenRouter key, it is encrypted in your browser.": "Si usas tu propia clave de OpenRouter, se cifra en tu navegador.",
+  "Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.": "Cada herramienta funciona en un entorno aislado en un sitio aparte. No puede leer tu clave, tu cuenta ni tus otras herramientas. Si una herramienta usa el micrófono, recibe de la app la altura y el ritmo, nunca el audio en bruto.",
+  "You can export or delete everything from [Settings](/settings). [Where your data goes](/guides/your-data) explains each place it's kept, and the [privacy policy](/privacy) has the details.": "Puedes exportar o borrar todo desde [Ajustes](/settings). [Adónde van tus datos](/guides/your-data) explica cada lugar donde se guardan, y la [política de privacidad](/privacy) tiene los detalles.",
+  "Sound credits": "Créditos de sonido",
+  "All are recorded samples, trimmed and re-encoded to load quickly.": "Todas son muestras grabadas, recortadas y recodificadas para que carguen rápido.",
+  "Score credits": "Créditos de partituras",
+  "The scores and tabs in the library (Library… beside a tool's music, and in tools that open scores) are public domain or free to share with credit:": "Las partituras y tablaturas de la biblioteca (Biblioteca… junto a la música de una herramienta, y en las herramientas que abren partituras) son de dominio público o se pueden compartir libremente citando la fuente:",
+  "Every file, with its source and licence: [the full list]({url}).": "Cada archivo, con su fuente y licencia: [la lista completa]({url}).",
+  "Get in touch": "Contacto",
+  "Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.": "Preguntas, ideas, errores o una herramienta que te gustaría que existiera: llega directamente a quien crea Practice Lab.",
+  "This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.": "Este formulario es también el lugar privado para informar de un problema de seguridad. Se envía por correo y no se publica en GitHub. No incluyas una clave activa ni una contraseña.",
+  "Thanks! Your message was sent. You can send another below.": "¡Gracias! Tu mensaje se envió. Puedes enviar otro abajo.",
+
+  // app/public/StartPage.tsx
+  "Pick tools": "Elige herramientas",
+  "Ready to play": "Listas para tocar",
+  "Make a routine": "Crea una rutina",
+  "Minutes for each tool": "Minutos para cada herramienta",
+  "Plan your week": "Planifica tu semana",
+  "Routines on your days": "Rutinas en tus días",
+  "Play": "Practicar",
+  "Timed and logged": "Con temporizador y registro",
+  "Add more": "Añade más",
+  "From the community": "De la comunidad",
+  "Build your own": "Crea la tuya",
+  "Describe it, AI makes it": "Descríbela y la IA la crea",
+  "With a timer": "Con temporizador",
+  "How it fits together": "Cómo encaja todo",
+  "Beta features are on": "Las funciones beta están activadas",
+  "There's more in beta": "Hay más en beta",
+  "Calendar, lessons and a YouTube library.": "Calendario, clases y una biblioteca de YouTube.",
+  "Calendar, lessons, live lessons and a YouTube library.": "Calendario, clases, clases en vivo y una biblioteca de YouTube.",
+  "Change in Settings": "Cambiar en Ajustes",
+  "Test beta features": "Probar funciones beta",
+  "Where should I start?": "¿Por dónde empiezo?",
+  "Sign in to use this: it shares things with other people.": "Inicia sesión para usar esto: comparte cosas con otras personas.",
+  "Needs an account.": "Necesita una cuenta.",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sin cuenta, todo se guarda en este navegador. **Inicia sesión** (en el menú) para guardarlo en tu cuenta, usarlo en otros dispositivos, publicar en la comunidad y tener clases en vivo.",
+  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas y el tema.",
+  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas, tu instrumento para la IA y el tema.",
+  "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "La IA está desactivada. Todo funciona sin ella; puedes volver a activarla en [Ajustes](/settings#ai) cuando quieras.",
+  "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.": "¿Prefieres no usar IA? Activa [Sin IA](/settings#ai) y el sitio funcionará sin ninguna función de IA.",
+  "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "El **?** en la esquina superior derecha de cada página explica para qué sirve y con qué funciona. Puedes desactivarlos en Ajustes.",
+
+  // app/settings/InstrumentSounds.tsx
+  "Couldn't play that sound.": "No se pudo reproducir ese sonido.",
 
   // app/settings/SettingsPage.messages.ts
+  "{count} tools": { one: "{count} herramienta", other: "{count} herramientas" },
+  "{count} setups": { one: "{count} configuración", other: "{count} configuraciones" },
+  "{count} lessons": { one: "{count} clase", other: "{count} clases" },
+  "{count} routines": { one: "{count} rutina", other: "{count} rutinas" },
+  "{count} practice sessions": { one: "{count} sesión de práctica", other: "{count} sesiones de práctica" },
+  "{count} planned weeks": { one: "{count} semana planificada", other: "{count} semanas planificadas" },
+  "{count} saved passages": { one: "{count} pasaje guardado", other: "{count} pasajes guardados" },
+  "{count} saved YouTube videos": { one: "{count} video de YouTube guardado", other: "{count} videos de YouTube guardados" },
+  "{count} playlists": { one: "{count} lista", other: "{count} listas" },
   "Settings | Practice Lab": "Ajustes | Practice Lab",
   "Your Practice Lab preferences.": "Tus preferencias de Practice Lab.",
   "Saved in this browser.": "Guardado en este navegador.",
@@ -446,13 +675,9 @@ const catalog: Catalog = {
   "Pages that are still being finished. Turn one on and it appears in the sidebar under More.": "Páginas que todavía se están terminando. Activa una y aparecerá en la barra lateral, en Más.",
   "Pages that are still being finished. Turn one on, then open it from here.": "Páginas que todavía se están terminando. Activa una y ábrela desde aquí.",
   "Open {page}": "Abrir {page}",
-  "Lessons": "Clases",
   "Notes and a practice plan from a lesson transcript.": "Notas y un plan de práctica a partir de la transcripción de una clase.",
-  "Live lessons": "Clases en vivo",
   "Teach or take a lesson live, with video and a shared metronome.": "Da o toma una clase en vivo, con video y un metrónomo compartido.",
-  "YouTube library": "Biblioteca de YouTube",
   "Save YouTube videos to loop, slow down and attach to lessons.": "Guarda videos de YouTube para repetirlos, ralentizarlos y adjuntarlos a clases.",
-  "Calendar": "Calendario",
   "Plan practice by the day and see what's due.": "Planifica la práctica por días y ve qué toca.",
   "You're using Practice Lab without an account.": "Estás usando Practice Lab sin cuenta.",
   "to keep your tools, lessons, routines and settings in your account and publish to the community.": "para guardar tus herramientas, clases, rutinas y ajustes en tu cuenta y publicar en la comunidad.",
@@ -515,10 +740,8 @@ const catalog: Catalog = {
   "Copy the Looper sound report": "Copiar el informe de sonido del Looper",
   "Report copied. Paste it into a message.": "Informe copiado. Pégalo en un mensaje.",
   "The report couldn't be copied. Try again.": "No se pudo copiar el informe. Inténtalo de nuevo.",
-  "My files": "Mis archivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Todo lo que guardas, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad. También están en la app Archivos.",
   "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Elige una carpeta en este dispositivo y todo lo que guardes irá ahí, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad.",
-  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecta tu propio almacenamiento en la nube, como {cloud}, y todo lo que guardes irá allí, ordenado en carpetas.",
   "Open My files": "Abrir Mis archivos",
   "Export everything": "Exportar todo",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "Un archivo JSON con cada herramienta y versión, el progreso guardado, las clases y sus partituras, los videos y listas de YouTube, las rutinas, el historial de práctica y los ajustes.",
@@ -526,6 +749,7 @@ const catalog: Catalog = {
   "Exporting…": "Exportando…",
   "Your export is downloading.": "Tu exportación se está descargando.",
   "Your export is in My files, in Backups.": "Tu exportación está en Mis archivos, en Copias de seguridad.",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "La exportación está guardada, pero no se podría volver a importar, así que no elimines nada confiando en ella. {why}",
   "Download your files": "Descarga tus archivos",
   "The {count} files Practice Lab keeps in this browser, which the export can't hold ({size}): files tools kept, takes and lesson recordings, as one zip. Import doesn't read the zip back; keep it as a copy.": { one: "El archivo que Practice Lab guarda en este navegador y que la exportación no puede incluir ({size}): archivos que guardaron las herramientas, tomas y grabaciones de clases, en un zip. Importar no lee el zip; guárdalo como copia.", other: "Los {count} archivos que Practice Lab guarda en este navegador y que la exportación no puede incluir ({size}): archivos que guardaron las herramientas, tomas y grabaciones de clases, en un zip. Importar no lee el zip; guárdalo como copia." },
   "Download files (.zip)": "Descargar archivos (.zip)",
@@ -536,23 +760,26 @@ const catalog: Catalog = {
   "Adds what's in the file, except its settings. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.": "Añade lo que hay en el archivo, menos los ajustes. Las herramientas cuyo id ya usas entran como copias; las clases y rutinas que ya tienes se omiten.",
   "Import file": "Importar archivo",
   "Reading the file…": "Leyendo el archivo…",
-  "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists ({skipped} already here, skipped).": "Se importaron {tools} herramientas, {lessons} clases, {routines} rutinas, {sessions} sesiones, {weeks} semanas planificadas, {videos} videos de YouTube y {playlists} listas ({skipped} ya estaban, omitidos).",
-  "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists.": "Se importaron {tools} herramientas, {lessons} clases, {routines} rutinas, {sessions} sesiones, {weeks} semanas planificadas, {videos} videos de YouTube y {playlists} listas.",
+  "Imported {list} ({skipped} already here, skipped).": "Importado: {list} ({skipped} ya estaban, omitidos).",
+  "Imported {list}.": "Importado: {list}.",
   "Clear this device": "Limpiar este dispositivo",
   "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "Quita lo que este navegador guardaba de antes de que iniciaras sesión (después de pasarlo a tu cuenta, ya no lo necesitas).",
   "Clear device data": "Limpiar datos del dispositivo",
   "Clear this device's guest data?": "¿Limpiar los datos de invitado de este dispositivo?",
-  "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "Esto quita {tools} herramientas, {lessons} clases, {routines} rutinas, {passages} pasajes guardados, {videos} videos de YouTube y {playlists} listas que este navegador guardaba antes de que iniciaras sesión. También se borran el historial de práctica, el calendario, las partituras guardadas y las configuraciones y el progreso de tus herramientas de entonces. No se puede deshacer.",
+  "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "Esto quita lo que este navegador guardaba antes de que iniciaras sesión: {list}. También se borran el historial de práctica, el calendario, las partituras guardadas y las configuraciones y el progreso de tus herramientas de entonces. No se puede deshacer.",
   "Clearing…": "Limpiando…",
   "Cleared this device's guest data.": "Se limpiaron los datos de invitado de este dispositivo.",
   "These can't be undone. Each one asks first and says exactly what goes.": "Esto no se puede deshacer. Cada opción pregunta antes y dice exactamente qué se borra.",
   "Delete in bulk": "Borrar en bloque",
   "Clear one area and keep the rest.": "Limpia un área y conserva el resto.",
-  "all your tools and their saved progress": "todas tus herramientas y su progreso guardado",
+  "all your tools and setups, and what every tool saved or kept for you (built-in tools too)": "todas tus herramientas y configuraciones, y lo que guardó cualquier herramienta (también las que vienen con la app)",
+  "Any tools you published leave the Community too.": "Las herramientas que hayas publicado también salen de la comunidad.",
+  "The export doesn't hold the files tools kept: “Download your files” does.": "La exportación no incluye los archivos que guardaron las herramientas: «Descarga tus archivos» sí.",
   "Delete all tools": "Borrar todas las herramientas",
-  "all your lessons": "todas tus clases",
+  "all your lessons and their scores": "todas tus clases y sus partituras",
   "Delete all lessons": "Borrar todas las clases",
   "all your routines, practice history and calendar": "todas tus rutinas, tu historial de práctica y tu calendario",
+  "Links you shared with students stop working, and the recaps sent back are deleted.": "Los enlaces que compartiste con alumnos dejan de funcionar y se borran los resúmenes que te enviaron.",
   "Delete all routines": "Borrar todas las rutinas",
   "This deletes {what} from this browser. It can't be undone. Export first if you might want it back.": "Esto borra {what} de este navegador. No se puede deshacer. Exporta antes si quizá lo quieras recuperar.",
   "This deletes {what} from your account on every device. It can't be undone. Export first if you might want it back.": "Esto borra {what} de tu cuenta en todos los dispositivos. No se puede deshacer. Exporta antes si quizá lo quieras recuperar.",
@@ -563,9 +790,7 @@ const catalog: Catalog = {
   "Delete account…": "Borrar cuenta…",
   "Delete your account?": "¿Borrar tu cuenta?",
   "This deletes your account and everything in it:": "Esto borra tu cuenta y todo lo que contiene:",
-  "{tools} tools with all their versions and saved progress": "{tools} herramientas con todas sus versiones y su progreso guardado",
-  "{lessons} lessons, {routines} routines and {sessions} practice sessions": "{lessons} clases, {routines} rutinas y {sessions} sesiones de práctica",
-  "{videos} saved YouTube videos and {playlists} playlists": "{videos} videos de YouTube guardados y {playlists} listas",
+  "{count} tools with all their versions and saved progress": { one: "{count} herramienta con todas sus versiones y su progreso guardado", other: "{count} herramientas con todas sus versiones y su progreso guardado" },
   "Your settings, and the ratings and reviews you wrote in the Community": "Tus ajustes, y las valoraciones y reseñas que escribiste en la comunidad",
   "Routines you shared with students (their links stop working) and the recaps sent back": "Las rutinas que compartiste con alumnos (sus enlaces dejan de funcionar) y los resúmenes que te enviaron",
   "Recaps you sent to a teacher, and live lessons you hosted": "Los resúmenes que enviaste a un profesor y las clases en vivo que organizaste",
@@ -588,66 +813,7 @@ const catalog: Catalog = {
 
   // app/settings/SettingsPage.tsx
   "Someone": "Alguien",
-
-  // app/frame/Sidebar.tsx
-  "Close menu": "Cerrar menú",
-  "Open menu": "Abrir menú",
-  "Main": "Principal",
-  "More beta features": "Más funciones beta",
-  "Turn on Calendar, Lessons and more": "Activa Calendario, Clases y más",
-  "Feedback": "Comentarios",
-  "Switch between light, dark and your system's setting": "Cambiar entre claro, oscuro y el ajuste de tu sistema",
-  "Theme: Auto": "Tema: automático",
-  "Theme: Dark": "Tema: oscuro",
-  "Theme: Light": "Tema: claro",
-
-  // app/account/SignInCard.tsx
-  "Build your first tool": "Crea tu primera herramienta",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": { one: "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} creación gratis de herramientas con IA. Lo que ya guardaste en este dispositivo viene contigo cuando pulses «Mover a mi cuenta» en la página de inicio. O crea sin iniciar sesión, con tu propia clave de OpenRouter.", other: "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} creaciones gratis de herramientas con IA. Lo que ya guardaste en este dispositivo viene contigo cuando pulses «Mover a mi cuenta» en la página de inicio. O crea sin iniciar sesión, con tu propia clave de OpenRouter." },
-  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "La IA gratis necesita una cuenta. Inicia sesión para obtener creaciones gratis de herramientas con IA. Lo que ya guardaste en este dispositivo viene contigo cuando pulses «Mover a mi cuenta» en la página de inicio. O crea sin iniciar sesión, con tu propia clave de OpenRouter.",
-  "Use my own OpenRouter key": "Usar mi propia clave de OpenRouter",
-
-  // app/account/SignInChooser.tsx
-  "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.": "Tus herramientas, clases y rutinas te siguen a tus otros dispositivos. ¿Ya usas Practice Lab en el sitio web? Inicia sesión del mismo modo que allí.",
-  "Sign in with Apple": "Iniciar sesión con Apple",
-  "Not now": "Ahora no",
-
-  // app/account/SignInNudge.tsx
-  "Keep this on all your devices:": "Tenlo en todos tus dispositivos:",
-
-  // app/public/StartPage.tsx
-  "Pick tools": "Elige herramientas",
-  "Ready to play": "Listas para tocar",
-  "Make a routine": "Crea una rutina",
-  "Minutes for each tool": "Minutos para cada herramienta",
-  "Plan your week": "Planifica tu semana",
-  "Routines on your days": "Rutinas en tus días",
-  "Play": "Practicar",
-  "Timed and logged": "Con temporizador y registro",
-  "Add more": "Añade más",
-  "From the community": "De la comunidad",
-  "Build your own": "Crea la tuya",
-  "Describe it, AI makes it": "Descríbela y la IA la crea",
-  "With a timer": "Con temporizador",
-  "How it fits together": "Cómo encaja todo",
-  "Beta features are on": "Las funciones beta están activadas",
-  "There's more in beta": "Hay más en beta",
-  "Calendar, lessons and a YouTube library.": "Calendario, clases y una biblioteca de YouTube.",
-  "Calendar, lessons, live lessons and a YouTube library.": "Calendario, clases, clases en vivo y una biblioteca de YouTube.",
-  "Change in Settings": "Cambiar en Ajustes",
-  "Test beta features": "Probar funciones beta",
-  "Where should I start?": "¿Por dónde empiezo?",
-  "Sign in to use this: it shares things with other people.": "Inicia sesión para usar esto: comparte cosas con otras personas.",
-  "Needs an account.": "Necesita una cuenta.",
-  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sin cuenta, todo se guarda en este navegador. **Inicia sesión** (en el menú) para guardarlo en tu cuenta, usarlo en otros dispositivos, publicar en la comunidad y tener clases en vivo.",
-  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas y el tema.",
-  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas, tu instrumento para la IA y el tema.",
-  "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "La IA está desactivada. Todo funciona sin ella; puedes volver a activarla en [Ajustes](/settings#ai) cuando quieras.",
-  "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.": "¿Prefieres no usar IA? Activa [Sin IA](/settings#ai) y el sitio funcionará sin ninguna función de IA.",
-  "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "El **?** en la esquina superior derecha de cada página explica para qué sirve y con qué funciona. Puedes desactivarlos en Ajustes.",
-
-  // app/frame/TabBar.tsx
-  "Tabs": "Pestañas",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecta tu propio almacenamiento en la nube, como {cloud}, y todo lo que guardes irá allí, ordenado en carpetas.",
 
   // app/settings/ToolMemory.tsx
   "{count} items": { one: "{count} elemento", other: "{count} elementos" },
@@ -663,153 +829,24 @@ const catalog: Catalog = {
   "Nothing yet.": "Nada todavía.",
   "Delete what {name} keeps": "Borrar lo que guarda {name}",
 
-  // app/interaction/UndoMessage.tsx
-  "Couldn't bring it back.": "No se pudo recuperar.",
-  "Undo": "Deshacer",
-
-  // app/banners/UpdateBanner.tsx
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab se acaba de actualizar. Recarga para obtener la nueva versión; lo que estabas creando sigue en marcha.",
-  "A new version of Practice Lab is available.": "Hay una nueva versión de Practice Lab.",
-
-  // app/interaction/action.tsx
-  "Couldn't sign out.": "No se pudo cerrar la sesión.",
-
-  // app/ai/ai-progress.ts
-  "Low": "Bajo",
-  "Medium": "Medio",
-  "High": "Alto",
-  "Low effort": "Esfuerzo bajo",
-  "Medium effort": "Esfuerzo medio",
-  "High effort": "Esfuerzo alto",
-  "{model} at low effort": "{model} con esfuerzo bajo",
-  "{model} at medium effort": "{model} con esfuerzo medio",
-  "{model} at high effort": "{model} con esfuerzo alto",
-  "Starting…": "Empezando…",
-  "{count} seconds": { one: "{count} segundo", other: "{count} segundos" },
-  "{count} minutes": { one: "{count} minuto", other: "{count} minutos" },
-  "{thousands}k characters written": "{thousands} mil caracteres escritos",
-  "Thinking before writing": "Pensando antes de escribir",
-  "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "Nada nuevo de la IA desde hace {time}. Las solicitudes largas pueden quedarse en silencio mientras el modelo piensa. Puedes seguir esperando, o cancelar y volver a intentarlo.",
-  "Auto couldn't choose this time, so {model} is used.": "Auto no pudo elegir esta vez, así que se usa {model}.",
-  "Auto chose {model}: {reason}": "Auto eligió {model}: {reason}",
-
-  // app/ai/ai.tsx
-  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para continuar. Si algo va mal, envía comentarios.",
-  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Añade tu propia clave de OpenRouter para continuar, o envía comentarios si algo va mal.",
-  "Add your OpenRouter key in Options.": "Añade tu clave de OpenRouter en Opciones.",
-  "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter.",
-  "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Añade tu propia clave de OpenRouter.",
-  "Your free AI allowance couldn't be checked. {reason}": "No se pudo comprobar tu IA gratuita. {reason}",
-  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Otras personas ya agotaron el presupuesto compartido de IA gratis de este mes. Vuelve el {date}. Tu propio cupo gratuito no se renueva. Hasta entonces, usa tu clave o créditos de pago.",
-  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Ya usaste tus {count} creaciones gratis de herramientas y sus correcciones. Son una vez por cuenta y no vuelven. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para seguir creando.",
-  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "Ya usaste tus {count} creaciones gratis de herramientas y sus correcciones. Son una vez por cuenta y no vuelven. Añade tu propia clave de OpenRouter para seguir creando.",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).": "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} creaciones gratis de herramientas con IA, o añade tu propia clave de OpenRouter (sin iniciar sesión).",
-  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "Ya usaste tus {count} solicitudes gratis de IA para notas de clase y el planificador. Son una vez por cuenta y no vuelven. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para seguir usándolos.",
-  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "Ya usaste tus {count} solicitudes gratis de IA para notas de clase y el planificador. Son una vez por cuenta y no vuelven. Añade tu propia clave de OpenRouter para seguir usándolos.",
-  "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "La IA gratis necesita una cuenta. Inicia sesión para obtener {count} solicitudes gratis de IA para notas de clase y el planificador, o añade tu propia clave de OpenRouter (sin iniciar sesión).",
-
-  // app/ai/free-ai.tsx
-  "the first {count} on {model}": "las primeras {count} con {model}",
-  "then {count} on {model}": "luego {count} con {model}",
-  "{count} free AI tool builds on {model}": { one: "{count} creación gratis de herramienta con IA en {model}", other: "{count} creaciones gratis de herramientas con IA en {model}" },
-  "{count} free AI tool builds: {models}": { one: "{count} creación gratis de herramienta con IA: {models}", other: "{count} creaciones gratis de herramientas con IA: {models}" },
-  "Every account gets {count} free AI tool builds on {model}. Building or changing a tool counts as one.": { one: "Cada cuenta recibe {count} creación gratis de herramienta con IA en {model}. Crear o cambiar una herramienta cuenta como una.", other: "Cada cuenta recibe {count} creaciones gratis de herramientas con IA en {model}. Crear o cambiar una herramienta cuenta como una." },
-  "Every account gets {count} free AI tool builds: {models}. Building or changing a tool counts as one.": { one: "Cada cuenta recibe {count} creación gratis de herramienta con IA: {models}. Crear o cambiar una herramienta cuenta como una.", other: "Cada cuenta recibe {count} creaciones gratis de herramientas con IA: {models}. Crear o cambiar una herramienta cuenta como una." },
-  "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.": "La IA gratis necesita una cuenta: inicia sesión con Google para usarla. Sin iniciar sesión, puedes crear con tu propia clave de OpenRouter.",
-  "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.": "Corregir errores en una herramienta que te hizo la IA gratis es gratis: {count} correcciones por creación, con el modelo que la creó. Corregir cualquier otra herramienta (una plantilla, o una que hayas editado) cuenta como una creación.",
-  "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.": "También recibes {count} solicitudes gratis de IA para notas de clase y el planificador de práctica, en las que la IA elige el modelo cada vez. No sirven para crear: después de tus creaciones gratis, crea con créditos de pago (paquetes desde $5) o con tu propia clave de OpenRouter.",
-  "Requests that fail don't use up anything, but after several, free AI pauses for your account.": "Las solicitudes que fallan no gastan nada, pero después de varias, la IA gratis se pausa en tu cuenta.",
-  "Your free builds and requests are once per account. They do not come back next month, or ever.": "Tus creaciones y solicitudes gratis son una vez por cuenta. No vuelven el mes que viene ni nunca.",
-  "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.": "La IA gratis elige el modelo, elijas lo que elijas. Practice Lab la paga con un presupuesto mensual compartido por todos. Ese presupuesto compartido puede volver el mes siguiente para quienes aún tengan su propio cupo. Para elegir tú el modelo, ve a Opciones y elige tu clave o créditos de pago.",
-  "You have {count} free AI tool builds left,": { one: "Te queda {count} creación gratis de herramienta con IA", other: "Te quedan {count} creaciones gratis de herramientas con IA" },
-  "and {count} free AI requests for lessons and the planner.": { one: "y {count} solicitud gratis de IA para clases y el planificador.", other: "y {count} solicitudes gratis de IA para clases y el planificador." },
-  "How free AI works": "Cómo funciona la IA gratis",
-  "Building tools": "Crear herramientas",
-  "Lesson notes and the planner": "Las notas de clase y el planificador",
-  "Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose.": "Usa tu clave de OpenRouter: pagas a OpenRouter cada solicitud, según el modelo que elijas.",
-  "Uses this server's OpenRouter key.": "Usa la clave de OpenRouter de este servidor.",
-  "Uses your paid credits, at the model and effort in Options. [Plan & billing](/settings#billing) shows what's left.": "Usa tus créditos de pago, con el modelo y el esfuerzo de Opciones. [Plan y facturación](/settings#billing) muestra lo que te queda.",
-  "Your free AI is used up, so this uses your credits. [Plan & billing](/settings#billing) shows what's left.": "Ya agotaste tu IA gratis, así que esto usa tus créditos. [Plan y facturación](/settings#billing) muestra lo que te queda.",
-  "Free build: {left} of {limit} left. Fixing a tool the free AI made is free ({fixes} per build).": "Creación gratis: quedan {left} de {limit}. Corregir una herramienta hecha por la IA gratis es gratis ({fixes} por creación).",
-  "Your {limit} free tool builds are used. Fixing errors in them stays free ({left} left); for a new build or a change, buy credits or {addKey}.": "Ya usaste tus {limit} creaciones gratis. Corregir sus errores sigue siendo gratis (quedan {left}); para crear o cambiar algo, compra créditos o {addKey}.",
-  "add your own key": "añade tu propia clave",
-  "Free AI request: {left} of {limit} left for lesson notes and the planner.": "Solicitud gratis de IA: quedan {left} de {limit} para notas de clase y el planificador.",
-  "{what} needs an OpenRouter API key.": "{what} necesita una clave de API de OpenRouter.",
-  "Add a key": "Añadir una clave",
-  "Uses your paid credits": "Usa tus créditos de pago",
-  "{left} of {limit} free tool builds left": "Quedan {left} de {limit} creaciones gratis",
-  "Your {limit} free tool builds are used": "Ya usaste tus {limit} creaciones gratis",
-  "[Buy credits](/settings#billing) to keep building": "[Compra créditos](/settings#billing) para seguir creando",
-  "{left} of {limit} free AI requests left": "Quedan {left} de {limit} solicitudes gratis de IA",
-  "Your free AI is used up, so building uses your credits": "Ya agotaste tu IA gratis, así que crear usa tus créditos",
-  "{signIn} to get {count} free AI tool builds, or {addKey}.": { one: "{signIn} para obtener {count} creación gratis de herramienta con IA, o {addKey}.", other: "{signIn} para obtener {count} creaciones gratis de herramientas con IA, o {addKey}." },
-  "{signIn} to get free AI tool builds, or {addKey}.": "{signIn} para obtener creaciones gratis de herramientas con IA, o {addKey}.",
-  "Building tools needs an OpenRouter key.": "Crear herramientas necesita una clave de OpenRouter.",
-  "You've used all your free AI. Buy credits in {billing}, or {addKey}.": "Ya usaste toda tu IA gratis. Compra créditos en {billing}, o {addKey}.",
-  "You've used all your free AI. {addKey} to keep building.": "Ya usaste toda tu IA gratis. {addKey} para seguir creando.",
-  "Add your own key": "Añade tu propia clave",
-
-  // app/frame/leave-warning.tsx
-  "Leave without saving?": "¿Salir sin guardar?",
-  "You have changes that aren't saved. If you leave now, you'll lose them.": "Tienes cambios sin guardar. Si sales ahora, los perderás.",
-  "Leave": "Salir",
-
-  // app/load-state.ts
-  "You're offline. Connect to the internet, then try again.": "No tienes conexión. Conéctate a internet y vuelve a intentarlo.",
-  "Practice Lab couldn't be reached. Check your connection, then try again.": "No se pudo conectar con Practice Lab. Revisa tu conexión y vuelve a intentarlo.",
-  "You don't have access to this. It may be private, or you may need to sign in.": "No tienes acceso a esto. Puede que sea privado o que tengas que iniciar sesión.",
-  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab está muy ocupado ahora. Espera un minuto y vuelve a intentarlo.",
-  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "El almacenamiento de este dispositivo no respondió. Vuelve a intentarlo; si sigue pasando, recarga la página.",
-  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Algo falló de nuestro lado. Vuelve a intentarlo; si sigue pasando, recarga la página.",
-
-  // app/load.tsx
-  "This is taking longer than it should.": "Esto está tardando más de lo normal.",
-  "Check your connection, then press Try again.": "Revisa tu conexión y pulsa Reintentar.",
-  "This page didn't load": "Esta página no se cargó",
-  "Back to the library": "Volver a la biblioteca",
-  "Not found": "Página no encontrada",
-  "That page doesn't exist.": "Esa página no existe.",
-
-  // app/account/move-to-account.tsx
-  "Moving…": "Moviendo…",
-  "Moving tool {done} of {total}…": "Moviendo la herramienta {done} de {total}…",
-  "Couldn't move everything: {error}": "No se pudo mover todo: {error}",
-  "Move to my account": "Mover a mi cuenta",
-  "{count} items are saved only on this device from before you signed in.": { one: "{count} elemento está guardado solo en este dispositivo, de antes de que iniciaras sesión.", other: "{count} elementos están guardados solo en este dispositivo, de antes de que iniciaras sesión." },
-
-  // app/nav.ts
-  "tab\u0004My files": "Archivos",
-  "Library": "Biblioteca",
-  "Community": "Comunidad",
-  "Your tools": "Tus herramientas",
-  "Discover": "Descubrir",
-
-  // app/banners/offline.ts
-  "Offline. Templates and your saved tools still work.": "Sin conexión. Las plantillas y tus herramientas guardadas siguen funcionando.",
-  "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature} necesita conexión. Las plantillas y tus herramientas guardadas funcionan sin conexión.",
-  "This page needs a connection. It opens by itself when you're back online.": "Esta página necesita conexión. Se abre sola cuando vuelvas a tener internet.",
-  "This part needs a connection. Reload when you're back online to open it.": "Esta parte necesita conexión. Recarga cuando vuelvas a tener internet para abrirla.",
-  "Signing in needs a connection. You can keep practising without an account.": "Iniciar sesión necesita conexión. Puedes seguir practicando sin cuenta.",
-
-  // app/feedback/public-feedback.ts
-  "The form service answered {status}.": "El servicio del formulario respondió {status}.",
-  "The email couldn't be sent.": "No se pudo enviar el correo.",
-  "The public issue couldn't be filed.": "No se pudo registrar el issue público.",
-
-  // app/account/sign-in-error.ts
-  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "Google no permite iniciar sesión dentro de otra app. Abre esta página en Safari o Chrome e inicia sesión allí.",
-  "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para este sitio y vuelve a pulsar Iniciar sesión.",
-  "Couldn't reach Google to sign in. Check your connection and try again.": "No se pudo conectar con Google para iniciar sesión. Revisa tu conexión y vuelve a intentarlo.",
-  "Google sign-in isn't enabled for this project yet.": "El inicio de sesión con Google aún no está activado en este proyecto.",
-  "Signing in isn't available in this version of the app yet.": "Iniciar sesión aún no está disponible en esta versión de la app.",
-  "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Esta dirección no tiene permiso para iniciar sesión. Añádela en Authentication → Settings → Authorized domains.",
-  "Sign-in didn't work. Please try again.": "No se pudo iniciar sesión. Vuelve a intentarlo.",
+  // calendar/AddToCalendar.tsx
+  "Nothing is planned in these weeks yet. Add a routine to a day first.": "Todavía no hay nada planeado en estas semanas. Añade primero una rutina a un día.",
+  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "Algunas de estas semanas no se pudieron leer, así que pueden faltar días en el archivo. Descárgalo de nuevo cuando tengas conexión.",
+  "Couldn't make the file.": "No se pudo crear el archivo.",
+  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Descarga {file} con cada día planeado del {from} al {to}. Ábrelo en tu teléfono u ordenador para añadir los días a tu calendario. Los días de descanso y los vacíos no se incluyen.",
 
   // calendar/CalendarPage.tsx
+  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "Es un día de descanso. Elige otro día, o pulsa ⋯ en él y elige “Not a rest day”.",
+  "Your calendar didn't load.": "Tu calendario no se cargó.",
+  "Couldn't save the week.": "No se pudo guardar la semana.",
   "Removed \"{title}\" from {day}.": "Se quitó \"{title}\" del {day}.",
 
   // calendar/DayCard.tsx
   "Routine no longer available": "Rutina ya no disponible",
+
+  // calendar/PlannerChat.tsx
+  "Couldn't send your message.": "No se pudo enviar tu mensaje.",
+  "Couldn't save the conversation.": "No se pudo guardar la conversación.",
 
   // community/CommunityPage.tsx
   "Community tools | Practice Lab": "Herramientas de la comunidad | Practice Lab",
@@ -838,6 +875,7 @@ const catalog: Catalog = {
   "The community didn't load.": "La comunidad no se cargó.",
   "No tools here yet. Check back soon.": "Todavía no hay herramientas aquí. Vuelve pronto.",
   "Nobody has published a tool yet. Open one of [your tools](/tools) and choose **Publish to community** to be the first.": "Nadie ha publicado una herramienta todavía. Abre una de [tus herramientas](/tools) y elige **Publicar en la comunidad** para ser el primero.",
+  "No match among the {count} newest tools.": "Ninguna coincidencia entre las {count} herramientas más recientes.",
   "No tools match.": "Ninguna herramienta coincide.",
   "{count} tools match · {order}": { one: "{count} herramienta coincide · {order}", other: "{count} herramientas coinciden · {order}" },
   "top rated first": "mejor valoradas primero",
@@ -902,7 +940,6 @@ const catalog: Catalog = {
   "Loading the tool…": "Cargando la herramienta…",
 
   // community/PublishPanel.tsx
-  "Your account can't publish to the community.": "Tu cuenta no puede publicar en la comunidad.",
   "{signIn} to share this tool with the community.": "{signIn} para compartir esta herramienta con la comunidad.",
   "Couldn't check whether this tool is published.": "No se pudo comprobar si esta herramienta está publicada.",
   "The admins have warned your account about something you published.": "Los administradores han advertido a tu cuenta por algo que publicaste.",
@@ -961,60 +998,11 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "Bloqueaste a {who}. No verás sus herramientas, publicaciones, valoraciones, reseñas ni comentarios; no se le avisa. Puedes desbloquearlo cuando quieras en Ajustes.",
   "this person": "esta persona",
 
-  // files/storage/ChooseFolder.tsx
-  "Choose {folder} again": "Elegir {folder} de nuevo",
-  "Use a folder on this device": "Usar una carpeta de este dispositivo",
-
-  // files/connect/ConnectDrive.tsx
-  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "Tu navegador bloqueó la pestaña nueva, y esta página sigue como está. Permite las ventanas emergentes de Practice Lab e inténtalo de nuevo, o conecta {cloud} en Mis archivos.",
-  "{cloud} couldn't be opened. Try again.": "No se pudo abrir {cloud}. Inténtalo de nuevo.",
-  "Connect again": "Volver a conectar",
-  "Connect {cloud}": "Conectar {cloud}",
-
-  // files/connect/ConnectPage.tsx
-  "My files | Practice Lab": "Mis archivos | Practice Lab",
-  "Open the app": "Abrir la app",
-  "Going back to the Practice Lab app…": "Volviendo a la app Practice Lab…",
-  "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "Aquí no has iniciado sesión. Inicia sesión en Practice Lab y luego conecta {cloud} en Mis archivos.",
-  "You can close this tab and go on in the other one.": "Puedes cerrar esta pestaña y seguir en la otra.",
-  "Connecting {cloud}…": "Conectando {cloud}…",
-
-  // files/connect/DriveBar.tsx
-  "Uploading {count} files": { one: "Subiendo {count} archivo", other: "Subiendo {count} archivos" },
-  "Syncing…": "Sincronizando…",
-  "Offline: {count} files wait to go up": { one: "Sin conexión: {count} archivo espera para subirse", other: "Sin conexión: {count} archivos esperan para subirse" },
-  "Offline": "Sin conexión",
-  "Not connected any more": "Ya no está conectado",
-  "Couldn't sync. It tries again by itself.": "No se pudo sincronizar. Se volverá a intentar automáticamente.",
-  "Not started": "Sin empezar",
-  "{count} files wait to go up": { one: "{count} archivo espera para subirse", other: "{count} archivos esperan para subirse" },
-  "Up to date": "Al día",
-  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "Estos archivos están solo en este navegador. Descarga los que quieras conservar: al borrar los datos de navegación se eliminan. Lo nuevo que guardes va a tu carpeta Descargas.",
-  "Connect your own cloud storage to have these files on every device you sign in on.": "Conecta tu propio almacenamiento en la nube para tener estos archivos en todos los dispositivos donde inicies sesión.",
-  "That didn't work. Try again.": "No funcionó. Inténtalo de nuevo.",
-  "{cloud} is disconnected. Your files stay there, and the ones on this device stay here.": "{cloud} está desconectado. Tus archivos siguen allí, y los de este dispositivo siguen aquí.",
-  "{cloud} is disconnected, and your files stay in both places. {cloud} may still list Practice Lab among your connected apps. You can remove it there.": "{cloud} está desconectado y tus archivos siguen en los dos sitios. Puede que {cloud} aún muestre Practice Lab entre tus apps conectadas. Puedes quitarlo allí.",
-  "Disconnect": "Desconectar",
-  "Not everything is in {cloud} yet. Keep this page open until it is.": "Aún no está todo en {cloud}. Deja esta página abierta hasta que lo esté.",
-  "{cloud} is full. New files stay on this device until there is room.": "{cloud} está lleno. Los archivos nuevos se quedan en este dispositivo hasta que haya espacio.",
-  "Keep Practice Lab open while this uploads.": "Deja Practice Lab abierto mientras se sube.",
-  "Send now": "Enviar ahora",
-  "{count} big files wait for Wi-Fi.": { one: "{count} archivo grande espera al Wi-Fi.", other: "{count} archivos grandes esperan al Wi-Fi." },
-  "Upload again": "Volver a subir",
-  "{count} files went from {cloud} and were kept here.": { one: "{count} archivo desapareció de {cloud} y se conservó aquí.", other: "{count} archivos desaparecieron de {cloud} y se conservaron aquí." },
-  "Add them here": "Añadirlos aquí",
-  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to {cloud} too, whenever that is connected.": { one: "{count} archivo de este navegador es de otra cuenta que conectaste antes. Se mantiene aparte. Si lo añades aquí, también irá a {cloud} siempre que esté conectado.", other: "{count} archivos de este navegador son de otra cuenta que conectaste antes. Se mantienen aparte. Si los añades aquí, también irán a {cloud} siempre que esté conectado." },
-  "Sync them too": "Sincronizarlos también",
-  "Sync this folder too": "Sincronizar también esta carpeta",
-  "My files here was synced with another account before.": "Mis archivos se sincronizó aquí antes con otra cuenta.",
-  "This folder was synced with another account before.": "Esta carpeta se sincronizó antes con otra cuenta.",
-  "{count} files on this device go to {cloud}.": { one: "{count} archivo de este dispositivo irá a {cloud}.", other: "{count} archivos de este dispositivo irán a {cloud}." },
-  "{count} files in this folder go to {cloud}.": { one: "{count} archivo de esta carpeta irá a {cloud}.", other: "{count} archivos de esta carpeta irán a {cloud}." },
+  // excerpts/ExcerptPicker.tsx
+  "This passage was deleted, so nothing was saved.": "Este pasaje se borró, así que no se guardó nada.",
+  "Your passages didn't load.": "Tus pasajes no se cargaron.",
 
   // files/FileList.tsx
-  "{count} bytes": { one: "{count} byte", other: "{count} bytes" },
-  "{count} KB": "{count} KB",
-  "{count} MB": "{count} MB",
   "Uploading, {count}%": "Subiendo, {count} %",
   "in {cloud}": "en {cloud}",
   "“{name}” couldn't be opened. It may have been moved.": "No se pudo abrir «{name}». Puede que se haya movido.",
@@ -1037,12 +1025,16 @@ const catalog: Catalog = {
   "Move {name}": "Mover {name}",
 
   // files/MyFilesPage.tsx
+  "My files | Practice Lab": "Mis archivos | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Todo lo que guardas desde Practice Lab, ordenado en carpetas.",
+  "Couldn't check whether you have files in cloud storage.": "No se pudo comprobar si tienes archivos en el almacenamiento en la nube.",
   "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "Este navegador no deja que Practice Lab guarde archivos, así que el almacenamiento en la nube, como Google Drive, no funciona aquí. Es lo habitual en una ventana privada: abre Practice Lab en una normal.",
   "your cloud storage": "tu almacenamiento en la nube",
   "Opening your files…": "Abriendo tus archivos…",
   "Everything you save from Practice Lab, sorted into folders. They're also in the Files app, under Practice Lab.": "Todo lo que guardas desde Practice Lab, ordenado en carpetas. También están en la app Archivos, en Practice Lab.",
   "The folders Practice Lab makes": "Las carpetas que crea Practice Lab",
+  "Until then, each file you save is a download.": "Hasta entonces, cada archivo que guardes se descarga.",
+  "Sign in to connect {cloud}": "Iniciar sesión para conectar {cloud}",
   "Keep everything you save in Google Drive or Dropbox": "Conserva todo lo que guardas en Google Drive o Dropbox",
   "Keep everything you save in {cloud}": "Conserva todo lo que guardas en {cloud}",
   "Connect it once. Every take, tool file, MIDI file and backup you save is then sorted into folders here and in a Practice Lab folder there, on every device you sign in on.": "Conéctalo una vez. Cada toma, archivo de herramienta, archivo MIDI y copia de seguridad que guardes se ordena en carpetas aquí y en una carpeta Practice Lab allí, en todos los dispositivos donde inicies sesión.",
@@ -1050,6 +1042,7 @@ const catalog: Catalog = {
   "You saved to {folder} before": "Antes guardabas en {folder}",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "Este navegador ha olvidado la carpeta, por ejemplo tras borrar los datos de navegación o en otro ordenador. Los navegadores no permiten que un sitio web guarde una carpeta por ti, así que elígela de nuevo: selecciona {folder} en la ventana que se abre y Practice Lab seguirá guardando en la misma carpeta Practice Lab.",
   "Until you choose it, saves go to your Downloads folder.": "Hasta que la elijas, lo que guardes irá a tu carpeta Descargas.",
+  "Choose {folder} again": "Elegir {folder} de nuevo",
   "Use a different folder": "Usar otra carpeta",
   "Keep everything you save in a folder on this computer": "Guarda todo en una carpeta de esta computadora",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "Elige una carpeta una sola vez: Documentos funciona bien. Practice Lab crea dentro una carpeta Practice Lab y ordena cada toma, archivo de herramienta, archivo MIDI y copia de seguridad que guardes en carpetas que puedes abrir cuando quieras en el Finder o el Explorador de archivos.",
@@ -1061,8 +1054,6 @@ const catalog: Catalog = {
   "Choose another folder": "Elegir otra carpeta",
   "The browser didn't allow it. Try again, or choose another folder.": "El navegador no lo permitió. Inténtalo de nuevo o elige otra carpeta.",
   "This browser saves each file to Downloads": "Este navegador guarda cada archivo en Descargas",
-  "Sign in to connect {cloud}": "Iniciar sesión para conectar {cloud}",
-  "Until then, each file you save is a download.": "Hasta entonces, cada archivo que guardes se descarga.",
   "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "Para conectar {cloud}, actualiza tu navegador. Hace falta Safari 26 (en un iPhone o iPad, iOS 26), Chrome o Edge 109, Firefox 111 o una versión posterior.",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Para guardar todo ordenado en una carpeta que elijas, abre Practice Lab en Chrome o Edge en una computadora. Todo lo demás funciona igual aquí.",
   "My files is coming to this app": "Mis archivos llegará pronto a esta app",
@@ -1074,6 +1065,7 @@ const catalog: Catalog = {
   "Stop using": "Dejar de usar",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab ya no puede abrir {folder}. Puede que se haya movido o borrado.",
   "Your files couldn't be listed.": "No se pudo mostrar la lista de tus archivos.",
+  "There's a file here with that name already.": "Aquí ya hay un archivo con ese nombre.",
   "That folder couldn't be made. Try again.": "No se pudo crear esa carpeta. Inténtalo de nuevo.",
   "Adding…": "Añadiendo…",
   "Add files": "Añadir archivos",
@@ -1104,6 +1096,94 @@ const catalog: Catalog = {
   // files/MyFilesRow.tsx
   "Takes, tool files and backups you save": "Tomas, archivos de herramientas y copias de seguridad que guardas",
 
+  // files/connect/ConnectDrive.tsx
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "Tu navegador bloqueó la pestaña nueva, y esta página sigue como está. Permite las ventanas emergentes de Practice Lab e inténtalo de nuevo, o conecta {cloud} en Mis archivos.",
+  "{cloud} couldn't be opened. Try again.": "No se pudo abrir {cloud}. Inténtalo de nuevo.",
+  "Connect again": "Volver a conectar",
+  "Connect {cloud}": "Conectar {cloud}",
+
+  // files/connect/ConnectPage.tsx
+  "Open the app": "Abrir la app",
+  "Going back to the Practice Lab app…": "Volviendo a la app Practice Lab…",
+  "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "Aquí no has iniciado sesión. Inicia sesión en Practice Lab y luego conecta {cloud} en Mis archivos.",
+  "You can close this tab and go on in the other one.": "Puedes cerrar esta pestaña y seguir en la otra.",
+  "Connecting {cloud}…": "Conectando {cloud}…",
+
+  // files/connect/DriveBar.tsx
+  "Uploading {count} files": { one: "Subiendo {count} archivo", other: "Subiendo {count} archivos" },
+  "Syncing…": "Sincronizando…",
+  "Offline: {count} files wait to go up": { one: "Sin conexión: {count} archivo espera para subirse", other: "Sin conexión: {count} archivos esperan para subirse" },
+  "Offline": "Sin conexión",
+  "Not connected any more": "Ya no está conectado",
+  "Couldn't sync. It tries again by itself.": "No se pudo sincronizar. Se volverá a intentar automáticamente.",
+  "Not started": "Sin empezar",
+  "{count} files wait to go up": { one: "{count} archivo espera para subirse", other: "{count} archivos esperan para subirse" },
+  "Up to date": "Al día",
+  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "Estos archivos están solo en este navegador. Descarga los que quieras conservar: al borrar los datos de navegación se eliminan. Lo nuevo que guardes va a tu carpeta Descargas.",
+  "Connect your own cloud storage to have these files on every device you sign in on.": "Conecta tu propio almacenamiento en la nube para tener estos archivos en todos los dispositivos donde inicies sesión.",
+  "That didn't work. Try again.": "No funcionó. Inténtalo de nuevo.",
+  "{cloud} is disconnected. Your files stay there, and the ones on this device stay here.": "{cloud} está desconectado. Tus archivos siguen allí, y los de este dispositivo siguen aquí.",
+  "{cloud} is disconnected, and your files stay in both places. {cloud} may still list Practice Lab among your connected apps. You can remove it there.": "{cloud} está desconectado y tus archivos siguen en los dos sitios. Puede que {cloud} aún muestre Practice Lab entre tus apps conectadas. Puedes quitarlo allí.",
+  "Disconnect": "Desconectar",
+  "Not everything is in {cloud} yet. Keep this page open until it is.": "Aún no está todo en {cloud}. Deja esta página abierta hasta que lo esté.",
+  "{cloud} is full. New files stay on this device until there is room.": "{cloud} está lleno. Los archivos nuevos se quedan en este dispositivo hasta que haya espacio.",
+  "Keep Practice Lab open while this uploads.": "Deja Practice Lab abierto mientras se sube.",
+  "Send now": "Enviar ahora",
+  "{count} big files wait for Wi-Fi.": { one: "{count} archivo grande espera al Wi-Fi.", other: "{count} archivos grandes esperan al Wi-Fi." },
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": { one: "No se pudo enviar «{name}» a {cloud}. Sigue aquí.", other: "No se pudieron enviar {count} archivos a {cloud}, entre ellos «{name}». Siguen aquí." },
+  "Upload again": "Volver a subir",
+  "{count} files went from {cloud} and were kept here.": { one: "{count} archivo desapareció de {cloud} y se conservó aquí.", other: "{count} archivos desaparecieron de {cloud} y se conservaron aquí." },
+  "Add them here": "Añadirlos aquí",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to {cloud} too, whenever that is connected.": { one: "{count} archivo de este navegador es de otra cuenta que conectaste antes. Se mantiene aparte. Si lo añades aquí, también irá a {cloud} siempre que esté conectado.", other: "{count} archivos de este navegador son de otra cuenta que conectaste antes. Se mantienen aparte. Si los añades aquí, también irán a {cloud} siempre que esté conectado." },
+  "Sync them too": "Sincronizarlos también",
+  "Sync this folder too": "Sincronizar también esta carpeta",
+  "My files here was synced with another account before.": "Mis archivos se sincronizó aquí antes con otra cuenta.",
+  "This folder was synced with another account before.": "Esta carpeta se sincronizó antes con otra cuenta.",
+  "{count} files on this device go to {cloud}.": { one: "{count} archivo de este dispositivo irá a {cloud}.", other: "{count} archivos de este dispositivo irán a {cloud}." },
+  "{count} files in this folder go to {cloud}.": { one: "{count} archivo de esta carpeta irá a {cloud}.", other: "{count} archivos de esta carpeta irán a {cloud}." },
+
+  // files/connect/account-files.ts
+  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Tu cuenta no se ha eliminado: no pudimos comprobar si hay archivos que solo están en este navegador. Recarga la página e inténtalo de nuevo.",
+  "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": { one: "{count} archivo está solo en este navegador, no en tu almacenamiento en la nube. Descárgalo o elimínalo primero en Mis archivos y luego elimina tu cuenta.", other: "{count} archivos están solo en este navegador, no en tu almacenamiento en la nube. Descárgalos o elimínalos primero en Mis archivos y luego elimina tu cuenta." },
+
+  // files/connect/cloud-name.ts
+  "Google Drive": "Google Drive",
+
+  // files/layout.ts
+  "Recordings": "Grabaciones",
+  "Sheet music & MIDI": "Partituras y MIDI",
+  "Notes & data": "Notas y datos",
+  "Tools": "Herramientas",
+  "Backups": "Copias de seguridad",
+  "Other": "Otros",
+  "Your audio": "Tu audio",
+  "“{name}” can't be used as a name.": "«{name}» no se puede usar como nombre.",
+
+  // files/opening/pick.tsx
+  "audio files": "archivos de audio",
+  "video files": "archivos de vídeo",
+  "image files": "archivos de imagen",
+  "text files": "archivos de texto",
+  "Open a file": "Abrir un archivo",
+  "Opens {types}": "Abre {types}",
+  "From this device…": "Desde este dispositivo…",
+  "From My files": "Desde Mis archivos",
+  "Your browser wants your OK again before Practice Lab opens {folder}.": "Tu navegador vuelve a pedir tu permiso antes de que Practice Lab abra {folder}.",
+  "The browser didn't allow it. Try again.": "El navegador no lo permitió. Inténtalo de nuevo.",
+  "My files isn't set up in this browser.": "Mis archivos no está configurado en este navegador.",
+  "No files this can open yet": "Todavía no hay archivos que pueda abrir",
+  "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Nada en Mis archivos es de un tipo que esto abra ({types}). Añade uno en la página Mis archivos o abre uno desde este dispositivo.",
+  "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Nada en Mis archivos es de un tipo que esto abra. Añade uno en la página Mis archivos o abre uno desde este dispositivo.",
+  "My files is empty. Add files on the My files page.": "Mis archivos está vacío. Añade archivos en la página Mis archivos.",
+  "Files you can open": "Archivos que puedes abrir",
+
+  // files/opening/read-entry.ts
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} ya no está conectado. Vuelve a conectarlo en Mis archivos.",
+  "Cloud storage": "El almacenamiento en la nube",
+
+  // files/opening/show-in-tab.ts
+  "Your browser blocked the new tab. Allow pop-ups for Practice Lab and try again.": "Tu navegador bloqueó la pestaña nueva. Permite las ventanas emergentes de Practice Lab e inténtalo de nuevo.",
+
   // files/saving/SavedToast.tsx
   "Saved to My files": "Guardado en Mis archivos",
   "Saved to {folder}": "Guardado en {folder}",
@@ -1122,50 +1202,26 @@ const catalog: Catalog = {
   "Keep": "Conservar",
   "Keep everything you save in one organized folder on this computer.": "Guarda todo en una carpeta ordenada de esta computadora.",
 
-  // files/connect/account-files.ts
-  "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Tu cuenta no se ha eliminado: no pudimos comprobar si hay archivos que solo están en este navegador. Recarga la página e inténtalo de nuevo.",
-  "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": { one: "{count} archivo está solo en este navegador, no en tu almacenamiento en la nube. Descárgalo o elimínalo primero en Mis archivos y luego elimina tu cuenta.", other: "{count} archivos están solo en este navegador, no en tu almacenamiento en la nube. Descárgalos o elimínalos primero en Mis archivos y luego elimina tu cuenta." },
+  // files/size-text.ts
+  "{count} bytes": { one: "{count} byte", other: "{count} bytes" },
+  "{count} KB": "{count} KB",
+  "{count} MB": "{count} MB",
 
-  // files/connect/cloud-name.ts
-  "Google Drive": "Google Drive",
+  // files/storage/ChooseFolder.tsx
+  "Use a folder on this device": "Usar una carpeta de este dispositivo",
 
   // files/storage/directory-store.ts
   "That folder isn't there any more.": "Esa carpeta ya no existe.",
-
-  // files/layout.ts
-  "Recordings": "Grabaciones",
-  "Sheet music & MIDI": "Partituras y MIDI",
-  "Notes & data": "Notas y datos",
-  "Tools": "Herramientas",
-  "Backups": "Copias de seguridad",
-  "Other": "Otros",
-  "Your audio": "Tu audio",
 
   // files/storage/native-store.ts
   "That file is too big to save from the app (over 512 MB).": "Ese archivo es demasiado grande para guardarlo desde la app (más de 512 MB).",
   "That file couldn't be read.": "No se pudo leer ese archivo.",
 
-  // files/opening/pick.tsx
-  "audio files": "archivos de audio",
-  "video files": "archivos de vídeo",
-  "image files": "archivos de imagen",
-  "text files": "archivos de texto",
-  "Open a file": "Abrir un archivo",
-  "Opens {types}": "Abre {types}",
-  "From this device…": "Desde este dispositivo…",
-  "From My files": "Desde Mis archivos",
-  "Your browser wants your OK again before Practice Lab opens {folder}.": "Tu navegador vuelve a pedir tu permiso antes de que Practice Lab abra {folder}.",
-  "The browser didn't allow it. Try again.": "El navegador no lo permitió. Inténtalo de nuevo.",
-  "My files isn't set up in this browser.": "Mis archivos no está configurado en este navegador.",
-  "Your files couldn't be listed. Try again.": "No se pudieron mostrar tus archivos. Inténtalo de nuevo.",
-  "No files this can open yet": "Todavía no hay archivos que pueda abrir",
-  "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Nada en Mis archivos es de un tipo que esto abra ({types}). Añade uno en la página Mis archivos o abre uno desde este dispositivo.",
-  "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Nada en Mis archivos es de un tipo que esto abra. Añade uno en la página Mis archivos o abre uno desde este dispositivo.",
-  "My files is empty. Add files on the My files page.": "Mis archivos está vacío. Añade archivos en la página Mis archivos.",
-  "Files you can open": "Archivos que puedes abrir",
+  // files/storage/usePick.ts
+  "That folder couldn't be used. Try another one.": "No se pudo usar esa carpeta. Prueba con otra.",
 
   // files/store.ts
-  "“{name}” can't be used as a name.": "«{name}» no se puede usar como nombre.",
+  "“{name}” has changed since it was listed, so it wasn't deleted. Look at it first, then delete it again.": "“{name}” ha cambiado desde que apareció en la lista, así que no se ha borrado. Míralo primero y vuelve a borrarlo.",
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "{cloud} está conectado. Lo que guardes ahora también va allí, en todos los dispositivos donde inicies sesión.",
@@ -1181,9 +1237,6 @@ const catalog: Catalog = {
   "{cloud} is connected. Open My files to choose whether the files you already have go there too.": "{cloud} está conectado. Abre Mis archivos para elegir si los archivos que ya tienes también van allí.",
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} se cambió en dos lugares. Ambos están en Mis archivos; el de aquí ahora se llama {kept}.",
   "{count} files went from {cloud} at once. The copies here were kept.": { one: "{count} archivo desapareció de golpe de {cloud}. La copia de aquí se conservó.", other: "{count} archivos desaparecieron de golpe de {cloud}. Las copias de aquí se conservaron." },
-
-  // files/storage/usePick.ts
-  "That folder couldn't be used. Try another one.": "No se pudo usar esa carpeta. Prueba con otra.",
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Por {site}. Actualizado el {date}.",
@@ -1311,15 +1364,15 @@ const catalog: Catalog = {
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Para que no tengas que volver a conectar tu Drive cada vez, nuestro servidor guarda una clave cifrada de la conexión. Junto con ella guardamos el identificador de tu cuenta, códigos ilegibles que representan tanto la conexión como tu cuenta de Google, cuándo lo conectaste, y cuándo y con qué frecuencia se ha usado últimamente, pero no tu dirección de correo de Google ni los nombres de tus archivos. Cada vez que pulsas Conectar queda una nota, que se borra en un plazo de dos días.",
   "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "Si no has elegido una carpeta en tu equipo, tu navegador también guarda una copia de los archivos; al cerrar sesión se borran del navegador los que ya están a salvo en tu Drive. Puedes desconectarlo cuando quieras en Mis archivos: borramos la clave y le pedimos a Google que la cancele, y tus archivos se quedan donde están. Si eliminas tu cuenta, también se borra la clave y los archivos se quedan en tu Drive. Una clave que nadie haya usado en seis meses también se borra.",
   "Sent to an AI provider": "Enviado a un proveedor de IA",
-  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "Cuando creas o cambias una herramienta, ordenas una clase o usas el planificador, lo que escribiste (y la herramienta o la clase en cuestión) va a OpenRouter y al modelo que elegiste. Con tu propia clave va directamente desde tu navegador; con la IA gratuita alojada pasa por el servidor de Practice Lab, que guarda el coste, si funcionó y el título de la nueva herramienta, no lo que escribiste.",
+  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.": "Cuando creas o cambias una herramienta, ordenas una clase o usas el planificador, lo que escribiste (y la herramienta o la clase en cuestión) va a OpenRouter y al modelo que elegiste. Con tu propia clave va directamente desde tu navegador; con la IA gratuita alojada pasa por el servidor de Practice Lab, que guarda el coste, si funcionó y el título de la nueva herramienta, no lo que escribiste. También guarda el resultado terminado hasta dos días, para que tu navegador pueda recogerlo si se corta la conexión.",
   "Sent from Song Studio": "Lo que se envía desde Song Studio",
   "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "Una canción que abres en [Song Studio](/practice/song-chords-tempo-key-score) se reproduce y se analiza en tu dispositivo. Si le pides que separe los instrumentos o que escriba cada uno por separado, esa grabación se envía a nuestro servicio de procesamiento (Modal) solo para esa tarea. El servicio no guarda ninguna copia: la grabación se borra cuando termina la tarea.",
   "Public": "Público",
-  "Only what you publish to the community, and ratings and reviews you write, are public.": "Solo es público lo que publicas en la comunidad y las valoraciones y reseñas que escribes.",
+  "Only what you publish to the community, your public profile, posts and comments if you make them, and ratings and reviews you write, are public.": "Solo es público lo que publicas en la comunidad, tu perfil público, tus publicaciones y comentarios si los haces, y las valoraciones y reseñas que escribes.",
   "Inside tools": "Dentro de las herramientas",
   "Tools run in a locked-down sandbox on a separate site. They can't reach the network, your account, your key or your other tools. A tool that listens gets pitch, timing and level from the app, never raw audio; MIDI notes stay on this device.": "Las herramientas se ejecutan en un entorno aislado y cerrado, en otro sitio. No pueden acceder a la red, a tu cuenta, a tu clave ni a tus otras herramientas. Una herramienta que escucha recibe de la app la altura, el tiempo y el nivel, nunca el audio en bruto; las notas MIDI se quedan en este dispositivo.",
   "Removing it": "Cómo borrarlo",
-  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community stay up, without your name. The [privacy policy](/privacy) has the details.": "[Ajustes → Tus datos](/settings) lo exporta todo, borra herramientas, clases o rutinas en bloque, limpia lo que este navegador guardó antes de que iniciaras sesión y elimina tu cuenta con todo lo que contiene; las herramientas que publicaste en la comunidad siguen disponibles, sin tu nombre. La [política de privacidad](/privacy) tiene los detalles.",
+  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[Ajustes → Tus datos](/settings) lo exporta todo, borra herramientas, clases o rutinas en bloque, limpia lo que este navegador guardó antes de que iniciaras sesión y elimina tu cuenta con todo lo que contiene; las herramientas que publicaste en la comunidad y los comentarios en publicaciones de otras personas siguen disponibles, sin tu nombre. La [política de privacidad](/privacy) tiene los detalles.",
   "Developer guide": "Guía para desarrolladores",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "Cómo encajan la app, el sandbox, el SDK, el almacenamiento, Firebase y OpenRouter.",
 
@@ -1337,7 +1390,15 @@ const catalog: Catalog = {
   "Couldn't save the lesson.": "No se pudo guardar la clase.",
   "Back to your lessons": "Volver a tus clases",
   "This lesson may have been deleted.": "Puede que esta clase se haya eliminado.",
+  "Replace what was written meanwhile?": "¿Reemplazar lo que se escribió mientras tanto?",
+  "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "Las notas y el plan de la IA están listos, pero esta clase cambió mientras se escribían. Se reemplazarán tus notas y los puntos del plan sin herramienta ni marca.",
+  "Replace them": "Reemplazarlos",
   "Couldn't delete the lesson.": "No se pudo eliminar la clase.",
+
+  // lessons/LessonScores.tsx
+  "Couldn't remove the score.": "No se pudo quitar la partitura.",
+  "Removed \"{name}\".": "Se quitó «{name}».",
+  "The scores didn't load.": "Las partituras no se cargaron.",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**¿Quieres una herramienta hecha solo para ti?** Describe un ejercicio en practicelabmusic.com y Practice Lab la crea. Inicia sesión con la misma cuenta y aparecerá aquí en Tus herramientas.",
@@ -1364,19 +1425,10 @@ const catalog: Catalog = {
   "Already in the community:": "Ya en la comunidad:",
   "Try one, or build your own.": "Prueba una, o crea la tuya.",
 
-  // library/practice-pages/PracticePage.tsx
-  "That practice page doesn't exist.": "Esa página de práctica no existe.",
-  "See all tools": "Ver todas las herramientas",
-  "Couldn't add it to your tools.": "No se pudo añadir a tus herramientas.",
-  "Customize on the website": "Personalizar en el sitio web",
-  "What it trains": "Qué entrena",
-  "Related practice": "Práctica relacionada",
-  "The tool didn't load.": "La herramienta no se cargó.",
-
   // library/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "No se pudo restaurar «{title}».",
   "Delete \"{title}\" for good?": "¿Borrar \"{title}\" para siempre?",
-  "It and what it saved are deleted now, not in {count} days. This can't be undone.": "Se borran ahora, junto con lo que guardó, no dentro de {count} días. No se puede deshacer.",
+  "It and what it saved are deleted now, not in {count} days. This can't be undone.": { one: "Se borran ahora, junto con lo que guardó, no dentro de {count} día. No se puede deshacer.", other: "Se borran ahora, junto con lo que guardó, no dentro de {count} días. No se puede deshacer." },
   "Delete for good": "Borrar para siempre",
   "Recently deleted didn't load.": "No se cargó la lista de borradas recientemente.",
   "Recently deleted": "Borradas recientemente",
@@ -1387,20 +1439,6 @@ const catalog: Catalog = {
   "{count} days left": { one: "Queda {count} día", other: "Quedan {count} días" },
   "Restore": "Restaurar",
   "Delete now": "Borrar ahora",
-
-  // library/practice-pages/RelatedPractice.tsx
-  "Free tools for the same practice": "Herramientas gratis para la misma práctica",
-
-  // library/templates/TemplatesPage.tsx
-  "Ready-made practice tools. Open one and press Start.": "Herramientas de práctica listas. Abre una y pulsa Empezar.",
-  "Search templates": "Buscar plantillas",
-  "Search: metronome, ear training, theory…": "Buscar: metrónomo, entrenamiento auditivo, teoría…",
-  "Categories": "Categorías",
-  "Recently opened": "Abiertas recientemente",
-  "No templates match “{query}”.": "Ninguna plantilla coincide con «{query}».",
-  "New": "Nueva",
-  "Practiced {when}": "Practicada {when}",
-  "Opened {when}": "Abierta {when}",
 
   // library/ToolCard.tsx
   "Template copy": "Copia de plantilla",
@@ -1417,11 +1455,15 @@ const catalog: Catalog = {
   "Can't draw a picture for this tool.": "No se puede dibujar una imagen para esta herramienta.",
   "Couldn't draw a picture. Try again.": "No se pudo dibujar la imagen. Inténtalo de nuevo.",
   "Drawing a picture…": "Dibujando una imagen…",
+  "The picture was removed.": "Se quitó la imagen.",
   "Couldn't remove the picture. Try again.": "No se pudo quitar la imagen. Inténtalo de nuevo.",
+  "“{title}” couldn't be exported.": "No se pudo exportar «{title}».",
   "The export didn't finish.": "La exportación no terminó.",
   "Made {date} · changed {when}": "Creada el {date} · cambiada {when}",
   "Made {date}": "Creada el {date}",
   "Not practiced on this device yet": "Aún no practicada en este dispositivo",
+  "Practiced {when}": "Practicada {when}",
+  "Opened {when}": "Abierta {when}",
   "More actions for {title}": "Más acciones para {title}",
   "Publish to the community…": "Publicar en la comunidad…",
   "Open in the community": "Abrir en la comunidad",
@@ -1437,6 +1479,7 @@ const catalog: Catalog = {
   "Save YouTube videos and organize them for your lessons.": "Guarda videos de YouTube y organízalos para tus clases.",
   "Couldn't load your video library.": "No se pudo cargar tu biblioteca de videos.",
   "This video is already in your library.": "Este video ya está en tu biblioteca.",
+  "This video was removed from your library.": "Este vídeo se quitó de tu biblioteca.",
   "Remove saved video?": "¿Quitar el video guardado?",
   "Remove {title} from your library. Playlists, lessons and routines keep their copies of the link.": "Quita {title} de tu biblioteca. Las listas, clases y rutinas conservan sus copias del enlace.",
   "Remove video": "Quitar video",
@@ -1445,9 +1488,10 @@ const catalog: Catalog = {
   "Save a video to get started": "Guarda un video para empezar",
   "Save a video": "Guardar un video",
   "Saved videos": "Videos guardados",
-  "Filter by category": "Filtrar por categoría",
   "Find a saved video": "Buscar un video guardado",
+  "Filter by category": "Filtrar por categoría",
   "No saved videos match.": "Ningún video guardado coincide.",
+  "{count} videos": { one: "{count} video", other: "{count} videos" },
   "Uncategorized": "Sin categoría",
   "Edit": "Editar",
   "Add to lesson or routine": "Añadir a una clase o rutina",
@@ -1481,7 +1525,6 @@ const catalog: Catalog = {
   "Every practice tool in your account.": "Todas las herramientas de práctica de tu cuenta.",
   "Every practice tool you've built, customized or imported.": "Todas las herramientas de práctica que has creado, personalizado o importado.",
   "{shown} of {total}": "{shown} de {total}",
-  "{count} tools": { one: "{count} herramienta", other: "{count} herramientas" },
   "Search your tools": "Buscar en tus herramientas",
   "Open a tool file (.html) someone shared, or one you exported": "Abre un archivo de herramienta (.html) que alguien compartió, o uno que exportaste",
   "Import tool file": "Importar archivo de herramienta",
@@ -1536,10 +1579,8 @@ const catalog: Catalog = {
 
   // library/home/YourSetups.tsx
   "Your setups didn't load.": "Tus configuraciones no se cargaron.",
-  "Removed \"{name}\".": "Se quitó «{name}».",
   "Couldn't remove the setup. Try again.": "No se pudo quitar la configuración. Inténtalo de nuevo.",
   "Your setups": "Tus configuraciones",
-  "{count} setups": { one: "{count} configuración", other: "{count} configuraciones" },
   "{tool} · saved {when}": "{tool} · guardada {when}",
   "Remove \"{name}\"": "Quitar «{name}»",
 
@@ -1549,6 +1590,27 @@ const catalog: Catalog = {
   "Choose the chords; a band plays them with you.": "Elige los acordes y una banda los toca contigo.",
   "Name intervals, chords, scales and progressions.": "Nombra intervalos, acordes, escalas y progresiones.",
   "Record a loop and play over it.": "Graba un bucle y toca encima.",
+
+  // library/practice-pages/PracticePage.tsx
+  "That practice page doesn't exist.": "Esa página de práctica no existe.",
+  "See all tools": "Ver todas las herramientas",
+  "Couldn't add it to your tools.": "No se pudo añadir a tus herramientas.",
+  "Customize on the website": "Personalizar en el sitio web",
+  "What it trains": "Qué entrena",
+  "Related practice": "Práctica relacionada",
+  "The tool didn't load.": "La herramienta no se cargó.",
+
+  // library/practice-pages/RelatedPractice.tsx
+  "Free tools for the same practice": "Herramientas gratis para la misma práctica",
+
+  // library/templates/TemplatesPage.tsx
+  "Ready-made practice tools. Open one and press Start.": "Herramientas de práctica listas. Abre una y pulsa Empezar.",
+  "Search templates": "Buscar plantillas",
+  "Search: metronome, ear training, theory…": "Buscar: metrónomo, entrenamiento auditivo, teoría…",
+  "Categories": "Categorías",
+  "Recently opened": "Abiertas recientemente",
+  "No templates match “{query}”.": "Ninguna plantilla coincide con «{query}».",
+  "New": "Nueva",
 
   // library/templates/template-update.ts
   "{title} (old copy)": "{title} (copia anterior)",
@@ -1561,25 +1623,44 @@ const catalog: Catalog = {
   "The other person hears an echo of themselves.": "La otra persona oye el eco de su propio sonido.",
   "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Tu micrófono está captando tus altavoces. Con auriculares se soluciona. Desactivar el modo música ayuda sobre todo al hablar, pero puede cortar las notas largas.",
 
+  // live/LivePage.tsx
+  "Couldn't end the lesson.": "No se pudo terminar la clase.",
+  "Couldn't start the lesson.": "No se pudo empezar la clase.",
+  "Your live lessons didn't load.": "Tus clases en vivo no se cargaron.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "Se perdió la conexión con la clase.",
   "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.": "Lo que se dijo después de guardar la clase no está en ella, porque cambiaste su transcripción. Cópialo desde aquí.",
-  "Couldn't end the lesson.": "No se pudo terminar la clase.",
   "Back to live lessons": "Volver a las clases en directo",
   "This live lesson doesn't exist. Check the link.": "Esta clase en directo no existe. Revisa el enlace.",
+  "This link has expired. Start a new lesson.": "Este enlace ha caducado. Empieza una clase nueva.",
 
   // live/PreCallCheck.tsx
+  "You're joining as {account}.": "Te unes como {account}.",
   "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "El sonido de prueba salió por tus altavoces y entró en tu micrófono, así que la otra persona se oiría a sí misma. Ponte auriculares y reprodúcelo otra vez, o desactiva el modo música.",
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Tu micrófono no captó el sonido de prueba, así que la otra persona no se oirá a sí misma. Si tú tampoco lo oíste, sube el volumen.",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "No se pudo saber si tu micrófono lo captó. Reprodúcelo otra vez cuando no suene nada más.",
+
+  // live/RecordingPanel.tsx
+  "That recording couldn't be read.": "No se pudo leer esa grabación.",
+
+  // live/remove-recording.ts
+  "Deleted the recording.": "Se eliminó la grabación.",
+  "Couldn't delete the recording.": "No se pudo eliminar la grabación.",
 
   // practice/PlayRoutinePage.tsx
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "El almacenamiento de este dispositivo está lleno, así que esta práctica no se podrá retomar si recargas la página. Guárdala cuando termines.",
   "Back to the calendar": "Volver al calendario",
   "This routine may have been deleted.": "Puede que esta rutina se haya eliminado.",
+  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher} ya no comparte esta rutina, así que no se puede enviar el resumen. Tu práctica está guardada.",
   "Couldn't save this practice.": "No se pudo guardar esta práctica.",
   "Picked up where you left off.": "Seguimos donde lo dejaste.",
   "Start over": "Empezar de nuevo",
+  "Got right: {items}.": "Acertaste: {items}.",
+  "Not asked this time: {items}.": "Esta vez no se preguntó: {items}.",
+  "No result this time.": "Esta vez no hay resultado.",
+  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "Enviar este resumen a {teacher} (tu nombre, los títulos de los ejercicios, el tiempo, los resultados y tu nota; no tu progreso guardado)",
+  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "Esta vez no hay código de finalización: no se pudo firmar. Ni tu práctica ni tu resumen lo necesitan.",
   "Discard this session?": "¿Descartar esta sesión?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Lo que acabas de practicar no se guardará y no contará en tu historial ni en tu racha.",
   "Discard": "Descartar",
@@ -1587,25 +1668,28 @@ const catalog: Catalog = {
   "Couldn't load this drill's tool.": "No se pudo cargar la herramienta de este ejercicio.",
 
   // practice/RoutinePage.tsx
+  "Couldn't save the routine.": "No se pudo guardar la rutina.",
   "Removed \"{title}\" from the routine.": "Se quitó \"{title}\" de la rutina.",
   "A routine holds {count} steps. Take one out before bringing this one back.": "Una rutina admite {count} pasos. Quita uno antes de recuperar este.",
   "Couldn't delete the routine.": "No se pudo eliminar la rutina.",
   "Add steps": "Añadir pasos",
   "Add to the routine": "Añadir a la rutina",
 
-  // practice/RoutinesSection.tsx
-  "Couldn't save the routine.": "No se pudo guardar la rutina.",
-
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "No se pudo compartir la rutina.",
   "Couldn't stop sharing.": "No se pudo dejar de compartir.",
+  "The links to this routine didn't load.": "Los enlaces a esta rutina no se cargaron.",
+  "The page shows your name, {name}.": "La página muestra tu nombre, {name}.",
   "Just “{title}” (has its own link)": "Solo “{title}” (tiene su propio enlace)",
+  "Just “{title}” (no longer in the routine)": "Solo “{title}” (ya no está en la rutina)",
+  "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "Tu alumno recibe la versión {published} de {title}; la tuya es la versión {current}. [Publícala de nuevo](/t/{id}) para enviar la tuya.",
 
   // practice/SharedRoutinePage.tsx
-  "Couldn't load the recaps.": "No se pudieron cargar los resúmenes.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este enlace no lleva a una rutina compartida. Pide uno nuevo a quien te lo envió.",
   "Left out, because its tool isn't published any more: {titles}": "Omitido porque su herramienta ya no está publicada: {titles}",
   "Couldn't add it.": "No se pudo añadir.",
+  "Couldn't load the recaps.": "No se pudieron cargar los resúmenes.",
+  "Changed on {date}": "Cambió el {date}",
 
   // practice/StepPicker.tsx
   "Everyday tools": "Herramientas de cada día",
@@ -1624,6 +1708,9 @@ const catalog: Catalog = {
   // profiles/PostPages.tsx
   "Discover musicians": "Descubrir músicos",
   "This post may have been deleted, or it isn't public.": "Puede que esta publicación se haya eliminado o que no sea pública.",
+  "Delete this comment?": "¿Eliminar este comentario?",
+  "Its replies go too. It can't be undone.": "También se eliminan sus respuestas. No se puede deshacer.",
+  "Delete comment": "Eliminar comentario",
   "Couldn't delete the comment.": "No se pudo eliminar el comentario.",
   "Couldn't delete the post.": "No se pudo eliminar la publicación.",
   "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Crea un perfil público](/profile) para comentar: su nombre aparece en tus comentarios.",
@@ -1635,6 +1722,31 @@ const catalog: Catalog = {
   "No one has the name @{username}.": "Nadie tiene el nombre @{username}.",
   "Couldn't save your profile.": "No se pudo guardar tu perfil.",
   "The musicians didn't load.": "Los músicos no se cargaron.",
+
+  // sandbox/ToolFrame.tsx
+  "This tool stopped responding": "Esta herramienta dejó de responder",
+  "This tool tried to leave the sandbox": "Esta herramienta intentó salir del entorno aislado",
+  "This tool couldn't start": "Esta herramienta no pudo iniciarse",
+  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Tu navegador está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
+  "Open a file in {tool}": "Abrir un archivo en {tool}",
+  "Recording couldn't be loaded. Check your connection and try again.": "No se pudo cargar la grabación. Revisa tu conexión y vuelve a intentarlo.",
+  "Reset {title}?": "¿Restablecer {title}?",
+  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "La herramienta empieza de cero y olvida todo lo que guardó: puntuaciones y rachas, los ajustes que elegiste y lo que tocaba repasar. Con la sesión iniciada, esto se borra en todos tus dispositivos, no solo en este. Las tomas grabadas, los bucles y lo que guarda para ti (como riffs o partituras guardados) se conservan; bórralos en Ajustes.",
+  "Reset": "Restablecer",
+  "The tool couldn't be reset.": "No se pudo restablecer la herramienta.",
+  "Listening to the microphone and MIDI": "Escuchando el micrófono y MIDI",
+  "Listening to the microphone": "Escuchando el micrófono",
+  "Listening to MIDI": "Escuchando MIDI",
+  "Stop mic": "Detener micrófono",
+  "Stop MIDI": "Detener MIDI",
+  "How to use": "Cómo se usa",
+  "Open tuner": "Abrir afinador",
+  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Permite el micrófono para grabar este bucle. El sonido se queda en este dispositivo. Elige una interfaz de audio si tu guitarra está conectada a una.",
+  "The loop was cleared.": "Se borró el bucle.",
+  "Delete “{name}”?": "¿Eliminar «{name}»?",
+  "This take will be removed from this device. This can't be undone.": "Esta toma se eliminará de este dispositivo. No se puede deshacer.",
+  "Restart tool": "Reiniciar herramienta",
 
   // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "Looper comprobando la entrada",
@@ -1657,6 +1769,16 @@ const catalog: Catalog = {
   "Stop loop": "Detener loop",
   "Clear loop": "Borrar loop",
   "Got it": "Entendido",
+
+  // sandbox/looper/looper-tip.ts
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Usa auriculares para grabar capas limpias: el sonido del altavoz se mete en el micrófono.",
+  "Use headphones for clean layers: the microphone hears the speaker.": "Usa auriculares para capas limpias: el micrófono oye el altavoz.",
+
+  // sandbox/looper/looper-undo.ts
+  "Layer {number} was deleted.": "Se borró la capa {number}.",
+
+  // sandbox/looper/looper.ts
+  "The sound couldn't start. Press the button again.": "El sonido no pudo empezar. Pulsa el botón otra vez.",
 
   // sandbox/media/MarkerList.tsx
   "Markers": "Marcadores",
@@ -1686,8 +1808,8 @@ const catalog: Catalog = {
   "Songs up to six and a half minutes can be separated.": "Se pueden separar canciones de hasta seis minutos y medio.",
   "The song couldn't be separated.": "No se pudo separar la canción.",
   "This browser couldn't mix the separated parts.": "Este navegador no pudo mezclar las partes separadas.",
-  "Press Play to hear the change.": "Pulsa Play para oír el cambio.",
   "This browser can't transpose or filter this file.": "Este navegador no puede transponer ni filtrar este archivo.",
+  "Press Play to hear the change.": "Pulsa Play para oír el cambio.",
   "Press Play to start; the browser needs a click first.": "Pulsa Play para empezar; el navegador necesita un clic primero.",
   "This part couldn't be saved. Try again.": "No se pudo guardar esta parte. Inténtalo de nuevo.",
   "The tool didn't give a video link.": "La herramienta no dio un enlace de video.",
@@ -1740,10 +1862,32 @@ const catalog: Catalog = {
   "{left} of {of} free separations left today.": "Te quedan {left} de {of} separaciones gratis hoy.",
   "{left} of {of} free separations left today without an account.": "Te quedan {left} de {of} separaciones gratis hoy sin cuenta.",
 
-  // sandbox/sound-check/MicBlocked.tsx
-  "Open Settings": "Abrir Ajustes",
+  // sandbox/media/RecordingNow.tsx
+  "{time} recorded, at most {limit}": "{time} grabados, como máximo {limit}",
+
+  // sandbox/media/VideoPanel.tsx
+  "{name} practice video": "Video de práctica de {name}",
+  "Exit full page": "Salir de pantalla completa",
+  "Loading this player connects to {name}.": "Cargar este reproductor conecta con {name}.",
+  "Load {name} video": "Cargar video de {name}",
+  "Player size": "Tamaño del reproductor",
+  "Show the video across the whole window, with its practice controls under it": "Mostrar el video en toda la ventana, con sus controles de práctica debajo",
+  "Full page": "Pantalla completa",
+  "Dismiss video": "Cerrar video",
+
+  // sandbox/media/media-recorder.ts
+  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "El micrófono está bloqueado aquí. Permítelo en los ajustes del navegador (o del teléfono), o abre una grabación.",
+  "No microphone found. Plug one in, or open a recording instead.": "No se encontró ningún micrófono. Conecta uno o abre una grabación.",
+  "Couldn't start recording on this device. Open a recording instead.": "No se pudo empezar a grabar en este dispositivo. Abre una grabación.",
+
+  // sandbox/media/open-handed.ts
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} no abrió {name}. Pulsa “{button}” allí y elígelo.",
+
+  // sandbox/media/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "El servicio de separación está muy ocupado ahora, así que tu canción no se separó. No cuenta como una de las canciones de hoy. Vuelve a intentarlo en unos minutos.",
 
   // sandbox/recording/RecordInputPicker.tsx
+  "{name} (not connected)": "{name} (no conectado)",
   "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "Esa entrada no está conectada. Elige otra (o el micrófono integrado) y vuelve a intentarlo.",
   "Default microphone": "Micrófono predeterminado",
   "input {number}": "entrada {number}",
@@ -1761,8 +1905,28 @@ const catalog: Catalog = {
   "Too loud: turn down the gain on the interface.": "Demasiado fuerte: baja la ganancia en la interfaz.",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "Toca unas notas: ajusta la ganancia para que la barra se mueva bien sin llegar al final.",
 
-  // sandbox/media/RecordingNow.tsx
-  "{time} recorded, at most {limit}": "{time} grabados, como máximo {limit}",
+  // sandbox/recording/SavedRecordingsDialog.tsx
+  "Some of your recordings couldn't be read, so they aren't listed.": "Algunas de tus grabaciones no se pudieron leer, así que no aparecen en la lista.",
+  "Your saved recordings couldn't be read.": "No se pudieron leer tus grabaciones guardadas.",
+
+  // sandbox/recording/TakesPanel.tsx
+  "That didn't work.": "No funcionó.",
+  "Your takes": "Tus tomas",
+  "({count}, kept on this device)": "({count}, guardadas en este dispositivo)",
+  "Name for {name}": "Nombre para {name}",
+  "{bpm} BPM": "{bpm} BPM",
+  "Play {name}": "Reproducir {name}",
+  "Save {name}": "Guardar {name}",
+  "Delete {name}": "Eliminar {name}",
+  "Recording starts in a moment": "La grabación empieza en un momento",
+  "Listening (not kept)": "Escuchando (no se guarda)",
+  "Recording a take": "Grabando una toma",
+
+  // sandbox/recording/takes.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«{name}» no se ha conservado: el almacenamiento de este navegador está lleno o bloqueado. Guárdala antes de cerrar esta página.",
+
+  // sandbox/sound-check/MicBlocked.tsx
+  "Open Settings": "Abrir Ajustes",
 
   // sandbox/sound-check/SoundCheck.tsx
   "All set": "Todo listo",
@@ -1782,88 +1946,34 @@ const catalog: Catalog = {
   "Bluetooth headphones play late, often by a quarter of a second. Check them once so your taps are judged fairly.": "Los auriculares Bluetooth suenan tarde, a menudo un cuarto de segundo. Compruébalos una vez para que tus toques se juzguen bien.",
   "New speakers or headphones? Check them once so your taps are judged fairly.": "¿Altavoces o auriculares nuevos? Compruébalos una vez para que tus toques se juzguen bien.",
 
-  // sandbox/recording/TakesPanel.tsx
-  "That didn't work.": "No funcionó.",
-  "Your takes": "Tus tomas",
-  "({count}, kept on this device)": "({count}, guardadas en este dispositivo)",
-  "Name for {name}": "Nombre para {name}",
-  "{bpm} BPM": "{bpm} BPM",
-  "Play {name}": "Reproducir {name}",
-  "Save {name}": "Guardar {name}",
-  "Delete {name}": "Eliminar {name}",
-  "Recording starts in a moment": "La grabación empieza en un momento",
-  "Listening (not kept)": "Escuchando (no se guarda)",
-  "Recording a take": "Grabando una toma",
+  // sandbox/sound-check/TunerDialog.tsx
+  "Tuner": "Afinador",
+  "The tuner couldn't be opened.": "No se pudo abrir el afinador.",
 
-  // sandbox/ToolFrame.tsx
-  "This tool stopped responding": "Esta herramienta dejó de responder",
-  "This tool tried to leave the sandbox": "Esta herramienta intentó salir del entorno aislado",
-  "This tool couldn't start": "Esta herramienta no pudo iniciarse",
-  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Lab está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
-  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Tu navegador está pidiendo usar el micrófono. Elige Permitir para que esta herramienta oiga las notas y los pulsos que tocas. El sonido se queda en este dispositivo: la herramienta solo recibe las notas y los pulsos, nunca la grabación.",
-  "Open a file in {tool}": "Abrir un archivo en {tool}",
-  "Reset {title}?": "¿Restablecer {title}?",
-  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "La herramienta empieza de cero y olvida todo lo que guardó: puntuaciones y rachas, los ajustes que elegiste y lo que tocaba repasar. Con la sesión iniciada, esto se borra en todos tus dispositivos, no solo en este. Las tomas grabadas, los bucles y lo que guarda para ti (como riffs o partituras guardados) se conservan; bórralos en Ajustes.",
-  "Reset": "Restablecer",
-  "Listening to the microphone and MIDI": "Escuchando el micrófono y MIDI",
-  "Listening to the microphone": "Escuchando el micrófono",
-  "Listening to MIDI": "Escuchando MIDI",
-  "Stop mic": "Detener micrófono",
-  "Stop MIDI": "Detener MIDI",
-  "How to use": "Cómo se usa",
-  "Open tuner": "Abrir afinador",
-  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Permite el micrófono para grabar este bucle. El sonido se queda en este dispositivo. Elige una interfaz de audio si tu guitarra está conectada a una.",
-  "The loop was cleared.": "Se borró el bucle.",
-  "Delete “{name}”?": "¿Eliminar «{name}»?",
-  "This take will be removed from this device. This can't be undone.": "Esta toma se eliminará de este dispositivo. No se puede deshacer.",
-  "Restart tool": "Reiniciar herramienta",
+  // sandbox/sound-check/sound-check.ts
+  "The microphone was disconnected.": "El micrófono se desconectó.",
+  "The microphone couldn't hear the test sound, so nothing was measured.": "El micrófono no pudo oír el sonido de prueba, así que no se midió nada.",
 
   // sandbox/tool-view/ToolTrouble.tsx
   "This tool hit a problem while starting": "Esta herramienta tuvo un problema al iniciarse",
   "Part of it may be missing or not work. Press Restart tool to start it again.": "Puede que falte una parte o que no funcione. Pulsa Reiniciar herramienta para iniciarla de nuevo.",
   "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "Algunos sonidos de instrumentos no se cargaron, así que suena uno más sencillo en su lugar. Revisa tu conexión a internet y pulsa Reiniciar herramienta.",
 
-  // sandbox/sound-check/TunerDialog.tsx
-  "Tuner": "Afinador",
-  "The tuner couldn't be opened.": "No se pudo abrir el afinador.",
-
-  // sandbox/media/VideoPanel.tsx
-  "{name} practice video": "Video de práctica de {name}",
-  "Exit full page": "Salir de pantalla completa",
-  "Loading this player connects to {name}.": "Cargar este reproductor conecta con {name}.",
-  "Load {name} video": "Cargar video de {name}",
-  "Player size": "Tamaño del reproductor",
-  "Show the video across the whole window, with its practice controls under it": "Mostrar el video en toda la ventana, con sus controles de práctica debajo",
-  "Full page": "Pantalla completa",
-  "Dismiss video": "Cerrar video",
-
   // sandbox/tool-view/full-page.tsx
   "Exit full screen": "Salir de pantalla completa",
 
-  // sandbox/looper/looper-tip.ts
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Usa auriculares para grabar capas limpias: el sonido del altavoz se mete en el micrófono.",
-  "Use headphones for clean layers: the microphone hears the speaker.": "Usa auriculares para capas limpias: el micrófono oye el altavoz.",
-
-  // sandbox/looper/looper-undo.ts
-  "Layer {number} was deleted.": "Se borró la capa {number}.",
-
-  // sandbox/media/media-recorder.ts
-  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "El micrófono está bloqueado aquí. Permítelo en los ajustes del navegador (o del teléfono), o abre una grabación.",
-  "No microphone found. Plug one in, or open a recording instead.": "No se encontró ningún micrófono. Conecta uno o abre una grabación.",
-  "Couldn't start recording on this device. Open a recording instead.": "No se pudo empezar a grabar en este dispositivo. Abre una grabación.",
-
-  // sandbox/media/open-handed.ts
-  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} no abrió {name}. Pulsa “{button}” allí y elígelo.",
-
-  // sandbox/sound-check/sound-check.ts
-  "The microphone was disconnected.": "El micrófono se desconectó.",
-  "The microphone couldn't hear the test sound, so nothing was measured.": "El micrófono no pudo oír el sonido de prueba, así que no se midió nada.",
-
-  // sandbox/media/stems.ts
-  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "El servicio de separación está muy ocupado ahora, así que tu canción no se separó. No cuenta como una de las canciones de hoy. Vuelve a intentarlo en unos minutos.",
-
   // sandbox/tool-view/tool-bar.tsx
   "Full screen": "Pantalla completa",
+
+  // services/account/delete-account.ts
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "No se borró nada. Google necesita que vuelvas a iniciar sesión antes de borrar tu cuenta. Inténtalo de nuevo y termina de iniciar sesión; si no se abrió ninguna ventana, permite las ventanas emergentes en este sitio.",
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Tu cuenta aún no se ha eliminado: su contenido ya se borró, pero no se pudieron reembolsar los créditos sin usar, así que la cuenta se ha conservado. Vuelve a eliminar la cuenta para terminar. Si sigue fallando, usa el formulario de contacto de la página Acerca de.",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Tu cuenta aún no se ha eliminado: ha tardado tanto que tienes que volver a iniciar sesión. Vuelve a eliminar la cuenta para terminar.",
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Tu cuenta aún no se ha eliminado: parte de su contenido no se pudo borrar. Comprueba tu conexión y vuelve a eliminar la cuenta para terminar.",
+
+  // services/account/keep-data.ts
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari puede borrar las grabaciones y el progreso guardados en este dispositivo tras siete días sin visitas. Para conservarlos, añade Practice Lab a tu pantalla de inicio o inicia sesión para que tu progreso se guarde en tu cuenta.",
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "No se guardó: el almacenamiento de este dispositivo está lleno o bloqueado (una ventana privada puede bloquearlo). Libera espacio o inicia sesión para guardar tu progreso en tu cuenta.",
 
   // services/community/community.ts
   "piano and keys": "piano y teclados",
@@ -1878,23 +1988,21 @@ const catalog: Catalog = {
   "advanced": "avanzado",
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Esta herramienta no se puede publicar: su archivo no es válido o es demasiado grande. Ábrela en el taller, corrígela e inténtalo de nuevo.",
 
-  // services/account/delete-account.ts
-  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "No se borró nada. Google necesita que vuelvas a iniciar sesión antes de borrar tu cuenta. Inténtalo de nuevo y termina de iniciar sesión; si no se abrió ninguna ventana, permite las ventanas emergentes en este sitio.",
-  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Tu cuenta aún no se ha eliminado: su contenido ya se borró, pero no se pudieron reembolsar los créditos sin usar, así que la cuenta se ha conservado. Vuelve a eliminar la cuenta para terminar. Si sigue fallando, usa el formulario de contacto de la página Acerca de.",
-  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Tu cuenta aún no se ha eliminado: ha tardado tanto que tienes que volver a iniciar sesión. Vuelve a eliminar la cuenta para terminar.",
-  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Tu cuenta aún no se ha eliminado: parte de su contenido no se pudo borrar. Comprueba tu conexión y vuelve a eliminar la cuenta para terminar.",
+  // services/community/public-profiles.ts
+  "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "Tu perfil se borró en otra pestaña o en otro dispositivo, así que no se guardó nada. Recarga la página para crear uno nuevo.",
+  "This post was deleted, so nothing was saved.": "Esta publicación se borró, así que no se guardó nada.",
+  "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "Esta publicación se cambió en otra pestaña o en otro dispositivo desde que la abriste. Copia lo que escribiste aquí y recarga la página.",
 
   // services/files/download.ts
   "{name} couldn't be saved.": "No se pudo guardar {name}.",
 
-  // services/account/keep-data.ts
-  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safari puede borrar las grabaciones y el progreso guardados en este dispositivo tras siete días sin visitas. Para conservarlos, añade Practice Lab a tu pantalla de inicio o inicia sesión para que tu progreso se guarde en tu cuenta.",
-  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "No se guardó: el almacenamiento de este dispositivo está lleno o bloqueado (una ventana privada puede bloquearlo). Libera espacio o inicia sesión para guardar tu progreso en tu cuenta.",
+  // services/sign-in/sign-in-handoff.ts
+  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Aquí tienes la sesión iniciada como {name}. ¿Cambiar a la cuenta que usas en la app de Practice Lab?",
 
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "Ajustes › Practice Lab › Micrófono",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab no tiene permiso para usar el micrófono. Actívalo en {setting} y vuelve a intentarlo.",
-  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "Se bloqueó el acceso al micrófono. Para volver a activarlo, abre los ajustes del sitio (el icono a la izquierda de la dirección), permite el micrófono y vuelve a intentarlo.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.": "Se bloqueó el acceso al micrófono. Para volver a activarlo, abre los ajustes del sitio (el icono a la izquierda de la dirección), permite el micrófono y vuelve a intentarlo. Si ahí ya está permitido, permite el micrófono a este navegador también en los ajustes de tu dispositivo.",
 
   // services/sound/output-device.ts
   "this device's speaker": "el altavoz de este dispositivo",
@@ -1905,9 +2013,6 @@ const catalog: Catalog = {
   // services/sound/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Se detuvo porque el teléfono necesitó el sonido (una llamada, Siri o una alarma). Vuelve a empezar cuando estés listo.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Se detuvo cuando Practice Lab salió de la pantalla: no escucha en segundo plano. Vuelve a empezar cuando estés listo.",
-
-  // services/sign-in/sign-in-handoff.ts
-  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Aquí tienes la sesión iniciada como {name}. ¿Cambiar a la cuenta que usas en la app de Practice Lab?",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Inicia sesión para guardar tu puntuación.** Sin sesión, solo se queda en este navegador.",
@@ -1968,8 +2073,8 @@ const catalog: Catalog = {
   "Your audio: you choose a recording on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file.": "Tu audio: eliges una grabación de este dispositivo; la app la reproduce y la herramienta solo ve en qué punto va y una forma de onda aproximada, nunca el archivo.",
   "Online video: nothing loads until you choose to. Then the player connects to the video's site (YouTube, TikTok, Facebook or Instagram), which sees that request like any embedded video. Nothing is downloaded.": "Video en línea: no se carga nada hasta que lo eliges. Entonces el reproductor se conecta al sitio del video (YouTube, TikTok, Facebook o Instagram), que ve esa solicitud como la de cualquier video incrustado. No se descarga nada.",
   "Your audio and video: you open a file on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file. It stays on this device unless you ask to separate a song's instruments or to write each one apart: then the song is sent to Practice Lab's service for that.": "Tu audio y video: abres un archivo de este dispositivo; la app lo reproduce y la herramienta solo ve en qué punto va y una forma de onda aproximada, nunca el archivo. Se queda en este dispositivo a menos que pidas separar los instrumentos de una canción o escribir cada uno por separado: entonces la canción se envía al servicio de Practice Lab que lo hace.",
-  "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). It is saved to this device only when you press Save: in Practice Lab's own tools that press is enough, and for any other tool the app asks you first. Nothing is uploaded.": "Guardar archivos: la herramienta puede ofrecer un archivo que creó (un archivo MIDI, una grabación de su sonido, una tabla o un registro). Solo se guarda en este dispositivo cuando pulsas Guardar: en las herramientas propias de Practice Lab basta con eso, y en cualquier otra la app te pregunta antes. No se sube nada.",
-  "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound and nothing is uploaded.": "Grabar tomas: cuando pulsas grabar, la app te graba y muestra un aviso rojo de Grabando con Detener. Las tomas se quedan en este dispositivo, en una lista bajo la herramienta, donde puedes reproducirlas, renombrarlas, guardarlas o borrarlas; la herramienta nunca recibe el sonido y no se sube nada.",
+  "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). It is saved to this device only when you press Save: in Practice Lab's own tools that press is enough, and for any other tool the app asks you first. Nothing is uploaded, unless you connected your own cloud storage in My files: then the file is saved there too.": "Guardar archivos: la herramienta puede ofrecer un archivo que creó (un archivo MIDI, una grabación de su sonido, una tabla o un registro). Solo se guarda en este dispositivo cuando pulsas Guardar: en las herramientas propias de Practice Lab basta con eso, y en cualquier otra la app te pregunta antes. No se sube nada, salvo que hayas conectado tu propio almacenamiento en la nube en Mis archivos: entonces el archivo también se guarda allí.",
+  "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound. Nothing is uploaded, unless you connected your own cloud storage in My files: then a take you save goes there too.": "Grabar tomas: cuando pulsas grabar, la app te graba y muestra un aviso rojo de Grabando con Detener. Las tomas se quedan en este dispositivo, en una lista bajo la herramienta, donde puedes reproducirlas, renombrarlas, guardarlas o borrarlas; la herramienta nunca recibe el sonido. No se sube nada, salvo que hayas conectado tu propio almacenamiento en la nube en Mis archivos: entonces una toma que guardes también va allí.",
   "How to practice": "Cómo practicar",
   "What this tool uses": "Qué usa esta herramienta",
 
@@ -2035,7 +2140,6 @@ const catalog: Catalog = {
   "Playlist name": "Nombre de la lista",
   "Create playlist": "Crear lista",
   "No playlists yet.": "Aún no hay listas.",
-  "{count} videos": { one: "{count} video", other: "{count} videos" },
   "Done editing": "Terminar de editar",
   "Edit playlist": "Editar lista",
   "Rename playlist": "Cambiar nombre de la lista",
@@ -2058,6 +2162,8 @@ const catalog: Catalog = {
   "Choose a video": "Elige un video",
 
   // videos/VideoResources.tsx
+  "Couldn't update the lesson.": "No se pudo actualizar la clase.",
+  "Couldn't update the routine.": "No se pudo actualizar la rutina.",
   "Couldn't update the lesson. Try again.": "No se pudo actualizar la clase. Inténtalo de nuevo.",
   "Couldn't update the routine. Try again.": "No se pudo actualizar la rutina. Inténtalo de nuevo.",
   "Video saved to the playlist.": "Video guardado en la lista.",
@@ -2146,6 +2252,9 @@ const catalog: Catalog = {
 
   // workshop/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "«{title}» está lista. La encuentras en Tus herramientas.",
+
+  // workshop/useToolVersions.ts
+  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Esta herramienta se cambió en otra pestaña o en otro dispositivo. Ahora tienes aquí la versión más reciente: pruébala y vuelve a elegir.",
 
   // library/practice-pages/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrónomo, afinador y herramientas de práctica",
@@ -2452,6 +2561,11 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantantes: sirenas, escalas de cinco notas y trinos de labios en tu propio registro cómodo, subiendo de semitono en semitono hasta arriba y volviendo a bajar.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Elige tu voz, o pulsa «Find my range» y canta una nota grave cómoda y luego una aguda cómoda. Elige un ejercicio y pulsa «Start»: oyes la tonalidad y el patrón, y lo cantas después, o cantas junto con el piano. La tonalidad sube un semitono cada vez hasta lo alto de tu rango y luego vuelve a bajar. Las flechas junto a la tonalidad te llevan más grave o más agudo. Nunca fuerces: si una tonalidad te resulta tensa, baja o para.",
+  "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rutina ya no se comparte. Tu propia copia sigue en tus rutinas.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Tu grabación se ha guardado en este dispositivo. Está en «Grabaciones guardadas».",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "En este dispositivo ya no queda espacio para Practice Lab. Libera algo de espacio y vuelve a intentarlo.",
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Esto no está en este dispositivo. Si lo guardaste en tu cuenta, inicia sesión para abrirlo.",
+  "This answer couldn't be saved.": "No se pudo guardar esta respuesta.",
 };
 
 export default catalog;

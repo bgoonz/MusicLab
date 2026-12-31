@@ -2,6 +2,7 @@ import { MEDIA_ACCEPT, acceptsFile } from "@practice-lab/protocol";
 import { describe, expect, it, vi } from "vitest";
 import type { FileEntry, FileStore } from "../../files/store";
 import {
+  PLAYER_TAKE,
   deviceSources,
   extensionFor,
   listSavedRecordings,
@@ -120,8 +121,9 @@ describe("saved recordings", () => {
         ]),
       }),
     };
-    const { recordings, files } = await listSavedRecordings(sources);
+    const { recordings, files, unread } = await listSavedRecordings(sources);
     expect(files).toBe("ready");
+    expect(unread).toBe(false);
     expect(recordings.map((r) => [r.name, r.from, r.seconds])).toEqual([
       ["Lesson.m4a", "My files › Lessons", null],
       ["Loop 3 · layer 1", "Bryan's Looper, loop layer", 8],
@@ -175,7 +177,7 @@ describe("saved recordings", () => {
   });
 
   it("keeps the stored file when it can't be decoded, and leaves out places that fail", async () => {
-    const { recordings, files } = await listSavedRecordings({
+    const { recordings, files, unread } = await listSavedRecordings({
       toolTakes: async () => [toolTake({ offset: 0.5, mime: "audio/webm" })],
       practiceTakes: async () => {
         throw new Error("blocked");
@@ -184,6 +186,8 @@ describe("saved recordings", () => {
       render: async () => null,
     });
     expect(files).toBe("locked");
+    // The list says that some are missing, instead of "none yet".
+    expect(unread).toBe(true);
     expect(recordings).toHaveLength(1);
     const opened = await recordings[0]!.file();
     expect(opened.type).toBe("audio/wav");
@@ -207,4 +211,28 @@ describe("saved recordings", () => {
     expect(extensionFor("audio/webm;codecs=opus")).toBe("webm");
     expect(takeSource({ tool: "", data: null })).toBe("A tool");
   });
+});
+
+it("offers Delete, which can be undone, only for a recording no tool lists as its own", async () => {
+  const kept = new Map(
+    [
+      toolTake({ id: "own" }),
+      toolTake({ id: "player", data: PLAYER_TAKE }),
+    ].map((take) => [take.id, take]),
+  );
+  const { recordings } = await listSavedRecordings({
+    toolTakes: async () => [...kept.values()],
+    takeStore: {
+      put: async (take) => void kept.set(take.id, take),
+      delete: async (id) => void kept.delete(id),
+    },
+    practiceTakes: async () => [practiceTake],
+    files: async () => ({ status: "none" }),
+  });
+  const offered = recordings.filter((item) => item.remove);
+  expect(offered.map((item) => item.id)).toEqual(["tool:player"]);
+  const undo = await offered[0]!.remove!();
+  expect([...kept.keys()]).toEqual(["own"]);
+  await undo();
+  expect(kept.get("player")?.data).toBe(PLAYER_TAKE);
 });

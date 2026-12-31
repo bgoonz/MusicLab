@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
+import { leaveRow } from "../app/interaction/keep-place";
 import { VideoPanel } from "../sandbox/media/VideoPanel";
 import {
   appendVideo,
@@ -107,7 +108,16 @@ export function VideoResources({
     setMode((current) => (current === next ? null : next));
   }
 
-  async function run(action: () => Promise<void>, success: string) {
+  const notSaved =
+    kind === "lesson"
+      ? t("Couldn't update the lesson.")
+      : t("Couldn't update the routine.");
+
+  async function run(
+    action: () => Promise<void>,
+    success: string,
+    failure = notSaved,
+  ) {
     setFeedback(null);
     setBusy(true);
     try {
@@ -117,7 +127,7 @@ export function VideoResources({
     } catch (error) {
       setFeedback({
         error: true,
-        message: explainVideoError(t("Couldn't update the playlist."), error),
+        message: explainVideoError(failure, error),
       });
       return false;
     } finally {
@@ -136,18 +146,22 @@ export function VideoResources({
 
   function saveVideo(video: VideoReference, destination: string) {
     if (destination) {
-      return run(async () => {
-        const saved = await playlists.update(destination, (current) => ({
-          ...current,
-          videos: appendVideo(current.videos, video, PLAYLIST_VIDEO_MAX),
-        }));
-        setChoices(
-          (list) =>
-            list?.map((item) => (item.id === saved.id ? saved : item)) ?? [
-              saved,
-            ],
-        );
-      }, t("Video saved to the playlist."));
+      return run(
+        async () => {
+          const saved = await playlists.update(destination, (current) => ({
+            ...current,
+            videos: appendVideo(current.videos, video, PLAYLIST_VIDEO_MAX),
+          }));
+          setChoices(
+            (list) =>
+              list?.map((item) => (item.id === saved.id ? saved : item)) ?? [
+                saved,
+              ],
+          );
+        },
+        t("Video saved to the playlist."),
+        t("Couldn't update the playlist."),
+      );
     }
     return run(
       async () => {
@@ -360,7 +374,8 @@ export function VideoResources({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() =>
+                    onClick={(event) => {
+                      const leave = leaveRow(event.currentTarget);
                       void run(
                         () =>
                           save((current) => ({
@@ -372,8 +387,8 @@ export function VideoResources({
                         kind === "lesson"
                           ? t("Video removed from the lesson.")
                           : t("Video removed from the routine."),
-                      )
-                    }
+                      ).then(leave);
+                    }}
                   >
                     {kind === "lesson"
                       ? t("Remove from lesson")
@@ -407,7 +422,8 @@ export function VideoResources({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() =>
+                      onClick={(event) => {
+                        const leave = leaveRow(event.currentTarget);
                         void run(
                           () =>
                             save((current) => ({
@@ -419,8 +435,8 @@ export function VideoResources({
                           kind === "lesson"
                             ? t("Playlist unlinked from the lesson.")
                             : t("Playlist unlinked from the routine."),
-                        )
-                      }
+                        ).then(leave);
+                      }}
                     >
                       {t("Unlink playlist")}
                     </button>

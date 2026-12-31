@@ -1,5 +1,9 @@
 import * as Tone from "tone";
-import { clockShift, outputTimeToWallClock } from "./output-time";
+import {
+  browserContext,
+  clockShift,
+  outputTimeToWallClock,
+} from "./output-time";
 
 /**
  * Convert a wall-clock time from the app (ms since the epoch: performance.timeOrigin +
@@ -8,7 +12,7 @@ import { clockShift, outputTimeToWallClock } from "./output-time";
  * with the `time` values clock callbacks give for scheduled sound.
  */
 export function wallClockToAudioTime(at: number): number {
-  const context = Tone.getContext().rawContext as unknown as AudioContext;
+  const context = browserContext(Tone.getContext().rawContext);
   const performanceTime = at - clockShift() - performance.timeOrigin;
   const stamp = context.getOutputTimestamp?.();
   if (
@@ -31,6 +35,22 @@ export function wallClockToAudioTime(at: number): number {
  * ms, for asking the app to start something (a take) at the moment that sound is heard.
  */
 export function audioTimeToWallClock(time: number): number {
-  const context = Tone.getContext().rawContext as unknown as AudioContext;
+  const context = browserContext(Tone.getContext().rawContext);
   return outputTimeToWallClock(context, time) + clockShift();
+}
+
+/**
+ * When this page's audio clock reaches `time`, as wall-clock ms: earlier than it is heard by the output's
+ * delay. For what the app plays through an output delay of its own (lab.takes, the reference recording):
+ * started at the moment the tool's sound is heard, it would be heard one delay after it.
+ */
+export function clockTimeToWallClock(time: number): number {
+  const now = performance.timeOrigin + performance.now() + clockShift();
+  return now + (time - Tone.getContext().rawContext.currentTime) * 1000;
+}
+
+/** The other way: what this page's audio clock says at that wall-clock moment. */
+export function wallClockToClockTime(at: number): number {
+  const now = performance.timeOrigin + performance.now() + clockShift();
+  return Tone.getContext().rawContext.currentTime + (at - now) / 1000;
 }

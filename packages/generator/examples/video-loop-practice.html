@@ -1,12 +1,12 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Video Loop Practice",
     "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Find a video with a YouTube or TikTok search, climb a speed ladder on YouTube, and save passages for next time. Instagram reels can be shown alongside.",
     "category": "Play-along",
-    "instructions": "Paste a YouTube, TikTok or Facebook link: the video loads above by itself. No link yet? Type a song or artist beside Search YouTube and press it: YouTube opens (in its app on a phone); copy a video's link there and paste it here. Search TikTok instead, and what kind of video to look for, are under Advanced. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep (or Space) each time you get it right until you reach 10. On YouTube, choose a starting speed under Advanced and the speed ladder moves you up after a few clean reps until you play it at 1×. Save passages to reopen them in one click.",
+    "instructions": "Paste a YouTube, TikTok or Facebook link: the video loads above by itself. No link yet? Type a song or artist beside Search YouTube and press it: YouTube opens (in its app on a phone); copy a video's link there and paste it here. Search TikTok instead, and what kind of video to look for, are under Settings. Set the passage with Mark start and Mark end under the video, play along, and press Clean rep (or Space) each time you get it right until you reach 10. On YouTube, choose a starting speed under Settings and the speed ladder moves you up after a few clean reps until you play it at 1×. Save passages to reopen them in one click.",
     "permissions": ["video"],
     "settings": [
       { "key": "link", "label": "Video link", "type": "text", "default": "", "maxLength": 200 },
@@ -236,7 +236,7 @@
   </details>
 
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="times lab-settings">
       <label
         >Start (s)
@@ -306,6 +306,7 @@
   const SPEEDS = [0.5, 0.6, 0.75, 0.85, 1];
   let info = null;
   let reps = 0;
+  let reported = false; // a result has gone out
   let passesAtReset = 0;
   let passes = 0;
   let loaded = false;
@@ -315,6 +316,7 @@
   let repsAtRung = 0;
   let topSpeed = 0;
   let canUndo = false;
+  let beforeRep = null; // the ladder before the last clean rep, for Undo; null once it starts over
   let passages = [];
   let lastRange = "";
 
@@ -380,7 +382,7 @@
     };
   }
 
-  // The button says where it searches (Search on is under Advanced).
+  // The button says where it searches (Search on is under Settings).
   function searchLabel() {
     $("search-go").textContent = `Search ${SITE_NAMES[$("search-site").value]}`;
   }
@@ -488,8 +490,11 @@
     };
   }
 
-  const saveNow = () =>
-    lab.save({
+  let kept = null; // what the musician had saved
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = 0;
+    const now = {
       link: $("link").value.trim(),
       ...options(null),
       goal: Number($("goal").value),
@@ -499,11 +504,19 @@
       search: $("search").value.trim().slice(0, 120),
       searchSite: $("search-site").value,
       kind: $("kind").value,
-    });
+    };
+    // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    return lab.save(lab.settings.preset ? { ...kept, ...now } : now);
+  }
   function saveSoon() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 600);
   }
+  // Left before that (a routine's Next): saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => saveTimer && saveNow());
 
   // The tool offers the video; the player the app draws under it has the passage, repeat, speed and marker
   // controls. `load`: the musician just pasted or typed the link, so the app loads it with no Load press.
@@ -554,6 +567,21 @@
     );
   }
 
+  // The link just pasted or typed: a video other than the one offered plays whole, not with the passage
+  // set on the last one. Saved passages and routines open through show(), with their own times.
+  function showLinked() {
+    const read = lab.video.read($("link").value.trim());
+    if (info && read.ok && !offered(read)) {
+      $("start").value = 0;
+      $("end").value = "";
+      // And from the speed chosen, not the one the last video had climbed to.
+      rung = 0;
+      repsAtRung = 0;
+      beforeRep = null;
+    }
+    return show(true, true);
+  }
+
   function updateButtons() {
     $("clean").disabled = !loaded;
     $("why").textContent = loaded
@@ -578,13 +606,17 @@
   function report() {
     const goal = Number($("goal").value) || 10;
     const heard = Math.max(0, passes - passesAtReset);
-    if (!reps && !heard) return;
+    // Nothing yet; but a rep already reported and then undone is taken back.
+    if (!reps && !heard && !reported) return;
+    // A rep pressed before the loop comes round is a pass not counted yet.
+    const tries = Math.max(heard, reps);
+    reported = true;
     const speed = ladderOn() ? `, up to ${topSpeed || currentSpeed()}×` : "";
     lab.result({
-      summary: `${reps} clean of ${heard} passes${speed}${
+      summary: `${reps} clean of ${tries} ${tries === 1 ? "pass" : "passes"}${speed}${
         reps >= goal ? ", goal reached" : ""
       }`,
-      attempts: heard || reps,
+      attempts: tries,
       correct: reps,
       measurements: {
         goal,
@@ -604,6 +636,7 @@
 
   async function cleanRep() {
     if (!loaded) return;
+    beforeRep = { rung, repsAtRung, topSpeed };
     reps += 1;
     canUndo = true;
     const goal = Number($("goal").value) || 10;
@@ -683,7 +716,7 @@
     const pasted = event.inputType === "insertFromPaste";
     autoShow = setTimeout(
       () =>
-        show(true, true).catch((error) => {
+        showLinked().catch((error) => {
           $("message").textContent = error.message;
         }),
       pasted ? 0 : 350,
@@ -692,7 +725,7 @@
   $("link").addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
     event.preventDefault();
-    show(true, true).catch((error) => {
+    showLinked().catch((error) => {
       $("message").textContent = error.message;
     });
   });
@@ -716,6 +749,7 @@
     $(id).addEventListener("change", () => {
       rung = 0;
       repsAtRung = 0;
+      beforeRep = null;
       render();
       applySpeed().catch((error) => {
         $("message").textContent = error.message;
@@ -731,8 +765,16 @@
   $("undo").addEventListener("click", () => {
     if (!canUndo || reps === 0) return;
     reps -= 1;
-    if (repsAtRung > 0) repsAtRung -= 1;
     canUndo = false;
+    const wasAt = rung;
+    if (beforeRep) ({ rung, repsAtRung, topSpeed } = beforeRep);
+    beforeRep = null;
+    if (rung !== wasAt) {
+      $("message").textContent = `Back to ${currentSpeed()}×.`;
+      applySpeed().catch((error) => {
+        $("message").textContent = error.message;
+      });
+    }
     render();
     report();
   });
@@ -810,6 +852,7 @@
           $("gap").value = p.gap ?? $("gap").value;
           rung = 0;
           repsAtRung = 0;
+          beforeRep = null;
           openPassage(p).catch((error) => {
             $("message").textContent = error.message;
           });
@@ -857,12 +900,14 @@
       $("message").textContent = "Paste a video link before saving a passage.";
       return;
     }
+    if (passages.length >= 30) {
+      $("message").textContent =
+        "There's room for 30 saved passages. Delete one you no longer need first.";
+      return;
+    }
     const { start, end, gap } = options(null);
     const name = $("name").value.trim() || `Passage at ${formatTime(start)}`;
-    passages = [{ name, link, start, end: end || 0, gap }, ...passages].slice(
-      0,
-      30,
-    );
+    passages = [{ name, link, start, end: end || 0, gap }, ...passages];
     $("name").value = "";
     renderSaved();
     saveSoon();
@@ -871,6 +916,7 @@
 
   (async () => {
     const stored = await lab.load();
+    kept = stored;
     const saved = lab.settings.preset ? lab.settings.values : stored;
     passages = Array.isArray(stored?.passages) ? stored.passages : [];
     if (saved) {

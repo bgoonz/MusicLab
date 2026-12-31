@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { frequencyOf } from "./tuning";
+import { frequencyOf, noteName } from "./tuning";
 import {
   TUNER_INSTRUMENTS,
   nearestCourse,
@@ -26,6 +26,12 @@ describe("tuner instruments", () => {
       tunerInstrument("ukulele")!.courses.map((course) => course.midi),
     ).toEqual([67, 60, 64, 69]);
     expect(tunerInstrument("bb-wind")!.transpose).toBe("Bb");
+    // The low saxes read an octave above the others in their key.
+    const written = (id: string) =>
+      noteName(48, { transpose: tunerInstrument(id)!.transpose });
+    expect(
+      ["bb-wind", "bb-tenor", "eb-wind", "eb-baritone"].map(written),
+    ).toEqual(["D3", "D4", "A3", "A4"]);
     expect(tunerInstrument("chromatic")!.courses).toEqual([]);
     expect(tunerInstrument("nope")).toBeUndefined();
   });

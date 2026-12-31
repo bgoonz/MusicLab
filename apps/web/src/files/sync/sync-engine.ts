@@ -1,5 +1,5 @@
 import { extensionOf, markedName, typeFor, uniqueName } from "../layout";
-import { samePath, type FileEntry, type FileStore } from "../store";
+import { sameBytes, samePath, type FileEntry, type FileStore } from "../store";
 import type { FolderOwner } from "./folder-owner";
 import type { Locks } from "./sync-locks";
 import {
@@ -74,6 +74,8 @@ export interface SyncStatus {
   kept: number;
   /** Of those waiting: big ones that go up on Wi-Fi, or with `sendNow()`. */
   held: number;
+  /** Names of those the cloud wouldn't take (or that can't be read here): they wait longer and longer, or `retryFailed()`. */
+  failed: readonly string[];
   /** The size of the file going up now, in bytes. */
   sending: number | null;
   /** The musician's cloud storage is full; uploads wait. */
@@ -129,11 +131,6 @@ export const entryOf = (copy: LocalCopy): FileEntry => ({
   ...copy,
 });
 
-export const sameBytes = (
-  a: { size: number; modified: number },
-  b: { size: number; modified: number },
-) => a.size === b.size && a.modified === b.modified;
-
 /** Whether the cloud's file is what this record last sent. Dropbox keeps times in whole seconds. */
 const isOurs = ({ sent }: SyncRecord, file: CloudFile) =>
   sent !== null &&
@@ -161,6 +158,10 @@ export function isWaiting(record: SyncRecord): boolean {
     (record.local && !record.cloud),
   );
 }
+
+/** Its last try failed for a reason of its own, not the connection's. A delete has nothing left to show. */
+const isRefused = (record: SyncRecord): boolean =>
+  isWaiting(record) && !record.trash && record.problem === "failed";
 
 /** The size of what this record has to upload; null when it is a delete, a new place or nothing. */
 const toUpload = (record: SyncRecord): number | null =>
@@ -191,6 +192,7 @@ export class SyncEngine {
     uploading: null,
     kept: 0,
     held: 0,
+    failed: [],
     sending: null,
     full: false,
     syncedAt: null,
@@ -272,6 +274,19 @@ export class SyncEngine {
   async sendNow(): Promise<void> {
     for (const record of await this.#options.index.all())
       if (this.#isHeld(record)) this.#anyway.add(record.key);
+    await this.sync();
+  }
+
+  /** Tries the files the cloud wouldn't take again now, not once their wait is over. */
+  async retryFailed(): Promise<void> {
+    const { index } = this.#options;
+    this.#set({ failed: [] });
+    await this.change(async () => {
+      const failed = (await index.all()).filter(isRefused);
+      await index.write({
+        put: failed.map((record) => ({ ...record, retryAt: 0 })),
+      });
+    });
     await this.sync();
   }
 
@@ -411,6 +426,10 @@ export class SyncEngine {
       waiting: records.filter(isWaiting).length,
       kept: records.filter((record) => record.kept).length,
       held: records.filter((record) => this.#isHeld(record)).length,
+      failed: records
+        .filter(isRefused)
+        .map((record) => shownPlace(record)?.name ?? "")
+        .filter(Boolean),
       full: this.#full,
       heard: true,
     });
@@ -420,8 +439,8 @@ export class SyncEngine {
   #scan(): Promise<void> {
     const { local, index } = this.#options;
     return this.change(async () => {
-      const files = await local.all();
       const records = await index.all();
+      const files = await this.#apart(await local.all(), records);
       const found = new Map(files.map((file) => [placeKey(file), file]));
       const put = new Map<string, SyncRecord>();
       const drop: string[] = [];
@@ -500,6 +519,51 @@ export class SyncEngine {
       if (put.size || drop.length)
         await index.write({ put: [...put.values()], drop });
     });
+  }
+
+  /**
+   * The cloud has one place for "Takes/a.mid" and "takes/a.mid", and some disks here have two. Taken for one file, the
+   * one would go up over the other, so the one no round has seen gets a free name.
+   */
+  async #apart(files: FileEntry[], records: readonly SyncRecord[]) {
+    const byPlace = new Map<string, FileEntry[]>();
+    for (const file of files) {
+      const key = placeKey(file);
+      byPlace.set(key, [...(byPlace.get(key) ?? []), file]);
+    }
+    if (byPlace.size === files.length) return files;
+    const out: FileEntry[] = [];
+    for (const [key, alike] of byPlace) {
+      const known = records.find(
+        ({ local }) => local && placeKey(local) === key,
+      )?.local;
+      const first =
+        (known && alike.find((file) => atPlace(known, file))) ??
+        (known && alike.find((file) => sameBytes(known, file))) ??
+        alike[0]!;
+      out.push(first);
+      for (const file of alike) {
+        if (file === first) continue;
+        const taken = [...files, ...out]
+          .filter((other) => samePath(other.path, file.path))
+          .map((other) => other.name);
+        for (const record of records) {
+          const place = shownPlace(record);
+          if (place && samePath(place.path, file.path)) taken.push(place.name);
+        }
+        const free = uniqueName(file.name, taken);
+        try {
+          out.push(await this.#options.local.rename(file, free));
+        } catch (error) {
+          // It stays here, not sent, rather than hold up the others.
+          console.warn(
+            "My files couldn't give a file a name of its own",
+            error,
+          );
+        }
+      }
+    }
+    return out;
   }
 
   /** A record whose copy here is now at `to`; the cloud's file still has to follow. */
@@ -849,7 +913,9 @@ export class SyncEngine {
   async #push(): Promise<boolean> {
     const now = this.#now();
     const ready = (await this.#options.index.all())
-      .filter((record) => isWaiting(record) && record.retryAt <= now)
+      .filter(isWaiting)
+      // Later than any wait is a time from a clock that was wrong.
+      .filter(({ retryAt }) => retryAt <= now || retryAt > now + RETRY_MOST_MS)
       .sort((a, b) => (a.local?.size ?? 0) - (b.local?.size ?? 0));
     let surprised = false;
     const attempt = async (
@@ -1022,6 +1088,9 @@ export class SyncEngine {
     // A repeat may find the first try's file, so what that one carried is kept.
     const sent = ready.sent ?? { size: copy.size, modified: copy.modified };
     await this.#edit(key, (record) => ({ ...record, token, sent }));
+    // Deleted while the service was asked: it isn't sent, or the next look would bring it back everywhere.
+    const still = await this.#get(key);
+    if (!still || still.trash) return;
     const { file, existed } = await service
       .create(token, {
         path: copy.path,

@@ -1,3 +1,5 @@
+import { lowerTags } from "@practice-lab/protocol";
+
 /**
  * Linear HTML scans for tool files. These replace regular expressions that CodeQL flags as
  * super-linear or as tag filters that miss `</script >` and `</script foo>`.
@@ -20,7 +22,7 @@ function isNameChar(char: string | undefined): boolean {
 
 /** The next complete `<script>…</script>` block. An unclosed tag is skipped. */
 export function nextScript(html: string, from = 0): ScriptBlock | null {
-  const lower = html.toLowerCase();
+  const lower = lowerTags(html);
   let i = from;
   while (i < html.length) {
     const start = lower.indexOf("<script", i);
@@ -67,7 +69,7 @@ export function scriptBlocks(html: string): ScriptBlock[] {
 
 /** The `type` attribute of a script tag, or "" when it has none. */
 export function scriptType(attrs: string): string {
-  const lower = attrs.toLowerCase();
+  const lower = lowerTags(attrs);
   let i = 0;
   while (i < attrs.length) {
     const at = lower.indexOf("type", i);
@@ -118,7 +120,7 @@ export function stripComments(html: string): string {
 export function manifestSpan(
   html: string,
 ): { start: number; end: number; body: string } | null {
-  const lower = html.toLowerCase();
+  const lower = lowerTags(html);
   let i = 0;
   while (i < html.length) {
     const start = lower.indexOf("<script", i);

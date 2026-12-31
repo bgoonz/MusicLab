@@ -12,3 +12,21 @@ describe("pickNew", () => {
       expect(random.pickNew(["a", "b", "a"], "a")).toBe("b");
   });
 });
+
+describe("pickOther", () => {
+  const random = createRandom(mulberry32(3));
+  it("never gives the previous item, and nothing when there is no other", () => {
+    for (let i = 0; i < 50; i++)
+      expect(random.pickOther(["a", "b", "a"], "a")).toBe("b");
+    expect(random.pickOther(["a"], "a")).toBeUndefined();
+    expect(random.pickOther([], "a")).toBeUndefined();
+    expect(random.pickOther(["a"], undefined)).toBe("a");
+    expect(random.pickOther(["a"], null)).toBe("a");
+  });
+  it("goes by `same` when given", () => {
+    const items = [{ name: "a" }, { name: "b" }];
+    const same = (item: { name: string }, last: string) => item.name === last;
+    for (let i = 0; i < 20; i++)
+      expect(random.pickOther(items, "a", same)).toBe(items[1]);
+  });
+});

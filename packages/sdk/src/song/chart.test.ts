@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { prepareExport } from "@practice-lab/protocol";
 import { createPdf } from "../score/pdf";
-import { songChart, writtenBars, chordChanges, keyFifthsOf } from "./chart";
+import { songChart, writtenBars, chordChanges } from "./chart";
 import { chordRun, missingCharacters, parseChord, textRun } from "./chart-font";
 import {
   accidentals,
   barPieces,
   beamGroups,
+  keyFifths,
   keySignatureSteps,
   melodyLine,
   speller,
@@ -85,11 +86,22 @@ describe("spelling", () => {
     expect(keySignatureSteps(-3).map((k) => k.step)).toEqual([4, 7, 3]);
     expect(keySignatureSteps(-7)).toHaveLength(7);
     expect(
-      keyFifthsOf({ tonic: 9, mode: "minor", name: "", confidence: 1 }),
+      keyFifths({ tonic: 9, mode: "minor", name: "", confidence: 1 }),
     ).toBe(0);
     expect(
-      keyFifthsOf({ tonic: 1, mode: "major", name: "", confidence: 1 }),
+      keyFifths({ tonic: 1, mode: "major", name: "", confidence: 1 }),
     ).toBe(-5);
+  });
+});
+
+describe("key signatures", () => {
+  it("writes F# major in sharps, as the app names it, and Eb minor in flats", () => {
+    const of = (tonic: number, mode: "major" | "minor") =>
+      keyFifths({ tonic, mode, name: "", confidence: 1 });
+    expect(of(6, "major")).toBe(6);
+    expect(of(3, "minor")).toBe(-6);
+    expect(of(1, "major")).toBe(-5);
+    expect(of(6, "minor")).toBe(3);
   });
 });
 
@@ -451,6 +463,37 @@ describe("songChart", () => {
     ];
     expect(songChart(low, { view: "lead" }).pages).toBe(1);
   });
+  it("takes the tune from its own part when that is in the bass clef", () => {
+    const song = saints();
+    const tune = {
+      ...song.parts[0]!,
+      clef: "bass" as const,
+      notes: song.parts[0]!.notes.map((n) => ({ ...n, midi: n.midi - 24 })),
+    };
+    const others = {
+      name: "Instruments",
+      clef: "treble" as const,
+      notes: [{ start: 0, length: 48, midi: 72 }],
+    };
+    const page = (parts: typeof song.parts) =>
+      songChart({ ...song, parts }, { view: "lead" }).svg(0);
+    const alone = page([tune]);
+    expect(page([tune, others])).toBe(alone);
+    // A part named by its instrument: a voice sings the tune.
+    const guitar = { ...others, name: "Guitar", instrument: "acoustic_guitar" };
+    const voice = { ...tune, name: "Voice", instrument: "voice" };
+    expect(page([guitar, voice])).toBe(alone);
+  });
+  it("says at the top when the sixteenths are swung", () => {
+    const top = (score: ReturnType<typeof saints>, style?: string) =>
+      songChart(
+        { ...saints(), swing: false, ...score },
+        { view: "lead", ...(style === undefined ? {} : { style }) },
+      ).svg(0);
+    const song = { ...saints(), swing: false };
+    expect(top({ ...song, swing16: true })).toBe(top(song, "Swung 16ths"));
+    expect(top({ ...song, swing16: true })).not.toBe(top(song));
+  });
 });
 
 describe("lab.pdf shapes", () => {
@@ -490,4 +533,33 @@ describe("songChart with a lead", () => {
     expect(withLead).not.toBe(own);
     expect(withLead).toBe(asPart);
   });
+});
+
+it("a lead sheet's bar with no melody spreads its chords over the bar", () => {
+  const base = saints();
+  const last = base.bars;
+  const places = (tick: number) => {
+    const svg = songChart(
+      {
+        ...base,
+        bars: last + 1,
+        sections: [],
+        chords: [
+          { start: last * 48, text: "Dm7" },
+          { start: last * 48 + tick, text: "G7" },
+        ],
+      },
+      { view: "lead" },
+    ).svg(0);
+    return [...svg.matchAll(/matrix\(([^)]*)\)/g)].map((m) =>
+      Number(m[1]!.split(" ")[4]!),
+    );
+  };
+  // Placed by its beat: G7 is further right on beat 4 than on beat 3.
+  const three = places(24);
+  const moved = places(36)
+    .map((x, i) => x - three[i]!)
+    .filter((d) => Math.abs(d) > 1);
+  expect(moved.length).toBeGreaterThan(0);
+  expect(Math.min(...moved)).toBeGreaterThan(5);
 });

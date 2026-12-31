@@ -48,6 +48,10 @@ export const NOTES_BY =
 /** How long the app waits for a song to be written: a 6.5-minute song is about 2 minutes on the GPU. */
 export const NOTES_WAIT_MS = 8 * 60 * 1000;
 
+/** The service gives a song's notes once: an answer cut off on its way here can't be asked for again. */
+const LOST =
+  "The notes were written, but the connection dropped before they arrived.";
+
 export interface NotesEnv {
   idToken(): Promise<string | null>;
   fetch?: typeof fetch;
@@ -118,6 +122,7 @@ export function createHostedParts(env: NotesEnv) {
       );
     const at = `${url}/${encodeURIComponent(job.job)}`;
     const deadline = now() + NOTES_WAIT_MS;
+    let dropped = false;
     for (let asked = 0; ; asked++) {
       await wait(asked < 15 ? 2000 : 4000);
       // A dropped connection on one ask, or a passing refusal, is tried again: the job goes on without it.
@@ -130,11 +135,19 @@ export function createHostedParts(env: NotesEnv) {
         reply &&
         isTemporaryStatus(reply.status) &&
         typeof body?.detail !== "string";
-      if (!reply || reply.status === 202 || passing) {
+      const unreadable =
+        !!reply?.ok &&
+        reply.status !== 202 &&
+        (!body || typeof body !== "object");
+      if (!reply || unreadable) dropped = true;
+      if (!reply || unreadable || reply.status === 202 || passing) {
         if (now() > deadline)
-          throw new Error("MuScriptor took too long with this song.");
+          throw new Error(
+            unreadable ? LOST : "MuScriptor took too long with this song.",
+          );
         continue;
       }
+      if (reply.status === 404 && dropped) throw new Error(LOST);
       if (!reply.ok)
         throw new Error(
           typeof body?.detail === "string"

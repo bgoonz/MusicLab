@@ -5,14 +5,16 @@ import type { UpstreamCredit } from "../ai/upstream";
  * The daily admin alert (Bryan, 7 December): once a day a cron runs this, and an email goes out only
  * when something needs him. The same checks as the admin page's "Needs attention", without the ones
  * only the browser can see (sandbox, reports in Firestore). Reminders about the paid key's expiry go
- * out 60, 30, 14 and 7 days before, and every day from the day it expires.
+ * out 60, 30 and 14 days before, and every day from 7 days before.
  *
  * Sending uses Cloudflare Email Routing's send_email binding, which Bryan sets up once
  * (docs/features/admin-alerts.md). Without it the check only logs (`wrangler tail`).
  */
 
 const DAY = 86_400_000;
-const REMINDER_DAYS = [60, 30, 14, 7];
+const REMINDER_DAYS = [60, 30, 14];
+/** From here on the reminder goes out every day, so a missed check can't lose it. */
+const DAILY_REMINDER_FROM = 7;
 
 /** `null` where the check itself failed: said in the email, since silence means all is well. */
 export interface AlertInput {
@@ -22,6 +24,8 @@ export interface AlertInput {
     spentMicro: number;
     reservedMicro: number;
     capMicro: number;
+    /** What a build sets aside: with less than this left, builds are refused. */
+    buildMicro: number;
   } | null;
   upstream: UpstreamCredit | null;
   /** OpenRouter turns the free AI's key away. */
@@ -76,6 +80,14 @@ export function alertLines({
     lines.push(
       `Free AI is used up for ${budget.period}: new people are refused until it resets.`,
     );
+  else if (
+    budget &&
+    budget.spentMicro + budget.reservedMicro + budget.buildMicro >
+      budget.capMicro
+  )
+    lines.push(
+      `Free AI has too little left for a build (${usd(budget.spentMicro + budget.reservedMicro)} of ${usd(budget.capMicro)} used): new builds are refused until it resets.`,
+    );
   else if (budget && used >= 0.8)
     lines.push(
       `Free AI is ${Math.round(used * 100)}% used (${usd(budget.spentMicro + budget.reservedMicro)} of ${usd(budget.capMicro)}).`,
@@ -115,9 +127,9 @@ export function alertLines({
     lines.push(
       `The paid OpenRouter key expires today (${PAID_KEY.expiresOn}). Renew it on OpenRouter.`,
     );
-  else if (REMINDER_DAYS.includes(days))
+  else if (days <= DAILY_REMINDER_FROM || REMINDER_DAYS.includes(days))
     lines.push(
-      `Reminder: the paid OpenRouter key expires in ${days} days (${PAID_KEY.expiresOn}). Renew or raise it.`,
+      `Reminder: the paid OpenRouter key expires in ${plural(days, "day")} (${PAID_KEY.expiresOn}). Renew or raise it.`,
     );
   if (reports?.rewardFeedback.new && lines.length)
     lines.push(
@@ -204,9 +216,10 @@ export function rawEmail(
   return [
     ...head,
     "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: 8bit",
+    // Base64 keeps every line short, however long one of the text's is: mail servers may refuse one over 998 bytes.
+    "Content-Transfer-Encoding: base64",
     "",
-    text.replace(/\r?\n/g, "\r\n"),
+    base64Lines(base64Text(text.replace(/\r?\n/g, "\r\n"))),
   ].join("\r\n");
 }
 

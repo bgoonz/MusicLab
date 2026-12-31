@@ -264,7 +264,7 @@ test("the chord-change minute offers the weakest saved pair under Advanced (pass
   }; showShapes();`);
   await openAdvanced(frame);
   await expect(frame.locator("#weakest")).toHaveText(
-    "Practice my weakest pair: Am ↔ E (best 8)",
+    "Practice my weakest pair: Am ↔ E (best 8 in 0:30)",
   );
   await frame.locator("#weakest").press("Enter");
   await expect(frame.locator("#chordA")).toHaveValue("Am");

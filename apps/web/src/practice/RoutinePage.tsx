@@ -5,6 +5,7 @@ import { useServices } from "../app/services";
 import {
   MAX_DRILLS,
   applyRoutineEdit,
+  editRoutine,
   drillSettings,
   loadDrillTool,
   newDrill,
@@ -25,6 +26,7 @@ import { Button, Card, Field } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { DRILL_PLANNED_MAX_MINUTES } from "../services/practice/drill-timer";
 import styles from "./RoutinePage.module.css";
+import { readyChime } from "./chime";
 import { SharePanel } from "./SharePanel";
 import { unshareRoutine } from "../services/practice/shared-routines";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
@@ -32,10 +34,11 @@ import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/tools/youtube-library";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
 import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
-import { explainActionError } from "../app/load-state";
+import { explainActionError, explainError } from "../app/load-state";
+import { RetryNotice } from "../app/interaction/RetryNotice";
 import { t } from "../i18n";
 import { showNotice, showUndo } from "../app/interaction/undo";
-import { readInTime, sentOrQueued } from "../services/queued-write";
+import { sentOrQueued } from "../services/queued-write";
 
 const c = classes(styles);
 
@@ -75,6 +78,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
     "saved",
   );
+  const [saveError, setSaveError] = useState("");
   const timer = useRef<number | null>(null);
   const latest = useRef<RoutineRecord | null>(null);
   /** The routine as last read or saved: what differs from it was changed on this page (applyRoutineEdit). */
@@ -124,26 +128,26 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     }
   }, [routine, tools, loaded]);
 
-  const closing = useRef(false);
-  const stopReading = useRef(() => {});
   // Save shortly after the last change, and right away when leaving the page.
-  async function flush() {
+  async function flush(closing = false) {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     if (!latest.current) return writes.current;
     const toSave = latest.current;
     latest.current = null;
-    const write = writes.current.then(async () => {
+    // A page that is closing has no time for the save before this one.
+    const before = closing ? Promise.resolve() : writes.current;
+    const write = before.then(async () => {
       try {
-        // Offline the write waits on this device: the next edit and Start don't wait for the server.
-        const opened = stored.current ?? toSave;
-        // On top of what another tab or device saved meanwhile; what can't be read in time isn't waited for.
-        const read = readInTime(routines.get(toSave.id));
-        stopReading.current = read.stop;
-        if (closing.current) read.stop();
-        const current = await read.answer;
-        const next = applyRoutineEdit(current ?? opened, opened, toSave);
-        await sentOrQueued(routines.patch(toSave.id, next));
+        // On top of what another tab or device saved meanwhile. Offline the edit waits on this device, and is laid
+        // over the routine as it is once there is a connection: the next edit and Start don't wait for it.
+        const { title, drills } = await editRoutine(
+          routines,
+          toSave.id,
+          stored.current ?? toSave,
+          toSave,
+        );
+        const next = { title, drills };
         stored.current = next;
         const merge = (r: RoutineRecord): RoutineRecord => ({
           ...r,
@@ -152,16 +156,26 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         if (latest.current) latest.current = merge(latest.current);
         setRoutine((r) => r && merge(r));
         if (writes.current === write && !latest.current) setSaveState("saved");
-      } catch {
-        // Kept for the next change, Start or leaving the page, whichever comes first.
+      } catch (error) {
+        // Kept for the next change, Try again, Start or leaving the page, whichever comes first.
         if (!latest.current) {
           latest.current = toSave;
+          setSaveError(explainError(error));
           setSaveState("error");
         }
+        // The page with Try again has gone, and the change with it.
+        if (!mounted.current)
+          showNotice(
+            explainActionError(t("Couldn't save the routine."), error),
+          );
       }
     });
     writes.current = write;
     return write;
+  }
+  function saveAgain() {
+    setSaveState("saving");
+    void flush();
   }
   // Leaving uses the newest flush: `routines` changes once a signed-in account has loaded.
   const flushRef = useRef(flush);
@@ -172,20 +186,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     },
     [],
   );
-  // Closing the tab: the edit goes now, without the read. Firestore keeps it on the device and sends it next time.
+  // Closing the tab: the edit is kept on the device now, and what doesn't get through goes next time.
   useEffect(() => {
-    const hide = () => {
-      closing.current = true;
-      stopReading.current();
-      void flushRef.current();
-    };
-    const show = () => (closing.current = false);
+    const hide = () => void flushRef.current(true);
     window.addEventListener("pagehide", hide);
-    window.addEventListener("pageshow", show);
-    return () => {
-      window.removeEventListener("pagehide", hide);
-      window.removeEventListener("pageshow", show);
-    };
+    return () => window.removeEventListener("pagehide", hide);
   }, []);
 
   function update(change: (r: RoutineRecord) => RoutineRecord) {
@@ -277,8 +282,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       }))
     )
       return;
+    const typed = latest.current;
     latest.current = null;
     await flush();
+    const unsaved = typed ?? latest.current;
+    latest.current = null;
     setDeleteError("");
     try {
       // A share must not outlive its routine (nothing would lead back to it to stop it).
@@ -288,6 +296,9 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       setDeleteError(
         explainActionError(t("Couldn't delete the routine."), error),
       );
+      // The routine stays, and so does an edit that was still to be saved.
+      latest.current ??= unsaved;
+      void flush();
       return;
     }
     navigate("/calendar");
@@ -336,6 +347,21 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   ? "Couldn't save"
                   : "Saved"}
             </span>
+            {saveState === "error" && (
+              <>
+                {" "}
+                <RetryNotice
+                  message={t("Couldn't save the routine.")}
+                  detail={saveError}
+                  onRetry={saveAgain}
+                  whenClosed={
+                    <Button variant="link" onClick={saveAgain}>
+                      {t("Try again")}
+                    </Button>
+                  }
+                />
+              </>
+            )}
           </p>
         </div>
         <div className={c("row routine-actions")}>
@@ -343,9 +369,10 @@ function RoutineDetail({ routineId }: { routineId: string }) {
             variant="primary"
             data-testid="play-routine"
             disabled={!routine.drills.length && !hasVideoResources(routine)}
-            onClick={() =>
-              void flush().then(() => navigate(`/routines/${routine.id}/play`))
-            }
+            onClick={() => {
+              readyChime();
+              void flush().then(() => navigate(`/routines/${routine.id}/play`));
+            }}
           >
             Start
           </Button>
@@ -370,7 +397,12 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       />
       {routine.sharedFrom && (
         <p className={c("muted small")}>
-          From {routine.sharedFrom.ownerName}'s shared routine.
+          {/* The teacher's note is only there, and says what they wrote last. */}
+          From{" "}
+          <Link to={`/shared/${routine.sharedFrom.id}`}>
+            {routine.sharedFrom.ownerName}'s shared routine
+          </Link>
+          .
         </p>
       )}
 
@@ -427,16 +459,21 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   <button
                     type="button"
                     aria-label={`Move ${drill.title} up`}
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
+                    // Not disabled: a step that reaches the end would take the keyboard's place with it.
+                    aria-disabled={index === 0 || undefined}
+                    onClick={() => index > 0 && move(index, -1)}
                   >
                     ↑
                   </button>
                   <button
                     type="button"
                     aria-label={`Move ${drill.title} down`}
-                    disabled={index === routine.drills.length - 1}
-                    onClick={() => move(index, 1)}
+                    aria-disabled={
+                      index === routine.drills.length - 1 || undefined
+                    }
+                    onClick={() =>
+                      index < routine.drills.length - 1 && move(index, 1)
+                    }
                   >
                     ↓
                   </button>

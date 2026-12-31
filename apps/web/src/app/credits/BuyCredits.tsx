@@ -12,6 +12,7 @@ import {
 import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../../ui";
 import { count, estimatedBuilds, money } from "./credit-math";
+import { keepForPayment } from "../../workshop/typed-request";
 import { useServices } from "../services";
 import { useResetOnReturn } from "../interaction/action";
 import { t } from "../../i18n";
@@ -38,7 +39,7 @@ export function BuyCreditsButton({
 }: {
   offer: FreeOffer | null;
   placement: string;
-  /** Come back to this Workshop page after paying, instead of Settings. */
+  /** Come back to this page after paying, with what was typed there. Any but a Workshop page gives Settings. */
   returnTo?: string;
   /** The button's first words ("Add credits": "Add credits: 500 for $5.00"). */
   label?: string;
@@ -66,6 +67,7 @@ export function BuyCreditsButton({
         returnTo,
       );
       checkoutCreated(checkoutMeasurement(), order, pack.id, placement);
+      if (returnTo) keepForPayment(returnTo);
       location.assign(url);
     } catch (e) {
       checkoutFailed(checkoutMeasurement(), pack.id, placement, e);

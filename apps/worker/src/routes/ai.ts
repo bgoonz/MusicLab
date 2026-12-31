@@ -157,18 +157,18 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
               : lastTier);
         }
       }
-      // Carrying on from a paid build of yours that ran short of credits: its draft, if still kept.
-      const resumeFrom =
-        read.data.resume && read.data.payWith === "credits"
-          ? pausedDraft(
-              (await store
-                .runResult(c.get("uid"), read.data.resume)
-                .catch(() => null)
-                .then((row) =>
-                  row?.errorCode === CREDITS_SHORT_CODE ? row.result : null,
-                )) ?? null,
-            )
-          : null;
+      // Carrying on from a paid build of yours that ran short of credits: its draft, if still kept. Whatever
+      // `payWith` says, credits can end up paying (run-engine.ts); used only when they do.
+      const resumeFrom = read.data.resume
+        ? pausedDraft(
+            (await store
+              .runResult(c.get("uid"), read.data.resume)
+              .catch(() => null)
+              .then((row) =>
+                row?.errorCode === CREDITS_SHORT_CODE ? row.result : null,
+              )) ?? null,
+          )
+        : null;
       return run<GenerateEvent>(
         c,
         kind,
@@ -220,7 +220,9 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           let draft: BuildDraft | undefined;
           // Only a model this run may use (a paid draft's model came from the same list).
           const resume =
-            resumeFrom && config.billing.paidModels.includes(resumeFrom.model)
+            resumeFrom &&
+            paidRuns.has(chat) &&
+            config.billing.paidModels.includes(resumeFrom.model)
               ? resumeFrom
               : undefined;
           try {

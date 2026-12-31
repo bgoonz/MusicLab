@@ -255,7 +255,7 @@ export function SharePanel({
               <Button
                 onClick={() =>
                   void sharePage({ title, url: link }).then(
-                    (said) => said && setStatus("copied"),
+                    (done) => done && setStatus(done),
                   )
                 }
               >

@@ -1,4 +1,5 @@
 import { IS_NATIVE } from "../../platform";
+import { plainMessage } from "../../app/load-state";
 import { showNotice } from "../../app/interaction/undo";
 import { t } from "../../i18n";
 import { announce } from "../../files/saving/announce";
@@ -55,7 +56,7 @@ export function downloadBlob(
       announce({
         type: "failed",
         name,
-        reason: error instanceof Error ? error.message : "",
+        reason: plainMessage(error),
       });
     }
     if (!native) {
@@ -68,8 +69,7 @@ export function downloadBlob(
     } catch (error) {
       // Rare (out of space, a file over 512 MB): say so rather than lose the file silently.
       showNotice(
-        t("{name} couldn't be saved.", { name }) +
-          (error instanceof Error && error.message ? ` ${error.message}` : ""),
+        `${t("{name} couldn't be saved.", { name })} ${plainMessage(error)}`,
       );
     }
   })();

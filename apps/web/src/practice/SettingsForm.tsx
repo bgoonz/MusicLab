@@ -4,6 +4,7 @@ import {
   resolveSettings,
   type SettingField,
   type SettingValues,
+  isEnter,
 } from "@practice-lab/protocol";
 import { useState } from "react";
 import { classes } from "../app/interaction/classes";
@@ -62,7 +63,7 @@ function SettingNumber({
           onCommit(next);
       }}
       onKeyDown={(event) => {
-        if (event.key === "Enter") event.currentTarget.blur();
+        if (isEnter(event)) event.currentTarget.blur();
       }}
     />
   );

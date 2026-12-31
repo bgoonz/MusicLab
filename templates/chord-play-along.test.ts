@@ -1,11 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 import { parseChart } from "../packages/sdk/src/chords/charts";
 import { guitar, keyboardVoicings } from "../packages/sdk/src/chords/voicings";
 import { createRandom, mulberry32 } from "../packages/sdk/src/theory/random";
+import {
+  meterAt,
+  meterSpans,
+  normalizeTempoMap,
+  type TempoMark,
+} from "../packages/sdk/src/timing/position";
 import { randomizer } from "../packages/sdk/src/theory/randomizer";
 
 /**
@@ -34,6 +40,9 @@ const tunings = {
 };
 const writtenFor = { value: "0" }; // Show chords for: concert pitch
 const spellShape = new Function(
+  "chart",
+  "shapeShown",
+  "keyOf",
   "lab",
   "SHAPE_TUNINGS",
   "shapeKind",
@@ -44,6 +53,9 @@ const spellShape = new Function(
   ${cut("function spellShape(")}
   return spellShape;`,
 )(
+  {},
+  {},
+  () => null,
   { theory: fullTheory(), patterns: { transposeChord } },
   tunings,
   () => "guitar",
@@ -56,6 +68,10 @@ describe("Chord Voicing Lab: spellShape", () => {
     expect(spellShape("E", shape)).toContain("3 fret 1 G♯");
   });
 
+  it("calls the 2nd of a sus2 chord its 2nd, and the 9th of a 9 chord its 9th", () => {
+    expect(spellShape("Csus2", null)).toContain("D (2nd)");
+    expect(spellShape("C9", null)).toContain("D (9th)");
+  });
   it("names a B♭ chord's notes with flats", () => {
     const words = spellShape("Bb", guitar("Bb")[0]);
     expect(words).toMatch(/fret \d+ B♭/);
@@ -81,7 +97,7 @@ describe("Chord Voicing Lab: spellShape", () => {
 
 describe("Chord Play-Along: the scale for a transposing instrument", () => {
   /** The scale line for a chord sounding at concert pitch, and the notes marked on the keyboard. */
-  const line = (up: string, symbol: string) => {
+  const line = (up: string, symbol: string, key: string | null = null) => {
     const text = { textContent: "" };
     const marked: string[][] = [];
     const fields: Record<string, unknown> = {
@@ -94,12 +110,13 @@ describe("Chord Play-Along: the scale for a transposing instrument", () => {
         "const asWritten =",
         "function scaleFor(symbol) {",
         "const SHOW =",
-        "function showScale(symbol) {",
+        "function showScale(",
       ]
         .map((head) => cutScript("chord-play-along.html", head))
         .join("\n")} showScale(symbol);`,
       {
         symbol,
+        keyOf: () => key,
         $: (id: string) => fields[id],
         lab: { theory: fullTheory(), patterns: { transposeChord } },
         followShape: () => {},
@@ -135,6 +152,35 @@ describe("Chord Play-Along: the scale for a transposing instrument", () => {
     ["7", "Bm7", "F♯ dorian: F♯ G♯ A B C♯ D♯ E"],
   ])("%s up from %s: %s", (up, symbol, words) => {
     expect(line(up, symbol)).toBe(words);
+  });
+
+  it("keeps a slash chord's own scale, whichever note is in the bass", () => {
+    const scale: Record<string, string> = {
+      Am7: "A dorian: A B C D E F♯ G",
+      Dm7b5: "D locrian: D E♭ F G A♭ B♭ C",
+      Ebm7: "E♭ dorian: E♭ F G♭ A♭ B♭ C D♭",
+      "F#m7": "F♯ dorian: F♯ G♯ A B C♯ D♯ E",
+      G7: "G mixolydian: G A B C D E F",
+      Cmaj7: "C major: C D E F G A B",
+    };
+    const basses: Record<string, string[]> = {
+      Am7: ["C", "E", "G", "D"],
+      Dm7b5: ["F", "Ab", "C"],
+      Ebm7: ["Gb", "Bb", "Db"],
+      "F#m7": ["A", "C#", "E"],
+      G7: ["B", "D", "F"],
+      Cmaj7: ["E", "G", "B"],
+    };
+    for (const [chord, words] of Object.entries(scale))
+      for (const bass of ["", ...basses[chord]!.map((note) => `/${note}`)])
+        expect(line("0", chord + bass), chord + bass).toBe(words);
+    // And for a transposing instrument: Am7/G reads Bm7/A on a B♭ one.
+    expect(line("2", "Am7/G")).toBe("B dorian: B C♯ D E F♯ G♯ A");
+  });
+
+  it("names the scale in the chart's key: B major reads A♭ on an E♭ instrument", () => {
+    expect(line("9", "B", "B")).toBe("A♭ major: A♭ B♭ C D♭ E♭ F G");
+    expect(line("9", "F#7", "B")).toBe("E♭ mixolydian: E♭ F G A♭ B♭ C D♭");
   });
 
   it("a setting changed while the band plays keeps the scale of the chord playing", () => {
@@ -180,17 +226,64 @@ it("Chord Play-Along: a chord of a random progression isn't taken for a written 
 });
 
 /** The number view's key and numerals (pass 3): chartKey and numeralsFor, cut out and run with the SDK's theory. */
-const { chartKey, numeralsFor } = new Function(
+const { chartKey, numeralsFor, spelledKey } = new Function(
   "lab",
   `${/const KEY_TONICS = [^;]*;/.exec(source)![0]}
   ${cut("function chartKey(")}
+  ${cut("function spelledKey(")}
   ${cut("function numeralsFor(")}
-  return { chartKey, numeralsFor };`,
+  return { chartKey, numeralsFor, spelledKey };`,
 )({ theory: fullTheory() }) as {
   chartKey: (symbols: string[]) => string | null;
   numeralsFor: (symbols: string[]) => ((symbol: string) => string) | null;
+  spelledKey: (symbols: string[], tied?: boolean) => string | null;
 };
 const words = (text: string) => text.split(" ");
+
+describe("Chord Play-Along: through the keys", () => {
+  /** The chart's chords each time around, up `shift` semitones. */
+  const through = (text: string, shift: number) => {
+    const scope: Record<string, any> = {
+      lab: {
+        charts: { parse: (chart: string) => parseChart(chart) },
+        patterns: { transposeChord },
+      },
+      spelledKey,
+      progressionText: () => text,
+      plain: (symbol: string) => symbol.replace("♭", "b"),
+      playingBeats: 4,
+      charts: new Map(),
+      version: `0:${shift}`,
+    };
+    const shown = runScript(
+      `${[
+        "const symbolsOf =",
+        "const chartKeys =",
+        "function keyOf(",
+        "const transposeText =",
+        "function chartFor(",
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} return symbolsOf(chartFor(version));`,
+      scope,
+    ) as string[];
+    return shown.join(" ");
+  };
+
+  it("writes each key's own chords, not a mixture of sharps and flats", () => {
+    expect(through("Cm7 | F7 | Bb", 1)).toBe("C#m7 F#7 B");
+    expect(through("Fm7 | Bb7 | Eb", 1)).toBe("F#m7 B7 E");
+    expect(through("C#m7 | F#7 | B", 1)).toBe("Dm7 G7 C");
+    expect(through("[A] | C G/B | Am F |", 1)).toBe("Db Ab/C Bbm Gb");
+    // As many chords fit C minor as E♭: both move to the same names.
+    expect(through("Eb | Ab | Bb7 | Cm", 1)).toBe("E A B7 C#m");
+    // No key to go by: chord by chord, as one chord on its own moves.
+    expect(through("C | F# | Bb | E", 2)).toBe("D G# C F#");
+    expect(through("Cm7 | F7 | Bb", 0)).toBe("Cm7 F7 Bb");
+    // Written with signs, it moves too.
+    expect(through("Cm7 | F7 | B♭", 1)).toBe("C#m7 F#7 B");
+  });
+});
 
 describe("Chord Play-Along: the number view", () => {
   it("finds the key from the chords, the first and last chord deciding between relatives", () => {
@@ -427,10 +520,22 @@ describe("Chord Play-Along: random progressions", () => {
   });
 });
 
-describe("Chord Play-Along: speeding up a loop", () => {
-  const range = (bpm: number, top: number) => {
+describe.each([
+  ["Chord Play-Along", "chord-play-along.html"],
+  ["its example", "../packages/generator/examples/chord-play-along.html"],
+])("%s: speeding up a loop", (_, file) => {
+  const cut = (head: string) => cutScript(file, head);
+  /** `then`: more of the tool's code, run once the loop is set. */
+  const range = (bpm: number, top: number, then = "") => {
     let set: Record<string, unknown> | null = null;
     const line = { textContent: "" };
+    const clock: Record<string, any> = {
+      bpm,
+      running: false,
+      range: null,
+      setRange: (next: typeof set) => (clock.range = set = next),
+      on: (_: string, fn: () => void) => (clock.stopped = fn),
+    };
     const values: Record<string, unknown> = {
       loop: { checked: true },
       loopRepeat: { value: "0" },
@@ -438,29 +543,594 @@ describe("Chord Play-Along: speeding up a loop", () => {
       rampTo: { value: String(top) },
       "loop-line": line,
     };
-    runScript(`${cut("function applyLoop(")} applyLoop();`, {
-      $: (id: string) => values[id],
-      chart: [{}],
-      markLoop: () => {},
-      loopBars: () => ({ from: 1, to: 2 }),
-      lab: {
-        clock: {
-          bpm,
-          running: false,
-          range: null,
-          setRange: (next: typeof set) => (set = next),
-        },
+    runScript(
+      `let byHand = null; ${cut("let startTempo =")} ${cut("function applyLoop(")}
+       ${cut('lab.clock.on("stop"')} applyLoop(); ${then}`,
+      {
+        $: (id: string) => values[id] ?? standIn(),
+        chart: [{}],
+        grooveMarks: [],
+        grooveWaiting: false,
+        lastPassDone: false,
+        markLoop: () => {},
+        loopBars: () => ({ from: 1, to: 2 }),
+        lab: { clock },
       },
-    });
+    );
     return { set, line: line.textContent };
   };
 
   it("climbs to Up to", () => {
     expect(range(70, 95).set).toMatchObject({ tempo: { step: 5, to: 95 } });
-    expect(range(70, 95).line).toContain("+5 BPM each time up to 95");
+    expect(range(70, 95).line).toMatch(/\+5 BPM (each time|a pass) up to 95/);
   });
   it("plays at the tempo chosen when that is already past Up to", () => {
     expect(range(120, 95).set).toEqual({ from: 0, bars: 2 });
     expect(range(120, 95).line).not.toContain("BPM");
   });
+  it("climbs at the next Play from a tempo lowered while it played above Up to", () => {
+    // Lowered to 60 while it plays, then stopped.
+    const lowered = range(100, 95, "lab.clock.bpm = 60; lab.clock.stopped();");
+    expect(lowered.set).toMatchObject({ tempo: { step: 5, to: 95 } });
+    expect(lowered.line).toContain("+5 BPM");
+  });
+});
+
+describe("Chord Play-Along: Undo", () => {
+  /** The chords box, the picker's Add, Ready-made and Undo, on the template's own handlers. */
+  function open() {
+    const fields: Record<string, any> = {
+      progression: { value: "C G" },
+      bass: { value: "roots" },
+      drums: { value: "pop" },
+    };
+    const on: Record<string, (event?: object) => void> = {};
+    const $ = (id: string) => {
+      const field = (fields[id] ??= {});
+      field.addEventListener = (type: string, then: () => void) =>
+        (on[`${id} ${type}`] = then);
+      return field;
+    };
+    const { writeChords } = runScript(
+      `${[
+        "const undoTexts =",
+        "let keptText =",
+        "let typing =",
+        "function remember(",
+        "function writeChords(",
+        "function persist() {",
+        '$("undo").addEventListener("click"',
+        '$("progression").addEventListener("input"',
+        '$("progression").addEventListener("change"',
+        '$("examples").addEventListener("change"',
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} persist(); return { writeChords };`,
+      {
+        $,
+        kept: null,
+        loopAt: {},
+        setGroove: (groove: string) => (fields.drums.value = groove),
+        scaleKind: () => "none",
+        shapeKind: () => "none",
+        lab: standIn({ settings: { preset: false }, clock: { bpm: 70 } }),
+      },
+    );
+    return {
+      add: (text: string) => writeChords(text),
+      type(...texts: string[]) {
+        for (const text of texts) {
+          fields.progression.value = text;
+          on["progression input"]!();
+        }
+      },
+      leave: () => on["progression change"]!(),
+      choose: (value: string, bass: string, groove: string) =>
+        on["examples change"]!({
+          target: { selectedOptions: [{ value, dataset: { bass, groove } }] },
+        }),
+      undo: () => on["undo click"]!(),
+      chords: () => fields.progression.value,
+      feel: () => [fields.drums.value, fields.bass.value],
+    };
+  }
+
+  it("takes back a run of typing on its own, then the chord before it", () => {
+    const tool = open();
+    tool.add("C G Am");
+    tool.type("D", "Dm", "Dm7");
+    tool.leave();
+    tool.type("Dm7 G7");
+    tool.undo();
+    expect(tool.chords()).toBe("Dm7");
+    tool.undo();
+    expect(tool.chords()).toBe("C G Am");
+    tool.undo();
+    expect(tool.chords()).toBe("C G");
+  });
+
+  it("puts back the drums and bass a ready-made progression changed", () => {
+    const tool = open();
+    tool.choose("Dm7 G7", "walking", "swing");
+    expect(tool.feel()).toEqual(["swing", "walking"]);
+    tool.undo();
+    expect(tool.chords()).toBe("C G");
+    expect(tool.feel()).toEqual(["pop", "roots"]);
+  });
+});
+
+it("Chord Play-Along names the key, or the first chord when several keys fit", () => {
+  const named = (text: string) =>
+    runScript(
+      `${[
+        "const KEY_TONICS =",
+        "function chartKey(",
+        "function spelledKey(",
+        "const symbolsOf =",
+        "const namedKeys =",
+        "function namedKey(",
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} return namedKey(shown);`,
+      {
+        lab: { theory: fullTheory() },
+        shown: {
+          bars: text.split(" ").map((symbol) => ({ chords: [{ symbol }] })),
+        },
+      },
+    );
+  expect(named("Dm7 G7 Cmaj7 Cmaj7")).toBe("C");
+  expect(named("Bm7b5 E7 Am7 Am7")).toBe("Am");
+  expect(named("F C")).toBeNull();
+});
+
+it("Chord Play-Along's Minor blues in C has the blues form's twelve bars", () => {
+  const [, chart] = /value="([^"]+)"[^>]*>\s*Minor blues in C/.exec(source)!;
+  const bars = chart!
+    .split("|")
+    .map((bar) => bar.trim())
+    .filter(Boolean);
+  bars.forEach((bar, i) => bar === "%" && (bars[i] = bars[i - 1]!));
+  expect(bars.join(" | ")).toBe(
+    "Cm7 | Cm7 | Cm7 | Cm7 | Fm7 | Fm7 | Cm7 | Cm7 | Ab7 | G7 | Cm7 | Dm7b5 G7",
+  );
+});
+
+describe("Chord Play-Along: a chart's time signatures", () => {
+  it("come round again every time through the chart", () => {
+    const chart = parseChart("| 4/4 C | 3/4 F | 4/4 G |");
+    let map: TempoMark[] | null = null;
+    runScript(
+      `${cutScript("chord-play-along.html", "function useTempoMap(")} useTempoMap();`,
+      {
+        chart,
+        playingBeats: 4,
+        grooveMarks: [],
+        lab: {
+          clock: {
+            meter: { beats: 4, unit: 4 },
+            setTempoMap: (marks: typeof map) => (map = marks),
+          },
+        },
+      },
+    );
+    const spans = meterSpans(
+      normalizeTempoMap(map!),
+      { beats: 4, unit: 4 },
+      192,
+    );
+    for (let bar = 0; bar < 300; bar++)
+      expect(meterAt(spans, bar).beats, `bar ${bar}`).toBe(
+        bar % 3 === 1 ? 3 : 4,
+      );
+  });
+});
+
+describe("Chord Play-Along: the band leads into the next key", () => {
+  /** What the band is told as bars go by: the chart now, and the one coming. */
+  const told = (range: object | null, bars: [number, number][]) => {
+    const said: string[] = [];
+    let beat: (info: object) => void = () => {};
+    runScript(
+      [
+        "let shift =",
+        "let told =",
+        "function comingVersion(",
+        "lab.clock.onBeat(({ bar, beat, pass })",
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n"),
+      {
+        chart: { bars: Array(4).fill({}) },
+        // Up a fifth each time around.
+        versionAt: (bar: number, pass: number) =>
+          `0:${range ? pass * 7 : Math.floor(bar / 4) * 7}`,
+        chartFor: (version: string) => version,
+        band: {
+          set: (next: { chart?: string; nextChart?: string }) =>
+            said.push(
+              next.chart ? `now ${next.chart}` : `next ${next.nextChart}`,
+            ),
+        },
+        lab: { clock: { range, onBeat: (fn: typeof beat) => (beat = fn) } },
+      },
+    );
+    for (const [bar, pass] of bars)
+      for (let b = 0; b < 4; b++) beat({ bar, pass, beat: b });
+    return said;
+  };
+  it("is told it two bars before a new time around, and once", () => {
+    expect(
+      told(
+        null,
+        [0, 1, 2, 3, 4, 5].map((bar) => [bar, 0]),
+      ),
+    ).toEqual(["next 0:7", "now 0:7"]);
+  });
+  it("is told it before a loop comes round", () => {
+    expect(
+      told({ from: 1, bars: 2 }, [
+        [1, 0],
+        [2, 0],
+        [1, 1],
+      ]),
+    ).toEqual(["next 0:7", "now 0:7", "next 0:14"]);
+  });
+});
+
+describe("Chord Play-Along: keys and progressions changed while the band plays", () => {
+  /** Plays a four-bar chart; `said` is each chart the band is given, `play(n)` the next n bars. */
+  const run = () => {
+    const said: string[] = [];
+    const values: Record<string, any> = {
+      keys: { value: "off" },
+      switch: { checked: false },
+      switchEvery: { value: "2" },
+    };
+    const change: Record<string, () => void> = {};
+    let beat: (info: object) => void = () => {};
+    const scope: Record<string, any> = {
+      $: (id: string) => ({
+        ...values[id],
+        addEventListener: (_: string, fn: () => void) => (change[id] = fn),
+      }),
+      chart: { bars: Array(4).fill({}) },
+      charts: new Map([["9:0", {}]]),
+      runProgressions: [],
+      chartFor: (version: string) => version,
+      band: {
+        set: (next: { chart?: string }) => next.chart && said.push(next.chart),
+      },
+      lab: {
+        random: { pickNew: (_: number[], last: number) => last + 1 },
+        clock: {
+          range: null,
+          running: true,
+          onBeat: (fn: typeof beat) => (beat = fn),
+        },
+      },
+    };
+    const { chartChanged } = runScript(
+      [
+        "let randomShifts =",
+        "function randomShift(",
+        "function progressionAt(",
+        "const versionAt =",
+        "const roundAt =",
+        "let round =",
+        "let beatAt =",
+        "let keysFrom =",
+        "let runsFrom =",
+        "function countAfresh(",
+        "function keysChanged(",
+        "function runsChanged(",
+        "function chartChanged(",
+        "function keyShift(",
+        "let shift =",
+        "let told =",
+        "function comingVersion(",
+        "lab.clock.onBeat(({ bar, beat, pass })",
+        '$("keys").addEventListener("change"',
+        '$("switch").addEventListener("change"',
+        '$("switchEvery").addEventListener("change"',
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n") + " return { chartChanged };",
+      scope,
+    );
+    let bar = 0;
+    const play = (bars: number) => {
+      for (const end = bar + bars; bar < end; bar++)
+        for (let b = 0; b < 4; b++) beat({ bar, pass: 0, beat: b });
+      return said.splice(0);
+    };
+    const set = (id: string, next: object) => {
+      values[id] = next;
+      change[id]!();
+    };
+    return { play, set, scope, chartChanged };
+  };
+
+  it("moves one step at the next time around, and home again when turned off", () => {
+    const { play, set } = run();
+    play(13); // into the fourth time around
+    set("keys", { value: "5" });
+    expect(play(3)).toEqual([]); // the rest of this one stays
+    expect(play(5)).toEqual(["0:5", "0:10"]);
+    set("keys", { value: "1" });
+    expect(play(4)).toEqual(["0:11"]);
+    set("keys", { value: "random" });
+    expect(play(4)).toEqual(["0:12"]);
+    set("keys", { value: "off" });
+    expect(play(2)).toEqual([]);
+    expect(play(5)).toEqual(["0:0"]);
+  });
+  it("counts in the new length when another chart is picked", () => {
+    const { play, set, scope, chartChanged } = run();
+    play(33); // into the ninth time around
+    set("keys", { value: "5" });
+    expect(play(4)).toEqual(["0:5"]);
+    // Twelve bars: bar 37 is in the fourth time around them, and bar 48 begins the next.
+    scope.chart = { bars: Array(12).fill({}) };
+    chartChanged(4, true);
+    expect(play(11)).toEqual([]);
+    expect(play(12)).toEqual(["0:10"]);
+    // And shorter: one step, not several.
+    scope.chart = { bars: Array(4).fill({}) };
+    chartChanged(12, true);
+    expect(play(4)).toEqual(["0:3"]);
+  });
+  it("plays another text at once, not a random one made from it", () => {
+    const { play, set, chartChanged } = run();
+    set("switch", { checked: true });
+    expect(play(9)).toEqual(["1:0"]);
+    chartChanged(4, true);
+    expect(play(7)).toEqual([]); // back at the text itself, for its two times around
+    expect(play(1)).toEqual(["1:0"]);
+  });
+  it("plays the progression on before a new one", () => {
+    const { play, set, scope } = run();
+    play(17);
+    set("switch", { checked: true });
+    expect(scope.charts.size).toBe(0); // one made before isn't played again
+    expect(play(7)).toEqual([]);
+    expect(play(1)).toEqual(["1:0"]);
+    set("switch", { checked: false });
+    expect(play(3)).toEqual([]);
+    expect(play(1)).toEqual(["0:0"]);
+  });
+});
+
+it("Chord Play-Along: a loop set after a groove in another meter is in that meter", () => {
+  const meters: number[] = [];
+  const scope: Record<string, any> = {
+    FEEL: { waltz: { beats: 3 } },
+    grooveMarks: [{ bar: 4, meter: [3, 4] }],
+    grooveWaiting: false,
+    chart: [{}],
+    loopBars: () => ({ from: 1, to: 2 }),
+    lab: standIn({
+      clock: standIn({
+        meter: { beats: 4 },
+        range: null,
+        running: true,
+        bpm: 90,
+        setMeter: (beats: number) => meters.push(beats),
+        setRange: () => meters.push(-1),
+      }),
+    }),
+    $: (id: string) =>
+      ({
+        loop: { checked: true },
+        drums: { value: "waltz" },
+        loopRepeat: { value: "0" },
+        rampStep: { value: "0" },
+        rampTo: { value: "95" },
+      })[id] ?? {},
+  };
+  runScript(
+    `${cutScript("chord-play-along.html", "function settleGroove(")}
+    ${cutScript("chord-play-along.html", "function applyLoop(")} applyLoop();`,
+    scope,
+  );
+  expect(meters).toEqual([3, -1]); // the meter first, then the jump
+  expect(scope.grooveMarks).toEqual([]);
+});
+
+describe("Chord Play-Along: the result", () => {
+  function open(chords = "C G Am F") {
+    const results: { summary: string; reps: number }[] = [];
+    const on: Record<string, () => void> = {};
+    let beat: (info: object) => void = () => {};
+    const progression = { value: chords };
+    const clock = standIn({
+      range: null,
+      bpm: 80,
+      on: (type: string, fn: () => void) => (on[type] = fn),
+      onBeat: (fn: typeof beat) => (beat = fn),
+    });
+    const scope: Record<string, any> = {
+      grooveWaiting: false,
+      isChart: false,
+      baseText: chords,
+      chart: parseChart(chords.split(" ").join(" | ")),
+      charts: new Map(),
+      versionAt: () => "0:0",
+      $: (id: string) =>
+        id === "progression"
+          ? progression
+          : id === "chords"
+            ? { checked: true }
+            : standIn({ value: "off-the-shelf", checked: false }),
+      lab: standIn({
+        clock,
+        result: (r: (typeof results)[0]) => results.push(r),
+      }),
+    };
+    scope.chartFor = () => scope.chart;
+    runScript(
+      [
+        "let barsPlayed =",
+        "function countFor(",
+        "function report(",
+        'lab.clock.on("start"',
+        "lab.clock.onBeat(\n    ({ bar",
+        'lab.clock.on("stop"',
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n"),
+      scope,
+    );
+    return {
+      results,
+      last: () => results.at(-1)!,
+      start: (bpm: number) => {
+        clock.bpm = bpm;
+        on.start!();
+      },
+      stop: () => on.stop!(),
+      loop: (from: number, bars: number, repeat?: number) =>
+        (clock.range = { from, bars, repeat }),
+      write(text: string) {
+        progression.value = scope.baseText = text;
+        scope.chart = parseChart(text.split(" ").join(" | "));
+      },
+      /** Bars from one to just before another, at a tempo. */
+      bars(from: number, to: number, bpm = 80, pass = 0, beats = 4) {
+        for (let at = from * 4; at < to * 4 - 4 + beats; at++)
+          beat({
+            bar: Math.floor(at / 4),
+            beat: at % 4,
+            bpm,
+            meter: { beats: 4 },
+            pass,
+            passStart: at === from * 4,
+            countingIn: false,
+            ui: () => {},
+          });
+      },
+    };
+  }
+
+  it("is told at every bar, before any Stop", () => {
+    const tool = open();
+    tool.start(80);
+    tool.bars(0, 6);
+    expect(tool.results).toHaveLength(6);
+    expect(tool.last().summary).toBe("6 bars of C G Am F up to 80 BPM");
+  });
+
+  it("starts again with other chords or another loop", () => {
+    const tool = open();
+    tool.start(180);
+    tool.bars(0, 20, 180);
+    tool.stop();
+    tool.write("Dm G C");
+    tool.start(70);
+    tool.bars(0, 1, 70);
+    tool.stop();
+    expect(tool.last().summary).toBe("1 bar of Dm G C up to 70 BPM");
+    tool.loop(0, 2);
+    tool.start(70);
+    for (let pass = 0; pass < 5; pass++) tool.bars(0, 2, 70, pass);
+    tool.loop(1, 2);
+    tool.bars(1, 3, 70, 0);
+    tool.bars(1, 2, 70, 1);
+    tool.stop();
+    expect(tool.last().summary).toBe(
+      "3 bars of Dm G C up to 70 BPM, looping bars 2–3 once",
+    );
+  });
+
+  it("names a tempo only when a bar was played at it", () => {
+    const tool = open();
+    tool.start(200); // stopped in the count-in
+    tool.stop();
+    expect(tool.results).toEqual([]);
+    tool.start(80);
+    tool.bars(0, 1, 80);
+    expect(tool.last().summary).toContain("up to 80 BPM");
+  });
+
+  it("counts loop passes finished, the last of a loop that ends too", () => {
+    const tool = open();
+    tool.loop(0, 4, 2);
+    tool.start(80);
+    tool.bars(0, 1);
+    tool.stop();
+    expect(tool.last()).toMatchObject({
+      summary: "1 bar of C G Am F up to 80 BPM",
+      reps: 1,
+    });
+    tool.start(80);
+    tool.bars(0, 4, 80, 0);
+    tool.bars(0, 4, 80, 1);
+    tool.stop();
+    expect(tool.last().reps).toBe(2);
+    expect(tool.last().summary).toContain("looping bars 1–4 2 times");
+  });
+
+  it("a jump back to a first bar finishes no time through", () => {
+    const tool = open();
+    tool.start(80);
+    tool.bars(0, 2);
+    tool.bars(4, 5);
+    expect(tool.last().reps).toBe(3); // bars, no time through yet
+  });
+});
+
+it("Chord Play-Along: a row drawn again keeps the keyboard on its button, and lets a click go", () => {
+  const run = (keyed: boolean) => {
+    let focused = "";
+    const buttons = (row: string) =>
+      ["C", "G", "Am"].map((name) => ({
+        matches: () => keyed,
+        focus: () => (focused = `${row} ${name}`),
+      }));
+    const row = {
+      children: buttons("old"),
+      replaceChildren(...made: ReturnType<typeof buttons>) {
+        row.children = made;
+      },
+    };
+    runScript(`${cut("function redraw(")} redraw(row, ...made);`, {
+      ...{ row, made: buttons("new") },
+      document: { activeElement: row.children[1] },
+    });
+    return focused;
+  };
+  expect(run(true)).toBe("new G");
+  expect(run(false)).toBe("");
+});
+
+it("Chord Play-Along: another loop picked after a tempo set by hand starts from that tempo", () => {
+  const clock: Record<string, unknown> = {
+    bpm: 95,
+    running: true,
+    range: { from: 0, bars: 2, tempo: { step: 5, to: 120 } },
+    // A jump puts back the tempo Play was pressed at.
+    setRange(range: unknown) {
+      clock.range = range;
+      clock.bpm = 80;
+    },
+  };
+  const scope: Record<string, any> = {
+    byHand: { bpm: 70, pass: 2 },
+    startTempo: 70,
+    chart: [{}],
+    settleGroove: () => {},
+    loopBars: () => ({ from: 3, to: 4 }),
+    lab: { clock },
+    $: (id: string) =>
+      ({
+        loop: { checked: true },
+        loopRepeat: { value: "0" },
+        rampStep: { value: "5" },
+        rampTo: { value: "120" },
+      })[id] ?? {},
+  };
+  const apply = `${cutScript("chord-play-along.html", "function applyLoop(")} applyLoop();`;
+  runScript(apply, scope);
+  expect(clock).toMatchObject({ bpm: 70, range: { from: 2 } });
+  expect(scope.byHand).toBeNull();
 });

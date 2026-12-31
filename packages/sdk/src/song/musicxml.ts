@@ -1,6 +1,5 @@
-import type { ChordKey } from "../recordings/chord-beats";
 import { dynamicsOf, WRITER } from "../score/sheet-loudness";
-import { speller } from "./chart-music";
+import { keyFifths, speller } from "./chart-music";
 import { scoreInstrument } from "./instruments";
 import { pieces, type Piece } from "./notation-pieces";
 import {
@@ -14,13 +13,7 @@ import {
 
 /** MusicXML and MIDI from a written song (types.ts). */
 
-/** The key signature in fifths (−7…7): G major 1, F major −1, A minor 0. */
-export function keyFifths(key: ChordKey | null): number {
-  if (!key) return 0;
-  const major = key.mode === "major" ? key.tonic : (key.tonic + 3) % 12;
-  const fifths = (major * 7) % 12; // C0 G1 D2 A3 E4 B5 F#6 Db7(=−5)…
-  return fifths > 6 ? fifths - 12 : fifths === 6 ? -6 : fifths;
-}
+export { keyFifths };
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -49,6 +42,9 @@ const KINDS: [RegExp, string, string, number?][] = [
 ];
 
 function harmony(text: string, offset = 0): string {
+  // No chord: the format wants a root all the same, shown as nothing.
+  if (text === "N.C.")
+    return `<harmony><root><root-step text="">C</root-step></root><kind text="N.C.">none</kind>${offset ? `<offset>${offset}</offset>` : ""}</harmony>`;
   const m = /^([A-G])([b#]?)([^/]*)(?:\/([A-G])([b#]?))?$/.exec(text);
   if (!m) return "";
   const alter = (a: string | undefined) =>

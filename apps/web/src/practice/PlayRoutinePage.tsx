@@ -1,4 +1,8 @@
-import type { SessionResult, Tool } from "@practice-lab/protocol";
+import {
+  joinResults,
+  type SessionResult,
+  type Tool,
+} from "@practice-lab/protocol";
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -10,21 +14,29 @@ import { hasVideoResources } from "../services/tools/youtube-library";
 import { templateSource } from "../library/templates/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
+  countedTime,
   drillSettings,
   formatSeconds,
-  joinResults,
   loadDrillTool,
   missingDrillMessage,
   newSession,
   newSessionId,
+  percentRight,
   routineSessions,
+  saidSomething,
+  skipsDrill,
   suggestPickUp,
   type DrillOutcome,
   type DrillSource,
   type RoutineRecord,
 } from "../services/practice/routines";
 import { guestUser } from "../services/sign-in/auth";
-import { dueReview, type ScheduledItem } from "../services/practice/review";
+import {
+  dueReview,
+  reviewedOutcome,
+  type ScheduledItem,
+} from "../services/practice/review";
+import { wasPracticed } from "../services/practice/calendar";
 import {
   QUIET_STATUS,
   READY_TIMER,
@@ -41,25 +53,26 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
-import { recapFrom, sendRecap } from "../services/practice/shared-routines";
+import {
+  recapFrom,
+  sendRecap,
+  sharingStopped,
+} from "../services/practice/shared-routines";
+import { chime, readyChime } from "./chime";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
   scoresFrom,
+  signedTime,
   startPractice,
 } from "../services/practice/completion-codes";
 import { rememberOpened } from "../services/tools/recent";
 import { FREE_API } from "../services/ai/generation";
 import { feel } from "../services/sound/haptics";
-import { preferPlayback } from "../services/sound/audio-session";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
 import { ActionError, useAction, useSignIn } from "../app/interaction/action";
+import { CopyButton } from "../app/interaction/CopyButton";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
@@ -67,6 +80,7 @@ import { showNotice } from "../app/interaction/undo";
 import {
   clearRoutineProgress,
   loadRoutineProgress,
+  proofTokenOf,
   saveRoutineProgress,
   type RoutineProgress,
 } from "../services/practice/routine-progress";
@@ -74,30 +88,6 @@ import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
 import { routineScene } from "../art/pages";
 
 const c = classes(styles);
-
-/** A short, quiet two-note chime from the app itself, when a drill's time is up. */
-function chime() {
-  try {
-    // Heard with the silent switch on, like the tools' sound.
-    preferPlayback();
-    const context = new AudioContext();
-    for (const [i, frequency] of [880, 1318.5].entries()) {
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      const start = context.currentTime + i * 0.18;
-      osc.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
-      osc.connect(gain).connect(context.destination);
-      osc.start(start);
-      osc.stop(start + 0.65);
-    }
-    window.setTimeout(() => void context.close(), 1500);
-  } catch {
-    // No audio: the banner is enough.
-  }
-}
 
 /** The storage a routine is played from (Services, or this device's while signed in). */
 type Home = Pick<Services, "routines" | "sessions" | "tools" | "progress"> & {
@@ -163,6 +153,8 @@ export function PlayRoutinePage() {
   const [unsent, setUnsent] = useState<{
     endedAt: number;
     message: string;
+    /** The teacher isn't sharing the routine any more: trying again doesn't help. */
+    stopped?: boolean;
   } | null>(null);
   const { signIn, error: signInError } = useSignIn();
   const { theme } = useTheme();
@@ -183,6 +175,20 @@ export function PlayRoutinePage() {
   const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"practice" | "recap">("practice");
+  /** Raised by Start over: the tool on screen starts again too, or its score would go on from before. */
+  const [run, setRun] = useState(0);
+  /** The recap, the drills again, a routine started over: a new page at the same address, begun at its top. */
+  const page = useRef<HTMLElement>(null);
+  const turned = useRef(false);
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    window.scrollTo(0, 0);
+    const heading = page.current?.querySelector("h1");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }, [phase, run]);
   // The current drill's timer waits until its tool starts playing (or Start drill is pressed).
   const [timer, setTimer] = useState<DrillTimer>(READY_TIMER);
   const counting = timerCounting(timer);
@@ -227,10 +233,13 @@ export function PlayRoutinePage() {
     seconds: number;
     scores: number;
   } | null>(null);
-  const proofToken = useRef<string | undefined>(undefined);
+  const proofToken = useRef<{ token: string; at: number } | undefined>(
+    undefined,
+  );
+  /** The Worker had a start token but gave no code for it. */
+  const [noProof, setNoProof] = useState(false);
   /** The code asked for at the last finish, until it comes. */
   const proofAsked = useRef<Promise<typeof proof> | null>(null);
-  const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
   const shownRoutine = useRef<string | undefined>(undefined);
   // The routine in progress is kept on this device as it goes (D-3): a reload picks it up again.
@@ -247,8 +256,9 @@ export function PlayRoutinePage() {
     let live = true;
     // Nothing is kept until this routine's own copy has been read.
     keeping.current = false;
-    // Another routine shows the sketch; a re-read of this one keeps it on screen.
-    if (shownRoutine.current !== routineId) {
+    // Another routine, or one not found before signing in, shows the sketch; a re-read of this one keeps it on
+    // screen.
+    if (shownRoutine.current !== routineId || routine === null) {
       setRoutine(undefined);
       setDrillTools([]);
     }
@@ -265,9 +275,12 @@ export function PlayRoutinePage() {
         sessionId.current = kept?.sessionId ?? newSessionId();
         if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
-          // After a reload, the one from when it was opened: a new one would count only from here.
-          const token = kept?.proofToken
-            ? Promise.resolve(kept.proofToken)
+          // After a reload, the one from when it was opened: a new one would count only from here. Not one too old
+          // to be signed by the end.
+          const earlier = kept ? proofTokenOf(kept) : undefined;
+          const at = earlier?.at ?? Date.now();
+          const token = earlier
+            ? Promise.resolve(earlier.token)
             : auth
                 .idToken()
                 .then((idToken) =>
@@ -276,7 +289,7 @@ export function PlayRoutinePage() {
                 .catch(() => null);
           proofStart.current = token;
           void token.then((got) => {
-            proofToken.current = got ?? undefined;
+            proofToken.current = got ? { token: got, at } : undefined;
           });
         }
         setSeconds(found.drills.map(() => 0));
@@ -320,7 +333,13 @@ export function PlayRoutinePage() {
             return "tool" in read &&
               read.tool?.manifest.review &&
               d.review !== false
-              ? dueReview(routineSessions(history), d.source)
+              ? dueReview(
+                  routineSessions(history),
+                  d.source,
+                  undefined,
+                  undefined,
+                  d.id,
+                )
               : [];
           }),
         );
@@ -446,9 +465,19 @@ export function PlayRoutinePage() {
   useEffect(() => {
     if (timeUp && phase === "practice" && !chimed.current.has(index)) {
       chimed.current.add(index);
-      chime();
+      void chime();
     }
   }, [timeUp, index, phase]);
+
+  // Any press here lets the chime sound later; the tool's own presses are in its frame, and don't count for this page.
+  useEffect(() => {
+    window.addEventListener("click", readyChime, true);
+    window.addEventListener("keydown", readyChime, true);
+    return () => {
+      window.removeEventListener("click", readyChime, true);
+      window.removeEventListener("keydown", readyChime, true);
+    };
+  }, []);
 
   const keep = useRef(() => {});
   keep.current = () => {
@@ -471,7 +500,12 @@ export function PlayRoutinePage() {
       sendToTeacher,
       ...(unsent ? { unsentEndedAt: unsent.endedAt } : {}),
       ...(proof ? { proof } : {}),
-      ...(proofToken.current ? { proofToken: proofToken.current } : {}),
+      ...(proofToken.current
+        ? {
+            proofToken: proofToken.current.token,
+            proofTokenAt: proofToken.current.at,
+          }
+        : {}),
     };
     // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
     if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
@@ -519,6 +553,14 @@ export function PlayRoutinePage() {
     if (routine) clearRoutineProgress(owner.current, routine.id);
   }
 
+  /** The tool goes from the page: the timer is ready again, with nothing keeping it going. */
+  function waitForTool() {
+    setTimer(READY_TIMER);
+    keptGoing.current = { tool: false, musician: false };
+    guard.current = { ...guard.current, soundAt: null };
+    setQuiet(false);
+  }
+
   /** Start over: the picked-up session goes, and the routine starts again from the first drill. */
   function startOver() {
     if (!routine) return;
@@ -527,14 +569,17 @@ export function PlayRoutinePage() {
     setSeconds(routine.drills.map(() => 0));
     setResults({});
     setSkipped(new Set());
+    turned.current = true;
     setPhase("practice");
+    setRun((now) => now + 1);
     setPickUp("");
     suggested.current = "";
     setSendToTeacher(false);
     setUnsent(null);
     setProof(null);
+    setNoProof(false);
     proofAsked.current = null;
-    setTimer(READY_TIMER);
+    waitForTool();
     startedAt.current = Date.now();
     practicedUntil.current = 0;
     resultBefore.current = undefined;
@@ -549,8 +594,11 @@ export function PlayRoutinePage() {
   if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (routine === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={routineId}
+        find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );
@@ -585,16 +633,16 @@ export function PlayRoutinePage() {
       title: toolAt(i)?.manifest.title ?? d.title,
       source: d.source,
       plannedMinutes: d.minutes,
-      seconds: Math.round(seconds[i] ?? 0),
-      skipped: skippedNow.has(d.id) || (seconds[i] ?? 0) < 1,
+      ...countedTime(seconds[i] ?? 0, skippedNow.has(d.id)),
       result: results[d.id] ?? null,
       ...(reviews[i]?.length
         ? { reviewed: reviews[i]!.map((item) => item.item) }
         : {}),
     }));
 
-  function advance(skip: boolean) {
+  function advance(skipPressed: boolean) {
     if (!routine || !drill) return;
+    const skip = skipPressed && skipsDrill(spent);
     // A step done (not skipped): a success tap you can feel in the app (services/sound/haptics.ts).
     if (!skip) feel("done");
     const nextSkipped = skip ? new Set(skipped).add(drill.id) : skipped;
@@ -611,13 +659,12 @@ export function PlayRoutinePage() {
       setPickUp(suggested.current);
     }
     // Back at the drills, the timer waits for the tool again: this one has gone from the page.
-    setTimer(READY_TIMER);
-    keptGoing.current = { tool: false, musician: false };
-    guard.current = { ...guard.current, soundAt: null };
-    setQuiet(false);
+    waitForTool();
+    turned.current = true;
     setPhase("recap");
     // More practice after a recap that didn't arrive: the session ends later than it said.
     setUnsent((now) => now && { ...now, endedAt: endedAt() });
+    setNoProof(false);
     if (routine?.sharedFrom && proofStart.current) {
       const list = outcomes(skippedNow);
       const total = list.reduce((sum, o) => sum + o.seconds, 0);
@@ -635,6 +682,7 @@ export function PlayRoutinePage() {
             routine.title,
             scores,
           );
+          if (!done && proofAsked.current === asked) setNoProof(true);
           if (!done || done.seconds < (proof?.seconds ?? 0)) return null;
           const made = { ...done, scores: scores.length };
           if (proofAsked.current === asked) setProof(made);
@@ -658,18 +706,33 @@ export function PlayRoutinePage() {
         pickUp: pickUp.trim().slice(0, 2000),
       };
       const sent = await sentOrQueued(sessions.save(session));
+      const practiced = wasPracticed(session);
       // The routine may have been deleted while it was played; the session is saved either way.
-      const dated = (home ?? services).routines
-        .patch(routine.id, { lastPracticedAt: session.endedAt })
-        .catch(() => {});
+      const dated = practiced
+        ? (home ?? services).routines
+            .patch(routine.id, { lastPracticedAt: session.endedAt })
+            .catch(() => {})
+        : Promise.resolve();
       if (!unsent) {
         analytics.count("session_completed");
         if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
           analytics.practiced();
-        void profiles.practiced(user).catch(() => {});
+        if (practiced) void profiles.practiced(user).catch(() => {});
       }
       const teacher = routine.sharedFrom;
       if (send && teacher && db && !user.isGuest) {
+        // Offline the recap waits with the session: it can't be looked up, and mustn't wait for the answer.
+        if (sent && (await sharingStopped(db, teacher.id))) {
+          setUnsent({
+            endedAt: session.endedAt,
+            message: t(
+              "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.",
+              { teacher: teacher.ownerName },
+            ),
+            stopped: true,
+          });
+          return;
+        }
         // The code may still be on its way when Save is pressed at once.
         const signed =
           (await Promise.race([
@@ -706,7 +769,7 @@ export function PlayRoutinePage() {
     const list = outcomes();
     const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
     return (
-      <main className={c("page recap")}>
+      <main className={c("page recap")} ref={page}>
         {dialog}
         <PageHeader
           art={routineScene}
@@ -740,36 +803,36 @@ export function PlayRoutinePage() {
                 </span>
               </div>
               {o.result?.summary && <p>{o.result.summary}</p>}
-              {o.result?.attempts ? (
+              {percentRight(o.result) !== null && (
                 <p className={c("muted small")}>
-                  {Math.round(
-                    ((o.result.correct ?? 0) / o.result.attempts) * 100,
-                  )}
-                  % right
+                  {percentRight(o.result)}% right
                 </p>
-              ) : null}
+              )}
               {o.reviewed?.length && !o.skipped ? (
                 <p className={c("small")} data-testid="reviewed">
                   Brought back: {o.reviewed.join(", ")}.{" "}
                   {(() => {
-                    const still = o.reviewed.filter((item) =>
-                      o.result?.missed?.includes(item),
-                    );
-                    const known = o.reviewed.filter(
-                      (item) =>
-                        o.result?.correctItems?.includes(item) &&
-                        !still.includes(item),
+                    const { still, known, unasked } = reviewedOutcome(
+                      o.reviewed,
+                      o.result,
                     );
                     return (
                       <>
                         {still.length ? (
                           <>Still tricky: {still.join(", ")}. </>
-                        ) : o.result ? (
-                          <>None of them missed this time. </>
                         ) : null}
                         {known.length ? (
-                          <>Moved up a box: {known.join(", ")}.</>
+                          <>
+                            {t("Got right: {items}.", {
+                              items: known.join(", "),
+                            })}{" "}
+                          </>
                         ) : null}
+                        {unasked.length
+                          ? t("Not asked this time: {items}.", {
+                              items: unasked.join(", "),
+                            })
+                          : null}
                       </>
                     );
                   })()}
@@ -782,10 +845,8 @@ export function PlayRoutinePage() {
                   ))}
                 </div>
               ) : null}
-              {!o.skipped && !o.result && (
-                <p className={c("muted small")}>
-                  This tool doesn't report results.
-                </p>
+              {!o.skipped && !saidSomething(o.result) && (
+                <p className={c("muted small")}>{t("No result this time.")}</p>
               )}
             </Card>
           ))}
@@ -811,7 +872,10 @@ export function PlayRoutinePage() {
             />
             {user.isGuest
               ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
-              : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
+              : t(
+                  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)",
+                  { teacher: routine.sharedFrom.ownerName },
+                )}
           </label>
         )}
         {routine.sharedFrom && user.isGuest && services.auth.canSignIn && (
@@ -830,8 +894,8 @@ export function PlayRoutinePage() {
           <div className={c("small")} data-testid="completion-code">
             <p>
               Completion code for {routine.sharedFrom.ownerName} (a signed time
-              report): Practice Lab signed at least{" "}
-              {Math.floor(proof.seconds / 60)} min with this routine open
+              report): Practice Lab signed {signedTime(proof.seconds)} with this
+              routine open
               {proof.scores
                 ? ", and the scores your tools reported on this device, so they can't be edited afterwards"
                 : ""}
@@ -842,19 +906,16 @@ export function PlayRoutinePage() {
               <code className={c("proof-code")}>
                 {proof.code.slice(0, 24)}…
               </code>
-              <button
-                type="button"
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(proof.code)
-                    .then(() => setCopied(true))
-                    .catch(() => {})
-                }
-              >
-                {copied ? "Copied" : "Copy code"}
-              </button>
+              <CopyButton text={proof.code} />
             </div>
           </div>
+        )}
+        {routine.sharedFrom && !proof && noProof && (
+          <p className={c("muted small")} data-testid="no-completion-code">
+            {t(
+              "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.",
+            )}
+          </p>
         )}
         <div className={c("row")}>
           <Button
@@ -865,7 +926,12 @@ export function PlayRoutinePage() {
           >
             {saving.busy ? t("Saving…") : "Save and finish"}
           </Button>
-          <Button onClick={() => setPhase("practice")}>
+          <Button
+            onClick={() => {
+              turned.current = true;
+              setPhase("practice");
+            }}
+          >
             Back to the drills
           </Button>
           <Button
@@ -900,14 +966,16 @@ export function PlayRoutinePage() {
             data-testid="recap-unsent"
             action={
               <span className={c("row")}>
-                <Button
-                  size="sm"
-                  data-testid="resend-recap"
-                  disabled={saving.busy}
-                  onClick={() => void save(true)}
-                >
-                  {t("Try again")}
-                </Button>
+                {!unsent.stopped && (
+                  <Button
+                    size="sm"
+                    data-testid="resend-recap"
+                    disabled={saving.busy}
+                    onClick={() => void save(true)}
+                  >
+                    {t("Try again")}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   disabled={saving.busy}
@@ -929,7 +997,7 @@ export function PlayRoutinePage() {
   const tool = toolAt(index);
   const read = drillTools[index];
   return (
-    <main className={c("page play-routine")}>
+    <main className={c("page play-routine")} ref={page}>
       <div className={c("play-head")}>
         <div>
           <p className={c("crumbs")}>
@@ -1038,7 +1106,7 @@ export function PlayRoutinePage() {
       <div className={c("tool-stage")}>
         {tool ? (
           <ToolFrame
-            key={drill!.id}
+            key={`${run}:${drill!.id}`}
             tool={tool}
             theme={theme}
             progress={(home ?? services).progress}

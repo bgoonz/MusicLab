@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
 import { tapTempo } from "../tap-tempo";
 
@@ -5,6 +6,7 @@ import { tapTempo } from "../tap-tempo";
 export function tempo({ clock }: Pick<Deps, "clock">) {
   // ---------- <lab-tempo clock min max value> ----------
   class Tempo extends LabElement {
+    static observedAttributes = ["min", "max", "value"];
     #value = 70;
     #range!: HTMLInputElement;
     #label!: HTMLInputElement;
@@ -36,9 +38,8 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
         'input[type="range"]',
       )!;
       this.#label = this.querySelector<HTMLInputElement>(".lab-tempo-number")!;
+      this.#limits();
       for (const input of [this.#range, this.#label]) {
-        input.min = String(this.#min);
-        input.max = String(this.#max);
         // The field's own event stays in here: listeners on the control get only its "change", with the BPM.
         input.addEventListener("change", (event) => event.stopPropagation());
       }
@@ -51,8 +52,9 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
         this.#label.value = String(this.#value);
       });
       this.#label.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") this.#label.blur();
+        if (isEnter(event)) this.#label.blur();
         if (event.key === "Escape") {
+          event.preventDefault(); // used here: it doesn't leave full page too
           this.#label.value = String(this.#value);
           this.#label.blur();
         }
@@ -83,6 +85,25 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
           ? clock.bpm
           : numberAttr(this, "value", 70);
       this.#set(initial, this.hasAttribute("clock"));
+    }
+    /** A changed `min`, `max` or `value`: shown, and set on the clock it is bound to, with no "change" event. */
+    attributeChangedCallback(name: string) {
+      if (!this.#label) return; // not built yet
+      const bound = this.hasAttribute("clock");
+      if (name !== "value") this.#limits();
+      const current = bound ? clock.bpm : this.#value;
+      this.#set(
+        name === "value" ? numberAttr(this, "value", current) : current,
+        false,
+      );
+      if (bound && this.#value !== Math.round(clock.bpm))
+        clock.bpm = this.#value;
+    }
+    #limits() {
+      for (const input of [this.#range, this.#label]) {
+        input.min = String(this.#min);
+        input.max = String(this.#max);
+      }
     }
     protected subscribe() {
       if (!this.hasAttribute("clock")) return;

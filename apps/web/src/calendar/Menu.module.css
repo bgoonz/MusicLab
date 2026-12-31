@@ -52,6 +52,11 @@
   left: 0;
   right: auto;
 }
+/* No room below it on the screen: above its button. */
+.pop-menu-list.up {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
 .wide > .pop-menu-list.left {
   width: max(100%, 220px);
 }

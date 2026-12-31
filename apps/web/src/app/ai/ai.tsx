@@ -2,6 +2,7 @@ import { freeThenKey } from "../../services/ai/free-then-key";
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import {
   availability,
+  blockedBy,
   canRun,
   payWithFor,
   payerFor,
@@ -165,8 +166,9 @@ function paying(
       base.generate(
         {
           ...request,
-          // Carrying on from a build that ran short of credits: that was a credits build.
-          payWith: payWith ?? (request.resume ? "credits" : undefined),
+          // Carrying on from a build that ran short of credits: that was a credits build. A key of the
+          // musician's own still comes first (services/ai/free-then-key.ts).
+          payWith: request.resume && !request.ownKey ? "credits" : payWith,
         },
         onEvent,
         signal,
@@ -195,12 +197,20 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const [modelDraft, setModelDraft] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState<false | "key" | "sign-in">(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [free, setFree] = useState<FreeStatus | null>(null);
+  // The last answer about free builds, and the account it is about: another account's is no answer.
+  const [answered, setAnswered] = useState<{
+    userId: string;
+    free: FreeStatus | null;
+    /** The status couldn't be read: why, said in place of "used up", until it can (pass 3, E-8). */
+    failed?: unknown;
+  } | null>(null);
+  const hasAllowance = !user.isGuest && Boolean(FREE_API);
+  const answer = hasAllowance && answered?.userId === user.id ? answered : null;
+  const free = answer?.free ?? null;
+  const freeFailed = answer?.failed ?? null;
   // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
-  const [freeLoaded, setFreeLoaded] = useState(user.isGuest || !FREE_API);
+  const freeLoaded = !hasAllowance || answer !== null;
   const [freeChecks, setFreeChecks] = useState(0);
-  // The free-builds status couldn't be read: why, said in place of "used up", until it can (pass 3, E-8).
-  const [freeFailed, setFreeFailed] = useState<unknown>(null);
   const [freeOffer, setFreeOffer] = useState<FreeOffer | null>(null);
   // Fetched when something that shows the offer appears, not on every visit.
   const offerAsked = useRef(false);
@@ -229,32 +239,32 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // Free builds belong to the signed-in account; ask again whenever that changes.
   useEffect(() => {
     let live = true;
-    if (user.isGuest || !FREE_API) {
-      setFree(null);
-      setFreeFailed(null);
-      setFreeLoaded(true);
+    if (!hasAllowance) {
+      setAnswered(null);
       return;
     }
+    const userId = user.id;
     void auth
       .idToken()
       .then((token) => (token ? fetchFreeStatus(token) : null))
       .then(
         (status) => {
-          if (!live) return;
-          setFree(status);
-          setFreeFailed(null);
-          setFreeLoaded(true);
+          if (live) setAnswered({ userId, free: status });
         },
         (error: unknown) => {
           if (!live) return;
-          setFreeFailed(error ?? new Error("No answer"));
-          setFreeLoaded(true);
+          // What was known of this account stays.
+          setAnswered((last) => ({
+            userId,
+            free: last?.userId === userId ? last.free : null,
+            failed: error ?? new Error("No answer"),
+          }));
         },
       );
     return () => {
       live = false;
     };
-  }, [auth, user.id, user.isGuest, freeChecks]);
+  }, [auth, user.id, hasAllowance, freeChecks]);
   // Ask again once the connection is back.
   useWhenBackOnline(Boolean(freeFailed), refreshFree);
 
@@ -343,39 +353,48 @@ export function AiProvider({ children }: { children: ReactNode }) {
   ) => {
     if (sourceFor(kind) !== "none") return null;
     const payer = payers[kind];
-    if (free?.paused && payer !== "credits" && saved !== "key")
-      return canBuy
-        ? t(
-            "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.",
-          )
-        : t(
-            "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.",
-          );
-    if (payer === "key")
-      return user.isGuest && auth.canSignIn && freeOffer
-        ? signedOut
-        : t("Add your OpenRouter key in Options.");
-    if (payer === "credits")
-      return canBuy
-        ? t(
-            "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.",
-          )
-        : t(
-            "Paid credits can't cover a request right now. Add your own OpenRouter key.",
-          );
-    if (!FREE_API) return null;
-    if (user.isGuest) return auth.canSignIn && freeOffer ? signedOut : null;
-    if (freeFailed)
-      return t("Your free AI allowance couldn't be checked. {reason}", {
-        reason: explainError(freeFailed),
-      });
-    if (!free) return null;
-    if (!free.budgetOpen)
-      return t(
-        "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.",
-        { date: budgetBack },
-      );
-    return usedUp;
+    if (user.isGuest && payer !== "credits" && auth.canSignIn && freeOffer)
+      return signedOut;
+    switch (
+      blockedBy(kind, {
+        saved,
+        payer,
+        free,
+        failed: Boolean(freeFailed),
+      })
+    ) {
+      case "unread":
+        return t("Your free AI allowance couldn't be checked. {reason}", {
+          reason: explainError(freeFailed),
+        });
+      case "paused":
+        return canBuy
+          ? t(
+              "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.",
+            )
+          : t(
+              "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.",
+            );
+      case "budget":
+        return t(
+          "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.",
+          { date: budgetBack },
+        );
+      case "key":
+        return t("Add your OpenRouter key in Options.");
+      case "credits":
+        return canBuy
+          ? t(
+              "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.",
+            )
+          : t(
+              "Paid credits can't cover a request right now. Add your own OpenRouter key.",
+            );
+      case "used-up":
+        return usedUp;
+      default:
+        return null;
+    }
   };
   const freeMessage = blocked(
     "build",

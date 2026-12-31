@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 11,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -655,7 +655,8 @@
   // fresh passage, straight through.
   const LISTEN_BAR = 0;
   const TAP_BARS = [1, 2, 3, 4];
-  const oneTake = () => $("mode").value === "one-take";
+  // From the page, which setMode() changes once the run is over: a run belongs to the mode it was played in.
+  const oneTake = () => $("root").dataset.mode === "one-take";
   let passage = []; // one take: four bars of four cells
   const $ = (id) => document.getElementById(id);
 
@@ -666,6 +667,7 @@
   let bar = []; // four cells
   let expected = []; // { time, bar, id: position in the bar (beats) } for the tapping bars
   let played = []; // audio times of taps, claps and played notes
+  let early = []; // those from before there were notes to match them with
   let secondsPerBeat = 60 / 70;
   let best = null;
   let kept = null; // what the musician had saved: a routine's settings never replace it
@@ -744,10 +746,20 @@
     finished = null;
   }
 
+  const idleWords = () =>
+    oneTake()
+      ? "Read it through, then press Start."
+      : "Press play and tap along. The first bar is a warm-up.";
   function resetStats() {
     foldTake();
     expected = [];
     played = [];
+    early = [];
+    if (!lab.clock.running) {
+      // The last run's words go with its rhythm.
+      $("root").classList.remove("summed");
+      $("phase").textContent = idleWords();
+    }
     for (const id of ["hits", "missed", "avg", "score"])
       $(id).textContent = "–";
     $("last").textContent = "";
@@ -757,8 +769,18 @@
   let completed = false; // the run went through to its end, rather than being stopped
   function finish() {
     completed = true;
+    endedAt = performance.now();
     lab.clock.stop();
   }
+  /** When a run last ended by itself. A Space meant for its last note doesn't start another and clear the marks; Enter is no tap, so it does. */
+  let endedAt = -Infinity;
+  const LATE_KEY_MS = 1500;
+  function ignoreLate(event) {
+    if (event.key === " " && performance.now() - endedAt < LATE_KEY_MS)
+      event.preventDefault();
+  }
+  document.addEventListener("keydown", ignoreLate, true);
+  document.addEventListener("keyup", ignoreLate, true);
   /** How many notes a whole run has. */
   const runNotes = () =>
     oneTake()
@@ -815,6 +837,7 @@
       if (barIndex === 0 && beat === 0) {
         expected = lab.excerpt.expected({ start: time, bpm });
         excerptAt = expected.map((note) => ((note.time - time) * bpm) / 60);
+        takeEarly();
       }
       // Again on every beat, so the notes stay with the click when the tempo changes.
       const { beats, unit } = lab.excerpt.meter;
@@ -838,6 +861,7 @@
             bar: barIndex,
             id: expected.length,
           });
+        takeEarly();
         if (beat === 0)
           ui(
             () =>
@@ -870,6 +894,7 @@
           bar: barIndex,
           id: beat + onset,
         });
+      takeEarly();
       ui(() => {
         if (beat === 0)
           $("phase").textContent =
@@ -896,7 +921,8 @@
   /** Score one played note. `now` is its audio-clock time: from a tap, or from the microphone. */
   function tap(now = lab.clock.inputTime()) {
     // Notes during the count-in and the listening bar don't count.
-    if (!lab.clock.running || !expected.length) return;
+    if (!lab.clock.running) return;
+    if (!expected.length) return void early.push(now);
     played.push(now);
     const result = match(true);
     const mine = played.length - 1;
@@ -911,6 +937,22 @@
       $("last").textContent = "no note there";
       pad.classList.add("miss");
     }
+    showStats(result);
+    drawTimeline(result);
+  }
+
+  /** The first scored notes are in: one played a little early for them counts, as it does for any later note. */
+  function takeEarly() {
+    if (!early.length || !expected.length) return;
+    const from = expected[0].time - windows().missMs / 1000;
+    const mine = early.filter((time) => time >= from);
+    early = [];
+    if (!mine.length) return;
+    played.unshift(...mine);
+    const result = match(true);
+    const first = result.results[0];
+    if (first.offsetMs !== null)
+      $("last").textContent = lab.score.words(first.offsetMs, windows().goodMs);
     showStats(result);
     drawTimeline(result);
   }
@@ -1008,10 +1050,14 @@
   // While a run's summary shows (phones give it the whole feedback line).
   lab.clock.on("start", () => $("root").classList.remove("summed"));
   lab.clock.on("stop", () => {
+    const whole = runNotes();
+    if (!completed && expected.length) {
+      // Stopped early: the notes it hadn't come to weren't missed (a whole excerpt is laid out at bar 1).
+      const due = match(true).results.filter((r) => r.rating !== "pending");
+      expected = due.map((r) => expected[r.index]);
+    }
     if (!expected.length) {
-      $("phase").textContent = oneTake()
-        ? "Read it through, then press Start."
-        : "Press play and tap along. The first bar is a warm-up.";
+      $("phase").textContent = idleWords();
       return;
     }
     const result = match(false);
@@ -1053,9 +1099,9 @@
     const counts = document.createElement("span");
     counts.className = "counts";
     if (!clean || avg === null)
-      counts.textContent = `${result.matched} hits, ${missed} missed or extra. `;
+      counts.textContent = `${result.matched} ${result.matched === 1 ? "hit" : "hits"}, ${missed} missed or extra. `;
     const words = !completed
-      ? `Stopped early: ${result.matched} of ${runNotes()} notes.`
+      ? `Stopped early: ${result.matched} of ${whole} notes.`
       : clean && avg !== null
         ? `Clean run: ${timing}. Score ${result.score}.`
         : `${avg !== null ? `${timing[0].toUpperCase()}${timing.slice(1)}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
@@ -1115,6 +1161,7 @@
       return;
     }
     if (!expected.length) {
+      early.push(lab.clock.inputTime());
       if (oneTake()) {
         $("last").textContent = "Not yet: wait for bar 1.";
         return;
@@ -1169,22 +1216,45 @@
   lab.mic.onOnset((onset) => {
     if ($("input").value === "mic") tap(onset.time);
   });
-  $("input").addEventListener("change", async () => {
+  /** Start waits while the microphone opens: nothing played before it would be heard. */
+  function holdStart(on) {
+    for (const button of document.querySelectorAll(
+      "lab-play-button button, #take",
+    ))
+      button.disabled = on;
+  }
+  /** Without the microphone the pad is what's played on: say why. */
+  function backToPad(why) {
+    $("input").value = "tap";
     padLabel();
-    if ($("input").value === "mic") {
-      cancelCountdown();
-      lab.clock.stop(); // the app may check the sound first, the first time on these speakers or headphones
-      try {
-        await lab.mic.start();
-      } catch (error) {
-        $("input").value = "tap";
-        padLabel();
-        $("phase").textContent = error.message;
-        lab.announce(error.message);
-      }
-    } else {
+    $("phase").textContent = why;
+    lab.announce(why);
+  }
+  let micTurn = 0;
+  $("input").addEventListener("change", async () => {
+    const turn = ++micTurn;
+    padLabel();
+    if ($("input").value !== "mic") {
+      holdStart(false);
       lab.mic.stop();
+      return;
     }
+    cancelCountdown();
+    lab.clock.stop(); // the app may check the sound first, the first time on these speakers or headphones
+    holdStart(true);
+    try {
+      await lab.mic.start();
+    } catch (error) {
+      if (turn === micTurn) backToPad(error.message);
+    }
+    if (turn === micTurn) holdStart(false);
+  });
+  // The microphone was unplugged, or the app closed it: every note would count as missed.
+  lab.mic.onChange((on) => {
+    if (on || $("input").value !== "mic") return;
+    cancelCountdown();
+    lab.clock.stop();
+    backToPad("The microphone went off. Tap instead, or choose it again.");
   });
   $("new").addEventListener("click", () => {
     cancelCountdown();
@@ -1204,9 +1274,8 @@
       lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
       $("passage-score").setAttribute("abc", lab.excerpt.toAbc());
       $("excerpt-name").textContent =
-        `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bars)`;
+        `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bar${lab.excerpt.bars === 1 ? "" : "s"})`;
       resetStats();
-      $("phase").textContent = "Read it through, then press Start.";
       return;
     }
     const level = Number($("level").value);
@@ -1223,7 +1292,6 @@
       `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${passage.map((cells) => cells.map((c) => c.abc).join(" ")).join(" | ")} |]`,
     );
     resetStats();
-    $("phase").textContent = "Read it through, then press Start.";
   }
   let countdown = null;
   /** The reading time is over before it ran out: no run starts by itself after it. */
@@ -1232,7 +1300,7 @@
     clearInterval(countdown);
     countdown = null;
     $("take").textContent = "Start";
-    $("phase").textContent = "Read it through, then press Start.";
+    $("phase").textContent = idleWords();
   }
   // Escape stops a run or its reading time, as on the practice Play button (Space taps).
   document.addEventListener("keydown", (event) => {
@@ -1242,7 +1310,9 @@
       event.repeat ||
       !oneTake() ||
       !(countdown || lab.clock.running) ||
-      event.target.closest?.("input, select, textarea, [contenteditable]")
+      event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();
@@ -1256,7 +1326,7 @@
       return;
     }
     $("passage-score").clear();
-    let left = Math.max(0, Math.round(Number($("scan").value) || 0));
+    let left = scanSeconds();
     $("take").textContent = "Stop";
     const go = () => {
       clearInterval(countdown);
@@ -1296,7 +1366,18 @@
     setMode();
     persist();
   });
-  $("scan").addEventListener("change", persist);
+  let scan = 8;
+  /** Seconds to read before a take. An emptied box keeps the last ones. */
+  function scanSeconds() {
+    const typed = $("scan").valueAsNumber;
+    if (Number.isFinite(typed))
+      scan = Math.min(30, Math.max(0, Math.round(typed)));
+    return scan;
+  }
+  $("scan").addEventListener("change", () => {
+    $("scan").value = scanSeconds();
+    persist();
+  });
 
   // ---- Hear your timing: the written rhythm (rim) with what you played (clap) on top. ----
   let lastRun = null;
@@ -1332,18 +1413,20 @@
     if (tapTempo) tapTempo.textContent = "Tap tempo";
   });
   function persist() {
+    // The average milliseconds off: when two saves meet, the lower one is the better.
+    const record = { best, bestIs: "lowest" };
     lab.save(
       lab.settings.preset
-        ? { ...kept, best }
+        ? { ...kept, ...record }
         : {
-            best,
+            ...record,
             level: $("level").value,
             // An excerpt is read in one take at its own tempo: neither is the musician's choice.
             ...(lab.excerpt
               ? kept && { bpm: kept.bpm, mode: kept.mode }
               : { bpm: lab.clock.bpm, mode: $("mode").value }),
             passage: passageNumber,
-            scan: Number($("scan").value),
+            scan: scanSeconds(),
             strictness: $("strictness").value,
           },
     );

@@ -77,6 +77,8 @@ The other controls:
   recording going when you leave it; only a microphone is taken away.
 - **Audio file** is a different pedal. Each press adds a chosen file as a layer, and the first file
   sets the loop and plays.
+- **A loop whose next top is more than 25 seconds away:** the overdub counts in now and starts on the loop's
+  next bar line instead. The hint says it starts partway through.
 
 ## Audit, 10 December (branch `claude/looper-flow`)
 

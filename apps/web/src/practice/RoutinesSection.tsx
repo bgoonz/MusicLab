@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router";
 import { ActionError, useAction } from "../app/interaction/action";
 import { LoadFailed, useLoad } from "../app/load";
 import { useServices } from "../app/services";
+import { focusIfLost } from "../app/interaction/motion";
+import { composing } from "@practice-lab/protocol";
 import { t } from "../i18n";
 import { timeAgo } from "../library/export/files";
 import {
@@ -14,11 +16,13 @@ import {
   type RoutineRecord,
   type SessionRecord,
 } from "../services/practice/routines";
+import { wasPracticed } from "../services/practice/calendar";
 import { sentOrQueued } from "../services/queued-write";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";
+import { readyChime } from "./chime";
 import { hasVideoResources } from "../services/tools/youtube-library";
 
 const c = classes(styles);
@@ -61,6 +65,12 @@ export function RoutinesSection({
   // A new routine is named first and only saved once it has a name.
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
+  const newButton = useRef<HTMLButtonElement>(null);
+  const cancelNaming = () => {
+    setNaming(false);
+    setName("");
+    focusIfLost(() => newButton.current);
+  };
 
   useEffect(() => {
     let live = true;
@@ -69,7 +79,9 @@ export function RoutinesSection({
       (all) =>
         live &&
         setLast(
-          routineSessions(all).sort((a, b) => b.endedAt - a.endedAt)[0] ?? null,
+          routineSessions(all)
+            .filter(wasPracticed)
+            .sort((a, b) => b.endedAt - a.endedAt)[0] ?? null,
         ),
       () => {},
     );
@@ -78,8 +90,9 @@ export function RoutinesSection({
     };
   }, [sessions, refreshKey]);
 
-  const create = (routine: RoutineRecord, then: "edit" | "play") =>
-    making.run(async () => {
+  const create = (routine: RoutineRecord, then: "edit" | "play") => {
+    if (then === "play") readyChime();
+    return making.run(async () => {
       await sentOrQueued(routines.save(routine));
       navigate(
         then === "edit"
@@ -87,6 +100,7 @@ export function RoutinesSection({
           : `/routines/${routine.id}/play`,
       );
     }, t("Couldn't save the routine."));
+  };
 
   return (
     <Section
@@ -94,7 +108,11 @@ export function RoutinesSection({
       title="Your routines"
       action={
         !naming && (
-          <Button data-testid="new-routine" onClick={() => setNaming(true)}>
+          <Button
+            ref={newButton}
+            data-testid="new-routine"
+            onClick={() => setNaming(true)}
+          >
             New routine
           </Button>
         )
@@ -121,10 +139,7 @@ export function RoutinesSection({
               data-testid="new-routine-name"
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setNaming(false);
-                  setName("");
-                }
+                if (event.key === "Escape" && !composing(event)) cancelNaming();
               }}
             />
           </Field>
@@ -136,14 +151,7 @@ export function RoutinesSection({
           >
             Create
           </Button>
-          <Button
-            onClick={() => {
-              setNaming(false);
-              setName("");
-            }}
-          >
-            Cancel
-          </Button>
+          <Button onClick={cancelNaming}>Cancel</Button>
         </form>
       )}
       <ActionError error={making.error} />
@@ -230,6 +238,7 @@ export function RoutinesSection({
                     aria-disabled={!canStart}
                     onClick={(event) => {
                       if (!canStart) event.preventDefault();
+                      else readyChime();
                     }}
                   >
                     Start

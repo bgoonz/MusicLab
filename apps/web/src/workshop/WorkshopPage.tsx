@@ -31,10 +31,17 @@ import { AiBar } from "./AiBar";
 import { AiProgress } from "../app/ai/AiProgress";
 import { usePromptImages } from "./PromptPictures";
 import { COST_WAIT_MS, withTotal } from "./run-cost";
+import { oneAtATime } from "./one-at-a-time";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
 import { hasTypedCode, useToolVersions } from "./useToolVersions";
+import {
+  keepTyped,
+  stillWaiting,
+  typedBeforePaying,
+  typedOn,
+} from "./typed-request";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
@@ -44,11 +51,12 @@ import {
   useWorkshopPresence,
 } from "../services/ai/build-history";
 import { loadPausedBuild } from "../services/ai/paused-build";
-import { loadUnsavedBuild } from "../services/ai/unsaved-build";
+import { loadUnsavedBuilds } from "../services/ai/unsaved-build";
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/frame/leave-warning";
 import { PageLoadFailed, PageLoading, useSlow } from "../app/load";
+import { plainMessage } from "../app/load-state";
 import { MissingItem, deviceTool } from "../app/account/MissingItem";
 import { t } from "../i18n";
 
@@ -100,8 +108,9 @@ export function WorkshopPage() {
       handoff?.lessonLink ||
       params.has("code") ||
       params.has("credits") ||
+      typedBeforePaying("/new") ||
       loadPausedBuild(user.id, "/new") ||
-      loadUnsavedBuild(user.id, "/new") ||
+      loadUnsavedBuilds(user.id, "/new").length ||
       collectableBuilds(user.id).length
     );
   };
@@ -173,8 +182,19 @@ function Workshop() {
   };
 
   const handoff = location.state as Handoff | null;
-  const pendingPrompt = useRef<string | null>(handoff?.prompt ?? null);
-  const pendingLesson = useRef<string | null>(handoff?.lesson ?? null);
+  // Read once: the box notes what it says from then on.
+  const [before] = useState(() => ({
+    edited: typedOn(location.key),
+    paid: typedBeforePaying(location.pathname),
+  }));
+  const pendingPrompt = useRef<string | null>(
+    handoff?.prompt
+      ? stillWaiting(handoff.prompt, before.edited?.prompt ?? handoff.prompt)
+      : null,
+  );
+  const pendingLesson = useRef<string | null>(
+    (handoff && before.edited?.lesson) ?? handoff?.lesson ?? null,
+  );
   const pictures = usePromptImages(handoff?.images);
   const imagesNow = useRef(pictures.images);
   imagesNow.current = pictures.images;
@@ -183,14 +203,19 @@ function Workshop() {
   const keyAsked = useRef(false);
   // Signing in swaps this page for a moment (the tool may have to move into the account first): what was
   // typed comes back with it, on the same address.
-  const typed = useRef({ at: "", prompt: "", lesson: "" });
-  const at = useRef(location.pathname);
-  at.current = location.pathname;
+  const typed = useRef(before.paid);
+  const at = useRef(location);
+  at.current = location;
   const onTyped = useCallback((prompt: string, lesson: string) => {
-    typed.current = { at: at.current, prompt, lesson };
+    const { key: entry, pathname: path } = at.current;
+    typed.current = { entry, path, prompt, lesson };
+    keepTyped(typed.current);
+    // A request still waiting for AI is the one in the box now.
+    pendingPrompt.current = stillWaiting(pendingPrompt.current, prompt);
+    pendingLesson.current = lesson || null;
   }, []);
   const typedHere =
-    typed.current.at === location.pathname ? typed.current : null;
+    typed.current?.path === location.pathname ? typed.current : null;
   const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
 
   useEffect(() => {
@@ -258,10 +283,11 @@ function Workshop() {
   const [deciding, setDeciding] = useState(false);
   async function decide(action: () => Promise<void>) {
     setDeciding(true);
+    setGen((g) => ({ ...g, error: undefined }));
     try {
       await action();
     } catch (error) {
-      setGen((g) => ({ ...g, error: (error as Error).message }));
+      setGen((g) => ({ ...g, error: plainMessage(error) }));
     } finally {
       setDeciding(false);
     }
@@ -312,8 +338,14 @@ function Workshop() {
       top.current?.scrollIntoView({ block: "start" });
   }, [gen.busy, gen.error]);
 
-  /** Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be. */
-  async function runSource(text = source): Promise<Tool | null> {
+  const [oneRun] = useState(() => oneAtATime<Tool | null>());
+  /**
+   * Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be.
+   * Pressed twice, it is one run: a second save of a template's code would be a second tool.
+   */
+  const runSource = () => oneRun(() => runTyped(source));
+
+  async function runTyped(text: string): Promise<Tool | null> {
     let parsed: Tool;
     try {
       parsed = parseToolFile(text);
@@ -334,11 +366,17 @@ function Workshop() {
     try {
       const saved = await saveEdited(parsed);
       startRun(saved);
-      setCleanSource(text);
+      if (saved.manifest.id === parsed.manifest.id) setCleanSource(text);
+      else {
+        // Saved as a new tool (it was a template's code): the editor has that one now, so the next Run changes it.
+        const own = serializeToolFile(saved);
+        setCleanSource(own);
+        setSource((now) => (now === text ? own : now));
+      }
       setTypedKept(false);
       return saved;
     } catch (error) {
-      setParseError((error as Error).message);
+      setParseError(plainMessage(error));
       return null;
     }
   }
@@ -398,12 +436,15 @@ function Workshop() {
     return <PageLoadFailed error={subject.error} onRetry={retry} />;
   if (subject.kind === "missing")
     return (
-      <MissingItem
-        id={id}
-        find={deviceTool}
-        detail={t("This tool may have been deleted.")}
-        onMoved={retry}
-      />
+      <>
+        {leaveDialog}
+        <MissingItem
+          id={id}
+          find={deviceTool}
+          detail={t("This tool may have been deleted.")}
+          onMoved={retry}
+        />
+      </>
     );
 
   const crumbs: Crumb[] = [{ label: "Library", to: "/" }];
@@ -656,8 +697,11 @@ function Workshop() {
               <AiProgress progress={gen} testId="stage-progress" />
             ) : (
               <p className={c("muted")}>
-                Describe a tool to build it with AI,{" "}
-                <Link to="/">start from a template</Link>, or{" "}
+                {aiOff ? "" : "Describe a tool to build it with AI, "}
+                <Link to="/templates">
+                  {aiOff ? "Start from a template" : "start from a template"}
+                </Link>
+                {aiOff ? " or " : ", or "}
                 <Button variant="link" onClick={() => setShowCode(true)}>
                   paste a tool file
                 </Button>
@@ -672,9 +716,14 @@ function Workshop() {
       {aiOff ? (
         <Notice data-testid="ai-off-note">
           AI is off
-          {tool
-            ? ": change this tool by editing its code (Show code), or export it."
-            : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
+          {tool ? (
+            ": change this tool by editing its code (Show code), or export it."
+          ) : (
+            <>
+              . Start from a <Link to="/templates">ready-made tool</Link> or{" "}
+              <Link to="/tools">import a tool file</Link>.
+            </>
+          )}{" "}
           <Link to="/settings#ai">Turn AI back on</Link>
         </Notice>
       ) : (
@@ -735,7 +784,11 @@ function Workshop() {
               placeholder="Paste or write a tool file here and press Run."
               onChange={(event) => setSource(event.target.value)}
               onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === "Enter")
+                if (
+                  (event.metaKey || event.ctrlKey) &&
+                  event.key === "Enter" &&
+                  !event.repeat
+                )
                   void runSource();
               }}
             />

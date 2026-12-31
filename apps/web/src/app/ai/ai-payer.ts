@@ -32,7 +32,10 @@ export function availability(account: {
   const open = Boolean(free && free.budgetOpen && !free.paused);
   const builds = open ? free!.remaining : 0;
   const fixes = open ? (free!.repairsRemaining ?? 0) : 0;
-  const assists = open ? free!.assists.remaining : 0;
+  const assists =
+    free && !free.paused && (free.assistsOpen ?? free.budgetOpen)
+      ? free.assists.remaining
+      : 0;
   // Credits are the musician's own money: a paused or used-up free allowance doesn't touch them.
   const pay = (left: number): PayerAvailability => ({
     key: account.key,
@@ -83,6 +86,37 @@ export function payerFor(
     return defaultPayer(own);
   }
   return saved;
+}
+
+/**
+ * Why a request can't run, once nothing can pay for it. What is only out of reach for now (an
+ * allowance that couldn't be read, or this month's shared budget) comes before "add a key": nothing of theirs is
+ * used up. Null while the allowance is still loading.
+ */
+export function blockedBy(
+  kind: "build" | "assist",
+  account: {
+    saved: Payer | null;
+    payer: Payer;
+    free: FreeStatus | null;
+    /** The allowance couldn't be read. */
+    failed: boolean;
+  },
+): "unread" | "paused" | "budget" | "used-up" | "key" | "credits" | null {
+  const { saved, payer, free, failed } = account;
+  if (saved !== "key") {
+    if (!free && failed) return "unread";
+    if (free && payer !== "credits") {
+      if (free.paused) return "paused";
+      const [left, open] =
+        kind === "build"
+          ? [free.remaining, free.budgetOpen]
+          : [free.assists.remaining, free.assistsOpen ?? free.budgetOpen];
+      if (left > 0 && !open) return "budget";
+    }
+  }
+  if (payer !== "free") return payer;
+  return free ? "used-up" : null;
 }
 
 /** Whether `payer` can run this kind of request now. */

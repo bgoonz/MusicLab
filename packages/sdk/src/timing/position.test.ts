@@ -3,6 +3,7 @@ import {
   meterAt,
   meterSpans,
   normalizeTempoMap,
+  passEdges,
   passTempo,
   positionAt,
   readMeter,
@@ -397,5 +398,29 @@ describe("seeded random", () => {
       const n = r.int(3, 5);
       expect(n >= 3 && n <= 5).toBe(true);
     }
+  });
+});
+
+describe("passEdges", () => {
+  const four = () => fourFour;
+  it("finds where a loop starts and ends, inside a bar too", () => {
+    expect(passEdges({ from: 2, bars: 2 }, four)).toEqual({
+      from: { bar: 2, beat: 0 },
+      to: { bar: 4, beat: 0 },
+    });
+    expect(passEdges({ from: { bar: 1, beat: 2 }, beats: 4 }, four)).toEqual({
+      from: { bar: 1, beat: 2 },
+      to: { bar: 2, beat: 2 },
+    });
+    expect(passEdges({ from: 3 }, four)).toBeNull();
+    expect(passEdges(null, four)).toBeNull();
+  });
+  it("follows the meters it goes through", () => {
+    const mixed = (bar: number) =>
+      bar === 1 ? { beats: 3, unit: 4 } : fourFour;
+    expect(passEdges({ from: 0, beats: 8 }, mixed)!.to).toEqual({
+      bar: 2,
+      beat: 1,
+    });
   });
 });

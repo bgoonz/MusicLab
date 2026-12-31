@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 6,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -390,6 +390,8 @@
       </button>
     </div>
     <div class="lab-feedback" id="feedback" role="status"></div>
+    <!-- The marked places are only colour on the neck: named here for a screen reader. -->
+    <div class="lab-sr-only" id="marked" role="status"></div>
     <div class="step" id="step">
       <span class="lab-label" id="step-label">Root</span>
       <button type="button" id="back" hidden>‹ Change the root</button>
@@ -740,6 +742,13 @@
       );
       return options[0];
     }
+    // A tritone goes by the name its pair usually has: C F♯, but B F and E B♭, not E A♯.
+    const TRITONES =
+      "C F#,C# G,D G#,Eb A,E Bb,F B,F# C,G C#,Ab D,A Eb,Bb E,B F".split(",");
+    const spellInterval = (pc, item) =>
+      item.semis === 6
+        ? TRITONES[pc].split(" ")
+        : spellRoot(pc, ["1P", item.id]).notes;
 
     // ---------- State ----------
     let mode = "intervals",
@@ -771,7 +780,8 @@
       sessionBest = 0,
       topChallenge = 0;
     const missed = new Map(),
-      rightItems = new Set();
+      rightItems = new Set(),
+      playedOn = new Set(); // the instruments answered on
     let configured = false;
     // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
     let touched = false;
@@ -810,7 +820,7 @@
       }
       return items.filter((item) => preset(set).includes(item.id));
     };
-    // Shapes missed in recent sessions come back about half the time: "note F#", "minor 6th", "major 7th chord".
+    // Shapes missed in recent sessions come back about three times in ten: "note F#", "minor 6th", "major 7th chord".
     const REVIEW = [...NOTES, ...INTERVALS, ...CHORDS].filter((item) =>
       lab.review.includes(item.label),
     );
@@ -854,10 +864,16 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
+    __mode.leave = () => saveTimer && saveNow(); // for the other mode
 
     function report() {
+      // Named only when there was one: the answers count for all of them.
+      const on =
+        playedOn.size > 1
+          ? `${playedOn.size} instruments`
+          : `the ${instrumentId}`;
       lab.result({
-        summary: `${correct} of ${attempts} on the ${instrumentId} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+        summary: `${correct} of ${attempts} on ${on} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
         attempts,
         correct,
         measurements: {
@@ -1204,7 +1220,9 @@
         : REVIEW.filter((item) => item.kind === mode && pool.includes(item));
       // Try the item chosen, then the others, until one has a shape within the frets.
       const first =
-        review.length && lab.random.chance(0.3) ? pick(review) : choose(pool);
+        (review.length && lab.random.chance(0.3)
+          ? lab.random.pickOther(review, current?.item)
+          : undefined) ?? choose(pool);
       const order = [
         first,
         ...lab.random.shuffle(pool.filter((item) => item !== first)),
@@ -1225,8 +1243,8 @@
           );
           if (shapes.length) {
             const marks = pick(shapes);
-            const { notes } = spellRoot(marks[0].midi % 12, ["1P", item.id]);
-            return { item, marks, names: notes, rootPc: marks[0].midi % 12 };
+            const rootPc = marks[0].midi % 12;
+            return { item, marks, names: spellInterval(rootPc, item), rootPc };
           }
         } else {
           const roots = lab.random.shuffle(
@@ -1317,6 +1335,7 @@
         button.classList.remove("lab-correct", "lab-wrong");
       if (!current) {
         answered = true;
+        $("marked").textContent = "";
         $("readout").textContent = "–";
         $("feedback").textContent =
           `None of these fit in the first ${maxFret()} frets: choose more frets under Settings, or other shapes.`;
@@ -1336,6 +1355,8 @@
         current.marks.map(({ string, fret }) => ({ string, fret })),
         "active",
       );
+      $("marked").textContent =
+        `Marked: ${current.marks.map(where).join("; ")}.`;
       showStep(
         mode === "notes" || (mode === "chords" && $("askRoot").checked)
           ? "root"
@@ -1367,7 +1388,7 @@
         lab.sound.note(
           48 + pc + (instrumentId === "bass" ? -12 : 12),
           "4n",
-          undefined,
+          lab.sound.pressTime(),
           { instrument: instrument.sound },
         );
         return;
@@ -1462,6 +1483,7 @@
       answered = true;
       const label = current.item.label;
       attempts += 1;
+      playedOn.add(instrumentId);
       tally.add(label, right);
       const queued = again.find((entry) => entry.label === label);
       again = again.filter((entry) => entry.label !== label);
@@ -1808,6 +1830,12 @@
       "A#",
       "B",
     ];
+    // How a note is said, in the chosen names. The neck, the hints and the saved misses go by NAMES.
+    const system = lab.settings.values.names;
+    const nameOf = (pc) =>
+      system === "letter"
+        ? NAMES[pc]
+        : lab.theory.noteLabel(NAMES[pc], { names: system, octave: "none" });
     // Strings from the lowest-sounding (string 0, as <lab-fretboard> counts them) up, with the names players use.
     const INSTRUMENTS = {
       guitar: {
@@ -1870,7 +1898,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${attempts} notes, best streak ${sessionBest}`,
+        summary: `${correct} of ${attempts} note${attempts === 1 ? "" : "s"}, best streak ${sessionBest}`,
         attempts,
         correct,
         measurements: { "best streak": sessionBest },
@@ -1914,6 +1942,7 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
+    __mode.leave = () => saveTimer && saveNow(); // for the other mode
 
     /** A new neck for the instrument (its tuning is read when the element is built). */
     function buildNeck() {
@@ -1931,25 +1960,25 @@
 
     /** One chip per string, highest string first as players number them; at least one stays on. */
     function buildStrings() {
-      const list = chosen[instrumentId];
       $("strings").replaceChildren(
         ...instrument.strings
           .map((name, string) => {
             const chip = document.createElement("label");
             const box = document.createElement("input");
             box.type = "checkbox";
-            box.checked = list.includes(string);
+            box.checked = chosen[instrumentId].includes(string);
             box.addEventListener("change", () => {
               const next = instrument.strings
                 .map((_, i) => i)
-                .filter((i) => (i === string ? box.checked : list.includes(i)));
+                .filter((i) =>
+                  i === string ? box.checked : chosen[instrumentId].includes(i),
+                );
               if (!next.length) {
                 box.checked = true;
                 return;
               }
               chosen[instrumentId] = next;
               persist();
-              buildStrings();
               next_();
             });
             chip.append(box, ` ${name}`);
@@ -1984,14 +2013,14 @@
       $("mode-find").setAttribute("aria-pressed", String(mode === "find"));
       $("names").hidden = mode !== "name";
       $("listen").hidden = mode !== "find";
-      if (mode !== "find" && lab.mic.active) lab.mic.stop();
+      if (mode !== "find") lab.mic.stop(); // even while the browser still asks
       persist();
       next_();
     }
 
-    for (const name of NAMES) {
+    for (const [pc, name] of NAMES.entries()) {
       const button = document.createElement("button");
-      button.textContent = name;
+      button.textContent = nameOf(pc);
       button.addEventListener("click", () => nameAnswer(name, button));
       $("names").append(button);
     }
@@ -1999,16 +2028,22 @@
     function next_() {
       const maxFret = $("maxFret").value;
       const strings = chosen[instrumentId];
-      let position;
       const review =
         instrumentId === "guitar"
           ? REVIEW.filter(
               (r) => strings.includes(r.string) && r.fret <= maxFret,
             )
           : [];
-      if (review.length && lab.random.chance(0.5))
-        position = lab.random.pick(review);
-      else {
+      let position =
+        review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              review,
+              current,
+              (due, last) =>
+                due.string === last.string && due.fret === last.fret,
+            )
+          : undefined;
+      if (!position) {
         // The strings missed lately come up more often; a different fret from the last question.
         let tries = 0;
         do {
@@ -2044,14 +2079,14 @@
       } else {
         $("marked").textContent = "";
         $("feedback").textContent =
-          `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}${lab.mic.active ? ": play it" : ""}.`;
+          `Find ${nameOf(current.midi % 12)} on the ${stringName(current.string)}${lab.mic.active ? ": play it" : ""}.`;
         $("reveal").hidden = false;
       }
       showProgress();
     }
 
-    /** Score an answer (once per question), light every place the note is, and wait for Next. */
-    function settle(right, message) {
+    /** Score an answer (once per question), light every place the note is and the fret pressed, and wait for Next. */
+    function settle(right, message, pressed) {
       answered = true;
       streak = right ? streak + 1 : 0;
       attempts += 1;
@@ -2067,9 +2102,11 @@
       const name = NAMES[current.midi % 12];
       neck.clear();
       neck.mark(name, "hint");
-      neck.mark(current, right ? "good" : "bad");
+      // Naming it, the place shown was answered wrong; finding it, a press elsewhere was.
+      neck.mark(current, right || mode === "find" ? "good" : "bad");
+      if (pressed) neck.mark(pressed, right ? "good" : "bad");
       $("feedback").textContent =
-        `${message} Here is every ${name} on the neck.`;
+        `${message} Here is every ${nameOf(current.midi % 12)} on the neck.`;
       $("feedback").className =
         `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
       $("streak").textContent = streak;
@@ -2086,34 +2123,38 @@
       const right = name === correctName;
       button.classList.add(right ? "lab-correct" : "lab-wrong");
       if (!right)
-        [...$("names").children]
-          .find((b) => b.textContent === correctName)
-          .classList.add("lab-correct");
-      settle(right, lab.answer.text(right, correctName));
-      if (!right) showPairHint(() => lab.theory.hint.note(correctName, name));
+        $("names").children[current.midi % 12].classList.add("lab-correct");
+      settle(right, lab.answer.text(right, nameOf(current.midi % 12)));
+      // The hints speak in letters.
+      if (!right && system === "letter")
+        showPairHint(() => lab.theory.hint.note(correctName, name));
     }
 
     /** Find it: a tap on the asked string counts; a tap on another string only says which string it was. */
     function onFret(event) {
       if (mode !== "find" || answered) return;
       const { string, fret, midi } = event.detail;
-      if ($("play").checked)
-        lab.sound.note(midi, "4n", undefined, { instrument: instrument.sound });
-      const name = NAMES[current.midi % 12];
+      if ($("play").checked) {
+        lab.sound.note(midi, "4n", lab.sound.pressTime(), {
+          instrument: instrument.sound,
+        });
+        own = { note: midi % 12, until: performance.now() + OWN_NOTE_MS };
+      }
+      const name = nameOf(current.midi % 12);
       if (string !== current.string) {
         $("feedback").textContent =
           `That's the ${stringName(string)}. Find ${name} on the ${stringName(current.string)}.`;
         return;
       }
       const right = midi % 12 === current.midi % 12;
-      if (!right) neck.mark({ string, fret }, "bad");
       settle(
         right,
         right
           ? `${lab.answer.text(true)}: ${name} is fret ${fret} on the ${stringName(string)}.`
-          : `${lab.answer.text(false, `fret ${current.fret}`)} That was ${NAMES[midi % 12]}.`,
+          : `${lab.answer.text(false, `fret ${current.fret}`)} That was ${nameOf(midi % 12)}.`,
+        { string, fret },
       );
-      if (!right)
+      if (!right && system === "letter")
         showPairHint(() =>
           lab.theory.hint.fretboard(
             current,
@@ -2132,9 +2173,13 @@
       steady = 0,
       lastReading = 0,
       held = null;
+    // The note a tap just played, coming back from the speaker: not the musician's.
+    let own = { note: -1, until: 0 };
+    const OWN_NOTE_MS = 1500;
     lab.mic.onPitch((reading) => {
-      if (mode !== "find" || answered) return;
+      if (mode !== "find") return;
       const now = performance.now();
+      if (now < own.until && reading.midi % 12 === own.note) return;
       if (now - lastReading > 150) {
         held = null;
         steady = 0;
@@ -2143,8 +2188,10 @@
       steady = reading.midi === heard ? steady + 1 : 1;
       heard = reading.midi;
       if (steady < 3 || reading.midi === held) return;
+      // A note still ringing from the last answer must stop or change before it counts again.
       held = reading.midi;
-      const name = NAMES[current.midi % 12];
+      if (answered) return;
+      const name = nameOf(current.midi % 12);
       // Any octave of the note counts: on most strings the asked fret is the only one in reach.
       if (reading.midi % 12 === current.midi % 12) {
         settle(
@@ -2159,7 +2206,7 @@
           ? ` That's ${Math.abs(off)} fret${Math.abs(off) > 1 ? "s" : ""} ${off > 0 ? "too high" : "too low"}.`
           : "";
       $("feedback").textContent =
-        `I heard ${NAMES[reading.midi % 12]}.${away} Find ${name} on the ${stringName(current.string)}.`;
+        `I heard ${nameOf(reading.midi % 12)}.${away} Find ${name} on the ${stringName(current.string)}.`;
     });
     const showListening = () => {
       $("listen").textContent = lab.mic.active ? "Stop listening" : "Listen";
@@ -2177,7 +2224,7 @@
         showListening();
         if (!answered)
           $("feedback").textContent =
-            `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}: play it.`;
+            `Find ${nameOf(current.midi % 12)} on the ${stringName(current.string)}: play it.`;
       } catch (error) {
         $("feedback").textContent =
           `${error.message} You can tap the fret instead.`;
@@ -2189,7 +2236,7 @@
       if (answered) return;
       settle(
         false,
-        `${NAMES[current.midi % 12]} is fret ${current.fret} on the ${stringName(current.string)}.`,
+        `${nameOf(current.midi % 12)} is fret ${current.fret} on the ${stringName(current.string)}.`,
       );
     });
     $("next").addEventListener("click", next_);
@@ -2343,6 +2390,11 @@
           instrument: v.instrument === "banjo" ? "guitar" : v.instrument,
           maxFret: v.finderFrets,
           play: v.finderPlay,
+          // The names picked in Shapes when none were asked for. Read past `v`: they alone make nothing preset.
+          names:
+            realLab.settings.values.names !== "letter"
+              ? realLab.settings.values.names
+              : (store.slots.shapes?.names ?? "letter"),
         };
         break;
     }
@@ -2402,7 +2454,8 @@
       realLab.sound?.stopAll?.();
     } catch {}
     try {
-      if (realLab.mic?.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic?.stop?.();
     } catch {}
   }
 
@@ -2411,6 +2464,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();
@@ -2517,7 +2578,8 @@
       carried: { value: async () => ({}) },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });
@@ -2575,12 +2637,14 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  function choose(name) {
-    if (!MODES[name] || name === stage.dataset.tool) return;
-    store.tool = name;
-    writeStore();
-    start(name);
-  }
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (name) =>
+    loaded.then(() => {
+      if (!MODES[name] || name === stage.dataset.tool) return;
+      store.tool = name;
+      writeStore();
+      start(name);
+    });
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.tool));
   // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).

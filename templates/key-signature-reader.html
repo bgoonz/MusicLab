@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 9,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -16,7 +16,7 @@
         {"key": "most", "label": "Read: most sharps or flats", "type": "number", "default": 7, "min": 1, "max": 7},
         {"key": "writeMost", "label": "Write: most sharps or flats", "type": "number", "default": 4, "min": 1, "max": 7},
         {"key": "names", "label": "Read: note names", "type": "select", "default": "letter", "options": [{"value": "letter", "label": "Letters (C D E)"}, {"value": "german", "label": "German (H for B)"}, {"value": "solfege", "label": "Fixed do (Do Re Mi … Si)"}, {"value": "solfege-ti", "label": "Fixed do (… Ti)"}]},
-        {"key": "mode", "label": "Start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "challenge", "label": "A challenge (press Challenge)"}]}
+        {"key": "mode", "label": "Read: start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "challenge", "label": "A challenge (press Challenge)"}]}
     ]
   }
 </script>
@@ -769,13 +769,20 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that tonic in the first row still waiting; # or - sharpens or flattens the last pick.
     mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       const key = event.key;
@@ -786,12 +793,13 @@
       }
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
         const row =
           asks(current.way).find((r) => picks[r] === undefined) ??
           asks(current.way).at(-1);
-        pick(row, key.toUpperCase(), true);
+        pick(row, letter, true);
       } else if (
         !answered &&
         current &&
@@ -867,7 +875,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} key signatures right`,
+        `${correct} of ${attempts} key signature${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -930,12 +938,16 @@
           chosen === "both" ||
           (chosen === "minor") === minor,
       );
-      if (usable.length && lab.random.chance(0.5)) {
-        const [s, minor] = lab.random.pick(
-          usable.filter(([s]) => s !== current?.signature).length > 0
-            ? usable.filter(([s]) => s !== current?.signature)
-            : usable,
-        );
+      const due =
+        usable.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              usable,
+              current?.signature,
+              ([s], last) => signatureName(s) === signatureName(last),
+            )
+          : undefined;
+      if (due) {
+        const [s, minor] = due;
         signature = s;
         way = chosen === "pair" ? "pair" : minor ? "minor" : "major";
       } else {
@@ -1030,6 +1042,7 @@
         `${tonic} ${minor ? "minor" : "major"}`,
         4,
       );
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       lab.sound.sequence(notes, { gap: 0.28, duration: 0.35 });
     }
 
@@ -1038,10 +1051,10 @@
       const { kind, count, major, minor } = signature;
       const signs = signatureOf(signature).map(noteText).join(" ");
       let text;
-      if (!count) text = "No sharps or flats: C major.";
+      if (!count) text = `No sharps or flats: ${keyName("C")}.`;
       else if (kind === "sharps")
         text = `${signatureName(signature)}: ${signs}. The major key is a half step above the last sharp: ${keyName(major, false)}.`;
-      else if (count === 1) text = `One flat (${signs}) is F major.`;
+      else if (count === 1) text = `One flat (${signs}) is ${keyName("F")}.`;
       else
         text = `${signatureName(signature)}: ${signs}. The major key is the second-to-last flat: ${keyName(major, false)}.`;
       if (wantMinor)
@@ -1051,11 +1064,11 @@
     // After "It's X major and Y minor." on a phone's grand staff: the rule alone, short enough for the screen.
     function shortHint({ kind, count, major }) {
       const minor = "then a minor 3rd down.";
-      if (!count) return `no sharps or flats is C major, ${minor}`;
+      if (!count) return `no sharps or flats is ${keyName("C")}, ${minor}`;
       const last = noteText(signatureOf({ kind, count }).at(-1));
       if (kind === "sharps")
         return `a half step above the last sharp (${last}), ${minor}`;
-      if (count === 1) return `one flat (${last}) is F major, ${minor}`;
+      if (count === 1) return `one flat (${last}) is ${keyName("F")}, ${minor}`;
       return `the second-to-last flat (${noteText(major)}), ${minor}`;
     }
 
@@ -1120,6 +1133,7 @@
               missedRow === "minor"
                 ? `${picks[missedRow]} minor`
                 : picks[missedRow],
+              { names: $("names").value },
             ),
       );
       showStats();
@@ -1170,6 +1184,18 @@
       $("cRight").textContent = challenge.right;
       pending = setTimeout(next, isRight ? 500 : 2000);
     }
+    /** When a challenge last ran out of time. The Enter meant for its last answer doesn't press Practice and clear the result. */
+    let endedAt = -Infinity;
+    const LATE_KEY_MS = 1500;
+    function ignoreLate(event) {
+      if (
+        ["Enter", " "].includes(event.key) &&
+        performance.now() - endedAt < LATE_KEY_MS
+      )
+        event.preventDefault();
+    }
+    mode.on(document, "keydown", ignoreLate, true);
+    mode.on(document, "keyup", ignoreLate, true);
     function endChallenge(finished) {
       if (!challenge) return;
       clearInterval(challenge.timer);
@@ -1188,7 +1214,8 @@
           : "Challenge stopped. Back to practice.";
         return;
       }
-      const better = asked > 0 && right > (bests[key]?.right ?? -1);
+      endedAt = performance.now();
+      const better = right > (bests[key]?.right ?? 0);
       if (better) bests[key] = { right };
       challengeBest = Math.max(challengeBest ?? 0, right);
       persist();
@@ -1383,7 +1410,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${attempts} key signatures right, best streak ${sessionBest}`,
+        summary: `${correct} of ${attempts} key signature${attempts === 1 ? "" : "s"} right, best streak ${sessionBest}`,
         attempts,
         correct,
         measurements: { "best streak": sessionBest },
@@ -1414,10 +1441,15 @@
       const review = keys.filter((key) =>
         reviewNames(key).some((name) => lab.review.includes(name)),
       );
-      let key;
-      if (review.length && lab.random.chance(0.5))
-        key = lab.random.pick(review);
-      else
+      let key =
+        review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              review,
+              current,
+              (due, last) => keyName(due) === keyName(last),
+            )
+          : undefined;
+      if (!key)
         do {
           key = lab.random.pick(keys);
         } while (
@@ -1655,6 +1687,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();
@@ -1666,7 +1706,8 @@
       for (const part of old.parts)
         if (!stage.contains(part))
           (part.closest(".lab-panel-field") ?? part).remove();
-      if (realLab.mic.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic.stop();
     }
     stage.before(bar);
     stage.replaceChildren(
@@ -1716,7 +1757,8 @@
       },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });
@@ -1762,14 +1804,16 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  for (const button of switchButtons)
-    button.addEventListener("click", () => {
-      const read = button.dataset.task;
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (read) =>
+    loaded.then(() => {
       if (read === stage.dataset.task) return;
       store.task = read;
       writeStore();
       start(read);
     });
+  for (const button of switchButtons)
+    button.addEventListener("click", () => choose(button.dataset.task));
 
   // A routine opens the task it was given; otherwise the last one used.
   loaded.then(() => {

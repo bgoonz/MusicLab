@@ -4,8 +4,6 @@ import * as Tone from "tone";
 import {
   LIMITS,
   SDK_VERSION,
-  SessionResultSchema,
-  describeIssues,
   jsonByteLength,
   prepareExport,
   resolveSettings,
@@ -58,6 +56,7 @@ import { matchPerformance, timingWords, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { random } from "./theory/random";
+import { createReport } from "./saving/result";
 import { createTally, type TallyOptions } from "./saving/tally";
 import { createRecoverableSound } from "./sound/sound-recovery";
 import { onSampleFailure, setSoundChoices } from "./sound/samples";
@@ -77,7 +76,12 @@ import { createFiles, type Files } from "./saving/files";
 import { createLooper } from "./recordings/looper";
 import { createView } from "./view";
 import { clockShift } from "./input/output-time";
-import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
+import {
+  audioTimeToWallClock,
+  clockTimeToWallClock,
+  wallClockToAudioTime,
+  wallClockToClockTime,
+} from "./input/time";
 import { announce } from "./ui/announce";
 import { createSaver } from "./saving/save";
 import { defineElements, optionalParts, type LoadedModules } from "./optional";
@@ -355,6 +359,16 @@ function createLab(host: LabHost, loaded: LoadedModules) {
     () => stopClock(),
   );
   const clock = createClock(sound, () => timing.offset);
+  /** What lets lab.takes and lab.looper drop the count-in clicks still to come. */
+  const countIns = {
+    timers: {
+      now: () => Tone.getContext().now(),
+      setTimeout: (callback: () => void, seconds: number) =>
+        Tone.getContext().setTimeout(callback, seconds),
+      clearTimeout: (id: number) => void Tone.getContext().clearTimeout(id),
+    },
+    onClockStop: (cancel: () => void) => void clock.on("stop", cancel),
+  };
   stopClock = () => clock.stop();
   if (host.activity) {
     const activity = createActivityReporter(host.activity);
@@ -386,7 +400,8 @@ function createLab(host: LabHost, loaded: LoadedModules) {
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
   connectAudioSession(session, { onInput: host.onInput, mic });
-  connectInterruptions({ onInput: host.onInput, clock, sound });
+  const startStop = () => startStopTarget();
+  connectInterruptions({ onInput: host.onInput, clock, sound, startStop });
   if (host.lockScreen)
     connectLockScreen({
       title: host.manifest.title,
@@ -394,6 +409,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       session,
       clock,
       sound,
+      startStop,
     });
   // lab.save, coalesced: never more sends than the app answers, the newest data always sent (save.ts).
   let toldSaveFailed = false;
@@ -559,12 +575,15 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       host.onInput,
       {
         now: () => clock.now(),
-        toWall: audioTimeToWallClock,
-        fromWall: wallClockToAudioTime,
+        // The app plays a take, and the recording it was made to, through an output delay of its own, and
+        // moves a take back by it (apps/web sandbox/recording/takes.ts, `heardDelay`).
+        toWall: clockTimeToWallClock,
+        fromWall: wallClockToClockTime,
         bpm: () => clock.bpm,
         // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
         countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
         click: (time, accent) => sound.click(time, { accent }),
+        ...countIns,
       },
     ),
     /**
@@ -592,6 +611,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
         nextDownbeat: () => clock.nextDownbeat(),
         click: (time, accent) => sound.click(time, { accent }),
+        ...countIns,
       },
     ),
     /**
@@ -723,16 +743,10 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * tally changes; each report replaces the previous one. All fields are optional:
      * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ],
      * correctItems: [ "item" ] }. Missed items go back to review box 1; correct ones move up a box.
+     * Only the first 30 missed items and the last 60 correct ones are kept.
+     * `part`: a tool of several modes names the one reporting (see REFERENCE.md).
      */
-    result(result: SessionResult): void {
-      const parsed = SessionResultSchema.safeParse(result);
-      if (!parsed.success) {
-        throw new TypeError(
-          `lab.result: ${describeIssues(parsed.error, "result")}`,
-        );
-      }
-      host.report?.(parsed.data);
-    },
+    result: createReport((result) => host.report?.(result)),
 
     /**
      * Tell screen readers about a scored attempt, an error, or a finished session through a polite
@@ -750,7 +764,8 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved.
      * Call it as often as you like (every slider step): calls close together are merged and only the
      * newest data is sent. It never throws an uncaught error: await it to know it landed or to catch
-     * a failure; the app tells the musician once when this device can't keep it.
+     * a failure; the app tells the musician once when this device can't keep it. Data over the limit isn't
+     * saved, and only the tool can say so on screen: catch it.
      */
     save(data: unknown): Promise<void> {
       const size = jsonByteLength(data);
@@ -759,7 +774,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
           new TypeError("lab.save: data must be JSON-serializable"),
         );
       if (size > LIMITS.stateBytes)
-        return Promise.reject(
+        return saver.refuse(
           new RangeError(
             `lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`,
           ),
@@ -820,9 +835,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
 
     /** Load what this tool last saved, or null. */
     async load<T = unknown>(): Promise<T | null> {
-      // A save still waiting is sent first, so a load reads what the tool last saved.
-      await saver.flush().catch(() => undefined);
-      return ((await host.request("storage.load")) ?? null) as T | null;
+      return (await saver.load(() => host.request("storage.load"))) as T | null;
     },
 
     /**
@@ -897,7 +910,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         sound,
         looper: lab.looper,
         media: lab.media,
-        startStop: () => startStopTarget(),
+        startStop,
       });
     } catch {
       remote = null;
@@ -969,6 +982,8 @@ declare global {
  * before tool code runs. index.ts has it with every module; lean.ts loads what one tool names first.
  */
 export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
+  // Before lab.view listens: an Escape that stops the tool doesn't leave full page as well.
+  installShortcuts();
   const lab = createLab(host, loaded);
   Object.defineProperty(window, "lab", {
     value: Object.freeze(lab),
@@ -977,7 +992,6 @@ export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
   });
   installStyles();
   defineElements(lab, loaded);
-  installShortcuts();
   filesFor.get(lab)?.install();
 
   // Browsers only start audio after a user gesture; resume on each one. On a touch screen a finger

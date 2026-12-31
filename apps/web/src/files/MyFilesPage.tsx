@@ -16,6 +16,8 @@ import { useSignIn } from "../app/interaction/action";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { showNotice } from "../app/interaction/undo";
+import { focusIfLost } from "../app/interaction/motion";
+import { composing } from "@practice-lab/protocol";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/export/files";
 import { SearchField } from "../library/SearchField";
@@ -23,11 +25,22 @@ import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./saving/announce";
 import { hasParts, browserRoot, keepsFiles } from "./storage/browser-storage";
-import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./connect/cloud-name";
+import {
+  cloudName,
+  FOR_EVERY_ACCOUNT,
+  type ServiceId,
+} from "./connect/cloud-name";
 import { ConnectDrive } from "./connect/ConnectDrive";
 import { DriveBar, EarlierFilesNotice } from "./connect/DriveBar";
-import { FileList, sizeText } from "./FileList";
-import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
+import { FileList } from "./FileList";
+import { sizeText } from "./size-text";
+import {
+  FOLDERS,
+  TOP_FOLDERS,
+  folderName,
+  isKnownFolder,
+  placeAdded,
+} from "./layout";
 import {
   allowAccess,
   driveKnown,
@@ -38,7 +51,7 @@ import {
 } from "./storage/location";
 import {
   NameError,
-  checkName,
+  partKey,
   samePath,
   type FileEntry,
   type FileStore,
@@ -63,7 +76,7 @@ const c = classes(styles);
 type Sort = "newest" | "name";
 
 /** A folder's name as the page shows it (the known ones translated). */
-const folderKey = (path: readonly string[]) => path.join("/").toLowerCase();
+const folderKey = (path: readonly string[]) => partKey(path.join("/"));
 const shownName = (name: string) => (isKnownFolder(name) ? t(name) : name);
 
 const startsWith = (path: readonly string[], prefix: readonly string[]) =>
@@ -90,6 +103,12 @@ export function MyFilesPage() {
       <Header state={state} />
       {state.earlier && (
         <EarlierFilesNotice earlier={state.earlier} cloud={goesTo(state)} />
+      )}
+      {state.unsure && driveHere() && (
+        <RetryNotice
+          message={t("Couldn't check whether you have files in cloud storage.")}
+          onRetry={state.unsure}
+        />
       )}
       {soon ? <Opening /> : <Body state={state} />}
       {state.refused && <StorageRefused />}
@@ -610,7 +629,7 @@ interface FolderSummary {
 }
 
 /** The folders directly inside `path` that hold files, with how many and the newest. */
-function foldersIn(
+export function foldersIn(
   files: readonly FileEntry[],
   path: readonly string[],
   empty: readonly string[] = [],
@@ -620,11 +639,9 @@ function foldersIn(
   for (const name of empty) {
     const known =
       path.length === 0
-        ? TOP_FOLDERS.find(
-            (id) => FOLDERS[id].name.toLowerCase() === name.toLowerCase(),
-          )
+        ? TOP_FOLDERS.find((id) => partKey(FOLDERS[id].name) === partKey(name))
         : undefined;
-    byName.set(name.toLowerCase(), {
+    byName.set(partKey(name), {
       name,
       path: [...path, name],
       icon: known ? FOLDERS[known].icon : ("folder" as const),
@@ -637,10 +654,10 @@ function foldersIn(
     if (file.path.length <= path.length || !startsWith(file.path, path))
       continue;
     const name = file.path[path.length]!;
-    const key = name.toLowerCase();
+    const key = partKey(name);
     const known =
       path.length === 0
-        ? TOP_FOLDERS.find((id) => FOLDERS[id].name.toLowerCase() === key)
+        ? TOP_FOLDERS.find((id) => partKey(FOLDERS[id].name) === key)
         : undefined;
     const summary = byName.get(key) ?? {
       name,
@@ -657,7 +674,7 @@ function foldersIn(
   }
   const order = (name: string) => {
     const index = TOP_FOLDERS.findIndex(
-      (id) => FOLDERS[id].name.toLowerCase() === name.toLowerCase(),
+      (id) => partKey(FOLDERS[id].name) === partKey(name),
     );
     return path.length === 0 && index >= 0 ? index : TOP_FOLDERS.length;
   };
@@ -695,6 +712,12 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const { add, busy } = useAddFiles(store, refresh);
   const { pick, problem } = usePick();
   const [naming, setNaming] = useState(false);
+  const newFolderButton = useRef<HTMLButtonElement>(null);
+  /** The form goes, and the button it came from is back: the keyboard goes there. */
+  const doneNaming = () => {
+    setNaming(false);
+    focusIfLost(() => newFolderButton.current);
+  };
   const input = useRef<HTMLInputElement>(null);
   /** Where a drag is over: the page ("page"), a folder's path, or nothing. */
   const [dropOn, setDropOn] = useState<string | null>(null);
@@ -735,12 +758,12 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       : list;
   const total = files.reduce((sum, file) => sum + file.size, 0);
   const searching = query.trim().length > 0;
-  const words = query.trim().toLowerCase().split(/\s+/);
+  const words = partKey(query.trim()).split(/\s+/);
   const matches = searching
     ? files.filter((file) => {
-        const text = [...file.path.map(shownName), file.name]
-          .join(" ")
-          .toLowerCase();
+        const text = partKey(
+          [...file.path.map(shownName), file.name].join(" "),
+        );
         return words.every((word) => text.includes(word));
       })
     : [];
@@ -753,17 +776,18 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
 
   async function newFolder(name: string) {
     try {
-      // A name that begins with a dot is a hidden folder: it would never show.
-      const folder = checkName(name.trim().replace(/^[.\s]+/, ""));
+      const folder = folderName(name);
       await store.makeFolder?.([...path, folder]);
       setMade((all) => new Set(all).add(folderKey([...path, folder])));
-      setNaming(false);
+      doneNaming();
       refresh();
     } catch (error) {
       showNotice(
         error instanceof NameError
           ? error.message
-          : t("That folder couldn't be made. Try again."),
+          : (error as Error).name === "TypeMismatchError"
+            ? t("There's a file here with that name already.")
+            : t("That folder couldn't be made. Try again."),
       );
     }
   }
@@ -814,6 +838,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
         </Button>
         {store.makeFolder && !naming && (
           <Button
+            ref={newFolderButton}
             size="sm"
             variant="ghost"
             icon={<Icon name="folder" size={16} />}
@@ -847,13 +872,13 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
               maxLength={60}
               autoFocus
               onKeyDown={(event) => {
-                if (event.key === "Escape") setNaming(false);
+                if (event.key === "Escape" && !composing(event)) doneNaming();
               }}
             />
             <Button size="sm" type="submit">
               {t("Make folder")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setNaming(false)}>
+            <Button size="sm" variant="ghost" onClick={doneNaming}>
               {t("Cancel")}
             </Button>
           </form>
@@ -906,17 +931,24 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
 
       {!atTop && !searching && <Crumbs path={path} />}
 
-      {searching ? (
-        <section aria-labelledby="files-results">
+      {/* Here before the first letter is typed, so a screen reader says what a search finds. */}
+      <div aria-live="polite" className={searching ? c("found") : "sr-only"}>
+        {searching && (
           <h2 id="files-results" className={c("section-title")}>
             {tn(matches.length, "{count} file found", "{count} files found")}
           </h2>
-          {matches.length ? (
+        )}
+        {searching && !matches.length && (
+          <p className={c("muted")}>{t("No file matches that.")}</p>
+        )}
+      </div>
+
+      {searching ? (
+        matches.length > 0 && (
+          <section aria-labelledby="files-results">
             <FileList {...props} list={sorted(matches)} showPlace />
-          ) : (
-            <p className={c("muted")}>{t("No file matches that.")}</p>
-          )}
-        </section>
+          </section>
+        )
       ) : opening ? (
         <div className={c("opening")} data-testid="files-opening">
           <Opening />
@@ -1084,7 +1116,7 @@ function useEmptyFolders(
                 file.path.length > inside.length &&
                 startsWith(file.path, inside),
             )
-            .map((file) => file.path[inside.length]!.toLowerCase()),
+            .map((file) => partKey(file.path[inside.length]!)),
         );
         setNames(
           entries
@@ -1096,7 +1128,7 @@ function useEmptyFolders(
                 (!isKnownFolder(entry.name) ||
                   (inside.length > 0 && !isKnownFolder(inside[0]!)) ||
                   made.has(folderKey([...inside, entry.name]))) &&
-                !full.has(entry.name.toLowerCase()),
+                !full.has(partKey(entry.name)),
             )
             .map((entry) => entry.name),
         );

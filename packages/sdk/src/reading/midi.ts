@@ -1,3 +1,4 @@
+import { fileText } from "../saving/text";
 import {
   clefFor,
   keyFromFifths,
@@ -48,10 +49,15 @@ class Reader {
     }
     return value;
   }
-  text(n: number) {
+  /** A chunk's four letters. */
+  id() {
     return String.fromCharCode(
-      ...this.bytes.subarray(this.pos, (this.pos += n)),
+      ...this.bytes.subarray(this.pos, (this.pos += 4)),
     );
+  }
+  /** A name, in UTF-8 or the older Windows letters. */
+  text(n: number) {
+    return fileText(this.bytes.subarray(this.pos, (this.pos += n)));
   }
 }
 
@@ -65,7 +71,7 @@ interface RawNote {
 
 export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
   const r = new Reader(bytes);
-  if (bytes.length < 14 || r.text(4) !== "MThd")
+  if (bytes.length < 14 || r.id() !== "MThd")
     throw new Error("This isn't a MIDI file (.mid).");
   const headerLength = r.u32();
   const format = r.u16();
@@ -91,8 +97,17 @@ export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
   const trackNames: string[] = [];
 
   for (let t = 0; t < trackCount && !r.done; t++) {
-    if (r.text(4) !== "MTrk") throw new Error("This MIDI file is damaged.");
-    const length = r.u32();
+    let id = r.id();
+    let length = r.u32();
+    // A program's own chunk between the tracks is skipped, as the MIDI standard asks.
+    while (/^[ -~]{4}$/.test(id) && id !== "MTrk") {
+      r.pos += length;
+      if (r.pos >= bytes.length) break;
+      id = r.id();
+      length = r.u32();
+    }
+    if (r.done) break;
+    if (id !== "MTrk") throw new Error("This MIDI file is damaged.");
     const end = r.pos + length;
     let tick = 0;
     let status = 0;

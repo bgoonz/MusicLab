@@ -2,7 +2,7 @@ import { Chord, Note } from "tonal";
 import { splitSlash } from "../chords/chord-symbol";
 import { fitBar, type Pattern } from "./patterns";
 import { mulberry32, seedNumber } from "../theory/random";
-import { bassLine, type BassNote } from "./bass-lines";
+import { bassLine, chordParts, chordSteps, type BassNote } from "./bass-lines";
 import { drumBar } from "./drummer";
 import {
   shapeVelocity,
@@ -59,14 +59,14 @@ export interface ArrangeState {
   voicing: number[] | null;
   /** The last bass note (MIDI). */
   bass: number | undefined;
-  /** The last bar pushed (anticipated) the next chord: skip this bar's downbeat chord. */
-  pushed: boolean;
+  /** The chord the last bar pushed (played early): this bar's downbeat leaves it out. "" for none. */
+  pushed: string;
   /** The last bass and comping patterns chosen, newest last, so none comes round twice running. */
   recentBass?: number[];
   recentComp?: number[];
   /** The chord the last bar ended on. */
   lastChord?: string;
-  /** The rest of a recorded bass phrase chosen earlier, by bar, with the chords it was chosen for. */
+  /** The rest of a recorded bass phrase chosen earlier, bar after bar, with the chords it was chosen for. */
   walkPlan?: { bar: number; chords: string; notes: BassNote[] }[];
   /** Recorded bass bars heard lately, so a phrase doesn't come round again soon. */
   recentPhrases?: string[];
@@ -75,7 +75,7 @@ export interface ArrangeState {
 export const initialArrangeState = (): ArrangeState => ({
   voicing: null,
   bass: undefined,
-  pushed: false,
+  pushed: "",
 });
 
 export interface Segment {
@@ -124,8 +124,10 @@ export interface ArrangeBarInput {
    * chart, when the players are live in 4/4. Missing or no fit: the bass walks by rule.
    */
   bassPhrases?: { walking?: BassPhrases | null; twoFeel?: BassPhrases | null };
-  /** The next bars' chords (up to three), so a recorded phrase can span several bars. */
+  /** The next bars' chords (up to four), so a recorded phrase can span several bars and lead into the one after. */
   upcoming?: Segment[][];
+  /** Which bars those are, where they don't just count on (a loop goes back to its first bar). */
+  upcomingBars?: number[];
   /** The tempo, for timing that depends on it (swing evens out as it rises). */
   bpm?: number;
   /** Where the bar sits in the chart, so the band can build over a pass and from pass to pass. */
@@ -518,7 +520,10 @@ export const COMP_VARIANTS: Record<string, CompCell[][]> = {
   ],
 };
 
-/** The boogie's upper note above the root for each shuffle eighth of a bar: 5 5 6 6 (b7 b7) 6 6. */
+/**
+ * The boogie's upper note above the root for each shuffle eighth of a bar: 5 5 6 6 (b7 b7) 6 6. A chord
+ * without a perfect fifth (m7b5, dim, aug) keeps to its own fifth.
+ */
 const BOOGIE: number[][] = [
   [7, 7, 9, 9, 7, 7, 9, 9],
   [7, 7, 9, 9, 10, 10, 9, 9],
@@ -577,6 +582,38 @@ function fitToChords(
     ]);
   });
   return fitted.sort((a, b) => a[0] - b[0]);
+}
+
+/** A hit this many beats ahead of its beat still belongs to it (a drummer's own time). */
+const AHEAD = 0.13;
+
+/**
+ * An arranged bar played only from beat `from` up to beat `to` (Infinity: to its end), for a loop that starts
+ * or ends inside it. A chord or bass note already sounding at `from` is struck there. Beats stay the bar's. Pure.
+ */
+export function clipBar(
+  events: readonly ArrangedEvent[],
+  from: number,
+  to: number,
+): ArrangedEvent[] {
+  const clipped = events
+    .filter((e) => (from === 0 || e.beat >= from - AHEAD) && e.beat < to - 0.05)
+    .map((e) => {
+      const beat = from === 0 ? e.beat : Math.max(from, e.beat);
+      return { ...e, beat, duration: Math.min(e.duration, to - beat) };
+    });
+  if (from > 0)
+    for (const role of ["bass", "comp"] as const) {
+      if (clipped.some((e) => e.role === role && e.beat < from + AHEAD))
+        continue;
+      const held = events.findLast(
+        (e) => e.role === role && e.beat < from - AHEAD,
+      );
+      const until = held ? Math.min(to, held.beat + held.duration) : 0;
+      if (held && until > from + 0.2)
+        clipped.push({ ...held, beat: from, duration: until - from });
+    }
+  return clipped.sort((a, b) => a.beat - b.beat);
 }
 
 export function arrangeBar(
@@ -739,14 +776,15 @@ export function arrangeBar(
         : input.bassPhrases.walking;
       const key = (list: { symbol: string; beat: number }[]) =>
         list.map((s) => `${s.beat}:${s.symbol}`).join(" ");
-      const planned = state.walkPlan?.find((p) => p.bar === bar);
-      if (planned && planned.chords === key(named)) {
+      const planned = state.walkPlan?.[0];
+      if (planned?.bar === bar && planned.chords === key(named)) {
         phrased = planned.notes;
-        next.walkPlan = state.walkPlan!.filter((p) => p.bar > bar);
+        next.walkPlan = state.walkPlan!.slice(1);
       } else if (library) {
         next.walkPlan = undefined;
         // The chart's next bars, as far as they are plain 4/4 bars with chords.
         const bars: { symbol: string; beat: number }[][] = [named];
+        const barAfter = (i: number) => input.upcomingBars?.[i] ?? bar + i + 1;
         for (const upcoming of input.upcoming ?? []) {
           const known = upcoming.filter((s) => s.symbol);
           if (
@@ -756,7 +794,11 @@ export function arrangeBar(
           )
             break;
           // A two-feel phrase stops where the band starts walking.
-          if (twoFeel && form && form.index + bars.length >= form.length - 2)
+          if (
+            twoFeel &&
+            form &&
+            form.index + barAfter(bars.length - 1) - bar >= form.length - 2
+          )
             break;
           bars.push(known);
         }
@@ -773,8 +815,7 @@ export function arrangeBar(
           // The chord the phrase leads into: the first one of the bar after it.
           after: (length) =>
             input.upcoming?.[length - 1]?.find((s) => s.symbol)?.symbol ??
-            input.next ??
-            "",
+            (length > 1 ? "" : input.next),
           previous: next.bass,
           recent: state.recentPhrases,
           bpm: input.bpm,
@@ -787,7 +828,7 @@ export function arrangeBar(
           ].slice(-32);
           phrased = choice.notes.filter((n) => n.beat < 3.8);
           next.walkPlan = Array.from({ length: choice.length - 1 }, (_, i) => ({
-            bar: bar + i + 1,
+            bar: barAfter(i),
             chords: key(bars[i + 1]!),
             notes: choice.notes
               .filter(
@@ -865,7 +906,10 @@ export function arrangeBar(
     }
   }
 
-  // Comping: a rhythm (varied bar to bar when the feel asks), voiced and voice-led.
+  // Comping: a rhythm (varied bar to bar when the feel asks), voiced and voice-led. A chord the last bar
+  // pushed isn't struck again; another one there (the key changed, or play jumped) is.
+  const cameEarly =
+    Boolean(state.pushed) && state.pushed === chordAt(segments, 0);
   const strums =
     lively && input.comping && input.recordedComp && beats === 4
       ? compBar(input.recordedComp, bar)
@@ -873,12 +917,12 @@ export function arrangeBar(
   if (strums?.length) {
     // A real player's bar: their rhythm, strum and time, on our voicing of the chart's chords.
     const guitar = input.compGuitar === true;
-    let pushedOut = false;
+    let pushedOut = "";
     for (const strum of strums) {
       // A thumbed bass note or a low chug belongs to a guitar; keys leave it to the bass player.
       if (!guitar && (strum.part === "low" || strum.part === "low-pair"))
         continue;
-      if (Math.abs(strum.beat) < 0.13 && state.pushed) continue;
+      if (Math.abs(strum.beat) < 0.13 && cameEarly) continue;
       const at = Math.max(0, strum.beat);
       const anticipates = Boolean(
         strum.beat >= beats - 0.6 &&
@@ -895,7 +939,7 @@ export function arrangeBar(
       });
       if (!voicing.length) continue;
       next.voicing = voicing;
-      if (anticipates) pushedOut = true;
+      if (anticipates) pushedOut = symbol;
       const change = changeAfter(segments, at, beats);
       const notes =
         strum.part === "low"
@@ -956,6 +1000,8 @@ export function arrangeBar(
       if (root === null) continue;
       // The root on the low E or A string: E2 (40) up to D#3 (51).
       const low = 40 + ((root - 4 + 12) % 12);
+      const own = chordParts(symbol);
+      const fifth = own ? chordSteps(own).fifth : 7;
       events.push({
         role: "comp",
         beat,
@@ -965,12 +1011,12 @@ export function arrangeBar(
           0.85,
           velocity(i % 2 ? 0.46 : i % 4 === 2 ? 0.62 : 0.58, beat) * lift,
         ),
-        notes: [low, low + tops[i]!],
+        notes: [low, low + (fifth === 7 ? tops[i]! : fifth)],
         chord: symbol,
         strum: 0.006 * amount,
       });
     }
-    next.pushed = false;
+    next.pushed = "";
   } else if (input.comping) {
     const variants =
       feel.varyComping && beats === 4 && input.compingName
@@ -1008,13 +1054,13 @@ export function arrangeBar(
           return [e.beat, end, e.velocity ?? 0.7] as CompCell;
         });
     }
-    let pushedOut = false;
+    let pushedOut = "";
     for (const [beat, duration, v, part] of fitToChords(
       cells,
       segments,
       beats,
     )) {
-      if (beat < EPS && state.pushed) continue; // the chord came early, at the end of last bar
+      if (beat < EPS && cameEarly) continue;
       const anticipates =
         beat >= beats - 0.5 - EPS &&
         duration <= 0.6 &&
@@ -1042,7 +1088,7 @@ export function arrangeBar(
       if (!voiced.length) continue;
       const voicing = approaching ? voiced.map((m) => m + 1) : voiced;
       if (!approaching) next.voicing = voicing;
-      if (anticipates) pushedOut = true;
+      if (anticipates) pushedOut = symbol;
       const notes =
         part === "top"
           ? voicing.slice(-2)

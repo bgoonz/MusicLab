@@ -37,6 +37,13 @@
   gap: 0;
   overflow: hidden;
 }
+/* A day's menus hang out of the week, below its last day too; the last day keeps the round corners itself. */
+.calendar-layout .week-panel {
+  overflow: visible;
+}
+.week-grid > .day-card:last-child {
+  border-radius: 0 0 calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px);
+}
 .panel-head {
   display: flex;
   justify-content: space-between;
@@ -619,6 +626,17 @@
   background: var(--surface);
   border: 1px solid var(--warn);
   box-shadow: var(--shadow-pop);
+}
+:global(html.native-app) .toast {
+  bottom: calc(
+    var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3)
+  );
+}
+/* No tab bar there (TabBar.module.css). */
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
+  :global(html.native-app) .toast {
+    bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
+  }
 }
 .slot.missing {
   border-style: dashed;

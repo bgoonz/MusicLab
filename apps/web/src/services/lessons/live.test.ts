@@ -43,6 +43,14 @@ describe("toRoom", () => {
     expect(toRoom("r", { ...stored, expiresAt: {} })).toEqual(stored);
   });
 
+  it("counts one past its 30 days as ended, and says which of the two it is", () => {
+    const at = (ms: number) => ({ toMillis: () => Date.now() + ms });
+    expect(toRoom("r", { ...stored, expiresAt: at(60_000) })).toEqual(stored);
+    const past = { ...stored, expiresAt: at(-1) };
+    expect(toRoom("r", past)).toMatchObject({ status: "ended", expired: true });
+    expect(toRoom("r", { ...past, status: "ended" }).expired).toBeUndefined();
+  });
+
   it("leaves out what a page couldn't draw", () => {
     const odd = { a: 1 };
     const room = toRoom("r", {

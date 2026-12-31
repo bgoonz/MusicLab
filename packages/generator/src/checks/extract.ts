@@ -1,6 +1,7 @@
 import {
   ToolFileError,
   lintToolHtml,
+  lowerTags,
   parseToolFile,
   type Tool,
 } from "@practice-lab/protocol";
@@ -9,7 +10,7 @@ import { toolCode } from "./sdk-check";
 import { structureProblems } from "./structure";
 
 function hasScriptElement(html: string): boolean {
-  const lower = html.toLowerCase();
+  const lower = lowerTags(html);
   let i = 0;
   while (i < lower.length) {
     const at = lower.indexOf("<script", i);

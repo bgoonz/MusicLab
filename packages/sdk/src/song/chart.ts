@@ -15,7 +15,6 @@
  * needed to draw or print.
  */
 import type { PdfPageSize } from "../score/pdf";
-import type { ChordKey } from "../recordings/chord-beats";
 import {
   ANCHORS,
   ENGRAVING,
@@ -29,6 +28,7 @@ import {
 } from "./chart-font";
 import { Sheet, pageSvg, sheetPdf } from "./chart-draw";
 import {
+  keyFifths,
   accidentals,
   barPieces,
   beamGroups,
@@ -40,7 +40,8 @@ import {
   type Piece,
   type Spelled,
 } from "./chart-music";
-import { barTicks, type SongScore } from "./types";
+import { scoreInstrument } from "./instruments";
+import { barTicks, type ScorePart, type SongScore } from "./types";
 
 export interface SongChartOptions {
   /** "chart": chords over slashes; "lead": the melody with chords above. */
@@ -80,14 +81,6 @@ const PAGE: Record<PdfPageSize, [number, number]> = {
   letter: [612, 792],
   a4: [595.28, 841.89],
 };
-
-/** The key signature in fifths (−6…6) for a key: G major 1, F major −1, A minor 0. */
-export function keyFifthsOf(key: ChordKey | null): number {
-  if (!key) return 0;
-  const major = key.mode === "major" ? key.tonic : (key.tonic + 3) % 12;
-  const f = (major * 7) % 12;
-  return f > 6 ? f - 12 : f === 6 ? -6 : f;
-}
 
 // ---------------------------------------------------------------------------------------------------
 // The written form: bars in print order, with repeats folded
@@ -333,6 +326,12 @@ const MARGIN_X = 40;
 const MARGIN_TOP = 38;
 const MARGIN_BOTTOM = 40;
 
+/** The part with the tune: the one instrument named that plays one, or the line written as the melody. */
+const isTune = (part: ScorePart) =>
+  part.instrument
+    ? scoreInstrument(part.instrument).role === "lead"
+    : part.name === "Melody";
+
 /** Make a chart (see the file comment). */
 export function songChart(
   score: SongScore,
@@ -345,7 +344,7 @@ export function songChart(
   const grid = meterGrid(meter);
   const fifths = Math.max(
     -7,
-    Math.min(7, Math.round(options.keyFifths ?? keyFifthsOf(score.key))),
+    Math.min(7, Math.round(options.keyFifths ?? keyFifths(score.key))),
   );
   const spell = speller(
     fifths,
@@ -354,7 +353,9 @@ export function songChart(
   const chordStyle = options.chordStyle ?? "jazz";
   const melodyPart = score.lead?.length
     ? { clef: "treble" as const, notes: score.lead }
-    : (score.parts.find((p) => p.clef === "treble" && p.notes.length) ??
+    : // The tune's own part, whatever its clef (a low voice is written in the bass clef).
+      (score.parts.find((p) => p.notes.length && isTune(p)) ??
+      score.parts.find((p) => p.clef === "treble" && p.notes.length) ??
       score.parts.find((p) => p.clef !== "percussion" && p.notes.length));
   // A lead sheet with no melody to write is a chord chart.
   const view = options.view === "lead" && melodyPart ? "lead" : "chart";
@@ -734,7 +735,10 @@ export function songChart(
   // ---- Header and page fitting
   const title = (score.title || "Untitled").trim();
   const composer = options.composer?.trim() ?? "";
-  const style = (options.style ?? (score.swing ? "Swing" : "")).trim();
+  const style = (
+    options.style ??
+    (score.swing ? "Swing" : score.swing16 ? "Swung 16ths" : "")
+  ).trim();
   const missing = [
     ...new Set([
       ...missingCharacters(title.toUpperCase()),
@@ -1602,12 +1606,16 @@ export function songChart(
       for (let i = 0; i < plan.pieces.length; i++) {
         const p = plan.pieces[i]!;
         if (c.tick >= p.start && c.tick < p.start + p.length) {
-          x = p.wholeBar
-            ? start + plan.lead * sp
-            : xs[i]! +
-              ((c.tick - p.start) / p.length) * ((xs[i + 1] ?? end) - xs[i]!);
-          if (c.tick === p.start) x = xs[i]! - (p.wholeBar ? 0 : 0.2 * sp);
-          if (p.wholeBar) x = start + 0.8 * sp;
+          x =
+            xs[i]! +
+            ((c.tick - p.start) / p.length) * ((xs[i + 1] ?? end) - xs[i]!);
+          if (c.tick === p.start) x = xs[i]! - 0.2 * sp;
+          // Nothing is drawn under it but a centred rest: each chord at its share of the bar.
+          if (p.wholeBar)
+            x =
+              start +
+              0.8 * sp +
+              ((c.tick - p.start) / p.length) * (end - start - 1.6 * sp);
           break;
         }
       }

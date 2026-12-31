@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 7,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -228,6 +228,8 @@
   </div>
   <div class="keys-scroll" id="keys-host"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <!-- The marked keys are only colour on the keyboard: named here for a screen reader. -->
+  <div class="lab-sr-only" id="marked" role="status"></div>
   <div class="step" id="step">
     <span class="lab-label" id="step-label">Root</span>
     <button type="button" id="back" hidden>‹ Change the root</button>
@@ -496,6 +498,13 @@
     );
     return options[0];
   }
+  // A tritone goes by the name its pair usually has: C F♯, but B F and E B♭, not E A♯.
+  const TRITONES =
+    "C F#,C# G,D G#,Eb A,E Bb,F B,F# C,G C#,Ab D,A Eb,Bb E,B F".split(",");
+  const spellInterval = (pc, item) =>
+    item.semis === 6
+      ? TRITONES[pc].split(" ")
+      : spellRoot(pc, ["1P", item.id]).notes;
   // Whole-tone and diminished scales are spelled loosely by musicians: no double sharps or flats.
   const tidy = (note) => (/##|bb/.test(note) ? Note.enharmonic(note) : note);
 
@@ -525,7 +534,6 @@
     topChallenge = 0;
   const missed = new Map(),
     rightItems = new Set();
-  let configured = false;
   // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
   let touched = false;
   for (const type of ["pointerdown", "keydown"])
@@ -552,19 +560,31 @@
   const bestKey = () => `${mode}-${mode === "scales" ? "name" : direction}`;
 
   let kept = null; // what the musician had saved
+  const options = () => ({
+    mode,
+    direction,
+    intervalSet: setValue("intervals"),
+    scaleSet: setValue("scales"),
+    chordSet: setValue("chords"),
+    inversions: $("inversions").checked,
+    askRoot: $("askRoot").checked,
+    autoplay: $("autoplay").checked,
+    range: $("range").value,
+    labels: $("labels").value,
+    names: $("names").value,
+  });
+  // The settings the page opened with, before the saved ones came: what has been changed since is told from them.
+  let opened = {};
+  const changes = () =>
+    Object.fromEntries(
+      Object.entries(options()).filter(([key, now]) => now !== opened[key]),
+    );
+  // Saved settings that came in the middle of a question and aren't on screen: they are saved again as they were.
+  let unshown = null;
   function preferences() {
     const now = {
-      mode,
-      direction,
-      intervalSet: setValue("intervals"),
-      scaleSet: setValue("scales"),
-      chordSet: setValue("chords"),
-      inversions: $("inversions").checked,
-      askRoot: $("askRoot").checked,
-      autoplay: $("autoplay").checked,
-      range: $("range").value,
-      labels: $("labels").value,
-      names: $("names").value,
+      ...options(),
+      ...(unshown && { ...unshown, ...changes() }),
       custom,
       bests,
       tally: tally.toJSON(),
@@ -577,6 +597,8 @@
   const chosenSets = { intervals: "all", scales: "majmin", chords: "triads" };
   const setValue = (kind) =>
     kind === mode ? $("set").value : chosenSets[kind];
+  let arrived = false; // what was saved last time is here
+  let owed = false; // a save asked for before it was, which would have replaced all of it
   let saveTimer = 0;
   const saveNow = () => {
     window.clearTimeout(saveTimer);
@@ -584,6 +606,8 @@
     lab.save(preferences()).catch(() => {});
   };
   const persist = () => {
+    owed = !arrived;
+    if (owed) return;
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(saveNow, 400);
   };
@@ -593,7 +617,7 @@
 
   function report() {
     lab.result({
-      summary: `${correct} of ${attempts} shapes right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+      summary: `${correct} of ${attempts} shape${attempts === 1 ? "" : "s"} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
       attempts,
       correct,
       measurements: {
@@ -794,9 +818,11 @@
     const review = REVIEW.filter(
       (item) => item.kind === mode && pool.includes(item),
     );
-    if (!challenge && review.length && lab.random.chance(0.5))
-      return lab.random.pick(review);
-    return tally.pick(pool, (item) => item.label, current?.item);
+    const due =
+      !challenge && review.length && lab.random.chance(0.5)
+        ? lab.random.pickOther(review, current?.item)
+        : undefined;
+    return due ?? tally.pick(pool, (item) => item.label, current?.item);
   }
 
   function makeQuestion() {
@@ -804,11 +830,10 @@
     if (mode === "intervals") {
       const bottom = lab.random.int(low, high - item.semis);
       // A black key is spelled whichever way the pair needs fewer accidentals: D♯ up a minor 6th is B, not E♭ to C♭.
-      const { notes } = spellRoot(bottom % 12, ["1P", item.id]);
       return {
         item,
         midis: [bottom, bottom + item.semis],
-        names: notes,
+        names: spellInterval(bottom % 12, item),
         start: bottom,
       };
     }
@@ -906,6 +931,7 @@
     showAllowed();
     const what =
       mode === "intervals" ? "interval" : mode === "scales" ? "scale" : "chord";
+    $("marked").textContent = "";
     if (direction === "build" && mode !== "scales") {
       $("kind").textContent =
         mode === "intervals"
@@ -915,8 +941,10 @@
         mode === "intervals"
           ? `${current.item.name} up from ${nameOf(current.names[0])}`
           : describe({ ...current, inversion: 0 });
-      if (mode === "intervals") light(current.start, "hint");
-      else reveal([current.midis[0]]);
+      const [bottom] = current.midis;
+      if (mode === "intervals") keys.highlight(bottom, "hint");
+      // On a phone, the octave up from the lowest key: every key any shape needs, so it gives nothing away.
+      reveal([bottom, Math.min(bottom + 12, high)]);
       $("roots").hidden = true;
       $("qualities").hidden = true;
       $("step").hidden = true;
@@ -938,6 +966,9 @@
     $("clear").hidden = true;
     $("play").hidden = false;
     light(current.midis);
+    // By the names the keys themselves have, never the shape's own spelling, which would help with the answer.
+    $("marked").textContent =
+      `Marked: ${current.midis.map((midi) => lab.theory.noteLabel(Note.fromMidi(midi), { names: $("names").value || "letter" })).join(", ")}.`;
     showStep(mode !== "intervals" && $("askRoot").checked ? "root" : "quality");
     if ($("autoplay").checked && touched) play();
   }
@@ -968,7 +999,8 @@
     showStep("quality");
   }
   // After an answer, a root plays its own note, to compare.
-  const playRootAnswer = (pc) => lab.sound.note(60 + pc, "4n");
+  const playRootAnswer = (pc) =>
+    lab.sound.note(60 + pc, "4n", lab.sound.pressTime());
 
   /** Name it: is this (root, kind) a right reading of the lit keys? */
   function chooseQuality(item, button) {
@@ -1052,7 +1084,8 @@
       if (midi === current.start) return;
       const right = midi === current.midis[1];
       keys.clear();
-      light(current.start, "hint");
+      // Not brought into view: the octave up from it is, with the key pressed and the right one.
+      keys.highlight(current.start, "hint");
       keys.highlight(midi, right ? "good" : "bad");
       if (!right) keys.highlight(current.midis[1], "good");
       const playedName = Note.fromMidi(midi);
@@ -1129,10 +1162,15 @@
       const parts = [];
       if (missing.length)
         parts.push(`missing ${missing.map(nameAt).join(", ")}`);
-      if (extra.length)
+      if (extra.length) {
+        // The same note in two octaves is said once.
+        const wrong = [
+          ...new Set(extra.map((m) => Note.pitchClass(Note.fromMidi(m)))),
+        ];
         parts.push(
-          `${[...new Set(extra.map((m) => Note.pitchClass(Note.fromMidi(m))))].map(nameOf).join(", ")} ${extra.length > 1 ? "aren't" : "isn't"} in it`,
+          `${wrong.map(nameOf).join(", ")} ${wrong.length > 1 ? "aren't" : "isn't"} in it`,
         );
+      }
       if (!bassOk && !missing.length && !extra.length)
         parts.push(
           `the lowest note should be the root, ${nameOf(current.root)}`,
@@ -1153,11 +1191,13 @@
 
   // ---------- Scoring ----------
   let autoNext = 0;
+  const early = []; // answers given before the saved accuracy came: added to it then
   function settle(right, message) {
     answered = true;
     const label = current.item.label;
     attempts += 1;
     tally.add(label, right);
+    if (!arrived) early.push([label, right]);
     if (right) {
       correct += 1;
       streak += 1;
@@ -1291,18 +1331,15 @@
 
   for (const button of document.querySelectorAll("[data-mode]"))
     button.addEventListener("click", () => {
-      configured = true;
       setMode(button.dataset.mode);
       persist();
     });
   for (const button of document.querySelectorAll("[data-direction]"))
     button.addEventListener("click", () => {
-      configured = true;
       setDirection(button.dataset.direction);
       persist();
     });
   $("set").addEventListener("change", () => {
-    configured = true;
     chosenSets[mode] = $("set").value;
     buildPicker();
     showAllowed();
@@ -1312,19 +1349,16 @@
   });
   for (const id of ["inversions", "askRoot", "autoplay"])
     $(id).addEventListener("change", () => {
-      configured = true;
       persist();
       if (id !== "autoplay" && !answered) next();
     });
   for (const id of ["range", "labels"])
     $(id).addEventListener("change", () => {
-      configured = true;
       persist();
       buildKeyboard();
       next();
     });
   $("names").addEventListener("change", () => {
-    configured = true;
     persist();
     buildKeyboard();
     buildRoots();
@@ -1337,7 +1371,11 @@
       showStep("root");
     }
   });
-  $("play").addEventListener("click", () => play());
+  let listened = false; // Play was pressed: the question on screen is being worked on
+  $("play").addEventListener("click", () => {
+    listened = true;
+    play();
+  });
   $("next").addEventListener("click", next);
   $("check").addEventListener("click", () => checkChord());
   $("clear").addEventListener("click", () => {
@@ -1404,10 +1442,15 @@
 
   // A routine opens it with its own settings; otherwise the player's last ones.
   apply(lab.settings.values);
+  opened = options();
+  const openedCustom = { ...custom };
   lab.load().then((saved) => {
     kept = saved;
     tally = lab.tally(saved?.tally);
-    if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
+    for (const [label, right] of early) tally.add(label, right);
+    if (saved?.bests && typeof saved.bests === "object")
+      for (const [key, best] of Object.entries(saved.bests))
+        bests[key] = Math.max(best, bests[key] ?? 0);
     if (saved?.custom && typeof saved.custom === "object") {
       for (const kind of Object.keys(custom)) {
         const list = Array.isArray(saved.custom[kind])
@@ -1415,19 +1458,38 @@
               ITEMS[kind].some((i) => i.id === id),
             )
           : [];
-        if (list.length >= 2) custom[kind] = list;
+        // Ticked before the saved choice came: that one stays.
+        if (list.length >= 2 && custom[kind] === openedCustom[kind])
+          custom[kind] = list;
       }
     }
-    // Changed something or started answering before the saved settings arrived: keep what's on screen.
-    if (configured || touched) {
+    arrived = true;
+    const settings = {
+      ...lab.settings.values,
+      ...(lab.settings.preset ? {} : saved),
+    };
+    // In the middle of a question or a challenge: that stays on screen, and the saved settings stay saved.
+    if (
+      challenge ||
+      attempts ||
+      listened ||
+      pickedRoot !== null ||
+      selected.size
+    ) {
+      if (saved && !lab.settings.preset)
+        unshown = Object.fromEntries(
+          Object.keys(opened).map((key) => [key, settings[key]]),
+        );
+      buildPicker();
       showProgress();
       $("best").textContent = bests[bestKey()] ?? 0;
-      return;
+    } else {
+      // Otherwise the saved settings, with whatever was changed meanwhile. No sound of its own accord.
+      const pressed = touched;
+      touched = false;
+      apply({ ...settings, ...changes() });
+      touched = pressed;
     }
-    apply(
-      lab.settings.preset
-        ? lab.settings.values
-        : { ...lab.settings.values, ...saved },
-    );
+    if (owed) persist();
   });
 </script>

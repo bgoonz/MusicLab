@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { FEEDBACK_FORM } from "../feedback/feedback-form";
 import { useIsAdmin } from "../../admin/access";
 import { useServices } from "../services";
 import { classes } from "../interaction/classes";
+import { useMenuKeys } from "../interaction/menu-keys";
 import { Popover } from "../interaction/Popover";
 import { explainSignInError } from "./sign-in-error";
 import { useSignOut } from "../interaction/action";
@@ -21,6 +22,8 @@ export function AccountButton() {
   const location = useLocation();
   // A failed sign-out is said under the button; it used to do nothing (pass 3, E-7).
   const signingOut = useSignOut();
+  const menu = useRef<HTMLDivElement>(null);
+  const onMenuKey = useMenuKeys(menu, open);
   if (!auth.canSignIn) return null;
 
   if (user.isGuest) {
@@ -69,12 +72,18 @@ export function AccountButton() {
         {user.photoUrl ? (
           <img src={user.photoUrl} alt="" referrerPolicy="no-referrer" />
         ) : (
-          <span className={c("account-initial")}>{user.name[0]}</span>
+          <span className={c("account-initial")}>{[...user.name][0]}</span>
         )}
         <span className={c("account-name")}>{user.name}</span>
       </button>
       {open && (
-        <div className={c("account-menu pop-surface")} role="menu">
+        <div
+          ref={menu}
+          className={c("account-menu pop-surface")}
+          role="menu"
+          aria-label={t("Account: {name}", { name: user.name })}
+          onKeyDown={onMenuKey}
+        >
           <strong data-help-private>{user.name}</strong>
           {user.email && (
             <span className={c("muted small")} data-help-private>

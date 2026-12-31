@@ -1,4 +1,5 @@
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DBSchema } from "idb";
+import { keptDatabase } from "../kept-database";
 import { bucketPeaks } from "./peaks";
 
 /**
@@ -43,20 +44,16 @@ interface Schema extends DBSchema {
   takes: { key: string; value: Take; indexes: { byFile: string } };
 }
 
-let database: Promise<IDBPDatabase<Schema>> | null = null;
-function db() {
-  database ??= openDB<Schema>("practice-lab-takes", 1, {
-    upgrade(store) {
-      store
-        .createObjectStore("loops", { keyPath: "id" })
-        .createIndex("byFile", "fileKey");
-      store
-        .createObjectStore("takes", { keyPath: "id" })
-        .createIndex("byFile", "fileKey");
-    },
-  });
-  return database;
-}
+const db = keptDatabase<Schema>("practice-lab-takes", 1, {
+  upgrade(store) {
+    store
+      .createObjectStore("loops", { keyPath: "id" })
+      .createIndex("byFile", "fileKey");
+    store
+      .createObjectStore("takes", { keyPath: "id" })
+      .createIndex("byFile", "fileKey");
+  },
+});
 
 /** Every take on this device, for every file (Settings → Your data downloads them). */
 export async function allTakes() {

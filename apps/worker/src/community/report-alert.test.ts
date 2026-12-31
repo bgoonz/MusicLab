@@ -120,7 +120,10 @@ describe("report alert", () => {
 });
 
 describe("report alert: Worker route", () => {
-  function worker(withAlert = true) {
+  function worker(
+    withAlert = true,
+    waitUntil?: (work: Promise<unknown>) => void,
+  ) {
     const db = d1();
     const sent: { subject: string; text: string }[] = [];
     const app = createFreeApp({
@@ -156,6 +159,7 @@ describe("report alert: Worker route", () => {
             },
           }
         : {}),
+      ...(waitUntil ? { waitUntil } : {}),
       now: () => NOW,
     });
     const post = (body: unknown, token?: string) =>
@@ -179,6 +183,15 @@ describe("report alert: Worker route", () => {
     expect((await post({ publishedId: "t1" }, "good-u1")).status).toBe(400);
     const ok = await post({ publishedId: "t1", reason: "Spam" }, "good-u1");
     expect(await ok.json()).toEqual({ status: "sent" });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("sends though the page closed at once", async () => {
+    const kept: Promise<unknown>[] = [];
+    const { post, sent } = worker(true, (work) => void kept.push(work));
+    await post({ publishedId: "t1", reason: "Spam" }, "good-u1");
+    expect(kept).toHaveLength(1);
+    expect(await kept[0]).toBe("sent");
     expect(sent).toHaveLength(1);
   });
 

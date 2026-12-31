@@ -612,15 +612,3 @@ export const SandboxToHostSchema = z.discriminatedUnion("type", [
 export type SandboxToHost = z.infer<typeof SandboxToHostSchema>;
 export type SandboxError = z.infer<typeof ErrorMessage>;
 export type SandboxConsole = z.infer<typeof ConsoleMessage>;
-
-/** Size in bytes of a value once JSON-encoded, or Infinity if it cannot be encoded. */
-export function jsonByteLength(value: unknown): number {
-  try {
-    const encoded = JSON.stringify(value);
-    return encoded === undefined
-      ? Infinity
-      : new TextEncoder().encode(encoded).length;
-  } catch {
-    return Infinity;
-  }
-}

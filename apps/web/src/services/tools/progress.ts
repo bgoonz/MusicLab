@@ -7,12 +7,25 @@ export interface ProgressRepository {
   load(toolId: string): Promise<unknown | null>;
   save(toolId: string, data: unknown): Promise<void>;
   clear(toolId: string): Promise<void>;
-  /** Everything saved, by tool id. */
-  list(): Promise<{ toolId: string; data: unknown }[]>;
+  /**
+   * Everything saved, by tool id. `whole` waits for the account however long it takes, and fails when it can't be
+   * read, instead of answering with what this device has (a backup).
+   */
+  list(options?: {
+    whole?: boolean;
+  }): Promise<{ toolId: string; data: unknown }[]>;
   clearAll(): Promise<void>;
+  /** As `load`, saying whether it is this device's own copy because the account didn't answer (it may be old). */
+  loadWithSource?(toolId: string): Promise<{ data: unknown; cached: boolean }>;
   /** From the server only: what it has and when that was saved (ms), or null when it has nothing. */
   loadDated?(toolId: string): Promise<{ data: unknown; at: number } | null>;
+  /** What the tool open on this page has saved or loaded, for a copy of it; the tool hasn't seen anything by it. */
+  peek?(toolId: string): Promise<unknown | null>;
 }
+
+/** What to copy of a tool that may be open: a `load` would count as the tool having seen what another device saved. */
+export const peekProgress = (progress: ProgressRepository, toolId: string) =>
+  progress.peek ? progress.peek(toolId) : progress.load(toolId);
 
 const PREFIX = "practice-lab:progress:";
 

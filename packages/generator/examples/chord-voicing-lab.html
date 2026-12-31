@@ -272,14 +272,14 @@
     <div class="lab-muted" id="movement"></div>
   </div>
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <lab-tempo clock min="40" max="160" value="70"></lab-tempo>
   </details>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  // Phones only: Instrument and Smooth voice leading move into Advanced, so Play, the chords and the shape fit
+  // Phones only: Instrument and Smooth voice leading move into Settings, so Play, the chords and the shape fit
   // one screen. Wider screens keep them beside the progression. One copy of each control, moved.
   const phone = matchMedia("(max-width: 520px)");
   const placeChoices = () => {
@@ -435,7 +435,7 @@
     "13m": "♭13",
     "13M": "13th",
   };
-  const pretty = (note) => note.replace(/#/g, "♯").replace(/(?<=[A-G])b/g, "♭");
+  const pretty = (note) => note.replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭");
 
   // The chord tones and the shape in words, so they can be read as well as seen.
   function spell(symbol, voicing) {
@@ -591,7 +591,9 @@
     });
   });
 
+  // A routine sets everything kept here, and its settings never replace the musician's own.
   function persist() {
+    if (lab.settings.preset) return;
     lab.save({
       progression: $("progression").value,
       instrument: instrument(),

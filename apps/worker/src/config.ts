@@ -230,7 +230,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       model:
         String(env.HELP_MODEL ?? "").trim() || "anthropic/claude-haiku-5.5",
       effort: helpEffort(String(env.HELP_EFFORT ?? "low")),
-      holdUsd: number("HELP_HOLD_USD", 0.0715),
+      holdUsd: number("HELP_HOLD_USD", 0.0714),
       dailyMax: number("HELP_DAILY_MAX", 60),
       maxTokens: number("HELP_MAX_TOKENS", 1500),
     },

@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { describe, expect, it, vi } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { parseAbc } from "../packages/sdk/src/reading/abc";
 import {
   barQuarters,
   melodyPassage,
 } from "../packages/sdk/src/reading/passage";
+import { speller } from "../packages/sdk/src/song/chart-music";
+import { Key, Note } from "tonal";
 
 // The built-in tunes of Play It as Written: each must read as whole bars of its meter (a pickup and the
 // last bar may be short and together make one bar), with a credit, so the score draws and scores right.
@@ -109,6 +111,26 @@ describe("Play It as Written: why a note failed", () => {
     // A note further off has no reason to give beyond what was played.
     expect(slipReason("wrong", 67, 65)).toBe("");
   });
+  it("names the setting when nearly every note is the same octave away", () => {
+    const octaveHint = new Function(`${slipBlock}; return octaveHint;`)() as (
+      results: object[],
+      pitchOf: () => number,
+    ) => string;
+    const take = (...heard: (number | null)[]) =>
+      octaveHint(
+        heard.map((pitch) => ({
+          verdict: pitch === null ? "missed" : pitch % 12 ? "wrong" : "octave",
+          heard: pitch === null ? null : { pitch },
+        })),
+        () => 60,
+      );
+    expect(take(48, 48, 48, 48, null)).toContain("an octave low");
+    expect(take(48, 48, 48, 48, null)).toContain("Any octave counts");
+    expect(take(84, 84)).toContain("2 octaves high");
+    expect(take(48, 48, 48, 50, null)).toBe("");
+    expect(take(48, 48, 72, 72)).toBe("");
+    expect(take(null)).toBe("");
+  });
 });
 
 describe("Play It as Written: first run", () => {
@@ -130,7 +152,13 @@ describe("Play It as Written: first run", () => {
       options: { value: string }[];
     };
     expect(reads.default).toBe("C");
-    expect(reads.options.map((o) => o.value)).toEqual(["C", "Bb", "Eb", "F"]);
+    const values = ["C", "Bb", "Bb-tenor", "Eb", "Eb-baritone", "F"];
+    expect(reads.options.map((o) => o.value)).toEqual(values);
+    // The menu has the same choices as the setting.
+    const menu = /<select id="reads">([\s\S]*?)<\/select>/.exec(source)![1]!;
+    expect([...menu.matchAll(/value="([^"]+)"/g)].map((m) => m[1])).toEqual(
+      values,
+    );
     expect(source).toMatch(/\n {4}reads: "C",\n/);
   });
 });
@@ -323,6 +351,24 @@ describe("Play It as Written: a passage from a file", () => {
     );
     expect(shift).toBe(-transpose);
   });
+  it.each([
+    ["C", 0],
+    ["Bb", 2],
+    ["Bb-tenor", 14],
+    ["Eb", 9],
+    ["Eb-baritone", 21],
+    ["F", 7],
+  ])("my instrument reads %s: written %i half steps above", (reads, up) => {
+    const shift = runScript(
+      `${cut(["function readsShift(", "function shiftOf("])} return readsShift();`,
+      {
+        lab: { score: { pitch } },
+        setting: { input: { value: "mic" }, reads: { value: reads } },
+        octaveShift: 0,
+      },
+    );
+    expect(shift).toBe(up);
+  });
   it("hears a piece from the library where its part is written too", async () => {
     const scope: Record<string, any> = {
       lab: {
@@ -354,10 +400,60 @@ describe("Play It as Written: a passage from a file", () => {
       {
         lab: { excerpt: { transpose: 0 }, score: { pitch } },
         setting,
+        ownReads: "Bb",
         $: () => ({ value: "excerpt" }),
       },
     );
     expect(setting.reads.value).toBe("Bb");
+  });
+  it("gives the musician's own reading back after a transposing file, and keeps only that one", () => {
+    const setting = { input: { value: "mic" }, reads: { value: "C" } };
+    const scope: Record<string, any> = {
+      lab: { excerpt: { transpose: -2 }, score: { pitch } },
+      setting,
+      ownReads: "C",
+      $: () => ({ value: "excerpt" }),
+    };
+    const { choose, preferences } = runScript(
+      `${cut(["function choose(", "function ready(", "function setReads(", "const preferences ="])} return { choose, preferences };`,
+      scope,
+    );
+    choose();
+    expect(setting.reads.value).toBe("Bb");
+    expect(preferences().reads).toBe("C");
+    scope.lab.excerpt = { transpose: 0 };
+    choose();
+    expect(setting.reads.value).toBe("C");
+  });
+  it("leaves a tune chosen before the library came alone", () => {
+    const on: Record<string, () => void> = {};
+    const scope: Record<string, any> = {
+      wantedLibrary: "lib:old",
+      choose: () => {},
+      save: () => {},
+      $: (id: string) => ({
+        addEventListener: (type: string, then: () => void) =>
+          (on[`${id} ${type}`] = then),
+      }),
+    };
+    runScript(cut(['$("tune").addEventListener("change"']), scope);
+    on["tune change"]!();
+    expect(scope.wantedLibrary).toBeNull();
+    scope.wantedLibrary = "lib:old";
+    scope.$ = () => standIn({ options: [{ value: "mine" }] });
+    runScript(`${cut(["function useOpened("])} useOpened("a", {});`, scope);
+    expect(scope.wantedLibrary).toBeNull();
+    scope.wantedLibrary = "lib:old";
+    Object.assign(scope, {
+      listening: false,
+      asking: null,
+      waiting: () => false,
+      setting: { timing: { value: "free" }, input: { value: "keys" } },
+      $: () => standIn(),
+      written: [],
+    });
+    void runScript(`${cut(["async function start("])} return start();`, scope);
+    expect(scope.wantedLibrary).toBeNull();
   });
   it("stops what it was playing when other bars are chosen", () => {
     let stopped = 0;
@@ -384,5 +480,286 @@ describe("Play It as Written: a passage from a file", () => {
     };
     expect(run(2)).toBe(false);
     expect(run(-1)).toBe(true);
+  });
+});
+
+const nameBlock = source
+  .split("/* name-math:start */")[1]!
+  .split("/* name-math:end */")[0]!;
+const writtenName = new Function(`${nameBlock}; return writtenName;`)() as (
+  midi: number,
+  key: string | null,
+) => string;
+
+describe("Play It as Written: notes named as the staff prints them", () => {
+  it.each([
+    ["Eb", [63, 65, 67, 68, 70, 72, 74], "E♭4 F4 G4 A♭4 B♭4 C5 D5"],
+    ["Gb", [66, 68, 70, 71, 73, 75, 77], "G♭4 A♭4 B♭4 C♭5 D♭5 E♭5 F5"],
+    ["C#", [61, 63, 65, 66, 68, 70, 72], "C♯4 D♯4 E♯4 F♯4 G♯4 A♯4 B♯4"],
+    ["D", [61, 62, 66, 73], "C♯4 D4 F♯4 C♯5"],
+    // The raised seventh of a minor key, a letter under its tonic.
+    ["Dm", [61, 62, 70], "C♯4 D4 B♭4"],
+    ["Cm", [59, 60, 63, 68], "B3 C4 E♭4 A♭4"],
+    ["G#m", [67, 68], "F𝄪4 G♯4"],
+    // No key given reads as C.
+    [null, [61, 63, 66, 68, 70], "C♯4 E♭4 F♯4 A♭4 B♭4"],
+  ] as const)("in %s", (key, midis, words) => {
+    expect(midis.map((midi) => writtenName(midi, key)).join(" ")).toBe(words);
+  });
+
+  it("agrees with the staff's own speller in every key", () => {
+    const signs: Record<string, string> = {
+      "-2": "𝄫",
+      "-1": "♭",
+      "0": "",
+      "1": "♯",
+      "2": "𝄪",
+    };
+    const major = "C G D A E B F# C# F Bb Eb Ab Db Gb Cb".split(" ");
+    const minor = "A E B F# C# G# D# A# D G C F Bb Eb Ab".split(" ");
+    for (const key of [...major, ...minor.map((tonic) => `${tonic}m`)]) {
+      const isMinor = key.endsWith("m");
+      const tonic = key.replace(/m$/, "");
+      const fifths = isMinor
+        ? Key.minorKey(tonic).alteration
+        : Key.majorKey(tonic).alteration;
+      const spell = speller(fifths, isMinor ? Note.chroma(tonic)! : null);
+      for (let midi = 48; midi < 84; midi++) {
+        const { letter, alter, octave } = spell(midi);
+        expect(writtenName(midi, key), `${midi} in ${key}`).toBe(
+          `${"CDEFGAB"[letter]}${signs[alter]}${octave}`,
+        );
+      }
+    }
+  });
+});
+
+describe("Play It as Written: waiting for a transposing part", () => {
+  /** What the tool makes of a sound (concert pitch) while it waits for the written note. */
+  function waiting(written: number[], transpose: number, sound: number) {
+    const said: string[] = [];
+    runScript(
+      `${cutScript("sight-reading-listen.html", "const partShift =")}
+       ${cutScript("sight-reading-listen.html", "function heard(note) {")}
+       heard({ pitch: sound, time: 1 });`,
+      {
+        select: { passage: { value: "excerpt" } },
+        lab: { excerpt: { transpose } },
+        sound,
+        sounding: [],
+        prune: (list: unknown) => list,
+        running: true,
+        steps: [{ pitches: written }],
+        index: 0,
+        got: new Set(),
+        isBleed: () => false,
+        judgeHeard: (pitch: number, pitches: number[]) =>
+          pitches.some((p) => (((pitch - p) % 12) + 12) % 12 === 0)
+            ? "right"
+            : "wrong",
+        advance: () => said.push("right"),
+        wrongNote: (midi: number) => said.push(`wrong ${midi}`),
+      },
+    );
+    return said[0];
+  }
+
+  it("takes the note the part sounds, and says a wrong one as the player reads it", () => {
+    // B♭ clarinet (sounds a tone lower), alto sax (a sixth lower), horn in F, guitar, concert pitch.
+    for (const transpose of [-2, -9, -7, -12, 0])
+      for (const written of [60, 66, 71, 74]) {
+        expect(waiting([written], transpose, written + transpose)).toBe(
+          "right",
+        );
+        expect(waiting([written], transpose, written + transpose + 1)).toBe(
+          `wrong ${written + 1}`,
+        );
+      }
+    // A written C from a clarinet at concert C is a written D, so it is wrong.
+    expect(waiting([60], -2, 60)).toBe("wrong 62");
+  });
+});
+
+it("Play It as Written: a run with nothing right is no best", () => {
+  const isBest = (head: string, bests: object, points: number) =>
+    runScript(`${cutScript("sight-reading-listen.html", head)} return best;`, {
+      ...{ bests, key: "k", percent: points, result: { score: points } },
+    });
+  for (const head of ["const best = percent", "const best = result.score"]) {
+    expect(isBest(head, {}, 0)).toBe(false);
+    expect(isBest(head, {}, 40)).toBe(true);
+    expect(isBest(head, { k: 40 }, 40)).toBe(false);
+  }
+});
+
+describe("Play It as Written: the microphone goes off", () => {
+  const FILE = "sight-reading-listen.html";
+  const listen = (mode: string, scope: Record<string, any>) => {
+    let changed: (on: boolean) => void = () => {};
+    scope.lab.mic = { onChange: (then: typeof changed) => (changed = then) };
+    runScript(cutScript(FILE, "lab.mic.onChange((on) =>", mode), scope);
+    changed(false);
+  };
+  const take = (timing: string, running: boolean, input = "mic") => {
+    const said: string[] = [];
+    const scope: Record<string, any> = {
+      lab: { clock: { running } },
+      listening: true,
+      setting: { input: { value: input }, timing: { value: timing } },
+      stopListening: () => (scope.listening = false),
+      say: (text: string) => said.push(text),
+    };
+    listen("function tunesMode(", scope);
+    return [scope.listening, said.length];
+  };
+  it("ends the take unscored, in both timings", () => {
+    expect(take("beat", true)).toEqual([false, 1]);
+    expect(take("free", false)).toEqual([false, 1]);
+  });
+  it("still scores a take whose music is over, and leaves MIDI alone", () => {
+    expect(take("beat", false)).toEqual([true, 0]);
+    expect(take("beat", true, "midi")).toEqual([true, 0]);
+  });
+
+  const wait = (running: boolean, clock: boolean) => {
+    const calls: string[] = [];
+    listen("function waitMode(", {
+      lab: { clock: { running: clock } },
+      micInput: () => true,
+      running,
+      stop: () => calls.push("stop"),
+      stopAll: () => calls.push("stopAll"),
+    });
+    return calls;
+  };
+  it("Wait for me keeps its place, a run in time ends, and nothing else happens", () => {
+    expect(wait(true, false)).toEqual(["stop"]);
+    expect(wait(false, true)).toEqual(["stopAll"]);
+    expect(wait(false, false)).toEqual([]);
+  });
+});
+
+describe("Play It as Written: a Library piece still opening", () => {
+  const cut = (heads: string[]) =>
+    heads
+      .map((head) =>
+        cutScript("sight-reading-listen.html", head, "function tunesMode("),
+      )
+      .join("\n");
+  function choosing() {
+    const made: Record<string, any> = { tune: { value: "lib:a" } };
+    const button = { disabled: false };
+    const files: Record<string, (file: unknown) => void> = {};
+    const scope: Record<string, any> = {
+      $: (id: string) => (made[id] ??= standIn({ playing: true })),
+      startButton: () => button,
+      passage: { title: "Old" },
+      opening: null,
+      listening: false,
+      asking: null,
+      drill: null,
+      library: [{ id: "a" }, { id: "b" }],
+      ready: vi.fn(),
+      stopReplay: () => {},
+      lab: {
+        library: {
+          open: ({ id }: { id: string }) =>
+            new Promise((done) => (files[id] = done)),
+        },
+        reading: { open: async (file: unknown) => file },
+        clock: { running: false },
+      },
+      setting: { timing: { value: "free" }, input: { value: "keys" } },
+    };
+    const run = runScript(
+      `${cut(["const waiting =", "function choose(", "async function chooseLibrary(", "function stopListening(", "async function start("])}
+       return { choose, start, stopListening };`,
+      scope,
+    );
+    const settle = () => new Promise((done) => setTimeout(done));
+    return { scope, button, files, settle, ...run };
+  }
+  it("holds Start until it's here", async () => {
+    const { scope, button, files, settle, choose, start } = choosing();
+    choose();
+    expect(button.disabled).toBe(true);
+    await start();
+    expect([scope.listening, scope.$("start").playing]).toEqual([false, false]);
+    files.a!({ title: "New" });
+    await settle();
+    expect(scope.passage.title).toBe("New");
+    expect(button.disabled).toBe(false);
+  });
+  it("gives way to another chosen meanwhile", async () => {
+    const { scope, button, files, settle, choose } = choosing();
+    choose();
+    scope.$("tune").value = "lib:b";
+    choose();
+    files.a!({ title: "A" });
+    await settle();
+    expect([scope.passage.title, button.disabled]).toEqual(["Old", true]);
+    files.b!({ title: "B" });
+    await settle();
+    expect([scope.passage.title, button.disabled]).toEqual(["B", false]);
+    expect(scope.ready).toHaveBeenCalledOnce();
+  });
+  it("a take ended by a change isn't scored later as the next one", () => {
+    const { scope, stopListening } = choosing();
+    scope.scoring = 7;
+    scope.clearTimeout = vi.fn();
+    stopListening();
+    expect(scope.clearTimeout).toHaveBeenCalledWith(7);
+  });
+});
+
+describe("Play It as Written: a loop and the settings", () => {
+  /** Changes one setting while the bars loop, or (`drill` null) while a loop is offered. */
+  function change(key: string, value: string, drill: object | null = {}) {
+    const on: Record<string, () => void> = {};
+    const field = (id: string, value: string) => ({
+      value,
+      addEventListener: (_: string, run: () => void) => (on[id] = run),
+    });
+    const loop = { hidden: false };
+    const setting: Record<string, any> = {
+      timing: field("timing", "beat"),
+      input: field("input", "mic"),
+      speed: field("speed", "100"),
+    };
+    const endDrill = vi.fn();
+    const scope: Record<string, any> = {
+      setting,
+      drill,
+      offer: { from: 2, to: 2 },
+      listening: false,
+      endDrill,
+      $: (id: string) => (id === "loop" ? loop : standIn()),
+    };
+    runScript(
+      `${cutScript("sight-reading-listen.html", "function showInput(changed)")}
+       for (const [key, el] of Object.entries(setting))
+       ${cutScript("sight-reading-listen.html", 'el.addEventListener("change"')}`,
+      scope,
+    );
+    setting[key].value = value;
+    on[key]!();
+    return {
+      ended: endDrill.mock.calls.length,
+      offered: !loop.hidden,
+      setting,
+    };
+  }
+  it("end together when the keys on screen move the timing to My own pace", () => {
+    const { ended, setting } = change("input", "keys");
+    expect(setting.timing.value).toBe("free");
+    expect(ended).toBe(1);
+    expect(change("input", "keys", null).offered).toBe(false);
+  });
+  it("still end with a change of Timing or Speed, and with no other", () => {
+    expect(change("timing", "free").ended).toBe(1);
+    expect(change("speed", "80").ended).toBe(1);
+    expect(change("speed", "80", null).offered).toBe(false);
+    expect(change("input", "midi").ended).toBe(0);
+    expect(change("input", "midi", null).offered).toBe(true);
   });
 });

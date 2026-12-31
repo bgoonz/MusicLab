@@ -18,7 +18,7 @@ vi.mock("../app/services", () => {
   const user = { id: "u1", name: "Ana", isGuest: false };
   const services = {
     community: { canWrite: () => false },
-    tools: {},
+    tools: { current: async () => null },
     auth: { idToken: async () => null },
     user,
   };
@@ -49,6 +49,7 @@ vi.mock("../services/tools/drawings", () => ({
   replaceDrawing: mocks.replace,
 }));
 
+import { currentUndo } from "../app/interaction/undo";
 import { ToolCard } from "./ToolCard";
 
 const OLD = "engraving1;640 328;iM8 8L632 8L632 320Z";
@@ -111,6 +112,12 @@ it("one press takes the picture off, and then it can be drawn again", async () =
   expect(t.shown()).toBe("");
   expect(t.item("card-remove-picture")).toBeNull();
   expect(t.item("card-redraw")!.props.children).toBe("Draw a picture");
+
+  // Undo puts the same one back: drawing another would give a different picture.
+  await currentUndo()!.onUndo!();
+  await t.settle();
+  expect(mocks.replace).toHaveBeenLastCalledWith(expect.anything(), "t1", OLD);
+  expect(t.shown()).toBe(OLD);
 });
 
 it("offers neither where the picture isn't shown, and no drawing signed out or with No AI on", async () => {
@@ -126,4 +133,11 @@ it("offers neither where the picture isn't shown, and no drawing signed out or w
     expect(t.item("card-redraw")).toBeNull();
     expect(t.item("card-remove-picture")).not.toBeNull();
   }
+});
+
+it("says so when the tool to export can't be read", async () => {
+  const t = card();
+  await t.settle();
+  await t.press("card-export");
+  expect(currentUndo()?.message).toBe("“Drone” couldn't be exported.");
 });

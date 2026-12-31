@@ -28,7 +28,10 @@ import {
 } from "../services/community/community";
 import type { CommunityRest } from "../services/firestore-rest";
 import { PublicDocs } from "../services/public-docs";
-import { NoProfiles, type ProfileRepository } from "../services/account/profiles";
+import {
+  NoProfiles,
+  type ProfileRepository,
+} from "../services/account/profiles";
 import { accountFiles } from "../files/connect/account-files";
 import { AccountCacheAuth } from "../services/account/account-cache";
 import { forgetAccountProgress } from "../services/tools/offline-progress";
@@ -54,12 +57,21 @@ import {
   type EditableRecords,
   type RecordRepository,
 } from "../services/records";
-import type { RoutineRecord, SessionRecord } from "../services/practice/routines";
+import type {
+  RoutineEdits,
+  RoutineRecord,
+  SessionRecord,
+} from "../services/practice/routines";
+import { forgetRoutineEdits } from "../services/practice/routine-edits-key";
 import type { CalendarWeek } from "../services/practice/calendar";
 import type { ExcerptRecord } from "../services/lessons/excerpts";
 import type { SetupRecord, SetupRepository } from "../services/tools/setups";
 import type { ScoreRecord } from "../services/lessons/scores";
-import type { SavedVideo, VideoPlaylist } from "../services/tools/youtube-library";
+import type { DataStores } from "../services/data";
+import type {
+  SavedVideo,
+  VideoPlaylist,
+} from "../services/tools/youtube-library";
 import {
   LocalSettingsRepository,
   type SettingsRepository,
@@ -95,7 +107,7 @@ export interface Services {
   /** Files tools keep with lab.memory, on this device (owned by the account when signed in). */
   memoryFiles: MemoryFileStore;
   lessons: LessonRepository;
-  routines: EditableRecords<RoutineRecord>;
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>;
   sessions: RecordRepository<SessionRecord>;
   /** The practice calendar, one record per week. */
   calendar: EditableRecords<CalendarWeek>;
@@ -108,6 +120,8 @@ export interface Services {
   /** Named setups of tools (services/tools/setups.ts): private, with the account or on this device. */
   setups: SetupRepository;
   settings: SettingsRepository;
+  /** An account's, for a backup: only what the server itself answers (services/data.ts). */
+  fromServer?: DataStores["fromServer"];
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
   /** Signed-in accounts' small profile records (for the admin dashboard). */
@@ -205,7 +219,11 @@ export function createPlatform(): Platform {
         () => firebase.loadAuth().then((started) => started.service),
         {
           settled: () => accountWritesSettled(),
-          forgetProgress: (uid, all) => void forgetAccountProgress(uid, all),
+          forgetProgress: (uid, all) => {
+            forgetAccountProgress(uid, all);
+            // An edit still to be sent stays at sign-out, as progress does; all goes with the account.
+            if (all) forgetRoutineEdits(uid);
+          },
           markForClearing: () => markAccountCacheForClearing(),
           files: accountFiles(),
           restart: (to) => (to ? location.replace(to) : location.reload()),
@@ -236,9 +254,10 @@ export function createPlatform(): Platform {
         (loadingAccount ??= Promise.all([
           loadDb(),
           import("../services/firestore"),
+          import("../services/practice/routine-edits"),
         ])
-          .then(([db, { createAccountStorage }]) => {
-            accountStorage = createAccountStorage(db);
+          .then(([db, { createAccountStorage }, { keepingEdits }]) => {
+            accountStorage = keepingEdits(createAccountStorage(db));
             return accountStorage;
           })
           .catch((error: unknown) => {
@@ -347,11 +366,10 @@ export function ServicesProvider({
     };
   }, []);
 
-  const services = useMemo<Services>(() => {
+  const stored = useMemo(() => {
     const cloud = pageUser.isGuest ? null : account;
     return {
       auth: platform.auth,
-      user: pageUser,
       secrets: platform.secrets,
       community: platform.community,
       profiles: cloud?.profiles ?? noProfiles,
@@ -375,6 +393,13 @@ export function ServicesProvider({
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new user object for the same account must not rebuild every repository
   }, [pageUser.id, platform, device, account]);
+  // Apart from the repositories: the same account's name or picture can come later.
+  const { id, name, email, photoUrl } = pageUser;
+  const services = useMemo<Services>(
+    () => ({ ...stored, user: pageUser }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new object for the same person changes nothing on the page
+    [stored, id, name, email, photoUrl],
+  );
 
   useEffect(() => platform.analytics.visit(), [platform]);
   useEffect(() => {

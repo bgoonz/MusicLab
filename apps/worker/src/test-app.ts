@@ -8,6 +8,7 @@ import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { createFreeApp } from "./app";
 import { readConfig, type FreeConfig } from "./config";
 import { FreeStore } from "./ai/store";
+import type { VerifyToken } from "./accounts/auth";
 import { CreditLedger } from "./credits/ledger";
 import type { ReadLessonRoom } from "./teaching/lesson-room";
 import { PaymentRecords } from "./credits/payments";
@@ -97,6 +98,8 @@ export function setup(
     runDeadlineMs?: number;
     indexNow?: { key: string; fetch?: typeof fetch };
     waitUntil?: (promise: Promise<unknown>) => void;
+    /** Checks sign-ins in place of the fake one ("good-<uid>"). */
+    verify?: VerifyToken;
     upstream?: () => Promise<UpstreamCredit>;
     /** How long ago everyone signed in (just now, unless said). */
     signedInAgoMs?: number;
@@ -139,14 +142,16 @@ export function setup(
   const app = createFreeApp({
     config,
     store,
-    verify: async (token) =>
-      token.startsWith("good-")
-        ? {
-            uid: token.slice(5),
-            authTimeMs: clock.getTime() - (options.signedInAgoMs ?? 0),
-            signInProvider: options.signInProvider ?? "google.com",
-          }
-        : null,
+    verify:
+      options.verify ??
+      (async (token) =>
+        token.startsWith("good-")
+          ? {
+              uid: token.slice(5),
+              authTimeMs: clock.getTime() - (options.signedInAgoMs ?? 0),
+              signInProvider: options.signInProvider ?? "google.com",
+            }
+          : null),
     verifyAppCheck: async (token) => token === "visitor-check",
     chat,
     sources: { reference: "ref", conventions: "conv", templates: [] },

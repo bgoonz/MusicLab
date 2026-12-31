@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createFreeApp } from "../app";
 import { readConfig } from "../config";
 import { FreeStore } from "../ai/store";
@@ -330,7 +330,12 @@ describe("welcome email: content and settings", () => {
 
 describe("welcome email: Worker routes", () => {
   const APP = "https://practicelabmusic.com";
-  function worker(options: { configured?: boolean } = {}) {
+  function worker(
+    options: {
+      configured?: boolean;
+      waitUntil?: (work: Promise<unknown>) => void;
+    } = {},
+  ) {
     const db = d1();
     const store = new WelcomeEmailStore(db);
     const resend = fakeResend();
@@ -364,6 +369,7 @@ describe("welcome email: Worker routes", () => {
           ? {}
           : { config: config(resend.fetch) }),
       },
+      ...(options.waitUntil ? { waitUntil: options.waitUntil } : {}),
       now: () => new Date(NOW),
     });
     const request = (path: string, user: string, body?: unknown) =>
@@ -389,6 +395,18 @@ describe("welcome email: Worker routes", () => {
       reason: "already",
     });
     expect(resend.sent).toHaveLength(1);
+  });
+
+  it("POST /free/welcome finishes its one send though the page closed", async () => {
+    const kept: Promise<unknown>[] = [];
+    const { request, resend } = worker({
+      waitUntil: (work) => void kept.push(work),
+    });
+    const answer = request("/free/welcome", "u1");
+    await vi.waitFor(() => expect(kept).toHaveLength(1));
+    await kept[0];
+    expect(resend.sent).toHaveLength(1);
+    await answer;
   });
 
   it("POST /free/welcome needs a signed-in account and does nothing unconfigured", async () => {

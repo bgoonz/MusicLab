@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-paper",
-    "version": 4,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Print Blank Staff Paper",
     "description": "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.",
@@ -677,15 +677,15 @@
   const persist = () => {
     window.clearTimeout(saveTimer);
     saveTimer = 0;
-    if (!lab.settings.preset) lab.save(options());
+    // Before last time's paper is here a save would replace all of it: the start below saves then.
+    if (!opened && !lab.settings.preset) lab.save(options());
   };
   // Left before that: saved on the way out.
   for (const leaving of ["beforeunload", "pagehide"])
     window.addEventListener(leaving, () => saveTimer && persist());
-  // Set by the musician's first change, so settings that load late don't undo it.
-  let touched = false;
+  // The paper on screen before last time's came: what the musician changes meanwhile is told from it, and stays.
+  let opened = options();
   function changed({ restaff = false } = {}) {
-    touched = true;
     if (restaff) fillStaves();
     render();
     window.clearTimeout(saveTimer);
@@ -731,8 +731,6 @@
   }).observe($("sheet"));
 
   // ---- Saving -------------------------------------------------------------------------------
-  let savedFiles = 0,
-    savedPages = 0;
   $("save").addEventListener("click", async () => {
     const o = options();
     const name =
@@ -756,14 +754,11 @@
         data: doc.bytes(),
       });
       if (saved) {
-        savedFiles += 1;
-        savedPages += o.pages;
         $("status").textContent =
           `Saved ${savedAs}. Print it at actual size (100%).`;
+        // Only words: saved paper is no score, so there are no reps or measurements to keep.
         lab.result({
           summary: `Saved ${o.pages} page${o.pages === 1 ? "" : "s"} of ${PAPER_NAMES[o.paper]} paper`,
-          reps: savedFiles,
-          measurements: { pages: savedPages },
         });
       } else {
         $("status").textContent = "Not saved.";
@@ -789,9 +784,14 @@
     const start = lab.settings.preset
       ? lab.settings.values
       : { ...defaults, ...saved };
-    if (!touched) applyStart(start);
+    const early = Object.entries(options()).filter(
+      ([id, now]) => now !== opened[id],
+    );
+    opened = null;
+    applyStart({ ...start, ...Object.fromEntries(early) });
     fillStaves();
     render();
+    if (early.length) persist();
     await loadGlyphs();
     render();
   });

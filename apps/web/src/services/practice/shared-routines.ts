@@ -15,7 +15,13 @@ import {
 import type { AppUser } from "../sign-in/auth";
 import { deleteInBatches } from "../batch-writes";
 import { publishedId, type CommunityRepository } from "../community/community";
-import { needConnection, sendNow, sentOrQueued } from "../queued-write";
+import {
+  known,
+  needConnection,
+  readInTime,
+  sendNow,
+  sentOrQueued,
+} from "../queued-write";
 import {
   newDrill,
   newRoutine,
@@ -99,11 +105,26 @@ export class UnpublishedToolsError extends Error {
 const shares = (db: Firestore) => collection(db, "sharedRoutines");
 const newShareId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
-/** Turn a routine's drills into shareable ones, or list the personal tools that need publishing. */
+/** Someone else's published tool, copied and not changed since: that published tool's id. */
+async function unchangedCopyOf(
+  toolId: string,
+  tools: Pick<ToolRepository, "get">,
+): Promise<string | undefined> {
+  const copy = await tools.get(toolId);
+  return copy?.fromCommunity && copy.versionCount === 1
+    ? copy.basedOn
+    : undefined;
+}
+
+/**
+ * Turn a routine's drills into shareable ones, or list the personal tools that need publishing. A tool copied from the
+ * Community and left as it was is shared as the one it came from: publishing the copy would put it there twice.
+ */
 export async function toSharedDrills(
   drills: Drill[],
   ownerId: string,
   community: CommunityRepository,
+  tools: Pick<ToolRepository, "get">,
 ): Promise<SharedDrill[]> {
   const unpublished: string[] = [];
   const shared: SharedDrill[] = [];
@@ -122,16 +143,68 @@ export async function toSharedDrills(
       });
       continue;
     }
-    const id = publishedId(ownerId, drill.source.id);
+    const own = publishedId(ownerId, drill.source.id);
     // A lookup that fails throws: it isn't "unpublished".
-    const entry = await community.get(id);
-    if (entry)
+    let id: string | undefined = own;
+    if (!(await community.get(own))) {
+      id = await unchangedCopyOf(drill.source.id, tools);
+      if (id && !(await community.get(id))) id = undefined;
+    }
+    if (id)
       shared.push({ ...base, source: { kind: "community", publishedId: id } });
     else unpublished.push(drill.title);
   }
   if (unpublished.length) throw new UnpublishedToolsError(unpublished);
   return shared;
 }
+
+export interface OlderPublished {
+  toolId: string;
+  title: string;
+  published: number;
+  current: number;
+}
+
+/** The teacher's own tools in these drills whose published version, the one a student gets, isn't the one they use. */
+export async function olderPublished(
+  drills: Drill[],
+  ownerId: string,
+  community: CommunityRepository,
+  tools: Pick<ToolRepository, "get" | "versions">,
+): Promise<OlderPublished[]> {
+  const ids = new Set(
+    drills.flatMap((d) => (d.source.kind === "tool" ? [d.source.id] : [])),
+  );
+  const found = await Promise.all(
+    [...ids].map(async (toolId) => {
+      const [entry, record, versions] = await Promise.all([
+        community.get(publishedId(ownerId, toolId)),
+        tools.get(toolId),
+        tools.versions(toolId),
+      ]);
+      const current = versions.find(
+        (v) => v.id === record?.currentVersionId,
+      )?.number;
+      return entry && record && current && current > entry.version
+        ? { toolId, title: record.title, published: entry.version, current }
+        : null;
+    }),
+  );
+  return found.filter((one) => one !== null);
+}
+
+/** The student's newest copy of this shared routine, if they added it before. */
+export const copyOf = (
+  shareId: string,
+  routines: RoutineRecord[],
+): RoutineRecord | undefined =>
+  routines
+    .filter((r) => r.sharedFrom?.id === shareId)
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+
+/** The name on a shared routine's page. */
+export const sharedName = (user: Pick<AppUser, "name">) =>
+  (user.name || "Your teacher").slice(0, SHARE_LIMITS.name);
 
 /** The routineId a share is kept under: the routine's own id, or `<routineId>--<drillId>` for one drill. */
 export const shareKey = (routineId: string, drillId?: string) =>
@@ -144,7 +217,10 @@ export const shareKey = (routineId: string, drillId?: string) =>
  */
 export async function shareRoutine(
   db: Firestore,
-  community: CommunityRepository,
+  {
+    community,
+    tools,
+  }: { community: CommunityRepository; tools: Pick<ToolRepository, "get"> },
   user: AppUser,
   routine: RoutineRecord,
   note: string | undefined,
@@ -158,6 +234,7 @@ export async function shareRoutine(
     drill ? [drill] : routine.drills,
     user.id,
     community,
+    tools,
   );
   const now = Date.now();
   const [previous] = (await sharesOfRoutine(db, user.id, routine)).filter(
@@ -166,7 +243,7 @@ export async function shareRoutine(
   const shared: SharedRoutine = {
     id: previous?.id ?? newShareId(),
     ownerId: user.id,
-    ownerName: (user.name || "Your teacher").slice(0, SHARE_LIMITS.name),
+    ownerName: sharedName(user),
     title: drill?.title ?? routine.title,
     note: (note ?? previous?.note ?? "").trim().slice(0, SHARE_LIMITS.note),
     drills,
@@ -202,11 +279,14 @@ export async function sharesOfRoutine(
   const snapshot = await getDocs(
     query(shares(db), where("ownerId", "==", ownerId)),
   );
-  return snapshot.docs
-    .map((d) => d.data() as SharedRoutine)
+  return known(snapshot)
+    .docs.map((d) => d.data() as SharedRoutine)
     .filter((share) => madeFrom(String(share.routineId ?? ""), routine.id))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
+
+/** Every tool in it has been unpublished since: there is no routine left to add. */
+export class NothingToAddError extends Error {}
 
 /**
  * Add a shared routine to the student's own routines. Community tools are copied into their
@@ -221,11 +301,15 @@ export async function importShared(
     routines: { save(r: RoutineRecord): Promise<RoutineRecord> };
     /** Told each drill left out because its tool isn't published any more. */
     leftOut?: (title: string) => void;
+    /**
+     * The student's copy of each tool, however many drills use it. Given again after a failure, the tools copied
+     * by then aren't copied twice.
+     */
+    copies?: Map<string, string>;
   },
 ): Promise<RoutineRecord> {
   const drills: Drill[] = [];
-  /** One copy of a tool, however many drills use it. */
-  const copies = new Map<string, string>();
+  const copies = deps.copies ?? new Map<string, string>();
   for (const item of shared.drills) {
     let drill: Drill;
     if (item.source.kind === "template")
@@ -267,6 +351,7 @@ export async function importShared(
     if (item.review !== undefined) drill.review = item.review;
     drills.push(drill);
   }
+  if (!drills.length && shared.drills.length) throw new NothingToAddError();
   const routine: RoutineRecord = {
     ...newRoutine(deps.userId, shared.title, drills),
     sharedFrom: { id: shared.id, ownerName: shared.ownerName },
@@ -299,6 +384,18 @@ export function recapFrom(
   };
 }
 
+/**
+ * Whether the teacher has stopped sharing (or deleted the routine or the account): a recap would arrive where nobody
+ * reads it. True only when the account's answer says so; with no answer in time it is sent as usual.
+ */
+export async function sharingStopped(
+  db: Firestore,
+  shareId: string,
+): Promise<boolean> {
+  const missing = getShared(db, shareId).then((share) => share === null);
+  return (await readInTime(missing).answer) === true;
+}
+
 export async function sendRecap(
   db: Firestore,
   shareId: string,
@@ -323,7 +420,8 @@ export interface ShareStore {
   /** This owner's shares (id and the routine each was made from). */
   sharesOf(ownerId: string): Promise<{ id: string; routineId: string }[]>;
   recapIds(shareId: string): Promise<string[]>;
-  deleteRecap(shareId: string, recapId: string): Promise<void>;
+  /** All of them or, refused, none. */
+  deleteRecaps(shareId: string, recapIds: string[]): Promise<void>;
   deleteShare(shareId: string): Promise<void>;
 }
 
@@ -340,15 +438,21 @@ export function firestoreShares(db: Firestore): ShareStore {
       }));
     },
     async recapIds(shareId) {
-      return (
-        await getDocs(collection(db, "sharedRoutines", shareId, "recaps"))
+      return known(
+        await getDocs(collection(db, "sharedRoutines", shareId, "recaps")),
       ).docs.map((d) => d.id);
     },
-    deleteRecap: (shareId, recapId) =>
-      deleteDoc(doc(db, "sharedRoutines", shareId, "recaps", recapId)),
+    deleteRecaps: (shareId, recapIds) =>
+      deleteInBatches(
+        db,
+        recapIds.map((id) => doc(db, "sharedRoutines", shareId, "recaps", id)),
+      ),
     deleteShare: (shareId) => deleteDoc(doc(shares(db), shareId)),
   };
 }
+
+/** Recaps deleted at once: one write to the database holds 500. */
+const RECAPS_AT_ONCE = 450;
 
 const storeOf = (db: Firestore | ShareStore): ShareStore =>
   "deleteShare" in db ? db : firestoreShares(db);
@@ -371,13 +475,21 @@ export async function stopSharing(
     if (denied(error)) return [];
     throw error;
   });
-  for (const recapId of recaps) {
+  /** Whether the database took the deletion. */
+  const deleted = async (some: string[]) => {
     try {
-      await store.deleteRecap(shareId, recapId);
+      await store.deleteRecaps(shareId, some);
+      return true;
     } catch (error) {
       if (!denied(error)) throw error;
-      left += 1;
+      return false;
     }
+  };
+  for (let i = 0; i < recaps.length; i += RECAPS_AT_ONCE) {
+    const some = recaps.slice(i, i + RECAPS_AT_ONCE);
+    if (await deleted(some)) continue;
+    // One that can't go holds back the others: one at a time, then.
+    for (const recapId of some) if (!(await deleted([recapId]))) left += 1;
   }
   await store.deleteShare(shareId);
   return left;
@@ -449,7 +561,7 @@ export async function listRecaps(
   const snapshot = await getDocs(
     collection(db, "sharedRoutines", shareId, "recaps"),
   );
-  return snapshot.docs
-    .map((d) => toRecap(d.id, d.data()))
+  return known(snapshot)
+    .docs.map((d) => toRecap(d.id, d.data()))
     .sort((a, b) => b.endedAt - a.endedAt);
 }

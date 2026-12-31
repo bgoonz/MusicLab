@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "transcribe-helper",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Transcribe by Ear",
     "description": "Work on a passage of your own recording: loop it slowed down, let it speed up a little each pass until you're at full speed, mark the phrases, and find the notes on a keyboard. Find the chords builds a chord chart of the passage that follows the music as it plays.",
@@ -73,6 +73,9 @@
     color: var(--lab-muted);
     font-variant-numeric: tabular-nums;
   }
+  #changes .away {
+    opacity: 0.5;
+  }
   #changes [aria-current="true"] {
     border-color: var(--lab-accent);
   }
@@ -112,7 +115,7 @@
   }
   /* Phones, once a recording is open: the passage, Play, the markers and the keyboard on one screen under the
      player. Play, Add marker and Speed up share a row, the speed and passes are one line, "Find the notes"
-     sits beside Guess, and the notes box moves below Advanced (it's for writing down, not for the loop). */
+     sits beside Guess, and the notes box moves below Settings (it's for writing down, not for the loop). */
   @media (max-width: 520px) {
     .layout {
       gap: 8px;
@@ -309,7 +312,7 @@
   </div>
 
   <details class="lab-card" id="advanced" hidden>
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="options lab-settings">
       <label
         >Speed up to (%)
@@ -339,11 +342,13 @@
   let running = false; // Play pressed and not stopped (the player pauses during the gap)
   let idleTimer = 0;
   let best = 0; // highest speed (%) of a finished pass while speeding up, this recording
+  const session = { passes: 0, best: 0 }; // since the tool opened, for lab.result
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   let selection = null; // { start, end } being dragged on the waveform
   let guessing = false;
   let guessText = ""; // the last guess, for Add to my notes
-  let chart = []; // the passage's chord changes: { time, end, root, quality, bass } from lab.theory.chordTimeline
-  let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
+  let chart = []; // the chord changes found, at the recording's times: { time, end, root, quality, bass } from lab.theory.chordTimeline
+  let finding = 0; // the chord request running (another recording makes an older answer stale), or 0
   let playingChord = -1; // the change sounding now, highlighted
 
   const time = (seconds) =>
@@ -366,15 +371,16 @@
 
   function save() {
     // Saved data is capped at 100 KB: keep the 25 most recent recordings.
-    const names = Object.keys(files);
-    if (names.length > 25)
-      for (const name of names.slice(0, names.length - 25)) delete files[name];
+    // The open one goes last first, so it is never the one dropped.
     if (current && files[current]) {
       const mine = files[current];
       delete files[current];
       files[current] = mine;
     }
-    return lab.save({
+    const names = Object.keys(files);
+    if (names.length > 25)
+      for (const name of names.slice(0, names.length - 25)) delete files[name];
+    const now = {
       files,
       speed: Math.round(startRate * 100),
       gap: state.gap,
@@ -383,7 +389,11 @@
       trainer: $("trainer").checked,
       to: Number($("to").value),
       step: Number($("step").value),
-    });
+    };
+    // Only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    return lab.save(lab.settings.preset ? { ...kept, ...now } : now);
   }
 
   // ---------- the passage: the file's waveform, the loop, the markers and the playhead ----------
@@ -505,7 +515,7 @@
       await lab.media.set({ loop: true, trainer: ladder });
       $("status").textContent =
         ladder.from >= ladder.to
-          ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Advanced.`
+          ? `Already at ${pct(ladder.to)}: slow down in the player above, or raise Speed up to in Settings.`
           : `Speeding up from ${pct(ladder.from)} to ${pct(ladder.to)}, ${pct(ladder.step)} a pass.`;
     } else {
       await lab.media.setLoop(true);
@@ -530,11 +540,11 @@
   }
 
   function report() {
+    if (!session.passes) return; // opening a recording isn't practice yet
     const looped = Object.values(files).reduce(
       (sum, file) => sum + (file.looped ?? 0),
       0,
     );
-    const here = entry()?.looped ?? 0;
     const markers = state.markers.length;
     const chords = chart.length
       ? `; chords ${chart
@@ -544,15 +554,15 @@
       : "";
     lab.result({
       summary:
-        `${here} passes on this recording${best ? `, up to ${best}%` : ""}, ${markers} phrases marked${chords}`.slice(
+        `${session.passes} ${session.passes === 1 ? "pass" : "passes"}${session.best ? `, up to ${session.best}%` : ""}, ${markers} ${markers === 1 ? "phrase" : "phrases"} marked${chords}`.slice(
           0,
           200,
         ),
-      attempts: here,
+      attempts: session.passes,
       measurements: {
         phrases: markers,
         "loops all files": looped,
-        ...(best ? { "best speed %": best } : {}),
+        ...(session.best ? { "best speed %": session.best } : {}),
         ...(chart.length ? { "chord changes": chart.length } : {}),
       },
     });
@@ -584,6 +594,11 @@
     $("start").hidden = next.loaded;
     for (const id of ["work", "find", "advanced"]) $(id).hidden = !next.loaded;
     $("guess").disabled = !next.loaded || guessing;
+    // A guess belongs to the recording it was heard in.
+    if (opened || !next.loaded) {
+      guessText = "";
+      $("guessed").hidden = $("keep").hidden = true;
+    }
     if (!next.loaded) return;
     $("file").textContent = next.name;
     if (opened) {
@@ -627,17 +642,17 @@
     if (next.passes < passesSeen) passesSeen = next.passes;
     if (next.passes > passesSeen) {
       entry().looped += next.passes - passesSeen;
+      session.passes += next.passes - passesSeen;
       passesSeen = next.passes;
       if (next.trainer) {
         // The pass that just finished was played at the speed before this step.
-        const played = Math.round(
-          Math.max(next.trainer.from, next.rate - next.trainer.step) * 100,
-        );
+        const played = Math.round(before.rate * 100);
         best = Math.max(best, played);
+        session.best = Math.max(session.best, played);
         entry().best = best;
         if (next.rate >= next.trainer.to)
           $("status").textContent =
-            "Target speed reached. Keep going, or raise Speed up to in Advanced.";
+            "Target speed reached. Keep going, or raise Speed up to in Settings.";
       }
       report();
       void save();
@@ -653,8 +668,10 @@
     draw();
   });
 
+  // One press: the app opens the file chooser at once, also with a recording already open.
   function offer() {
     lab.media.offer({
+      open: "file",
       prompt: "Open the recording you're working on",
       kind: "any",
       loop: true,
@@ -683,7 +700,11 @@
       void save();
       if (state.trainer)
         lab.media
-          .setTrainer({ ...trainer(), from: state.trainer.from })
+          // From the speed it is at: the player starts a trainer at its "from".
+          .setTrainer({
+            ...trainer(),
+            from: Math.min(state.rate, trainer().to),
+          })
           .catch(showError);
     });
   $("mark").addEventListener("click", async () => {
@@ -698,6 +719,41 @@
   function chordName(item) {
     return lab.theory.chordSymbol(item.root, item.quality, { bass: item.bass, transpose: state.transpose || 0 });
   }
+  /** Whether any of this stretch of the recording is in the passage: the player plays nothing outside it. */
+  const inPassage = (from, to) =>
+    to > state.start + 0.05 && from < state.end - 0.05;
+  const AWAY =
+    "That's outside the passage. Drag across the waveform to take it in, then tap it again.";
+  let chartHint = ""; // what the line under Find the chords said before that
+  /** Go to a bar or a change of the chart; one outside the passage says how to reach it. */
+  function jumpTo(from, to) {
+    const line = $("chord-status");
+    if (!inPassage(from, to)) {
+      if (line.textContent === AWAY) return;
+      chartHint = line.textContent;
+      // As tall as it was: the chart under it stays where it is.
+      line.style.minHeight = `${line.offsetHeight}px`;
+      line.textContent = AWAY;
+      return;
+    }
+    if (line.textContent === AWAY) line.textContent = chartHint;
+    lab.media.seek(Math.max(from, state.start)).catch(showError);
+  }
+  // A tap on the timeline goes there the same way: outside the passage it says so.
+  $("timeline").addEventListener("seek", (event) => {
+    event.preventDefault();
+    const item = chart.findLast((c) => c.time <= event.detail.time + 0.01);
+    if (item) jumpTo(item.time, item.end);
+  });
+  /** The changes outside the passage are dimmed. */
+  function markAway() {
+    [...$("changes").children].forEach((button, i) =>
+      button.classList.toggle(
+        "away",
+        !inPassage(chart[i].time, chart[i].end),
+      ),
+    );
+  }
   function drawChords() {
     playingChord = -1;
     const items = chart.map((item) => ({ ...item, text: chordName(item) }));
@@ -711,11 +767,12 @@
         at.textContent = time(item.time);
         button.append(item.text, at);
         button.addEventListener("click", () =>
-          lab.media.seek(item.time).catch(showError),
+          jumpTo(item.time, item.end),
         );
         return button;
       }),
     );
+    markAway();
     followChords();
   }
   /** Highlight the change sounding now; on a phone, bring it into the sideways row (the row only, not the page). */
@@ -738,14 +795,12 @@
         row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
     }
   }
-  /** A new recording or passage clears the chart; a new key renames it; otherwise it follows the playhead. */
+  /** A new recording clears the chart, a new passage keeps it; a new key renames it; otherwise it follows the playhead. */
   function chordsChanged(before, next) {
     const moved =
       next.loaded !== before.loaded ||
       next.name !== before.name ||
-      next.duration !== before.duration ||
-      next.start !== before.start ||
-      next.end !== before.end;
+      next.duration !== before.duration;
     if (moved && (chart.length || finding)) {
       chart = [];
       finding = 0;
@@ -753,7 +808,14 @@
       drawChords();
     } else if (next.transpose !== before.transpose && chart.length)
       drawChords();
-    else if (chart.length) followChords();
+    else if (chart.length) {
+      if (next.start !== before.start || next.end !== before.end) {
+        markAway();
+        if ($("chord-status").textContent === AWAY)
+          $("chord-status").textContent = chartHint;
+      }
+      followChords();
+    }
     $("find-chords").disabled = !next.loaded || finding > 0;
   }
   let chordRequests = 0;
@@ -797,6 +859,7 @@
   $("guess").addEventListener("click", async () => {
     if (guessing) return;
     guessing = true;
+    const heardIn = current;
     $("guess").disabled = true;
     $("keep").hidden = true;
     $("guessed").hidden = false;
@@ -806,6 +869,7 @@
     $("keys").clear();
     try {
       const { notes } = await lab.media.transcribe();
+      if (current !== heardIn) return; // another recording was opened meanwhile
       const clear = notes.filter((n) => n.velocity >= 0.25);
       if (!clear.length) {
         guessText = "";
@@ -866,13 +930,18 @@
   let start = lab.settings.values;
   (async () => {
     const saved = await lab.load();
+    kept = saved;
     files = saved?.files ?? {};
     start = lab.settings.preset
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };
     // Routines saved for the old Speed Trainer give a start speed ("from"), which also means speed up.
     const from = Number(start.from) || 0;
-    startRate = (from > 0 ? from : Number(start.speed) || 75) / 100;
+    // The player takes 25% to 200% and refuses anything else ("Speed up from" allows less).
+    startRate = Math.min(
+      2,
+      Math.max(0.25, (from > 0 ? from : Number(start.speed) || 75) / 100),
+    );
     $("trainer").checked = Boolean(start.trainer) || from > 0;
     $("to").value = String(start.to ?? 100);
     $("step").value = String(start.step ?? 5);

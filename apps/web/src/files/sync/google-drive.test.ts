@@ -259,6 +259,31 @@ describe("one upload", () => {
     expect(drive.tree()).toEqual(["Recordings/Looper/Take.m4a=one"]);
   });
 
+  it.each([
+    ["small", text("one")],
+    ["big", big("x")],
+  ])(
+    "of a %s file that can't be read doesn't count as no connection",
+    async (_, blob) => {
+      const drive = new FakeDrive();
+      // As when the file is open in another program: the browser gives the same error as with no connection.
+      const service = new GoogleDrive(tokens(), {
+        fetch: (url, init) =>
+          init?.body instanceof Blob
+            ? Promise.reject(new TypeError("Failed to fetch"))
+            : drive.fetch(url, init),
+      });
+      const token = await service.reserve(signal);
+      const send = () => service.create(token, upload(["Other"], "A", blob));
+      await expect(send()).rejects.toMatchObject({ reason: "offline" });
+      blob.slice = () =>
+        ({
+          arrayBuffer: () => Promise.reject(new Error("NotReadableError")),
+        }) as Blob;
+      await expect(send()).rejects.toMatchObject({ reason: "failed" });
+    },
+  );
+
   it("of a big file carries on from where it stopped", async () => {
     const drive = new FakeDrive();
     const service = connect(drive);

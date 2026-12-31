@@ -22,7 +22,7 @@ const AREAS: [string, string, string][] = [
   ],
   [
     "app/ai/KeySettings.tsx",
-    'id="key-input"\n              data-help-private',
+    "id={inputId}\n              data-help-private",
     "the API key field",
   ],
   [
@@ -92,7 +92,7 @@ const AREAS: [string, string, string][] = [
   ],
   [
     "live/LiveRoomPage.tsx",
-    "<h1 data-help-private>{room.title}</h1>",
+    "<h1 data-help-private>{lessonTitle}</h1>",
     "the live lesson's title",
   ],
   [

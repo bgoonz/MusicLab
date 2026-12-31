@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 15,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -22,6 +22,7 @@
         {"key": "accidentals", "label": "Notes: sharps and flats", "type": "boolean", "default": false},
         {"key": "range", "label": "Notes: how far off the staff", "type": "select", "default": "one", "options": [{"value": "staff", "label": "On the staff"}, {"value": "one", "label": "With one ledger line"}, {"value": "ledger", "label": "With two ledger lines"}]},
         {"key": "input", "label": "Notes: answer with", "type": "select", "default": "keys", "options": [{"value": "keys", "label": "Keys on screen"}, {"value": "midi", "label": "MIDI keyboard"}, {"value": "mic", "label": "My instrument or voice (microphone)"}]},
+        {"key": "reads", "label": "Notes: my instrument reads", "type": "select", "default": "C", "help": "For the microphone: a B♭, E♭ or F instrument is heard at the pitch it reads", "options": [{"value": "C", "label": "Concert pitch"}, {"value": "Bb", "label": "B♭"}, {"value": "Bb-tenor", "label": "B♭, tenor sax"}, {"value": "Eb", "label": "E♭"}, {"value": "Eb-baritone", "label": "E♭, baritone sax"}, {"value": "F", "label": "F"}]},
         {"key": "octave", "label": "Notes: octave", "type": "select", "default": "any", "options": [{"value": "any", "label": "Any octave counts"}, {"value": "exact", "label": "The written octave"}], "help": "Guitar sounds an octave below where it's written: keep Any octave"},
         {"key": "numbers", "label": "Intervals: numbers (2 to 8, 8 is the octave)", "type": "text", "default": "2 3 4 5 6 7 8", "maxLength": 40},
         {"key": "compound", "label": "Intervals: also compound (9ths to two octaves)", "type": "boolean", "default": false},
@@ -679,6 +680,17 @@
             <option value="mic">Microphone (instrument or voice)</option>
           </select>
         </label>
+        <label id="reads-row" hidden
+          ><span class="lab-label">My instrument reads</span>
+          <select id="reads">
+            <option value="C">Concert pitch</option>
+            <option value="Bb">B♭ (clarinet, trumpet)</option>
+            <option value="Bb-tenor">B♭ (tenor sax)</option>
+            <option value="Eb">E♭ (alto sax)</option>
+            <option value="Eb-baritone">E♭ (baritone sax)</option>
+            <option value="F">F (horn)</option>
+          </select>
+        </label>
         <label
           ><span class="lab-label">Octave</span>
           <select id="octave">
@@ -1151,6 +1163,7 @@
       clef: $("clef"),
       range: $("range"),
       input: $("input"),
+      reads: $("reads"),
       octave: $("octave"),
     };
     const staff = $("staff");
@@ -1278,6 +1291,7 @@
         exact ? lab.theory.Note.fromMidi(high - (high % 12) + 11) : "B5",
       );
       keys.hidden = usesMic();
+      $("reads-row").hidden = !usesMic();
       const [find, play] = [
         "Find this note on the keyboard.",
         "Play this note.",
@@ -1285,7 +1299,7 @@
       if ([find, play].includes($("feedback").textContent.trim()))
         $("feedback").textContent = usesMic() ? play : find;
       showListening();
-      if (!usesMic() && lab.mic.active) lab.mic.stop();
+      if (!usesMic()) lab.mic.stop(); // even while the browser still asks
       const record = bests[raceKey()];
       $("race-best").textContent = record
         ? `${record.perNote.toFixed(2)} s`
@@ -1315,9 +1329,9 @@
     function next() {
       const review = reviewFor(select.clef.value);
       target =
-        review.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(review, target)
-          : lab.random.pickNew(pool, target);
+        (review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(review, target)
+          : undefined) ?? lab.random.pickNew(pool, target);
       missedThis = false;
       waiting = false;
       staff.show(target);
@@ -1345,7 +1359,7 @@
         ? `; ${races.length} ${races.length === 1 ? "race" : "races"}, best ${Number.isFinite(fastest) ? fastest.toFixed(2) : "–"} s a note, ${topStars} ${topStars === 1 ? "star" : "stars"}`
         : "";
       lab.result({
-        summary: `${firstTry} of ${attempts} notes right first time${avg !== null ? `, ${avg}s average` : ""}${raced}`,
+        summary: `${firstTry} of ${attempts} note${attempts === 1 ? "" : "s"} right first time${avg !== null ? `, ${avg}s average` : ""}${raced}`,
         attempts,
         correct: firstTry,
         measurements: {
@@ -1448,6 +1462,15 @@
 
     // The microphone: a note counts once it's held steady for three readings (about 75 ms). A note still
     // sounding from the last answer must stop or change before it counts again.
+    // Half steps from what a transposing instrument sounds up to the note its player reads.
+    const READS_UP = {
+      C: 0,
+      Bb: 2,
+      "Bb-tenor": 14,
+      Eb: 9,
+      "Eb-baritone": 21,
+      F: 7,
+    };
     lab.mic.onPitch((reading) => {
       if (!usesMic()) return;
       const now = performance.now();
@@ -1460,7 +1483,7 @@
       heard = reading.midi;
       if (steady >= 3 && now >= acceptAfter && reading.midi !== held) {
         held = reading.midi;
-        answer(reading.midi);
+        answer(reading.midi + READS_UP[select.reads.value]);
       }
     });
     /**
@@ -1918,7 +1941,9 @@
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       // A French keyboard types & on its 1 key: without Shift the key itself counts.
@@ -1991,7 +2016,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} intervals right`,
+        `${correct} of ${attempts} interval${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -2037,10 +2062,12 @@
       $("next").textContent = "Next";
       const items = pool();
       if (!items.length) return;
+      // Only what the set has: one outside it would be the one extra answer button, and so give itself away.
+      const due = REVIEW.filter((i) => items.includes(i));
       const review =
-        REVIEW.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(REVIEW, current?.interval)
-          : null;
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(due, current?.interval)
+          : undefined;
       let interval =
         review ?? tally.pick(items, (i) => i.name, current?.interval);
       let question = makeQuestion(interval);
@@ -2092,6 +2119,7 @@
       const { lower, upper, way } = current;
       const a = sounding(way === "down" ? upper : lower),
         b = sounding(way === "down" ? lower : upper);
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       if (way === "harmonic") lab.sound.notes([a, b], "2n");
       // In a Challenge the next question comes half a second after a right answer: both notes sound before it.
       else if (challenge)
@@ -2144,7 +2172,7 @@
       // The counts in brackets go on a phone when the hint below says them (it names both counts).
       const how = document.createElement("span");
       how.className = "how";
-      how.textContent = ` (${want.n} letter names, ${halfSteps} half steps)`;
+      how.textContent = ` (${want.n} letter names, ${halfSteps} half ${halfSteps === 1 ? "step" : "steps"})`;
       const what = `${/^[aeiou]/.test(want.name) ? "an" : "a"} ${want.name}`;
       if (isRight) $("feedback").textContent = `Right: ${from} is ${what}.`;
       else $("feedback").replaceChildren(`${from} is ${what}`, how, ".");
@@ -2214,7 +2242,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -2229,10 +2257,11 @@
       const record = { right, seconds };
       const old = bests[key];
       const better =
-        !old ||
-        right > old.right ||
-        (right === old.right && seconds < old.seconds);
-      if (better && asked) bests[key] = record;
+        right > 0 &&
+        (!old ||
+          right > old.right ||
+          (right === old.right && seconds < old.seconds));
+      if (better) bests[key] = record;
       challengeBest = Math.max(challengeBest ?? 0, right);
       persist();
       report();
@@ -2246,6 +2275,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildChips() {
@@ -2463,7 +2496,16 @@
     const FIGURES = {
       triad: ["5/3", "6", "6/4"],
       seventh: ["7", "6/5", "4/3", "4/2"],
+      // No third in these: the figures say what's there instead.
+      sus2: ["5/2"],
+      sus4: ["5/4"],
+      "7sus4": ["7/4"],
     };
+    const figuresOf = (type) =>
+      FIGURES[type.group === "sus" ? type.symbol : type.group];
+    /** The inversion a figure stands for, whichever chord it belongs to (6/4 and 4/3 are both the 2nd). */
+    const inversionOf = (figure) =>
+      Math.max(...Object.values(FIGURES).map((all) => all.indexOf(figure)));
     const kindOf = (type) =>
       type.group === "sus"
         ? type.symbol === "7sus4"
@@ -2643,15 +2685,13 @@
       const kinds = new Set(types.map(kindOf));
       const inversions = [];
       if (figured()) {
-        // Figured bass: the figures for the chords in the set (5/3 and 6 for triads, 7 and 6/5 for sevenths…).
-        if (kinds.has("triad"))
-          FIGURES.triad.forEach((f, i) =>
-            inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
-          );
-        if (kinds.has("seventh"))
-          FIGURES.seventh.forEach((f, i) =>
-            inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
-          );
+        // Figured bass: the figures for the chords in the set (5/3 and 6 for triads, 7 and 6/5 for sevenths, 5/4 for sus4…).
+        const asked = new Set(types.map(figuresOf));
+        for (const figures of Object.values(FIGURES))
+          if (asked.has(figures))
+            figures.forEach((f, i) =>
+              inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
+            );
       } else {
         const most = kinds.has("seventh") ? 4 : 3;
         for (let i = 0; i < most; i++)
@@ -2695,13 +2735,20 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that root, # or - sharpens or flattens it; 1–9 answer in the next row waiting for a pick.
     mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       const key = event.key;
@@ -2715,9 +2762,10 @@
       }
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
-        pick("root", key.toUpperCase(), true);
+        pick("root", letter, true);
       } else if (
         !answered &&
         current &&
@@ -2812,7 +2860,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} chords right`,
+        `${correct} of ${attempts} chord${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -2858,10 +2906,12 @@
       lab.sound.stopAll();
       $("next").textContent = "Next";
       const types = pool();
+      // Only what the set has: one outside it would be the one extra answer button, and so give itself away.
+      const due = REVIEW.filter((t) => types.includes(t));
       const review =
-        REVIEW.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(REVIEW, current?.type)
-          : null;
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(due, current?.type)
+          : undefined;
       let type = review ?? tally.pick(types, (t) => t.name, current?.type);
       let question = makeQuestion(type);
       for (let tries = 0; !question && tries < 20; tries++)
@@ -2881,9 +2931,7 @@
 
     const symbolOf = (q) => `${noteText(q.root)}${q.type.short.slice(1)}`;
     const inversionText = (q) =>
-      figured()
-        ? FIGURES[kindOf(q.type)][q.inversion]
-        : INVERSION_NAMES[q.inversion];
+      figured() ? figuresOf(q.type)[q.inversion] : INVERSION_NAMES[q.inversion];
     function draw(withName) {
       staff.setAttribute("clef", $("clef").value);
       staff.setAttribute("key", signatureOn(current.key));
@@ -2894,7 +2942,9 @@
       staff.show([`${current.notes.join("+")}:4`], [label]);
     }
     function play() {
-      if (current) lab.sound.notes(current.notes.map(sounding), "1n");
+      if (!current) return;
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
+      lab.sound.notes(current.notes.map(sounding), "1n");
     }
 
     function check() {
@@ -2903,7 +2953,7 @@
       const rootRight = picks.root === q.root;
       const typeRight = picks.quality === q.type.symbol;
       const wantInversion = figured()
-        ? FIGURES[kindOf(q.type)][q.inversion]
+        ? figuresOf(q.type)[q.inversion]
         : String(q.inversion);
       const inversionRight =
         !askInversion() || picks.inversion === wantInversion;
@@ -2956,10 +3006,11 @@
                 quality: picks.quality,
                 inversion: askInversion()
                   ? figured()
-                    ? FIGURES[kindOf(q.type)].indexOf(picks.inversion)
+                    ? inversionOf(picks.inversion)
                     : Number(picks.inversion)
                   : q.inversion,
               },
+              { names: $("names").value },
             ),
       );
       if ($("hearAfter").checked) play();
@@ -3016,7 +3067,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -3030,7 +3081,7 @@
       const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
       const old = bests[key];
       const better =
-        asked > 0 &&
+        right > 0 &&
         (!old ||
           right > old.right ||
           (right === old.right && seconds < old.seconds));
@@ -3048,6 +3099,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildPicker() {
@@ -3434,6 +3489,14 @@
           chosen === "any" ? lab.random.pick(["up", "down", "updown"]) : chosen;
         // Melodic minor comes down as natural minor, so going down on its own it can't be told apart: show it up and back down.
         if (way === "down" && type.scale === "melodic minor") way = "updown";
+        // Going down was chosen: some of the others go up and back as well, or the shape alone would say
+        // which one is melodic minor.
+        else if (
+          chosen === "down" &&
+          pool().some((t) => t.scale === "melodic minor") &&
+          lab.random.chance(1 / 3)
+        )
+          way = "updown";
         const up = placeUp(pcs, clef);
         if (!up) continue;
         let notes = up;
@@ -3564,13 +3627,20 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that tonic, # or - sharpens or flattens it; 1–9 pick the scale type.
     __mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       const key = event.key;
@@ -3585,9 +3655,10 @@
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
       const shown = rowButtons("tonic").map((b) => b.dataset.value);
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
-        pick("tonic", key.toUpperCase(), true);
+        pick("tonic", letter, true);
       } else if (
         !answered &&
         current &&
@@ -3673,7 +3744,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} scales right`,
+        `${correct} of ${attempts} scale${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -3726,9 +3797,9 @@
       }
       const review = REVIEW.filter((t) => types.includes(t));
       let type =
-        review.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(review, current?.type)
-          : tally.pick(types, (t) => t.name, current?.type);
+        (review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(review, current?.type)
+          : undefined) ?? tally.pick(types, (t) => t.name, current?.type);
       let question = makeQuestion(type);
       for (let tries = 0; !question && tries < 20; tries++)
         question = makeQuestion((type = lab.random.pick(types)));
@@ -3780,6 +3851,7 @@
       if (!current) return;
       const notes = current.notes.filter((n) => n !== "|").map(sounding);
       const gap = Math.min(0.32, seconds / notes.length);
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       lab.sound.sequence(notes, { gap, duration: gap * 1.25 });
     }
 
@@ -3828,6 +3900,7 @@
           : lab.theory.hint.scale(
               `${q.tonic} ${q.type.scale}`,
               `${picks.tonic} ${picks.type}`,
+              { names: $("names").value },
             ),
       );
       // In a Challenge there's no time for it after a right answer, and about two seconds after a wrong one.
@@ -3887,7 +3960,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -3901,7 +3974,7 @@
       const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
       const old = bests[key];
       const better =
-        asked > 0 &&
+        right > 0 &&
         (!old ||
           right > old.right ||
           (right === old.right && seconds < old.seconds));
@@ -3919,6 +3992,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildPicker() {
@@ -4097,6 +4174,7 @@
     accidentals: false,
     range: "one",
     input: "keys",
+    reads: "C",
     octave: "any",
     numbers: "2 3 4 5 6 7 8",
     compound: false,
@@ -4126,6 +4204,7 @@
             mode: timed ? "race" : "practice",
             range: v.range,
             input: v.input,
+            reads: v.reads,
             octave: v.octave,
           }
         : {
@@ -4200,6 +4279,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();
@@ -4211,7 +4298,8 @@
       for (const part of old.parts)
         if (!stage.contains(part))
           (part.closest(".lab-panel-field") ?? part).remove();
-      if (realLab.mic.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic.stop();
     }
     stage.before(bar);
     stage.replaceChildren(
@@ -4261,7 +4349,8 @@
       },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });
@@ -4306,14 +4395,16 @@
       get: () => active?.expose?.[name]?.(),
     });
 
-  for (const button of switchButtons)
-    button.addEventListener("click", () => {
-      const read = button.dataset.read;
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (read) =>
+    loaded.then(() => {
       if (read === stage.dataset.read) return;
       store.read = read;
       writeStore();
       start(read);
     });
+  for (const button of switchButtons)
+    button.addEventListener("click", () => choose(button.dataset.read));
 
   // A routine opens the mode it was given; otherwise the last one used.
   loaded.then(() => {

@@ -426,6 +426,7 @@ export function voiceLead(
     if (!list.length)
       throw new RangeError(`No voicing found for "${chords[i]}"`);
   });
+  if (!candidates.length) return [];
   // A guitar's top four notes carry the voices; the strings under them double the bass.
   const notesOf = (v: string[] | GuitarShape) =>
     Array.isArray(v) ? v : v.notes.slice(-4);

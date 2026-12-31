@@ -29,6 +29,7 @@ export {
   notesTakeSix,
 } from "../transcription/hosted-parts";
 export { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
+export { keepRecording } from "./keep-recording";
 export { drumHits } from "../chord-chart/drum-hits";
 
 // Whether the app's MuScriptor service is offered, asked as soon as such a tool can open: the tool learns it

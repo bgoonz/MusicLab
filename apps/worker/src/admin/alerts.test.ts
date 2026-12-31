@@ -23,6 +23,7 @@ const budget = {
   spentMicro: 1_000_000,
   reservedMicro: 0,
   capMicro: 15_000_000,
+  buildMicro: 1_000_000,
 };
 const now = Date.parse("2026-12-07T13:00:00Z");
 
@@ -126,7 +127,24 @@ describe("daily alert", () => {
     expect(later.join("\n")).toContain("OPENROUTER_MANAGEMENT_KEY");
   });
 
-  it("reminds about the paid key only on the reminder days, then daily from the day it expires", () => {
+  it("says builds are refused once too little is left for one, not that some is left", () => {
+    const line = (spentMicro: number, reservedMicro = 0) =>
+      alertLines({
+        reports: { ...quiet, rewardFeedback: { new: 0 } },
+        budget: { ...budget, spentMicro, reservedMicro },
+        upstream: null,
+        now,
+      }).join();
+    // Exactly one build still fits.
+    expect(line(14_000_000)).toContain("93% used");
+    expect(line(14_000_001)).toContain("new builds are refused");
+    expect(line(13_500_000, 1_000_000)).toContain(
+      "too little left for a build ($14.50 of $15.00 used)",
+    );
+    expect(line(15_000_000)).toContain("used up");
+  });
+
+  it("reminds about the paid key only on the reminder days, then daily in its last week and after", () => {
     const day = (iso: string) =>
       alertLines({
         reports: quiet,
@@ -140,6 +158,9 @@ describe("daily alert", () => {
     expect(day("2027-04-01")[0]).toContain("expires in 60 days");
     expect(day("2027-04-02")).toEqual([]);
     expect(day("2027-05-24")[0]).toContain("expires in 7 days");
+    expect(day("2027-05-23")).toEqual([]);
+    expect(day("2027-05-25")[0]).toContain("expires in 6 days");
+    expect(day("2027-05-30")[0]).toContain("expires in 1 day (");
     expect(day("2027-05-31")[0]).toContain("expires today");
     expect(day("2027-06-01")[0]).toContain("expired");
     expect(day("2027-06-02")[0]).toContain("expired");
@@ -244,10 +265,18 @@ describe("daily alert", () => {
       "alerts@example.test",
       "owner@example.test",
       subject,
-      text,
+      `${text}${"é".repeat(2_000)}`,
       new Date(now),
     );
     expect(raw).toContain("Subject: Practice Lab: 2 things need you\r\n");
-    expect(raw).toContain("- One.\r\n- Two.\r\n");
+    const [head, body] = raw.split("\r\n\r\n");
+    expect(head).toContain("Content-Transfer-Encoding: base64");
+    // A line over 998 bytes can be refused on the way.
+    for (const line of raw.split("\r\n")) expect(line.length).toBeLessThan(200);
+    const read = new TextDecoder().decode(
+      Uint8Array.from(atob(body!.replace(/\s/g, "")), (ch) => ch.charCodeAt(0)),
+    );
+    expect(read).toContain("- One.\r\n- Two.\r\n");
+    expect(read.endsWith("é".repeat(2_000))).toBe(true);
   });
 });

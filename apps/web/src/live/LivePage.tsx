@@ -1,11 +1,15 @@
-import { intlLocale } from "../i18n";
-import { useEffect, useState, type ReactNode } from "react";
+import { isEnter } from "@practice-lab/protocol";
+import { intlLocale, t } from "../i18n";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { explainSignInError } from "../app/account/sign-in-error";
+import { LoadFailed, useLoad } from "../app/load";
+import { explainActionError } from "../app/load-state";
+import { sendNow } from "../services/queued-write";
 import type { AppUser } from "../services/sign-in/auth";
 import {
   createRoom,
@@ -14,6 +18,7 @@ import {
   liveExpiry,
   LIVE_KEEP_DAYS,
   LIVE_LIMITS,
+  savedTitle,
   type LiveRoom,
 } from "../services/lessons/live";
 import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
@@ -119,7 +124,8 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [rooms, setRooms] = useState<LiveRoom[] | null>(null);
+  const list = useLoad(() => listMyRooms(db, user.id), [db, user.id]);
+  const rooms = list.value;
   const { confirm, dialog } = useConfirm();
   const [endProblem, setEndProblem] = useState<string | null>(null);
 
@@ -136,43 +142,34 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
       return;
     setEndProblem(null);
     try {
-      await endRoom(db, room.id);
-      setRooms((list) =>
-        list
-          ? list.map((r) =>
-              r.id === room.id
-                ? { ...r, status: "ended", endedAt: Date.now() }
-                : r,
-            )
-          : list,
+      await sendNow(() => endRoom(db, room.id));
+      list.set((now) =>
+        (now ?? []).map((r) =>
+          r.id === room.id ? { ...r, status: "ended", endedAt: Date.now() } : r,
+        ),
       );
     } catch (e) {
-      setEndProblem(`Couldn't end the lesson: ${(e as Error).message}`);
+      setEndProblem(explainActionError(t("Couldn't end the lesson."), e));
     }
   }
 
+  const here = useRef(true);
   useEffect(() => {
-    let live = true;
-    listMyRooms(db, user.id)
-      .then((found) => live && setRooms(found))
-      .catch(
-        (e: unknown) =>
-          live &&
-          setError(`Couldn't load your live lessons: ${(e as Error).message}`),
-      );
+    here.current = true;
     return () => {
-      live = false;
+      here.current = false;
     };
-  }, [db, user.id]);
+  }, []);
 
   async function start() {
     setBusy(true);
     setError("");
     try {
       const room = await createRoom(db, user, title);
-      navigate(`/live/${room.id}`);
+      // Gone to another page meanwhile: it's in the list here, and nobody is pulled back.
+      if (here.current) navigate(`/live/${room.id}`);
     } catch (e) {
-      setError(`Couldn't start the lesson: ${(e as Error).message}`);
+      setError(explainActionError(t("Couldn't start the lesson."), e));
       setBusy(false);
     }
   }
@@ -202,7 +199,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             data-testid="live-title"
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !busy) void start();
+              if (isEnter(event) && !busy) void start();
             }}
           />
           <Button
@@ -230,7 +227,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             aria-label="Lesson link"
             onChange={(event) => setLink(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && joinId) navigate(`/live/${joinId}`);
+              if (isEnter(event) && joinId) navigate(`/live/${joinId}`);
             }}
           />
           <Button
@@ -255,7 +252,14 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
       >
         {dialog}
         {endProblem && <Notice tone="bad">{endProblem}</Notice>}
-        {rooms === null ? null : rooms.length === 0 ? (
+        {list.status === "failed" && (
+          <LoadFailed
+            error={list.error}
+            onRetry={list.retry}
+            what={t("Your live lessons didn't load.")}
+          />
+        )}
+        {!rooms ? null : rooms.length === 0 ? (
           <EmptyState>None yet.</EmptyState>
         ) : (
           <ul className={c("live-list")} data-testid="live-list">
@@ -265,7 +269,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
               return (
                 <li key={room.id}>
                   <Link to={`/live/${room.id}`}>
-                    <span data-help-private>{room.title}</span>
+                    <span data-help-private>{savedTitle(room, user.id)}</span>
                   </Link>
                   <span className={c("muted small")}>
                     {new Date(room.createdAt).toLocaleString(intlLocale(), {
@@ -281,7 +285,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                       ""
                     )}
                     {room.status === "open" ? " · open" : ""}
-                    {` · deleted ${new Date(
+                    {` · will be deleted ${new Date(
                       liveExpiry(room.createdAt),
                     ).toLocaleDateString(intlLocale(), {
                       month: "short",

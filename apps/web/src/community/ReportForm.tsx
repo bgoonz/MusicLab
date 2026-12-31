@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { classes } from "../app/interaction/classes";
 import { explainError } from "../app/load-state";
 import { Button, Card, Field } from "../ui";
@@ -31,6 +31,10 @@ export function ReportForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // It opens from the tool's menu, above the tool: the page goes to it, and a screen reader says it is there.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => heading.current?.focus(), []);
+
   async function submit() {
     if (!reason) return;
     setBusy(true);
@@ -60,7 +64,9 @@ export function ReportForm({
         void submit();
       }}
     >
-      <h2 id="report-title">{t("Report this tool")}</h2>
+      <h2 id="report-title" ref={heading} tabIndex={-1}>
+        {t("Report this tool")}
+      </h2>
       <fieldset className="choice-group">
         <legend>{t("What's wrong?")}</legend>
         {REPORT_REASONS.map((r) => (

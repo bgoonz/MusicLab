@@ -1,3 +1,4 @@
+import { composing } from "@practice-lab/protocol";
 import type { Memory, MemoryItem } from "../../saving/memory";
 import { LabElement, emit, escapeHtml } from "./shared";
 
@@ -96,6 +97,8 @@ export function shelf(deps: { memory: Memory }) {
       this.addEventListener("click", (event) => this.#click(event));
       // Not a form submit: tool frames are sandboxed without forms.
       this.addEventListener("keydown", (event) => {
+        // Enter and Escape for a word being composed (Japanese, Chinese…) don't end the name.
+        if (composing(event)) return;
         if (
           event.key === "Enter" &&
           (event.target as HTMLElement).matches("input[name=name]")
@@ -104,6 +107,7 @@ export function shelf(deps: { memory: Memory }) {
           void this.#rename();
         }
         if (event.key === "Escape" && (this.#editing || this.#asking)) {
+          event.preventDefault(); // used here: it doesn't leave full page too
           const id = (this.#editing ?? this.#asking)!;
           this.#editing = this.#asking = null;
           this.#render();
@@ -307,18 +311,23 @@ export function shelf(deps: { memory: Memory }) {
       this.#undo = null;
       // The item is back in its place: the next Delete is meant.
       this.#deleting = false;
+      let back = false;
       try {
         const added = await deps.memory(this.shelfName).add({
           name: undo.item.name,
           ...(undo.data === undefined ? {} : { data: undo.data }),
           ...(undo.file ? { file: undo.file } : {}),
         });
+        back = true;
         if (undo.wasCurrent) this.current = added.id;
         await this.refresh();
         this.#focus(added.id);
       } catch (error) {
         this.#error =
           error instanceof Error ? error.message : "Couldn't put it back.";
+        // Still not on the shelf: Undo stays, to be pressed again.
+        if (!back && !this.#undo)
+          this.#undo = { ...undo, timer: this.#undoEnds() };
         this.#render();
       }
     }

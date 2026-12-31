@@ -652,6 +652,78 @@ test("when the other person leaves, the call waits for them instead of reporting
     });
 });
 
+/** What this side sends now: whether its microphone and its camera are on, on the wire. */
+const sending = (page: Page) =>
+  page.evaluate(() => {
+    const peer = (
+      window as unknown as { __peers: RTCPeerConnection[] }
+    ).__peers.at(-1);
+    const on = (kind: string) =>
+      peer?.getSenders().find((sender) => sender.track?.kind === kind)?.track
+        ?.enabled;
+    return { microphone: on("audio"), camera: on("video") };
+  });
+
+test("a reload keeps the microphone and the camera off, for both people", async ({
+  browser,
+}) => {
+  const { teacher, student } = await connectedPair(browser, "stay-off");
+  await student.getByTestId("live-mute").click();
+  await student.getByRole("button", { name: "Camera off" }).click();
+  await teacher.getByRole("button", { name: "Camera off" }).click();
+  for (const page of [student, teacher]) {
+    await page.reload();
+    await expect(page.getByTestId("live-status")).toContainText("Connected", {
+      timeout: 30_000,
+    });
+  }
+  await expect(student.getByTestId("live-mute")).toHaveText("Unmute");
+  await expect(
+    student.getByRole("button", { name: "Camera on" }),
+  ).toBeVisible();
+  await expect
+    .poll(() => sending(student))
+    .toEqual({ microphone: false, camera: false });
+  // Only what was off: the teacher's microphone is still on.
+  await expect(teacher.getByTestId("live-mute")).toHaveText("Mute");
+  await expect
+    .poll(() => sending(teacher))
+    .toEqual({ microphone: true, camera: false });
+  // Turned on again, a reload keeps that too.
+  await student.getByTestId("live-mute").click();
+  await student.getByRole("button", { name: "Camera on" }).click();
+  await student.reload();
+  await expect(student.getByTestId("live-status")).toContainText("Connected", {
+    timeout: 30_000,
+  });
+  await expect
+    .poll(() => sending(student))
+    .toEqual({ microphone: true, camera: true });
+});
+
+test("after Leave, opening the lesson again asks for the sound check and Join", async ({
+  browser,
+}) => {
+  const { teacher, student } = await connectedPair(browser, "leave-open");
+  const lesson = new URL(teacher.url()).pathname;
+  await student.getByTestId("live-end").click();
+  await expect(student.getByText("You left the lesson.")).toBeVisible();
+  await student.reload();
+  await expect(student.getByTestId("live-precall")).toBeVisible();
+  await expect(teacher.getByTestId("live-status")).not.toContainText(
+    "Connected",
+  );
+  // From the list, in the same tab, as well.
+  await student.goto("/live");
+  await student.locator(`a[href="${lesson}"]`).first().click();
+  await expect(student.getByTestId("live-precall")).toBeVisible();
+  await joinCall(student);
+  for (const page of [teacher, student])
+    await expect(page.getByTestId("live-status")).toContainText("Connected", {
+      timeout: 30_000,
+    });
+});
+
 /** No camera until `__plugCamera()`: asking for one fails, as on a computer without one. */
 async function withoutCamera(page: Page) {
   await page.addInitScript(() => {

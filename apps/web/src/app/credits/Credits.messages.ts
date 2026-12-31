@@ -46,6 +46,19 @@ export const BILLING = {
         "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.",
         { builds },
       ),
+    one: msg(
+      "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.",
+    ),
+    tooFew: (needed: string, enoughForHelp: boolean) =>
+      enoughForHelp
+        ? t(
+            "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.",
+            { needed },
+          )
+        : t(
+            "Too few to start a request: {needed} are set aside while one runs. Credits never expire.",
+            { needed },
+          ),
     none: msg(
       "Credits pay for AI once your free allowance is used. They never expire.",
     ),
@@ -76,7 +89,7 @@ export const BILLING = {
       ),
       msg("**Then your plan's free allowance.**"),
       msg(
-        "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.",
+        "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.",
       ),
     ],
   },

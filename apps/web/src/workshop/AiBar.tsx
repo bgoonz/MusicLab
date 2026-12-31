@@ -48,6 +48,8 @@ export interface GenerationState extends AiProgressState {
   paused?: boolean;
   /** Built, but the save failed and the build is kept (E-2): the bar offers Save again. */
   unsaved?: boolean;
+  /** For one from before this page's last request: said in the bar, so `error` is that request's own. */
+  unsavedMessage?: string;
   /** Save again is running. */
   saving?: boolean;
 }
@@ -290,18 +292,21 @@ export function AiBar(props: AiBarProps) {
         {state.pick && (
           <PickedModel pick={state.pick} onChoose={ai.openOptions} />
         )}
-        {!state.busy && state.error && !state.paused && !state.unsaved && (
-          <Notice tone="bad">
-            <RequestError
-              message={state.error}
-              replaceable={state.replaceable}
-              onReplace={props.onReplace}
-            />
-          </Notice>
-        )}
+        {!state.busy &&
+          state.error &&
+          !state.paused &&
+          (!state.unsaved || state.unsavedMessage) && (
+            <Notice tone="bad">
+              <RequestError
+                message={state.error}
+                replaceable={state.replaceable}
+                onReplace={props.onReplace}
+              />
+            </Notice>
+          )}
         {!state.busy && state.unsaved && (
           <UnsavedBuildNotice
-            message={state.error}
+            message={state.unsavedMessage ?? state.error}
             saving={Boolean(state.saving)}
             onSaveAgain={props.onSaveAgain}
             onDiscard={props.onDiscardUnsaved}

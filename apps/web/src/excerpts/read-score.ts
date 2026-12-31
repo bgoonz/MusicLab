@@ -77,6 +77,7 @@ export async function readScoreFile(file: ScoreFile): Promise<ParsedScore> {
         size: bytes.length,
         arrayBuffer: async () => buffer,
       }),
+      baseName(file.name),
     );
   const text = decodeText(bytes);
   if (text.length > SCORE_FILE_LIMITS.textChars)

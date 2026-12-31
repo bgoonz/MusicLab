@@ -3,6 +3,7 @@ import { t, tn } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { focusIfLost } from "../app/interaction/motion";
 import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
 import {
@@ -34,7 +35,8 @@ export function RecentlyDeleted({
   version?: number;
   onRestored?: (record: ToolRecord) => void;
 }) {
-  const { tools, progress, memory, memoryFiles } = useServices();
+  const services = useServices();
+  const { tools, progress } = services;
   const { confirm, dialog } = useConfirm();
   const [deleted, setDeleted] = useState<ToolRecord[]>([]);
   const [listError, setListError] = useState<unknown>(null);
@@ -42,6 +44,18 @@ export function RecentlyDeleted({
   const [busy, setBusy] = useState<string | null>(null);
   const [restored, setRestored] = useState<ToolRecord | null>(null);
   const [error, setError] = useState("");
+  /** The row acted on is gone or greyed out: the keyboard goes to the row in its place, or up to the heading. */
+  const stayInList = (at: number) =>
+    focusIfLost(() => {
+      const list = document.getElementById("recently-deleted");
+      const rows = list?.querySelectorAll<HTMLElement>(
+        '[data-testid="restore-tool"]',
+      );
+      return (
+        rows?.[Math.min(at, rows.length - 1)] ??
+        document.getElementById("deleted-title")
+      );
+    });
   const { hash } = useLocation();
   const shown = deleted.length > 0;
 
@@ -56,12 +70,14 @@ export function RecentlyDeleted({
   useEffect(() => {
     let live = true;
     setListError(null);
-    void remainingDeleted(
-      tools,
-      savedByTool(progress, memory, memoryFiles),
-    ).then(
+    void remainingDeleted(tools, savedByTool(services)).then(
       (list) => {
-        if (live) setDeleted(list);
+        if (!live) return;
+        setDeleted(list);
+        // Deleted again since it was restored: it is in the list, so the line above no longer says it's back.
+        setRestored((back) =>
+          back && list.some((t) => t.id === back.id) ? null : back,
+        );
       },
       (e: unknown) => {
         if (!live) return;
@@ -72,10 +88,11 @@ export function RecentlyDeleted({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- memory and memoryFiles are rebuilt together with progress
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with progress
   }, [tools, progress, version, attempt]);
 
   async function restore(record: ToolRecord) {
+    const at = deleted.indexOf(record);
     setBusy(record.id);
     setError("");
     try {
@@ -93,6 +110,7 @@ export function RecentlyDeleted({
       );
     } finally {
       setBusy(null);
+      stayInList(at);
     }
   }
 
@@ -102,9 +120,10 @@ export function RecentlyDeleted({
         title: t('Delete "{title}" for good?', { title: record.title }),
         body: (
           <p>
-            {t(
+            {tn(
+              daysLeft(record.deletedAt!),
+              "It and what it saved are deleted now, not in {count} day. This can't be undone.",
               "It and what it saved are deleted now, not in {count} days. This can't be undone.",
-              { count: daysLeft(record.deletedAt!) },
             )}
           </p>
         ),
@@ -112,11 +131,12 @@ export function RecentlyDeleted({
       }))
     )
       return;
+    const at = deleted.indexOf(record);
     setBusy(record.id);
     setError("");
     try {
       await tools.remove(record.id);
-      await savedByTool(progress, memory, memoryFiles).clear(record.id);
+      await savedByTool(services).clear(record.id);
       setDeleted((list) => list.filter((t) => t.id !== record.id));
     } catch (e) {
       setError(
@@ -127,6 +147,7 @@ export function RecentlyDeleted({
       );
     } finally {
       setBusy(null);
+      stayInList(at);
     }
   }
 
@@ -150,7 +171,9 @@ export function RecentlyDeleted({
     >
       {dialog}
       <div className={c("deleted-head")}>
-        <h2 id="deleted-title">{t("Recently deleted")}</h2>
+        <h2 id="deleted-title" tabIndex={-1}>
+          {t("Recently deleted")}
+        </h2>
         <p>
           {t(
             "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.",

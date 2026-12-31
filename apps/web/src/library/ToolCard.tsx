@@ -26,7 +26,7 @@ import { useSignIn } from "../app/interaction/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { explainActionError } from "../app/load-state";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice, showUndo } from "../app/interaction/undo";
 import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
@@ -145,11 +145,21 @@ export function ToolCard({
   }
 
   async function removePicture() {
+    const before = drawing;
     try {
       await replaceDrawing(pictureDeps, tool.id, "");
       setChanged("");
       forgetPublishedIds(community, user.id);
       setPictureNote("");
+      if (before)
+        showUndo({
+          message: t("The picture was removed."),
+          onUndo: async () => {
+            await replaceDrawing(pictureDeps, tool.id, before);
+            setChanged(before);
+            forgetPublishedIds(community, user.id);
+          },
+        });
     } catch {
       setPictureNote(t("Couldn't remove the picture. Try again."));
     }
@@ -201,6 +211,8 @@ export function ToolCard({
     try {
       const version = await tools.current(tool.id);
       if (version) await downloadTool(version.tool);
+      else
+        showNotice(t("“{title}” couldn't be exported.", { title: tool.title }));
     } catch (error) {
       showNotice(explainActionError(t("The export didn't finish."), error));
     }
@@ -272,7 +284,7 @@ export function ToolCard({
             {t("Remove the picture")}
           </MenuItem>
         )}
-      <MenuItem onSelect={() => void exportFile()}>
+      <MenuItem testId="card-export" onSelect={() => void exportFile()}>
         {t("Export tool file")}
       </MenuItem>
       <MenuItem

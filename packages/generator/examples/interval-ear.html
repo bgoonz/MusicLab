@@ -244,11 +244,16 @@
     $("focus").value === "custom"
       ? custom
       : (FOCUS[$("focus").value] ?? FOCUS.all);
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   const preferences = () => ({
+    ...(lab.settings.preset
+      ? kept
+      : {
+          sound: $("sound").value,
+          direction: $("direction").value,
+          focus: $("focus").value,
+        }),
     best,
-    sound: $("sound").value,
-    direction: $("direction").value,
-    focus: $("focus").value,
     custom,
     weighted: $("weighted").checked,
     fixed: $("fixed").checked,
@@ -262,6 +267,7 @@
 
   // A routine opens the trainer with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
+    kept = saved;
     best = saved?.best ?? 0;
     tally = lab.tally(saved?.tally);
     if (saved?.weighted === false) $("weighted").checked = false;
@@ -293,7 +299,10 @@
   ]) {
     $(id).addEventListener("change", () => {
       if (id === "sound") lab.sound.load($("sound").value);
-      if (id === "focus") applyFocus();
+      if (id === "focus") {
+        applyFocus();
+        keepAnswerable();
+      }
       lab.save(preferences());
     });
   }
@@ -317,6 +326,11 @@
       button.hidden = !pool.includes(Number(button.dataset.semitones));
     $("pick").hidden = $("focus").value !== "custom";
     showProgress();
+  }
+
+  /** An open question whose answer just left the set has no right button any more: ask another. */
+  function keepAnswerable() {
+    if (!answered && !allowed().includes(current.interval.semitones)) next();
   }
 
   /** The accuracy per interval in the current set, and the weakest named in the summary. */
@@ -349,6 +363,7 @@
           }
           custom = next;
           applyFocus();
+          keepAnswerable();
           lab.save(preferences());
         });
         label.append(box, interval.name);
@@ -416,7 +431,13 @@
           (chosen === "mixed" && ["up", "down"].includes(item.direction))),
     );
     const review =
-      due.length && lab.random.chance(0.5) ? lab.random.pick(due) : null;
+      due.length && lab.random.chance(0.5)
+        ? lab.random.pickOther(
+            due,
+            current?.interval,
+            (item, last) => item.interval === last,
+          )
+        : undefined;
     // The ones missed lately come up more often, unless the player turned that off.
     const interval =
       review?.interval ??

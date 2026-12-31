@@ -18,6 +18,7 @@ import {
 } from "./position";
 import type { Sound } from "../sound/sound";
 import { onSoundRenew } from "../sound/sound-renew";
+import { browserContext } from "../input/output-time";
 
 export interface BeatInfo extends Position {
   /** Audio-clock time of this event. Pass it to lab.sound calls so they land exactly on time. */
@@ -72,16 +73,10 @@ function rethrowLater(error: unknown) {
   });
 }
 
-/**
- * The browser's own `outputLatency` in seconds, or 0 where it reports none (Safari). Tone's context is
- * standardized-audio-context's wrapper, which has no `outputLatency`; the browser's own context behind
- * it does.
- */
+/** The browser's own `outputLatency` in seconds, or 0 where it reports none (Safari). */
 export function browserOutputLatency() {
-  const raw = Tone.getContext().rawContext as AudioContext & {
-    _nativeContext?: AudioContext;
-  };
-  const reported = raw._nativeContext?.outputLatency || raw.outputLatency || 0;
+  const reported =
+    browserContext(Tone.getContext().rawContext).outputLatency || 0;
   return Number.isFinite(reported) && reported > 0 ? reported : 0;
 }
 
@@ -191,6 +186,13 @@ export function createClock(
     );
   }
 
+  /** Whether this run changes the tempo itself (a map of time signatures alone doesn't). */
+  const changesTempo = () =>
+    Boolean(
+      tempoMap?.some((mark) => mark.bpm !== undefined) ||
+      (range?.length && rangeOptions?.tempo),
+    );
+
   /** Work out the meter spans again; beat callbacks follow a change in the finest beat. */
   function updateSpans() {
     spans = meterSpans(tempoMap, meter, transport.PPQ);
@@ -245,7 +247,14 @@ export function createClock(
       bpm: transport.bpm.getValueAtTime(time),
       writtenBpm: transport.bpm.getValueAtTime(time) / speed,
       ui: (update) => {
-        draw.schedule(update, time + visualDelay());
+        // Tone's drawing loop stops for good at an error, so one in a tool's callback mustn't reach it.
+        draw.schedule(() => {
+          try {
+            update();
+          } catch (error) {
+            rethrowLater(error);
+          }
+        }, time + visualDelay());
       },
     };
   }
@@ -275,7 +284,7 @@ export function createClock(
         range,
         spans,
       });
-    if (tempoMap?.length || (range?.length && rangeOptions?.tempo)) {
+    if (changesTempo()) {
       tempoBeforeRange = base;
       transport.bpm.value = clampBpm(tempoFor(at(offset))) * speed; // the count-in is at the first beat's tempo
       emit("tempo");
@@ -285,8 +294,7 @@ export function createClock(
     const perBeat = beatStep();
     followerId = transport.scheduleRepeat(
       (time) => {
-        if (!tempoMap?.length && !(range?.length && rangeOptions?.tempo))
-          return;
+        if (!tempoMap?.length && !changesTempo()) return;
         const ticks = Math.round(transport.getTicksAtTime(time)) + 1;
         if (ticks <= offset) return;
         const next = at(ticks);
@@ -302,6 +310,7 @@ export function createClock(
             time + 60 / transport.bpm.getValueAtTime(time) / transport.PPQ,
           );
         }
+        if (!changesTempo()) return;
         const written = tempoFor(next);
         if (ticks - perBeat >= offset && written === tempoFor(previous)) return;
         const boundary =
@@ -470,6 +479,9 @@ export function createClock(
     setTempoMap(marks: readonly TempoMark[] | null) {
       tempoMap = marks && marks.length ? normalizeTempoMap(marks) : null;
       const before = JSON.stringify(spans);
+      // Set while playing, it changes the tempo from here: Stop puts back the one before it.
+      if (running && tempoBeforeRange === null && changesTempo())
+        tempoBeforeRange = clock.bpm;
       updateSpans();
       emit("tempo");
       if (JSON.stringify(spans) !== before) emit("meter");
@@ -563,14 +575,19 @@ export function createClock(
      * stops); without one it plays on from `from`. `tempo` changes the tempo at each pass
      * boundary, e.g. { step: 4, to: 120 }. Callbacks get the musical `bar`/`beat` inside the
      * range plus `pass`; their `time` keeps increasing, so scoring works across passes.
-     * null goes back to playing from bar 0. Changing it while running restarts from the count-in;
+     * null goes back to playing from bar 0. Changing it while paused makes the next start play the new
+     * range from its beginning (with that start's count-in). Changing it while running restarts from the count-in;
      * with `{ countIn: 0 }` (or another count) it jumps there at once instead, with that many bars
      * of count-in and no stop or start event.
      */
     setRange(options: RangeOptions | null, jump: { countIn?: number } = {}) {
       if (options) resolveRange(options, transport.PPQ, meter, spans); // validate now, with a clear error
       rangeOptions = options ? { ...options } : null;
-      if (!running) return;
+      if (!running) {
+        // Paused: resuming would carry on in the old range, so the next start plays the new one from its start.
+        if (transport.state === "paused") halt();
+        return;
+      }
       if (jump.countIn === undefined) {
         clock.stop();
         void clock.start(lastStart);

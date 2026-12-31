@@ -1,9 +1,11 @@
 import { t } from "../../i18n";
 import { isKnownFolder, nameKey, uniqueName } from "../layout";
 import {
+  FileChangedError,
   checkName,
   checkPath,
   ownName,
+  sameBytes,
   samePath,
   type Entry,
   type FileEntry,
@@ -63,6 +65,16 @@ async function namesIn(dir: DirHandle): Promise<string[]> {
   return names;
 }
 
+async function folderLike(
+  dir: DirHandle,
+  name: string,
+): Promise<DirHandle | null> {
+  for await (const entry of dir.values())
+    if (entry.kind === "directory" && nameKey(entry.name) === nameKey(name))
+      return entry;
+  return null;
+}
+
 export class DirectoryStore implements FileStore {
   readonly backing = "folder" as const;
   /** One change at a time, so two saves of "Take.m4a" can't both pick the same free name. */
@@ -87,15 +99,17 @@ export class DirectoryStore implements FileStore {
     let dir = this.root;
     for (const part of checkPath(path)) {
       try {
-        dir = await dir.getDirectoryHandle(part, { create });
+        dir = await dir.getDirectoryHandle(part);
+        continue;
       } catch (error) {
-        if (
-          !create &&
-          (isMissing(error) || (error as Error)?.name === "TypeMismatchError")
-        )
-          return null;
-        throw error;
+        const name = (error as Error)?.name;
+        if (name === "TypeMismatchError" && !create) return null;
+        if (!isMissing(error)) throw error;
       }
+      // A disk that tells "Takes" from "takes" would make a second one, and the cloud has one place for both.
+      const alike = await folderLike(dir, part);
+      if (!alike && !create) return null;
+      dir = alike ?? (await dir.getDirectoryHandle(part, { create }));
     }
     return dir;
   }
@@ -309,6 +323,12 @@ export class DirectoryStore implements FileStore {
       const dir = await this.#dir(entry.path);
       if (!dir) return;
       try {
+        if (entry.kind === "file") {
+          const handle = await dir.getFileHandle(ownName(entry.name));
+          const { size, lastModified: modified } = await handle.getFile();
+          if (!sameBytes({ size, modified }, entry))
+            throw new FileChangedError(entry.name);
+        }
         await dir.removeEntry(ownName(entry.name), { recursive: true });
       } catch (error) {
         if (!isMissing(error)) throw error;

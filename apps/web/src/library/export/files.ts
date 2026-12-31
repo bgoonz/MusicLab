@@ -1,3 +1,4 @@
+import { cutName } from "../../services/files/cut-name";
 import { intlLocale, msg, t, tn } from "../../i18n";
 import { apiFetch, parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../../services/files/download";
@@ -5,8 +6,10 @@ import { explainError } from "../../app/load-state";
 import { showNotice, showUndo } from "../../app/interaction/undo";
 import {
   asNewTool,
+  reviewBase,
   type ToolRecord,
   type ToolRepository,
+  type ToolVersionRecord,
 } from "../../services/tools/tools";
 import { zipStored } from "./zip";
 
@@ -49,12 +52,14 @@ export async function downloadTool(tool: Tool) {
 
 /** A download name for one tool in the all-tools zip. Duplicate titles get " (2)", " (3)", and so on. */
 export function exportFileName(title: string, used: Set<string>): string {
-  const cleaned = title
-    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[. ]+$/g, "")
-    .slice(0, 80);
+  const cleaned = cutName(
+    title
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/[. ]+$/g, ""),
+    80,
+  );
   const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
   const base = !cleaned
     ? "Tool"
@@ -65,7 +70,7 @@ export function exportFileName(title: string, used: Set<string>): string {
   let count = 2;
   while (used.has(name.toLocaleLowerCase())) {
     const suffix = ` (${count})`;
-    name = `${base.slice(0, Math.max(1, 80 - suffix.length)).trim()}${suffix}.html`;
+    name = `${cutName(base, Math.max(1, 80 - suffix.length)).trim()}${suffix}.html`;
     count += 1;
   }
   used.add(name.toLocaleLowerCase());
@@ -197,6 +202,7 @@ export async function importToolFile(
     templateIds.has(parsed.manifest.id) || (found && !replacing)
       ? asNewTool(parsed)
       : parsed;
+  const earlier = replacing ? await tools.versions(existing.id) : [];
   const { record, version } = await tools.addVersion({
     tool,
     label: replacing
@@ -205,14 +211,25 @@ export async function importToolFile(
     kind: "imported",
   });
   if (!replacing) return record;
-  const kept = (await tools.keepOnly(record.id, version.id)).record;
+  const kept = (
+    await tools.keepOnly(
+      record.id,
+      version.id,
+      earlier.map((v) => v.id),
+    )
+  ).record;
   if (before) {
+    // What an Undo that failed half way already wrote: pressed again, it goes on from there.
+    type Written = Awaited<ReturnType<ToolRepository["addVersion"]>>;
+    let under: Written | undefined;
+    let back: Written | undefined;
     showUndo({
       message: t("Replaced {title} with the file.", { title: existing.title }),
       onUndo: async () => {
         // Something saved to the tool since (an AI change finishing late) stays: yours comes back beside it.
         const now = await tools.current(kept.id);
-        if (now?.id !== version.id) {
+        const ours = [version, under?.version, back?.version];
+        if (!ours.some((written) => written && written.id === now?.id)) {
           await tools.addVersion({
             tool: asNewTool(before.tool),
             label: before.label,
@@ -221,12 +238,18 @@ export async function importToolFile(
           });
           return;
         }
-        const back = await tools.addVersion({
-          tool: before.tool,
-          label: before.label,
-          kind: before.kind,
-        });
-        await tools.keepOnly(back.record.id, back.version.id);
+        // An AI change that was waiting for Keep or Undo waits again, beside what it would replace.
+        const base = reviewBase(earlier, before);
+        const again = (old: ToolVersionRecord, replaces?: string) =>
+          tools.addVersion({
+            tool: old.tool,
+            label: old.label,
+            kind: old.kind,
+            ...(replaces ? { replaces } : {}),
+          });
+        if (base) under ??= await again(base);
+        back ??= await again(before, under?.version.id);
+        await tools.keepOnly(back.record.id, back.version.id, [version.id]);
       },
     });
   }

@@ -104,6 +104,9 @@ export function PostPage() {
       setPost(undefined);
       setComments([]);
       setTools([]);
+      // Nor what was being written to it.
+      setDraft("");
+      setReplyTo(null);
     }
     shownPost.current = postId;
     setLoadError(null);
@@ -160,7 +163,7 @@ export function PostPage() {
           }
         />
         <p>
-          <Button data-testid="unblock" onClick={() => unblock(post.uid)}>
+          <Button data-testid="unblock" onClick={() => void unblock(post.uid)}>
             Unblock {post.displayName}
           </Button>
         </p>
@@ -184,14 +187,31 @@ export function PostPage() {
       setHasProfile(false);
       return null;
     });
-    if (!added) return;
+    // Sent, but another post is open by now.
+    if (!added || shownPost.current !== postId) return;
     setComments((list) => [...list, added]);
     setDraft("");
     setReplyTo(null);
   }
 
-  function removeComment(id: string) {
+  async function removeComment({ id, uid }: PostComment) {
     if (!db) return;
+    const answered = comments.some((x) => x.parentId === id);
+    if (
+      (uid !== user.id || answered) &&
+      !(await confirm({
+        title: t("Delete this comment?"),
+        body: (
+          <p>
+            {answered
+              ? t("Its replies go too. It can't be undone.")
+              : t("It can't be undone.")}
+          </p>
+        ),
+        action: t("Delete comment"),
+      }))
+    )
+      return;
     void uncommenting.run(async () => {
       await deleteComment(db, postId, id);
       setComments((list) =>
@@ -288,7 +308,7 @@ export function PostPage() {
                     ? undefined
                     : () => setReplyTo(comment.id)
                 }
-                onRemove={() => removeComment(comment.id)}
+                onRemove={() => void removeComment(comment)}
               />
               {replies.length > 0 && (
                 <ul>
@@ -298,7 +318,7 @@ export function PostPage() {
                         comment={reply}
                         canRemove={canRemove(reply)}
                         onBlock={blockFor(reply)}
-                        onRemove={() => removeComment(reply.id)}
+                        onRemove={() => void removeComment(reply)}
                       />
                     </li>
                   ))}
@@ -532,10 +552,11 @@ export function PostEditorPage() {
     setBusy(true);
     setError("");
     try {
-      const saved = await savePost(db, {
-        ...post,
-        status,
-      });
+      const saved = await savePost(
+        db,
+        { ...post, status },
+        postId && loadedPost ? loadedPost : undefined,
+      );
       navigate(`/posts/${saved.id}`);
     } catch (e) {
       setError(

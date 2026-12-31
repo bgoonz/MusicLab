@@ -87,3 +87,33 @@ export function openMedia(
       .catch(() => open(null, false));
   return stream;
 }
+
+/**
+ * One new microphone or camera, for a choice that may be made again before it opens: only the newest answer
+ * counts (`asks` numbers them), and null is one that came too late, closed again. When the chosen device can't
+ * be opened the `spare` one is, and `another` is true.
+ */
+export async function openNewest(
+  devices: Pick<MediaDevices, "getUserMedia">,
+  asks: { current: number },
+  chosen: MediaStreamConstraints,
+  spare: MediaStreamConstraints,
+): Promise<{ stream: MediaStream; another: boolean } | null> {
+  const asked = ++asks.current;
+  const newest = () => asks.current === asked;
+  let another = false;
+  let stream: MediaStream;
+  try {
+    stream = await devices.getUserMedia(chosen).catch((error: unknown) => {
+      if (!newest()) throw error;
+      another = true;
+      return devices.getUserMedia(spare);
+    });
+  } catch (error) {
+    if (!newest()) return null;
+    throw error;
+  }
+  if (newest()) return { stream, another };
+  for (const track of stream.getTracks()) track.stop();
+  return null;
+}

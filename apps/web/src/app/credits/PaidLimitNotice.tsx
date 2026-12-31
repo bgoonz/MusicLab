@@ -66,16 +66,21 @@ function Notice({
     } else if (result && result.refundedCents > 0) {
       setRefund({
         kind: "done",
-        text: t(
-          "Refunded {amount} to your card. Banks usually show it within 5–10 business days.",
-          { amount: money(result.refundedCents) },
-        ),
+        text: [
+          t(
+            "Refunded {amount} to your card. Banks usually show it within 5–10 business days.",
+            { amount: money(result.refundedCents) },
+          ),
+          ...(result.pendingMicro > 0
+            ? [t("We'll refund the rest by hand within 10 days.")]
+            : []),
+        ].join(" "),
       });
     } else if (result && result.pendingMicro > 0) {
       setRefund({
         kind: "done",
         text: t(
-          "Your refund is on its way; we'll finish it by hand within a few days.",
+          "Your refund is on its way; we'll finish it by hand within 10 days.",
         ),
       });
     } else {

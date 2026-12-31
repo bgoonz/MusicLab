@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 9,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -402,7 +402,6 @@
   // Whether the roll number alone gives what's on screen: nothing locked, both halves from the same roll.
   let whole = true;
   let reps = 0;
-  let rolls = 0;
   let stopGrid = () => {};
 
   const pretty = (text) =>
@@ -544,9 +543,10 @@
       }),
     );
     const played = rhythm.cells.filter((cell) => !cell.rest).length;
+    const rests = rhythm.cells.length - played;
     grid.setAttribute(
       "aria-label",
-      `${played} notes in the bar, ${rhythm.cells.length - played} rests`,
+      `${played} note${played === 1 ? "" : "s"} in the bar, ${rests} rest${rests === 1 ? "" : "s"}`,
     );
     $("lick").textContent = melody.notes
       .map((note) => (note.note ? pretty(note.note.replace(/\d/, "")) : "–"))
@@ -555,7 +555,7 @@
     const keys = $("keys");
     keys.clear();
     try {
-      keys.highlight(lab.theory.chordNotes(progression.chords[0].symbol, 4));
+      keys.highlight(lab.theory.chordNotes(progression.chords[0].symbol, 3));
     } catch {
       /* a symbol the keyboard can't voice yet still shows as text */
     }
@@ -601,7 +601,7 @@
           0,
           200,
         ),
-      attempts: rolls,
+      // The rolls looked at are no attempts: only the times through are practice.
       reps,
       ...(whole && { measurements: { roll: passage } }),
     });
@@ -651,7 +651,6 @@
   }
 
   function show() {
-    rolls++;
     render();
     const names = current.progression.chords
       .map((chord) => `${pretty(chord.numeral)} ${pretty(chord.symbol)}`)
@@ -667,11 +666,12 @@
     roll(kind);
   }
 
+  // The clock clicks the count-in itself, a little louder than the click under the music.
+  lab.clock.countInClick = { volume: 0.5 };
   lab.clock.onBeat(
     ({ time, bar, beat, bpm, countingIn, pass, passStart, ui }) => {
       if (!current) return;
       if (countingIn) {
-        lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
         ui(() => {
           $("status").textContent = `Count-in ${beat + 1}`;
         });
@@ -776,13 +776,19 @@
 
   document.addEventListener("keydown", (event) => {
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.target.closest("input, select, textarea")) return;
+    // A tick box or a slider keeps the focus after a press: the keys go on.
+    if (
+      event.target.closest(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+      )
+    )
+      return;
     if (event.key === "r" || event.key === "R") {
       event.preventDefault();
       bump("all");
     } else if (
       event.key === " " &&
-      !event.target.closest("button, a, summary")
+      !event.target.closest("button, a, summary, [type=checkbox], [type=radio]")
     ) {
       event.preventDefault();
       togglePlay();

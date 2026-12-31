@@ -38,7 +38,7 @@
 }
 /* Phones and small tablets: ← is in the app's top bar (app/frame/PageBack.tsx), so the bar keeps today's look:
    the name, then the icons. */
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   .tool-back {
     display: none;
   }

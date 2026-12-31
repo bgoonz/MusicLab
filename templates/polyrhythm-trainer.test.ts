@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { OnsetDetector } from "../packages/sdk/src/input/analysis";
@@ -223,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(14);
+    expect(manifest.version).toBe(18);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -513,6 +513,7 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
     let voices = before;
     const line = { textContent: "" };
     const scores: number[] = [];
+    const saves: object[] = [];
     const expected = { a: [], b: [] } as Record<Voice, unknown[]>;
     const scope: Record<string, any> = {
       a: 3,
@@ -537,7 +538,9 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
       signed: String,
       summarise: () => {},
       $: (id: string) => (id === "cycle" ? line : standIn()),
+      preferences: () => structuredClone(scope.best),
       lab: standIn({
+        save: (best: object) => saves.push(best),
         clock: standIn({
           bpm: 60,
           speed: 1,
@@ -561,7 +564,7 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
     voices = after;
     beat(1, 0);
     beat(1, 1);
-    return { line: line.textContent, scores };
+    return { line: line.textContent, scores, saves };
   }
 
   it("scores the cycle before with the voice played in it", () => {
@@ -571,6 +574,11 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
   });
   it("doesn't score a cycle that was only listened to", () => {
     expect(scored([], ["a"]).scores).toEqual([]);
+  });
+  it("saves a new best at once: a routine moves on without a Stop", () => {
+    const { scores, saves } = scored(["a"], ["a"]);
+    expect(saves).toEqual([{ "3:2": { score: scores[0], bpm: 60 } }]);
+    expect(scored([], ["a"]).saves).toEqual([]);
   });
 });
 
@@ -673,4 +681,157 @@ describe("Polyrhythm Trainer: a cycle keeps the tempo and the taps it was laid o
     scope.forget(-1); // the first cycles have nothing before them
     expect(scope.expected.a).toHaveLength(6);
   });
+});
+
+describe("Polyrhythm Trainer: the sound can't start", () => {
+  it("the next press of Play tries again", async () => {
+    let press = async (_: object) => {};
+    const unlock = vi.fn().mockRejectedValueOnce(new Error("not allowed"));
+    const start = vi.fn(async () => {});
+    const scope: Record<string, any> = {
+      opening: null,
+      inputSelect: { value: "mic" },
+      yours: () => [0],
+      useInput: async () => {},
+      playButton: {
+        addEventListener: (_: string, then: typeof press) => (press = then),
+      },
+      lab: {
+        clock: { running: false, start },
+        mic: { active: false, stop: () => {} },
+        sound: { unlock },
+      },
+    };
+    runScript(
+      cutScript("polyrhythm-trainer.html", "playButton.addEventListener("),
+      scope,
+    );
+    const event = { stopPropagation: () => {} };
+    await press(event);
+    expect(start).not.toHaveBeenCalled();
+    await press(event);
+    expect(start).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Polyrhythm Trainer: the microphone", () => {
+  const FILE = "polyrhythm-trainer.html";
+  it("Play, off and Play again while the browser asks: the last press counts, still by microphone", async () => {
+    let press = async (_: object) => {};
+    const waiting: { allow: () => void; refuse: (error: Error) => void }[] = [];
+    const start = vi.fn(async () => {});
+    const error = { textContent: "" };
+    const mic = {
+      active: false,
+      start: () =>
+        new Promise<void>((allow, refuse) => waiting.push({ allow, refuse })),
+      stop: () => {},
+    };
+    const scope: Record<string, any> = {
+      ...{ opening: null, asks: 0, READY: "" },
+      inputSelect: { value: "mic" },
+      showPads: () => {},
+      yours: () => ["b"],
+      $: (id: string) => (id === "error" ? error : {}),
+      playButton: {
+        addEventListener: (_: string, then: typeof press) => (press = then),
+      },
+      lab: {
+        ...{ mic, clock: { running: false, start } },
+        sound: { unlock: async () => {} },
+      },
+    };
+    runScript(
+      `${cutScript(FILE, "async function useInput() {")} ${cutScript(FILE, "playButton.addEventListener(")}`,
+      scope,
+    );
+    const event = { stopPropagation: () => {} };
+    const settle = () => new Promise((then) => setTimeout(then));
+    const first = press(event);
+    await settle();
+    await press(event);
+    const third = press(event);
+    await settle();
+    waiting[0]!.refuse(new Error("Listening was stopped."));
+    await first;
+    expect(start).not.toHaveBeenCalled();
+    waiting[1]!.allow();
+    await third;
+    expect(start).toHaveBeenCalledOnce();
+    expect([scope.inputSelect.value, error.textContent]).toEqual(["mic", ""]);
+  });
+
+  it("going off stops the run and says so, but only a run it was listening to", () => {
+    const off = (over: Record<string, unknown> = {}, on = false) => {
+      let changed = (_: boolean) => {};
+      const stop = vi.fn();
+      const error = { textContent: "" };
+      runScript(cutScript(FILE, "lab.mic.onChange("), {
+        inputSelect: { value: "mic" },
+        yours: () => ["b"],
+        $: () => error,
+        lab: {
+          clock: { running: true, stop },
+          mic: { onChange: (then: typeof changed) => (changed = then) },
+        },
+        ...over,
+      });
+      changed(on);
+      return [stop.mock.calls.length, error.textContent !== ""];
+    };
+    expect(off()).toEqual([1, true]);
+    expect(off({}, true)).toEqual([0, false]);
+    expect(off({ inputSelect: { value: "tap" } })).toEqual([0, false]);
+    expect(off({ yours: () => [] })).toEqual([0, false]);
+  });
+});
+
+it("Polyrhythm Trainer: the summary names what every cycle had in common", () => {
+  const summary = (...drilled: [string, string, number?][]) => {
+    const result = vi.fn();
+    runScript(
+      `${cutScript("polyrhythm-trainer.html", "function summarise(")} summarise(80);`,
+      {
+        $: () => ({}),
+        scores: drilled.map(() => 92),
+        drilled: drilled.map(([ratio, voices, bpm = 80]) => ({
+          ...{ ratio, voices, bpm },
+        })),
+        lab: { result },
+      },
+    );
+    return result.mock.lastCall![0].summary;
+  };
+  expect(summary(["3:2", "b"])).toBe(
+    "3:2 polyrhythm, low voice: 1 cycle, average 92 at 80 BPM",
+  );
+  expect(summary(["3:2", "b"], ["4:3", "b"])).toBe(
+    "3:2, 4:3 polyrhythms, low voice: 2 cycles, average 92 at 80 BPM",
+  );
+  expect(summary(["3:2", "b"], ["3:2", "ab"])).toBe(
+    "3:2 polyrhythm: 2 cycles, average 92 at 80 BPM",
+  );
+  expect(summary(["3:2", "b", 92], ["3:2", "b", 80])).toBe(
+    "3:2 polyrhythm, low voice: 2 cycles, average 92 at 80 to 92 BPM",
+  );
+});
+
+it("Polyrhythm Trainer: choosing You play puts the focus where Space works", () => {
+  const focused = (running: boolean) => {
+    let where = "";
+    const focusable = (name: string) => ({ focus: () => (where = name) });
+    runScript(
+      `${cutScript("polyrhythm-trainer.html", "function inputChanged() {")} inputChanged();`,
+      {
+        yours: () => ["b"],
+        inputSelect: { value: "tap" },
+        $: focusable,
+        playButton: { querySelector: () => focusable("play") },
+        lab: standIn({ clock: { running } }),
+      },
+    );
+    return where;
+  };
+  expect(focused(false)).toBe("play"); // stopped, a pad does nothing with Space
+  expect(focused(true)).toBe("pad-b");
 });

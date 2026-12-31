@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { cutScript, runScript } from "../../../../templates/cut-script";
 
 /**
  * lab.clock on the real Tone.js, which clock.test.ts replaces with a stand-in. Only the browser's audio is stood in
@@ -459,6 +460,30 @@ describe("lab.clock on the real Tone: every beat still comes, once", () => {
     });
   });
 
+  it("a range set while paused is the one that plays next, from its start", async () => {
+    const rig = setUp();
+    const { clock, play } = rig;
+    const heard = beatsOf(rig);
+    clock.bpm = 120;
+    clock.setRange({ from: 0, bars: 1 });
+    await clock.start();
+    play(1.2);
+    clock.pause();
+    play(0.3);
+    heard.length = 0;
+    clock.setRange({ from: 4, bars: 1 });
+    await clock.start();
+    play(2.3);
+    clock.stop();
+    expect(heard.slice(0, 5).map(({ bar, beat }) => [bar, beat])).toEqual([
+      [4, 0],
+      [4, 1],
+      [4, 2],
+      [4, 3],
+      [4, 0],
+    ]);
+  });
+
   it("a loop, a jump back, a tempo change, swing and a pause keep their beats", async () => {
     const rig = setUp();
     const { clock, play } = rig;
@@ -518,5 +543,100 @@ describe("lab.clock on the real Tone: every beat still comes, once", () => {
     clock.stop();
     const order = heard.map(({ bar, beat }) => bar * 4 + beat);
     expect(order).toEqual(order.map((_, i) => i));
+  });
+
+  it("a map of time signatures alone leaves the tempo to the player", async () => {
+    const { clock, play } = setUp();
+    clock.bpm = 100;
+    clock.setTempoMap([
+      { bar: 0, meter: [4, 4] },
+      { bar: 2, meter: [3, 4] },
+    ]);
+    await clock.start();
+    play(1);
+    clock.bpm = 140;
+    play(6); // over the change of meter
+    expect(clock.bpm).toBeCloseTo(140, 3);
+    clock.stop();
+    expect(clock.bpm).toBeCloseTo(140, 3);
+  });
+
+  it("a tempo map set while playing gives the tempo back on Stop", async () => {
+    const { clock, play } = setUp();
+    clock.bpm = 100;
+    await clock.start();
+    play(1);
+    clock.setTempoMap([{ bar: 1, bpm: 60 }]);
+    play(4);
+    expect(clock.bpm).toBeCloseTo(60, 3);
+    clock.stop();
+    expect(clock.bpm).toBeCloseTo(100, 3);
+  });
+});
+
+describe.each([
+  ["Chord Play-Along", "chord-play-along.html"],
+  [
+    "the builder's example",
+    "../packages/generator/examples/chord-play-along.html",
+  ],
+])("%s: a tempo set by hand while its loop climbs", (_, file) => {
+  /** The tool's own handling on a real clock, looping one bar from 80, +5 each time up to 120. */
+  async function loop(to = 120) {
+    const rig = setUp();
+    const { clock } = rig;
+    const setByHand = runScript(
+      `${["let byHand =", "function setByHand(", "lab.clock.onBeat(({ time, pass, passStart })"].map((head) => cutScript(file, head)).join("\n")}
+       const applyLoop = () => {}, settleGroove = () => {}, persist = () => {}, report = () => {};
+       const $ = () => ({ checked: true, classList: { remove() {} } });
+       let chart = null, grooveMarks = [];
+       ${cutScript(file, 'lab.clock.on("stop"')}
+       return setByHand;`,
+      { lab: { clock }, grooveWaiting: false },
+    ) as () => void;
+    const tempos: number[] = []; // as the band, listening after it, hears each pass's first beat
+    clock.onBeat(({ bpm, passStart }) => {
+      if (passStart) tempos.push(Math.round(bpm));
+    });
+    clock.bpm = 80;
+    clock.setRange({ from: 0, bars: 1, tempo: { step: 5, to } });
+    await clock.start();
+    const set = (bpm: number) => {
+      clock.bpm = bpm;
+      setByHand();
+    };
+    /** Plays until `count` passes have begun. */
+    const passes = (count: number) => {
+      while (tempos.length < count) rig.play(0.1);
+      rig.play(0.5);
+    };
+    return { ...rig, tempos, set, passes };
+  }
+
+  it("climbs again from that tempo, and Stop keeps it", async () => {
+    const { clock, tempos, set, passes } = await loop();
+    passes(3);
+    set(70);
+    passes(6);
+    expect(tempos).toEqual([80, 85, 90, 75, 80, 85]);
+    clock.stop();
+    expect(Math.round(clock.bpm)).toBe(70);
+  });
+  it("stops climbing at the top, and stays at a tempo set above it", async () => {
+    const { clock, tempos, set, passes } = await loop(90);
+    passes(4);
+    set(85);
+    passes(6);
+    set(110);
+    passes(8);
+    expect(tempos).toEqual([80, 85, 90, 90, 90, 90, 110, 110]);
+    clock.stop();
+    expect(Math.round(clock.bpm)).toBe(110);
+  });
+  it("left alone, Stop puts back the tempo Play was pressed at", async () => {
+    const { clock, passes } = await loop();
+    passes(3);
+    clock.stop();
+    expect(Math.round(clock.bpm)).toBe(80);
   });
 });

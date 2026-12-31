@@ -1,4 +1,7 @@
 import type { SessionResult } from "@practice-lab/protocol";
+import type { Services } from "../app/services";
+import { moveDeviceProgress } from "../services/account/move";
+import { setupKey } from "../services/tools/setups";
 
 /**
  * "Sign in to keep your score" on the public tool pages (/practice/:slug and /community/:id), Bryan's
@@ -15,8 +18,18 @@ export const KEEP_SCORE_PENDING = "practice-lab:keep-score:pending";
 /** How long the tool must be quiet (no new result, no new sound) after a score before asking. */
 export const KEEP_SCORE_QUIET_MS = 2_000;
 
-/** A result with something to keep: answers, reps or a measurement (a summary line alone isn't a score). */
-export function isScoredResult(result: SessionResult): boolean {
+/** Tools that count what was looked up or printed: they report it, but nothing in it is a score. */
+const NOT_SCORED = new Set(["theory-calculator", "staff-paper"]);
+
+/**
+ * A result with something to keep: answers, reps or a measurement (a summary line alone isn't a score).
+ * `progressKey` is where the tool saves: a built-in tool's own name.
+ */
+export function isScoredResult(
+  result: SessionResult,
+  progressKey: string | null = null,
+): boolean {
+  if (progressKey && NOT_SCORED.has(progressKey)) return false;
   return Boolean(
     result.attempts ||
     result.reps ||
@@ -48,3 +61,27 @@ export const session = {
     }
   },
 };
+
+/**
+ * The score was made in a saved setup, which is kept per person too: after signing in from the prompt, that one
+ * setup moves into the account with its state, before the page looks it up. A failure leaves it to be tried again.
+ */
+export async function bringPendingSetup(
+  {
+    user,
+    device,
+    setups,
+    progress,
+  }: Pick<Services, "user" | "device" | "setups" | "progress">,
+  id: string,
+): Promise<void> {
+  const key = setupKey(id);
+  if (user.isGuest || session.get(KEEP_SCORE_PENDING) !== key) return;
+  await moveDeviceProgress(device.progress, progress, [key]);
+  const mine = await device.setups.get(id);
+  if (mine) {
+    if (!(await setups.get(id))) await setups.save(mine);
+    await device.setups.remove(id);
+  }
+  session.remove(KEEP_SCORE_PENDING);
+}

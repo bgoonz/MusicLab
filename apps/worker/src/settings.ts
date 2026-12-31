@@ -42,11 +42,11 @@ export const FIXED_SETTINGS = {
   TURN_HOUR_USD: "1",
 
   // Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
-  // question (credits are 140 per dollar of model cost, so $0.0715), and short answers. HELP_DAILY_MAX is in
+  // question (credits are 140 per dollar of model cost, so $0.0714: at $0.0715 exactly 10 credits fell just short), and short answers. HELP_DAILY_MAX is in
   // wrangler.toml.
   HELP_MODEL: "anthropic/claude-haiku-5.5",
   HELP_EFFORT: "low",
-  HELP_HOLD_USD: "0.0715",
+  HELP_HOLD_USD: "0.0714",
   HELP_MAX_TOKENS: "1500",
 
   // The admin chat (staff only): the models its picker offers, the first being the default. ADMIN_CHAT_MONTHLY_USD

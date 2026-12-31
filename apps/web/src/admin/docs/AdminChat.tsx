@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { LoadingStatus } from "../../ui/LoadingStatus";
 import {
   useEffect,
@@ -73,6 +74,14 @@ export function AdminChat() {
         token
           ? adminChatInfo(token)
           : ({ enabled: false, reason: "staff_only" } as const),
+      )
+      .catch(
+        (error: Error) =>
+          ({
+            enabled: false,
+            reason: "error",
+            message: error.message,
+          }) as const,
       )
       .then((answer) => live && setInfo(answer));
     return () => {
@@ -155,11 +164,7 @@ export function AdminChat() {
   }
 
   function onKey(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (
-      event.key === "Enter" &&
-      !event.shiftKey &&
-      !event.nativeEvent.isComposing
-    ) {
+    if (isEnter(event) && !event.shiftKey) {
       event.preventDefault();
       void send(draft);
     }

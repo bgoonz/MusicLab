@@ -20,21 +20,36 @@ export function lanes({
   media,
   video,
 }: Pick<Deps, "clock" | "media" | "video">) {
-  // When the clock's run began, for lanes that are added while it plays; null while it's stopped.
-  let clockStart: number | null = null;
+  // The clock's own time for every lane: seconds from the first beat after a count-in, going on through a pause.
+  let zero = 0; // the audio time of that first beat
+  let playing = false;
+  let counting = false;
+  let held = 0; // where the last run stopped or paused
+  const clockTime = () =>
+    !playing ? held : counting ? 0 : Math.max(0, clock.inputTime() - zero);
   clock.on("start", () => {
-    clockStart = clock.inputTime();
+    // On from the pause; after a stop, the first beat (at once) or the count-in puts it back to 0.
+    playing = true;
+    counting = false;
+    zero = clock.inputTime() - held;
   });
   clock.on("stop", () => {
-    clockStart = null;
+    held = clockTime();
+    playing = false;
   });
+  clock.onBeat(
+    ({ time, countingIn, pass, passStart }) => {
+      counting = countingIn;
+      if (!countingIn && pass === 0 && passStart) zero = time;
+    },
+    { duringCountIn: true },
+  );
   // ---------- <lab-lanes source="media" seconds="8" editable> ----------
   class Lanes extends LabElement {
     static observedAttributes = ["seconds", "source", "editable"];
     #lanes: Lane[] = [];
     #state = { time: 0, playing: false, rate: 1 };
     #reportedAt = 0;
-    #clockStart = 0;
     /** The time last drawn: when it changes the strips slide, and a scroll left by the keyboard goes. */
     #drawnAt = -1;
     #frame = 0;
@@ -75,14 +90,13 @@ export function lanes({
         update(player.state);
         this.cleanups.push(player.onChange(update));
       } else if (source === "clock") {
-        const begin = (at: number) => {
-          this.#clockStart = at;
+        const begin = () => {
           this.#state = { time: 0, playing: true, rate: 1 };
           this.#loop();
         };
-        if (clockStart !== null) begin(clockStart);
+        if (playing) begin();
         this.cleanups.push(
-          clock.on("start", () => begin(clock.inputTime())),
+          clock.on("start", begin),
           clock.on("stop", () => {
             this.#state = { time: this.time, playing: false, rate: 1 };
             this.#draw();
@@ -122,9 +136,7 @@ export function lanes({
     /** Where the playhead is, in seconds. Settable when there's no source. */
     get time() {
       if (this.#source === "clock")
-        return this.#state.playing
-          ? clock.inputTime() - this.#clockStart
-          : this.#state.time;
+        return this.#state.playing ? clockTime() : this.#state.time;
       return timeNow(this.#state, this.#reportedAt, performance.now());
     }
     set time(seconds: number) {
@@ -162,13 +174,17 @@ export function lanes({
       target.items.sort((a, b) => a.time - b.time);
       this.#changed(`${item.text} placed at ${formatTime(item.time, true)}`);
     }
-    /** Jump to a time: moves the media or video, and fires "seek" with { time } for the tool. */
+    /** Jump to a time: fires "seek" with { time } for the tool, which can keep the player where it is
+     * (preventDefault), and moves the media or video. */
     seek(seconds: number) {
       const time = Math.max(0, seconds);
+      if (!this.#source) this.time = time;
+      const stays = !this.dispatchEvent(
+        new CustomEvent("seek", { detail: { time }, cancelable: true }),
+      );
+      if (stays) return;
       if (this.#source === "media") media.seek(time).catch(() => {});
       else if (this.#source === "video") video.seek(time).catch(() => {});
-      else if (!this.#source) this.time = time;
-      this.dispatchEvent(new CustomEvent("seek", { detail: { time } }));
     }
 
     #item(button: Element) {

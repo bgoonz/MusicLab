@@ -1,29 +1,45 @@
-import { describeCode, verifyCode } from "../services/practice/completion-codes";
+import {
+  describeCode,
+  verifyCode,
+} from "../services/practice/completion-codes";
 import { FREE_API } from "../services/ai/generation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
-import { NotFoundPage, loadScreen, useLoad } from "../app/load";
+import { LoadFailed, NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/interaction/action";
 import { showNotice } from "../app/interaction/undo";
 import { t, intlLocale } from "../i18n";
+import { readInTime } from "../services/queued-write";
 import { TEMPLATES } from "../library/templates/templates";
 import {
+  copyOf,
   getShared,
   importShared,
+  NothingToAddError,
   listRecaps,
   type SharedRecap,
   type SharedRoutine,
 } from "../services/practice/shared-routines";
+import {
+  formatSeconds,
+  type RoutineRecord,
+} from "../services/practice/routines";
 import { classes } from "../app/interaction/classes";
-import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  Field,
+  Notice,
+  PageHeader,
+  Section,
+} from "../ui";
 import { routineScene } from "../art/pages";
 
 const c = classes();
-
-const minutesOf = (s: number) => `${Math.round(s / 60)} min`;
 
 type CodeReport = ReturnType<typeof describeCode>;
 
@@ -66,16 +82,38 @@ export function SharedRoutinePage() {
     { index: false },
   );
   const { shareId = "" } = useParams();
-  const { db, user, auth, tools, community, routines } = useServices();
+  const { db, user, auth, tools, community, routines, device } = useServices();
   const navigate = useNavigate();
   // A failed read says why and offers Retry; it used to leave an empty page for ever (pass 3, B1).
-  const sharedLoad = useLoad<SharedRoutine | null>(
-    () => (db ? getShared(db, shareId) : Promise.resolve(null)),
-    [db, shareId],
-  );
-  const shared = sharedLoad.value;
+  // The student's own copy comes with it, so the buttons don't change under a finger; not knowing it isn't a failure.
+  const sharedLoad = useLoad<{
+    shared: SharedRoutine | null;
+    copy?: RoutineRecord;
+  }>(async () => {
+    if (!db) return { shared: null };
+    const [found, own, here] = await Promise.all([
+      getShared(db, shareId),
+      readInTime(routines.list(), 2_000).answer,
+      // Added before signing in and not moved yet: its page opens it from here, and offers to move it.
+      user.isGuest ? null : device.routines.list().catch(() => null),
+    ]);
+    return {
+      shared: found,
+      copy: copyOf(shareId, own ?? []) ?? copyOf(shareId, here ?? []),
+    };
+  }, [db, shareId, routines, user.isGuest, device]);
+  const shared = sharedLoad.value?.shared;
+  const copy = sharedLoad.value?.copy;
   const { signIn, error: signInError } = useSignIn();
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
+  const [recapsError, setRecapsError] = useState<unknown>(null);
+  const [recapsRead, setRecapsRead] = useState(0);
+  // Kept while the page is open: "Add to my routines" pressed again after a failure goes on with these copies.
+  const copies = useMemo(
+    () => new Map<string, string>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- another account's library, or another share, starts anew
+    [tools, shareId],
+  );
   // Completion codes (decision 8): each recap's code, checked by the Worker, and a box for codes sent another way.
   const [checked, setChecked] = useState<Record<string, CodeReport>>({});
   const [pasted, setPasted] = useState("");
@@ -83,18 +121,24 @@ export function SharedRoutinePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const pastedNow = useRef(pasted);
+  pastedNow.current = pasted;
+
   async function checkPasted() {
     const result = await verifyCode(
       FREE_API,
       await auth.idToken().catch(() => null),
       pasted,
     );
-    setPastedResult(describeCode(result, shareId));
+    // Another code in the box by now: this answer isn't about it.
+    if (pastedNow.current === pasted)
+      setPastedResult(describeCode(result, shareId));
   }
 
   const mine = Boolean(shared && shared.ownerId === user.id);
   useEffect(() => {
     if (!db || !mine) return;
+    setRecapsError(null);
     void listRecaps(db, shareId)
       .then(async (list) => {
         setRecaps(list);
@@ -108,10 +152,8 @@ export function SharedRoutinePage() {
           );
         }
       })
-      .catch((e: unknown) =>
-        setError(explainActionError(t("Couldn't load the recaps."), e)),
-      );
-  }, [db, mine, shareId, auth]);
+      .catch((e: unknown) => setRecapsError(e ?? new Error("No answer")));
+  }, [db, mine, shareId, auth, recapsRead]);
 
   const back = { to: "/calendar", label: t("Back to the calendar") };
   const screen = loadScreen(sharedLoad, { back });
@@ -119,9 +161,15 @@ export function SharedRoutinePage() {
   if (!shared)
     return (
       <NotFoundPage
-        detail={t(
-          "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
-        )}
+        detail={
+          copy
+            ? t(
+                "This routine isn't shared any more. Your own copy stays in your routines.",
+              )
+            : t(
+                "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
+              )
+        }
         back={back}
       />
     );
@@ -131,6 +179,10 @@ export function SharedRoutinePage() {
     setBusy(true);
     setError("");
     const leftOut: string[] = [];
+    const whatIsLeftOut = () =>
+      t("Left out, because its tool isn't published any more: {titles}", {
+        titles: leftOut.join(", "),
+      });
     try {
       const routine = await importShared(shared, {
         userId: user.id,
@@ -138,16 +190,16 @@ export function SharedRoutinePage() {
         community,
         routines,
         leftOut: (title) => leftOut.push(title),
+        copies,
       });
-      if (leftOut.length)
-        showNotice(
-          t("Left out, because its tool isn't published any more: {titles}", {
-            titles: leftOut.join(", "),
-          }),
-        );
+      if (leftOut.length) showNotice(whatIsLeftOut());
       navigate(`/routines/${routine.id}`);
     } catch (e) {
-      setError(explainActionError(t("Couldn't add it."), e));
+      setError(
+        e instanceof NothingToAddError
+          ? `${t("Couldn't add it.")} ${whatIsLeftOut()}`
+          : explainActionError(t("Couldn't add it."), e),
+      );
       setBusy(false);
     }
   }
@@ -184,7 +236,10 @@ export function SharedRoutinePage() {
             {drill.goal && <div className={c("small")}>Goal: {drill.goal}</div>}
             {drill.settings && (
               <div className={c("muted small")}>
-                Opens with {Object.keys(drill.settings).length} preset settings
+                Opens with {Object.keys(drill.settings).length} preset{" "}
+                {Object.keys(drill.settings).length === 1
+                  ? "setting"
+                  : "settings"}
               </div>
             )}
           </li>
@@ -207,6 +262,13 @@ export function SharedRoutinePage() {
             </>
           }
         >
+          {recapsError ? (
+            <LoadFailed
+              error={recapsError}
+              onRetry={() => setRecapsRead((n) => n + 1)}
+              what={t("Couldn't load the recaps.")}
+            />
+          ) : null}
           {recaps === null ? null : recaps.length === 0 ? (
             <EmptyState>None yet.</EmptyState>
           ) : (
@@ -220,7 +282,7 @@ export function SharedRoutinePage() {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}{" "}
-                    · {minutesOf(recap.seconds)}
+                    · {formatSeconds(recap.seconds)}
                   </span>
                   <ul>
                     {recap.drills.map((d, i) => (
@@ -228,7 +290,7 @@ export function SharedRoutinePage() {
                         {d.title}:{" "}
                         {d.skipped
                           ? "skipped"
-                          : `${minutesOf(d.seconds)}${d.summary ? ` · ${d.summary}` : ""}`}
+                          : `${formatSeconds(d.seconds)}${d.summary ? ` · ${d.summary}` : ""}`}
                       </li>
                     ))}
                   </ul>
@@ -276,13 +338,34 @@ export function SharedRoutinePage() {
         </Section>
       ) : (
         <div className={c("row")}>
+          {copy && (
+            <>
+              <span>
+                {t("You already have {title}", { title: copy.title })}
+                {shared.updatedAt > copy.createdAt &&
+                  ` · ${t("Changed on {date}", {
+                    date: new Date(shared.updatedAt).toLocaleDateString(
+                      intlLocale(),
+                      { dateStyle: "medium" },
+                    ),
+                  })}`}
+              </span>
+              <ButtonLink variant="primary" to={`/routines/${copy.id}`}>
+                {t("Open your copy")}
+              </ButtonLink>
+            </>
+          )}
           <Button
-            variant="primary"
+            variant={copy ? undefined : "primary"}
             disabled={busy}
             data-testid="add-shared"
             onClick={() => void add()}
           >
-            {busy ? "Adding…" : "Add to my routines"}
+            {busy
+              ? "Adding…"
+              : copy
+                ? t("Add another copy")
+                : "Add to my routines"}
           </Button>
           {user.isGuest && auth.canSignIn && (
             <span className={c("muted small")}>

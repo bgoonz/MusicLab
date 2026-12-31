@@ -66,7 +66,11 @@ describe("Standard Metronome", () => {
 });
 
 describe("Groove Pads", () => {
-  const code = ["const saveNow = () =>", "const persist = () =>"]
+  const code = [
+    "const hasPattern = () =>",
+    "const saveNow = () =>",
+    "const persist = () =>",
+  ]
     .map((head) => cutScript("groove-pads.html", head))
     .join("\n");
   const run = (preset: boolean, kept: Saved | null, ownPattern: boolean) => {
@@ -443,7 +447,7 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
     "keyboard-shapes.html",
     "",
     "function preferences() {",
-    "lab.save(preferences())",
+    `${cutScript("keyboard-shapes.html", "const options = () =>")} lab.save(preferences())`,
     {
       mode: "scales",
       direction: "build",
@@ -451,7 +455,11 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
       range: "three",
       labels: "all",
     },
-    { custom: { scales: ["major", "blues"] }, bests: { "chords-name": 9 } },
+    {
+      custom: { scales: ["major", "blues"] },
+      bests: { "chords-name": 9 },
+      unshown: null,
+    },
     { custom: { scales: ["major", "blues"] }, bests: { "chords-name": 9 } },
   ],
   [
@@ -545,6 +553,8 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
       loop: null,
       audible: () => false,
       clicks: () => false,
+      // Marks a tab with when it was changed (templates/tab-riff-trainer.html).
+      dated: (tab: unknown) => tab,
     },
     {
       mine: [{ id: "a", tab: "0-3" }],
@@ -736,7 +746,7 @@ describe.each<
     "persist()",
     { level: "3", bpm: 84, mode: "one-take", passage: 12 },
     { best: 9, passageNumber: 1 },
-    { best: 9 },
+    { best: 9, bestIs: "lowest" },
   ],
   [
     "Looper",
@@ -757,9 +767,9 @@ describe.each<
     "trade-fours.html",
     "",
     "function persist() {",
-    "persist()",
+    `${cutScript("trade-fours.html", "const options =")} persist()`,
     { mode: "notes", bars: "4", level: "3", bpm: 84 },
-    { tempo: field() },
+    { tempo: field(), early: null },
     null,
   ],
 ])("%s", (_, file, after, head, save, mine, page, still) => {
@@ -794,8 +804,10 @@ it("Timing Trainer keeps the drill the musician last chose on a routine", () => 
   const chosen = (preset: boolean) => {
     const store = { drill: "gaps" };
     runScript(
-      `${cutScript("gap-click-ramp.html", "function choose(name) {")} choose("switch");`,
+      `${cutScript("gap-click-ramp.html", "const choose = (name) =>")} choose("switch");`,
       {
+        // Already here: what waits for it goes on at once.
+        loaded: { then: (go: () => void) => go() },
         store,
         MODES: { switch: true },
         stage: { dataset: {} },
@@ -806,6 +818,42 @@ it("Timing Trainer keeps the drill the musician last chose on a routine", () => 
   };
   expect([chosen(true), chosen(false)]).toEqual(["gaps", "switch"]);
 });
+
+it.each([
+  ["chromatic-tuner.html", "tool"],
+  ["fretboard-shapes.html", "tool"],
+  ["gap-click-ramp.html", "drill"],
+  ["interval-ear.html", "hear"],
+  ["key-signature-reader.html", "task"],
+  ["note-reader.html", "read"],
+  ["sight-reading-listen.html", "play"],
+  ["video-loop-practice.html", "source"],
+])(
+  "%s: a mode pressed before the saved data is here waits for it",
+  (file, key) => {
+    const store: Record<string, unknown> = {};
+    const waiting: (() => void)[] = [];
+    const writeStore = vi.fn();
+    const name =
+      file.startsWith("key") || file.startsWith("note") ? "read" : "name";
+    runScript(
+      `${cutScript(file, `const choose = (${name}) =>`)} choose("other");`,
+      {
+        loaded: { then: (go: () => void) => waiting.push(go) },
+        store,
+        writeStore,
+        start: () => {},
+        MODES: { other: true },
+        stage: { dataset: {} },
+        realLab: { settings: { preset: false } },
+      },
+    );
+    expect(writeStore).not.toHaveBeenCalled();
+    for (const go of waiting) go();
+    expect(store[key]).toBe("other");
+    expect(writeStore).toHaveBeenCalledOnce();
+  },
+);
 
 /**
  * Any tool, those to come too: where it saves (just before, in what is saved, or in the function that makes

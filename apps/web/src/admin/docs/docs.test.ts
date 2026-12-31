@@ -122,6 +122,15 @@ describe("admin docs", () => {
     expect(readingMinutes("")).toBe(1);
   });
 
+  it("tells repeated headings apart, in the page and in its list", () => {
+    const text = "## Fix\n\n### Fix\n\n## Fix 1\n\n## Fix\n\n> ## Fix\n";
+    expect(outline(text).map((s) => s.id)).toEqual(["fix", "fix-1-1", "fix-2"]);
+    const ids = [...renderMarkdown(text).matchAll(/id="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(ids).toEqual(["fix", "fix-1", "fix-1-1", "fix-2", "fix-3"]);
+  });
+
   it("makes GitHub-style heading ids", () => {
     expect(
       slug(

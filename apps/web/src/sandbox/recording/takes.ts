@@ -1,3 +1,5 @@
+import { cutName } from "../../services/files/cut-name";
+import { t } from "../../i18n";
 import { keepDataOnDevice } from "../../services/account/keep-data";
 import {
   TAKES_IDLE,
@@ -20,13 +22,17 @@ import {
 } from "../../services/sound/mic-access";
 import { isNoMicrophone } from "../../services/sound/raw-mic";
 import { preferPlayback } from "../../services/sound/audio-session";
-import { loadRecordInput, openRecordInput } from "../../services/sound/record-input";
+import {
+  loadRecordInput,
+  openRecordInput,
+} from "../../services/sound/record-input";
 import type { MicFailureReport } from "../../services/analytics/failures";
 import {
   summarizeTake,
   type StoredTake,
   type TakeStore,
 } from "../../services/recordings/tool-takes";
+import { headphoneDelayNow } from "../looper/looper";
 import { recordingTypes } from "../media/media-recorder";
 import { transcribeBlob } from "../transcription/transcribe";
 
@@ -65,6 +71,8 @@ export interface TakeEnv {
   ): Promise<Transcription>;
   /** This device's microphone latency in ms. */
   latencyMs(): number;
+  /** With headphones, how much later (s) the musician hears a sound than it is played; 0 on a speaker. */
+  heardDelay(): Promise<number>;
   setTimeout(fn: () => void, ms: number): number;
   clearTimeout(id: number): void;
   setInterval(fn: () => void, ms: number): number;
@@ -113,10 +121,24 @@ export interface TakeHostOptions {
   onePress?(): boolean;
   reference?: TakeReference;
   onChange?(): void;
+  /** The browser couldn't store a take, so it is only in the page: what to say, and `save` puts it on the device. */
+  onNotKept?(message: string, save: () => void): void;
   /** Send the state to the tool. */
   onState?(state: TakesState): void;
 }
 
+/** Beside a take the browser couldn't store, and in the message when that happens. */
+export const notKeptText = (name: string) =>
+  t(
+    "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.",
+    { name },
+  );
+/** For the tool, with a take the browser couldn't store. */
+const NOT_KEPT =
+  "This browser couldn't keep the take (storage is full or blocked). Save it before you close this page.";
+/** For the tool, with a take that ended because its microphone was unplugged or taken by something else. */
+const MIC_GONE =
+  "The microphone went away, so the take stopped. What was recorded is kept.";
 /** Minimum time between two recordings starting, and after the microphone was refused. */
 const START_GAP_MS = 1_000;
 const REFUSED_PAUSE_MS = 10_000;
@@ -147,9 +169,13 @@ interface Recording {
   reference: { time: number; rate: number } | null;
   /** The reference is playing (or about to) for this take, so its end stops it. */
   referenceOn: boolean;
+  /** How late (s) the musician heard what they played along with; 0 for a take of nothing but themselves. */
+  heardDelay: Promise<number>;
   done: Promise<TakeSummary | null>;
   finish: (summary: TakeSummary | null) => void;
   reason?: string;
+  /** Asked to stop (Stop, a limit, the tool closing); not when the microphone goes away. */
+  asked?: boolean;
 }
 
 /** A short listen (lab.takes.listen): recorded, transcribed, then thrown away. */
@@ -409,6 +435,13 @@ export class TakeHost {
       bpm: options.bpm ?? null,
       reference: null,
       referenceOn: false,
+      // Played along with a recording or the tool's own sound: in headphones that is heard late, and the
+      // playing is as late. Looked up now the microphone is open, as opening it can move a phone's route.
+      heardDelay:
+        options.startAt !== undefined ||
+        (options.withReference && this.#o.reference)
+          ? env.heardDelay().catch(() => 0)
+          : Promise.resolve(0),
       done,
       finish,
     };
@@ -533,6 +566,7 @@ export class TakeHost {
     const recording = this.#recording;
     if (recording) {
       if (reason) recording.reason = reason;
+      recording.asked = true;
       if (recording.recorder.state !== "inactive") recording.recorder.stop();
       this.#stopReference(recording);
       return recording.done;
@@ -564,7 +598,11 @@ export class TakeHost {
     if (!recording.chunks.length || duration < 0.2) {
       recording.finish(null);
       this.#emit({
-        stopped: recording.reason ?? "The take was too short to keep.",
+        stopped:
+          recording.reason ??
+          (recording.asked
+            ? "The take was too short to keep."
+            : "The microphone went away before there was a take to keep."),
       });
       return;
     }
@@ -574,7 +612,8 @@ export class TakeHost {
     const offset = Math.max(
       0,
       (recording.startAt - recording.recordedFrom) / 1000 +
-        env.latencyMs() / 1000,
+        env.latencyMs() / 1000 +
+        (await recording.heardDelay),
     );
     const unread: StoredTake = {
       id: recording.id,
@@ -600,15 +639,12 @@ export class TakeHost {
     try {
       await this.#o.store.put(unread);
     } catch {
-      recording.finish(null);
-      this.#emit({
-        stopped:
-          "This browser couldn't keep the take (storage is full or blocked).",
-      });
-      return;
+      // It is the musician's playing: still here to hear and save until the page closes.
+      this.#o.store.hold(unread);
     }
     try {
       const peaks = await env.peaks(blob);
+      // On the take as it is by now: it is listed already, so it can have a new name, or be deleted.
       await this.#update(unread, {
         peaks: trimPeaks(peaks, offset, duration),
         // Stored peaks are rounded to 0.001, so allow half of that.
@@ -617,18 +653,26 @@ export class TakeHost {
     } catch {
       // It is kept, and plays, without a waveform.
     }
-    // As it is now: it may have been renamed, noted or deleted while its waveform was read.
-    await this.#updating;
     const take = await this.#o.store.get(unread.id).catch(() => unread);
+    if (!take) {
+      recording.finish(null);
+      this.#emit();
+      return;
+    }
     // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
     void keepDataOnDevice();
     await this.#refreshCount();
-    const summary = take ? summarizeTake(take, this.#o.owner) : null;
+    const summary = summarizeTake(take, this.#o.owner);
     recording.finish(summary);
-    this.#emit({
-      ...(summary && { finished: summary }),
-      ...(recording.reason ? { stopped: recording.reason } : {}),
-    });
+    const notKept = this.isHeld(take.id);
+    const stopped = notKept
+      ? NOT_KEPT
+      : (recording.reason ?? (recording.asked ? undefined : MIC_GONE));
+    this.#emit({ finished: summary, ...(stopped ? { stopped } : {}) });
+    if (notKept)
+      this.#o.onNotKept?.(notKeptText(take.name), () =>
+        this.#o.download(this.fileName(take), take.blob),
+      );
     this.#o.onChange?.();
   }
 
@@ -725,13 +769,9 @@ export class TakeHost {
 
   async remove(id: string) {
     if (this.#playing?.take.id === id) this.#stopPlaying();
-    // In line with the changes: one under way would bring it back.
-    const work = this.#updating.then(() => this.#o.store.delete(id));
-    this.#updating = work.then(
-      () => {},
-      () => {},
-    );
-    await work;
+    // After a change under way, which would bring it back.
+    await this.#updating;
+    await this.#o.store.delete(id);
     await this.#refreshCount();
     this.#emit();
     this.#o.onChange?.();
@@ -739,7 +779,7 @@ export class TakeHost {
 
   async rename(id: string, name: string) {
     await this.#update(await this.#own(id), {
-      name: name.trim().slice(0, 60) || "Take",
+      name: cutName(name.trim(), 60) || "Take",
     });
   }
 
@@ -749,23 +789,31 @@ export class TakeHost {
     this.#o.download(this.fileName(take), take.blob);
   }
 
+  /** A take that is only in this page, because the browser couldn't store it. */
+  isHeld(id: string) {
+    return this.#o.store.held(id);
+  }
+
   async playFromApp(id: string) {
     await this.play(await this.#own(id));
   }
 
   fileName(take: Pick<StoredTake, "name" | "mime">) {
     const base =
-      take.name
-        .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-")
-        .replace(/^[.\s-]+/, "")
-        .trim()
-        .slice(0, 60) || "Take";
+      cutName(
+        take.name
+          .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, "-")
+          .replace(/^[.\s-]+/, "")
+          .trim(),
+        60,
+      ) || "Take";
     return `${base}.${takeExtension(take.mime)}`;
   }
 
   dispose() {
     this.#disposed = true;
     // A take in progress is kept: it's the musician's playing.
+    if (this.#recording) this.#recording.asked = true;
     if (this.#recording?.recorder.state === "recording")
       this.#recording.recorder.stop();
     if (this.#recording) this.#stopReference(this.#recording);
@@ -964,6 +1012,7 @@ export function browserTakeEnv(
     },
     transcribe: (blob, options) => transcribeBlob(blob, options),
     latencyMs,
+    heardDelay: () => headphoneDelayNow(0, latencyMs() / 1000),
     setTimeout: (fn, ms) => window.setTimeout(fn, ms),
     clearTimeout: (id) => window.clearTimeout(id),
     setInterval: (fn, ms) => window.setInterval(fn, ms),

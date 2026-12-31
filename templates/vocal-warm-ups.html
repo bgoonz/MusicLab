@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "vocal-warm-ups",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Vocal Warm-Ups in Your Range",
     "description": "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.",
@@ -288,7 +288,8 @@
   let timers = [];
   let slide = null; // the drone that sings a siren
   let replanning = false; // the exercise or range changed while it runs: plan again at the next key
-  let completed = 0; // steps finished this session
+  let sung = []; // the steps finished this session: { label, low, high, bpm } as each was sung
+  let step = null; // the one playing now: the choices may change before it ends
   let topKey = null; // the highest key sung this session
 
   const exercise = () => EXERCISES[$("exercise").value];
@@ -447,7 +448,9 @@
     cancel();
     render();
     const tonic = keys[index];
-    const beat = 60 / $("bpm").value;
+    const bpm = Number($("bpm").value);
+    step = { label: exercise().label, ...range, bpm };
+    const beat = 60 / bpm;
     const together = $("mode").value === "together";
     const start = lab.clock.now() + 0.1;
     // The key chord first, so the ear knows where home is.
@@ -476,7 +479,7 @@
   }
 
   function finishStep() {
-    completed += 1;
+    sung.push(step);
     topKey = Math.max(topKey ?? keys[index], keys[index]);
     report();
     if (replanning) {
@@ -543,17 +546,20 @@
   $("higher").addEventListener("click", () => move(1));
 
   function report() {
-    const ex = exercise();
+    // Every exercise sung, and the lowest and highest notes of all the ranges they were sung in.
+    const labels = [...new Set(sung.map(({ label }) => label))];
+    const low = Math.min(...sung.map((s) => s.low)),
+      high = Math.max(...sung.map((s) => s.high));
     lab.result({
-      summary: `${completed} warm-up ${completed === 1 ? "step" : "steps"} (${ex.label}), up to ${keyName(topKey)}, range ${noteName(range.low)}–${noteName(range.high)}`,
-      reps: completed,
+      summary: `${sung.length} warm-up ${sung.length === 1 ? "step" : "steps"} (${labels.join(", ")}), up to ${keyName(topKey)}, range ${noteName(low)}–${noteName(high)}`,
+      reps: sung.length,
       measurements: {
-        "steps sung": completed,
+        "steps sung": sung.length,
         "highest key MIDI": topKey,
-        "lowest MIDI": range.low,
-        "highest MIDI": range.high,
-        "range semitones": range.high - range.low,
-        BPM: Number($("bpm").value),
+        "lowest MIDI": low,
+        "highest MIDI": high,
+        "range semitones": high - low,
+        BPM: sung.at(-1).bpm,
       },
     });
   }

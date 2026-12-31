@@ -58,15 +58,30 @@ describe("links in the app", () => {
 });
 
 describe("Android's Back", () => {
+  // Node has events, but no KeyboardEvent.
+  vi.stubGlobal(
+    "KeyboardEvent",
+    class extends Event {
+      readonly key: string;
+      constructor(type: string, init: KeyboardEventInit) {
+        super(type, init);
+        this.key = init.key ?? "";
+      }
+    },
+  );
   /** A dialog; `heard` is what the code that opened it does with "cancel" (app/interaction/Modal.tsx stops it). */
   const dialog = (heard?: (event: Event) => void) => {
-    const element = Object.assign(new EventTarget(), { close: vi.fn() });
+    const element = Object.assign(new EventTarget(), {
+      close: vi.fn(),
+      contains: () => false,
+    });
     if (heard) element.addEventListener("cancel", heard);
     return element;
   };
   const page = (dialogs: unknown[], drawer = false) => ({
     querySelectorAll: () => dialogs as never,
-    querySelector: () => (drawer ? {} : null) as never,
+    querySelector: (selector: string) =>
+      (drawer && selector.includes("main-menu") ? {} : null) as never,
     dispatchEvent: vi.fn(() => true),
   });
 
@@ -94,6 +109,88 @@ describe("Android's Back", () => {
 
   it("goes back a page when nothing is open", () => {
     expect(closeForBack(page([]))).toBe(false);
+  });
+
+  it("closes an open menu from its own button, and page help, instead of leaving the page", () => {
+    const escaped = (
+      selector: string,
+      open: (target: EventTarget) => object,
+    ) => {
+      const target = new EventTarget();
+      const keys: string[] = [];
+      target.addEventListener("keydown", (event) =>
+        keys.push((event as KeyboardEvent).key),
+      );
+      const shown = {
+        ...page([]),
+        querySelector: (asked: string) =>
+          (asked === selector ? open(target) : null) as never,
+      };
+      expect(closeForBack(shown)).toBe(true);
+      return keys;
+    };
+    expect(
+      escaped("[data-popover-open]", (target) => ({
+        querySelector: () => target,
+      })),
+    ).toEqual(["Escape"]);
+    expect(escaped("[data-help-panel]", (target) => target)).toEqual([
+      "Escape",
+    ]);
+  });
+
+  it("closes a dialog that covers the page itself (Modal.tsx)", () => {
+    const heard = vi.fn((event: Event) => event.preventDefault());
+    const open = Object.assign(dialog(heard), { contains: () => true });
+    const shown = page([open]);
+    expect(closeForBack(shown, open as never)).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(shown.dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  it("closes a tool's settings with their button, before full page and before leaving the tool", () => {
+    vi.stubGlobal(
+      "MouseEvent",
+      class extends Event {
+        readonly detail: number;
+        constructor(type: string, init: MouseEventInit) {
+          super(type, init);
+          this.detail = init.detail ?? 0;
+        }
+      },
+    );
+    const button = new EventTarget();
+    const pressed: number[] = [];
+    button.addEventListener("click", (event) =>
+      pressed.push((event as MouseEvent).detail),
+    );
+    const shown = {
+      ...page([]),
+      querySelector: (selector: string) =>
+        (selector === "[data-tool-panel-open]" ? button : null) as never,
+    };
+    expect(closeForBack(shown, new EventTarget() as never)).toBe(true);
+    expect(pressed).toEqual([1]);
+    expect(shown.dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  it("leaves full page first, also in a video a dialog holds, but after a question over it", () => {
+    const cover = new EventTarget() as never;
+    const shown = page([]);
+    expect(closeForBack(shown, cover)).toBe(true);
+    expect(shown.dispatchEvent).toHaveBeenCalledTimes(1);
+
+    const holds = Object.assign(dialog(), { contains: () => true });
+    const inside = page([holds]);
+    expect(closeForBack(inside, cover)).toBe(true);
+    expect(inside.dispatchEvent).toHaveBeenCalledTimes(1);
+    expect(holds.close).not.toHaveBeenCalled();
+
+    const over = dialog();
+    const asked = page([over]);
+    expect(closeForBack(asked, cover)).toBe(true);
+    expect(over.close).toHaveBeenCalledTimes(1);
+    expect(asked.dispatchEvent).not.toHaveBeenCalled();
   });
 });
 

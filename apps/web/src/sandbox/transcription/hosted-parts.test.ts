@@ -53,7 +53,10 @@ describe("createHostedParts", () => {
           return (
             options.start ?? json({ job: "job-0123456789abcdefghij" }, 202)
           );
-        return replies.shift() ?? json({ pending: true }, 202);
+        const reply = replies.shift() ?? json({ pending: true }, 202);
+        // A dropped connection: fetch rejects.
+        if (reply.type === "error") throw new TypeError("Failed to fetch");
+        return reply;
       }) as never,
       wait: async (ms) => {
         clock += ms;
@@ -185,6 +188,33 @@ describe("createHostedParts", () => {
     });
     expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
     expect(t.sent.filter((s) => s.init.method === "GET")).toHaveLength(5);
+  });
+
+  it("says the notes were lost on the way, not that none were heard, when the answer is cut off", async () => {
+    const taken = () =>
+      json({ detail: "That song's notes were already taken." }, 404);
+    for (const cutOff of [
+      new Response('{"notes":[{"midi":4', { status: 200 }),
+      Response.error(),
+    ]) {
+      const t = setup({
+        replies: [json({ pending: true }, 202), cutOff, taken()],
+      });
+      await expect(t.hear(samples, 22_050, range)).rejects.toThrow(
+        "connection dropped before they arrived",
+      );
+    }
+    // Never sent, or taken long ago: the service's own words.
+    await expect(
+      setup({ replies: [taken()] }).hear(samples, 22_050, range),
+    ).rejects.toThrow("already taken");
+  });
+
+  it("takes the notes when a cut-off answer comes whole the next time", async () => {
+    const t = setup({
+      replies: [new Response('{"notes":[', { status: 200 }), json(answer)],
+    });
+    expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
   });
 
   it("stops at once when the service says the job failed", async () => {

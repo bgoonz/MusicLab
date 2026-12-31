@@ -66,11 +66,24 @@ const UNREACHABLE = msg(
 const NO_ACCESS = msg(
   "You don't have access to this. It may be private, or you may need to sign in.",
 );
+/** Codes of services/community/public-write.ts: a write refused though signed in. */
+const REFUSED: Record<string, string> = {
+  banned: msg("Your account can't publish to the community."),
+  "clock-wrong": msg(
+    "This device's clock is wrong. Set its date and time to automatic, then try again.",
+  ),
+  "not-accepted": msg(
+    "It wasn't accepted. Check that this device's date and time are right, then try again.",
+  ),
+};
 const BUSY = msg(
   "Practice Lab is busy right now. Wait a minute, then try again.",
 );
 const STORAGE = msg(
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.",
+);
+const FULL = msg(
+  "This device is out of space for Practice Lab. Free some space, then try again.",
 );
 const UNKNOWN = msg(
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.",
@@ -82,14 +95,16 @@ const nameOf = (error: unknown): string =>
   String((error as { name?: unknown } | null)?.name ?? "");
 
 /**
- * Why something failed, in one sentence that says what to do: offline, unreachable, no access, busy,
- * this device's storage, or our side. Never a browser's or Firebase's own text.
+ * Why something failed, in one sentence that says what to do: this device full, offline, unreachable, no
+ * access, busy, this device's storage, or our side. Never a browser's or Firebase's own text.
  */
 export function explainError(
   error: unknown,
   online = typeof navigator === "undefined" || navigator.onLine !== false,
 ): string {
   const code = codeOf(error).replace(/^(firestore|auth|storage)\//, "");
+  // Before offline: connecting makes no room.
+  if (nameOf(error) === "QuotaExceededError") return t(FULL);
   if (!online) return t(OFFLINE);
   if (
     isNetworkFailure(error) ||
@@ -105,9 +120,10 @@ export function explainError(
     code === "unauthorized"
   )
     return t(NO_ACCESS);
+  if (REFUSED[code]) return t(REFUSED[code]);
   if (code === "resource-exhausted" || code === "quota-exceeded")
     return t(BUSY);
-  // IndexedDB and storage failures arrive as DOMExceptions (QuotaExceededError, UnknownError, …).
+  // IndexedDB and storage failures arrive as DOMExceptions (UnknownError, …).
   if (typeof DOMException !== "undefined" && error instanceof DOMException)
     return t(STORAGE);
   return t(UNKNOWN);
@@ -118,7 +134,7 @@ export function plainMessage(error: unknown): string {
   const own =
     error instanceof Error &&
     !isNetworkFailure(error) &&
-    !["TypeError", "TimeoutError"].includes(nameOf(error)) &&
+    !["TypeError", "SyntaxError", "TimeoutError"].includes(nameOf(error)) &&
     !(typeof DOMException !== "undefined" && error instanceof DOMException) &&
     !codeOf(error);
   return own ? error.message : explainError(error);

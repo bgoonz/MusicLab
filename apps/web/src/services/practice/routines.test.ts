@@ -1,4 +1,4 @@
-import { SessionResultSchema } from "@practice-lab/protocol";
+import { SessionResultSchema, joinResults } from "@practice-lab/protocol";
 import { TEMPLATE_DETAILS } from "../../library/templates/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
@@ -15,17 +15,38 @@ import { newLesson } from "../lessons/lessons";
 import { IndexedDbRecords, moveRecords } from "../records";
 import {
   applyRoutineEdit,
+  countedTime,
   drillSettings,
   missingDrillMessage,
+  saidSomething,
   newDrill,
+  percentRight,
   routineFromLesson,
   starterRoutine,
-  joinResults,
+  skipsDrill,
   suggestPickUp,
   totalMinutes,
   withDrillSettings,
   type RoutineRecord,
 } from "./routines";
+
+describe("what a drill counts for", () => {
+  it("Skip after a minute of practice keeps the drill; a skipped one has no time anywhere", () => {
+    expect(skipsDrill(12)).toBe(true);
+    expect(skipsDrill(290)).toBe(false);
+    expect(countedTime(290.4, false)).toEqual({ seconds: 290, skipped: false });
+    expect(countedTime(42, true)).toEqual({ seconds: 0, skipped: true });
+    expect(countedTime(0.4, false)).toEqual({ seconds: 0, skipped: true });
+  });
+
+  it("says how much was right only for a tool that counts right answers", () => {
+    expect(percentRight({ attempts: 8, correct: 6 })).toBe(75);
+    expect(percentRight({ attempts: 8, correct: 0 })).toBe(0);
+    // Chord changes in a minute, layers recorded, passes played.
+    expect(percentRight({ attempts: 1, reps: 42 })).toBeNull();
+    expect(percentRight(null)).toBeNull();
+  });
+});
 
 describe("routines", () => {
   it("the starter warm-up is 10 minutes of real templates with settings they accept as given", () => {
@@ -464,6 +485,17 @@ describe("an edit laid over the routine as it is stored now", () => {
     ).toEqual(["b", "a"]);
   });
 
+  it("leaves the order made elsewhere, unless it was changed here", () => {
+    const current = { title: "Morning", drills: [drill("b"), drill("a")] };
+    const goal = { title: "Morning", drills: [drill("a", "x"), drill("b")] };
+    expect(
+      applyRoutineEdit(current, opened, goal).drills.map((d) => [d.id, d.goal]),
+    ).toEqual([
+      ["b", ""],
+      ["a", "x"],
+    ]);
+  });
+
   it("doesn't bring back a step deleted elsewhere, unless it was changed here", () => {
     const current = { title: "Morning", drills: [drill("a")] };
     expect(applyRoutineEdit(current, opened, opened).drills).toHaveLength(1);
@@ -573,4 +605,10 @@ describe("a drill whose tool started again", () => {
       true,
     );
   });
+});
+
+it("a result with nothing in it isn't one", () => {
+  expect(saidSomething(null)).toBe(false);
+  expect(saidSomething({ attempts: 0, correct: 0, missed: [] })).toBe(false);
+  expect(saidSomething({ summary: "Drone on C" })).toBe(true);
 });
