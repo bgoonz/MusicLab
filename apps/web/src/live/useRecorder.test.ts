@@ -141,3 +141,75 @@ it("closing the folder picker isn't a recording, and another try works", async (
   pick(folder);
   expect(await again).toBe(true);
 });
+
+it("joins the whole lesson though some pieces couldn't be written", async () => {
+  type Recorder = {
+    state: string;
+    ondataavailable(event: { data: Blob }): void;
+    onstop(): void;
+  };
+  let tape = null as Recorder | null;
+  vi.stubGlobal(
+    "MediaRecorder",
+    class {
+      static isTypeSupported = () => true;
+      state = "recording";
+      onstop = () => {};
+      constructor() {
+        tape = this as unknown as Recorder;
+      }
+      start() {}
+      stop() {
+        this.state = "inactive";
+        this.onstop();
+      }
+    },
+  );
+  const files = new Map<string, Blob>();
+  let locked = "";
+  const lesson = {
+    name: "Scales",
+    removeEntry: async (name: string) => void files.delete(name),
+    getFileHandle: async (name: string, o?: { create?: boolean }) => {
+      if (!o?.create && !files.has(name)) throw new Error("NotFoundError");
+      if (o?.create && locked && name.includes(locked))
+        throw new Error("locked");
+      const parts: Blob[] = [];
+      return {
+        getFile: async () => files.get(name)!,
+        createWritable: async () => ({
+          write: async (data: Blob) => void parts.push(data),
+          close: async () => void files.set(name, new Blob(parts)),
+        }),
+      };
+    },
+  };
+  const page = recorder();
+  const start = page.result.start("folder");
+  pick({
+    getDirectoryHandle: async (_: string, o?: { create?: boolean }) => {
+      if (!o?.create)
+        throw Object.assign(new Error("none"), { name: "NotFoundError" });
+      return lesson;
+    },
+  });
+  await start;
+  await page.settle();
+  const piece = async (text: string) => {
+    tape!.ondataavailable({ data: new Blob([text]) });
+    await page.settle();
+  };
+  await piece("a");
+  // From here on no new piece can be written: they wait in memory, and go into the video.
+  locked = "part-";
+  await piece("b");
+  expect(page.result.error).toContain("tried again");
+  await piece("c");
+  await page.result.stop();
+  await page.settle();
+  const [[name, video]] = [...files] as [[string, Blob]];
+  expect(name).toMatch(/Scales\.webm$/);
+  expect(await video.text()).toBe("abc");
+  expect(page.result.saved).toMatch(/^Saved to Scales\/.*webm\.$/);
+  expect(page.result.error).toBe("");
+});

@@ -66,7 +66,11 @@ describe("Standard Metronome", () => {
 });
 
 describe("Groove Pads", () => {
-  const code = ["const saveNow = () =>", "const persist = () =>"]
+  const code = [
+    "const hasPattern = () =>",
+    "const saveNow = () =>",
+    "const persist = () =>",
+  ]
     .map((head) => cutScript("groove-pads.html", head))
     .join("\n");
   const run = (preset: boolean, kept: Saved | null, ownPattern: boolean) => {
@@ -545,6 +549,8 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
       loop: null,
       audible: () => false,
       clicks: () => false,
+      // Marks a tab with when it was changed (templates/tab-riff-trainer.html).
+      dated: (tab: unknown) => tab,
     },
     {
       mine: [{ id: "a", tab: "0-3" }],
@@ -736,7 +742,7 @@ describe.each<
     "persist()",
     { level: "3", bpm: 84, mode: "one-take", passage: 12 },
     { best: 9, passageNumber: 1 },
-    { best: 9 },
+    { best: 9, bestIs: "lowest" },
   ],
   [
     "Looper",

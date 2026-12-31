@@ -199,6 +199,36 @@ export function replacesOwnWork(lesson: LessonRecord): boolean {
   );
 }
 
+const WRITTEN = [
+  "title",
+  "details",
+  "minutes",
+  "toolIdea",
+  "template",
+] as const satisfies readonly (keyof PlanItem)[];
+
+/**
+ * Whether the lesson has notes or plan items that weren't there when a digest was `asked` for (written while it ran,
+ * here or on another device): saving that digest would replace them.
+ */
+export function writtenSince(
+  asked: LessonRecord,
+  current: LessonRecord,
+): boolean {
+  const before = new Map(asked.plan.map((item) => [item.id, item]));
+  return (
+    current.notes !== asked.notes ||
+    current.plan.some((item) => {
+      const was = before.get(item.id);
+      return (
+        !item.toolId &&
+        !item.done &&
+        (!was || WRITTEN.some((key) => item[key] !== was[key]))
+      );
+    })
+  );
+}
+
 /** The title a lesson gets when nobody named it: only that one gives way to the AI's. */
 const UNNAMED = /^Lesson on \d{4}-\d{2}-\d{2}$/;
 

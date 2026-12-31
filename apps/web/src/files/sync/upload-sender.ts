@@ -10,6 +10,15 @@ export interface SendOptions {
   sender?: Sender;
 }
 
+const canRead = (blob: Blob) =>
+  blob
+    .slice(0, 1)
+    .arrayBuffer()
+    .then(
+      () => true,
+      () => false,
+    );
+
 /** How a service sends a file's bytes: in the new way, which says how far it is, or with fetch, as everything else. */
 export class UploadSender {
   readonly #fetch: typeof fetch | undefined;
@@ -35,6 +44,26 @@ export class UploadSender {
    * make in its next round: the same token, and the same upload where one had started, so it can't make a second file.
    */
   async orPlainly<T>(
+    upload: Upload,
+    send: (upload: Upload) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.#send(upload, send);
+    } catch (error) {
+      // fetch says the same for a file it can't read, open in another program, as for no connection. Only that file
+      // fails then: "offline" would hold back every file after it.
+      if (
+        error instanceof CloudError &&
+        error.reason === "offline" &&
+        !upload.signal.aborted &&
+        !(await canRead(upload.blob))
+      )
+        throw new CloudError("failed", `${upload.name} can't be read`);
+      throw error;
+    }
+  }
+
+  async #send<T>(
     upload: Upload,
     send: (upload: Upload) => Promise<T>,
   ): Promise<T> {

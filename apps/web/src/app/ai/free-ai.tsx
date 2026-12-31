@@ -196,6 +196,9 @@ export function AiUsage({
   }, [outOfBuilds]);
   if (!ai.ready || aiOff) return null;
   const why = kind === "build" ? ai.freeMessage : ai.assistMessage;
+  // Nothing left of the free allowance, and known to be: only then is it "used up".
+  const usedUp =
+    (kind === "build" ? ai.free?.remaining : ai.free?.assists.remaining) === 0;
   const what =
     kind === "build" ? t("Building tools") : t("Lesson notes and the planner");
   const note =
@@ -416,6 +419,20 @@ export function AiUsage({
       ) : (
         <>
           {t("Building tools needs an OpenRouter key.")}{" "}
+          <button
+            type="button"
+            className={c("link")}
+            onClick={ai.openKeySettings}
+          >
+            {t("Add a key")}
+          </button>
+        </>
+      );
+    } else if (why && !usedUp) {
+      // Out of reach rather than used up (the allowance couldn't be read, the month's budget is spent): say which.
+      short = (
+        <>
+          {why}{" "}
           <button
             type="button"
             className={c("link")}

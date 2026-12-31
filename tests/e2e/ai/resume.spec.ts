@@ -270,32 +270,30 @@ test.describe("Practiced says practice, Opened says opened", () => {
     });
     await view.getByRole("button", { name: "Stop" }).press("Enter");
     await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
-    // Let the session record reach the store (the guest's IndexedDB).
+    // Let the session record reach the store (the guest's IndexedDB). The app makes the database when it first saves:
+    // opening it here before that would leave it an empty one.
     await expect
       .poll(() =>
-        page.evaluate(
-          () =>
-            new Promise<number>((resolve) => {
-              const open = indexedDB.open("practice-lab-sessions");
-              open.onerror = () => resolve(0);
-              open.onsuccess = () => {
-                const db = open.result;
-                if (!db.objectStoreNames.contains("sessions")) {
-                  db.close();
-                  resolve(0);
-                  return;
-                }
-                const all = db
-                  .transaction("sessions")
-                  .objectStore("sessions")
-                  .count();
-                all.onsuccess = () => {
-                  db.close();
-                  resolve(all.result);
-                };
+        page.evaluate(async () => {
+          const known = await indexedDB.databases();
+          if (!known.some((db) => db.name === "practice-lab-sessions"))
+            return 0;
+          return new Promise<number>((resolve) => {
+            const open = indexedDB.open("practice-lab-sessions");
+            open.onerror = () => resolve(0);
+            open.onsuccess = () => {
+              const db = open.result;
+              const all = db
+                .transaction("sessions")
+                .objectStore("sessions")
+                .count();
+              all.onsuccess = () => {
+                db.close();
+                resolve(all.result);
               };
-            }),
-        ),
+            };
+          });
+        }),
       )
       .toBe(1);
 

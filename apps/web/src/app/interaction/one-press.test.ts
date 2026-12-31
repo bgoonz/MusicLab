@@ -42,6 +42,7 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "files/FileList.tsx", title: 't("Delete {name}?"', why: "can't be brought back" },
   // Replaces the musician's own edits to the notes.
   { file: "lessons/LessonPage.tsx", title: "lesson.cleaned", why: "can't be brought back" },
+  { file: "lessons/LessonPage.tsx", title: 't("Replace what was written meanwhile?")', why: "can't be brought back" },
   { file: "lessons/LessonPage.tsx", title: '`Delete "${lesson.title}"?`', why: "can't be brought back" },
   { file: "library/RecentlyDeleted.tsx", title: "t('Delete \"{title}\" for good?'", why: "can't be brought back" },
   // Takes the template away from everyone.
@@ -54,6 +55,8 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   // The link stops working for students, and their recaps are deleted.
   { file: "practice/SharePanel.tsx", title: '"Stop sharing this routine?"', why: "someone else" },
   { file: "profiles/PostPages.tsx", title: '"Delete this post?"', why: "can't be brought back" },
+  // Only for someone else's comment, or one with replies, which go too.
+  { file: "profiles/PostPages.tsx", title: 't("Delete this comment?")', why: "can't be brought back" },
   // lab.export from a tool the app didn't write, or without a press (save-file.ts: one press otherwise).
   { file: "sandbox/ToolFrame.tsx", title: "exportPrompt", why: "the app's own button for a tool it didn't write" },
   // lab.media.saveStem from a tool the app didn't write (its own templates save at once on the press).

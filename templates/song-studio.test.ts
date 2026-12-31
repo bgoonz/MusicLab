@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "song-studio.html";
@@ -272,5 +273,144 @@ describe("Song Studio: what leaves the device", () => {
     expect(askInstruments).toHaveBeenCalledTimes(asked);
     // No band named: the notes under way are left alone.
     expect(listen).not.toHaveBeenCalled();
+  });
+});
+
+describe("Song Studio: chord shapes with a capo", () => {
+  it("are named in the key they are played in", () => {
+    const shapes = (key: string, capo: number, chords: string) =>
+      runScript(
+        `${cut("const shape =")} return chords.split(" ").map((c) => shape(c)).join(" ");`,
+        {
+          chords,
+          score: { key: { name: key } },
+          map: null,
+          $: () => ({ value: String(capo) }),
+          lab: { patterns: { transposeChord } },
+        },
+      );
+    expect(shapes("B major", 2, "B E F#7 G#m")).toBe("A D E7 F#m");
+    expect(shapes("Eb major", 1, "Eb Ab Bb7 Cm")).toBe("D G A7 Bm");
+    expect(shapes("F minor", 1, "Fm Db Eb C7")).toBe("Em C D B7");
+    expect(shapes("C major", 1, "C Dm G/B")).toBe("B C#m F#/A#");
+    expect(shapes("C major", 0, "C Dm G/B")).toBe("C Dm G/B");
+  });
+});
+
+describe("Song Studio: the beat of a song in 6/8", () => {
+  it("is the dotted quarter the page prints and the musician taps", () => {
+    const pulse = (tempo: number, beats: number, beatType: number) =>
+      runScript(`${cut("const pulse =")} return pulse();`, {
+        score: { tempo, meter: { beats, beatType } },
+      });
+    expect(pulse(90, 6, 8)).toBe(60);
+    expect(pulse(90, 4, 4)).toBe(90);
+    expect(pulse(90, 3, 4)).toBe(90);
+  });
+});
+
+it("Song Studio: the full score and MusicXML name the chords as they sound under a capo", async () => {
+  const shown = {
+    parts: [{ name: "Melody" }],
+    chords: [{ start: 0, text: "G", heard: "Bb" }],
+  };
+  const toMusicXML = vi.fn((_: typeof shown) => "<xml/>");
+  const saves: Record<string, () => void> = {};
+  const { loadScore } = runScript(
+    `${[
+      "const asSounds =",
+      "async function loadScore(",
+      '$("save-xml").addEventListener("click"',
+    ]
+      .map(cut)
+      .join("\n")} return { loadScore };`,
+    {
+      shown,
+      version: 1,
+      drawn: { score: 0 },
+      loading: Promise.resolve(),
+      quiet: () => {},
+      hearIsolated: () => {},
+      save: (_: string, __: string, make: () => void) => make(),
+      title: () => "Song",
+      $: (id: string) =>
+        standIn({
+          addEventListener: (_: string, then: () => void) => (saves[id] = then),
+          load: async () => {},
+        }),
+      lab: { notation: { toMusicXML } },
+    },
+  );
+  await loadScore();
+  saves["save-xml"]!();
+  expect(toMusicXML).toHaveBeenCalledTimes(2);
+  for (const [song] of toMusicXML.mock.calls)
+    expect(song.chords).toEqual([{ start: 0, text: "Bb", heard: "Bb" }]);
+});
+
+describe("Song Studio: As heard", () => {
+  const TAPPED = {
+    tempo: 0,
+    meter: "3/4",
+    shift: 1,
+    taps: [1, 2, 3],
+    scale: 1,
+  };
+  function open(fix: object) {
+    const status: { buttons: { press: () => void }[] } = { buttons: [] };
+    let press = async () => {};
+    const scope: Record<string, any> = {
+      fix,
+      run: null,
+      refit: async (change: object) => {
+        status.buttons = [];
+        scope.fix = { ...scope.fix, ...change };
+      },
+      document: {
+        createElement: () => {
+          const button = {
+            press: () => {},
+            addEventListener: (_: string, then: () => void) =>
+              (button.press = then),
+          };
+          return button;
+        },
+      },
+      $: (id: string) =>
+        id === "fix-status"
+          ? {
+              append: (_: string, b: { press: () => void }) =>
+                status.buttons.push(b),
+            }
+          : {
+              addEventListener: (_: string, then: typeof press) =>
+                (press = then),
+            },
+    };
+    runScript(
+      `NO_FIX = { tempo: 0, meter: "", shift: 0, taps: [], scale: 1 };
+       ${cut('$("as-heard").addEventListener("click"')}`,
+      scope,
+    );
+    return { scope, status, press: () => press() };
+  }
+
+  it("offers the taps and fixes back", async () => {
+    const { scope, status, press } = open(TAPPED);
+    await press();
+    expect(scope.fix.taps).toEqual([]);
+    status.buttons[0]!.press();
+    expect(scope.fix).toEqual(TAPPED);
+  });
+
+  it("offers nothing when nothing was fixed, nor puts old taps on another song", async () => {
+    const plain = open({ tempo: 0, meter: "", shift: 0, taps: [], scale: 1 });
+    await plain.press();
+    expect(plain.status.buttons).toEqual([]);
+    const { scope, status, press } = open(TAPPED);
+    await press();
+    const next = (scope.fix = { ...TAPPED, taps: [9] });
+    status.buttons[0]!.press();
+    expect(scope.fix).toBe(next);
   });
 });

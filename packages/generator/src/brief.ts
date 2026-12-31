@@ -32,7 +32,7 @@ export const BRIEF_MAX_TOKENS = 1_500;
 /** The build doesn't wait longer than this for its plan. */
 export const BRIEF_TIMEOUT_MS = 8_000;
 /**
- * More than any plan costs on any model we offer. A chosen model that is too slow is stopped at the limit
+ * More than any plan costs on any model we offer. A plan that is too slow is stopped at the limit
  * with its cost unreported; counted as a whole build call, it could use up the room for a correction.
  */
 export const BRIEF_MOST_USD = 0.15;
@@ -234,7 +234,7 @@ export async function writeBrief(
       effort: BRIEF_EFFORT,
       messages: buildBriefMessages(request, options.sources),
       maxTokens: BRIEF_MAX_TOKENS,
-      ...(options.model ? { mostUsd: BRIEF_MOST_USD } : {}),
+      mostUsd: BRIEF_MOST_USD,
       signal: timeout.signal,
     });
     const brief = parseBrief(result.text, options.sources.templates);

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -555,7 +555,7 @@
     const keys = $("keys");
     keys.clear();
     try {
-      keys.highlight(lab.theory.chordNotes(progression.chords[0].symbol, 4));
+      keys.highlight(lab.theory.chordNotes(progression.chords[0].symbol, 3));
     } catch {
       /* a symbol the keyboard can't voice yet still shows as text */
     }
@@ -667,11 +667,12 @@
     roll(kind);
   }
 
+  // The clock clicks the count-in itself, a little louder than the click under the music.
+  lab.clock.countInClick = { volume: 0.5 };
   lab.clock.onBeat(
     ({ time, bar, beat, bpm, countingIn, pass, passStart, ui }) => {
       if (!current) return;
       if (countingIn) {
-        lab.sound.click(time, { accent: beat === 0, volume: 0.5 });
         ui(() => {
           $("status").textContent = `Count-in ${beat + 1}`;
         });

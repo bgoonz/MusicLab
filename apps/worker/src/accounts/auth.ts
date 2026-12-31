@@ -1,4 +1,31 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { HTTPException } from "hono/http-exception";
+import { createRemoteJWKSet, errors, jwtVerify } from "jose";
+
+/** jose's codes for keys that couldn't be fetched or read; its other codes are about the token. */
+const KEY_CODES = new Set([
+  "ERR_JWKS_TIMEOUT",
+  "ERR_JWKS_INVALID",
+  // Its general one: the key service answered with an error, or with something that isn't JSON.
+  "ERR_JOSE_GENERIC",
+]);
+
+/**
+ * The keys couldn't be fetched, which says nothing about the token: answer "try again" (Hono sends an
+ * HTTPException's own response), not "sign in". Anything wrong with the token itself is left to the caller.
+ */
+function throwIfNoKeys(error: unknown): void {
+  if (error instanceof errors.JOSEError && !KEY_CODES.has(error.code)) return;
+  throw new HTTPException(503, {
+    res: Response.json(
+      {
+        error: "Your sign-in couldn't be checked. Try again in a moment.",
+        code: "try_again",
+      },
+      { status: 503 },
+    ),
+    cause: error,
+  });
+}
 
 /** Google's public keys for Firebase ID tokens (cached by jose between requests). */
 const KEYS = createRemoteJWKSet(
@@ -25,7 +52,8 @@ export type VerifyToken = (token: string) => Promise<VerifiedUser | null>;
 
 /**
  * Checks a Firebase Auth ID token the way the Admin SDK does: signed by Google, issued for this
- * project, not expired, and for a real (not anonymous) account. Returns the user's uid, or null.
+ * project, not expired, and for a real (not anonymous) account. Returns the user's uid, or null; throws a
+ * 503 when Google's keys can't be fetched.
  */
 export function firebaseVerifier(projectId: string): VerifyToken {
   return async (token) => {
@@ -64,7 +92,8 @@ export function firebaseVerifier(projectId: string): VerifyToken {
           : {}),
         ...(typeof googleId === "string" && googleId ? { googleId } : {}),
       };
-    } catch {
+    } catch (error) {
+      throwIfNoKeys(error);
       return null;
     }
   };
@@ -90,7 +119,8 @@ export function appCheckVerifier(projectNumber: string): VerifyAppCheck {
         algorithms: ["RS256"],
       });
       return true;
-    } catch {
+    } catch (error) {
+      throwIfNoKeys(error);
       return false;
     }
   };

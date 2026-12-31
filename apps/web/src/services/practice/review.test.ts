@@ -125,6 +125,17 @@ describe("dueReview", () => {
     expect(due.every((item) => item.box === 1)).toBe(true);
   });
 
+  it("lets go of an old miss after five sessions without one", () => {
+    const right = { attempts: 10, correct: 10 };
+    const history = [
+      session(start, { missed: ["perfect 4th down"] }),
+      ...[1, 2, 3, 4].map((day) => session(start + day * DAY, right)),
+    ];
+    expect(recentMissed(history, QUIZ)).toEqual(["perfect 4th down"]);
+    history.push(session(start + 5 * DAY, right));
+    expect(recentMissed(history, QUIZ)).toEqual([]);
+  });
+
   it("returns nothing for a tool with no history", () => {
     expect(dueReview([], QUIZ)).toEqual([]);
   });

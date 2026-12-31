@@ -1,11 +1,11 @@
 import { serverError } from "../credits/paid-limit";
 import { appCheckHeaders } from "../sign-in/app-check";
-import { ConnectionLost, isNetworkError } from "./run-recovery";
+import { ConnectionLost, NotSent, isNetworkError } from "./run-recovery";
 import {
   listModels as listModelsDirect,
   type GenerateResult,
 } from "@practice-lab/generator";
-import { apiFetch } from "@practice-lab/protocol";
+import { apiFetch, isTemporaryError } from "@practice-lab/protocol";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -62,7 +62,8 @@ export interface ToolGenerator {
   /** What became of a request sent with `runId` (Worker requests only). */
   runStatus?: (runId: string) => Promise<RunStatus>;
   /** Stop a request sent with `runId` whose stream already broke. */
-  cancelRun?: (runId: string) => Promise<void>;
+  /** True when it was still going, false when it had already ended, null when nobody could be told. */
+  cancelRun?: (runId: string) => Promise<boolean | null>;
 }
 
 /**
@@ -156,8 +157,18 @@ export async function postStream<E extends { type: string }, R>(
       const result = done(event);
       if (result !== undefined) return result;
       if (event.type === "error") {
-        const failed = event as unknown as { message: string; code?: string };
-        throw serverError(failed.message, failed.code);
+        const failed = event as unknown as {
+          message: string;
+          code?: string;
+          resumable?: boolean;
+        };
+        throw serverError(
+          failed.message,
+          failed.code,
+          false,
+          undefined,
+          failed.resumable !== false,
+        );
       }
       onEvent(event);
     }
@@ -178,6 +189,18 @@ function toolDone(event: GenerateEvent): GenerateResult | undefined {
     : undefined;
 }
 
+/** What the Worker said to a Cancel (`{ cancelled }`); null when it couldn't be asked. */
+async function cancelAnswer(sent: Promise<Response>): Promise<boolean | null> {
+  try {
+    const response = await sent;
+    if (!response.ok) return null;
+    const { cancelled } = (await response.json()) as { cancelled?: boolean };
+    return cancelled !== false;
+  } catch {
+    return null;
+  }
+}
+
 export function serverGenerator(): ToolGenerator {
   return {
     kind: "server",
@@ -195,9 +218,11 @@ export function serverGenerator(): ToolGenerator {
       return (await response.json()) as RunStatus;
     },
     cancelRun: async (runId) => {
-      await apiFetch("quiet", `/api/run/${encodeURIComponent(runId)}/cancel`, {
-        method: "POST",
-      }).catch(() => {});
+      return cancelAnswer(
+        apiFetch("quiet", `/api/run/${encodeURIComponent(runId)}/cancel`, {
+          method: "POST",
+        }),
+      );
     },
     generate: (request, onEvent, signal, options) =>
       postStream<GenerateEvent, GenerateResult>(
@@ -305,7 +330,10 @@ export function freeGenerator(
 ): ToolGenerator {
   // Free AI is for signed-in accounts only (Bryan, 8 December: no signed-out trial build).
   const auth = async (): Promise<Record<string, string>> => {
-    const token = await idToken();
+    // An hour-old sign-in is renewed first: with no connection the request itself isn't sent.
+    const token = await idToken().catch((error: unknown) => {
+      throw isTemporaryError(error) ? new NotSent() : error;
+    });
     if (!token)
       throw new Error(
         "Free AI needs an account. Sign in to get your free builds, or use your own OpenRouter key.",
@@ -380,15 +408,19 @@ export function freeGenerator(
       return (await response.json()) as RunStatus;
     },
     cancelRun: async (runId) => {
-      await apiFetch(
-        "quiet",
-        `${FREE_API}/free/run/${encodeURIComponent(runId)}/cancel`,
-        {
-          method: "POST",
-          headers: { ...(await auth()), "Content-Type": "application/json" },
-          body: "{}",
-        },
-      ).catch(() => {});
+      return cancelAnswer(
+        auth().then((headers) =>
+          apiFetch(
+            "quiet",
+            `${FREE_API}/free/run/${encodeURIComponent(runId)}/cancel`,
+            {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: "{}",
+            },
+          ),
+        ),
+      );
     },
   };
 }

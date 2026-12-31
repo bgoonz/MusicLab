@@ -66,7 +66,7 @@ export interface FileStore {
    * isn't the one given any more. Missing where files can't be replaced like that.
    */
   replace?(file: FileEntry, blob: Blob): Promise<FileEntry>;
-  /** Deletes a file, or a folder with everything in it. */
+  /** Deletes a file, or a folder with everything in it. A file that changed since it was listed stays (FileChangedError). */
   remove(entry: Entry): Promise<void>;
   /** Deletes a `kept` file and returns what puts it back, still kept. It is read into memory first. */
   removeKept?(file: FileEntry): Promise<() => Promise<void>>;
@@ -80,6 +80,27 @@ export interface FileStore {
   onChange?(listener: () => void): () => void;
   /** The app's share sheet for the file; true when it was sent or saved. Missing on the website. */
   share?(file: FileEntry): Promise<boolean>;
+}
+
+/** Whether a file is still as it was: any change writes a new time. */
+export const sameBytes = (
+  a: { size: number; modified: number },
+  b: { size: number; modified: number },
+) => a.size === b.size && a.modified === b.modified;
+
+/**
+ * Thrown instead of deleting a file that isn't as it was listed any more: another app may have written to it since,
+ * and nobody asked to delete that. The message is the musician's to read.
+ */
+export class FileChangedError extends Error {
+  constructor(name: string) {
+    super(
+      t(
+        "“{name}” has changed since it was listed, so it wasn't deleted. Look at it first, then delete it again.",
+        { name },
+      ),
+    );
+  }
 }
 
 /** Thrown for a name no store accepts; the message is the musician's to read. */

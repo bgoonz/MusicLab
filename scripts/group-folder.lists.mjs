@@ -13,7 +13,7 @@ export const LISTS = {
       "community": "community community-rules community-suggest rank moderation publish-check report-alert public-profiles announcement public-profiles-names",
       "tools": "tools tool-busy setups memory progress offline-progress recent drawings thumbnail youtube-library",
       "practice": "routines routine-progress shared-routines shared-links completion-codes drill-timer calendar calendar-ics practiced free-play review firestore-calendar",
-      "lessons": "lessons live recordings scores excerpts speech",
+      "lessons": "lessons live live-rooms recordings scores excerpts speech",
       "sound": "audio-session raw-mic phone-mic mic-access record-input output-device output-route phone-sound latency instrument-sounds haptics",
       "recordings": "takes tool-takes saved-recordings decode-audio makeup-gain peaks looper-report",
       "files": "download device-files",
@@ -51,7 +51,7 @@ export const LISTS = {
   },
   "apps/web/src/files": {
     groups: {
-      "top": "MyFilesPage MyFilesRow FileList store layout flags useFiles useMyFilesHere empty-folders",
+      "top": "MyFilesPage MyFilesRow FileList size-text store layout flags useFiles useMyFilesHere empty-folders",
       "storage": "location browser-storage directory-store native-store remembered ChooseFolder usePick fake-directory fake-library",
       "connect": "ConnectDrive ConnectPage DriveBar FilesSync cloud-name drive-return just-signed-in account-files",
       "saving": "save offer announce SavedToast",
@@ -104,7 +104,7 @@ export const LISTS = {
   "apps/web/src/sandbox": {
     groups: {
       "top": "ToolFrame controller input input-broker head-start offline-sandbox local-origin save-file",
-      "tool-view": "tool-starting frame-height full-page tool-bar ToolTrouble Interrupted StatusPill page-keys wake-lock",
+      "tool-view": "tool-starting load-again frame-height full-page tool-bar ToolTrouble Interrupted StatusPill page-keys wake-lock",
       "looper": "looper looper-bleed looper-clean-worker looper-dsp looper-fft looper-tip LooperPanel looper-undo",
       "media": "media-kit open-handed MediaPanel mediaGraph choose-now media-recorder tab-audio LinkCapture RecordingNow offers pass-gap MarkerList Markers markerStore VideoPanel video-layout stems local-stems stored-zip media-recorder-types media-closed",
       "chord-chart": "chord-analysis chord-features chord-spectrum chord-worker drum-hits",
@@ -197,7 +197,7 @@ export const LISTS = {
   },
   "packages/protocol/src": {
     groups: {
-      "top": "index manifest tool-file messages settings user-settings lint retry secrets zod-config protocol app-1.0 issues enter-key",
+      "top": "index manifest tool-file messages json-size settings user-settings lint retry secrets zod-config protocol app-1.0 issues enter-key",
       "ai": "generate lesson planner help",
       "media": "audio media video youtube open-link markers stems transcribe takes looper excerpt",
       "storage": "memory export file-pick",

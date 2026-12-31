@@ -19,17 +19,23 @@ export interface CancelableTimers {
 export function createCancelable(timers: CancelableTimers) {
   const pending = new Set<number>();
   return {
-    /** Play `play` at audio time `at`: now if it's close, else just before `at` unless cancelled. */
-    run(at: number, play: () => void) {
+    /**
+     * Play `play` at audio time `at`: now if it's close, else just before `at` unless cancelled. With
+     * `whenDue`, not before `now()` reaches `at`: for what would only hold it in a timer of its own.
+     */
+    run(at: number, play: () => void, whenDue = false) {
       const ahead = at - timers.now();
-      if (!(ahead > HAND_OVER_AHEAD)) {
+      if (!(ahead > (whenDue ? 0 : HAND_OVER_AHEAD))) {
         play();
         return;
       }
-      const id = timers.setTimeout(() => {
-        pending.delete(id);
-        play();
-      }, ahead - HAND_OVER_LEAD);
+      const id = timers.setTimeout(
+        () => {
+          pending.delete(id);
+          play();
+        },
+        ahead - (whenDue ? 0 : HAND_OVER_LEAD),
+      );
       pending.add(id);
     },
 

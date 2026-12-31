@@ -13,4 +13,11 @@ describe("toolText", () => {
     expect(text).not.toContain("color:red");
     expect(text).not.toContain("hidden");
   });
+
+  it("keeps every word and link of a page with a Turkish İ", () => {
+    const text = toolText(
+      `<p>İİİİ</p><script>const secret = 1;</script><p>RİTİM</p><a href="https://example.com/a">Daha</a>`,
+    );
+    expect(text).toBe("İİİİ RİTİM Daha\nhttps://example.com/a");
+  });
 });

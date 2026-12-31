@@ -1,4 +1,4 @@
-import { sizeText } from "../../files/FileList";
+import { sizeText } from "../../files/size-text";
 import { t } from "../../i18n";
 import { showNotice } from "../interaction/undo";
 import {
@@ -204,10 +204,19 @@ export function SettingsPage() {
     what: string,
     action: string,
     task: () => Promise<void>,
+    /** What else goes with it, or isn't in an export. */
+    also: string[] = [],
   ) {
     const ok = await confirm({
       title: `${action}?`,
-      body: <p>{T.danger.confirmBulk(what, user.isGuest)}</p>,
+      body: (
+        <>
+          <p>{T.danger.confirmBulk(what, user.isGuest)}</p>
+          {also.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </>
+      ),
       action,
     });
     if (!ok) return;
@@ -859,7 +868,8 @@ export function SettingsPage() {
                       data-testid="export-all"
                       onClick={() =>
                         void run(T.data.exporting, async () => {
-                          downloadExport(await exportAll(stores));
+                          const why = downloadExport(await exportAll(stores));
+                          if (why) throw new Error(T.data.exportedTooBig(why));
                           return savesToMyFiles()
                             ? T.data.exportedToFiles
                             : T.data.exported;
@@ -1014,6 +1024,15 @@ export function SettingsPage() {
                                 repository: services.community,
                                 uid: user.id,
                               }),
+                            [
+                              ...(user.isGuest
+                                ? []
+                                : [T.danger.bulk.tools.published]),
+                              // As long as that button is there.
+                              ...(files?.count
+                                ? [T.danger.bulk.tools.files]
+                                : []),
+                            ],
                           )
                         }
                       >
@@ -1026,7 +1045,10 @@ export function SettingsPage() {
                           void confirmDelete(
                             T.danger.bulk.lessons.what,
                             T.danger.bulk.lessons.action,
-                            () => deleteAllLessons(stores),
+                            () =>
+                              deleteAllLessons(stores, {
+                                account: !user.isGuest,
+                              }),
                           )
                         }
                       >
@@ -1040,6 +1062,9 @@ export function SettingsPage() {
                             T.danger.bulk.routines.what,
                             T.danger.bulk.routines.action,
                             () => deleteAllRoutines(stores, unshareAllRoutines),
+                            unshareAllRoutines
+                              ? [T.danger.bulk.routines.shared]
+                              : [],
                           )
                         }
                       >

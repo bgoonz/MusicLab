@@ -598,6 +598,7 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   so only call it when the range really changes. It throws a readable error for a bad range.
 - To jump while playing (a bar clicked mid-song), pass `setRange(range, { countIn: 0 })`: play
   moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
+- A range set while paused plays from its start at the next `start()`.
 
 Scoring a tap against the beat:
 
@@ -702,7 +703,7 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 | `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz`, `fusion`, `blues` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
 | `readStyle("medium swing, comping=pulse")` | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
-| `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
+| `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). For a whole chart add the key it is in now, and the names follow the key it moves to: `transposeChord("Cm7", 1, "Bb")` is `"C#m7"` (B major), not `"Dbm7"`. |
 
 A pattern has `events`, `beats`, and returns new patterns from `transpose(semitones)`,
 `stretch(factor)` (2 = half speed), `shift(beats)`, `then(other)`, `repeat(n)`,
@@ -1499,7 +1500,8 @@ resolves to the saved value or `null`. Save at meaningful moments (a new best sc
 changed setting), not on every frame. Saves close together (every step of a slider) are merged:
 the newest data is sent, at most a few times a second, and anything waiting is sent when the page
 is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
-the failure. The app tells the musician once when the device can't keep it.
+the failure. The app tells the musician once when the device can't keep it. Data over 100 KB isn't saved
+at all, and only the tool can say why: if its list can grow, `catch` that and ask the musician to delete something.
 
 ## `lab.memory`: things kept between visits
 
@@ -2026,7 +2028,7 @@ are the colour of a lit piano key (keys stay white and black in both themes), ha
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
-| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers rhythm open>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
+| `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers rhythm open>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, held?, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-sheet controls picker wait scrolls look-ahead tap="bars" no-title instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, staves, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts, staves })`, `.expected`, `.adjust({ rate, click, loop, ramp })`, `.mute(part, on, staff)`, `.showBar(bar)`, `.lineBox(bar)` → `{ top, bottom }`, `.bpmAt(bar)`, `.following`, `.markBars({ from, to } | null)`, `.textOf(file)`, `.isolate({ part, staff } | null)`, `.isolated`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, bpm, notes }`, `follow` → `{ following }`, `played` → `{ midi, result }`, `isolate` → `{ isolated, name }`, `bar` → `{ bar, to }` with `tap="bars"`, `stop` → `{ right, wrong }` after wait mode |
 | `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
@@ -2086,8 +2088,9 @@ as players number them: 1 is the highest. Each word of `notes` is one of:
 - `3@6`: fret 3 on string 6.
 - `G3@4`: G3 on string 4 (here fret 5).
 - `G3`: G3 on the highest string that can play it, as `<lab-staff tab>` places notes.
-- `+` joins a chord (`3@5+2@4+0@3`), `z` is a rest, `|` a bar line, and `:2` after any of them
-  makes it two beats long. Lengths only space the numbers out, unless `rhythm` draws them.
+- `+` joins a chord (`3@5+2@4+0@3`), `z` is a rest, `-` holds the note before it (tied over a bar line:
+  `3@6:4 | -:2`), `|` a bar line, and `:2` after any of them makes it two beats long. Lengths only
+  space the numbers out, unless `rhythm` draws them.
 
 Letters after the string mark how a note is played (the same names as `lab.excerpt`'s `frets`):
 
@@ -2107,7 +2110,8 @@ string, so `G3h` is left out (write `G3@4h`).
 Pitches are in sounding pitch, as `<lab-fretboard>` takes them (guitar's open low E is `E2`); add
 `written` to give them as guitar music is written, an octave higher, as `<lab-staff tab>` takes them.
 `tab="bass"` gives four bass strings; `tuning="D2 A2 D3 G3 B3 E4"` any tuning, lowest string first.
-Frets count from `capo`. A word that can't be played on these strings is left out. Screen readers
+Frets count from `capo`. A word that can't be played on these strings is left out
+(a chord of pitches keeps the notes that fit). Screen readers
 hear each note as "string 6 fret 3", with its technique: "string 2 fret 7, bent up a whole step",
 "string 3 fret 5, hammer-on to fret 7", "string 3 fret 7, slide down to fret 5".
 
@@ -2123,7 +2127,7 @@ beat, dots, a 3 for triplets, and rests on the strings. Screen readers then hear
 
 **Writing.** Add `open` while the musician writes: the tab ends with an empty place for the next note, which
 `.cursor(tab.notes.length, string)` marks (a press there fires `pick` with that index). `.text(notes, { bar })`
-turns `[{ positions: [{ string, fret, … }], beats }]` (as `.notes` gives; no positions is a rest) back into `notes`
+turns `[{ positions: [{ string, fret, … }], beats }]` (as `.notes` gives; no positions is a rest, or with `held` the note before going on) back into `notes`
 text, adding a bar line every `bar` beats, so a writer only ever adds, changes or removes notes:
 
 ```js
@@ -2242,7 +2246,8 @@ endings play in order. Bars count from 1.
 - One hand: `.mute(part, true, staff)` silences one stave of a part (a piano's left hand is staff 1), and
   `.wait({ staves: [{ part, staff }] })` waits for it.
 - `.textOf(file)` reads the MusicXML text of a file (`.mxl` too) without drawing it.
-- `.stop()` ends the playing and the count-in, also while the sounds still load. Notes already ringing die
+- `.stop()` ends the playing and the count-in, also while the sounds still load (`.playing` is true from the
+  press on). Notes already ringing die
   away by themselves; for silence at once call `lab.sound.cancelScheduled()` with it (`<lab-play-button>`'s
   Stop does that itself).
 - Wait mode (MIDI keyboard; needs `"permissions": ["midi"]`): `wait` adds a Wait for me box to the

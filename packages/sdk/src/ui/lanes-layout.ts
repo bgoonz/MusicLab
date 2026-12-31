@@ -140,7 +140,8 @@ export function timeNow(
 
 /** "1:05" (or "1:05.2" with tenths): how a time is said and shown. */
 export function formatTime(seconds: number, tenths = false) {
-  const whole = Math.max(0, seconds);
+  // Tenths are rounded before the minutes are taken out: 59.96 is 1:00.0, never 0:60.0.
+  const whole = Math.max(0, tenths ? Math.round(seconds * 10) / 10 : seconds);
   const minutes = Math.floor(whole / 60);
   const rest = whole - minutes * 60;
   const secs = tenths

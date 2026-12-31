@@ -84,6 +84,30 @@ describe("finding tab", () => {
     ]); // octaves written out
   });
 
+  it("keeps low tunings' strings in order, each an octave where it belongs", () => {
+    const lowestFirst = (labels: string) => tuningOf(labels.split(" "));
+    const tunings: [string, number[]][] = [
+      ["B F# D A E A", [33, 40, 45, 50, 54, 59]], // drop A
+      ["A E C G D A", [33, 38, 43, 48, 52, 57]], // baritone in A
+      ["B F# D A E B", [35, 40, 45, 50, 54, 59]], // baritone in B
+      ["D A F C G C", [36, 43, 48, 53, 57, 62]], // drop C
+      ["C# G# E B F# B", [35, 42, 47, 52, 56, 61]], // drop B
+      ["D A G D A D", [38, 45, 50, 55, 57, 62]], // DADGAD
+      ["D B G D G D", [38, 43, 50, 55, 59, 62]], // open G
+      ["E C G C G C", [36, 43, 48, 55, 60, 64]], // open C
+      ["E B E E E E", [40, 40, 52, 52, 59, 64]], // strings tuned to one note stay so
+      ["E B G D A E A", [33, 40, 45, 50, 55, 59, 64]], // 7 strings, drop A
+      ["E B G D A E B F#", [30, 35, 40, 45, 50, 55, 59, 64]], // 8 strings
+      ["F C G C", [24, 31, 36, 41]], // bass, drop C
+      ["D A E B", [23, 28, 33, 38]], // bass, BEAD
+      ["C G D A E B", [23, 28, 33, 38, 43, 48]], // 6-string bass
+      ["E A D G", [55, 62, 69, 76]], // mandolin
+      ["D B G D G", [67, 50, 55, 59, 62]], // banjo
+    ];
+    for (const [labels, midi] of tunings)
+      expect(lowestFirst(labels), labels).toEqual(midi);
+  });
+
   it("reads a line with a long run of spaces quickly (bug hunt 15 December)", () => {
     const line = `e|----0---${" ".repeat(50_000)}-|`;
     const started = performance.now();

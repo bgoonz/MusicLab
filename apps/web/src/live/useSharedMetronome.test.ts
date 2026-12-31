@@ -52,6 +52,13 @@ describe("what the other side sends", () => {
       expect(read(message)).toEqual(message);
   });
 
+  it("takes the number of a press, and a page that sends none", () => {
+    expect(read({ ...start, n: 3 })).toEqual({ ...start, n: 3 });
+    expect(read({ t: "stop", n: 4 })).toEqual({ t: "stop", n: 4 });
+    for (const n of [0, -1, 1.5, 1e300, "3", null])
+      expect(read({ t: "stop", n })).toEqual({ t: "stop" });
+  });
+
   it("drops a start that would keep the tab counting for ever", () => {
     for (const bad of [
       { bpm: -60 },
@@ -92,6 +99,53 @@ describe("tempo changes", () => {
 });
 
 describe("the shared click", () => {
+  it("ends the same on both sides when their presses cross", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("document", { visibilityState: "visible" });
+    const { useSharedMetronome } = await import("./useSharedMetronome");
+    for (const role of ["host", "guest"] as const) {
+      const sent: { t: string; n?: number }[] = [];
+      let hear = (_: { data: string }) => {};
+      const channel = {
+        readyState: "open",
+        send: (data: string) => sent.push(JSON.parse(data)),
+        addEventListener: (name: string, on: typeof hear) => {
+          if (name === "message") hear = on;
+        },
+        removeEventListener: () => {},
+      } as unknown as RTCDataChannel;
+      const page = mount(() => useSharedMetronome(channel, role));
+      const other = (message: object) => {
+        hear({
+          data: JSON.stringify({ at: Date.now(), beats: 4, ...message }),
+        });
+        page.render();
+      };
+      const presses = () => sent.filter(({ t }) => t !== "ping");
+      // Both press Start, each before the other's arrives: the host's 80 for both.
+      page.result.start(role === "host" ? 80 : 120, 4);
+      expect(presses().at(-1)).toMatchObject({ t: "start", n: 1 });
+      other({ t: "start", bpm: role === "host" ? 120 : 80, n: 1 });
+      expect(page.result).toMatchObject({ running: true, bpm: 80 });
+      // The guest's Start crosses the host's Stop: silent for both.
+      if (role === "host") page.result.stop();
+      else page.result.start(100, 4);
+      other(
+        role === "host" ? { t: "start", bpm: 100, n: 2 } : { t: "stop", n: 2 },
+      );
+      expect(page.result.running).toBe(false);
+      // The next press counts, and so does one from a page that sends no number.
+      other({ t: "start", bpm: 90, n: 3 });
+      expect(page.result).toMatchObject({ running: true, bpm: 90 });
+      other({ t: "stop" });
+      expect(page.result.running).toBe(false);
+      page.result.start(70, 4);
+      expect(presses().at(-1)).toMatchObject({ t: "start", n: 4 });
+    }
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it("stops here too when the other person leaves, though the channel fires no close", async () => {
     vi.useFakeTimers();
     vi.stubGlobal("document", { visibilityState: "visible" });

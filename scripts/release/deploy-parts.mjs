@@ -14,7 +14,8 @@ const WORKER_READS = [
   /^packages\/(generator|protocol)\/(src|examples)\//,
   /^packages\/(generator|protocol)\/package\.json$/,
   /^packages\/sdk\/REFERENCE\.md$/,
-  /^templates\/(README\.md|catalog-status\.[a-z]+|feature-flags\.[a-z]+)$/,
+  // The tools too: the AI builder's examples, and the list the planner and page help know (ai/sources.ts).
+  /^templates\/(README\.md|[\w-]+\.html|catalog-status\.[a-z]+|feature-flags\.[a-z]+)$/,
   // Ask AI's list of services (apps/worker/src/admin/admin-docs.ts).
   /^apps\/web\/src\/admin\/system\/services\.ts$/,
 ];

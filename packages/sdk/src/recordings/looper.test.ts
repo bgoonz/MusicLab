@@ -359,6 +359,28 @@ describe("lab.looper", () => {
     expect(looper.position()).toBeCloseTo(0);
   });
 
+  it("asks for a layer's waveform again once the clean-up has changed its sound", async () => {
+    const { looper, requests, emit } = setup({ answer: () => [0.1] });
+    const layer = {
+      id: "layer-abcd1234",
+      number: 1,
+      muted: false,
+      volume: 1,
+      peak: 0.5,
+    };
+    emit({ status: "playing", length: 2, layers: [layer] });
+    await looper.peaks(layer.id);
+    emit({ layers: [{ ...layer, volume: 0.5 }] });
+    await looper.peaks(layer.id);
+    expect(requests).toHaveLength(1);
+    emit({ layers: [{ ...layer, trimmed: true, bleedDb: -12 }] });
+    await looper.peaks(layer.id);
+    // Undone: what it was is kept for Redo.
+    emit({ layers: [] });
+    await looper.peaks(layer.id);
+    expect(requests).toHaveLength(2);
+  });
+
   it("asks for a layer's waveform once", async () => {
     const { looper, requests } = setup({ answer: () => [0.1, 0.2] });
     expect(await looper.peaks("layer-abcd1234")).toEqual([0.1, 0.2]);

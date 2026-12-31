@@ -363,6 +363,21 @@ describe("Dropbox, through the sync engine", () => {
     expect(cloud.tree()).toEqual(["Other/A.txt=newer"]);
   });
 
+  it("gives a file its name back when its bytes changed after a delete was cut off halfway", async () => {
+    const { cloud, service, file } = await one();
+    const rev = await service.hash(text("a"));
+    cloud.faults = [{ at: "files/delete_v2" }];
+    await expect(service.trash(file.id, rev, signal)).rejects.toMatchObject({
+      reason: "offline",
+    });
+    expect(theOnly(cloud)).toContain("deleted in My files");
+    cloud.editThere(theOnly(cloud), "newer");
+    await expect(service.trash(file.id, rev, signal)).rejects.toMatchObject({
+      reason: "changed",
+    });
+    expect(cloud.tree()).toEqual(["Other/A.txt=newer"]);
+  });
+
   describe("a file that outlived a delete in My files, and is moved out later, stays here", () => {
     /** On both devices, and in Dropbox. */
     const start = async () => {

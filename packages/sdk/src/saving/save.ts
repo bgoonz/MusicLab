@@ -29,6 +29,8 @@ export interface SaverOptions {
 
 export interface Saver {
   save(data: unknown): Promise<void>;
+  /** A save that can't be sent (too big): it fails, and is told, like any other. */
+  refuse(error: Error): Promise<void>;
   /** Send what's waiting now, without waiting for a send under way. Resolves when all has landed. */
   flush(): Promise<void>;
 }
@@ -130,6 +132,12 @@ export function createSaver(
       promise.catch(() => {});
       schedule();
       return promise;
+    },
+    refuse(error) {
+      const refused = Promise.reject<void>(error);
+      refused.catch(() => {});
+      options.onFail?.(error);
+      return refused;
     },
     async flush() {
       let waiting: Promise<void> | null = null;

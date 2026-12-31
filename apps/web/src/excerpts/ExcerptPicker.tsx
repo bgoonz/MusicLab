@@ -1,7 +1,8 @@
 import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { explainError } from "../app/load-state";
+import { explainError, plainMessage } from "../app/load-state";
 import { sentOrQueued } from "../services/queued-write";
+import { t } from "../i18n";
 import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
 import {
@@ -22,7 +23,7 @@ import {
 } from "./score-library";
 import styles from "./ExcerptPicker.module.css";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
-import { Button, Card, Field } from "../ui";
+import { Button, Card, Field, TryAgain } from "../ui";
 
 const c = classes(styles);
 
@@ -48,6 +49,14 @@ type Editing =
     };
 
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
+
+function rememberedChoice(toolKey: string): string {
+  try {
+    return localStorage.getItem(chosenKey(toolKey)) ?? "";
+  } catch {
+    return "";
+  }
+}
 
 /** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
 import { FromMyFiles } from "../files/opening/pick";
@@ -101,11 +110,14 @@ export function ExcerptPicker({
   const { confirm, dialog } = useConfirm();
   const { excerpts } = useServices();
   const [records, setRecords] = useState<ExcerptRecord[] | null>(null);
-  const [selected, setSelected] = useState<string>(
-    () => localStorage.getItem(chosenKey(toolKey)) ?? "",
+  const [selected, setSelected] = useState<string>(() =>
+    rememberedChoice(toolKey),
   );
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Why your passages couldn't be read; they're only missing from the menu. */
+  const [unread, setUnread] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState("");
@@ -119,13 +131,23 @@ export function ExcerptPicker({
 
   useEffect(() => {
     let live = true;
-    void excerpts.list().then((list) => {
-      if (live) setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt));
-    });
+    void excerpts.list().then(
+      (list) => {
+        if (!live) return;
+        setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt));
+        setUnread(null);
+      },
+      (e: unknown) => {
+        if (!live) return;
+        // The tool starts on its own material: it waits for these.
+        setRecords((list) => list ?? []);
+        setUnread(explainError(e));
+      },
+    );
     return () => {
       live = false;
     };
-  }, [excerpts]);
+  }, [excerpts, attempt]);
 
   // Tell the page what the tool should get whenever the choice (or the record) changes.
   const current = records?.find((r) => r.id === selected) ?? null;
@@ -153,8 +175,12 @@ export function ExcerptPicker({
 
   function choose(id: string) {
     setSelected(id);
-    if (id) localStorage.setItem(chosenKey(toolKey), id);
-    else localStorage.removeItem(chosenKey(toolKey));
+    try {
+      if (id) localStorage.setItem(chosenKey(toolKey), id);
+      else localStorage.removeItem(chosenKey(toolKey));
+    } catch {
+      // Storage full or blocked: chosen for now, not remembered.
+    }
   }
 
   function startEditing(score: ParsedScore, fileName: string) {
@@ -227,14 +253,20 @@ export function ExcerptPicker({
     setBrowsing(next);
     setPasting(false);
     setError(null);
-    if (next && library === null)
-      void loadLibrary().then((files) =>
-        setLibrary(
-          files.filter((f) =>
-            ["musicxml", "guitar-pro", "text-tab"].includes(f.format),
-          ),
+    if (next) readLibrary();
+  }
+
+  /** The library's list. An empty one is one that couldn't be read, so it's asked for again. */
+  function readLibrary() {
+    if (library?.length) return;
+    setLibrary(null);
+    void loadLibrary().then((files) =>
+      setLibrary(
+        files.filter((f) =>
+          ["musicxml", "guitar-pro", "text-tab"].includes(f.format),
         ),
-      );
+      ),
+    );
   }
 
   async function readLibraryFile() {
@@ -251,7 +283,7 @@ export function ExcerptPicker({
       );
       setBrowsing(false);
     } catch (e) {
-      setError(`Couldn't open ${entry.title}: ${(e as Error).message}`);
+      setError(`Couldn't open ${entry.title}. ${plainMessage(e)}`);
     } finally {
       setBusy(false);
     }
@@ -309,7 +341,7 @@ export function ExcerptPicker({
     try {
       await keep(editing);
     } catch (e) {
-      setError((e as Error).message);
+      setError(plainMessage(e));
     } finally {
       setBusy(false);
     }
@@ -480,7 +512,7 @@ export function ExcerptPicker({
           ) : library.length === 0 ? (
             <p className={c("muted small")}>
               The library isn't available right now. You can still import a
-              file.
+              file. <TryAgain size="sm" onRetry={readLibrary} />
             </p>
           ) : (
             <>
@@ -677,6 +709,12 @@ export function ExcerptPicker({
             <Button onClick={() => setEditing(null)}>Cancel</Button>
           </div>
         </div>
+      )}
+      {unread && (
+        <p className="error" role="alert" data-testid="excerpt-unread">
+          {t("Your passages didn't load.")} {unread}{" "}
+          <TryAgain size="sm" onRetry={() => setAttempt((n) => n + 1)} />
+        </p>
       )}
       {error && (
         <p className="error" role="alert" data-testid="excerpt-error">

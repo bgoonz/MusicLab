@@ -8,6 +8,7 @@ const same = (a: string, b: string) => {
 /**
  * An in-memory folder with the handle calls DirectoryStore uses, for unit tests. Names are matched ignoring
  * case, as on macOS and Windows, and as a Mac's disk does "ß" with "SS" and é with e and an accent.
+ * `exact`: capitals and accents tell names apart, as in the browser's own folder and on Linux.
  * `withMove: false` leaves out FileSystemHandle.move, as older Chrome does for a picked folder.
  */
 export class FakeDirectory implements DirHandle {
@@ -17,10 +18,16 @@ export class FakeDirectory implements DirHandle {
   constructor(
     readonly name: string,
     readonly withMove = true,
+    readonly exact = false,
   ) {}
 
+  #same(a: string, b: string) {
+    return this.exact ? a === b : same(a, b);
+  }
+
   #find(name: string) {
-    for (const [key, value] of this.entries) if (same(key, name)) return value;
+    for (const [key, value] of this.entries)
+      if (this.#same(key, name)) return value;
     return undefined;
   }
 
@@ -34,7 +41,7 @@ export class FakeDirectory implements DirHandle {
       throw Object.assign(new Error("A file"), { name: "TypeMismatchError" });
     if (!options?.create)
       throw Object.assign(new Error("Missing"), { name: "NotFoundError" });
-    const made = new FakeDirectory(name, this.withMove);
+    const made = new FakeDirectory(name, this.withMove, this.exact);
     this.entries.set(name, made);
     return made;
   }
@@ -60,7 +67,7 @@ export class FakeDirectory implements DirHandle {
 
   async removeEntry(name: string, { recursive = false } = {}): Promise<void> {
     for (const [key, value] of this.entries)
-      if (same(key, name)) {
+      if (this.#same(key, name)) {
         if (value instanceof FakeDirectory && value.entries.size && !recursive)
           throw Object.assign(new Error("Not empty"), {
             name: "InvalidModificationError",

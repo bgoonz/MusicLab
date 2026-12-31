@@ -198,6 +198,26 @@ describe("AccountCacheAuth", () => {
     expect(calls.at(-1)).toBe("restart here");
   });
 
+  it("an account that goes by itself takes only what the server has; a refresh changes nothing", async () => {
+    let user = signedIn;
+    let changed = (_: AppUser) => {};
+    const become = (next: AppUser) => changed((user = next));
+    const auth = Object.assign(loaded(signedIn), {
+      currentUser: () => user,
+      onChange: (listener: (user: AppUser) => void) => {
+        changed = listener;
+        return () => {};
+      },
+    });
+    const { calls, made } = steps(true);
+    const service = new AccountCacheAuth(async () => auth, made);
+    await service.start();
+    become({ ...signedIn, name: "Pat B" });
+    expect(calls).toEqual([]);
+    become(guestUser());
+    expect(calls).toEqual(["forget uid-1 false"]);
+  });
+
   it("only signs out a guest", async () => {
     const auth = loaded(guestUser());
     const { calls, made } = steps(true);

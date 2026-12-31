@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons/lessons";
+import { explainError } from "../app/load-state";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { ButtonLink, Notice, PageHeader } from "../ui";
@@ -54,7 +55,7 @@ export function LessonsPage() {
     lessons
       .list()
       .then((found) => live && setList(found))
-      .catch((e: unknown) => live && setError((e as Error).message));
+      .catch((e: unknown) => live && setError(explainError(e)));
     return () => {
       live = false;
     };
@@ -90,7 +91,8 @@ export function LessonsPage() {
         </Notice>
       )}
       {list === null ? (
-        <LoadingStatus>Loading your lessons…</LoadingStatus>
+        // Not beside the reason it failed.
+        !error && <LoadingStatus>Loading your lessons…</LoadingStatus>
       ) : list.length === 0 ? (
         <section className={c("first")} aria-labelledby="first-lesson">
           <Art drawing={lessonsScene} className={c("first-art")} />

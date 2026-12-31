@@ -353,20 +353,39 @@ export function recentMissed(
   const key = sourceKey(source);
   const outcomes = [...sessions]
     .sort((a, b) => b.endedAt - a.endedAt)
+    // One without a miss counts too: what was missed long ago and right since isn't asked for ever.
     .flatMap((s) =>
-      s.drills.filter(
-        (d) => sourceKey(d.source) === key && d.result?.missed?.length,
-      ),
+      s.drills.filter((d) => sourceKey(d.source) === key && d.result),
     )
     .slice(0, REVIEW_SESSIONS);
   const counts = new Map<string, number>();
   for (const outcome of outcomes)
-    for (const item of outcome.result!.missed!)
+    for (const item of outcome.result!.missed ?? [])
       counts.set(item, (counts.get(item) ?? 0) + 1);
   return [...counts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([item]) => item);
+}
+
+/** Skip after this much practice goes on to the next drill; it doesn't make the drill a skipped one. */
+export const skipsDrill = (seconds: number) => seconds < 60;
+
+/** A drill's time as it is kept: a skipped one has none, in the recap, the teacher's copy and the calendar alike. */
+export function countedTime(
+  seconds: number,
+  skipped: boolean,
+): Pick<DrillOutcome, "seconds" | "skipped"> {
+  return skipped || seconds < 1
+    ? { seconds: 0, skipped: true }
+    : { seconds: Math.round(seconds), skipped: false };
+}
+
+/** How much was right, or null for a tool that counts tries (passes, takes) and not right answers. */
+export function percentRight(result: SessionResult | null): number | null {
+  return result?.attempts && result.correct !== undefined
+    ? Math.round((result.correct / result.attempts) * 100)
+    : null;
 }
 
 /** Suggested "pick up next time" text from what the drills reported. */

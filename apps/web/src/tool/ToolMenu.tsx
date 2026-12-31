@@ -1,11 +1,12 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { useMenuKeys } from "../app/interaction/menu-keys";
 import { Popover } from "../app/interaction/Popover";
 import { classes } from "../app/interaction/classes";
 import { Button } from "../ui";
 import { TOOL_BAR_BUTTON, TOOL_BAR_LABEL } from "../sandbox/tool-view/tool-bar";
 import { t } from "../i18n";
-import { menuStep, type ToolCommand } from "./commands";
+import type { ToolCommand } from "./commands";
 import styles from "./ToolMenu.module.css";
 
 const c = classes(styles);
@@ -21,16 +22,7 @@ export function ToolMenu({ commands }: { commands: readonly ToolCommand[] }) {
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  /** The commands that can be chosen now: not greyed out, nor hidden on this width of screen. */
-  const items = () =>
-    [
-      ...(list.current?.querySelectorAll<HTMLButtonElement>(
-        '[role="menuitem"]:not(:disabled)',
-      ) ?? []),
-    ].filter((item) => item.getClientRects().length > 0);
-  useEffect(() => {
-    if (open) items()[0]?.focus({ preventScroll: true });
-  }, [open]);
+  const onKeyDown = useMenuKeys(list, open);
   if (commands.length === 0) return null;
 
   function choose(command: ToolCommand) {
@@ -74,14 +66,7 @@ export function ToolMenu({ commands }: { commands: readonly ToolCommand[] }) {
       {open && (
         <div
           ref={list}
-          onKeyDown={(event) => {
-            const all = items();
-            const at = all.indexOf(document.activeElement as HTMLButtonElement);
-            const to = menuStep(event.key, at, all.length);
-            if (to === null) return;
-            event.preventDefault();
-            all[to]?.focus();
-          }}
+          onKeyDown={onKeyDown}
           className={c("tool-menu-list pop-surface")}
           role="menu"
           aria-label={t("More actions")}

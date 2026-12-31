@@ -79,7 +79,7 @@ test("import a MusicXML passage and sight-read it in one take in Rhythm Reading"
   await expect.poll(() => sandbox(page).evaluate("expected.length")).toBe(8);
   await sandbox(page).evaluate("tap(expected[0].time + 0.01)");
   await expect(frame.locator("#last")).toHaveText("You got it");
-  await expect(frame.locator("#phase")).toHaveText(/^1 hits/, {
+  await expect(frame.locator("#phase")).toHaveText(/^1 hit, /, {
     timeout: 12_000,
   });
   await expect(frame.locator("#passage-score .lab-score-good")).not.toHaveCount(

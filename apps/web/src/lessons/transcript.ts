@@ -52,9 +52,11 @@ export function tidyTranscript(text: string): string {
       skippingNote = true;
       continue;
     }
-    if (TIMESTAMP.test(line) || /^\d+$/.test(line)) continue;
+    // A cue's number stands right above its time; anywhere else a number is what someone said.
+    const nextIsTime = TIMESTAMP.test(all[i + 1] ?? "");
+    if (TIMESTAMP.test(line) || (/^\d+$/.test(line) && nextIsTime)) continue;
     // A cue's own name (Teams numbers its cues with long ids): the line between a blank one and the time.
-    if (!all[i - 1] && TIMESTAMP.test(all[i + 1] ?? "")) continue;
+    if (!all[i - 1] && nextIsTime) continue;
     // <v Speaker>text</v> → "Speaker: text"; drop other cue tags.
     const voiced = cueText(line);
     // Consecutive lines from the same speaker read better joined.

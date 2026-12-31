@@ -107,6 +107,27 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 31 December 2026 — Bug hunt, round 5: the faults that lose people's work (`claude/bug-hunt-saved-work`, Claude Opus)
+
+Six faults of the fifth reading, each with a test that failed first. What was wrong and why it was missed: [Round 5](docs/plans/bug-hunt-2026-12-30.md#round-5).
+
+- **To know:** a waiting save (`services/tools/offline-progress.ts`) now carries `base`, the account's copy it was made from, and `bestOfBoth` merges against it.
+  A backup reads through `fromServer` (`services/firestore.ts`): a new kind of stored thing goes in `parts` there. `lowerTags` (protocol) is for finding tags in HTML,
+  never `toLowerCase`. No migration, rule or limit changes, and nothing stored is deleted.
+- **Next:** land parts **sandbox,worker,app**. Then the Stripe refund on its own branch, the other shares of round 5, and round 6.
+
+### 31 December 2026 — Bug hunt, rounds 3 and 4 (`claude/bug-hunt-rounds-3-4`, Claude Opus)
+
+Rounds 3 (138 findings by eight fresh readers) and 4 (about 150 by eleven), nearly all fixed, brought into the grouped folders as one branch and landing. It replaces
+`claude/bug-hunt-round-3` and `claude/bug-hunt-round-4`. What was wrong, why it was missed and what is left on purpose: the hunt's
+[Round 3](docs/plans/bug-hunt-2026-12-30.md#round-3) and [Round 4](docs/plans/bug-hunt-2026-12-30.md#round-4).
+
+- **To know:** stored AI results are deleted after a day, and with their account (Bryan's yes). Every kept browser database opens again after Safari
+  closed it (`services/kept-database.ts`: use it for new ones). Microphone and MIDI times now take off the output delay the browser reports, and takes made along with
+  something the headphones' delay: undo `72aa44e8c` if good playing is judged early. The band counts the meter's own beats. In a live lesson a guest takes the seat on Join.
+- **Checked:** `npm run checks` and `npm run test:rules`. Not run on the branch: the browser tests (`land` runs them all), anything by ear or on a phone.
+- **Next:** land parts **sandbox,worker,app**. Then round 5, a full broad pass.
+
 ### 31 December 2026 — Song Studio: a visitor on a slow connection is asked what's playing too (`claude/song-studio-late-offer`, Claude Opus)
 
 Found on the live site: the tool learned that MuScriptor is on offer only as it started, and the Worker's answer beat that by 0.1 s. When it came
@@ -181,6 +202,7 @@ wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](d
   and Android file changes aren't compiled; they go out with the next app build.
 - **Landing log:** docs that land beside a train, and a release finished by landing again, are logged with the commit main ends in, so the push check takes them.
 - **Next:** land parts **sandbox,worker,app**. Then round 3, a full broad pass.
+
 ### 30 December 2026 — My files: an empty folder goes with its last kept file (`claude/dropbox-empty-folder`, Claude Opus)
 
 **Live** since 31 December, 01:08 (merge `9c37d1a5`, app `7528e178`). Part **app** only; Dropbox is still staff only.
@@ -341,6 +363,16 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739
 
 - **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
   don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
+
+### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
+
+Bryan: "if the guitar was loud in the recording at a certain point, it should be loud in the playback of the notes". MuScriptor gives no
+loudness, so the full score played every note alike. In a separated song each note's is now measured in its own part and the score plays by it
+([how](docs/features/song-studio.md)). The page is unchanged, note for note (tested). Measured on Bryan's neo-soul and Hozier songs: the parts now
+differ, and it takes under 0.1 s. Imported scores play as before: `dynamics` counts only in a file Song Studio wrote (it now names itself in `software`). Parts **sandbox,worker,app** (REFERENCE.md is the worker's).
+
+**Next step:** Bryan listens to a separated song's score with it. Not built: a song that isn't separated, and the lead sheet's chords, still play evenly.
+
 ### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
 
 The app makes the tool as tall as its content, so in a short window the chords' lower lines sat under the window's edge and the playing bar

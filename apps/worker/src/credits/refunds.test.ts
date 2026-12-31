@@ -212,6 +212,11 @@ function world(options: { paidChat?: ChatModel } = {}) {
         amount_refunded: cents,
       }),
     balance: async () => (await ledger.balance("a")).balanceMicro,
+    /** How many AI results are still stored. */
+    madeByAi: async () =>
+      (await db
+        .prepare("SELECT COUNT(*) AS n FROM run_results")
+        .first<{ n: number }>())!.n,
     requests: async () =>
       (
         await db
@@ -341,6 +346,20 @@ describe("a refund set aside and marked refunded by hand", () => {
     w.later(30 * 24 * 3_600_000);
     await w.buy();
     await w.refundedInStripe("pi_2", 500);
+    expect(await w.balance()).toBe(0);
+  });
+
+  it("paid back outside Stripe, doesn't keep a later request open once that one is refunded", async () => {
+    const w = await setAside();
+    w.later(30 * 24 * 3_600_000);
+    await w.buy();
+    w.stripe.answers.push("refused", "refused");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    await w.refund();
+    quiet.mockRestore();
+    expect((await w.requests()).at(-1)?.status).toBe("open");
+    await w.refundedInStripe("pi_2", 500);
+    expect((await w.requests()).at(-1)?.status).toBe("done");
     expect(await w.balance()).toBe(0);
   });
 });
@@ -684,7 +703,9 @@ describe("deleting an account while a paid request is running", () => {
     expect(await remove(w)).toMatchObject({ status: 409, code: "busy" });
     expect(await w.balance()).toBe(reservedMicro);
     await w.settled();
+    expect(await w.madeByAi()).toBe(1);
     expect(await remove(w)).toMatchObject({ status: 200 });
+    expect(await w.madeByAi()).toBe(0);
     expect(w.stripe.total()).toBe(500);
     expect(await w.balance()).toBe(0);
     expect(await w.requests()).toEqual([]);

@@ -21,6 +21,17 @@ export function clockShift(): number {
 }
 
 /**
+ * The browser's own context behind Tone's. Tone's is standardized-audio-context's wrapper, which has neither
+ * `getOutputTimestamp` nor `outputLatency`, so what the browser reports is only on the one behind it.
+ */
+export function browserContext(raw: unknown): AudioContext {
+  return (
+    (raw as { _nativeContext?: AudioContext })._nativeContext ??
+    (raw as AudioContext)
+  );
+}
+
+/**
  * Wall-clock milliseconds when audio scheduled for `time` (seconds on this context)
  * comes out of the speakers. No Tone import: the host page is not inside Tone, and
  * the tool's clock is. One formula, so a latency measurement and the click that

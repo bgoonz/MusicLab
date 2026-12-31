@@ -29,6 +29,8 @@ export type FilesState = BaseState & {
   earlier?: EarlierFiles | null;
   /** Nothing is offered because this browser could keep files, but doesn't here: nearly always a private window. */
   refused?: boolean;
+  /** It couldn't be asked whether this account has cloud storage connected: asks again. */
+  unsure?: (() => void) | null;
 };
 
 /**
@@ -60,6 +62,8 @@ export interface DriveSync {
   uploadKept(): Promise<void>;
   /** Big files go up over mobile data after all. */
   sendNow(): Promise<void>;
+  /** The files the cloud wouldn't take are tried again now. */
+  retryFailed(): Promise<void>;
   /** Whether the service cancelled the key too. Ours is gone either way. */
   disconnect(): Promise<{ cancelled: boolean }>;
 }
@@ -68,6 +72,7 @@ export interface DriveSync {
 export interface CloudFiles {
   connect: readonly Connect[];
   refused: boolean;
+  unsure?: (() => void) | null;
   sync: DriveSync | null;
   /** The browser's own folder, while it holds My files. */
   inBrowser: FileStore | null;
@@ -206,7 +211,7 @@ let cloudWait = new Promise<void>((resolve) => (cloudKnown = resolve));
 
 function combined(): FilesState {
   if (!cloud) return base;
-  const { connect, sync, inBrowser, over, earlier, refused } = cloud;
+  const { connect, sync, inBrowser, over, earlier, refused, unsure } = cloud;
   if (base.status === "ready" || base.status === "app")
     return over?.folder === base.store
       ? { ...base, store: over.store, sync, connect, earlier }
@@ -214,7 +219,7 @@ function combined(): FilesState {
   if (base.status !== "none" && base.status !== "unavailable") return base;
   return inBrowser
     ? { status: "cloud", store: inBrowser, sync, connect, earlier }
-    : { ...base, connect, earlier, refused };
+    : { ...base, connect, earlier, refused, unsure };
 }
 
 function changed() {

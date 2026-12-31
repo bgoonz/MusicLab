@@ -8,7 +8,12 @@ import {
   type StemsLimits,
   type StemsQuote,
 } from "../song-studio/stems";
-import { notesHash, notesReportOk, notesToken, type NotesWho } from "../song-studio/notes";
+import {
+  notesHash,
+  notesReportOk,
+  notesToken,
+  type NotesWho,
+} from "../song-studio/notes";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type Env, type AppContext, APP_CHECK_FAILED } from "../app-context";
@@ -179,8 +184,9 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
         return "Writing each instrument apart is used up for everyone this month.";
       case "notes_daily_all":
         return "Writing each instrument apart is used up for today. Try again tomorrow.";
-      case "notes_daily":
       case "notes_network":
+        return "Your network has had as many songs written apart as it can today. Try again tomorrow, or sign in.";
+      case "notes_daily":
         return `Each instrument can be written apart for ${perDay} songs a day. Try again tomorrow.`;
       default:
         return "Writing each instrument apart isn't available right now.";

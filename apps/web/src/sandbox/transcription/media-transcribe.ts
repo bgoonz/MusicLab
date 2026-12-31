@@ -8,6 +8,7 @@ import {
   type StemSource,
   type Transcription,
 } from "@practice-lab/protocol";
+import { roomToDecode } from "../../services/recordings/decode-audio";
 import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "../chord-chart/chord-analysis";
 import {
   namedOf,
@@ -51,7 +52,9 @@ export function partLevel(part: Float32Array, whole: Float32Array): number {
  * once and kept while it stays open; the tool gets only the notes.
  */
 
-/** Files bigger than this aren't decoded (as for the waveform in MediaPanel). */
+/** What `decode` gives unless it says otherwise (transcribe.ts's SAMPLE_RATE). */
+const DECODED_RATE = 22_050;
+/** Files bigger than this, or too long (roomToDecode), aren't decoded, as for the waveform in MediaPanel. */
 export const MEDIA_TRANSCRIBE_MAX_BYTES = 150 * 1024 * 1024;
 
 export interface MediaTranscribeEnv {
@@ -173,7 +176,10 @@ export function createMediaTranscriber(
     const player = state();
     if (!open || !player?.loaded)
       throw new Error("Open a recording in the player first.");
-    if (open.size > MEDIA_TRANSCRIBE_MAX_BYTES)
+    if (
+      open.size > MEDIA_TRANSCRIBE_MAX_BYTES ||
+      !roomToDecode(player.duration, env.rate ?? DECODED_RATE)
+    )
       throw new Error("This file is too big to hear the notes in.");
     // Neither end given: the passage the player loops (or the whole file).
     const whole = range.from === undefined && range.to === undefined;
@@ -206,7 +212,7 @@ export function createMediaTranscriber(
       onProgress?.(0);
       // A separated song: each part written with the instruments it holds.
       const takes = await readTakes(stems, range.instruments);
-      const heard = await env.parts(samples, env.rate ?? 22_050, {
+      const heard = await env.parts(samples, env.rate ?? DECODED_RATE, {
         from,
         to,
         instruments: range.instruments,
@@ -348,7 +354,10 @@ export function createMediaAnalyser(
       const player = state();
       if (!open || !player?.loaded)
         throw new Error("Open a recording in the player first.");
-      if (open.size > MEDIA_TRANSCRIBE_MAX_BYTES)
+      if (
+        open.size > MEDIA_TRANSCRIBE_MAX_BYTES ||
+        !roomToDecode(player.duration, DECODED_RATE)
+      )
         throw new Error(
           "This file is too big to find the chords in. Try a shorter recording, or an MP3 or M4A.",
         );

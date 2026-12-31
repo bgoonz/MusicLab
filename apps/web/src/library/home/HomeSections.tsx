@@ -5,6 +5,7 @@ import { classes } from "../../app/interaction/classes";
 import { LoadFailed } from "../../app/load";
 import { useServices } from "../../app/services";
 import { t, tn } from "../../i18n";
+import { readyChime } from "../../practice/chime";
 import { StepPicker, type PickedStep } from "../../practice/StepPicker";
 import {
   MAX_DRILLS,
@@ -150,6 +151,7 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
   }, [routines, attempt]);
 
   async function create(routine: RoutineRecord, then: "edit" | "play") {
+    if (then === "play") readyChime();
     setBusy(true);
     setError("");
     try {
@@ -196,7 +198,7 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
         </Button>
       }
     >
-      {error && (
+      {error && !picking && (
         <p className={c("error small")} role="alert">
           {error}
         </p>
@@ -248,6 +250,7 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
                 {canStart && (
                   <ButtonLink
                     to={`/routines/${routine.id}/play`}
+                    onClick={readyChime}
                     icon={<Icon name="play" size={16} />}
                     aria-label={t("Start {routine}", {
                       routine: routine.title,
@@ -268,8 +271,12 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
           myTools={myTools}
           room={MAX_DRILLS}
           busy={busy}
+          error={error}
           onPick={fromSteps}
-          onClose={() => setPicking(false)}
+          onClose={() => {
+            setPicking(false);
+            setError("");
+          }}
         />
       )}
     </Section>

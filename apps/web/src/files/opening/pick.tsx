@@ -6,8 +6,8 @@ import { Icon } from "../../app/frame/icons";
 import { t } from "../../i18n";
 import { timeAgo } from "../../library/export/files";
 import { IS_NATIVE } from "../../platform";
-import { Button, EmptyState } from "../../ui";
-import { sizeText } from "../FileList";
+import { Button, EmptyState, Notice, TryAgain } from "../../ui";
+import { sizeText } from "../size-text";
 import { isKnownFolder } from "../layout";
 import {
   allowAccess,
@@ -114,7 +114,7 @@ export function PickFileDialog({
 }) {
   const state = useFilesState();
   const store = storeOf(state);
-  const { files, error } = useAllFiles(store);
+  const { files, error, refresh } = useAllFiles(store);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -218,9 +218,14 @@ export function PickFileDialog({
           {t("My files isn't set up in this browser.")}
         </p>
       ) : error ? (
-        <p className={c("error")} role="alert">
-          {t("Your files couldn't be listed. Try again.")}
-        </p>
+        // In the dialog itself: the notice that floats over the page can't be reached from here.
+        <Notice
+          tone="warn"
+          role="alert"
+          action={<TryAgain size="sm" onRetry={refresh} />}
+        >
+          {t("Your files couldn't be listed.")}
+        </Notice>
       ) : eligible === null ? (
         <p className={c("muted")} role="status">
           {t("Opening your files…")}

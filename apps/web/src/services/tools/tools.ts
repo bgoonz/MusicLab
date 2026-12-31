@@ -5,7 +5,9 @@ import type {
   MadeWith,
   Tool,
 } from "@practice-lab/protocol";
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DBSchema, IDBPDatabase } from "idb";
+import { keptDatabase } from "../kept-database";
+import { readInTime } from "../queued-write";
 
 /**
  * Saved tools and their full version history. The app depends on this interface only: today
@@ -208,13 +210,15 @@ export interface ToolRepository {
   /** Switch which version a tool shows. */
   setCurrent(toolId: string, versionId: string): Promise<ToolRecord>;
   /**
-   * Keep only this version: make it current, delete every other one, and drop the card picture if it
-   * showed a deleted version. Versions are written once, so a kept change keeps its `replaces`; with
-   * no other version left, it no longer waits for review.
+   * Keep this version: make it current, delete the ones in `replaced`, and drop the card picture if it
+   * showed another version. `replaced` names only versions the page has shown: one saved meanwhile in
+   * another tab or on another device stays, waiting to be looked at (reviewBase). Versions are written
+   * once, so a kept change keeps its `replaces`; with no other version left, it no longer waits for review.
    */
   keepOnly(
     toolId: string,
     versionId: string,
+    replaced: readonly string[],
   ): Promise<{ record: ToolRecord; version: ToolVersionRecord }>;
   /** Keep a picture of the tool (its card image). */
   setThumbnail(toolId: string, thumbnail: ToolThumbnail): Promise<void>;
@@ -244,7 +248,11 @@ export async function listLibrary(tools: ToolRepository) {
   };
 }
 
-/** Purge tools deleted at least 30 days ago and return the ones still available to restore. */
+/**
+ * Purge tools deleted at least 30 days ago and return the ones still available to restore. The list can be an
+ * old copy on this device, and another device may have restored a tool since: a synced library is asked about
+ * each one first, and without its answer nothing is purged this time.
+ */
 export async function remainingDeleted(
   tools: ToolRepository,
   progress?: { clear(toolId: string): Promise<void> },
@@ -252,11 +260,30 @@ export async function remainingDeleted(
   now = Date.now(),
 ): Promise<ToolRecord[]> {
   const remaining: ToolRecord[] = [];
+  let answers = true;
   try {
     for (const record of deleted ?? (await tools.listDeleted())) {
       if (!expired(record, now)) {
         remaining.push(record);
         continue;
+      }
+      if (tools.getFromServer) {
+        const asked: { stored: ToolRecord | null } | null = answers
+          ? await readInTime(
+              tools.getFromServer(record.id).then((stored) => ({ stored })),
+            ).answer
+          : null;
+        answers = asked !== null;
+        if (!asked) {
+          remaining.push(record);
+          continue;
+        }
+        const { stored } = asked;
+        // Restored on another device, and perhaps deleted again since: its 30 days start over.
+        if (stored && !expired(stored, now)) {
+          if (stored.deletedAt !== undefined) remaining.push(stored);
+          continue;
+        }
       }
       await tools.remove(record.id);
       await progress?.clear(record.id).catch(() => {});
@@ -280,13 +307,13 @@ interface Schema extends DBSchema {
 const newId = () => crypto.randomUUID();
 
 export class IndexedDbToolRepository implements ToolRepository {
-  #db: Promise<IDBPDatabase<Schema>>;
+  readonly #open: () => Promise<IDBPDatabase<Schema>>;
 
   constructor(
     private readonly ownerId: string,
     name = "practice-lab",
   ) {
-    this.#db = openDB<Schema>(name, 1, {
+    this.#open = keptDatabase<Schema>(name, 1, {
       upgrade(db) {
         db.createObjectStore("tools", { keyPath: "id" }).createIndex(
           "byOwner",
@@ -298,6 +325,10 @@ export class IndexedDbToolRepository implements ToolRepository {
         );
       },
     });
+  }
+
+  get #db() {
+    return this.#open();
   }
 
   async #all() {
@@ -425,7 +456,11 @@ export class IndexedDbToolRepository implements ToolRepository {
     return updated;
   }
 
-  async keepOnly(toolId: string, versionId: string) {
+  async keepOnly(
+    toolId: string,
+    versionId: string,
+    replaced: readonly string[],
+  ) {
     const db = await this.#db;
     const tx = db.transaction(["tools", "versions"], "readwrite");
     const record = await tx.objectStore("tools").get(toolId);
@@ -441,7 +476,8 @@ export class IndexedDbToolRepository implements ToolRepository {
       .objectStore("versions")
       .index("byTool")
       .getAllKeys(toolId)) {
-      if (key !== versionId) await tx.objectStore("versions").delete(key);
+      if (key !== versionId && replaced.includes(key))
+        await tx.objectStore("versions").delete(key);
     }
     const kept = keptRecord(record, version);
     await tx.objectStore("tools").put(kept);
@@ -501,7 +537,7 @@ export class IndexedDbToolRepository implements ToolRepository {
   }
 }
 
-/** The tool record once only `version` is left: it's current, and a picture of a deleted version goes. */
+/** The tool record once `version` is the one kept: it's current, and a picture of another version goes. */
 export function keptRecord(
   record: ToolRecord,
   version: ToolVersionRecord,

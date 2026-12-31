@@ -232,7 +232,11 @@ function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
   return result;
 }
 
-export function parseMusicXml(source: string): ParsedScore {
+/** `untitled` names a score that has no title of its own (its file's name, where there is one). */
+export function parseMusicXml(
+  source: string,
+  untitled = "Untitled",
+): ParsedScore {
   const root = parseXml(source);
   if (root.name === "score-timewise")
     throw new Error(
@@ -247,7 +251,7 @@ export function parseMusicXml(source: string): ParsedScore {
     children(root, "credit")
       .map((c) => textOf(c, "credit-words"))
       .find(Boolean) ||
-    "Untitled";
+    untitled;
   const partNames = new Map(
     children(child(root, "part-list"), "score-part").map((p) => [
       p.attrs.id ?? "",

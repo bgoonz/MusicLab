@@ -3,7 +3,7 @@ import {
   UNSAVED_KEEP_MS,
   clearUnsavedBuild,
   keepUnsavedBuild,
-  loadUnsavedBuild,
+  loadUnsavedBuilds,
   saveWithRetry,
   type UnsavedBuild,
 } from "./unsaved-build";
@@ -21,7 +21,11 @@ class MapStore {
   }
 }
 
-const build = (page = "/new", keptAt = 1_000): UnsavedBuild => ({
+const build = (
+  page = "/new",
+  keptAt = 1_000,
+  historyId = "h1",
+): UnsavedBuild => ({
   result: {
     tool: {
       manifest: {
@@ -40,7 +44,7 @@ const build = (page = "/new", keptAt = 1_000): UnsavedBuild => ({
     label: "Built: tap",
     attempt: 0,
     review: false,
-    historyId: "h1",
+    historyId,
     source: "credits",
     path: "direct",
     step: "first_pass",
@@ -50,27 +54,53 @@ const build = (page = "/new", keptAt = 1_000): UnsavedBuild => ({
 });
 
 describe("a finished build whose save failed (E-2)", () => {
+  const ids = (owner: string, page: string, now: number, store: MapStore) =>
+    loadUnsavedBuilds(owner, page, now, store).map((b) => b.run.historyId);
+
   it("is kept per account and offered on the page it was built on", () => {
     const store = new MapStore();
     expect(keepUnsavedBuild("uid-1", build(), store)).toBe(true);
     expect(
-      loadUnsavedBuild("uid-1", "/new", 2_000, store)?.result.tool.html,
+      loadUnsavedBuilds("uid-1", "/new", 2_000, store)[0]?.result.tool.html,
     ).toBe("<p>tap</p>");
-    expect(loadUnsavedBuild("uid-1", "/t/other/edit", 2_000, store)).toBeNull();
-    expect(loadUnsavedBuild("uid-2", "/new", 2_000, store)).toBeNull();
-    clearUnsavedBuild("uid-1", store);
-    expect(loadUnsavedBuild("uid-1", "/new", 2_000, store)).toBeNull();
+    expect(ids("uid-1", "/t/other/edit", 2_000, store)).toEqual([]);
+    expect(ids("uid-2", "/new", 2_000, store)).toEqual([]);
+    clearUnsavedBuild("uid-1", null, store);
+    expect(store.map.size).toBe(0);
+  });
+
+  it("waits beside others, each until it is saved itself", () => {
+    const store = new MapStore();
+    const now = Date.now();
+    keepUnsavedBuild("uid-1", build("/new", now, "a"), store);
+    keepUnsavedBuild("uid-1", build("/t/x/edit", now, "b"), store);
+    keepUnsavedBuild("uid-1", build("/new", now, "c"), store);
+    // Its save failed once more: still one of it.
+    keepUnsavedBuild("uid-1", build("/new", now, "a"), store);
+    expect(ids("uid-1", "/new", now, store)).toEqual(["c", "a"]);
+    clearUnsavedBuild("uid-1", "a", store);
+    expect(ids("uid-1", "/new", now, store)).toEqual(["c"]);
+    expect(ids("uid-1", "/t/x/edit", now, store)).toEqual(["b"]);
+  });
+
+  it("reads one kept before there was a list", () => {
+    const store = new MapStore();
+    store.setItem(
+      "practice-lab:unsaved-build:uid-1",
+      JSON.stringify(build("/new", 1_000, "old")),
+    );
+    expect(ids("uid-1", "/new", 2_000, store)).toEqual(["old"]);
   });
 
   it("is dropped after a week, or when it can't be read", () => {
     const store = new MapStore();
     keepUnsavedBuild("uid-1", build(), store);
-    expect(
-      loadUnsavedBuild("uid-1", "/new", 1_000 + UNSAVED_KEEP_MS + 1, store),
-    ).toBeNull();
+    expect(ids("uid-1", "/new", 1_000 + UNSAVED_KEEP_MS + 1, store)).toEqual(
+      [],
+    );
     expect(store.map.size).toBe(0);
     store.setItem("practice-lab:unsaved-build:uid-1", "{not json");
-    expect(loadUnsavedBuild("uid-1", "/new", 2_000, store)).toBeNull();
+    expect(ids("uid-1", "/new", 2_000, store)).toEqual([]);
     expect(store.map.size).toBe(0);
   });
 
@@ -92,14 +122,11 @@ describe("saveWithRetry (E-2)", () => {
     const waited: number[] = [];
     const sleep = async (ms: number) => void waited.push(ms);
     let tries = 0;
-    const saved = await saveWithRetry(
-      async () => {
-        tries += 1;
-        if (tries < 3) throw new Error("offline");
-        return "saved";
-      },
-      sleep,
-    );
+    const saved = await saveWithRetry(async () => {
+      tries += 1;
+      if (tries < 3) throw new Error("offline");
+      return "saved";
+    }, sleep);
     expect(saved).toBe("saved");
     expect(tries).toBe(3);
     expect(waited).toEqual([1_000, 3_000]);

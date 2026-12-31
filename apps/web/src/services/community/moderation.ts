@@ -134,11 +134,12 @@ export async function setPromotion(db: Firestore, promotion: Promotion) {
 export function watchPromotion(
   db: Firestore,
   onChange: (promotion: Promotion | null) => void,
+  onUnread: () => void = () => {},
 ) {
   return onSnapshot(
     doc(db, "announcements", "promotion"),
     (snapshot) => bannerSnapshot<Promotion>(snapshot, onChange),
-    () => {},
+    onUnread,
   );
 }
 

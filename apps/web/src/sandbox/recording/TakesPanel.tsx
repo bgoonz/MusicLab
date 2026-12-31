@@ -1,9 +1,13 @@
 import { backToRow } from "../../app/interaction/motion";
-import type { TakeSummary, TakesState } from "@practice-lab/protocol";
+import {
+  composing,
+  type TakeSummary,
+  type TakesState,
+} from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { classes } from "../../app/interaction/classes";
 import { formatTime } from "../../services/recordings/takes";
-import type { TakeHost } from "./takes";
+import { notKeptText, type TakeHost } from "./takes";
 import { t, intlLocale } from "../../i18n";
 import { Button } from "../../ui";
 import { StatusPill, StatusPillButton, StatusPillLabel } from "../tool-view/StatusPill";
@@ -13,7 +17,7 @@ const c = classes(styles);
 
 /**
  * Under a tool with "record": the takes it recorded on this device. The musician can play, rename,
- * save and delete them here whatever the tool does; nothing is uploaded.
+ * save and delete them here whatever the tool does; nothing leaves the device but a saved copy, when a cloud is connected in My files.
  */
 export function TakesPanel({
   host,
@@ -82,6 +86,8 @@ export function TakesPanel({
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => rename(take)}
                   onKeyDown={(event) => {
+                    // Enter and Escape for a word being composed don't end the name.
+                    if (composing(event)) return;
                     if (event.key === "Enter" || event.key === "Escape")
                       backToRow(event.currentTarget);
                     if (event.key === "Enter") rename(take);
@@ -106,6 +112,11 @@ export function TakesPanel({
               </span>
               {take.note && (
                 <span className={c("muted take-note")}>{take.note}</span>
+              )}
+              {host.isHeld(take.id) && (
+                <span className={c("muted take-note")}>
+                  {notKeptText(take.name)}
+                </span>
               )}
               <span className={c("take-actions")}>
                 {playing ? (

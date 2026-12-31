@@ -1,6 +1,6 @@
 import { RetryNotice } from "../app/interaction/RetryNotice";
-import type { SettingValues } from "@practice-lab/protocol";
-import { useEffect, useMemo, useState } from "react";
+import { composing, isEnter, type SettingValues } from "@practice-lab/protocol";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/interaction/classes";
 import { useLoad } from "../app/load";
@@ -26,6 +26,7 @@ import {
 import { sentOrQueued } from "../services/queued-write";
 import { Notice } from "../ui";
 import type { ToolCommand } from "./commands";
+import { bringPendingSetup } from "./keep-score";
 import shared from "./SettingsLink.module.css";
 import styles from "./SaveSetup.module.css";
 
@@ -42,7 +43,8 @@ export function useToolSetup(
   tool: { ref: SetupTool; title: string } | null,
   linkSettings: SettingValues | null,
 ) {
-  const { setups, progress } = useServices();
+  const services = useServices();
+  const { setups, progress } = services;
   const [params] = useSearchParams();
   const param = params.get(SETUP_PARAM);
   const wanted = param && isSetupId(param) ? param : null;
@@ -50,6 +52,7 @@ export function useToolSetup(
 
   const read = useLoad<SetupRecord | null>(async () => {
     if (!wanted || !tool) return null;
+    await bringPendingSetup(services, wanted);
     const found = await setups.get(wanted);
     return found && setupFits(found, tool.ref) ? found : null;
   }, [wanted, refKey, setups]);
@@ -164,8 +167,14 @@ function SetupNotice({
   const [name, setName] = useState(setup.name);
   useEffect(() => setName(setup.name), [setup.name]);
   const base = setupToolPath(setup.tool);
+  /** Escape was pressed: leaving the field, which comes before the old name is drawn, keeps nothing. */
+  const cancelled = useRef(false);
 
   async function keep() {
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     const clean = cleanSetupName(name);
     if (!clean || clean === setup.name) {
       setName(setup.name);
@@ -204,8 +213,9 @@ function SetupNotice({
           onChange={(event) => setName(event.target.value)}
           onBlur={() => void keep()}
           onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-            if (event.key === "Escape") {
+            if (isEnter(event)) event.currentTarget.blur();
+            if (event.key === "Escape" && !composing(event)) {
+              cancelled.current = true;
               setName(setup.name);
               event.currentTarget.blur();
             }

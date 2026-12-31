@@ -28,6 +28,7 @@ const services = vi.hoisted(() => {
       playlists: none,
       scores: none,
       memory: none,
+      setups: none,
     },
   };
 });
@@ -75,4 +76,51 @@ it("offers the move to someone signed in with things on this device, and to nobo
   await guest.settle();
   expect(guest.result).toBeNull();
   services.user.isGuest = false;
+});
+
+it("offers it when only a setup is left on this device", async () => {
+  const { device } = services;
+  const { tools, setups } = device;
+  device.setups = tools as typeof setups;
+  device.tools = setups as typeof tools;
+  const banner = mount(() => MoveBanner({ onMoved: () => {} }));
+  await banner.settle();
+  Object.assign(device, { tools, setups });
+  expect(banner.result).not.toBeNull();
+});
+
+it("with no room left on this device the move goes on, and a retry knows the tools already moved", async () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error("QuotaExceededError");
+    },
+    removeItem: () => {},
+  });
+  const seen: Record<string, string>[] = [];
+  moveDeviceTools.mockImplementation(
+    async (
+      _from: unknown,
+      _to: unknown,
+      onProgress: (done: number, total: number) => void,
+      renamed: Map<string, string>,
+    ) => {
+      seen.push(Object.fromEntries(renamed));
+      renamed.set("t1", "t1-copy");
+      onProgress(1, 2);
+      throw new Error("offline");
+    },
+  );
+  const page = mount(() => MoveButton({ onMoved: () => {} }));
+  const press = async () => {
+    const button = find(
+      page.result,
+      (e) => e.props.children === "«Move to my account»",
+    )!;
+    (button.props.onClick as () => void)();
+    await page.settle();
+  };
+  await press();
+  await press();
+  expect(seen).toEqual([{}, { t1: "t1-copy" }]);
 });

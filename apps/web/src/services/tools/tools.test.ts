@@ -99,7 +99,9 @@ describe("IndexedDbToolRepository", () => {
     ).toBe(first.version.id);
 
     // Keep: the change is the only version, and the picture of the old one goes.
-    const kept = await tools.keepOnly("drill-1", change.version.id);
+    const kept = await tools.keepOnly("drill-1", change.version.id, [
+      first.version.id,
+    ]);
     expect(kept.record).toMatchObject({
       title: "Louder Drill",
       currentVersionId: change.version.id,
@@ -117,7 +119,9 @@ describe("IndexedDbToolRepository", () => {
       kind: "changed",
       replaces: change.version.id,
     });
-    const undone = await tools.keepOnly("drill-1", change.version.id);
+    const undone = await tools.keepOnly("drill-1", change.version.id, [
+      again.version.id,
+    ]);
     expect(undone.record).toMatchObject({
       title: "Louder Drill",
       currentVersionId: change.version.id,
@@ -126,9 +130,9 @@ describe("IndexedDbToolRepository", () => {
       change.version.id,
     ]);
     expect(again.version.number).toBe(3);
-    await expect(tools.keepOnly("drill-1", again.version.id)).rejects.toThrow(
-      "Version not found.",
-    );
+    await expect(
+      tools.keepOnly("drill-1", again.version.id, []),
+    ).rejects.toThrow("Version not found.");
   });
 
   it("treats an older tool with several versions as waiting on the newest other one", async () => {
@@ -252,7 +256,7 @@ describe("IndexedDbToolRepository", () => {
       basedOn: "gap-click-ramp",
       basedOnVersion: 3,
     });
-    const kept = await tools.keepOnly(copy.manifest.id, updated.version.id);
+    const kept = await tools.keepOnly(copy.manifest.id, updated.version.id, []);
     expect(kept.record.basedOnVersion).toBe(3);
   });
 
@@ -274,7 +278,7 @@ describe("IndexedDbToolRepository", () => {
       kind: "changed",
     });
     expect(edited.record.fromCommunity).toBe(true);
-    await tools.keepOnly(id, edited.version.id);
+    await tools.keepOnly(id, edited.version.id, [added.version.id]);
     await tools.trash(id);
     await tools.restore(id);
     expect((await tools.get(id))?.fromCommunity).toBe(true);

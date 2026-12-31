@@ -53,6 +53,12 @@ describe("edit blocks", () => {
     ).toMatchObject({
       complete: false,
     });
+    // A second block whose marker is written wrongly isn't left out without a word.
+    expect(
+      parseEdits(
+        `${block("lab.clock.bpm = 80;", "lab.clock.bpm = 120;")}\n<<<<<< SEARCH\nold\n${D}\nnew\n>>>>>> REPLACE`,
+      ),
+    ).toMatchObject({ complete: false });
     // A deletion has an empty replacement.
     expect(parseEdits(block('<p id="bpm">80 BPM</p>', ""))!.blocks[0]).toEqual({
       search: '<p id="bpm">80 BPM</p>',

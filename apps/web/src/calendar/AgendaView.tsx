@@ -3,12 +3,14 @@ import {
   weekdayOf,
   type CalendarWeek,
   sessionsForSlots,
+  unplannedSessions,
 } from "../services/practice/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label } from "./shared";
+import { readyChime } from "../practice/chime";
 
 const c = classes(styles);
 
@@ -103,6 +105,7 @@ export function AgendaView({
                             size="sm"
                             variant="primary"
                             to={`/routines/${routine.id}/play`}
+                            onClick={readyChime}
                           >
                             Start
                           </ButtonLink>
@@ -111,18 +114,13 @@ export function AgendaView({
                     </li>
                   );
                 })}
-                {practiced
-                  .filter(
-                    (s) =>
-                      !day.slots.some((slot) => slot.routineId === s.routineId),
-                  )
-                  .map((session) => (
-                    <li key={session.id}>
-                      <span aria-label="Done">✓ </span>
-                      {session.routineTitle}{" "}
-                      <span className={c("muted small")}>· practiced</span>
-                    </li>
-                  ))}
+                {unplannedSessions(practiced, doneBy).map((session) => (
+                  <li key={session.id}>
+                    <span aria-label="Done">✓ </span>
+                    {session.routineTitle}{" "}
+                    <span className={c("muted small")}>· practiced</span>
+                  </li>
+                ))}
               </ul>
               {day.note && <p className={c("small")}>{day.note}</p>}
             </Card>

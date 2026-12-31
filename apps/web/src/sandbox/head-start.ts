@@ -1,6 +1,5 @@
 import {
   LIMITS,
-  SandboxToHostSchema,
   jsonByteLength,
   type HostToSandbox,
 } from "@practice-lab/protocol";
@@ -79,14 +78,9 @@ function dropHeadStart() {
     if (id) {
       const last = (event: MessageEvent<unknown>) => {
         if (event.source === null || event.source !== source) return;
-        const parsed = SandboxToHostSchema.safeParse(event.data);
-        if (
-          event.origin === "null" &&
-          parsed.success &&
-          parsed.data.type === "request" &&
-          parsed.data.method === "storage.save"
-        )
-          keep(id, parsed.data.params ?? null);
+        if (event.origin !== "null") return;
+        const data = savedIn(event.data);
+        if (data) keep(id, data.params ?? null);
       };
       window.addEventListener("message", last);
       window.setTimeout(
@@ -98,6 +92,20 @@ function dropHeadStart() {
   }
   shelf?.remove();
   shelf = null;
+}
+
+/**
+ * The save in a tool's message, or null for any other message. Read by hand: every visit loads this file, and the
+ * messages' schema (SandboxToHostSchema) brings all of them, 4 KiB that only a tool's page needs.
+ */
+function savedIn(message: unknown): { params?: unknown } | null {
+  if (!message || typeof message !== "object") return null;
+  const said = message as Record<string, unknown>;
+  return said.type === "request" &&
+    Number.isInteger(said.id) &&
+    said.method === "storage.save"
+    ? said
+    : null;
 }
 
 /** Where the app reads it as the tool starts again (services/tools/progress.ts). */

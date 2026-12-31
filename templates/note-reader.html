@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -1285,7 +1285,7 @@
       if ([find, play].includes($("feedback").textContent.trim()))
         $("feedback").textContent = usesMic() ? play : find;
       showListening();
-      if (!usesMic() && lab.mic.active) lab.mic.stop();
+      if (!usesMic()) lab.mic.stop(); // even while the browser still asks
       const record = bests[raceKey()];
       $("race-best").textContent = record
         ? `${record.perNote.toFixed(2)} s`
@@ -2037,9 +2037,11 @@
       $("next").textContent = "Next";
       const items = pool();
       if (!items.length) return;
+      // Only what the set has: one outside it would be the one extra answer button, and so give itself away.
+      const due = REVIEW.filter((i) => items.includes(i));
       const review =
-        REVIEW.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(REVIEW, current?.interval)
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickNew(due, current?.interval)
           : null;
       let interval =
         review ?? tally.pick(items, (i) => i.name, current?.interval);
@@ -2092,6 +2094,7 @@
       const { lower, upper, way } = current;
       const a = sounding(way === "down" ? upper : lower),
         b = sounding(way === "down" ? lower : upper);
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       if (way === "harmonic") lab.sound.notes([a, b], "2n");
       // In a Challenge the next question comes half a second after a right answer: both notes sound before it.
       else if (challenge)
@@ -2214,7 +2217,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -2229,10 +2232,11 @@
       const record = { right, seconds };
       const old = bests[key];
       const better =
-        !old ||
-        right > old.right ||
-        (right === old.right && seconds < old.seconds);
-      if (better && asked) bests[key] = record;
+        right > 0 &&
+        (!old ||
+          right > old.right ||
+          (right === old.right && seconds < old.seconds));
+      if (better) bests[key] = record;
       challengeBest = Math.max(challengeBest ?? 0, right);
       persist();
       report();
@@ -2463,7 +2467,16 @@
     const FIGURES = {
       triad: ["5/3", "6", "6/4"],
       seventh: ["7", "6/5", "4/3", "4/2"],
+      // No third in these: the figures say what's there instead.
+      sus2: ["5/2"],
+      sus4: ["5/4"],
+      "7sus4": ["7/4"],
     };
+    const figuresOf = (type) =>
+      FIGURES[type.group === "sus" ? type.symbol : type.group];
+    /** The inversion a figure stands for, whichever chord it belongs to (6/4 and 4/3 are both the 2nd). */
+    const inversionOf = (figure) =>
+      Math.max(...Object.values(FIGURES).map((all) => all.indexOf(figure)));
     const kindOf = (type) =>
       type.group === "sus"
         ? type.symbol === "7sus4"
@@ -2643,15 +2656,13 @@
       const kinds = new Set(types.map(kindOf));
       const inversions = [];
       if (figured()) {
-        // Figured bass: the figures for the chords in the set (5/3 and 6 for triads, 7 and 6/5 for sevenths…).
-        if (kinds.has("triad"))
-          FIGURES.triad.forEach((f, i) =>
-            inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
-          );
-        if (kinds.has("seventh"))
-          FIGURES.seventh.forEach((f, i) =>
-            inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
-          );
+        // Figured bass: the figures for the chords in the set (5/3 and 6 for triads, 7 and 6/5 for sevenths, 5/4 for sus4…).
+        const asked = new Set(types.map(figuresOf));
+        for (const figures of Object.values(FIGURES))
+          if (asked.has(figures))
+            figures.forEach((f, i) =>
+              inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
+            );
       } else {
         const most = kinds.has("seventh") ? 4 : 3;
         for (let i = 0; i < most; i++)
@@ -2695,6 +2706,11 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that root, # or - sharpens or flattens it; 1–9 answer in the next row waiting for a pick.
     mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
@@ -2715,9 +2731,10 @@
       }
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
-        pick("root", key.toUpperCase(), true);
+        pick("root", letter, true);
       } else if (
         !answered &&
         current &&
@@ -2858,9 +2875,11 @@
       lab.sound.stopAll();
       $("next").textContent = "Next";
       const types = pool();
+      // Only what the set has: one outside it would be the one extra answer button, and so give itself away.
+      const due = REVIEW.filter((t) => types.includes(t));
       const review =
-        REVIEW.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(REVIEW, current?.type)
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickNew(due, current?.type)
           : null;
       let type = review ?? tally.pick(types, (t) => t.name, current?.type);
       let question = makeQuestion(type);
@@ -2881,9 +2900,7 @@
 
     const symbolOf = (q) => `${noteText(q.root)}${q.type.short.slice(1)}`;
     const inversionText = (q) =>
-      figured()
-        ? FIGURES[kindOf(q.type)][q.inversion]
-        : INVERSION_NAMES[q.inversion];
+      figured() ? figuresOf(q.type)[q.inversion] : INVERSION_NAMES[q.inversion];
     function draw(withName) {
       staff.setAttribute("clef", $("clef").value);
       staff.setAttribute("key", signatureOn(current.key));
@@ -2894,7 +2911,9 @@
       staff.show([`${current.notes.join("+")}:4`], [label]);
     }
     function play() {
-      if (current) lab.sound.notes(current.notes.map(sounding), "1n");
+      if (!current) return;
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
+      lab.sound.notes(current.notes.map(sounding), "1n");
     }
 
     function check() {
@@ -2903,7 +2922,7 @@
       const rootRight = picks.root === q.root;
       const typeRight = picks.quality === q.type.symbol;
       const wantInversion = figured()
-        ? FIGURES[kindOf(q.type)][q.inversion]
+        ? figuresOf(q.type)[q.inversion]
         : String(q.inversion);
       const inversionRight =
         !askInversion() || picks.inversion === wantInversion;
@@ -2956,7 +2975,7 @@
                 quality: picks.quality,
                 inversion: askInversion()
                   ? figured()
-                    ? FIGURES[kindOf(q.type)].indexOf(picks.inversion)
+                    ? inversionOf(picks.inversion)
                     : Number(picks.inversion)
                   : q.inversion,
               },
@@ -3016,7 +3035,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -3030,7 +3049,7 @@
       const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
       const old = bests[key];
       const better =
-        asked > 0 &&
+        right > 0 &&
         (!old ||
           right > old.right ||
           (right === old.right && seconds < old.seconds));
@@ -3564,6 +3583,11 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that tonic, # or - sharpens or flattens it; 1–9 pick the scale type.
     __mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
@@ -3585,9 +3609,10 @@
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
       const shown = rowButtons("tonic").map((b) => b.dataset.value);
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
-        pick("tonic", key.toUpperCase(), true);
+        pick("tonic", letter, true);
       } else if (
         !answered &&
         current &&
@@ -3780,6 +3805,7 @@
       if (!current) return;
       const notes = current.notes.filter((n) => n !== "|").map(sounding);
       const gap = Math.min(0.32, seconds / notes.length);
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       lab.sound.sequence(notes, { gap, duration: gap * 1.25 });
     }
 
@@ -3887,7 +3913,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -3901,7 +3927,7 @@
       const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
       const old = bests[key];
       const better =
-        asked > 0 &&
+        right > 0 &&
         (!old ||
           right > old.right ||
           (right === old.right && seconds < old.seconds));
@@ -4211,7 +4237,8 @@
       for (const part of old.parts)
         if (!stage.contains(part))
           (part.closest(".lab-panel-field") ?? part).remove();
-      if (realLab.mic.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic.stop();
     }
     stage.before(bar);
     stage.replaceChildren(

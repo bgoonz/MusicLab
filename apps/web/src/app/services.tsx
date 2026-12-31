@@ -28,7 +28,10 @@ import {
 } from "../services/community/community";
 import type { CommunityRest } from "../services/firestore-rest";
 import { PublicDocs } from "../services/public-docs";
-import { NoProfiles, type ProfileRepository } from "../services/account/profiles";
+import {
+  NoProfiles,
+  type ProfileRepository,
+} from "../services/account/profiles";
 import { accountFiles } from "../files/connect/account-files";
 import { AccountCacheAuth } from "../services/account/account-cache";
 import { forgetAccountProgress } from "../services/tools/offline-progress";
@@ -54,12 +57,19 @@ import {
   type EditableRecords,
   type RecordRepository,
 } from "../services/records";
-import type { RoutineRecord, SessionRecord } from "../services/practice/routines";
+import type {
+  RoutineRecord,
+  SessionRecord,
+} from "../services/practice/routines";
 import type { CalendarWeek } from "../services/practice/calendar";
 import type { ExcerptRecord } from "../services/lessons/excerpts";
 import type { SetupRecord, SetupRepository } from "../services/tools/setups";
 import type { ScoreRecord } from "../services/lessons/scores";
-import type { SavedVideo, VideoPlaylist } from "../services/tools/youtube-library";
+import type { DataStores } from "../services/data";
+import type {
+  SavedVideo,
+  VideoPlaylist,
+} from "../services/tools/youtube-library";
 import {
   LocalSettingsRepository,
   type SettingsRepository,
@@ -108,6 +118,8 @@ export interface Services {
   /** Named setups of tools (services/tools/setups.ts): private, with the account or on this device. */
   setups: SetupRepository;
   settings: SettingsRepository;
+  /** An account's, for a backup: only what the server itself answers (services/data.ts). */
+  fromServer?: DataStores["fromServer"];
   /** Published tools and ratings, shared with everyone (or on this device without accounts). */
   community: CommunityRepository;
   /** Signed-in accounts' small profile records (for the admin dashboard). */

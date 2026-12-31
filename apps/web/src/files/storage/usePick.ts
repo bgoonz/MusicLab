@@ -7,12 +7,9 @@ export function usePick() {
   const [problem, setProblem] = useState("");
   const pick = () => {
     setProblem("");
-    chooseFolder().catch((error: unknown) =>
-      setProblem(
-        error instanceof Error
-          ? error.message
-          : t("That folder couldn't be used. Try another one."),
-      ),
+    // What goes wrong here is the browser's, in its own English.
+    chooseFolder().catch(() =>
+      setProblem(t("That folder couldn't be used. Try another one.")),
     );
   };
   return { pick, problem };

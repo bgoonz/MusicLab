@@ -21,3 +21,22 @@ export async function decodeAudio<B = AudioBuffer>(
     void context.close().catch(() => {});
   }
 }
+
+/** Two channels of 32-bit samples. */
+const FRAME_BYTES = 8;
+/** What decoded sound may take: 15 minutes at 48 kHz on a phone, 40 on a computer. */
+const ROOM_PHONE = 15 * 60 * 48_000 * FRAME_BYTES;
+const ROOM_COMPUTER = 40 * 60 * 48_000 * FRAME_BYTES;
+
+/**
+ * Whether a recording this long can be decoded whole. Its size as a file says little: an hour is 1.4 GB of samples,
+ * also from a 58 MB MP3, and a phone's browser ends the page over that. `rate`: what it is decoded at.
+ */
+export function roomToDecode(
+  seconds: number,
+  rate = 48_000,
+  phone = typeof matchMedia === "function" &&
+    matchMedia("(pointer: coarse)").matches,
+): boolean {
+  return seconds * rate * FRAME_BYTES <= (phone ? ROOM_PHONE : ROOM_COMPUTER);
+}

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -655,7 +655,8 @@
   // fresh passage, straight through.
   const LISTEN_BAR = 0;
   const TAP_BARS = [1, 2, 3, 4];
-  const oneTake = () => $("mode").value === "one-take";
+  // From the page, which setMode() changes once the run is over: a run belongs to the mode it was played in.
+  const oneTake = () => $("root").dataset.mode === "one-take";
   let passage = []; // one take: four bars of four cells
   const $ = (id) => document.getElementById(id);
 
@@ -757,8 +758,18 @@
   let completed = false; // the run went through to its end, rather than being stopped
   function finish() {
     completed = true;
+    endedAt = performance.now();
     lab.clock.stop();
   }
+  /** When a run last ended by itself. A Space meant for its last note doesn't start another and clear the marks; Enter is no tap, so it does. */
+  let endedAt = -Infinity;
+  const LATE_KEY_MS = 1500;
+  function ignoreLate(event) {
+    if (event.key === " " && performance.now() - endedAt < LATE_KEY_MS)
+      event.preventDefault();
+  }
+  document.addEventListener("keydown", ignoreLate, true);
+  document.addEventListener("keyup", ignoreLate, true);
   /** How many notes a whole run has. */
   const runNotes = () =>
     oneTake()
@@ -1053,7 +1064,7 @@
     const counts = document.createElement("span");
     counts.className = "counts";
     if (!clean || avg === null)
-      counts.textContent = `${result.matched} hits, ${missed} missed or extra. `;
+      counts.textContent = `${result.matched} ${result.matched === 1 ? "hit" : "hits"}, ${missed} missed or extra. `;
     const words = !completed
       ? `Stopped early: ${result.matched} of ${runNotes()} notes.`
       : clean && avg !== null
@@ -1169,22 +1180,45 @@
   lab.mic.onOnset((onset) => {
     if ($("input").value === "mic") tap(onset.time);
   });
-  $("input").addEventListener("change", async () => {
+  /** Start waits while the microphone opens: nothing played before it would be heard. */
+  function holdStart(on) {
+    for (const button of document.querySelectorAll(
+      "lab-play-button button, #take",
+    ))
+      button.disabled = on;
+  }
+  /** Without the microphone the pad is what's played on: say why. */
+  function backToPad(why) {
+    $("input").value = "tap";
     padLabel();
-    if ($("input").value === "mic") {
-      cancelCountdown();
-      lab.clock.stop(); // the app may check the sound first, the first time on these speakers or headphones
-      try {
-        await lab.mic.start();
-      } catch (error) {
-        $("input").value = "tap";
-        padLabel();
-        $("phase").textContent = error.message;
-        lab.announce(error.message);
-      }
-    } else {
+    $("phase").textContent = why;
+    lab.announce(why);
+  }
+  let micTurn = 0;
+  $("input").addEventListener("change", async () => {
+    const turn = ++micTurn;
+    padLabel();
+    if ($("input").value !== "mic") {
+      holdStart(false);
       lab.mic.stop();
+      return;
     }
+    cancelCountdown();
+    lab.clock.stop(); // the app may check the sound first, the first time on these speakers or headphones
+    holdStart(true);
+    try {
+      await lab.mic.start();
+    } catch (error) {
+      if (turn === micTurn) backToPad(error.message);
+    }
+    if (turn === micTurn) holdStart(false);
+  });
+  // The microphone was unplugged, or the app closed it: every note would count as missed.
+  lab.mic.onChange((on) => {
+    if (on || $("input").value !== "mic") return;
+    cancelCountdown();
+    lab.clock.stop();
+    backToPad("The microphone went off. Tap instead, or choose it again.");
   });
   $("new").addEventListener("click", () => {
     cancelCountdown();
@@ -1332,11 +1366,13 @@
     if (tapTempo) tapTempo.textContent = "Tap tempo";
   });
   function persist() {
+    // The average milliseconds off: when two saves meet, the lower one is the better.
+    const record = { best, bestIs: "lowest" };
     lab.save(
       lab.settings.preset
-        ? { ...kept, best }
+        ? { ...kept, ...record }
         : {
-            best,
+            ...record,
             level: $("level").value,
             // An excerpt is read in one take at its own tempo: neither is the musician's choice.
             ...(lab.excerpt

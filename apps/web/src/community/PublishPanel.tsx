@@ -84,7 +84,9 @@ export function PublishPanel({
   }, [openRequest, drawn]);
   // Publishing runs a check on the Worker, which needs an App Check token.
   useWarmAppCheck(open && !user.isGuest);
-  const [name, setName] = useState(publicName(user));
+  // Until one is typed or published under, the account's own: it changes when someone signs in here.
+  const [chosenName, setName] = useState<string | null>(null);
+  const name = chosenName ?? publicName(user);
   // The AI picked the category when it built the tool; the publisher confirms it (and can tag who it's for).
   const [category, setCategory] = useState<Category>(
     version.tool.manifest.category,
@@ -103,9 +105,9 @@ export function PublishPanel({
         if (!live) return;
         setPublished(entry);
         setUnread(false);
+        setName(entry?.ownerName ?? null);
         // "Publish version N instead" sends these too: what was chosen last time stays.
         if (entry) {
-          setName(entry.ownerName);
           setCategory(entry.category);
           setInstrument(entry.instrument ?? "");
           setLevel(entry.level ?? "");

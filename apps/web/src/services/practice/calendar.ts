@@ -140,6 +140,12 @@ export function sessionsForSlots(
   });
 }
 
+/** What was practiced beside the plan: the sessions no planned routine of the day was done by. */
+export const unplannedSessions = (
+  sessions: readonly SessionRecord[],
+  doneBy: readonly (SessionRecord | undefined)[],
+): SessionRecord[] => sessions.filter((session) => !doneBy.includes(session));
+
 /** Planned routines still to do from `today` to the end of its week. Not on a rest day, nor one deleted since. */
 export function plannedLeft(
   week: CalendarWeek | null,
@@ -206,10 +212,100 @@ export async function readWeek(
   }
 }
 
+/** Changes still on their way to the account, by week: the next one to that week goes after them, in the same queue. */
+const onTheirWay = new WeakMap<object, Map<string, number>>();
+
+/** Keep a write on this device and send it when it can go, remembering that it hasn't yet. */
+async function queue(
+  calendar: EditableRecords<CalendarWeek>,
+  id: string,
+  write: Promise<void>,
+) {
+  const weeks = onTheirWay.get(calendar) ?? new Map<string, number>();
+  onTheirWay.set(calendar, weeks);
+  weeks.set(id, (weeks.get(id) ?? 0) + 1);
+  const gone = () => void weeks.set(id, weeks.get(id)! - 1);
+  write.then(gone, gone);
+  await sentOrQueued(write);
+}
+
+/** What a step on the account set out to write, for telling later whether it got there. */
+interface Attempt {
+  startedAt: number;
+  before?: CalendarWeek;
+  after?: CalendarWeek;
+}
+
+/** As text, whatever order the account keeps a map's keys in. */
+const inOrder = (value: unknown): string =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    part && typeof part === "object" && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
+  ) ?? "";
+const sameContent = (a: unknown, b: unknown) => inOrder(a) === inOrder(b);
+
+/** Whether the week read now already holds what `attempt` was writing when its answer didn't come. */
+function madeAlready(
+  attempt: Attempt,
+  known: CalendarWeek,
+  fresh: CalendarWeek,
+): boolean {
+  const { before, after } = attempt;
+  // Nothing was stored when it looked, or it never looked: only a week written since can be the attempt's own.
+  if (!before || !after)
+    return (
+      known.updatedAt >= attempt.startedAt &&
+      sameContent(known.days, fresh.days) &&
+      sameContent(known.chat, fresh.chat)
+    );
+  return (
+    WEEKDAYS.every(
+      (day) =>
+        sameContent(after.days[day], before.days[day]) ||
+        sameContent(after.days[day], known.days[day]),
+    ) &&
+    (sameContent(after.chat, before.chat) ||
+      sameContent(after.chat, known.chat))
+  );
+}
+
+/**
+ * The change in one step on the account, given up when no answer comes in time. It isn't begun later, then; one
+ * already on its way can still arrive, which `attempt` is for.
+ */
+async function changeAtOnce(
+  calendar: EditableRecords<CalendarWeek>,
+  id: string,
+  change: (week: CalendarWeek) => CalendarWeek,
+  fresh: CalendarWeek,
+  attempt: Attempt,
+): Promise<CalendarWeek> {
+  let late = false;
+  const noAnswer = () =>
+    Object.assign(new Error("No answer in time."), { code: "unavailable" });
+  const step = calendar.update(
+    id,
+    (week) => {
+      if (late) throw noAnswer();
+      attempt.before = week;
+      attempt.after = change(week);
+      return attempt.after;
+    },
+    fresh,
+  );
+  if (await sentOrQueued(step)) return step;
+  late = true;
+  throw noAnswer();
+}
+
 /**
  * Change a week on top of the stored copy, in one step, so a change made meanwhile (on screen, in another
- * tab, by the planner) stays. A week nobody has planned yet starts empty. Offline, as changeLesson: only what
- * changed is sent, once connected; a week that was never read here can't be changed until then.
+ * tab, by the planner) stays. A week nobody has planned yet starts empty. Offline, or when nothing answers, only the
+ * days (and the conversation) that changed are sent, once connected, so the other days stay as another device
+ * planned them; a week that was never read here can't be changed until then.
  */
 export async function changeWeek(
   calendar: EditableRecords<CalendarWeek>,
@@ -219,28 +315,41 @@ export async function changeWeek(
   /** The changed week as the page has it, for one nobody has planned yet. */
   fresh = change(emptyWeek(id, ownerId)),
 ): Promise<CalendarWeek> {
-  if (globalThis.navigator?.onLine !== false)
+  const waiting = onTheirWay.get(calendar)?.get(id);
+  let attempt: Attempt | undefined;
+  if (globalThis.navigator?.onLine !== false && !waiting)
     try {
-      if (await calendar.get(id)) return await calendar.update(id, change);
-      return await calendar.save(fresh);
+      attempt = { startedAt: Date.now() };
+      return await changeAtOnce(calendar, id, change, fresh, attempt);
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
         throw error;
     }
   const known = await calendar.get(id);
-  if (!known) {
-    await sentOrQueued(calendar.save(fresh));
-    return fresh;
-  }
-  const next = change(known);
-  const fields = Object.fromEntries(
-    Object.entries(next).filter(
-      ([key, value]) =>
-        JSON.stringify(value) !==
-        JSON.stringify(known[key as keyof CalendarWeek]),
+  // It arrived, and only its answer didn't: made again, a routine would be there twice.
+  if (known && attempt && madeAlready(attempt, known, fresh)) return known;
+  const next = known ? change(known) : fresh;
+  const before = known ?? emptyWeek(id, ownerId);
+  const differs = (a: unknown, b: unknown) =>
+    JSON.stringify(a) !== JSON.stringify(b);
+  const days = Object.fromEntries(
+    WEEKDAYS.filter((day) => differs(next.days[day], before.days[day])).map(
+      (day) => [day, next.days[day]],
     ),
   );
-  await sentOrQueued(calendar.patch(id, fields));
+  if (!known) await queue(calendar, id, calendar.add(fresh, { days }));
+  else
+    await queue(
+      calendar,
+      id,
+      calendar.patch(
+        id,
+        differs(next.chat, known.chat) ? { chat: next.chat } : {},
+        {
+          days,
+        },
+      ),
+    );
   return { ...next, updatedAt: Date.now() };
 }
 
@@ -273,6 +382,17 @@ export const removeSlot = (
   return index < 0
     ? day
     : { ...day, slots: day.slots.filter((_, i) => i !== index) };
+};
+
+/** Undo of a removal: the routine back in its place. A day marked as a rest day stays one, as it kept its routines. */
+export const putSlotBack = (
+  day: CalendarDay,
+  routineId: string,
+  index: number,
+): CalendarDay => {
+  const slots = [...day.slots];
+  slots.splice(Math.min(index, slots.length), 0, { routineId });
+  return { ...day, slots };
 };
 
 const EMPTY_DAY: CalendarDay = { slots: [], rest: false, note: "" };

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { tapTempo } from "../packages/sdk/src/ui/tap-tempo";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /** A pause is a place in the loop on screen: the next loop starts at its top. */
@@ -330,5 +331,97 @@ describe("Looper: when the layers change", () => {
     expect(change({ finished, status: "playing" }).said).toEqual([
       "Layer 1 recorded. 1 layer playing.",
     ]);
+  });
+});
+
+describe("Looper: a volume slider dragged quickly", () => {
+  it("ends where it was let go, though the app turns some values away", async () => {
+    vi.useFakeTimers();
+    try {
+      let moved = () => {};
+      const slider = {
+        value: "1",
+        addEventListener: (_: string, then: () => void) => (moved = then),
+      };
+      const sent: number[] = [];
+      let volume = 1;
+      const messages: string[] = [];
+      const scope: Record<string, any> = {
+        slider,
+        message: (text: string) => messages.push(text),
+        send: async (value: number) => {
+          sent.push(value);
+          if (sent.length === 2)
+            throw new Error("Too many requests. Try again in a moment.");
+          volume = value;
+        },
+      };
+      const looper = (head: string) => cutScript("looper.html", head);
+      runScript(
+        `${looper("const SLIDE_MS")} ${looper("async function press(")} ${looper("function slide(")}
+         const sliding = new Set(); slide(slider, send);`,
+        scope,
+      );
+      for (let step = 19; step >= 1; step--) {
+        slider.value = String(step / 20);
+        moved();
+        await vi.advanceTimersByTimeAsync(20);
+      }
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(volume).toBe(0.05);
+      expect(sent.length).toBeLessThan(8);
+      expect(messages.filter(Boolean)).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("Looper: tap tempo", () => {
+  const FILE = "looper.html";
+  type Tap = (
+    earlier: number[],
+    now: number,
+  ) => { taps: number[]; bpm: number };
+  const own = runScript(
+    `${cutScript(FILE, "function tapTempo(")} return tapTempo;`,
+    {},
+  ) as Tap;
+  const bpm = (gaps: number[], tap = own) => {
+    let at = 1000;
+    let last = tap([], at);
+    for (const gap of gaps) last = tap(last.taps, (at += gap));
+    return Math.round(last.bpm);
+  };
+
+  it("leaves a stumble out and starts again at a new speed, as every other tool's", () => {
+    expect(bpm([750, 750, 750, 1125, 750])).toBe(80);
+    expect(bpm([750, 750, 750, 500, 500])).toBe(120);
+    for (const gaps of [
+      [750],
+      [750, 400],
+      [750, 750, 1125],
+      [600, 610, 4000, 500],
+      [750, 750, 750, 500, 500, 500, 510, 490, 500],
+    ])
+      expect(bpm(gaps)).toBe(bpm(gaps, tapTempo as Tap));
+  });
+
+  it("counts the press, and a key's click", () => {
+    const heard: Record<string, (event: object) => void> = {};
+    const tap = vi.fn();
+    const button = {
+      addEventListener: (type: string, then: (event: object) => void) =>
+        (heard[type] = then),
+    };
+    runScript(
+      `${cutScript(FILE, '$("tap").addEventListener("pointerdown"')} ${cutScript(FILE, '$("tap").addEventListener("click"')}`,
+      { $: () => button, tap },
+    );
+    heard.pointerdown!({ button: 0 });
+    heard.click!({ detail: 1 });
+    expect(tap).toHaveBeenCalledTimes(1);
+    heard.click!({ detail: 0 });
+    expect(tap).toHaveBeenCalledTimes(2);
   });
 });

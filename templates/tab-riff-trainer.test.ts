@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseTab } from "../packages/sdk/src/ui/tab-model";
+import {
+  parseTab,
+  writeTab,
+  type TabNote,
+} from "../packages/sdk/src/ui/tab-model";
 import { cutScript, runScript } from "./cut-script";
 
 const FILE = "tab-riff-trainer.html";
@@ -67,7 +71,7 @@ describe("Tab & Riff Trainer: a passage without tab of its own", () => {
       notes: [note(0, 4), note(1, 1, 60), note(3, 3, 62), note(9, 1)],
     });
     expect(bars(tab)).toEqual([4, 4, 4]);
-    expect(tab).toBe("n64:1 n60:1 z:1 n62:1 | z:4 | z:1 n64:1 z:2");
+    expect(tab).toBe("n64:1 n60:1 z:1 n62:1 | -:2 z:2 | z:1 n64:1 z:2");
   });
   it("writes triplets that add up", () => {
     const third = 1 / 3;
@@ -79,6 +83,93 @@ describe("Tab & Riff Trainer: a passage without tab of its own", () => {
     expect(tab.split(" ").filter((word) => word.startsWith("z"))).toEqual([
       "z:3",
     ]);
+  });
+});
+
+describe("Tab & Riff Trainer: a copy of a score keeps its bars", () => {
+  const setup = [
+    "function perBar(",
+    "function barOf(",
+    "const clockBar =",
+    "function pickup(",
+  ]
+    .map((head) => cutScript(FILE, head))
+    .join("\n");
+  /** What "Make my copy" saves for a score in `beats`/`unit`, and the meter its clock counts. */
+  function copy(beats: number, unit: number, first?: number) {
+    const whole = (beats * 4) / unit;
+    const lengths = [first ?? whole, whole, whole];
+    let start = 0;
+    const measures = lengths.map((length) => {
+      const measure = { start, length, meter: { beats, unit } };
+      start += length;
+      return measure;
+    });
+    const saved: Record<string, any>[] = [];
+    let press = () => {};
+    const { bar, clock } = runScript(
+      `${setup} ${cutScript(FILE, '$("copy").addEventListener(')}
+       press();
+       return { bar: perBar(), clock: clockBar(perBar()) ?? 4 };`,
+      {
+        $: () => ({
+          value: "score",
+          addEventListener: (_: string, copyIt: () => void) => (press = copyIt),
+        }),
+        press: () => press(),
+        setMode: () => {},
+        passage: { title: "Jig", measures },
+        // The copy, once saved, is the riff on screen.
+        current: () =>
+          saved[0] ?? { name: "", tab: "", meter: { beats, unit } },
+        own: () => saved[0],
+        addTab: (made: Record<string, any>) => saved.push({ ...made }),
+        tab: {
+          // One note to a bar, each as long as its bar.
+          notes: lengths.map((length) => ({
+            positions: [{ string: 1, fret: 0 }],
+            beats: length,
+          })),
+          text: (notes: TabNote[], options: { bar: number }) =>
+            writeTab(notes, options.bar),
+        },
+      },
+    ) as { bar: number; clock: number };
+    return { bar, clock, tab: saved[0]!.tab as string };
+  }
+
+  it.each([
+    // beats, unit, a bar in quarter notes, what the clock counts
+    [2, 4, 2, 2],
+    [3, 4, 3, 3],
+    [4, 4, 4, 4],
+    [5, 4, 5, 5],
+    [6, 8, 3, 3],
+    [3, 8, 1.5, 3],
+    [9, 8, 4.5, 9],
+    [12, 8, 6, 6],
+    [7, 8, 3.5, 7],
+    [2, 2, 4, 4],
+    [3, 2, 6, 6],
+  ])("%i/%i", (beats, unit, bar, clock) => {
+    const made = copy(beats, unit);
+    expect(made).toMatchObject({ bar, clock });
+    // A bar line after each of the three bars, and none inside them.
+    const word = parseTab(made.tab).filter((t) => t.kind !== "bar");
+    expect(word.map((t) => t.beats)).toEqual([bar, bar, bar]);
+    expect(made.tab.match(/[|]/g)).toHaveLength(3);
+    // A short first bar gets the rest that fills it.
+    const [rest, first] = parseTab(copy(beats, unit, 0.5).tab);
+    expect(rest).toEqual({ kind: "rest", beats: bar - 0.5 });
+    expect(first).toMatchObject({ kind: "note", beats: 0.5 });
+  });
+
+  it("opens a copy saved before that as it always did", () => {
+    const perBar = (riff: object) =>
+      runScript(`${setup} return perBar();`, { current: () => riff });
+    expect(perBar({ meter: { beats: 6, unit: 8 } })).toBe(4);
+    expect(perBar({ meter: { beats: 3, unit: 4 } })).toBe(3);
+    expect(perBar({})).toBe(4);
   });
 });
 
@@ -213,5 +304,139 @@ describe("Tab & Riff Trainer: the click's accent", () => {
     expect(accents("score", [0.5, 4, 4])).toEqual([1, 5]);
     // 6/8 is three quarter notes long: its first bar is whole.
     expect(accents("score", [3, 3, 3], 6, 8)).toEqual([0, 3, 6]);
+  });
+});
+
+describe("Tab & Riff Trainer: a tempo changed while the sound loads", () => {
+  it("is the one it plays at", async () => {
+    const tempo = { value: 60 };
+    const clock = {
+      ...{ running: false, bpm: 0 },
+      setMeter: () => {},
+      setRange: () => {},
+      start: vi.fn(async () => {}),
+    };
+    const start = runScript(
+      `${cutScript(FILE, "async function start() {")} return start;`,
+      {
+        starts: 0,
+        playable: () => true,
+        wanted: () => true,
+        audible: () => true,
+        span: () => ({ from: 0, to: 4 }),
+        perBar: () => 4,
+        voice: { instrument: "guitar" },
+        cancelAnimationFrame: () => {},
+        $: (id: string) => (id === "tempo" ? tempo : {}),
+        lab: {
+          clock,
+          sound: {
+            isLoaded: () => false,
+            load: async () => void (tempo.value = 64),
+          },
+        },
+      },
+    ) as () => Promise<void>;
+    await start();
+    expect(clock.start).toHaveBeenCalledOnce();
+    expect(clock.bpm).toBe(64);
+  });
+});
+
+it("Tab & Riff Trainer: a loop counts at the tempo it was played, not the next one's", () => {
+  let beat = (_: object) => {};
+  const scope: Record<string, any> = {
+    ...{ pendingBpm: null, writtenBpm: 60, climb: null, loops: 0 },
+    ...{ sessionBest: 0, passes: [], notes: [], shown: [], bests: {} },
+    $: () => ({ value: "" }),
+    span: () => ({ from: 0, to: 4 }),
+    riffKey: () => "gallop",
+    best: () => scope.bests.gallop ?? 0,
+    lab: {
+      clock: {
+        onBeat: (then: typeof beat) => (beat = then),
+        setBpm: () => {},
+        speed: 1,
+      },
+    },
+  };
+  runScript(cutScript(FILE, "lab.clock.onBeat("), scope);
+  const loop = (pass: number, bpm: number) =>
+    beat({ ...{ time: 0, beat: 0, passStart: true, ui: () => {} }, pass, bpm });
+  loop(0, 60);
+  scope.pendingBpm = 200;
+  loop(1, 60);
+  expect([scope.loops, scope.sessionBest, scope.bests.gallop]).toEqual([
+    1, 60, 60,
+  ]);
+  loop(2, 200);
+  expect(scope.bests.gallop).toBe(200);
+});
+
+it("Tab & Riff Trainer: a deleted tab comes back in its place", () => {
+  const mine = ["a", "b", "c"].map((id) => ({ id, name: id, tab: "0-3" }));
+  const press: Record<string, () => void> = {};
+  const button = (id: string) => ({
+    addEventListener: (_: string, then: () => void) => (press[id] = then),
+  });
+  const scope: Record<string, any> = {
+    mine,
+    own: () => mine[0],
+    deleteTab: button("delete"),
+    $: button,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+  };
+  runScript(
+    `${cutScript(FILE, "let deletedAt =")} ${cutScript(FILE, 'deleteTab.addEventListener("click"')} ${cutScript(FILE, '$("undo-delete").addEventListener("click"')}`,
+    scope,
+  );
+  press.delete!();
+  expect(scope.mine).toHaveLength(2);
+  press["undo-delete"]!();
+  expect(scope.mine).toEqual(mine);
+});
+
+describe("Tab & Riff Trainer: no room for more tabs", () => {
+  const texts = ["const ROOM =", "const NO_ROOM ="]
+    .map((head) => cutScript(FILE, head))
+    .join("\n");
+  const add = (size: number) => {
+    const status = { textContent: "" };
+    const scope: Record<string, any> = {
+      mine: [{ id: "a", name: "My tab 1", tab: "0-3 ".repeat(size / 4) }],
+      undone: [],
+      $: () => status,
+    };
+    const added = runScript(
+      `${texts} ${cutScript(FILE, "const sizeOf =")} ${cutScript(FILE, "function addTab(")} return addTab({ tab: "", tuning: "guitar" });`,
+      scope,
+    );
+    return { added, tabs: scope.mine.length, said: status.textContent };
+  };
+  it("says so instead of adding one", () => {
+    expect(add(1000)).toEqual({ added: true, tabs: 2, said: "" });
+    expect(add(95_000)).toEqual({
+      added: false,
+      tabs: 1,
+      said: "There's no room for more tabs. Delete one you no longer need.",
+    });
+  });
+  it("says when a tab has grown too big to save", async () => {
+    const status = { textContent: "" };
+    runScript(
+      `${texts} ${cutScript(FILE, "function persist() {")} persist();`,
+      {
+        mine: [],
+        $: () => status,
+        lab: {
+          settings: { preset: false },
+          save: () => Promise.reject(new RangeError("too big")),
+        },
+      },
+    );
+    await vi.waitFor(() =>
+      expect(status.textContent).toMatch(/^This isn't saved\. There's no room/),
+    );
   });
 });
