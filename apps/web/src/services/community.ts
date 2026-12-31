@@ -949,10 +949,10 @@ export const formatRating = (value: number | null) =>
  * a tool's title, description or category scores, title words twice. Best first, at most `limit`.
  */
 export function suggestPublished(
-  tools: PublishedTool[],
+  tools: readonly CommunityCard[],
   request: string,
   limit = 3,
-): PublishedTool[] {
+): CommunityCard[] {
   const STOP = new Set([
     "a",
     "an",

@@ -34,7 +34,8 @@ export function RecentlyDeleted({
   version?: number;
   onRestored?: (record: ToolRecord) => void;
 }) {
-  const { tools, progress, memory, memoryFiles } = useServices();
+  const services = useServices();
+  const { tools, progress } = services;
   const { confirm, dialog } = useConfirm();
   const [deleted, setDeleted] = useState<ToolRecord[]>([]);
   const [listError, setListError] = useState<unknown>(null);
@@ -56,10 +57,7 @@ export function RecentlyDeleted({
   useEffect(() => {
     let live = true;
     setListError(null);
-    void remainingDeleted(
-      tools,
-      savedByTool(progress, memory, memoryFiles),
-    ).then(
+    void remainingDeleted(tools, savedByTool(services)).then(
       (list) => {
         if (live) setDeleted(list);
       },
@@ -72,7 +70,7 @@ export function RecentlyDeleted({
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- memory and memoryFiles are rebuilt together with progress
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with progress
   }, [tools, progress, version, attempt]);
 
   async function restore(record: ToolRecord) {
@@ -116,7 +114,7 @@ export function RecentlyDeleted({
     setError("");
     try {
       await tools.remove(record.id);
-      await savedByTool(progress, memory, memoryFiles).clear(record.id);
+      await savedByTool(services).clear(record.id);
       setDeleted((list) => list.filter((t) => t.id !== record.id));
     } catch (e) {
       setError(

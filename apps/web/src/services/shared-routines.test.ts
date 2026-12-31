@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CommunityRepository, PublishedTool } from "./community";
 import { publishedId } from "./community";
 import { newDrill } from "./routines";
 import {
   recapFrom,
+  sharingStopped,
   stopSharing,
   toSharedDrills,
   unshareAll,
@@ -11,6 +12,23 @@ import {
   UnpublishedToolsError,
   type ShareStore,
 } from "./shared-routines";
+
+const getDoc = vi.hoisted(() => vi.fn());
+vi.mock("firebase/firestore", async (original) => ({
+  ...(await original<typeof import("firebase/firestore")>()),
+  collection: () => ({}),
+  doc: () => ({}),
+  getDoc,
+}));
+
+it("only an answer that the share is gone means the teacher stopped sharing", async () => {
+  getDoc.mockResolvedValueOnce({ exists: () => false });
+  expect(await sharingStopped({} as never, "s")).toBe(true);
+  getDoc.mockResolvedValueOnce({ exists: () => true, data: () => ({}) });
+  expect(await sharingStopped({} as never, "s")).toBe(false);
+  getDoc.mockRejectedValueOnce(new Error("client is offline"));
+  expect(await sharingStopped({} as never, "s")).toBe(false);
+});
 
 /** A ShareStore in memory; `denyRecaps` acts like rules that don't let the teacher delete recaps. */
 function fakeShares(

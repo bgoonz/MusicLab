@@ -28,6 +28,7 @@ const services = vi.hoisted(() => {
       playlists: none,
       scores: none,
       memory: none,
+      setups: none,
     },
   };
 });
@@ -75,4 +76,15 @@ it("offers the move to someone signed in with things on this device, and to nobo
   await guest.settle();
   expect(guest.result).toBeNull();
   services.user.isGuest = false;
+});
+
+it("offers it when only a setup is left on this device", async () => {
+  const { device } = services;
+  const { tools, setups } = device;
+  device.setups = tools as typeof setups;
+  device.tools = setups as typeof tools;
+  const banner = mount(() => MoveBanner({ onMoved: () => {} }));
+  await banner.settle();
+  Object.assign(device, { tools, setups });
+  expect(banner.result).not.toBeNull();
 });

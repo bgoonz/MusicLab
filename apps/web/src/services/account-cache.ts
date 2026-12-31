@@ -1,4 +1,9 @@
-import { DeferredAuthService, type LoadedAuth } from "./auth";
+import {
+  DeferredAuthService,
+  type AppUser,
+  type HandoffResult,
+  type LoadedAuth,
+} from "./auth";
 
 /**
  * F-5 (Bryan, 16 December 2026): signing out or deleting the account clears that account's data from
@@ -10,6 +15,9 @@ import { DeferredAuthService, type LoadedAuth } from "./auth";
  * waiting (offline) lives in those copies, so they stay: it is sent the next time this account signs in
  * here, as before. Deleting an account always clears them. Firestore can only clear its copy before it
  * starts, so the page starts again (firebase.ts clears it first thing).
+ *
+ * An account that goes any other way (signed out in another tab, or by Firebase) takes only the progress the server
+ * has. Whether Firestore's copy still holds something unsent can't be known by then, so that copy stays.
  */
 export interface AccountCacheSteps {
   /** Whether everything the account wrote has reached the server (firebase.ts, accountWritesSettled). */
@@ -68,6 +76,22 @@ export async function deleteAccountAndClear(
   steps.restart("/");
 }
 
+/**
+ * After a sign-in link put another account in the place of one: as signing out, when nothing of either still waits to
+ * be sent (the new one may have left something here before). `settled`: whether all of the first one's was sent.
+ */
+export async function switchAndClear(
+  settled: boolean,
+  steps: AccountCacheSteps,
+): Promise<"cleared" | "kept"> {
+  const sent = () => steps.settled().catch(() => false);
+  // Asked again: the change of account itself can cut the first answer short.
+  if (!settled || !((await sent()) || (await sent()))) return "kept";
+  steps.markForClearing();
+  steps.restart();
+  return "cleared";
+}
+
 /** The app's Auth (DeferredAuthService) with sign-out and deletion clearing the account's data here. */
 export class AccountCacheAuth extends DeferredAuthService {
   constructor(
@@ -75,6 +99,27 @@ export class AccountCacheAuth extends DeferredAuthService {
     private readonly steps: AccountCacheSteps,
   ) {
     super(loader);
+    let last = this.currentUser();
+    this.onChange((user) => {
+      if (!last.isGuest) this.steps.forgetProgress(last.id, false);
+      last = user;
+    });
+  }
+
+  override async signInWithHandoff(
+    customToken: string,
+    ask: (current: AppUser) => boolean | Promise<boolean>,
+  ): Promise<HandoffResult> {
+    let settled: boolean | null = null;
+    const result = await super.signInWithHandoff(customToken, ask, async () => {
+      [settled] = await Promise.all([
+        this.steps.settled().catch(() => false),
+        this.steps.files?.send().catch(() => {}),
+      ]);
+    });
+    // Null: nobody was signed in before, so there is nothing to clear.
+    if (settled !== null) await switchAndClear(settled, this.steps);
+    return result;
   }
 
   override async signOut() {

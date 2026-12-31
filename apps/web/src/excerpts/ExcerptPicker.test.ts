@@ -1,0 +1,51 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { find, mount } from "../testing/mini-react";
+
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  ...(await import("../testing/mini-react")).hooks,
+}));
+const excerpts = vi.hoisted(() => ({ list: vi.fn() }));
+const services = vi.hoisted(() => ({ excerpts }));
+vi.mock("../app/services", () => ({ useServices: () => services }));
+vi.mock("../app/ConfirmDialog", () => ({
+  useConfirm: () => ({ confirm: async () => true, dialog: null }),
+}));
+vi.mock("../files/pick", () => ({ FromMyFiles: () => null }));
+
+import { ExcerptPicker } from "./ExcerptPicker";
+
+beforeEach(() => {
+  excerpts.list.mockReset();
+  vi.stubGlobal("localStorage", {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error("QuotaExceededError");
+    },
+    removeItem: () => {},
+  });
+});
+
+const open = async () => {
+  const onChange = vi.fn();
+  const page = mount(() => ExcerptPicker({ toolKey: "template:x", onChange }));
+  await page.settle();
+  return { onChange, page };
+};
+
+it("starts the tool on its own music when the saved passages can't be read, and says so", async () => {
+  excerpts.list.mockRejectedValue(new Error("no storage"));
+  const { onChange, page } = await open();
+  expect(onChange).toHaveBeenCalledWith(null);
+  expect(
+    find(page.result, (e) => e.props.role === "alert")?.props.children,
+  ).toBeTruthy();
+});
+
+it("chooses a passage even when the choice can't be remembered", async () => {
+  excerpts.list.mockResolvedValue([]);
+  const { page } = await open();
+  const menu = find(page.result, (e) => e.type === "select")!;
+  const choose = menu.props.onChange as (event: unknown) => void;
+  expect(() => choose({ target: { value: "a" } })).not.toThrow();
+});

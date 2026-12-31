@@ -28,6 +28,7 @@ async function countOnDevice(device: Services["device"]): Promise<number> {
     device.playlists.list(),
     device.scores.list(),
     device.memory.list(),
+    device.setups.list(),
   ]);
   // Progress saved by templates and community tools counts too (a guest's own tools' progress moves with them).
   const progress = await otherProgressCount(

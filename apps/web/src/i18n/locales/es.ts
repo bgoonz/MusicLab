@@ -672,6 +672,7 @@ const catalog: Catalog = {
   "Undo": "Deshacer",
 
   // app/UpdateBanner.tsx
+  "Your account changed in another tab. Reload this page to carry on here.": "Tu cuenta cambió en otra pestaña. Recarga esta página para continuar aquí.",
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab se acaba de actualizar. Recarga para obtener la nueva versión; lo que estabas creando sigue en marcha.",
   "A new version of Practice Lab is available.": "Hay una nueva versión de Practice Lab.",
 
@@ -1579,6 +1580,7 @@ const catalog: Catalog = {
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "No se pudo saber si tu micrófono lo captó. Reprodúcelo otra vez cuando no suene nada más.",
 
   // practice/PlayRoutinePage.tsx
+  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher} ya no comparte esta rutina, así que no se puede enviar el resumen. Tu práctica está guardada.",
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "El almacenamiento de este dispositivo está lleno, así que esta práctica no se podrá retomar si recargas la página. Guárdala cuando termines.",
   "Back to the calendar": "Volver al calendario",
   "This routine may have been deleted.": "Puede que esta rutina se haya eliminado.",

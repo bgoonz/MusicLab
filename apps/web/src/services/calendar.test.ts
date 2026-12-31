@@ -208,13 +208,126 @@ describe("planner proposals", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(Object.keys(patch.mock.calls[0]![1])).toEqual(["days"]);
+    // Thursday alone: the other days may have been planned on another device meanwhile.
+    expect(patch.mock.calls[0]!.slice(1)).toEqual([
+      {},
+      {
+        days: {
+          thu: { slots: [{ routineId: "etude" }], rest: false, note: "" },
+        },
+      },
+    ]);
     vi.spyOn(s.calendar, "get").mockRejectedValue(offline);
     const save = vi.spyOn(s.calendar, "save");
     await expect(
       changeWeek(s.calendar, "2026-W50", "g", (week) => week),
     ).rejects.toThrow("offline");
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("keeps what another device planned when a change made offline is sent", async () => {
+    const s = stores();
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    // The change waits on the phone while the laptop plans Thursday.
+    vi.spyOn(s.calendar, "update").mockRejectedValueOnce(
+      Object.assign(new Error("offline"), { code: "unavailable" }),
+    );
+    const patch = s.calendar.patch.bind(s.calendar);
+    vi.spyOn(s.calendar, "patch").mockImplementation(async (...write) => {
+      await s.calendar.update("2026-W49", (week) =>
+        withDay(week, "2026-12-03", (day) => addSlot(day, "laptop")),
+      );
+      await patch(...write);
+    });
+    await changeWeek(s.calendar, "2026-W49", "g", (week) =>
+      withDay(week, "2026-11-30", (day) => addSlot(day, "phone")),
+    );
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.mon.slots).toEqual([{ routineId: "phone" }]);
+    expect(week?.days.thu.slots).toEqual([{ routineId: "laptop" }]);
+  });
+
+  it("two devices planning the same new week at once keep both plans", async () => {
+    const s = stores();
+    await Promise.all(
+      ["2026-11-30", "2026-12-03"].map((date) =>
+        changeWeek(s.calendar, "2026-W49", "g", (week) =>
+          withDay(week, date, (day) => addSlot(day, "etude")),
+        ),
+      ),
+    );
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.mon.slots).toHaveLength(1);
+    expect(week?.days.thu.slots).toHaveLength(1);
+  });
+
+  it("goes on when nothing answers, and the changes after it wait their turn behind it", async () => {
+    const s = stores();
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    // The connection is there in name only: the step on the account gets no answer until much later.
+    let answer = () => {};
+    let late: Promise<unknown> = Promise.resolve();
+    vi.spyOn(s.calendar, "update").mockImplementationOnce((_id, change) => {
+      late = new Promise((resolve) => {
+        answer = () => resolve(undefined);
+      }).then(() => change(emptyWeek("2026-W49", "g")));
+      return late as Promise<CalendarWeek>;
+    });
+    const patch = s.calendar.patch.bind(s.calendar);
+    // Kept on the device at once; the account's answer is still to come.
+    vi.spyOn(s.calendar, "patch").mockImplementation(async (...write) => {
+      await patch(...write);
+      await new Promise(() => {});
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      for (const [date, routine] of [
+        ["2026-11-30", "scales"],
+        ["2026-11-30", "etude"],
+      ] as const) {
+        const change = changeWeek(s.calendar, "2026-W49", "g", (week) =>
+          withDay(week, date, (day) => addSlot(day, routine)),
+        );
+        let done = false;
+        void change.then(() => (done = true));
+        for (let i = 0; i < 40 && !done; i++) {
+          await vi.advanceTimersByTimeAsync(1_000);
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        expect(done).toBe(true);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await s.calendar.get("2026-W49"))?.days.mon.slots).toEqual([
+      { routineId: "scales" },
+      { routineId: "etude" },
+    ]);
+    // The first step isn't made after all once the connection is back.
+    answer();
+    await expect(late).rejects.toThrow("No answer in time.");
+  });
+
+  it("adds to a new week without replacing one planned elsewhere meanwhile", async () => {
+    const s = stores();
+    const elsewhere = emptyWeek("2026-W49", "g");
+    elsewhere.days.thu.note = "Lesson at 5";
+    const update = vi
+      .spyOn(s.calendar, "update")
+      .mockRejectedValueOnce(
+        Object.assign(new Error("offline"), { code: "unavailable" }),
+      );
+    vi.spyOn(s.calendar, "get").mockImplementationOnce(async () => {
+      await s.calendar.save(elsewhere);
+      return null;
+    });
+    await changeWeek(s.calendar, "2026-W49", "g", (week) =>
+      withDay(week, "2026-11-30", (day) => addSlot(day, "etude")),
+    );
+    expect(update).toHaveBeenCalled();
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.thu.note).toBe("Lesson at 5");
+    expect(week?.days.mon.slots).toHaveLength(1);
   });
 
   it("names the musician's own tools on a card, never an id", () => {

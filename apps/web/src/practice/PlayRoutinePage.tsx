@@ -41,7 +41,11 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
-import { recapFrom, sendRecap } from "../services/shared-routines";
+import {
+  recapFrom,
+  sendRecap,
+  sharingStopped,
+} from "../services/shared-routines";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
@@ -163,6 +167,8 @@ export function PlayRoutinePage() {
   const [unsent, setUnsent] = useState<{
     endedAt: number;
     message: string;
+    /** The teacher isn't sharing the routine any more: trying again doesn't help. */
+    stopped?: boolean;
   } | null>(null);
   const { signIn, error: signInError } = useSignIn();
   const { theme } = useTheme();
@@ -670,6 +676,18 @@ export function PlayRoutinePage() {
       }
       const teacher = routine.sharedFrom;
       if (send && teacher && db && !user.isGuest) {
+        // Offline the recap waits with the session: it can't be looked up, and mustn't wait for the answer.
+        if (sent && (await sharingStopped(db, teacher.id))) {
+          setUnsent({
+            endedAt: session.endedAt,
+            message: t(
+              "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.",
+              { teacher: teacher.ownerName },
+            ),
+            stopped: true,
+          });
+          return;
+        }
         // The code may still be on its way when Save is pressed at once.
         const signed =
           (await Promise.race([
@@ -900,14 +918,16 @@ export function PlayRoutinePage() {
             data-testid="recap-unsent"
             action={
               <span className={c("row")}>
-                <Button
-                  size="sm"
-                  data-testid="resend-recap"
-                  disabled={saving.busy}
-                  onClick={() => void save(true)}
-                >
-                  {t("Try again")}
-                </Button>
+                {!unsent.stopped && (
+                  <Button
+                    size="sm"
+                    data-testid="resend-recap"
+                    disabled={saving.busy}
+                    onClick={() => void save(true)}
+                  >
+                    {t("Try again")}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   disabled={saving.busy}

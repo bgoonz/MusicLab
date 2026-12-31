@@ -2,6 +2,7 @@ import { withRetry } from "@practice-lab/protocol";
 import type { FirebaseApp } from "firebase/app";
 import {
   GoogleAuthProvider,
+  beforeAuthStateChanged,
   browserLocalPersistence,
   browserPopupRedirectResolver,
   browserSessionPersistence,
@@ -291,6 +292,7 @@ export class FirebaseAuthService implements LoadedAuth {
   async signInWithHandoff(
     customToken: string,
     ask: (current: AppUser) => boolean | Promise<boolean>,
+    leaving?: (current: AppUser) => Promise<void>,
   ): Promise<HandoffResult> {
     await this.ready;
     const current = this.auth.currentUser;
@@ -299,7 +301,17 @@ export class FirebaseAuthService implements LoadedAuth {
       if (!(await ask(this.#user))) return "stayed";
     }
     this.#appleCode = undefined;
-    await signInWithCustomToken(this.auth, customToken);
+    const before = this.#user;
+    // Firebase waits for this once the new account is certain, before it takes the other's place.
+    const done =
+      current && leaving
+        ? beforeAuthStateChanged(this.auth, () => leaving(before))
+        : undefined;
+    try {
+      await signInWithCustomToken(this.auth, customToken);
+    } finally {
+      done?.();
+    }
     return "signed_in";
   }
 

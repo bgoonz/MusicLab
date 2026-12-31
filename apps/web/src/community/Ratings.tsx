@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { afterFirstTool } from "../services/after-startup";
 import { Button, Card, Field } from "../ui";
 import { useServices } from "../app/services";
@@ -88,17 +88,24 @@ export function ScoreInput({
  * Ratings and reviews for one public tool (or post: `subject`): the average out of 10, your own
  * rating and review, and what others wrote. `ownerId` hides the form from its publisher.
  */
-export function Ratings({
-  toolKey,
-  ownerId,
-  onChange,
-  subject = "tool",
-}: {
+export function Ratings(props: RatingsProps) {
+  // Another tool on the same page starts with an empty form: what was written is about the last one.
+  return <RatingsOf key={props.toolKey} {...props} />;
+}
+
+interface RatingsProps {
   toolKey: string;
   ownerId?: string;
   onChange?: (summary: RatingSummary) => void;
   subject?: "tool" | "post";
-}) {
+}
+
+export function RatingsOf({
+  toolKey,
+  ownerId,
+  onChange,
+  subject = "tool",
+}: RatingsProps) {
   const { community, user, auth } = useServices();
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -133,8 +140,16 @@ export function Ratings({
     return own;
   }
 
+  const writer = useRef(user);
   useEffect(() => {
     let live = true;
+    // A rating picked before signing in stays; one by another account goes with it.
+    if (!writer.current.isGuest && writer.current.id !== user.id) {
+      setRating(0);
+      setText("");
+      setState({ kind: "idle" });
+    }
+    writer.current = user;
     setSummary(null);
     setMine(null);
     setFailed(false);

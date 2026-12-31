@@ -22,10 +22,34 @@ export interface RecordRepository<T extends OwnedRecord> {
 export interface EditableRecords<
   T extends OwnedRecord,
 > extends RecordRepository<T> {
-  /** Apply a change to the current record. A deleted record stays deleted. */
-  update(id: string, change: (record: T) => T): Promise<T>;
-  patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>): Promise<void>;
+  /** Apply a change to the current record. A deleted record stays deleted, unless `fresh` is there to be saved instead. */
+  update(id: string, change: (record: T) => T, fresh?: T): Promise<T>;
+  /** Write these fields only. Of a field in `entries` (a map), only the entries named: the others stay as stored. */
+  patch(
+    id: string,
+    fields: Partial<Omit<T, keyof OwnedRecord>>,
+    entries?: MapEntries,
+  ): Promise<void>;
+  /**
+   * Save a record nobody had when it was last looked for. One made elsewhere meanwhile isn't replaced: its lists
+   * are added to, and of its maps only the entries named change.
+   */
+  add(record: T, entries: MapEntries): Promise<void>;
 }
+
+/** Entries of a record's maps: field, then key, then the new value. */
+export type MapEntries = Record<string, Record<string, unknown>>;
+
+type Fields = Record<string, unknown>;
+
+/** The maps of `record` that `entries` changes, with those entries in them. */
+const withEntries = (record: object, entries: MapEntries): Fields =>
+  Object.fromEntries(
+    Object.entries(entries).map(([field, changed]) => [
+      field,
+      { ...((record as Fields)[field] as Fields), ...changed },
+    ]),
+  );
 
 export class IndexedDbRecords<
   T extends OwnedRecord,
@@ -70,13 +94,14 @@ export class IndexedDbRecords<
     return saved;
   }
 
-  async update(id: string, change: (record: T) => T) {
+  async update(id: string, change: (record: T) => T, fresh?: T) {
     const tx = (await this.#db).transaction(this.store, "readwrite");
-    const current = (await tx.store.get(id)) as T | undefined;
-    if (!current || current.ownerId !== this.ownerId)
+    const stored = (await tx.store.get(id)) as T | undefined;
+    const current = stored?.ownerId === this.ownerId ? stored : undefined;
+    if (!current && !fresh)
       throw new Error("This item is no longer available.");
     const saved = {
-      ...change(current),
+      ...(current ? change(current) : fresh!),
       id,
       ownerId: this.ownerId,
       updatedAt: Date.now(),
@@ -86,8 +111,34 @@ export class IndexedDbRecords<
     return saved;
   }
 
-  async patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>) {
-    await this.update(id, (record) => ({ ...record, ...fields }));
+  async patch(
+    id: string,
+    fields: Partial<Omit<T, keyof OwnedRecord>>,
+    entries: MapEntries = {},
+  ) {
+    await this.update(id, (record) => ({
+      ...record,
+      ...fields,
+      ...withEntries(record, entries),
+    }));
+  }
+
+  async add(record: T, entries: MapEntries) {
+    await this.update(
+      record.id,
+      (stored) => ({
+        ...stored,
+        ...Object.fromEntries(
+          Object.entries(record).flatMap(([key, value]) =>
+            Array.isArray(value)
+              ? [[key, [...((stored as Fields)[key] as []), ...value]]]
+              : [],
+          ),
+        ),
+        ...withEntries(stored, entries),
+      }),
+      record,
+    );
   }
 
   async remove(id: string) {

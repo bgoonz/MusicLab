@@ -79,6 +79,32 @@ describe("moveDeviceTools", () => {
     expect(await device.progress.load("drill")).toBeNull();
   });
 
+  it("keeps the tool's drawing and picture", async () => {
+    const device = store("guest-art");
+    const account = store("uid-art");
+    for (const body of ["v1", "v2"])
+      await device.tools.addVersion({
+        tool: tool("drawn", "Drawn", body),
+        label: body,
+        kind: "created",
+      });
+    const shown = (await device.tools.get("drawn"))!.currentVersionId;
+    await device.tools.setDrawing("drawn", "data:image/jpeg;base64,drawing");
+    await device.tools.setThumbnail("drawn", {
+      image: "data:image/jpeg;base64,picture",
+      versionId: shown,
+      takenAt: 5,
+    });
+    await moveDeviceTools(device, account);
+    const moved = (await account.tools.get("drawn"))!;
+    expect(moved.drawing).toBe("data:image/jpeg;base64,drawing");
+    expect(moved.thumbnail).toEqual({
+      image: "data:image/jpeg;base64,picture",
+      versionId: moved.currentVersionId,
+      takenAt: 5,
+    });
+  });
+
   it("moves a deleted tool into the account's Recently deleted, keeping the day it was deleted", async () => {
     const device = store("guest-del");
     const account = store("uid-del");

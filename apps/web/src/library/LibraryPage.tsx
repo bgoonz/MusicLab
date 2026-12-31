@@ -15,12 +15,13 @@ import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
 import { MoveBanner } from "../app/move-to-account";
 import { shareImage, usePageMeta } from "../app/page-meta";
+import { useBlocking } from "../community/blocking";
 import { useServices } from "../app/services";
 import { useAiOff, useBetaShown, useUserSettings } from "../app/settings";
 import {
   suggestPublished,
   sweepOrphansOnce,
-  type PublishedTool,
+  type CommunityCard,
 } from "../services/community";
 import {
   APP_HOME_DESCRIPTION,
@@ -298,7 +299,8 @@ function TemplateSuggestion({
 /** Before building: published tools that already look like the request, to try first. */
 function CommunitySuggestions({ request }: { request: string }) {
   const { community } = useServices();
-  const [published, setPublished] = useState<PublishedTool[] | null>(null);
+  const { isBlocked } = useBlocking();
+  const [published, setPublished] = useState<CommunityCard[] | null>(null);
   const [debounced, setDebounced] = useState(request);
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(request), 400);
@@ -307,11 +309,16 @@ function CommunitySuggestions({ request }: { request: string }) {
   useEffect(() => {
     if (published !== null || debounced.trim().length < 6) return;
     void community
-      .list()
+      .cards()
       .then(setPublished)
       .catch(() => setPublished([]));
   }, [community, debounced, published]);
-  const found = published ? suggestPublished(published, debounced) : [];
+  const found = published
+    ? suggestPublished(
+        published.filter((tool) => !isBlocked(tool.ownerId)),
+        debounced,
+      )
+    : [];
   if (!found.length) return null;
   return (
     <p className={c("small")} data-testid="community-suggestions">

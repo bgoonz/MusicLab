@@ -200,6 +200,23 @@ function rememberJoined(roomId: string, userId: string) {
   }
 }
 
+/** The lesson this browser saved the room as. Only a note: without storage the lesson is looked up when saving. */
+export function savedHere(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberSaved(key: string, lessonId: string) {
+  try {
+    localStorage.setItem(key, lessonId);
+  } catch {
+    // Storage full or blocked: the lesson is saved all the same.
+  }
+}
+
 function Room({
   db,
   roomId,
@@ -487,7 +504,7 @@ function Room({
   // --- Saving the transcript as a lesson ---
   const savedKey = `practice-lab:live-lesson:${roomId}:${user.id}`;
   const [lessonId, setLessonId] = useState<string | null>(() =>
-    localStorage.getItem(savedKey),
+    savedHere(savedKey),
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -518,7 +535,7 @@ function Room({
         const there = await lessons.get(roomLessonId).catch(() => undefined);
         if (there) {
           foundSaved.current = true;
-          localStorage.setItem(savedKey, roomLessonId);
+          rememberSaved(savedKey, roomLessonId);
           setLessonId(roomLessonId);
           return;
         }
@@ -540,7 +557,7 @@ function Room({
         const lesson = there === null ? { ...fresh, id: roomLessonId } : fresh;
         // Offline it is on this device at once, and goes to the account when it can.
         await sentOrQueued(lessons.save(lesson));
-        localStorage.setItem(savedKey, lesson.id);
+        rememberSaved(savedKey, lesson.id);
         setLessonId(lesson.id);
       } catch (e) {
         setSaveError(explainActionError(t("Couldn't save the lesson."), e));

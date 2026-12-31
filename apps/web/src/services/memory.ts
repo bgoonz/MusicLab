@@ -1,6 +1,7 @@
 import type { DBSchema } from "idb";
 import { keptDatabase } from "./kept-database";
 import { sentOrQueued } from "./queued-write";
+import { setupKey, type SetupRepository } from "./setups";
 import type { MemoryBackend, MemoryRecord } from "@practice-lab/protocol";
 
 /**
@@ -238,22 +239,42 @@ export async function moveDeviceMemory(
 }
 
 /**
- * Everything a tool saved, to clear when the tool is deleted for good: its progress (lab.save) and
- * what it kept with lab.memory, files included. Each part fails soft: the tool is already gone.
+ * Everything a tool saved, to clear when the tool is deleted for good: its progress (lab.save),
+ * what it kept with lab.memory, files included, and its setups. Each part fails soft: the tool is already gone.
  * Deleting for good used to clear only the progress, so the tool's items stayed in the account and
  * its files kept counting toward the device's limit (bug hunt, 10 December).
  */
-export function savedByTool(
-  progress: { clear(toolId: string): Promise<void> },
-  records: MemoryRepository,
-  files: MemoryFileStore,
-) {
+export function savedByTool({
+  progress,
+  memory,
+  memoryFiles,
+  setups,
+}: {
+  progress: { clear(toolId: string): Promise<void> };
+  memory: MemoryRepository;
+  memoryFiles: MemoryFileStore;
+  setups: Pick<SetupRepository, "list" | "remove">;
+}) {
   return {
     async clear(toolId: string) {
       await progress.clear(toolId).catch(() => {});
-      await forgetToolMemory(records, files, toolId).catch(() => {});
+      await forgetToolMemory(memory, memoryFiles, toolId).catch(() => {});
+      await forgetToolSetups(setups, progress, toolId).catch(() => {});
     },
   };
+}
+
+/** A tool's setups with their state: once it is gone nothing lists them. */
+async function forgetToolSetups(
+  setups: Pick<SetupRepository, "list" | "remove">,
+  progress: { clear(toolId: string): Promise<void> },
+  tool: string,
+) {
+  const kept = (await setups.list()).filter(
+    (setup) => setup.tool.kind === "saved" && setup.tool.id === tool,
+  );
+  await sentOrQueued(Promise.all(kept.map(({ id }) => setups.remove(id))));
+  for (const { id } of kept) await progress.clear(setupKey(id));
 }
 
 /** Remove every item and file a tool keeps (Settings, and deleting a tool for good). */

@@ -43,7 +43,7 @@ export function practiceEvents(
         date: addDays(start, i),
         routines,
         minutes: routines.reduce((sum, r) => sum + totalMinutes(r), 0),
-        note: day.note.trim(),
+        note: (day.note ?? "").trim(),
       });
     });
   }

@@ -120,7 +120,7 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
         versions: await stores.tools.versions(record.id),
       })),
     ),
-    stores.progress.list(),
+    stores.progress.list({ whole: true }),
     stores.lessons.list(),
     stores.routines.list(),
     stores.sessions.list(),

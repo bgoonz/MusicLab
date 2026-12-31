@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 /** Sign-in links from the app on the website (firebase-auth.ts signInWithHandoff), Firebase faked. */
 const sdk = vi.hoisted(() => ({
   signInWithCustomToken: vi.fn(async () => ({})),
+  stopWaiting: vi.fn(),
+  beforeAuthStateChanged: vi.fn(),
 }));
 
 vi.mock("../platform", () => ({ IS_NATIVE: false }));
@@ -22,6 +24,7 @@ vi.mock("firebase/auth", () => ({
     listener: (user: unknown) => void,
   ) => listener(auth.currentUser),
   signInWithCustomToken: sdk.signInWithCustomToken,
+  beforeAuthStateChanged: sdk.beforeAuthStateChanged,
 }));
 
 const store = new Map<string, string>();
@@ -96,5 +99,37 @@ describe("FirebaseAuthService.signInWithHandoff", () => {
       "signed_in",
     );
     expect(sdk.signInWithCustomToken).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the account that leaves finish before the other takes its place, and only then", async () => {
+    let finish = async () => {};
+    sdk.beforeAuthStateChanged.mockImplementation(
+      (_auth: unknown, callback: () => Promise<void>) => {
+        finish = callback;
+        return sdk.stopWaiting;
+      },
+    );
+    const leaving = vi.fn(async () => {});
+    const service = new FirebaseAuthService({
+      currentUser: user("u2", "Grace"),
+    } as never);
+    sdk.signInWithCustomToken.mockImplementationOnce(async () => {
+      expect(leaving).not.toHaveBeenCalled();
+      await finish();
+      return {};
+    });
+    await service.signInWithHandoff(customToken("u1"), () => true, leaving);
+    expect(leaving).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "u2" }),
+    );
+    expect(sdk.stopWaiting).toHaveBeenCalledOnce();
+
+    // A sign-in that fails leaves things as they were.
+    sdk.signInWithCustomToken.mockRejectedValueOnce(new Error("offline"));
+    await expect(
+      service.signInWithHandoff(customToken("u1"), () => true, leaving),
+    ).rejects.toThrow("offline");
+    expect(leaving).toHaveBeenCalledOnce();
+    expect(sdk.stopWaiting).toHaveBeenCalledTimes(2);
   });
 });

@@ -15,7 +15,12 @@ import {
 import type { AppUser } from "./auth";
 import { deleteInBatches } from "./batch-writes";
 import { publishedId, type CommunityRepository } from "./community";
-import { needConnection, sendNow, sentOrQueued } from "./queued-write";
+import {
+  needConnection,
+  readInTime,
+  sendNow,
+  sentOrQueued,
+} from "./queued-write";
 import {
   newDrill,
   newRoutine,
@@ -297,6 +302,18 @@ export function recapFrom(
     })),
     pickUp: session.pickUp.slice(0, 2000),
   };
+}
+
+/**
+ * Whether the teacher has stopped sharing (or deleted the routine or the account): a recap would arrive where nobody
+ * reads it. True only when the account's answer says so; with no answer in time it is sent as usual.
+ */
+export async function sharingStopped(
+  db: Firestore,
+  shareId: string,
+): Promise<boolean> {
+  const missing = getShared(db, shareId).then((share) => share === null);
+  return (await readInTime(missing).answer) === true;
 }
 
 export async function sendRecap(
