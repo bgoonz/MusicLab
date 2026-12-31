@@ -129,8 +129,8 @@ assert list(d.Song.kept) == before
 s = d.Song(Notes(), None, "medium", lambda m, p, x, r: FOUND[m, p], np.ones((22050, 6), np.float32), 22050, BAND, keep=False, names=False)
 s.whole_song_voice = lambda delay: [note("voice", 71)]
 assert {(m, p) for m, p, _ in s.others()} == {("dettato", "keys"), ("dettato", "guitar"), ("dettato", "lead"), ("tsumugi", "bass"), ("dettato", "voice")}
-s.meanwhile(); asked = len(Notes.asked); s.write()
-assert len(Notes.asked) == asked
+s.meanwhile(); asked = len(Notes.asked); s.began -= 60; got = s.write()
+assert len(Notes.asked) == asked and got["secs"] >= 60  # the time it says has that work in it
 
 # The same song again: only the model newly chosen runs.
 ran = []

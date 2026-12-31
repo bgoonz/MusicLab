@@ -316,7 +316,7 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 ## Release: a model for each part
 
 **31 December 2026.** Bryan first prepared this without Tsumugi, then decided on the full Auto mix, Tsumugi included (typed to another chat, about 00:56): built on
-`claude/dettato-notes`, switched off for everyone until he has tried it. **He is asked before the Modal service is deployed and before it is turned on.** Not run on Modal yet.
+`claude/dettato-notes`, switched off for everyone until he has tried it. **He is asked before the Modal service is deployed and before it is turned on.** Run on Modal once, as a test, on 31 December.
 
 ### Which models, and why each may be used
 
@@ -338,8 +338,20 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
    scores 0.69 against 0.84). Bryan chose Tsumugi's by ear before he had these numbers together: **his call before it goes live** (one line of `AUTO`).
 2. **Dettato without its naming stage: nothing lost on a guitar or a voice** by the saved answers: the stage only names the notes, and drops one written twice (47 of 22,252). Without it, notes
    can't be filed from the leftover sound, which Auto does only for a song with no "other instruments" ticked. On songs that do have a tune, those notes took the keys from
-   0.53 to 0.61 (7 real) and 0.48 to 0.65 (5 rendered, one song's doing); no bench song shows the real case. The service leaves them out. `load_dettato_notes` itself hasn't run yet.
-3. **The time of MuScriptor's beat: not measured.** It needs the Modal run.
+   0.53 to 0.61 (7 real) and 0.48 to 0.65 (5 rendered, one song's doing); no bench song shows the real case. The service leaves them out.
+   Run on Modal on the 5-minute song, it wrote the guitar and the voice as the whole Dettato did on the Mac (note F1 between them 1.00).
+3. **MuScriptor's beat: 2.5 s**, on either song. Its voice from the whole 5-minute song is what takes long: 118 s, and it heard no singer there.
+
+### The timed run (31 December, `bench --six`, T4)
+
+| Song | Work | With a cold start | Notes against the Mac's |
+| --- | --- | --- | --- |
+| 2 minutes: keys, bass, drums | 37.5 s | 141.5 s | 1.00 on every part |
+| 5 minutes, every part | about 122 s, at once: MuScriptor 121, Dettato's guitar 79 and voice 72, Tsumugi's four 42 | 230.7 s | 1.00 on every part |
+| 2 minutes, Tsumugi left out | 35.8 s | 137.3 s | MuScriptor wrote all three parts, and `fellBack` says so |
+
+The cold start was about 100 s, against 14 s for MuScriptor alone on 20 December; it was each image's first day, so it may shorten. Not tried on Modal: stopping Dettato's voice
+when a singer is heard. **The bill isn't in yet**, so the cost below is still the estimate and `NOTES_PARTS_COST` isn't set from it.
 
 ### Cost and wait
 
@@ -356,8 +368,8 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
 ### Steps
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
-2. The timed run: `bench --six` on the 5-minute song and the 2-minute one, no deploy. Then the drums question and the cost to Bryan.
-3. `load_dettato_notes` against the saved answers on short clips; `npm run checks`; the Song Studio browser tests; a rollback row.
+2. ~~The timed run.~~ Done; its bill, then the drums question and the cost to Bryan.
+3. `npm run checks`; the Song Studio browser tests; a rollback row.
 4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy

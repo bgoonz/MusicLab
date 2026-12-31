@@ -134,10 +134,10 @@ the live site shows no such setting: only a server on this computer, with a deve
 
 - **For release: the full Auto mix, Tsumugi included** (Bryan, 31 December, about 00:56, replacing "without Tsumugi"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)). Built and
   switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; the budget counts such a song as four; credits and `licences.txt`. The three
-  service tests, the typecheck and 87 app and Worker tests pass; **not run: `npm run checks`, browser tests, `load_dettato_notes` with its real model, Modal.** Nothing spent, sent or deployed.
+  service tests, the typecheck and 87 app and Worker tests pass; **not run: `npm run checks`, browser tests.** Nothing sent or deployed.
 - **For Bryan:** by estimate a 5-minute song costs 6 to 7 cents, not 3 to 4 (that left out MuScriptor and the starts); and Tsumugi's drums make the written page worse (exactly right 44 %, with MuScriptor's drums 60 %).
 
-**Next step:** the timed Modal run ($1.83 of the $2 is left, by Modal's own bill; Bryan confirms it in this chat first), then his word on the drums and the cost. `npm run checks` and the browser tests when Main Chat says the Mac is free.
+**Next step:** the timed Modal run is done (every part as on the Mac; the plan has the times): when its bill is in, set `NOTES_PARTS_COST` from it, then ask Bryan about the drums and the cost. `npm run checks` and the browser tests when Main Chat says the Mac is free.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

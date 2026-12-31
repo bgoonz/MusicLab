@@ -250,6 +250,7 @@ class Song:
         self.by = parts_of(instruments)
         self.names = names  # Dettato says which instrument plays; without that its notes in the leftover sound can't be filed
         self.all_takes = False
+        self.began = None  # when `meanwhile` did, so the answer's `secs` has that work too
         self.on_voice = lambda: None  # called once MuScriptor has heard a singer in the whole song
         self.answers = {}
         if not keep:  # the service keeps nothing of a song once it is answered
@@ -324,6 +325,7 @@ class Song:
     def meanwhile(self) -> None:
         """What MuScriptor writes for Auto whatever the others answer, so it works while they do; `write` then has it. What fails
         here is tried again there, where its fallback is."""
+        self.began = time.time()
         try:
             if "voice" in self.by and AUTO["voice"] == WHOLE:
                 self.whole_song_voice(0)
@@ -333,7 +335,7 @@ class Song:
 
     def write(self, chosen: dict | None = None) -> dict:
         """The song with Auto's model for each part, or the one chosen."""
-        t0 = time.time()
+        t0 = self.began or time.time()
         models = {part: (chosen or {}).get(part, AUTO[part]) for part in self.by}
         heard, fell = {}, []
 
