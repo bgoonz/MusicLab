@@ -201,7 +201,7 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739
 Bryan: "if the guitar was loud in the recording at a certain point, it should be loud in the playback of the notes". MuScriptor gives no
 loudness, so the full score played every note alike. In a separated song each note's is now measured in its own part and the score plays by it
 ([how](docs/features/song-studio.md)). The page is unchanged, note for note (tested). Measured on Bryan's neo-soul and Hozier songs: the parts now
-differ, and it takes under 0.1 s. Parts **sandbox,worker,app** (REFERENCE.md is the worker's).
+differ, and it takes under 0.1 s. Imported scores play as before: `dynamics` counts only in a file Song Studio wrote (it now names itself in `software`). Parts **sandbox,worker,app** (REFERENCE.md is the worker's).
 
 **Next step:** Bryan listens to a separated song's score with it. Not built: a song that isn't separated, and the lead sheet's chords, still play evenly.
 

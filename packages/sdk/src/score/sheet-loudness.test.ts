@@ -4,6 +4,10 @@ import { barTicks } from "../song/types";
 import { toMidiSong, toMusicXML } from "../song/musicxml";
 import { noteKey, noteLoudness } from "./sheet-loudness";
 
+const by = (...software: string[]) =>
+  `<identification><encoding>${software.map((s) => `<software>${s}</software>`).join("")}</encoding></identification>`;
+const BY_US = by("Practice Lab");
+
 const at120 = (midi: number, beat: number, loudness?: number) => ({
   midi,
   time: beat * 0.5,
@@ -76,13 +80,34 @@ describe("a score plays with the recording's balance (30 December 2026)", () => 
     const n = (step: string, more = "", attr = "") =>
       `<note${attr}>${more}<pitch><step>${step}</step><octave>4</octave></pitch><duration>2</duration></note>`;
     const score = (attr: string) =>
-      `<part-list></part-list><part id="P1"><measure number="1"><attributes><divisions>2</divisions></attributes>${n("C")}${n("E", "", attr)}${n("G", "<chord/>", attr)}<backup><duration>2</duration></backup>${n("A", "", attr)}</measure></part>`;
+      `${BY_US}<part-list></part-list><part id="P1"><measure number="1"><attributes><divisions>2</divisions></attributes>${n("C")}${n("E", "", attr)}${n("G", "<chord/>", attr)}<backup><duration>2</duration></backup>${n("A", "", attr)}</measure></part>`;
     const loud = noteLoudness(score(' dynamics="100"'));
     expect([...loud.keys()].sort()).toEqual(
       [64, 67, 69].map((m) => noteKey(0, 0, 0.25, m)).sort(),
     );
     expect(loud.get(noteKey(0, 0, 0.25, 64))).toBeCloseTo(90 / 127, 3);
     expect(noteLoudness(score("")).size).toBe(0);
+  });
+
+  it("leaves another program's score as it was, with dynamics on every note or on a few", () => {
+    const note = (step: string, attr = "") =>
+      `<note${attr}><pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration></note>`;
+    const score = (head: string, ...attrs: string[]) =>
+      `<score-partwise>${head}<part-list></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions></attributes>${attrs.map((a) => note("C", a)).join("")}</measure></part></score-partwise>`;
+    const forte = ' dynamics="100"';
+    const every = [forte, forte, forte, forte];
+    const few = [forte, "", ' dynamics="44"', ""];
+    // No program named, another's, and ours saved again by another that adds its own name.
+    for (const head of ["", by("MuseScore Studio 4.4"), by("Practice Lab", "Finale 27")])
+      for (const notes of [every, few])
+        expect(noteLoudness(score(head, ...notes)).size).toBe(0);
+    expect(noteLoudness(score(BY_US, ...every)).size).toBe(4);
+    // A real one of ours, saved by another program: as an imported score.
+    const ours = toMusicXML(band(true));
+    expect(noteLoudness(ours).size).toBeGreaterThan(0);
+    expect(
+      noteLoudness(ours.replace("Practice Lab", "MuseScore Studio 4.4")).size,
+    ).toBe(0);
   });
 
   it("the MIDI as played is as loud too", () => {
