@@ -1,3 +1,4 @@
+import { matchesQuery } from "../library/search";
 import { forgetPublishedIds } from "../library/published-ids";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
@@ -269,7 +270,6 @@ export function CommunityPage() {
   }, [community, user, reload]);
 
   const shown = useMemo(() => {
-    const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     const matches = (tools ?? [])
       .filter((tool) => !isBlocked(tool.ownerId))
       .filter((tool) => {
@@ -278,8 +278,7 @@ export function CommunityPage() {
         if (instrument && tool.instrument && tool.instrument !== instrument)
           return false;
         if (level && tool.level && tool.level !== level) return false;
-        const haystack = searchText(tool);
-        return words.every((word) => haystack.includes(word));
+        return matchesQuery(search, searchText(tool));
       })
       .filter(latestPublication);
     if (sort === "top") {
@@ -868,6 +867,27 @@ function YourPublished({
     };
   }, [tools, attempt]);
 
+  // The number of the version a published tool has now, where more were made since it was published: one put back with
+  // Undo has the published one again, though it still counts the other.
+  const [now, setNow] = useState<ReadonlyMap<string, number>>(new Map());
+  useEffect(() => {
+    let live = true;
+    const changed = mine.filter((tool) =>
+      records?.some(
+        (r) => r.id === tool.toolId && r.versionCount > tool.version,
+      ),
+    );
+    void Promise.all(
+      changed.map(async ({ toolId }) => {
+        const version = await tools.current(toolId).catch(() => null);
+        return [toolId, version?.number ?? 0] as const;
+      }),
+    ).then((found) => live && setNow(new Map(found)));
+    return () => {
+      live = false;
+    };
+  }, [tools, mine, records]);
+
   const publishedIds = new Set(mine.map((tool) => tool.toolId));
   const unpublished = (records ?? []).filter(
     (record) => !publishedIds.has(record.id),
@@ -933,11 +953,8 @@ function YourPublished({
           {mine.length > 0 && (
             <ul className={c("published-list")}>
               {mine.map((tool) => {
-                const record = records?.find((r) => r.id === tool.toolId);
-                const newer =
-                  record && record.versionCount > tool.version
-                    ? record.versionCount
-                    : null;
+                const current = now.get(tool.toolId) ?? 0;
+                const newer = current > tool.version ? current : null;
                 return (
                   <Card as="li" pad="sm" key={tool.id}>
                     <div className={c("published-top")}>

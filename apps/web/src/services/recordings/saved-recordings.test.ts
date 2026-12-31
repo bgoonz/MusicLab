@@ -213,7 +213,7 @@ describe("saved recordings", () => {
   });
 });
 
-it("offers Delete, which can be undone, only for a recording no tool lists as its own", async () => {
+it("offers Delete, which can be undone, for every take: the tool that made it may be gone", async () => {
   const kept = new Map(
     [
       toolTake({ id: "own" }),
@@ -230,8 +230,12 @@ it("offers Delete, which can be undone, only for a recording no tool lists as it
     files: async () => ({ status: "none" }),
   });
   const offered = recordings.filter((item) => item.remove);
-  expect(offered.map((item) => item.id)).toEqual(["tool:player"]);
-  const undo = await offered[0]!.remove!();
+  expect(offered.map((item) => item.id).sort()).toEqual([
+    "tool:own",
+    "tool:player",
+  ]);
+  const player = offered.find((item) => item.id === "tool:player")!;
+  const undo = await player.remove!();
   expect([...kept.keys()]).toEqual(["own"]);
   await undo();
   expect(kept.get("player")?.data).toBe(PLAYER_TAKE);

@@ -38,7 +38,7 @@ import { shareRoutine, sharesOfRoutine } from "./shared-routines";
 const db = {} as Firestore;
 const from = {
   community: {} as CommunityRepository,
-  tools: { get: async () => null },
+  tools: { get: async () => null, current: async () => null },
 };
 const teacher = { id: "teacher", name: "Ana", isGuest: false };
 const drills = Array.from({ length: 30 }, (_, i) =>

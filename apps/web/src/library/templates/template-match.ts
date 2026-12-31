@@ -186,6 +186,7 @@ const SYNONYMS: Record<string, string[]> = {
     "voice leading",
     "chord shapes",
     "ukulele chords",
+    "guitar chords",
   ],
   "vocal-warm-ups": [
     "vocal warm-up",
@@ -258,6 +259,9 @@ const SYNONYMS: Record<string, string[]> = {
     "layer loops",
   ],
 };
+
+/** The words people use for a template, for the search on Templates. */
+export const searchWords = (file: string) => (SYNONYMS[file] ?? []).join(" ");
 
 const STOP = new Set([
   "a",
