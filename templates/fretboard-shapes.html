@@ -740,6 +740,13 @@
       );
       return options[0];
     }
+    // A tritone goes by the name its pair usually has: C F♯, but B F and E B♭, not E A♯.
+    const TRITONES =
+      "C F#,C# G,D G#,Eb A,E Bb,F B,F# C,G C#,Ab D,A Eb,Bb E,B F".split(",");
+    const spellInterval = (pc, item) =>
+      item.semis === 6
+        ? TRITONES[pc].split(" ")
+        : spellRoot(pc, ["1P", item.id]).notes;
 
     // ---------- State ----------
     let mode = "intervals",
@@ -1225,8 +1232,8 @@
           );
           if (shapes.length) {
             const marks = pick(shapes);
-            const { notes } = spellRoot(marks[0].midi % 12, ["1P", item.id]);
-            return { item, marks, names: notes, rootPc: marks[0].midi % 12 };
+            const rootPc = marks[0].midi % 12;
+            return { item, marks, names: spellInterval(rootPc, item), rootPc };
           }
         } else {
           const roots = lab.random.shuffle(
@@ -1367,7 +1374,7 @@
         lab.sound.note(
           48 + pc + (instrumentId === "bass" ? -12 : 12),
           "4n",
-          undefined,
+          lab.sound.pressTime(),
           { instrument: instrument.sound },
         );
         return;
@@ -1808,6 +1815,12 @@
       "A#",
       "B",
     ];
+    // How a note is said, in the chosen names. The neck, the hints and the saved misses go by NAMES.
+    const system = lab.settings.values.names;
+    const nameOf = (pc) =>
+      system === "letter"
+        ? NAMES[pc]
+        : lab.theory.noteLabel(NAMES[pc], { names: system, octave: "none" });
     // Strings from the lowest-sounding (string 0, as <lab-fretboard> counts them) up, with the names players use.
     const INSTRUMENTS = {
       guitar: {
@@ -1989,9 +2002,9 @@
       next_();
     }
 
-    for (const name of NAMES) {
+    for (const [pc, name] of NAMES.entries()) {
       const button = document.createElement("button");
-      button.textContent = name;
+      button.textContent = nameOf(pc);
       button.addEventListener("click", () => nameAnswer(name, button));
       $("names").append(button);
     }
@@ -2044,7 +2057,7 @@
       } else {
         $("marked").textContent = "";
         $("feedback").textContent =
-          `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}${lab.mic.active ? ": play it" : ""}.`;
+          `Find ${nameOf(current.midi % 12)} on the ${stringName(current.string)}${lab.mic.active ? ": play it" : ""}.`;
         $("reveal").hidden = false;
       }
       showProgress();
@@ -2071,7 +2084,7 @@
       neck.mark(current, right || mode === "find" ? "good" : "bad");
       if (pressed) neck.mark(pressed, right ? "good" : "bad");
       $("feedback").textContent =
-        `${message} Here is every ${name} on the neck.`;
+        `${message} Here is every ${nameOf(current.midi % 12)} on the neck.`;
       $("feedback").className =
         `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
       $("streak").textContent = streak;
@@ -2088,11 +2101,11 @@
       const right = name === correctName;
       button.classList.add(right ? "lab-correct" : "lab-wrong");
       if (!right)
-        [...$("names").children]
-          .find((b) => b.textContent === correctName)
-          .classList.add("lab-correct");
-      settle(right, lab.answer.text(right, correctName));
-      if (!right) showPairHint(() => lab.theory.hint.note(correctName, name));
+        $("names").children[current.midi % 12].classList.add("lab-correct");
+      settle(right, lab.answer.text(right, nameOf(current.midi % 12)));
+      // The hints speak in letters.
+      if (!right && system === "letter")
+        showPairHint(() => lab.theory.hint.note(correctName, name));
     }
 
     /** Find it: a tap on the asked string counts; a tap on another string only says which string it was. */
@@ -2100,10 +2113,12 @@
       if (mode !== "find" || answered) return;
       const { string, fret, midi } = event.detail;
       if ($("play").checked) {
-        lab.sound.note(midi, "4n", undefined, { instrument: instrument.sound });
+        lab.sound.note(midi, "4n", lab.sound.pressTime(), {
+          instrument: instrument.sound,
+        });
         own = { note: midi % 12, until: performance.now() + OWN_NOTE_MS };
       }
-      const name = NAMES[current.midi % 12];
+      const name = nameOf(current.midi % 12);
       if (string !== current.string) {
         $("feedback").textContent =
           `That's the ${stringName(string)}. Find ${name} on the ${stringName(current.string)}.`;
@@ -2114,10 +2129,10 @@
         right,
         right
           ? `${lab.answer.text(true)}: ${name} is fret ${fret} on the ${stringName(string)}.`
-          : `${lab.answer.text(false, `fret ${current.fret}`)} That was ${NAMES[midi % 12]}.`,
+          : `${lab.answer.text(false, `fret ${current.fret}`)} That was ${nameOf(midi % 12)}.`,
         { string, fret },
       );
-      if (!right)
+      if (!right && system === "letter")
         showPairHint(() =>
           lab.theory.hint.fretboard(
             current,
@@ -2140,7 +2155,7 @@
     let own = { note: -1, until: 0 };
     const OWN_NOTE_MS = 1500;
     lab.mic.onPitch((reading) => {
-      if (mode !== "find" || answered) return;
+      if (mode !== "find") return;
       const now = performance.now();
       if (now < own.until && reading.midi % 12 === own.note) return;
       if (now - lastReading > 150) {
@@ -2151,8 +2166,10 @@
       steady = reading.midi === heard ? steady + 1 : 1;
       heard = reading.midi;
       if (steady < 3 || reading.midi === held) return;
+      // A note still ringing from the last answer must stop or change before it counts again.
       held = reading.midi;
-      const name = NAMES[current.midi % 12];
+      if (answered) return;
+      const name = nameOf(current.midi % 12);
       // Any octave of the note counts: on most strings the asked fret is the only one in reach.
       if (reading.midi % 12 === current.midi % 12) {
         settle(
@@ -2167,7 +2184,7 @@
           ? ` That's ${Math.abs(off)} fret${Math.abs(off) > 1 ? "s" : ""} ${off > 0 ? "too high" : "too low"}.`
           : "";
       $("feedback").textContent =
-        `I heard ${NAMES[reading.midi % 12]}.${away} Find ${name} on the ${stringName(current.string)}.`;
+        `I heard ${nameOf(reading.midi % 12)}.${away} Find ${name} on the ${stringName(current.string)}.`;
     });
     const showListening = () => {
       $("listen").textContent = lab.mic.active ? "Stop listening" : "Listen";
@@ -2185,7 +2202,7 @@
         showListening();
         if (!answered)
           $("feedback").textContent =
-            `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}: play it.`;
+            `Find ${nameOf(current.midi % 12)} on the ${stringName(current.string)}: play it.`;
       } catch (error) {
         $("feedback").textContent =
           `${error.message} You can tap the fret instead.`;
@@ -2197,7 +2214,7 @@
       if (answered) return;
       settle(
         false,
-        `${NAMES[current.midi % 12]} is fret ${current.fret} on the ${stringName(current.string)}.`,
+        `${nameOf(current.midi % 12)} is fret ${current.fret} on the ${stringName(current.string)}.`,
       );
     });
     $("next").addEventListener("click", next_);
@@ -2351,6 +2368,11 @@
           instrument: v.instrument === "banjo" ? "guitar" : v.instrument,
           maxFret: v.finderFrets,
           play: v.finderPlay,
+          // The names picked in Shapes when none were asked for. Read past `v`: they alone make nothing preset.
+          names:
+            realLab.settings.values.names !== "letter"
+              ? realLab.settings.values.names
+              : (store.slots.shapes?.names ?? "letter"),
         };
         break;
     }
