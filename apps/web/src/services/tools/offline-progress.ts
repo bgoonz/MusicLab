@@ -10,7 +10,12 @@
  * another device has saved since this one last looked, what each side changed since then is kept (bestOfBoth), and
  * where both changed the same setting, the later one's.
  */
-import { bestOfBoth, sameData, withLateSave } from "../account/move";
+import {
+  bestOfBoth,
+  sameData,
+  withLateSave,
+  withoutResults,
+} from "../account/move";
 import { ProgressStoreError, type ProgressRepository } from "./progress";
 
 /** The part of `Storage` this needs (localStorage in the app; a map in tests). */
@@ -401,10 +406,19 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     if (!entry?.pending || offline()) return;
     let data = entry.data;
     try {
-      const there = this.#mustLook(toolId, entry)
-        ? await this.#remote.loadDated!(toolId)
-        : null;
+      const looked = this.#mustLook(toolId, entry);
+      let there = looked ? await this.#remote.loadDated!(toolId) : null;
       const seen = this.#read(toolId)?.seen;
+      // Reset on another device since: only what was done here after that copy goes back.
+      if (
+        looked &&
+        !there &&
+        seen &&
+        entry.pending === "save" &&
+        entry.base !== undefined &&
+        entry.base !== null
+      )
+        there = { data: withoutResults(entry.base, toolId), at: 0 };
       const later = there !== null && there.at > entry.at;
       const elsewhere =
         there !== null &&
