@@ -1117,6 +1117,10 @@
       apply();
     });
     apply();
+    // Leaving while a note is held: it counts up to here.
+    __mode.leave = () => {
+      if (holdStart !== null) finishHold();
+    };
   }
 
   function droneMode(
@@ -1765,10 +1769,8 @@
     label();
     applyTuning();
     // The pitch trace listens to the microphone beyond this mode's own listeners: end it with the mode.
-    __mode.stop = () => {
-      stop();
-      trace.stop();
-    };
+    __mode.leave = stop; // while its result can still be told
+    __mode.stop = () => trace.stop();
     __mode.expose = {
       pitches: () => pitches,
       drones: () => drones,
@@ -1964,6 +1966,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

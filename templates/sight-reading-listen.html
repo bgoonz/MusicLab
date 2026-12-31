@@ -1646,6 +1646,16 @@
       $("tune").value = "mine";
       choose();
     }
+    // Played to its end and only waiting to be scored: score it now.
+    __mode.leave = () => {
+      if (
+        listening &&
+        reachedEnd &&
+        setting.timing.value === "beat" &&
+        !lab.clock.running
+      )
+        finish();
+    };
     __mode.stop = () => {
       asking = null;
       listener.stop();
@@ -2682,6 +2692,10 @@
       hearing = setTimeout(stopHearing, (end - lab.clock.now()) * 1000);
       $("hear").textContent = "Stop";
     });
+    // Played to its end and only waiting to be scored: score it now.
+    __mode.leave = () => {
+      if (listening && reachedEnd && !lab.clock.running) finishTime();
+    };
     __mode.stop = () => {
       asked += 1;
       listener.stop();
@@ -2845,6 +2859,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

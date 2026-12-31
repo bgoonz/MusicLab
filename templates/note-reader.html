@@ -2250,6 +2250,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildChips() {
@@ -3067,6 +3071,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildPicker() {
@@ -3953,6 +3961,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildPicker() {
@@ -4234,6 +4246,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

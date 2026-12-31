@@ -172,3 +172,30 @@ it("Staff Writer: a challenge with nothing right is no best", () => {
     "Time's up: 0 right of 10. Your best: 3.",
   );
 });
+
+it("Staff Writer: the staff takes letters in the note names chosen", () => {
+  const set: string[] = [];
+  let names = "letter";
+  const scope: Record<string, any> = {
+    entry: {
+      setAttribute: (name: string, value: string) =>
+        set.push(`${name}=${value}`),
+    },
+    names: () => names,
+    id: "names",
+    persist: () => {},
+    current: null,
+    challenge: {},
+  };
+  let change = () => {};
+  scope.$ = () => ({
+    addEventListener: (_: string, then: () => void) => (change = then),
+  });
+  runScript(
+    `${cutScript("staff-writer.html", "const nameEntry =")} ${cutScript("staff-writer.html", '$(id).addEventListener("change", () => {', 'for (const id of OPTION_IDS.filter((id) => id !== "clef")) {')}`,
+    scope,
+  );
+  names = "german";
+  change();
+  expect(set).toEqual(["names=german"]);
+});

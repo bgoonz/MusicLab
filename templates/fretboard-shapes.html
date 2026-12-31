@@ -864,6 +864,7 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
+    __mode.leave = () => saveTimer && saveNow(); // for the other mode
 
     function report() {
       // Named only when there was one: the answers count for all of them.
@@ -1941,6 +1942,7 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
+    __mode.leave = () => saveTimer && saveNow(); // for the other mode
 
     /** A new neck for the instrument (its tuning is read when the element is built). */
     function buildNeck() {
@@ -2462,6 +2464,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

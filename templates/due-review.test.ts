@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createRandom, mulberry32 } from "../packages/sdk/src/theory/random";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
@@ -313,4 +314,159 @@ describe("Shapes: what is marked, for a screen reader", () => {
     // Building it, the keys are for the musician to find.
     expect(keys("build")).toBe("");
   });
+});
+
+const template = (file: string) =>
+  readFileSync(new URL(file, import.meta.url), "utf8");
+
+describe("a merged tool, choosing another mode", () => {
+  it.each([
+    "chromatic-tuner.html",
+    "fretboard-shapes.html",
+    "interval-ear.html",
+    "key-signature-reader.html",
+    "note-reader.html",
+    "sight-reading-listen.html",
+  ])("%s keeps what the last one had waiting", (file) => {
+    const said: string[] = [];
+    const old: Record<string, any> = {
+      ...{ alive: true, offs: [], intervals: [], timeouts: [] },
+      ...{ observers: [], parts: [] },
+      leave: () => old.alive && said.push("saved"),
+    };
+    const scope: Record<string, any> = {
+      active: old,
+      // Stopped while the mode still listens, so its Stop can report.
+      realLab: standIn({
+        clock: { stop: () => old.alive && said.push("result") },
+      }),
+      window: standIn({ MutationObserver: class {} }),
+    };
+    try {
+      runScript(
+        `${cutScript(file, /function start\((name|read)\) \{/.exec(template(file))![0])} start("other");`,
+        scope,
+      );
+    } catch {
+      // Only the leaving counts here: the next mode isn't there to start.
+    }
+    expect(said).toEqual(["saved", "result"]);
+    expect(old.alive).toBe(false);
+  });
+
+  it.each(["intervalsMode", "chordsMode", "scalesMode"])(
+    "Staff Reader, %s: a challenge just finished keeps its result",
+    (mode) => {
+      const __mode: { leave?: () => void } = {};
+      const ended: boolean[] = [];
+      const scope: Record<string, any> = {
+        __mode,
+        challenge: { asked: 19 },
+        endChallenge: (finished: boolean) => ended.push(finished),
+      };
+      runScript(
+        cutScript("note-reader.html", "__mode.leave =", `function ${mode}(`),
+        scope,
+      );
+      __mode.leave!();
+      expect(ended).toEqual([]);
+      scope.challenge = { asked: 20 };
+      __mode.leave!();
+      expect(ended).toEqual([true]);
+    },
+  );
+
+  it.each(["shapesMode", "finderMode"])(
+    "Fretboard Shapes, %s: a save on its way goes at once",
+    (mode) => {
+      const __mode: { leave?: () => void } = {};
+      let saves = 0;
+      const scope = { __mode, saveTimer: 0, saveNow: () => (saves += 1) };
+      runScript(
+        cutScript(
+          "fretboard-shapes.html",
+          "__mode.leave =",
+          `function ${mode}(`,
+        ),
+        scope,
+      );
+      __mode.leave!();
+      expect(saves).toBe(0);
+      scope.saveTimer = 5;
+      __mode.leave!();
+      expect(saves).toBe(1);
+    },
+  );
+
+  it("Tuner: a note being held counts up to the change", () => {
+    const __mode: { leave?: () => void } = {};
+    let finished = 0;
+    const scope: Record<string, any> = {
+      __mode,
+      holdStart: null,
+      finishHold: () => (finished += 1),
+    };
+    runScript(cutScript("chromatic-tuner.html", "__mode.leave ="), scope);
+    __mode.leave!();
+    expect(finished).toBe(0);
+    scope.holdStart = 1;
+    __mode.leave!();
+    expect(finished).toBe(1);
+  });
+
+  it.each([
+    ["tunesMode", "finish"],
+    ["waitMode", "finishTime"],
+  ])(
+    "Play It as Written, %s: a run played to its end is scored, one cut short isn't",
+    (mode, finish) => {
+      const __mode: { leave?: () => void } = {};
+      let scored = 0;
+      const scope: Record<string, any> = {
+        __mode,
+        listening: true,
+        reachedEnd: false,
+        setting: { timing: { value: "beat" } },
+        lab: { clock: { running: false } },
+        [finish]: () => (scored += 1),
+      };
+      runScript(
+        cutScript(
+          "sight-reading-listen.html",
+          "__mode.leave =",
+          `function ${mode}(`,
+        ),
+        scope,
+      );
+      __mode.leave!();
+      expect(scored).toBe(0);
+      scope.reachedEnd = true;
+      __mode.leave!();
+      expect(scored).toBe(1);
+    },
+  );
+});
+
+it("Vocal Warm-Ups: names every exercise and the whole range sung", () => {
+  let sent: Record<string, any> = {};
+  const low = { label: "Siren", low: 48, high: 67, bpm: 70 };
+  const high = { label: "Lip trill", low: 53, high: 72, bpm: 80 };
+  runScript(
+    `${cutScript("vocal-warm-ups.html", "function report()")} report();`,
+    {
+      sung: [low, low, high],
+      completed: 3,
+      topKey: 65,
+      range: high,
+      exercise: () => high,
+      $: () => ({ value: 80 }),
+      keyName: () => "F major",
+      noteName: String,
+      lab: { result: (r: typeof sent) => (sent = r) },
+    },
+  );
+  expect(sent.summary).toBe(
+    "3 warm-up steps (Siren, Lip trill), up to F major, range 48–72",
+  );
+  expect(sent.reps).toBe(3);
 });
