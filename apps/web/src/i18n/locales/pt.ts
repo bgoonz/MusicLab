@@ -668,6 +668,7 @@ const catalog: Catalog = {
   "Undo": "Desfazer",
 
   // app/UpdateBanner.tsx
+  "Your account changed in another tab. Reload this page to carry on here.": "Sua conta mudou em outra aba. Recarregue esta página para continuar aqui.",
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "O Practice Lab acabou de ser atualizado. Recarregue para obter a nova versão; o que você estava criando continua.",
   "A new version of Practice Lab is available.": "Há uma nova versão do Practice Lab disponível.",
 

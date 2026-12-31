@@ -668,6 +668,7 @@ const catalog: Catalog = {
   "Undo": "Rückgängig",
 
   // app/UpdateBanner.tsx
+  "Your account changed in another tab. Reload this page to carry on here.": "Dein Konto hat sich in einem anderen Tab geändert. Lade diese Seite neu, um hier weiterzumachen.",
   "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab wurde gerade aktualisiert. Lade neu, um die neue Version zu bekommen; was du gerade erstellst, läuft weiter.",
   "A new version of Practice Lab is available.": "Eine neue Version von Practice Lab ist verfügbar.",
 

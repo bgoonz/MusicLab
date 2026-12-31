@@ -80,8 +80,8 @@ let handles: FirebaseHandles | null = null;
 /**
  * F-5 (Bryan, 16 December 2026): set when an account signs out or is deleted here. Firestore can only
  * clear its offline cache (IndexedDB) before it starts, so the next start of the page clears it before
- * anything reads it: sign-out and deletion start the page again (account-cache.ts). If another tab still
- * holds the cache, the flag stays and a later start tries again.
+ * anything reads it: sign-out and deletion start the page again (account-cache.ts). Clearing it ends Firestore in
+ * every other tab (`databaseEnded`). If it can't be cleared, the flag stays and a later start tries again.
  */
 export const CLEAR_ACCOUNT_CACHE = "practice-lab:clear-account-cache";
 
@@ -117,7 +117,7 @@ export async function clearAccountCacheIfDue(
   try {
     await sdk.clearIndexedDbPersistence(firestore);
   } catch {
-    // Another tab still has it open: keep the flag for the next start.
+    // Keep the flag for the next start.
     return false;
   }
   try {
@@ -126,6 +126,20 @@ export async function clearAccountCacheIfDue(
     /* cleared anyway */
   }
   return true;
+}
+
+let ended = false;
+const endedListeners = new Set<() => void>();
+
+/**
+ * Whether another tab cleared the cache while this one had Firestore open. Firestore then ends here for good: every
+ * read and save waits for ever, without an error, until the page is reloaded (app/UpdateBanner.tsx offers it).
+ */
+export const databaseEnded = (): boolean => ended;
+
+export function onDatabaseEnded(listener: () => void): () => void {
+  endedListeners.add(listener);
+  return () => void endedListeners.delete(listener);
 }
 
 /** How long sign-out waits for the account's last writes to reach Firestore. */
@@ -213,6 +227,13 @@ export function connectFirebase(config: FirebaseOptions): FirebaseHandles {
         auth = undefined;
         throw error;
       }));
+  // Only other tabs hear of a change in storage.
+  globalThis.addEventListener?.("storage", (event) => {
+    const { key } = event as StorageEvent;
+    if (key !== CLEAR_ACCOUNT_CACHE || !db || ended) return;
+    ended = true;
+    for (const listener of endedListeners) listener();
+  });
   const connected = { config, loadApp, loadAuth, loadDb };
   handles = connected;
   // Clear a signed-out account's cache now, not whenever a page first reads Firestore.

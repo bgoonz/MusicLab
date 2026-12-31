@@ -54,11 +54,13 @@ export interface AuthService {
   /**
    * Sign in with a custom token from a sign-in link from the app (services/sign-in-handoff.ts): at once
    * when signed out, nothing when already that account, and only if `ask` says yes when signed in as
-   * someone else. Absent where there are no accounts.
+   * someone else. Absent where there are no accounts. `leaving` runs last thing before another account's
+   * place is taken, while that account can still save.
    */
   signInWithHandoff?(
     customToken: string,
     ask: (current: AppUser) => boolean | Promise<boolean>,
+    leaving?: (current: AppUser) => Promise<void>,
   ): Promise<HandoffResult>;
 }
 
@@ -300,10 +302,11 @@ export class DeferredAuthService implements AuthService {
   async signInWithHandoff(
     customToken: string,
     ask: (current: AppUser) => boolean | Promise<boolean>,
+    leaving?: (current: AppUser) => Promise<void>,
   ): Promise<HandoffResult> {
     const auth = await this.#auth();
     if (!auth.signInWithHandoff)
       throw new Error("Sign-in links aren't set up.");
-    return auth.signInWithHandoff(customToken, ask);
+    return auth.signInWithHandoff(customToken, ask, leaving);
   }
 }

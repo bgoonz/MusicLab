@@ -7,6 +7,7 @@ import {
   markNewerBuildLive,
   onRecoveryChange,
 } from "./chunk-recovery";
+import { databaseEnded, onDatabaseEnded } from "../services/firebase";
 import { classes } from "./classes";
 import { PART_NEEDS_CONNECTION, useOnline } from "./offline";
 import { Button } from "../ui";
@@ -46,6 +47,9 @@ export function UpdateBanner() {
   const [stuck, setStuck] = useState(isStuck);
   // The same with no network.
   const [missed, setMissed] = useState(hasMissedOffline);
+  // The account left in another tab, which ended the database in this one (services/firebase.ts).
+  const [ended, setEnded] = useState(databaseEnded);
+  useEffect(() => onDatabaseEnded(() => setEnded(true)), []);
   const online = useOnline();
   useEffect(
     () =>
@@ -91,6 +95,24 @@ export function UpdateBanner() {
     };
   }, []);
 
+  if (ended) {
+    return (
+      <div
+        className={c("update-banner")}
+        role="alert"
+        data-testid="update-banner"
+      >
+        <span>
+          {t(
+            "Your account changed in another tab. Reload this page to carry on here.",
+          )}
+        </span>
+        <Button variant="primary" size="sm" onClick={() => location.reload()}>
+          {t("Reload")}
+        </Button>
+      </div>
+    );
+  }
   if (stuck) {
     return (
       <div

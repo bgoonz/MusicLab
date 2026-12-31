@@ -134,6 +134,35 @@ describe("Firebase startup", () => {
   });
 });
 
+it("notices when another tab ends the database here, and only once it was open", async () => {
+  let changed = (_event: { key: string }) => {};
+  vi.stubGlobal(
+    "addEventListener",
+    (type: string, listener: typeof changed) => {
+      if (type === "storage") changed = listener;
+    },
+  );
+  const {
+    CLEAR_ACCOUNT_CACHE,
+    connectFirebase,
+    databaseEnded,
+    onDatabaseEnded,
+  } = await import("./firebase");
+  const platform = connectFirebase({});
+  const told = vi.fn();
+  onDatabaseEnded(told);
+  changed({ key: CLEAR_ACCOUNT_CACHE });
+  expect(databaseEnded()).toBe(false);
+
+  await platform.loadDb();
+  changed({ key: "practice-lab:guest-id" });
+  expect(databaseEnded()).toBe(false);
+  changed({ key: CLEAR_ACCOUNT_CACHE });
+  changed({ key: CLEAR_ACCOUNT_CACHE });
+  expect(databaseEnded()).toBe(true);
+  expect(told).toHaveBeenCalledOnce();
+});
+
 describe("Firestore's offline cache (pass 3, C2)", () => {
   it("shares the cache between tabs on the website", async () => {
     const { localCacheFor } = await import("./firebase");

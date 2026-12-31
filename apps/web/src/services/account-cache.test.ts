@@ -120,6 +120,87 @@ describe("AccountCacheAuth", () => {
     expect(calls).toContain("forget uid-1 true");
   });
 
+  /** An Auth whose account changes by itself, or by a sign-in link when `ask` says yes. */
+  function changing() {
+    let user = signedIn;
+    const listeners = new Set<(user: AppUser) => void>();
+    const become = (next: AppUser) => {
+      user = next;
+      for (const listener of listeners) listener(user);
+    };
+    const auth = Object.assign(loaded(signedIn), {
+      currentUser: () => user,
+      onChange: (listener: (user: AppUser) => void) => {
+        listeners.add(listener);
+        return () => {};
+      },
+      signInWithHandoff: async (
+        _token: string,
+        ask: (user: AppUser) => boolean | Promise<boolean>,
+        leaving?: (user: AppUser) => Promise<void>,
+      ) => {
+        if (!user.isGuest) {
+          if (!(await ask(user))) return "stayed" as const;
+          await leaving?.(user);
+        }
+        become({ ...signedIn, id: "uid-2" });
+        return "signed_in" as const;
+      },
+    });
+    return { auth, become };
+  }
+
+  it("a sign-in link to another account clears the first one's data", async () => {
+    const { auth } = changing();
+    const { calls, made } = steps(true);
+    const service = new AccountCacheAuth(async () => auth, made);
+    await service.start();
+    expect(await service.signInWithHandoff("t", () => false)).toBe("stayed");
+    expect(calls).toEqual([]);
+    expect(await service.signInWithHandoff("t", () => true)).toBe("signed_in");
+    expect(calls).toEqual([
+      "settled",
+      "forget uid-1 false",
+      "settled",
+      "mark",
+      "restart here",
+    ]);
+  });
+
+  it("a sign-in link keeps what either account still has to send", async () => {
+    // The first account's; then the second's, from an earlier time here.
+    for (const answers of [[false], [true, false, false]]) {
+      const { auth } = changing();
+      const { calls, made } = steps(true);
+      made.settled = async () => answers.shift() ?? true;
+      const service = new AccountCacheAuth(async () => auth, made);
+      await service.start();
+      await service.signInWithHandoff("t", () => true);
+      expect(calls).toEqual(["forget uid-1 false"]);
+    }
+  });
+
+  it("a sign-in link clears nothing when nobody was signed in", async () => {
+    const { auth, become } = changing();
+    become(guestUser());
+    const { calls, made } = steps(true);
+    const service = new AccountCacheAuth(async () => auth, made);
+    await service.start();
+    await service.signInWithHandoff("t", () => true);
+    expect(calls).toEqual([]);
+  });
+
+  it("an account that goes by itself takes only what the server has; a refresh changes nothing", async () => {
+    const { auth, become } = changing();
+    const { calls, made } = steps(true);
+    const service = new AccountCacheAuth(async () => auth, made);
+    await service.start();
+    become({ ...signedIn, name: "Pat B" });
+    expect(calls).toEqual([]);
+    become(guestUser());
+    expect(calls).toEqual(["forget uid-1 false"]);
+  });
+
   it("only signs out a guest", async () => {
     const auth = loaded(guestUser());
     const { calls, made } = steps(true);
