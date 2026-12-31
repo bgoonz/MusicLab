@@ -54,6 +54,8 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **Checks, in the cloud:** `npm run checks` passed (7,126 unit and 566 Worker tests), and 33 browser tests of the AI builds with the hosted ones. One My files test (`sends a big take once Wi-Fi is back`) ran out of
   its 5 seconds in one full run on this 4-core machine; it passed alone twice and in the next full run. The home page is 221.7 KiB of its 225 limit.
   **Look at on the Mac:** Chord Play-Along started as in Safari measured 877 KiB here against its limit of 620, but `main` measures 876 here too (615 on the Mac), so this work adds about 1.
+- **GitHub's browser tests** on `23343104`: 975 of 976 passed, one of them (`staff-reading.spec.ts:59`) only when rerun alone. The failure is **main's own**: `wait-mode-mic.spec.ts:81` (Wait for me,
+  by microphone: the verdict stays empty after the last note) fails each time in the cloud on plain `main` `e545706d` too. Nobody has looked into why, or run it on the Mac. This branch changes nothing in the sandbox, the SDK or the templates.
 - **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
 **Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. The branch is on the grouped folders, with bug hunt rounds 2, 3 and 4 merged in. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
