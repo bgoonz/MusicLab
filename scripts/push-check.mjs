@@ -288,7 +288,29 @@ function alreadyPublic(main, held) {
     has: (key, path = "") =>
       keys.has(key.startsWith(BARE) ? inFile(path, key) : key),
     files: new Set(entries.map((e) => e.path)),
+    ids: new Set(paths.keys()),
   };
+}
+
+/**
+ * The files main had where it last met these branches. Work on a private/ branch often repeats a line of the main it was
+ * made on; that line is main's, not private. A line main got only after that point may be a copy, so it stays held.
+ * @param {string[]} tips @param {string} main @returns {Set<string>} ids of the files' contents
+ */
+function hadWhereTheyMet(tips, main) {
+  const ids = new Set();
+  const bases = new Set();
+  for (const tip of tips) {
+    const { status, stdout } = quiet(["merge-base", "--all", tip, main]);
+    // 1: no common history.
+    if (status !== 0 && status !== 1)
+      throw Error(`git can't compare ${short(tip)} and ${short(main)}`);
+    for (const base of lines(stdout.toString())) bases.add(base);
+  }
+  for (const base of bases)
+    for (const e of git("ls-tree", "-r", "-z", base).split("\0"))
+      if (/^\d+ blob /.test(e)) ids.add(e.split(/[ \t]/, 3)[2] ?? "");
+  return ids;
 }
 
 /** The lines a commit adds that say something: four letters or figures at least. @param {string} sha @param {boolean} whole */
@@ -543,7 +565,7 @@ export function problems({ url, refs, cloud }) {
       (c) =>
         /** @type {const} */ ([
           c.sha,
-          { ...c, why: "is on a private/ branch" },
+          { ...c, why: "is on a private/ branch", marked: false },
         ]),
     ),
     // What this push holds is cleared only by a commit in this push, not by one on another branch.
@@ -554,16 +576,32 @@ export function problems({ url, refs, cloud }) {
       ...stillPrivate(commits),
     ].map(
       (c) =>
-        /** @type {const} */ ([c.sha, { ...c, why: "is marked Keep-Private" }]),
+        /** @type {const} */ ([
+          c.sha,
+          { ...c, why: "is marked Keep-Private", marked: true },
+        ]),
     ),
   ]);
   /** @type {Map<string, string>} line → the commit it must stay with */
   const held = new Map();
-  for (const c of stays.values())
+  // Marked commits last, so a line that is in both kinds stays with the marked one.
+  for (const c of [...stays.values()].sort(
+    (a, b) => Number(a.marked) - Number(b.marked),
+  ))
     for (const line of linesOf(c.sha, isMarked(c.message)))
       held.set(line, c.sha);
 
   const pub = alreadyPublic(liveMain, held);
+  // What main had before the private work is main's own, unless main itself still waits to go live. A mark still holds.
+  const [ourMain = ""] = lines(isLive);
+  const mains =
+    secret && ourMain ? hadWhereTheyMet(lines(secret), ourMain) : new Set();
+  if (held.size)
+    for (const { text } of contents([...mains].filter((i) => !pub.ids.has(i))))
+      for (const line of text.split("\n")) {
+        const from = held.get(line.trim());
+        if (from && !stays.get(from)?.marked) held.delete(line.trim());
+      }
   // Names: each commit against each of its parents, so a merge's own changes count too.
   const names = new Map();
   let commit = "";
@@ -619,7 +657,7 @@ export function problems({ url, refs, cloud }) {
 
   // Commits that must stay, and any other commit holding their files or lines, as a squash or a copy does.
   const ask = "Only Bryan decides when it may be public. Stop and tell Bryan.";
-  for (const { sha: id, message, why } of stays.values()) {
+  for (const { sha: id, message, why, marked } of stays.values()) {
     const which = `commit ${short(id)}, which ${why} (${message.split("\n")[0]})`;
     if (here.has(id)) {
       wrong.push(`This holds ${which}. ${ask}`);
@@ -636,7 +674,12 @@ export function problems({ url, refs, cloud }) {
         "--diff-filter=ACMT",
         id,
       ),
-    ).some((l) => /^:[0-9]/.test(l) && where.has(l.split(" ")[3] ?? ""));
+    ).some((l) => {
+      const file = l.split(" ")[3] ?? "";
+      return (
+        /^:[0-9]/.test(l) && where.has(file) && (marked || !mains.has(file))
+      );
+    });
     if (copied.has(id) || same)
       wrong.push(
         `This holds text from ${which}${copied.has(id) ? `, in ${copied.get(id)}` : ""}. ${ask}`,

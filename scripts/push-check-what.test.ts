@@ -240,6 +240,57 @@ describe("a private/ branch", SLOW, () => {
     landed(git("rev-parse", "HEAD"), "live");
     expect(push(MAIN, { was: first })).toEqual(GOES);
   });
+  describe("that repeats a line main already had", () => {
+    const shared = "const room = { host: 'Ana' };";
+    /** Main has work GitHub hasn't; a private branch made on it adds its fix and repeats one of main's lines. */
+    const repeats = (message = "Fix the hole") => {
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "room.test.ts": `${shared}\n` });
+      landed(git("rev-parse", "HEAD"), "live");
+      onBranch("private/hole", "main");
+      commit(message, { "hole.test.ts": `${shared}\ncheck the owner\n` });
+      git("checkout", "-q", "main");
+    };
+
+    it("lets main go, and still holds the private lines in a copy", () => {
+      repeats();
+      expect(push(MAIN, { was: first })).toEqual(GOES);
+      onBranch("claude/fine");
+      commit("Uses the room", { "b.ts": `first\n${shared}\n` });
+      expect(push("refs/heads/claude/fine")).toEqual(GOES);
+      onBranch("claude/copy");
+      commit("Copy", { "c.ts": `${shared}\ncheck the owner\n` });
+      expect(push("refs/heads/claude/copy").out).toContain("holds text from");
+    });
+    it("lets main go when the whole file is the same as one main had", () => {
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "room.test.ts": `${shared}\n` });
+      landed(git("rev-parse", "HEAD"), "live");
+      onBranch("private/hole", "main");
+      commit("Fix the hole", { "again.test.ts": `${shared}\n` });
+      git("checkout", "-q", "main");
+      expect(push(MAIN, { was: first })).toEqual(GOES);
+    });
+    it("holds a line that main got only after the private branch left it", () => {
+      onBranch("private/hole");
+      commit("Fix the hole", { "hole.ts": "check the owner\n" });
+      git("checkout", "-q", "main");
+      commit("Merge a copy", { "copy.ts": "first\ncheck the owner\n" });
+      landed(git("rev-parse", "HEAD"), "live");
+      expect(push(MAIN, { was: first }).out).toContain("holds text from");
+    });
+    it("holds it while main still waits to go live", () => {
+      repeats();
+      record("land-pending.json", pending(git("rev-parse", "HEAD")));
+      onBranch("claude/fine");
+      commit("Uses the room", { "b.ts": `first\n${shared}\n` });
+      expect(push("refs/heads/claude/fine").out).toContain("holds text from");
+    });
+    it("holds it when the private commit is marked Keep-Private", () => {
+      repeats("Fix the hole\n\nKeep-Private: not live yet");
+      expect(push(MAIN, { was: first }).out).toContain("holds text from");
+    });
+  });
   it("stays in after landing until it is live, on a claude/ branch cut from main or a copy made elsewhere", () => {
     onBranch("private/hole");
     commit("Fix the hole", { "hole.ts": "check the owner" });

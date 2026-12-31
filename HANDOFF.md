@@ -97,6 +97,12 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — The push check no longer takes main's own lines for private ones (Claude Opus, cloud session)
+
+Branch `claude/peaceful-shannon-gxibxe`, part `none`. A push of `main` was stopped because a `private/` branch repeated a few lines `main` already had.
+Lines `main` had where the two last met don't count now; copies made later, marked commits and work not yet live are still held
+([push check](docs/push-check.md)). Bryan said yes. **Next step:** the review, land it, then push `main`.
+
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
 Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
