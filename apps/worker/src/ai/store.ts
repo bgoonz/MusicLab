@@ -339,17 +339,6 @@ export class FreeStore {
     return result.meta.changes > 0;
   }
 
-  /** How many of the account's runs since `since` ended without a result and were charged to the budget. */
-  async costlyFailures(uid: string, since: number): Promise<number> {
-    const row = await this.db
-      .prepare(
-        "SELECT COUNT(*) AS n FROM free_runs WHERE uid = ? AND started_at >= ? AND ok = 0 AND cost_micro > 0",
-      )
-      .bind(uid, since)
-      .first<{ n: number }>();
-    return row?.n ?? 0;
-  }
-
   async owns(uid: string, runId: string): Promise<boolean> {
     const row = await this.db
       .prepare("SELECT busy_run AS busyRun FROM free_users WHERE uid = ?")
@@ -377,8 +366,6 @@ export class FreeStore {
       outputHash?: string;
       now: number;
       releaseUser?: boolean;
-      /** False when the failure was ours (our key, the model service): it doesn't count towards the pause. */
-      countFailure?: boolean;
     },
     reclaiming = false,
   ) {
@@ -425,7 +412,7 @@ export class FreeStore {
           run.releaseUser === false ? 0 : 1,
           run.id,
           run.ok ? 1 : 0,
-          run.ok || run.countFailure === false ? 0 : 1,
+          run.ok ? 0 : 1,
           run.uid,
           run.id,
           token,

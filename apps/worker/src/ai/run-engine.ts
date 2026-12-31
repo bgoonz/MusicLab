@@ -221,23 +221,6 @@ function metered(chat: ChatModel, limits?: RunLimits) {
   return { model, totals };
 }
 
-/**
- * The model service let the request down: it turned it away before it ran (our key, its limits, an outage),
- * couldn't be reached, or broke off part-way (`transient`, with no status).
- */
-const serviceFailed = (error: unknown) =>
-  error instanceof OpenRouterError &&
-  (error.status === undefined
-    ? error.transient
-    : error.status === 401 || error.status === 429 || error.status >= 500);
-
-/**
- * Failures of ours that still used up free budget (a call of unknown cost counts as the whole reservation)
- * don't count towards an account's pause until this many of its requests have done so in a UTC day: the
- * paid side's number, so one account trying again all day can't use up everyone's month.
- */
-const OURS_DAILY_LIMIT = PAID_UNCHARGED_DAILY_LIMIT;
-
 export function createRunEngine({
   deps,
   config,
@@ -376,13 +359,7 @@ export function createRunEngine({
       work,
       failure,
       reserveMicro,
-      async ({ reason, model, ours, ...outcome }, costMicro) => {
-        const forgiven =
-          ours === true &&
-          (costMicro === 0 ||
-            (await store
-              .costlyFailures(uid, utcDay(now().getTime()).start)
-              .catch(() => 0)) < OURS_DAILY_LIMIT);
+      async ({ reason, model, ...outcome }, costMicro) => {
         await store.finish({
           id,
           uid,
@@ -391,7 +368,6 @@ export function createRunEngine({
           reserveMicro,
           costMicro,
           ...outcome,
-          countFailure: !forgiven,
           ...(reason && outcome.error
             ? { error: `${outcome.error} [${reason}]` }
             : {}),
@@ -635,7 +611,6 @@ export function createRunEngine({
         outputHash?: string;
         reason?: string;
         model?: string;
-        ours?: boolean;
       },
       costMicro: number,
       upstreamMicro: number,
@@ -708,8 +683,6 @@ export function createRunEngine({
         outputHash?: string;
         reason?: string;
         model?: string;
-        /** Our key, the model service or our deadline ended it: not one of the failures that pause someone's free AI. */
-        ours?: boolean;
       } = { ok: false, error: "Cancelled" };
       let replaced = false;
       // The work's last event, held back until the run has settled so it can say what it cost.
@@ -831,7 +804,7 @@ export function createRunEngine({
           errorCode = "timed_out";
           // Settled like any stopped request; the call that was cut off may still be billed upstream.
           totals.unknown = true;
-          outcome = { ok: false, error: TIMED_OUT_MESSAGE, ours: true };
+          outcome = { ok: false, error: TIMED_OUT_MESSAGE };
           await send({
             type: "error",
             message: TIMED_OUT_MESSAGE,
@@ -866,14 +839,7 @@ export function createRunEngine({
                     (error instanceof OpenRouterError && error.status === 401)
                   ? OUR_PROBLEM
                   : failureMessage(error, failure);
-          outcome = {
-            ok: false,
-            error: message,
-            reason,
-            ours:
-              refusal === "spending_limit" ||
-              (refusal !== "content_refused" && serviceFailed(error)),
-          };
+          outcome = { ok: false, error: message, reason };
           errorCode = code;
           if (!controller.signal.aborted)
             await send({

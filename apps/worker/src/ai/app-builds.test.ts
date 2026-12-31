@@ -265,60 +265,6 @@ describe("free builds", () => {
     });
   });
 
-  it("doesn't count failures that are ours towards that pause", async () => {
-    let status = 401;
-    const t = setup({
-      chat: {
-        complete: async () => {
-          throw new OpenRouterError("Refused.", status);
-        },
-      },
-    });
-    for (status of [401, 402, 403, 401, 402, 403, 401])
-      expect((await t.build("ann")).events?.at(-1)).toMatchObject({
-        type: "error",
-      });
-    expect(await t.status("ann")).toMatchObject({ used: 0, paused: false });
-  });
-
-  it("doesn't count a service that couldn't be reached or broke off, up to three a day", async () => {
-    const t = setup({
-      chat: {
-        complete: async () => {
-          throw new OpenRouterError(
-            "Couldn't reach the model service.",
-            undefined,
-            true,
-          );
-        },
-      },
-    });
-    const failures = async () => (await t.store.usage("ann")).failures;
-    for (let i = 0; i < 3; i++) await t.build("ann");
-    expect(await failures()).toBe(0);
-    // Each took a whole reservation from everyone's month, so trying on and on counts.
-    await t.build("ann");
-    expect(await failures()).toBe(1);
-    t.setClock(new Date("2026-12-06T00:00:00Z"));
-    await t.build("ann");
-    expect(await failures()).toBe(1);
-  });
-
-  it("still counts a request the content check refused part-way", async () => {
-    const t = setup({
-      chat: {
-        complete: async () => {
-          throw new OpenRouterError("Stopped.", undefined, true, {
-            code: 403,
-            message: "Your input was flagged",
-          });
-        },
-      },
-    });
-    await t.build("ann");
-    expect((await t.store.usage("ann")).failures).toBe(1);
-  });
-
   it("keeps lesson notes and the planner open while the month's money still covers them", async () => {
     const t = setup();
     const { period, capMicro } = budgetPeriod(
@@ -683,8 +629,7 @@ describe("long requests (bug hunt AE)", () => {
     expect(await t.store.budget("launch")).toMatchObject({ reservedMicro: 0 });
     expect(await t.store.usage("ann")).toMatchObject({
       builds: 0,
-      // The deadline is ours: it doesn't count towards the pause.
-      failures: 0,
+      failures: 1,
     });
     expect((await t.build("ann")).events?.at(-1)).toMatchObject({
       type: "tool",
