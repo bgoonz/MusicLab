@@ -13,7 +13,11 @@ import { toMicro, type FreeConfig } from "../config";
  * something it doesn't do: another model, more effort, or the gear's other choices.
  */
 export function mayUsePool(config: FreeConfig, request: GenerateRequest) {
-  if (request.payWith !== "credits") return true;
+  // A fix that names no purse may be paid with credits, on a model they chose (apps/web ai-payer.ts payWithFor).
+  const theirChoice =
+    request.payWith === "credits" ||
+    (request.payWith === undefined && request.model && !request.autoModel);
+  if (!theirChoice) return true;
   const { model, effort } = config.pool.tier;
   const levels = ["low", "medium", "high"];
   const gear =

@@ -26,6 +26,12 @@ describe("tapTempo (pass 3 T-3)", () => {
   it("follows a change of tempo after two taps at the new speed", () => {
     expect(run([0, 500, 1000, 1500, 2000, 2300, 2600])).toBeCloseTo(200);
   });
+  it("takes the last gap when two gaps are too far apart to agree", () => {
+    expect(run([0, 500, 1500])).toBeCloseTo(60);
+    expect(run([0, 300, 1200])).toBeCloseTo(66.67, 1);
+    expect(run([0, 500, 1350])).toBeCloseTo(70.59, 1);
+    expect(run([0, 500, 1500, 2000, 3000])).toBeCloseTo(60);
+  });
   it("ignores a time that goes backwards", () => {
     expect(run([1000, 900])).toBeNull();
   });

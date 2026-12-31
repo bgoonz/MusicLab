@@ -271,6 +271,13 @@ export function parseMusicXml(source: string): ParsedScore {
     const strings = new Map<number, { tuning?: number[]; capo?: number }>();
     // The part's transposition per staff (0: every staff), the first the file gives.
     const transposes = new Map<number, number>();
+    // The octaves each staff's clef adds with a small 8 (guitar and tenor: -1), the first the file gives.
+    // The file gives those notes as they sound; they are kept as written, on the plain clef.
+    const clefOctaves = new Map<number, number>();
+    const tabStaves = new Set<number>();
+    let graceNotes = 0;
+    let repeats = false;
+    let endings = false;
     let pieceStart = 0;
     const measures: (Omit<ParsedMeasure, "clef"> & {
       clefs: Map<number, Clef>;
@@ -292,8 +299,16 @@ export function parseMusicXml(source: string): ParsedScore {
           const time = child(element, "time");
           if (time) meter = meterOf(time) ?? meter;
           staves = Number(textOf(element, "staves")) || staves;
-          for (const clef of children(element, "clef"))
-            clefs.set(Number(clef.attrs.number ?? 1), clefOf(clef));
+          for (const clef of children(element, "clef")) {
+            const staff = Number(clef.attrs.number ?? 1);
+            clefs.set(staff, clefOf(clef));
+            if (textOf(clef, "sign") === "TAB") tabStaves.add(staff);
+            if (!clefOctaves.has(staff))
+              clefOctaves.set(
+                staff,
+                intIn(textOf(clef, "clef-octave-change"), -2, 2) ?? 0,
+              );
+          }
           for (const transpose of children(element, "transpose")) {
             const staff = Number(transpose.attrs.number ?? 0);
             const semitones = transposeOf(transpose);
@@ -311,13 +326,21 @@ export function parseMusicXml(source: string): ParsedScore {
           const bpm = tempoFrom(element);
           if (bpm !== null)
             tempoMarks.set(round(pieceStart + pos / divisions), bpm);
+        } else if (element.name === "barline") {
+          if (child(element, "repeat")) repeats = true;
+          // Only a second ending is written out after the first.
+          if (/[2-9]/.test(child(element, "ending")?.attrs.number ?? ""))
+            endings = true;
         } else if (element.name === "backup") {
           pos -= Number(textOf(element, "duration")) || 0;
         } else if (element.name === "forward") {
           pos += Number(textOf(element, "duration")) || 0;
           furthest = Math.max(furthest, pos);
         } else if (element.name === "note") {
-          if (child(element, "grace")) continue; // grace notes take no time
+          if (child(element, "grace")) {
+            graceNotes++; // they take no time
+            continue;
+          }
           const duration = Number(textOf(element, "duration")) || 0;
           const isChord = Boolean(child(element, "chord"));
           const start = isChord ? previousStart : pos;
@@ -332,15 +355,18 @@ export function parseMusicXml(source: string): ParsedScore {
           const step = STEPS[textOf(pitch, "step") ?? ""];
           const octave = Number(textOf(pitch, "octave"));
           if (step === undefined || !Number.isFinite(octave)) continue;
-          const midi = Math.round(
-            (octave + 1) * 12 + step + Number(textOf(pitch, "alter") ?? 0),
-          );
+          const staff = Number(textOf(element, "staff") ?? 1);
+          const midi =
+            Math.round(
+              (octave + 1) * 12 + step + Number(textOf(pitch, "alter") ?? 0),
+            ) -
+            12 * (clefOctaves.get(staff) ?? 0);
           const ties = [
             ...children(element, "tie"),
             ...children(child(element, "notations"), "tied"),
           ].map((t) => t.attrs.type);
           raw.push({
-            staff: Number(textOf(element, "staff") ?? 1),
+            staff,
             start: round(pieceStart + start / divisions),
             length: round(duration / divisions),
             midi: Math.max(0, Math.min(127, midi)),
@@ -365,18 +391,36 @@ export function parseMusicXml(source: string): ParsedScore {
       pieceStart += length;
     }
 
+    const skipped = [
+      ...(graceNotes
+        ? [`${graceNotes} grace note${graceNotes === 1 ? "" : "s"}`]
+        : []),
+      ...(repeats ? ["repeats (each bar comes once)"] : []),
+      ...(endings ? ["the choice of endings (all of them are there)"] : []),
+    ];
     const staffCount = Math.max(staves, ...raw.map((n) => n.staff), 1);
     for (let staff = 1; staff <= staffCount; staff++) {
       const notes = joinNotes(raw.filter((n) => n.staff === staff));
       if (!notes.length && staffCount > 1) continue;
       const handName =
-        staffCount === 2
-          ? staff === 1
-            ? "right hand"
-            : "left hand"
-          : `staff ${staff}`;
+        staffCount !== 2
+          ? `staff ${staff}`
+          : tabStaves.size
+            ? tabStaves.has(staff)
+              ? "tab"
+              : "notation"
+            : staff === 1
+              ? "right hand"
+              : "left hand";
       const tab = strings.get(staff);
-      const transpose = transposes.get(staff) ?? transposes.get(0) ?? 0;
+      const transpose = Math.max(
+        -48,
+        Math.min(
+          48,
+          (transposes.get(staff) ?? transposes.get(0) ?? 0) +
+            12 * (clefOctaves.get(staff) ?? 0),
+        ),
+      );
       parts.push({
         id: staffCount > 1 ? `${id}-s${staff}` : id,
         name: staffCount > 1 ? `${name} (${handName})` : name,
@@ -389,6 +433,7 @@ export function parseMusicXml(source: string): ParsedScore {
         ...(tab?.tuning ? { tuning: tab.tuning } : {}),
         ...(tab?.capo !== undefined ? { capo: tab.capo } : {}),
         ...(transpose ? { transpose } : {}),
+        ...(skipped.length ? { skipped } : {}),
       });
     }
   }

@@ -15,6 +15,8 @@ export interface CallStats {
   route: string | null;
   /** Audio packets lost on the way here, in the last interval, as a percentage. */
   lossPct: number | null;
+  /** This side's audio lost on its way to them, as they report it, as a percentage. Steers the video; not shown. */
+  lossOutPct: number | null;
   /** Audio the browser had to make up (heard as glitches), in the last interval, as a percentage. */
   glitchPct: number | null;
   /** The other person's video as it arrives. */
@@ -48,6 +50,7 @@ export function readStats(
     audioKbps: null,
     route: null,
     lossPct: null,
+    lossOutPct: null,
     glitchPct: null,
     videoIn: null,
     limitedBy: null,
@@ -112,6 +115,10 @@ export function readStats(
         stats.bufferMs = Math.round(
           ((num(entry.jitterBufferDelay) ?? 0) / emitted) * 1000,
         );
+    }
+    if (entry.type === "remote-inbound-rtp" && entry.kind === "audio") {
+      const lost = num(entry.fractionLost);
+      if (lost !== null) stats.lossOutPct = round1(lost * 100);
     }
     if (entry.type === "inbound-rtp" && entry.kind === "video") {
       const width = num(entry.frameWidth);

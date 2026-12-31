@@ -433,6 +433,15 @@ describe("bestOfBoth (C-1)", () => {
     expect(bestOfBoth(["old"], ["new"])).toEqual(["new"]);
   });
 
+  it("keeps the lower Rhythm Reading best: it is milliseconds off the beat", () => {
+    const tool = "rhythm-reading";
+    expect(bestOfBoth({ best: 20 }, { best: 45 }, tool)).toEqual({ best: 20 });
+    expect(bestOfBoth({ best: 40 }, { best: 18 }, tool)).toEqual({ best: 18 });
+    expect(bestOfBoth({ best: 40 }, { best: null }, tool)).toEqual({
+      best: 40,
+    });
+  });
+
   it("keeps the better record per key in bests, the way the reader compares them", () => {
     const account = {
       bests: {

@@ -24,6 +24,20 @@ describe("numeral: diatonic chords", () => {
     expect(numeral("V+", "C")).toMatchObject({ quality: "aug", chord: "Gaug" });
   });
 
+  it("gives V+7 its minor seventh in major and minor (bug hunt, 30 December)", () => {
+    const chord = { quality: "7#5", chord: "G7#5" };
+    expect(numeral("V+7", "C")).toMatchObject(chord);
+    expect(numeral("V+7", "c")).toMatchObject(chord);
+    expect(notes("V+7", "C")).toEqual(["G", "B", "D#", "F"]);
+    expect(notes("V+7", "F")).toEqual(["C", "E", "G#", "Bb"]);
+    expect(notes("V+7", "Eb")).toEqual(["Bb", "D", "F#", "Ab"]);
+    expect(notes("V+7", "E")).toEqual(["B", "D#", "F##", "A"]);
+    expect(notes("V+7/V", "C")).toEqual(["D", "F#", "A#", "C"]);
+    // The mediant's seventh is the major one, and a written M7 stays.
+    expect(notes("III+M7", "c")).toEqual(["Eb", "G", "B", "D"]);
+    expect(notes("V+M7", "C")).toEqual(["G", "B", "D#", "F#"]);
+  });
+
   it("uses natural minor, with the raised leading tone for V and vii° (harmonic minor)", () => {
     expect(notes("i", "c")).toEqual(["C", "Eb", "G"]);
     expect(notes("ii°", "c")).toEqual(["D", "F", "Ab"]);

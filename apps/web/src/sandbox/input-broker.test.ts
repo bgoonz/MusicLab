@@ -1,3 +1,4 @@
+import { clockShift } from "@practice-lab/sdk/output-time";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { InputBroker, explain, keepRunning } from "./input";
 import { APP_MIC_SETTING } from "../services/mic-access";
@@ -153,6 +154,24 @@ describe("opening the microphone for a tool", () => {
     expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
   });
 
+  it("releases the microphone when its sound can't be read (another sample rate)", async () => {
+    const stream = new FakeStream();
+    stubBrowser(async () => stream);
+    vi.stubGlobal(
+      "AudioContext",
+      class extends FakeContext {
+        createMediaStreamSource(): never {
+          throw domError("NotSupportedError");
+        }
+      },
+    );
+    const { instance } = broker();
+    await expect(instance.start("microphone")).rejects.toThrow();
+    expect(stream.track.stopped).toBe(true);
+    expect(FakeContext.last?.closed).toBe(true);
+    expect(instance.listening.microphone).toBe(false);
+  });
+
   it("lets go at once when the tool closed while the phone was still asking", async () => {
     const stream = new FakeStream();
     let answer!: (value: unknown) => void;
@@ -164,6 +183,42 @@ describe("opening the microphone for a tool", () => {
     await expect(starting).rejects.toThrow("Listening was stopped.");
     expect(stream.track.stopped).toBe(true);
     expect(instance.listening.microphone).toBe(false);
+  });
+});
+
+describe("after the page slept, its own clock behind the tool's", () => {
+  it("dates what it hears by the time both agree on, and its own frames by its own", async () => {
+    let worklet!: FakeWorkletNode;
+    stubBrowser(async () => new FakeStream());
+    vi.stubGlobal(
+      "AudioWorkletNode",
+      class extends FakeWorkletNode {
+        constructor() {
+          super();
+          worklet = this;
+        }
+      },
+    );
+    const page = () => performance.timeOrigin + performance.now();
+    const now = vi.spyOn(Date, "now").mockImplementation(() => page() + 60_000);
+    try {
+      const { instance, sent } = broker();
+      await instance.start("microphone");
+      const frames: number[] = [];
+      instance.listenFrames(({ wallClockAt }) => frames.push(wallClockAt));
+      const hear = (data: object) =>
+        worklet.port.onmessage!({ data } as MessageEvent);
+      hear({ type: "onset", time: 0, level: 0.5 });
+      const onset = sent.at(-1) as unknown as { kind: string; at: number };
+      expect(onset.kind).toBe("onset");
+      expect(Math.abs(onset.at - page() - 60_000)).toBeLessThan(200);
+      hear({ type: "frame", time: 0, samples: new Float32Array(8192) });
+      expect(Math.abs(frames[0]! - page())).toBeLessThan(200);
+      instance.dispose();
+    } finally {
+      now.mockRestore();
+      clockShift();
+    }
   });
 });
 

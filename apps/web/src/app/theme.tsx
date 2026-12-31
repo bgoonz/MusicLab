@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { rememberTheme } from "../services/user-settings";
 import { useUserSettings } from "./settings";
 
 interface ThemeContextValue {
@@ -44,12 +45,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
     // index.html paints this before the app loads next time.
-    try {
-      localStorage.setItem("practice-lab:theme", theme);
-    } catch {
-      /* fine */
-    }
-  }, [theme]);
+    rememberTheme(theme, mode);
+  }, [theme, mode]);
 
   const setMode = (next: ThemeMode) => update({ theme: next });
   const cycle = () =>

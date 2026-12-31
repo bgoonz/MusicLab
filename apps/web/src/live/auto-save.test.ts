@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { newLesson } from "../services/lessons";
-import { shouldAutoSave, withWholeTranscript } from "./auto-save";
+import {
+  lessonIdForRoom,
+  shouldAutoSave,
+  withWholeTranscript,
+} from "./auto-save";
 
 describe("withWholeTranscript", () => {
   const early = "Ana: Play it slowly.";
@@ -41,6 +45,7 @@ describe("shouldAutoSave (bug hunt F)", () => {
   const base = {
     ended: true,
     saving: false,
+    here: true,
     done: false,
     lessonId: null,
     text: "We worked on fifths.",
@@ -52,6 +57,12 @@ describe("shouldAutoSave (bug hunt F)", () => {
     expect(shouldAutoSave({ ...base, done: true })).toBe(false);
     expect(shouldAutoSave({ ...base, lessonId: "l1" })).toBe(false);
     expect(shouldAutoSave({ ...base, text: "  " })).toBe(false);
+  });
+
+  it("saves nothing on a device that wasn't in the call, and the room is one lesson everywhere", () => {
+    expect(shouldAutoSave({ ...base, here: false })).toBe(false);
+    expect(lessonIdForRoom("r1")).toBe(lessonIdForRoom("r1"));
+    expect(lessonIdForRoom("r1")).not.toBe(lessonIdForRoom("r2"));
   });
 
   it("waits while a Save with AI runs, so a failed AI save still leaves the transcript saved after", () => {

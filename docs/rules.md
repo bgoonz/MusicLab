@@ -166,8 +166,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
      the train) as one commit, "Merge branch '<branch>': <what>", with main as its first parent, and moves
      the holder's branch to it. A conflict only in `HANDOFF.md` or `docs/rollback.md` is resolved by keeping
      both sides' lines (rollback rows newest first, the table checked; `scripts/land-merge.mjs`); any other
-     conflict drops that branch out (merge `main` into your branch, resolve, land again). It refuses parts that don't cover the change (`scripts/deploy-parts.mjs`: an SDK change ships the
-     sandbox, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
+     conflict drops that branch out (merge `main` into your branch, resolve, land again). It refuses parts that don't cover the change (`scripts/deploy-parts.mjs`: most SDK changes ship the
+     sandbox and the app, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
      change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
      the train's commit (not again if it already passed there); fast-forwards `main` in the main checkout to
      it; writes one rollback row for the train; deploys the union of its parts once through heavy.sh, with the golden path after, from `scratch/release` in the main checkout
@@ -235,7 +235,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   script refuses uncommitted changes, a commit not on `main`, one that would drop live work, and two deploys
   of one part at once. `--rollback "<reason>"` is for real rollbacks only.
 - **What ships together** (`land` checks it, `scripts/deploy-parts.mjs`): a `packages/sdk` change goes to
-  the sandbox and, for `REFERENCE.md`, the Worker (the AI builder's copy); a `packages/protocol` or
+  the sandbox, to the app too when the player inside downloaded tools has that file (most do; the app serves it),
+  and, for `REFERENCE.md`, to the Worker (the AI builder's copy); a `packages/protocol` or
   host↔sandbox message change goes to the sandbox, the app and the Worker together. Phone app 1.0 (29) can never be told to update, so messages, the Worker and the rules stay
   compatible with it.
 - **The golden-path check runs itself after an app or sandbox deploy** (each daily-five page, muted, in three

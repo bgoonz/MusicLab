@@ -33,7 +33,7 @@ import { decodeAudio } from "../services/decode-audio";
 import { classes } from "../app/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { CHOOSER_SHOWN_MS } from "./choose-now";
-import { createPassGap } from "./pass-gap";
+import { createEndWatch, createPassGap } from "./pass-gap";
 import {
   RECORD_MAX_SECONDS,
   recordError,
@@ -50,7 +50,8 @@ import {
   loadMarkers,
   mediaMarkerKey,
   restoreMarker,
-  saveMarkers,
+  sameMarkers,
+  updateMarkers,
 } from "./markerStore";
 import { showUndo } from "../app/undo";
 import { msg, t, tn } from "../i18n";
@@ -255,11 +256,9 @@ export function MediaPanel({
   const wholePower = useRef<number | null>(null);
   const sentPictures = useRef<object | null>(null);
   const [mixUrl, setMixUrl] = useState<string | null>(null);
-  const swapping = useRef<{
-    time: number;
-    playing: boolean;
-    volume: number;
-  } | null>(null);
+  const swapping = useRef<{ time: number; volume: number } | null>(null);
+  /** Whether the song should be playing, so a change of mix doesn't start it again after a Pause. */
+  const wanted = useRef(false);
   /** The player's volume before a change of mix dipped it, until it is back. */
   const mixVolume = useRef<number | null>(null);
   const stemsChanged = useRef(onStems);
@@ -430,6 +429,9 @@ export function MediaPanel({
   async function record() {
     // A second press while the browser asks for the microphone must not start a second recording.
     if (recorder.current) return;
+    // The song would be in the recording, or a pass waiting out its gap would start in the middle of it.
+    passGap.current.cancel();
+    pauseSong();
     setError("");
     setHint("");
     setNoLink(false);
@@ -543,7 +545,7 @@ export function MediaPanel({
       swapping.current = null;
       el.currentTime = Math.min(swap.time, el.duration || swap.time);
       // It went quiet for the change (see the mix below): it comes back in as it starts again.
-      if (swap.playing)
+      if (wanted.current)
         void el
           .play()
           .then(() => fadeVolume(el, swap.volume, 40))
@@ -726,6 +728,7 @@ export function MediaPanel({
         return;
       }
       const playing = !el.paused;
+      wanted.current = playing;
       const volume = (mixVolume.current ??= el.volume);
       const change = (dipped = true) => {
         if (stale || !dipped) {
@@ -737,7 +740,7 @@ export function MediaPanel({
             });
           return;
         }
-        swapping.current = { time: el.currentTime, playing, volume };
+        swapping.current = { time: el.currentTime, volume };
         setMixUrl(next);
       };
       if (playing) void fadeVolume(el, 0, 30).then(change);
@@ -805,9 +808,17 @@ export function MediaPanel({
     }
   }, [transpose, focus, file]);
 
-  function changeMarkers(next: readonly Marker[]) {
+  /** Changes the file's markers and returns the new list; `shown` is what the panel has now. */
+  function changeMarkers(
+    change: (current: readonly Marker[]) => readonly Marker[],
+    shown = latest.current.markers,
+  ) {
+    const next = markerKey.current
+      ? updateMarkers(markerKey.current, change)
+      : change(shown);
+    if (sameMarkers(next, shown)) return shown;
     setMarkers(next);
-    if (markerKey.current) saveMarkers(markerKey.current, next);
+    return next;
   }
 
   /** Loop the passage between two markers (or times) and go to its start. */
@@ -834,13 +845,23 @@ export function MediaPanel({
     const el = media.current;
     if (!el) return;
     passGap.current.cancel();
+    wanted.current = true;
     el.currentTime = start;
     void graph.current?.resume();
-    void el.play().catch(() => {
+    void el.play().catch((error: unknown) => {
+      // Paused, or another song opened, before it had started: the browser refused nothing.
+      if ((error as { name?: unknown } | null)?.name === "AbortError") return;
       setHint(t("Press Play to start; the browser needs a click first."));
       // A tool with its own Play (compact) gets this player's Play back until one works.
       setBlocked(true);
     });
+  }
+
+  /** Pause for a reason of the panel's own (onOwnPause). */
+  function pauseSong() {
+    wanted.current = false;
+    ownPause.current?.();
+    media.current?.pause();
   }
 
   /** Play as the tool asks: from the loop's start when outside it, from the top after the end. */
@@ -877,13 +898,11 @@ export function MediaPanel({
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
     const start = l.range?.start ?? 0;
     if (!l.loop) {
-      ownPause.current?.();
-      el.pause();
+      pauseSong();
       return;
     }
     if (l.gap > 0) {
-      ownPause.current?.();
-      el.pause();
+      pauseSong();
       passGap.current.wait(() => playFrom(start), l.gap);
     } else playFrom(start);
   }
@@ -920,14 +939,21 @@ export function MediaPanel({
   ]);
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
+    const end = createEndWatch(() => {
       const el = media.current;
       const r = latest.current.range;
-      if (el) setTime(el.currentTime);
-      if (el && r && el.currentTime >= r.end) finishPass();
+      if (!el || !r) return null;
+      return ((r.end - el.currentTime) * 1000) / (el.playbackRate || 1);
+    }, finishPass);
+    const timer = setInterval(() => {
+      if (media.current) setTime(media.current.currentTime);
+      end.check();
       report();
     }, 100);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      end.stop();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one timer per play; finishPass and report read the latest state from refs
   }, [playing]);
 
@@ -957,8 +983,7 @@ export function MediaPanel({
           break;
         case "pause":
           passGap.current.cancel();
-          ownPause.current?.();
-          el.pause();
+          pauseSong();
           break;
         case "seek":
           el.currentTime = Math.min(d, command.time);
@@ -1018,7 +1043,10 @@ export function MediaPanel({
         case "marker-add":
         case "marker-remove":
         case "marker-rename":
-          marks = applyMarkerControl(marks, command, d);
+          marks = changeMarkers(
+            (current) => applyMarkerControl(current, command, d),
+            marks,
+          );
           break;
         case "loop-between":
           loopBetween(command.from, command.to, marks, false);
@@ -1045,7 +1073,8 @@ export function MediaPanel({
                 ? now
                 : next;
             });
-          if (mk !== undefined) marks = tidyMarkers(mk, d);
+          if (mk !== undefined)
+            marks = changeMarkers(() => tidyMarkers(mk, d), marks);
           if (start !== undefined || end !== undefined)
             setRange(clampLoop(start ?? r?.start ?? 0, end ?? r?.end ?? d, d));
           if (l !== undefined) setLoop(l);
@@ -1060,7 +1089,6 @@ export function MediaPanel({
         }
       }
     }
-    if (marks !== latest.current.markers) changeMarkers(marks);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run each command once, when it arrives or the file changes
   }, [commands, file]);
 
@@ -1238,9 +1266,13 @@ export function MediaPanel({
       )}
       {!file && !busy && (
         <p className={c("muted small")}>
-          {t(
-            "The file stays on this device and plays here; the tool only sees where it's playing.",
-          )}
+          {offersStems
+            ? t(
+                "The file stays on this device and plays here, unless you ask to separate its instruments or to write each one apart: then it is sent to Practice Lab's service for that. The tool only sees where it's playing.",
+              )
+            : t(
+                "The file stays on this device and plays here; the tool only sees where it's playing.",
+              )}
         </p>
       )}
       {recordingSince !== null && (
@@ -1290,6 +1322,17 @@ export function MediaPanel({
               {t("Record with the microphone")}
             </button>
           )}
+          <button
+            type="button"
+            className={c("button ghost")}
+            data-testid="media-link-cancel"
+            onClick={() => {
+              setNoLink(false);
+              if (!latest.current.file) onClose();
+            }}
+          >
+            {t("Cancel")}
+          </button>
         </div>
       )}
       {!busy && !tucked && (
@@ -1369,8 +1412,7 @@ export function MediaPanel({
                       ? range.start
                       : time,
                   );
-                ownPause.current?.();
-                media.current?.pause();
+                pauseSong();
               }}
             >
               {playing ? t("player\u0004Pause") : t("player\u0004Play")}
@@ -1734,16 +1776,16 @@ export function MediaPanel({
                   duration,
                   media.current?.currentTime ?? time,
                 );
-                changeMarkers(
+                changeMarkers((current) =>
                   applyMarkerControl(
-                    markers,
+                    current,
                     {
                       action: "marker-add",
                       marker: {
                         id: newMarkerId(),
                         time: at,
                         name: t("Marker {number}", {
-                          number: markers.length + 1,
+                          number: current.length + 1,
                         }),
                       },
                     },
@@ -1759,8 +1801,8 @@ export function MediaPanel({
               }}
               onLoop={(m) => loopBetween(m.id, null, markers, true)}
               onRename={(m, name) =>
-                changeMarkers(
-                  applyMarkerControl(markers, {
+                changeMarkers((current) =>
+                  applyMarkerControl(current, {
                     action: "marker-rename",
                     marker: m.id,
                     name,
@@ -1768,8 +1810,8 @@ export function MediaPanel({
                 )
               }
               onRemove={(m) => {
-                changeMarkers(
-                  applyMarkerControl(markers, {
+                changeMarkers((current) =>
+                  applyMarkerControl(current, {
                     action: "marker-remove",
                     marker: m.id,
                   }),

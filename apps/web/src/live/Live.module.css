@@ -71,6 +71,15 @@
 .self video {
   transform: scaleX(-1);
 }
+/* Your camera is off: just your level. */
+.self.sound-only {
+  aspect-ratio: auto;
+  height: 6px;
+  border: 0;
+}
+.self.sound-only video {
+  display: none;
+}
 .self video.unmirrored {
   transform: none;
 }
@@ -331,6 +340,16 @@
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--stage-bg, #000) 80%, transparent);
   color: var(--stage-ink, #eee);
+}
+/* Touch screens have no M key. */
+@media (pointer: coarse) {
+  .key-hint {
+    display: none;
+  }
+}
+/* Full screen: under Exit full screen, which has that corner. */
+.call.full .muted-hint {
+  top: calc(var(--space-3) + 52px);
 }
 
 /* The pre-call check: your picture beside the settings, stacked on phones. */

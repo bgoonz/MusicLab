@@ -15,6 +15,17 @@ export function boundedWhileTyping(
   return n;
 }
 
+/** A tool setting's number (decimals and open ends allowed) while it is typed: null means "don't store this yet". */
+export function settingWhileTyping(
+  raw: string,
+  { min = -Infinity, max = Infinity }: { min?: number; max?: number },
+): number | null {
+  const n = Number(raw);
+  if (raw.trim() === "" || !Number.isFinite(n) || n < min || n > max)
+    return null;
+  return n;
+}
+
 /**
  * The number to keep when the field is left. An empty or unreadable box keeps
  * the previous value; anything else is clamped into range.

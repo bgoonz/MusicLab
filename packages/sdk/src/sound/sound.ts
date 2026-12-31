@@ -5,6 +5,7 @@ import {
   type ContextLike,
 } from "./audio-session";
 import { Chord, Note } from "tonal";
+import { plainSymbol } from "../chords/chord-symbol";
 import { createCancelable } from "../timing/cancelable";
 import { spellMidi } from "../theory/spelling";
 import {
@@ -13,7 +14,7 @@ import {
   type EffectsInput,
   type FxFactory,
 } from "./effects";
-import { loopPlan, sampleFor } from "./drone-loop";
+import { fadeCopy, loopPlan, sampleFor } from "./drone-loop";
 import { createSampleLibrary, type SampleCarry } from "./samples";
 import {
   DRUM_KIT,
@@ -232,9 +233,9 @@ export function toFrequency(pitch: Pitch): number {
   return frequency;
 }
 
-/** Notes of a chord symbol, voiced upward from the root, e.g. ("Cmaj7", 3) → ["C3","E3","G3","B3"]. */
+/** Notes of a chord symbol ("B♭", "CΔ7" too), voiced upward from the root, e.g. ("Cmaj7", 3) → ["C3","E3","G3","B3"]. */
 export function voiceChord(symbol: string, octave = 3): string[] {
-  const chord = Chord.get(symbol);
+  const chord = Chord.get(plainSymbol(symbol));
   if (chord.empty || chord.notes.length === 0)
     throw new RangeError(`Unknown chord "${symbol}"`);
   const voiced: string[] = [];
@@ -636,17 +637,20 @@ export function createSound(
       }).connect(output);
       source.playbackRate.setValueAtTime(frequency / base, from);
       source.playbackRate.exponentialRampToValueAtTime(target / base, until);
+      // The release comes after this, as a plain note's does.
+      const held = Math.min(seconds, buffer.duration);
+      // Already fading: stopping it again would bring it back to full first (see LayeredSampler).
+      const note = {
+        stop: () => {
+          if (at + held > Tone.now()) source.stop();
+        },
+      };
       source.onended = () => {
-        gliding.delete(source);
+        gliding.delete(note);
         disposeLive(source);
       };
-      gliding.add(source);
-      source.start(
-        at,
-        0,
-        Math.min(seconds + sampler.release, buffer.duration),
-        velocity,
-      );
+      gliding.add(note);
+      source.start(at, 0, held, velocity);
       return;
     }
     const Voice = (
@@ -1266,17 +1270,18 @@ export function createSound(
             const { note, rate } = sampleFor(samples.notes, frequency);
             const buffer = samples.buffer(note);
             const plan = loopPlan(buffer.duration);
-            // Offsets are sample seconds; start, length and fades are heard seconds.
+            // Its level is its own gain's: Tone's fade-out would come after the length, not within it.
+            const copy = new Tone.Gain(0).connect(gain);
+            fadeCopy(copy.gain, plan, next, rate);
+            // Offsets are sample seconds; start and length are heard seconds.
             const source = new Tone.ToneBufferSource({
               url: buffer,
               playbackRate: rate,
-              fadeIn: plan.overlap / rate,
-              fadeOut: plan.overlap / rate,
-              curve: "linear",
-            }).connect(gain);
+            }).connect(copy);
             source.onended = () => {
               playing.delete(source);
               disposeLive(source);
+              disposeLive(copy);
             };
             playing.set(source, { base: frequency / rate, at: next });
             source.start(next, plan.from, plan.length / rate);

@@ -247,6 +247,13 @@ export function LinkCapture({
           <button type="button" className={c("button")} onClick={onMicrophone}>
             Record with the microphone
           </button>
+          <button
+            type="button"
+            className={c("button ghost")}
+            onClick={onCancel}
+          >
+            Cancel
+          </button>
         </div>
       </div>
     );
@@ -319,12 +326,17 @@ export function LinkCapture({
               type="button"
               className={c("button primary")}
               data-testid="media-link-share"
-              disabled={phase.at === "asking" || Boolean(playerError)}
+              // Until the player has loaded it drops what it's told, and only silence would be recorded.
+              disabled={
+                phase.at === "asking" || Boolean(playerError) || !player?.loaded
+              }
               onClick={() => void share()}
             >
               {phase.at === "asking"
                 ? "Waiting for you to share…"
-                : "Share this tab and record"}
+                : player?.loaded || playerError
+                  ? "Share this tab and record"
+                  : "Loading the video…"}
             </button>
             <button
               type="button"

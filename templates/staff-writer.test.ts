@@ -1,0 +1,139 @@
+import { describe, expect, it, vi } from "vitest";
+import { fullTheory } from "../packages/sdk/src/theory/theory-full";
+import { cutScript, runScript } from "./cut-script";
+
+const FILE = "staff-writer.html";
+const theory = fullTheory();
+const { Note } = theory;
+
+function writer(question: object, pitches: string[], over: object = {}) {
+  const feedback = { textContent: "" };
+  const finish = vi.fn();
+  const scope: Record<string, any> = {
+    lab: { theory },
+    Note,
+    current: question,
+    answered: false,
+    entry: {
+      notes: pitches.map((p) =>
+        p === "rest" ? { rest: true, pitches: [] } : { pitches: [p] },
+      ),
+      querySelector: () => null,
+    },
+    $: (id: string) =>
+      id === "feedback" ? feedback : { value: "given", checked: false },
+    say: (note: string) => note,
+    finish,
+    ...over,
+  };
+  runScript(
+    `${[
+      "const INTERVALS =",
+      "const LETTERS =",
+      "const stepOf =",
+      "const same =",
+      "const an =",
+      "const written =",
+      "const spelledAs =",
+      "function intervalName(",
+      "function judge(",
+      "function check(",
+    ]
+      .map((head) => cutScript(FILE, head))
+      .join("\n")} check();`,
+    scope,
+  );
+  return { said: feedback.textContent, judged: finish.mock.calls };
+}
+
+describe("Staff Writer: what isn't an answer yet doesn't count", () => {
+  const note = { mode: "note", pc: "C", answer: ["C4"] };
+  const interval = {
+    mode: "interval",
+    dir: "up",
+    ivl: "3M",
+    name: "major 3rd",
+    given: ["C4"],
+    answer: ["C4", "E4"],
+  };
+  const scale = {
+    mode: "scale",
+    tonic: "C",
+    scale: { name: "major" },
+    up: ["C", "D", "E", "F", "G", "A", "B"],
+    given: ["C4"],
+    answer: ["C4", "D4", "E4", "F4", "G4", "A4", "B4", "C5"],
+  };
+  const chord = {
+    mode: "chord",
+    pcs: ["C", "E", "G"],
+    inv: 0,
+    answer: ["C4", "E4", "G4"],
+  };
+  it.each([
+    ["two notes for one", note, ["C4", "D4"], "Write just one note."],
+    ["a rest", note, ["C4", "rest"], "Leave out rests: write only notes."],
+    [
+      "two notes for an interval",
+      interval,
+      ["C4", "E4", "G4"],
+      "Add just one note to the one given.",
+    ],
+    [
+      "half a scale",
+      scale,
+      ["C4", "D4", "E4"],
+      "Not finished: it has 8 notes, and you wrote 3.",
+    ],
+    ["one note of a chord", chord, ["C4"], "Write all the chord's notes."],
+  ])("%s", (_, question, pitches, says) => {
+    expect(writer(question, pitches)).toEqual({ said: says, judged: [] });
+  });
+  it("a whole answer, right or wrong, does", () => {
+    expect(writer(note, ["C4"]).judged).toEqual([[true, "Right: C4."]]);
+    expect(writer(note, ["D4"]).judged[0]![0]).toBe(false);
+    expect(writer(scale, ["C4", "D4", "Eb4"]).judged[0]![0]).toBe(false);
+  });
+  it("names the interval written in words", () => {
+    const third = (wrote: string) => writer(interval, ["C4", wrote]).judged[0]!;
+    expect(third("C#4")[1]).toContain("(an augmented unison above)");
+    expect(third("F4")[1]).toContain("(a perfect 4th above)");
+    expect(third("E5")[1]).toContain("(a major 10th above)");
+    expect(third("Cb5")[1]).toContain("(a diminished octave above)");
+  });
+});
+
+describe("Staff Writer on the guitar's clef", () => {
+  const heard = (clef: string, press: string) => {
+    const sequence = vi.fn();
+    const clicks: Record<string, () => void> = {};
+    runScript(
+      `${[
+        "const sounding =",
+        "function play(",
+        '$("hear-mine").addEventListener(',
+        '$("hear-answer").addEventListener(',
+      ]
+        .map((head) => cutScript(FILE, head))
+        .join("\n")}`,
+      {
+        Note,
+        lab: { sound: { sequence } },
+        current: { mode: "note", answer: ["C4"] },
+        entry: { notes: [{ pitches: ["E4"] }, { pitches: ["C4", "G4"] }] },
+        $: (id: string) => ({
+          value: clef,
+          addEventListener: (_: string, run: () => void) => (clicks[id] = run),
+        }),
+      },
+    );
+    clicks[press]!();
+    return sequence.mock.lastCall![0];
+  };
+  it("plays both answers where a guitar sounds", () => {
+    expect(heard("treble-8", "hear-mine")).toEqual([52, [48, 55]]);
+    expect(heard("treble-8", "hear-answer")).toEqual([48]);
+    expect(heard("treble", "hear-mine")).toEqual([64, [60, 67]]);
+    expect(heard("treble", "hear-answer")).toEqual([60]);
+  });
+});

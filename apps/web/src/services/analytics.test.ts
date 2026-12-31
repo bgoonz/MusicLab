@@ -100,3 +100,38 @@ describe("counting a real practice", () => {
     expect(send).not.toHaveBeenCalled();
   });
 });
+
+describe("counting a visit", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // It runs in an effect of the app's root: an error here took the whole page away.
+  it("still counts, and never throws, where the browser blocks storage", () => {
+    vi.stubGlobal(
+      "document",
+      Object.assign(new EventTarget(), {
+        referrer: "",
+        readyState: "loading",
+        visibilityState: "visible",
+      }),
+    );
+    vi.stubGlobal(
+      "window",
+      Object.assign(new EventTarget(), {
+        setTimeout: () => 1,
+        clearTimeout: () => {},
+      }),
+    );
+    vi.stubGlobal("location", { hostname: "x.test", pathname: "/" });
+    const blocked = () => {
+      throw new DOMException("Access is denied", "SecurityError");
+    };
+    vi.stubGlobal("sessionStorage", { getItem: blocked, setItem: blocked });
+    const analytics = new FirestoreAnalytics({
+      projectId: "p",
+      fetch: vi.fn(),
+    });
+    const count = vi.spyOn(analytics, "count");
+    expect(() => analytics.visit()).not.toThrow();
+    expect(count).toHaveBeenCalledWith("visits");
+  });
+});

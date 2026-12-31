@@ -4,6 +4,7 @@ import { useIceServers, type RelayOffer } from "./useIceServers";
 import { toCredits } from "../app/Credits";
 import { Button, Notice } from "../ui";
 import styles from "./Live.module.css";
+import { useNow } from "./useNow";
 
 const c = classes(styles);
 
@@ -21,19 +22,28 @@ export function RelayNote({
   relay: ReturnType<typeof useIceServers>;
   failed: boolean;
 }) {
-  if (relay.relayUntil) {
-    const until = new Date(relay.relayUntil).toLocaleTimeString(undefined, {
+  const now = useNow(relay.relayUntil !== null);
+  const until =
+    relay.relayUntil &&
+    new Date(relay.relayUntil).toLocaleTimeString(undefined, {
       hour: "numeric",
       minute: "2-digit",
     });
+  if (relay.relayUntil && relay.relayUntil > now)
     return (
       <p className={c("muted small")} data-testid="relay-active">
-        Using the relay until {until}. After that, reload to connect directly
-        again, or buy another hour.
+        {failed
+          ? `The relay is on until ${until}, but the call still didn't get through. Try another network, or ask the other person to.`
+          : `Using the relay until ${until}. After that, reload to connect directly again, or buy another hour.`}
       </p>
     );
-  }
-  if (!failed) return null;
+  if (!failed)
+    return until ? (
+      <p className={c("muted small")} data-testid="relay-ended">
+        Your relay hour ended at {until}. If the call drops, you can connect
+        directly again or buy another hour.
+      </p>
+    ) : null;
   const offer = relay.offer;
   if (!offer?.available)
     return (

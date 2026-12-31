@@ -259,6 +259,13 @@
   width: 100%;
   max-width: 520px;
 }
+/* The player's place while its file comes, or what went wrong: as high as Chrome's player. */
+.preview-wait {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  margin: 0;
+}
 .preview-video,
 .preview-image {
   max-width: 100%;
@@ -353,6 +360,13 @@
 }
 .add-hint {
   font-size: var(--text-sm);
+}
+/* Files can't be dropped from another app on a phone; on an iPad they can. */
+@media (pointer: coarse) and (max-width: 720px),
+  (pointer: coarse) and (max-height: 500px) {
+  .add-hint {
+    display: none;
+  }
 }
 .browser {
   border-radius: var(--radius-lg);

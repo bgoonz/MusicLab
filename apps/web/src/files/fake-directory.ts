@@ -1,9 +1,14 @@
 import type { DirHandle, FileHandle } from "./directory-store";
 
+const same = (a: string, b: string) => {
+  const [x, y] = [a, b].map((name) => name.normalize("NFC").toUpperCase());
+  return x === y;
+};
+
 /**
  * An in-memory folder with the handle calls DirectoryStore uses, for unit tests. Names are matched ignoring
- * case, as on macOS and Windows. `withMove: false` leaves out FileSystemHandle.move, as older Chrome does
- * for a picked folder.
+ * case, as on macOS and Windows, and as a Mac's disk does "ß" with "SS" and é with e and an accent.
+ * `withMove: false` leaves out FileSystemHandle.move, as older Chrome does for a picked folder.
  */
 export class FakeDirectory implements DirHandle {
   readonly kind = "directory" as const;
@@ -15,8 +20,7 @@ export class FakeDirectory implements DirHandle {
   ) {}
 
   #find(name: string) {
-    for (const [key, value] of this.entries)
-      if (key.toLowerCase() === name.toLowerCase()) return value;
+    for (const [key, value] of this.entries) if (same(key, name)) return value;
     return undefined;
   }
 
@@ -52,7 +56,7 @@ export class FakeDirectory implements DirHandle {
 
   async removeEntry(name: string): Promise<void> {
     for (const [key, value] of this.entries)
-      if (key.toLowerCase() === name.toLowerCase()) {
+      if (same(key, name)) {
         this.entries.delete(key);
         if (value instanceof FakeFile && !value.moving) value.removed = true;
         return;

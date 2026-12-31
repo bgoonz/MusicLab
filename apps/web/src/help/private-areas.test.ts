@@ -87,7 +87,7 @@ const AREAS: [string, string, string][] = [
   ],
   [
     "live/LiveRoomPage.tsx",
-    'aria-live="polite" data-help-private',
+    'data-testid="transcript-lines" data-help-private',
     "the live transcript",
   ],
   [
@@ -102,12 +102,12 @@ const AREAS: [string, string, string][] = [
   ],
   [
     "live/LiveRoomPage.tsx",
-    "<span data-help-private>{room.recordingBy}</span>",
+    "<span data-help-private>{othersNotice}</span>",
     "who is recording",
   ],
   [
     "live/StatusLine.tsx",
-    'role="status"\n      data-help-private={named || undefined}',
+    'className={c("status")}\n      data-help-private={named || undefined}',
     "the other person's name in the call status",
   ],
   [

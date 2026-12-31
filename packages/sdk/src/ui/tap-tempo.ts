@@ -38,7 +38,9 @@ export function tapTempo(
     }
   }
   const mid = middle(gaps);
-  const kept = gaps.filter((gap) => near(gap, mid));
+  let kept = gaps.filter((gap) => near(gap, mid));
+  // Two gaps too far apart to agree on a middle: the last one is the tempo being tapped now.
+  if (!kept.length) kept = gaps.slice(-1);
   return {
     taps,
     bpm: 60_000 / (kept.reduce((a, b) => a + b, 0) / kept.length),

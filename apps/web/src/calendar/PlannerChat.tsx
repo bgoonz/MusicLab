@@ -27,7 +27,7 @@ import { useUserSettings } from "../app/settings";
 import {
   MAX_CHAT,
   addDays,
-  emptyWeek,
+  changeWeek,
   weekId,
   type CalendarWeek,
   type PlannerChatMessage,
@@ -95,6 +95,30 @@ export function PlannerChat({
   const lastHistory = useRef<PlannerChatMessage[] | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const chat = week?.chat ?? [];
+  // The names of the musician's own tools, read once a proposal uses one.
+  const [toolTitles, setToolTitles] = useState<ReadonlyMap<string, string>>(
+    new Map(),
+  );
+  const namesTools = chat.some((message) =>
+    message.actions?.some(
+      ({ action }) =>
+        action.type === "create_routine" && action.drills.some((d) => d.toolId),
+    ),
+  );
+  useEffect(() => {
+    if (!namesTools) return;
+    let live = true;
+    services.tools
+      .list()
+      .then(
+        (tools) =>
+          live && setToolTitles(new Map(tools.map((t) => [t.id, t.title]))),
+      )
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [namesTools, services.tools]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
@@ -106,11 +130,10 @@ export function PlannerChat({
     change: (chat: PlannerChatMessage[]) => PlannerChatMessage[],
   ) {
     if (!week) return;
-    const fresh = (await calendar.get(week.id)) ?? emptyWeek(week.id, user.id);
-    const saved = await calendar.save({
+    const saved = await changeWeek(calendar, week.id, user.id, (fresh) => ({
       ...fresh,
       chat: change(fresh.chat ?? []).slice(-MAX_CHAT),
-    });
+    }));
     onWeekChange(saved);
     return saved;
   }
@@ -268,6 +291,8 @@ export function PlannerChat({
     const message = chat.find((m) => m.at === messageAt);
     if (!message?.actions || !week) return;
     setBusy(accept ? "Applying…" : null);
+    // Not the last answer's characters and time.
+    setProgress({});
     const outcomes = new Map<
       number,
       { status: "accepted" | "skipped" | "failed"; detail?: string }
@@ -357,7 +382,9 @@ export function PlannerChat({
                     className={c(`proposal ${proposal.status}`)}
                     data-testid="proposal"
                   >
-                    <span>{describeAction(proposal.action, routines)}</span>
+                    <span>
+                      {describeAction(proposal.action, routines, toolTitles)}
+                    </span>
                     {proposal.status === "proposed" ? (
                       <div className={c("row")}>
                         <Button
@@ -414,10 +441,16 @@ export function PlannerChat({
         {busy && (
           <li>
             <span role="status" className="ai-progress-block">
-              <AiProgress
-                progress={{ ...progress, message: busy }}
-                testId="planner-progress"
-              />
+              {progress.startedAt ? (
+                <AiProgress
+                  progress={{ ...progress, message: busy }}
+                  testId="planner-progress"
+                />
+              ) : (
+                <span className="busy">
+                  <span className="spinner" aria-hidden="true" /> {busy}
+                </span>
+              )}
               {progress.pick && <PickedModel pick={progress.pick} />}
             </span>
           </li>

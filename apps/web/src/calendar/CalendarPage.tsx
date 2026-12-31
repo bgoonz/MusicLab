@@ -6,6 +6,7 @@ import { RoutinesSection } from "../practice/RoutinesSection";
 import {
   addDays,
   addSlot,
+  changeWeek,
   emptyWeek,
   practicedDays,
   removeSlot,
@@ -50,6 +51,8 @@ const NARROW =
 
 const PAST_NOTICE =
   "Past days can't be planned. Drop on today or a later day, or use → for next week.";
+const REST_NOTICE =
+  "That's a rest day. Pick another day, or open its week to change it.";
 
 /**
  * The practice calendar: a week of planned routines and finished sessions (or a month at a glance),
@@ -61,7 +64,7 @@ export function CalendarPage() {
   const today = toDateKey(new Date());
   const [view, setView] = useState<View>(NARROW ? "agenda" : "week");
   const [start, setStart] = useState(() => weekStart(today));
-  const [week, setWeek] = useState<CalendarWeek | null>(null);
+  const [loadedWeek, setWeek] = useState<CalendarWeek | null>(null);
   const [routineList, setRoutineList] = useState<RoutineRecord[]>([]);
   const [sessionList, setSessionList] = useState<SessionRecord[]>([]);
   // Until routines and sessions are known, don't decide whether this is a first visit.
@@ -69,6 +72,8 @@ export function CalendarPage() {
   const [monthWeeks, setMonthWeeks] = useState<CalendarWeek[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
+  // Apart from a failed read: a failed save reads the week again, which must not wipe its message.
+  const [saveError, setSaveError] = useState("");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved">(
     "idle",
   );
@@ -78,9 +83,10 @@ export function CalendarPage() {
   // so their saves land in order.
   const weekRef = useRef<CalendarWeek | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const lastSave = useRef(0);
   useEffect(() => {
-    weekRef.current = week;
-  }, [week]);
+    weekRef.current = loadedWeek;
+  }, [loadedWeek]);
   // The week on screen now, for answers that arrive after moving to another week.
   const shownId = useRef("");
   usePageMeta("Calendar | Practice Lab", "Plan and track your practice week.", {
@@ -88,11 +94,16 @@ export function CalendarPage() {
   });
 
   const id = weekId(start);
+  // Until the week moved to has loaded, its days are empty: never the last week's plan under new dates.
+  const week = loadedWeek?.id === id ? loadedWeek : null;
   useEffect(() => {
     shownId.current = id;
   }, [id]);
   // A notice about the last drag is about the week it happened in.
-  useEffect(() => setNotice(""), [id]);
+  useEffect(() => {
+    setNotice("");
+    setSaveError("");
+  }, [id]);
   // ...and fades after a few seconds.
   useEffect(() => {
     if (!notice) return;
@@ -133,11 +144,14 @@ export function CalendarPage() {
       d = addDays(d, 7)
     )
       ids.add(weekId(d));
-    void Promise.all([...ids].map((wid) => calendar.get(wid))).then(
-      (weeks) =>
-        live &&
-        setMonthWeeks(weeks.filter((w): w is CalendarWeek => w !== null)),
-    );
+    void Promise.all([...ids].map((wid) => calendar.get(wid)))
+      .then(
+        (weeks) =>
+          live &&
+          setMonthWeeks(weeks.filter((w): w is CalendarWeek => w !== null)),
+      )
+      // The week on screen is read beside this one, and says when reading fails.
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -158,7 +172,7 @@ export function CalendarPage() {
       live = false;
     };
   }, [id, today, calendar, refresh]);
-  const thisWeek = id === weekId(today) ? week : currentWeek;
+  const thisWeek = id === weekId(today) ? (week ?? currentWeek) : currentWeek;
   const routineById = useMemo(
     () => new Map(routineList.map((r) => [r.id, r])),
     [routineList],
@@ -172,18 +186,21 @@ export function CalendarPage() {
     weekRef.current = next;
     setWeek(next);
     setSaveState("saving");
-    setError("");
+    setSaveError("");
     setNotice("");
+    const turn = ++lastSave.current;
     saveQueue.current = saveQueue.current.then(async () => {
       try {
         const saved = await saveWeekChange(calendar, next, change);
-        if (weekRef.current === next) {
+        if (turn !== lastSave.current) return;
+        setSaveState("saved");
+        // Another week may be on screen by now.
+        if (weekRef.current?.id === saved.id) {
           weekRef.current = saved;
           setWeek(saved);
-          setSaveState("saved");
         }
       } catch (e) {
-        setError(`Couldn't save: ${(e as Error).message}`);
+        setSaveError(`Couldn't save: ${(e as Error).message}`);
         setSaveState("idle");
         reload();
       }
@@ -197,17 +214,16 @@ export function CalendarPage() {
     const wid = weekId(date);
     if (wid === id) return saveDay(date, (day) => addSlot(day, routineId));
     setSaveState("saving");
-    setError("");
+    setSaveError("");
     saveQueue.current = saveQueue.current.then(async () => {
       try {
-        const other = (await calendar.get(wid)) ?? emptyWeek(wid, user.id);
-        await calendar.save(
-          withDay(other, date, (day) => addSlot(day, routineId)),
+        await changeWeek(calendar, wid, user.id, (w) =>
+          withDay(w, date, (day) => addSlot(day, routineId)),
         );
         setSaveState("saved");
         reload();
       } catch (e) {
-        setError(`Couldn't save: ${(e as Error).message}`);
+        setSaveError(`Couldn't save: ${(e as Error).message}`);
         setSaveState("idle");
       }
     });
@@ -246,8 +262,11 @@ export function CalendarPage() {
           slots.splice(Math.min(index, slots.length), 0, { routineId });
           return { ...day, slots, rest: false };
         };
-        const stored = (await calendar.get(wid)) ?? emptyWeek(wid, user.id);
-        await calendar.save(withDay(stored, date, putBack));
+        // After the removal itself, which may still be saving.
+        await saveQueue.current;
+        await changeWeek(calendar, wid, user.id, (w) =>
+          withDay(w, date, putBack),
+        );
         reload();
       },
     });
@@ -435,9 +454,9 @@ export function CalendarPage() {
         </p>
       ) : null}
 
-      {error && (
-        <Notice tone="bad" role="alert">
-          {error}
+      {(saveError || error) && (
+        <Notice tone="bad" role="alert" data-testid="calendar-error">
+          {saveError || error}
         </Notice>
       )}
 
@@ -558,6 +577,7 @@ export function CalendarPage() {
               week={week}
               routineById={routineById}
               byDate={byDate}
+              planner={!aiOff}
               onToday={() => {
                 if (start !== weekStart(today)) setStart(weekStart(today));
                 // After the week renders, bring today into view.
@@ -591,7 +611,9 @@ export function CalendarPage() {
                     : "")
               }
               onDropRoutine={planOn}
-              onRefused={() => setNotice(PAST_NOTICE)}
+              onRefused={(why) =>
+                setNotice(why === "rest" ? REST_NOTICE : PAST_NOTICE)
+              }
               dragging={dragging}
             />
           )}
@@ -605,8 +627,12 @@ export function CalendarPage() {
               onWeekChange={(next) => {
                 // A planner answer for a week no longer on screen is saved; it shows when you go back.
                 if (next.id !== shownId.current) return;
-                weekRef.current = next;
-                setWeek(next);
+                // Only the conversation: a change to a day may still be saving, and must stay on screen.
+                const shown = weekRef.current;
+                const merged =
+                  shown?.id === next.id ? { ...shown, chat: next.chat } : next;
+                weekRef.current = merged;
+                setWeek(merged);
               }}
               onDataChange={reload}
               routines={routineList}

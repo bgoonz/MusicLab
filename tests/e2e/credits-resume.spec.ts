@@ -31,7 +31,7 @@ const tool = {
   html: `<p id="ok">Tap Trainer works</p>`,
 };
 const SHORT =
-  "You ran out of credits partway through. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
+  "You don't have enough credits left to finish this. Add credits, then Continue: it carries on from where it stopped. This part was charged what it cost so far.";
 
 async function mockServer(page: Page, delayMs = 0) {
   const bodies: Record<string, unknown>[] = [];
@@ -82,7 +82,9 @@ test("a build that runs out of credits pauses, survives the trip to checkout, an
   await page.getByTestId("ai-create").click();
 
   const paused = page.getByTestId("ai-paused");
-  await expect(paused).toContainText("You ran out of credits partway through");
+  await expect(paused).toContainText(
+    "You don't have enough credits left to finish this",
+  );
   await expect(paused.getByText(/credits/i).first()).toBeVisible();
   await expect(page.getByTestId("ai-continue")).toBeVisible();
   const firstRun = bodies[0]!.runId as string;
@@ -92,7 +94,7 @@ test("a build that runs out of credits pauses, survives the trip to checkout, an
   await page.goto("/new?credits=bought&pack=small&cents=500");
   await expect(page).toHaveURL(/\/new$/);
   await expect(page.getByTestId("ai-paused")).toContainText(
-    "ran out of credits partway",
+    "weren't enough credits left to finish",
   );
   await page.getByTestId("ai-continue").click();
 
@@ -142,7 +144,7 @@ test("a build that runs out of credits after you left the Workshop is still offe
 
   await page.goto("/new?code");
   await expect(page.getByTestId("ai-paused")).toContainText(
-    "ran out of credits partway",
+    "weren't enough credits left to finish",
   );
   await page.getByTestId("ai-continue").click();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works", {

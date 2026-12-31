@@ -360,7 +360,11 @@ function SyncFolder({
           size="sm"
           variant="primary"
           data-testid="sync-folder-yes"
-          onClick={() => void sync.begin()}
+          onClick={() =>
+            void sync
+              .begin()
+              .catch(() => showNotice(t("That didn't work. Try again.")))
+          }
         >
           {app ? t("Sync them too") : t("Sync this folder too")}
         </Button>

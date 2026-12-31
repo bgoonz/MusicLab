@@ -42,8 +42,8 @@ supported countries apply.
 4. **Settle** to the real cost, from the usage Anthropic reports and the price list in `anthropic.ts`. A run that never reports back
    counts as the whole $2.
 5. **If the pool can't pay** (switched off, empty, over a limit, no key, the key or credit refused, Anthropic down, a database error),
-   the same request goes on by today's rules, in the same stream, with no error shown. A visitor is asked to sign in. `payWith: "free"`
-   never turns into credits. After Anthropic refuses the credit or limit the pool stays shut for 6 hours (1 hour for a refused key).
+   the same request goes on by today's rules, in the same stream, with no error shown. A visitor is asked to sign in. Credits are charged
+   only where today's rules would: when free AI can't pay and the person has credits. After Anthropic refuses the credit or limit the pool stays shut for 6 hours (1 hour for a refused key).
 
 A build the model itself declines, or that comes back broken, is shown as it is today: it isn't paid for twice.
 

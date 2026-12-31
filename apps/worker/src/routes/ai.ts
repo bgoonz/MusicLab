@@ -12,6 +12,7 @@ import {
 import {
   DigestLessonRequestSchema,
   GenerateRequestSchema,
+  HELP_NEEDS_CREDITS,
   HelpRequestSchema,
   PlannerRequestSchema,
   RunIdSchema,
@@ -444,8 +445,11 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           signal,
           onEvent: (event) => void send(event),
         });
-        await send({ type: "answer", text, usage });
-        return { title: "Page help" };
+        // Sent once the run has settled, with what it cost.
+        return {
+          title: "Page help",
+          final: { type: "answer", text, usage },
+        };
       },
       "The help couldn't answer",
       undefined,
@@ -456,8 +460,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         maxTokens: help.maxTokens,
         prefix,
         exclusive: false,
-        noCredits:
-          "Page help uses credits, and you don't have enough. Add credits in Settings › Plan & billing.",
+        noCredits: `Page help uses credits: a question needs ${HELP_NEEDS_CREDITS} set aside while it's answered, and you don't have that many. Add credits in Settings › Plan & billing.`,
       },
     );
   });

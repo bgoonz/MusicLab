@@ -11,6 +11,10 @@ import { AiUsage } from "../app/free-ai";
 import { useAiOff } from "../app/settings";
 import { classes } from "../app/classes";
 import { useLeaveWarning } from "../app/leave-warning";
+import { explainActionError } from "../app/load-state";
+import { showUndo } from "../app/undo";
+import { sentOrQueued } from "../services/queued-write";
+import { t } from "../i18n";
 import { Button, Dictation, Field, FieldRow, Notice, PageHeader } from "../ui";
 import styles from "./NewLessonPage.module.css";
 import { lessonsScene } from "../art/scenes";
@@ -33,6 +37,8 @@ export function NewLessonPage() {
     transcript?: string;
     title?: string;
     lessonDate?: string;
+    /** The live room's own lesson id, so the room isn't saved a second time. */
+    lessonId?: string;
   };
   const [transcript, setTranscript] = useState(() =>
     typeof handed.transcript === "string" ? handed.transcript : "",
@@ -51,53 +57,82 @@ export function NewLessonPage() {
   /** Only the most recently chosen file is used, even if an earlier one finishes reading later. */
   const fileRequest = useRef(0);
   const fileInput = useRef<HTMLInputElement>(null);
+  const transcriptNow = useRef(transcript);
+  transcriptNow.current = transcript;
   const tooLong = transcript.length > LESSON_LIMITS.transcript;
   // The form is locked while cleaning up and saving, so what's shown is what gets saved, once.
   const busy = saving || cleanup.state.busy;
   const canSave = transcript.trim().length > 0 && !tooLong && !busy;
-  // A pasted transcript isn't kept until Save; leaving first asks (the lesson is saved by then if saving).
-  const { dialog: leaveDialog } = useLeaveWarning(
-    transcript.trim().length > 0 && !saving,
-  );
+  // A pasted transcript isn't kept until the lesson is saved, which comes after the AI: leaving first asks.
+  // Going on to the saved lesson isn't a link, so it doesn't ask.
+  const { dialog: leaveDialog } = useLeaveWarning(transcript.trim().length > 0);
+  /** The AI's notes, kept until they are saved: a save that failed doesn't cost a second request. */
+  const digested = useRef<{
+    text: string;
+    result: NonNullable<Awaited<ReturnType<typeof cleanup.run>>>;
+  } | null>(null);
 
-  async function save(withAi: boolean) {
+  async function save(withAi: boolean, replace = false) {
     if (saving) return;
     setSaving(true);
     try {
-      await saveOnce(withAi);
+      await saveOnce(withAi, replace);
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveOnce(withAi: boolean) {
+  async function saveOnce(withAi: boolean, replace: boolean) {
     setSaveError("");
     const text = transcript.trim();
-    const result = withAi ? await cleanup.run(text) : null;
+    const result = withAi
+      ? digested.current?.text === text
+        ? digested.current.result
+        : await cleanup.run(text, replace)
+      : null;
     if (withAi && !result) return;
+    if (result) digested.current = { text, result };
     try {
-      const lesson = await lessons.save(
-        newLesson({
-          ownerId: user.id,
-          transcript: text,
-          lessonDate,
-          title,
-          digest: result?.digest,
-          usage: result?.usage,
-        }),
-      );
+      const fresh = newLesson({
+        ownerId: user.id,
+        transcript: text,
+        lessonDate,
+        title,
+        digest: result?.digest,
+        usage: result?.usage,
+      });
+      // Only when that lesson is known not to be there: offline, or with one there, this is saved beside it.
+      const free =
+        typeof handed.lessonId === "string" &&
+        handed.lessonId.startsWith("lesson-live-") &&
+        (await lessons.get(handed.lessonId).catch(() => undefined)) === null;
+      const lesson = free ? { ...fresh, id: handed.lessonId! } : fresh;
+      await sentOrQueued(lessons.save(lesson));
       navigate(`/lessons/${lesson.id}`);
     } catch (error) {
-      setSaveError(`Couldn't save the lesson: ${(error as Error).message}`);
+      setSaveError(explainActionError(t("Couldn't save the lesson."), error));
     }
   }
 
   async function openFile(file: File | undefined) {
     if (!file) return;
     const request = ++fileRequest.current;
-    const text = await file.text();
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      if (request === fileRequest.current)
+        setSaveError("Couldn't read that file.");
+      return;
+    }
     if (request !== fileRequest.current) return;
+    const before = transcriptNow.current;
     setTranscript(tidyTranscript(text));
+    if (before.trim())
+      showUndo({
+        message: "The file replaced what was in the box.",
+        onUndo: () => setTranscript(before),
+      });
     if (!title)
       setTitle(
         file.name
@@ -155,9 +190,10 @@ export function NewLessonPage() {
         </Field>
       </FieldRow>
 
-      <label className={c("field lesson-paste")}>
+      {/* Not one <label> around it all: pressing the words would press the button inside. */}
+      <div className={c("field lesson-paste")}>
         <span className={c("row spread field-label")}>
-          <span>Transcript or notes</span>
+          <label htmlFor="lesson-transcript">Transcript or notes</label>
           <Button variant="link" onClick={() => fileInput.current?.click()}>
             Open a text or caption file
           </Button>
@@ -171,7 +207,7 @@ export function NewLessonPage() {
           <textarea
             disabled={busy}
             data-testid="lesson-transcript"
-            aria-label="Transcript or notes"
+            id="lesson-transcript"
             rows={14}
             value={transcript}
             placeholder={
@@ -194,7 +230,7 @@ export function NewLessonPage() {
           {tooLong &&
             ". That's longer than a lesson usually is; split it into parts."}
         </span>
-      </label>
+      </div>
 
       <div className={c("row")}>
         {cleanup.state.busy ? (
@@ -224,7 +260,7 @@ export function NewLessonPage() {
         )}
         <CleanupStatus
           state={cleanup.state}
-          onReplace={cleanup.replaceRunning}
+          onReplace={() => void save(true, true)}
         />
       </div>
       {saveError && (

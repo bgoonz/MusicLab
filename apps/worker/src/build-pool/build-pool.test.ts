@@ -478,14 +478,29 @@ describe("the pool and paid credits", () => {
     expect(await left()).toBeLessThan(5_000_000);
   });
 
-  it("never charges somebody who asked for free AI, when Anthropic is down", async () => {
+  it("leaves a fix on a model they chose to their credits", async () => {
+    const { build, anthropic } = await paying();
+    await build(
+      { user: "u1" },
+      { ...fix(BASE_TOOL), model: "openai/gpt-6.2-sol" },
+    );
+    expect(anthropic.asked).toHaveLength(0);
+  });
+
+  it("charges credits only once the account's own free builds are gone, when Anthropic is down", async () => {
     const { build, left, status } = await paying({
       answers: [refuses(529, "overloaded_error", "Overloaded")],
     });
-    for (let n = 0; n < 14; n++)
-      await build({ user: "u1" }, { ...NEW_TOOL, payWith: "free" });
+    const free = { ...NEW_TOOL, payWith: "free" };
+    const { remaining } = (await status("u1")) as { remaining: number };
+    expect(remaining).toBeGreaterThan(0);
+    for (let n = 0; n < remaining; n++) await build({ user: "u1" }, free);
     expect(await status("u1")).toMatchObject({ remaining: 0 });
     expect(await left()).toBe(5_000_000);
+    // Then as it is without the pool (Bryan, 30 December: switch to credits by itself).
+    expect(last(await build({ user: "u1" }, free))).toMatchObject({
+      cost: { paid: true },
+    });
   });
 });
 

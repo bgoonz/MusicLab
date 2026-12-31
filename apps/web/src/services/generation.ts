@@ -142,9 +142,16 @@ export async function postStream<E extends { type: string }, R>(
     buffer += value ?? "";
     const lines = buffer.split("\n");
     buffer = ended ? "" : (lines.pop() ?? "");
-    for (const line of lines) {
+    for (const [index, line] of lines.entries()) {
       if (!line.trim()) continue;
-      const event = JSON.parse(line) as E;
+      let event: E;
+      try {
+        event = JSON.parse(line) as E;
+      } catch (error) {
+        // The stream closed in the middle of its last line: the connection dropped.
+        if (ended && index === lines.length - 1) throw new ConnectionLost();
+        throw error;
+      }
       const result = done(event);
       if (result !== undefined) return result;
       if (event.type === "error") {
@@ -339,13 +346,13 @@ export function freeGenerator(
   });
   // Free AI always lets Auto choose (Bryan, 9 December: "Everything should use the auto picker"):
   // nobody picks a model for it, so a model saved for a key or credits mustn't turn Auto off. Paid
-  // credits keep the person's own choice.
+  // credits keep the person's own choice, as does a fix that names no purse (ai-payer.ts payWithFor).
   const body = <R extends { payWith?: "free" | "credits" }>(
     request: R,
     runId?: string,
   ) => ({
     ...request,
-    ...(request.payWith === "credits" ? {} : { autoModel: true }),
+    ...(request.payWith === "free" ? { autoModel: true } : {}),
     ...(runId ? { runId } : {}),
   });
   return {

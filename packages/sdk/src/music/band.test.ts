@@ -183,6 +183,35 @@ describe("lab.band: several chords, or none, in a bar", () => {
     ]);
   });
 
+  it("fills a bar longer than its patterns, with feel strict too", () => {
+    const { band, played, play } = rig();
+    band({
+      chords: ["F"],
+      bass: "two-beat",
+      groove: "rock",
+      comping: "pulse",
+      feel: "strict",
+    });
+    play(1, 5);
+    const of = (part: string) => played.filter((p) => p.part === part);
+    expect(
+      Math.max(...beatsOf(of("drums")[0]!.pattern)),
+    ).toBeGreaterThanOrEqual(4);
+    expect(beatsOf(of("chords")[0]!.pattern)).toEqual([0, 1, 2, 3, 4]);
+    expect(of("bass").map((p) => [p.time, pitchClass(p.note)])).toEqual([
+      [0, "F"],
+      [2, "C"],
+      [4, "F"],
+    ]);
+  });
+
+  it("reads chords written with ♭ and Δ", () => {
+    const { band, played, play } = rig();
+    band({ chords: ["B♭", "E♭Δ7"], comping: "pulse", ...strict });
+    play(2);
+    expect(played.map((p) => p.chord)).toEqual(["Bb", "Ebmaj7"]);
+  });
+
   it("strikes the second chord of a bar when the rhythm holds one chord", () => {
     const { band, played, play } = rig();
     band({ chart: "| C G |", comping: "sustain", ...strict });

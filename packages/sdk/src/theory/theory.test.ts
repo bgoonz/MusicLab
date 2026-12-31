@@ -88,6 +88,7 @@ describe("spelling in the key", () => {
       "F#3",
     ]);
     expect(theory.chordNotes("A", 3)).toEqual(["A3", "C#4", "E4"]);
+    expect(theory.chordNotes("B♭", 3)).toEqual(["Bb3", "D4", "F4"]);
     expect(theory.chordNotes("F#m7", 3)).toEqual(["F#3", "A3", "C#4", "E4"]);
     expect(theory.chordNotes("Db", 4)).toEqual(["Db4", "F4", "Ab4"]);
     // Octaves follow the pitch, not the letter: B# sits just above B.

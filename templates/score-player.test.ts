@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript } from "./cut-script";
 
 // Score Player's adaptive practice (plan rank 2, 19 December 2026): after a Wait for me run with wrong
 // notes, the weakest bars loop in Wait for me until clean twice, then in time from 70% up to the
@@ -46,5 +47,19 @@ describe("Score Player: looping the weakest bars", () => {
     expect(timeRates(0.8)).toEqual({ rate: 0.55, rampTo: 0.8 });
     expect(timeRates(0.3)).toEqual({ rate: 0.25, rampTo: 0.3 });
     expect(timeRates(0.25)).toEqual({ rate: 0.25, rampTo: 0.25 });
+  });
+});
+
+describe("Score Player: opening another score", () => {
+  it("starts its results again", async () => {
+    const scope: Record<string, any> = {
+      opening: 0,
+      passes: 4,
+      bestSpeed: 1.2,
+      played: true,
+      sheet: { load: async () => {}, info: {} },
+    };
+    await runScript(`${cutScript("score-player.html", "async function draw(")} return draw("", {});`, scope);
+    expect([scope.passes, scope.bestSpeed, scope.played]).toEqual([0, 0, false]);
   });
 });

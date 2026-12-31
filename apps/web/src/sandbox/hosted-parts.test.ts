@@ -146,6 +146,42 @@ describe("createHostedParts", () => {
     );
   });
 
+  it("keeps asking when one ask is refused in passing: the job goes on", async () => {
+    const t = setup({
+      replies: [
+        new Response("Bad gateway", { status: 502 }),
+        json({ error: "Too many requests" }, 429),
+        json({ pending: true }, 202),
+        new Response("", { status: 503 }),
+        json(answer),
+      ],
+    });
+    expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+    expect(t.sent.filter((s) => s.init.method === "GET")).toHaveLength(5);
+  });
+
+  it("stops at once when the service says the job failed", async () => {
+    const t = setup({
+      replies: [json({ detail: "The notes couldn't be written down." }, 500)],
+    });
+    await expect(t.hear(samples, 22_050, range)).rejects.toThrow(
+      "couldn't be written down",
+    );
+    expect(t.sent.filter((s) => s.init.method === "GET")).toHaveLength(1);
+  });
+
+  it("gives up at the deadline when every ask is refused", async () => {
+    const t = setup({
+      replies: Array.from(
+        { length: 500 },
+        () => new Response("", { status: 503 }),
+      ),
+    });
+    await expect(t.hear(samples, 22_050, range)).rejects.toThrow(
+      "took too long",
+    );
+  });
+
   it("gives up after a while on a job that never ends", async () => {
     const t = setup({ replies: [] });
     await expect(t.hear(samples, 22_050, range)).rejects.toThrow(

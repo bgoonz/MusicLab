@@ -5,6 +5,8 @@ import {
   stepRange,
   swingOf,
   clicksIn,
+  countInBeats,
+  startsBar,
   timeSteps,
   type Step,
 } from "./sheet-timing";
@@ -63,6 +65,29 @@ describe("sheet timing", () => {
     expect(range.endTime).toBe(4);
   });
 
+  it("plays a whole score with every repeat, the last section's too", () => {
+    // |: 0 :|: 1 2 :| in whole notes.
+    const steps = timeSteps(
+      [0, 0, 1, 2, 1, 2].map((measure, at) => ({
+        at,
+        bpm: 120,
+        measure,
+        notes: [note(60, 1)],
+        place: 0,
+      })),
+    );
+    expect(stepRange(steps, 0, 2, fourFour)).toMatchObject({
+      first: 0,
+      end: 6,
+      endTime: 12,
+    });
+    // Bars chosen out of it are played once.
+    expect(stepRange(steps, 1, 2, fourFour)).toMatchObject({
+      first: 2,
+      end: 4,
+    });
+  });
+
   it("finds the step playing at a time", () => {
     const steps = timeSteps(quarters(2));
     expect(stepAt(steps, 0)).toBe(0);
@@ -90,6 +115,78 @@ describe("the click in a bar", () => {
   });
   it("ends a short last bar where the music ends", () => {
     expect(at(3, 4)).toEqual(["0!", "1", "2"]);
+  });
+});
+
+describe("the count-in", () => {
+  it("is whole bars before a whole bar", () => {
+    expect(countInBeats(1, { meter: 4, pickup: 0 })).toBe(4);
+    expect(countInBeats(2, { meter: 3, pickup: 0 })).toBe(6);
+    expect(countInBeats(1, { meter: 1, pickup: 0 })).toBe(1);
+    expect(countInBeats(0, { meter: 4, pickup: 0 })).toBe(0);
+    expect(countInBeats(0, { meter: 4, pickup: 1 })).toBe(0);
+  });
+  it("stops where a pickup begins, so the pickup ends the counted bar", () => {
+    expect(countInBeats(1, { meter: 4, pickup: 1 })).toBe(3); // 1 2 3, the pickup on 4
+    expect(countInBeats(1, { meter: 3, pickup: 1 })).toBe(2); // 1 2, the pickup on 3
+    expect(countInBeats(1, { meter: 6, pickup: 1 })).toBe(5); // eighths: 1 to 5, the pickup on 6
+    expect(countInBeats(1, { meter: 6, pickup: 3 })).toBe(3); // the second half of a 6/8 bar
+    expect(countInBeats(1, { meter: 4, pickup: 0.5 })).toBe(3.5); // on the "and" of 4
+    expect(countInBeats(2, { meter: 4, pickup: 1 })).toBe(7);
+  });
+  it("counts a bar more when a long pickup leaves less than two beats", () => {
+    expect(countInBeats(1, { meter: 4, pickup: 3 })).toBe(5); // 1 2 3 4 1, the pickup on 2
+    expect(countInBeats(1, { meter: 3, pickup: 2 })).toBe(4);
+    expect(countInBeats(1, { meter: 2, pickup: 1 })).toBe(3);
+    expect(countInBeats(2, { meter: 4, pickup: 3 })).toBe(5);
+  });
+});
+
+describe("a bar repeated on its own", () => {
+  // Bars 0, 1, 1, 2 (a repeat around bar 1 alone), two half notes a bar.
+  const steps = timeSteps(
+    [0, 1, 1, 2].flatMap((measure, i) =>
+      [0, 0.5].map((place) => ({
+        at: i + place,
+        place,
+        bpm: 120,
+        measure,
+        notes: [note(60, 0.5)],
+      })),
+    ),
+  );
+  it("starts a bar again the second time round", () => {
+    expect(steps.map((_, i) => startsBar(steps, i))).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+    // A whole note in the repeated bar: one step each time, both at its bar line.
+    const held = timeSteps(
+      [0, 1].map((at) => ({ at, place: 0, bpm: 120, measure: 0, notes: [] })),
+    );
+    expect(startsBar(held, 1)).toBe(true);
+  });
+  it("is played once by a range that ends with it", () => {
+    expect(stepRange(steps, 1, 1, fourFour)).toMatchObject({
+      first: 2,
+      end: 4,
+      startTime: 2,
+      endTime: 4,
+    });
+    expect(stepRange(steps, 0, 1, fourFour)!.end).toBe(4);
+    // A range that goes on past it still takes the repeat.
+    expect(stepRange(steps, 0, 2, fourFour)!.end).toBe(8);
+    // And one that starts in it plays both passes on the way.
+    expect(stepRange(steps, 1, 2, fourFour)).toMatchObject({
+      first: 2,
+      end: 8,
+    });
   });
 });
 

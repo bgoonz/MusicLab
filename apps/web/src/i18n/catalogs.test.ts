@@ -52,6 +52,12 @@ describe("translations", () => {
           `${result.stale.length} unused; npx tsx scripts/i18n.ts apply removes them\n${list(result.stale)}`,
         ).toEqual([]);
       });
+      it("names the Customize with AI button in the guide as the button is named", () => {
+        const [key] = [...messages.keys()].filter((text) =>
+          text.includes("press **Customize with AI**"),
+        );
+        expect(catalog[key!]).toContain(`**${catalog["Customize with AI"]}**`);
+      });
       it("keeps each text's placeholders, links and markup", () => {
         expect(result.problems, list(result.problems)).toEqual([]);
       });

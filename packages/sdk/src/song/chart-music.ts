@@ -111,23 +111,33 @@ export function keyAlters(fifths: number): number[] {
 
 /**
  * Which notes need an accidental: a note whose alteration differs from what the key signature, or an
- * earlier note on the same line or space in the bar, gives it. A tied-over note keeps its sign and
- * shows none. Call `bar()` at each bar line.
+ * earlier note on the same line or space in the bar, gives it. A note tied over the bar line keeps its
+ * sign and shows none, and its sign is its own: a new note after it needs the sign again. Call `bar()`
+ * at each bar line.
  */
 export function accidentals(fifths: number) {
   const key = keyAlters(fifths);
   let inBar = new Map<number, number>();
+  let tiedIn = new Map<number, number>();
   return {
     /** The accidental to print (−2…2, 0 for a natural), or null for none. */
     note(note: Spelled, tiedFromBefore = false): number | null {
       const place = note.octave * 7 + note.letter;
+      if (tiedFromBefore) {
+        if (!inBar.has(place)) tiedIn.set(place, note.alter);
+        return null;
+      }
       const current = inBar.get(place) ?? key[note.letter]!;
+      // After a tied-over note of another alteration the sign is printed too, to be sure of it.
+      const over = inBar.has(place) ? undefined : tiedIn.get(place);
       inBar.set(place, note.alter);
-      if (tiedFromBefore) return null;
-      return note.alter === current ? null : note.alter;
+      return note.alter === current && (over ?? current) === current
+        ? null
+        : note.alter;
     },
     bar() {
       inBar = new Map();
+      tiedIn = new Map();
     },
   };
 }

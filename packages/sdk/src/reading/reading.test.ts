@@ -270,6 +270,32 @@ D2 | G2 B2 d2 | c2 A2 F2 | G6 |]`);
     expect(tune.dropped).toContain("repeats (played once)");
   });
 
+  it("reads the first voice when the voices are switched inside the lines (bug hunt, 30 December)", () => {
+    const listed = parseAbc(`X:1\nM:4/4\nL:1/4\nV:1 clef=treble\nV:2 clef=bass\nK:C\n[V:1] C D E F |\n[V:2] C, C, C, C, |\n[V:1] G4 |]\n[V:2] G,4 |]`);
+    expect(listed.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 67]);
+    expect(listed.length).toBe(8);
+    expect(listed.dropped).toContain("other voices (only the first is read)");
+    // Not listed first, and two voices on one line.
+    const plain = parseAbc(`X:1\nM:4/4\nL:1/4\nK:C\n[V:1] C D E F | [V:2 name="Bass"] C,4 |\n[V:1] G4 |]`);
+    expect(plain.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 67]);
+    // V: lines still switch, and a header's list alone hides nothing.
+    const lines = parseAbc(`X:1\nL:1/4\nV:1\nV:2\nK:C\nV:1\nC D |\nV:2\nC, D, |\nV:1\nE F |]`);
+    expect(lines.notes.map((n) => n.midi)).toEqual([60, 62, 64, 65]);
+    expect(parseAbc(`X:1\nL:1/4\nV:1\nV:2\nK:C\nC D |]`).notes).toHaveLength(2);
+  });
+
+  it("holds a chord tied note by note, and says a meter change on its own line is left out", () => {
+    const tied = parseAbc(`X:1\nM:4/4\nL:1/4\nK:C\n[C-E-G-][CEG] [C-EG][CEG] |]`);
+    expect(tied.notes).toEqual([
+      { start: 0, length: 2, midi: 67 },
+      { start: 2, length: 1, midi: 67 },
+      { start: 3, length: 1, midi: 67 },
+    ]);
+    const change = "meter changes (the first meter is kept)";
+    expect(parseAbc(`X:1\nM:4/4\nL:1/4\nK:C\nC4 |\nM:3/4\nD3 |]`).dropped).toContain(change);
+    expect(parseAbc(`X:1\nM:4/4\nL:1/4\nK:C\nC4 |\nM:4/4\nD4 |]`).dropped).not.toContain(change);
+  });
+
   it("explains text that isn't ABC", () => {
     expect(() => parseAbc("hello there")).toThrow(/K:/);
   });
@@ -284,6 +310,26 @@ describe("parseMidi", () => {
     expect(tune.tempo).toBe(100);
     expect(tune.notes.map((n) => n.midi)).toEqual([67, 69, 71, 79]); // top of the chord
     expect(tune.notes.map((n) => n.length)).toEqual([1, 0.5, 0.5, 2]);
+    expect(tune.dropped).toContain("chords (the top note is kept)");
+  });
+
+  it("keeps the top note of a chord whose notes come a few ticks apart, as a hand plays it", () => {
+    const track = [
+      0, 0x90, 60, 80, // C4 at 0
+      5, 0x90, 67, 80, // G4 at 5
+      3, 0x90, 64, 80, // E4 at 8
+      0x83, 0x58, 0x80, 60, 0, // C4 off at 480
+      0, 0x80, 64, 0,
+      0x83, 0x60, 0x80, 67, 0, // G4 off at 960
+      0, 0xff, 0x2f, 0,
+    ];
+    const bytes = new Uint8Array([
+      ...[0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0],
+      ...[0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length],
+      ...track,
+    ]);
+    const tune = parseMidi(bytes);
+    expect(tune.notes).toEqual([{ start: 0, length: 2, midi: 67 }]);
     expect(tune.dropped).toContain("chords (the top note is kept)");
   });
 
@@ -316,6 +362,29 @@ const XML = `<?xml version="1.0" encoding="UTF-8"?>
 </score-partwise>`;
 
 describe("parseMusicXml", () => {
+  it("goes straight to the last ending, as the ABC reader does (bug hunt, 30 December)", () => {
+    const bar = (step: string, before = "", after = "") =>
+      `<measure>${before}<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>4</duration></note>${after}</measure>`;
+    const left = (number: string) => `<barline location="left"><ending number="${number}" type="start"/></barline>`;
+    const right = (number: string, type = "stop", repeat = "") =>
+      `<barline location="right"><ending number="${number}" type="${type}"/>${repeat}</barline>`;
+    const back = `<repeat direction="backward"/>`;
+    const read = (...bars: string[]) =>
+      parseMusicXml(`<score-partwise><part-list><score-part id="P1"><part-name>Tune</part-name></score-part></part-list><part id="P1">${bars.join("")}</part></score-partwise>`);
+    // C |1 D E :|2 F | G, the first ending two bars long.
+    const tune = read(bar("C"), bar("D", left("1")), bar("E", "", right("1", "stop", back)), bar("F", left("2"), right("2", "discontinue")), bar("G"));
+    expect(tune.notes.map((n) => [n.midi, n.start])).toEqual([[60, 0], [65, 4], [67, 8]]);
+    expect(tune.barStarts).toEqual([0, 4, 8]);
+    expect(tune.length).toBe(12);
+    expect(tune.dropped).toContain("repeats (played once)");
+    // Three endings (the first for two times round): the last. An ending without its end stops at the next.
+    const three = read(bar("C"), bar("D", left("1, 2")), bar("E", left("3")), bar("F"));
+    expect(three.notes.map((n) => n.midi)).toEqual([60, 64, 65]);
+    // An ending with nothing after it is music like any other.
+    const only = read(bar("C"), bar("D", left("1"), right("1", "stop", back)), bar("E"));
+    expect(only.notes.map((n) => n.midi)).toEqual([60, 62, 64]);
+  });
+
   it("reads the first part's melody: ties joined, chords to the top note, grace notes skipped", () => {
     const tune = parseMusicXml(XML);
     expect(tune.title).toBe("Little Song");
@@ -351,6 +420,9 @@ describe("parseMusicXml", () => {
       parseMusicXml(part("<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic><octave-change>-1</octave-change></transpose>"))
         .transpose,
     ).toBe(-14);
+    // A guitar's clef has a small 8 under it: the file's D5 is written D6 and sounds D5.
+    const guitar = parseMusicXml(part("<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>"));
+    expect([guitar.notes[0]!.midi, guitar.transpose]).toEqual([86, -12]);
     const concert = parseMusicXml(part(""));
     expect(concert.transpose).toBeUndefined();
     expect("transpose" in melodyPassage(concert)).toBe(false);
