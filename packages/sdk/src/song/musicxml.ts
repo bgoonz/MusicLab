@@ -1,4 +1,5 @@
 import type { ChordKey } from "../recordings/chord-beats";
+import { dynamicsOf, WRITER } from "../score/sheet-loudness";
 import { speller } from "./chart-music";
 import { scoreInstrument } from "./instruments";
 import { pieces, type Piece } from "./notation-pieces";
@@ -82,8 +83,14 @@ interface Sounding {
   midis: number[];
   /** Where each of `midis` starts and ends as a note: one held past this stretch is tied. */
   spans?: [start: number, end: number][];
+  /** How loud each of `midis` plays, as the MusicXML attribute; "" where the score doesn't say. */
+  loud?: string[];
   drums?: DrumName[];
 }
+
+/** A note's own loudness, as MusicXML writes it: what <lab-sheet> and a notation program play it at. */
+const dynamics = (loudness: number | undefined) =>
+  loudness === undefined ? "" : ` dynamics="${dynamicsOf(loudness)}"`;
 
 /**
  * What sounds, stretch by stretch: notes that share a start are one stem, and a note held while others
@@ -107,6 +114,7 @@ function chordsOf(notes: readonly ScoreNote[]): Sounding[] {
     )
       from++;
     const sounding = new Map<number, [number, number]>();
+    const loud = new Map<number, number>();
     for (let k = from; k < sorted.length && sorted[k]!.start <= a; k++) {
       const n = sorted[k]!;
       if (n.start + n.length < b) continue;
@@ -115,6 +123,8 @@ function chordsOf(notes: readonly ScoreNote[]): Sounding[] {
         Math.min(had?.[0] ?? Infinity, n.start),
         Math.max(had?.[1] ?? 0, n.start + n.length),
       ]);
+      if (n.loudness !== undefined)
+        loud.set(n.midi, Math.max(loud.get(n.midi) ?? 0, n.loudness));
     }
     if (!sounding.size) continue;
     const midis = [...sounding.keys()].sort((x, y) => x - y);
@@ -123,6 +133,7 @@ function chordsOf(notes: readonly ScoreNote[]): Sounding[] {
       length: b - a,
       midis,
       spans: midis.map((midi) => sounding.get(midi)!),
+      loud: midis.map((midi) => dynamics(loud.get(midi))),
     });
   }
   return out;
@@ -230,6 +241,7 @@ function voicesOf(part: SongScore["parts"][number], beat: number): Voice[] {
         .map((h) => ({
           start: h.start,
           drums: h.drums.filter((d) => drums.includes(d)),
+          loud: [dynamics(h.loudness)],
         }))
         .filter((h) => h.drums.length);
       return own.map((h, i) => ({
@@ -241,6 +253,7 @@ function voicesOf(part: SongScore["parts"][number], beat: number): Voice[] {
           ) - h.start,
         midis: [],
         drums: h.drums,
+        loud: h.loud,
       }));
     };
     const hands = voice(["snare", "hat"]);
@@ -418,7 +431,7 @@ export function toMusicXML(score: SongScore): string {
                 return note.drums
                   .map((drum, d) => {
                     const [step, octave, shape] = DRUM_PLACES[drum];
-                    return `<note>${d ? "<chord/>" : ""}<unpitched><display-step>${step}</display-step><display-octave>${octave}</display-octave></unpitched><duration>${p.length}</duration>${head}<stem>${v.stem ?? "up"}</stem>${shape ? `<notehead>${shape}</notehead>` : ""}${d ? "" : beams}${bracket && !d ? `<notations>${bracket}</notations>` : ""}</note>`;
+                    return `<note${note.loud?.[0] ?? ""}>${d ? "<chord/>" : ""}<unpitched><display-step>${step}</display-step><display-octave>${octave}</display-octave></unpitched><duration>${p.length}</duration>${head}<stem>${v.stem ?? "up"}</stem>${shape ? `<notehead>${shape}</notehead>` : ""}${d ? "" : beams}${bracket && !d ? `<notations>${bracket}</notations>` : ""}</note>`;
                   })
                   .join("");
               return note.midis
@@ -437,7 +450,7 @@ export function toMusicXML(score: SongScore): string {
                     (tieStart ? '<tied type="start"/>' : "");
                   const { letter, alter, octave } = spell(midi);
                   const marks = tied + (d ? "" : bracket);
-                  return `<note>${d ? "<chord/>" : ""}<pitch><step>${"CDEFGAB"[letter]}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${octave}</octave></pitch><duration>${p.length}</duration>${ties}${head}${where}${d ? "" : beams}${marks ? `<notations>${marks}</notations>` : ""}</note>`;
+                  return `<note${note.loud?.[d] ?? ""}>${d ? "<chord/>" : ""}<pitch><step>${"CDEFGAB"[letter]}</step>${alter ? `<alter>${alter}</alter>` : ""}<octave>${octave}</octave></pitch><duration>${p.length}</duration>${ties}${head}${where}${d ? "" : beams}${marks ? `<notations>${marks}</notations>` : ""}</note>`;
                 })
                 .join("");
             };
@@ -494,7 +507,7 @@ export function toMusicXML(score: SongScore): string {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
-    `<score-partwise version="4.0"><work><work-title>${esc(score.title)}</work-title></work><part-list>${partList}</part-list>${parts.join("")}</score-partwise>\n`
+    `<score-partwise version="4.0"><work><work-title>${esc(score.title)}</work-title></work><identification><encoding><software>${WRITER}</software></encoding></identification><part-list>${partList}</part-list>${parts.join("")}</score-partwise>\n`
   );
 }
 
@@ -569,6 +582,9 @@ export function toMidiSong(
               played && h.time !== undefined ? tickAt!(h.time) : h.start,
             ),
             drum,
+            ...(played && h.loudness !== undefined
+              ? { velocity: h.loudness }
+              : {}),
           })),
         )
       : part.notes.map((n) => {
@@ -582,8 +598,13 @@ export function toMidiSong(
             beat: quarter(from),
             duration: Math.max(1 / TICKS, quarter(to) - quarter(from)),
             pitch: n.midi,
-            ...(heard && n.velocity !== undefined
-              ? { velocity: Math.max(0.05, Math.min(1, n.velocity)) }
+            ...(heard && (n.loudness ?? n.velocity) !== undefined
+              ? {
+                  velocity: Math.max(
+                    0.05,
+                    Math.min(1, (n.loudness ?? n.velocity)!),
+                  ),
+                }
               : {}),
           };
         }),

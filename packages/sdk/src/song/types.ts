@@ -29,6 +29,11 @@ export interface ScoreNote {
   time?: number;
   duration?: number;
   velocity?: number;
+  /**
+   * How loud it plays beside the song's other notes (0 to 1), when the recording's separated parts said: for
+   * playback only (MusicXML's note `dynamics`, a MIDI velocity). Nothing on the page is placed by it.
+   */
+  loudness?: number;
   /** On a part of two staves (`ScorePart.staves`), 2 puts it on the lower one; 1 or none on the upper. */
   staff?: 1 | 2;
   /**
@@ -49,7 +54,13 @@ export interface ScorePart {
    */
   notes: ScoreNote[];
   /** A drum part: which drums are hit at each tick (`notes` is empty). */
-  hits?: { start: number; drums: DrumName[]; time?: number }[];
+  hits?: {
+    start: number;
+    drums: DrumName[];
+    time?: number;
+    /** As a note's `loudness`. */
+    loudness?: number;
+  }[];
   /** The instrument that plays it, when it was named (instruments.ts ids: "electric_bass", "organ"…). */
   instrument?: string;
   /**

@@ -542,6 +542,69 @@ test("MuScriptor and a separated song: each part written with its own instrument
   expect(asked[0]!.channels).toBe(3);
 });
 
+// Bryan, 30 December 2026: "if the guitar was loud in the recording at a certain point, it should be loud in the
+// playback of the notes". The model gives no loudness; each note's is measured in its own separated part.
+test("a separated song's notes play as loud as each part was, at each moment", async ({ page }) => {
+  test.setTimeout(300_000);
+  await standInModel(page);
+  const recording = song();
+  const set = stems(43, true);
+  // The keys go down to a tenth halfway through the notes; the bass stays as it is.
+  const half = Math.round(4.4 * set.rate);
+  const keys = Float32Array.from(set.other, (x, i) => (i < half ? x : x * 0.1));
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  await keepStems(page, recording, [42, 43, 44], {
+    vocals: wav(set.vocals, set.rate),
+    drums: wav(set.drums, set.rate),
+    bass: wav(set.bass, set.rate),
+    other: wav(keys, set.rate),
+  });
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(recording);
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 200_000 });
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 60_000 });
+
+  await frame.locator("body").evaluate(() => {
+    const w = window as unknown as {
+      lab: { sound: { note: (...a: unknown[]) => void; drum: (...a: unknown[]) => void } };
+      played: { on: string; loud?: number }[];
+    };
+    w.played = [];
+    const { note, drum } = w.lab.sound;
+    w.lab.sound.note = (...a) => {
+      const how = a[3] as { instrument: string; velocity?: number };
+      w.played.push({ on: how.instrument, loud: how.velocity });
+      return note(...a);
+    };
+    w.lab.sound.drum = (...a) => {
+      w.played.push({ on: "drums", loud: (a[2] as { velocity?: number }).velocity });
+      return drum(...a);
+    };
+  });
+  await frame.locator("#play button").press("Enter");
+  const played = () =>
+    frame.locator("body").evaluate(() => (window as unknown as { played: { on: string; loud?: number }[] }).played);
+  await expect.poll(async () => (await played()).filter((n) => n.on === "electric-bass").length, { timeout: 60_000 }).toBeGreaterThan(14);
+  const all = await played();
+  const loud = (on: string) => all.filter((n) => n.on === on).map((n) => n.loud!);
+  const mean = (list: number[]) => list.reduce((sum, v) => sum + v, 0) / list.length;
+  // Every note says how loud it is, the softest a tenth (written to a tenth of a percent, so a hair under).
+  const odd = all.filter(({ loud }) => !(loud !== undefined && loud >= 0.099 && loud <= 1));
+  expect(odd).toEqual([]);
+  for (const on of ["piano", "electric-bass", "drums"]) expect(loud(on).length).toBeGreaterThan(0);
+  const piano = loud("piano");
+  // A tenth in the recording is about a fifth as played (balance() in song/score.ts), and the bass doesn't follow.
+  expect(mean(piano.slice(-9)) / mean(piano.slice(0, 9))).toBeLessThan(0.45);
+  const bass = loud("electric-bass");
+  expect(mean(bass.slice(-3)) / mean(bass.slice(0, 3))).toBeGreaterThan(0.6);
+  await frame.locator("#play button").press("Enter");
+});
+
 test("MuScriptor and a song separated after it was written: written again, once, from the parts", async ({ page }) => {
   test.setTimeout(300_000);
   const asked = await standInModel(page);
