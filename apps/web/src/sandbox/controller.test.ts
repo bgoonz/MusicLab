@@ -670,3 +670,42 @@ describe("switching off when the tool has asked too much this second (tuner, 30 
     expect(takes.handle).not.toHaveBeenCalled();
   });
 });
+
+describe("the answer on writing instruments apart, late (a slow connection, 31 Dec)", () => {
+  afterEach(cleanUp);
+  const partsSent = (posted: unknown[]) =>
+    posted.filter(
+      (m) => (m as { event?: { kind?: string } }).event?.kind === "media-parts",
+    ).length;
+
+  it("tells a tool that started without it, once", () => {
+    let offered = true;
+    const { controller, send, posted } = fakeController(() => 0, {
+      transcribeMedia: async () => ({}),
+      partsMedia: () => offered,
+    });
+    controller.sendMediaParts();
+    expect(partsSent(posted)).toBe(0); // not started yet: init will say it
+    offered = false;
+    send({ type: "ready", sdkVersion: "1" });
+    controller.sendMediaParts();
+    expect(partsSent(posted)).toBe(0); // not offered, or not to this tool
+    offered = true;
+    controller.sendMediaParts();
+    controller.sendMediaParts();
+    expect(partsSent(posted)).toBe(1);
+  });
+
+  it("says nothing more to a tool whose init said it", () => {
+    const { controller, send, posted } = fakeController(() => 0, {
+      transcribeMedia: async () => ({}),
+      partsMedia: () => true,
+    });
+    send({ type: "ready", sdkVersion: "1" });
+    controller.sendMediaParts();
+    expect(posted).toContainEqual(
+      expect.objectContaining({ mediaParts: true }),
+    );
+    expect(partsSent(posted)).toBe(0);
+  });
+});

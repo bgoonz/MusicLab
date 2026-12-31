@@ -398,7 +398,9 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   sheet's chords do too.
 - **On the wire** (all optional): `TranscribeRange.instruments` (MuScriptor's group names,
   `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid`; a note's or hit's `loudness`; init `mediaParts`, said when the Worker's
-  public offer has `notes` (asked as the app loads) or the developer's switch is on. `media-transcribe.ts` sends the
+  public offer has `notes` (asked as the app loads) or the developer's switch is on. An answer that comes after the tool
+  started is sent on as input `media-parts` (`sendMediaParts`): a song still being written down is then asked about,
+  unless the musician is playing it or busy elsewhere in the tool, when the list waits in Settings. `media-transcribe.ts` sends the
   decoded whole song (mono, 22,050 Hz) as one WAV; `hosted-parts.ts` takes a ticket, sends it, and asks after the
   job every few seconds.
 - **Not done yet:** its own beat grid for the bars, a tab from its guitar part, staccato marks, and real-recording
