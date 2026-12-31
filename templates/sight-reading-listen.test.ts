@@ -111,6 +111,26 @@ describe("Play It as Written: why a note failed", () => {
     // A note further off has no reason to give beyond what was played.
     expect(slipReason("wrong", 67, 65)).toBe("");
   });
+  it("names the setting when nearly every note is the same octave away", () => {
+    const octaveHint = new Function(`${slipBlock}; return octaveHint;`)() as (
+      results: object[],
+      pitchOf: () => number,
+    ) => string;
+    const take = (...heard: (number | null)[]) =>
+      octaveHint(
+        heard.map((pitch) => ({
+          verdict: pitch === null ? "missed" : pitch % 12 ? "wrong" : "octave",
+          heard: pitch === null ? null : { pitch },
+        })),
+        () => 60,
+      );
+    expect(take(48, 48, 48, 48, null)).toContain("an octave low");
+    expect(take(48, 48, 48, 48, null)).toContain("Any octave counts");
+    expect(take(84, 84)).toContain("2 octaves high");
+    expect(take(48, 48, 48, 50, null)).toBe("");
+    expect(take(48, 48, 72, 72)).toBe("");
+    expect(take(null)).toBe("");
+  });
 });
 
 describe("Play It as Written: first run", () => {

@@ -117,6 +117,23 @@ describe("toMidi", () => {
     expect(track.some((e) => (e.status & 0xf0) === 0xc0)).toBe(false);
   });
 
+  it("reads chord symbols as musicians write them, as lab.sound.chord does", () => {
+    const written = (chord: string) =>
+      notesOn(
+        parse(
+          toMidi({ tracks: [{ notes: [{ beat: 0, chord, duration: 4 }] }] }),
+        ).tracks[1]!,
+      ).map((n) => n.note);
+    for (const [signs, plain] of [
+      ["B♭7", "Bb7"],
+      ["F♯m7♭5", "F#m7b5"],
+      ["CΔ7", "Cmaj7"],
+      ["Am6/9", "Am69"],
+    ] as const)
+      expect(written(signs), signs).toEqual(written(plain));
+    expect(() => written("H♭7")).toThrow(/unknown chord "H♭7"/);
+  });
+
   it("writes several tracks on their own channels, chords voiced from the root", () => {
     const file = parse(
       toMidi({

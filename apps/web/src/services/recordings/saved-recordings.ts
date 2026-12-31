@@ -3,7 +3,7 @@ import { encodeWav, type PcmSource } from "@practice-lab/sdk/wav";
 import type { FileEntry, FileStore } from "../../files/store";
 import { decodeAudio } from "./decode-audio";
 import type { Take } from "./takes";
-import type { StoredTake } from "./tool-takes";
+import type { StoredTake, TakeStore } from "./tool-takes";
 
 /**
  * "Your saved recordings" (lab.media.offer open "saved", Song Studio 2): every recording the musician
@@ -24,13 +24,22 @@ export interface SavedRecording {
   createdAt: number;
   /** The sound as a file the player opens: a take from where its music starts, at its make-up gain. */
   file(): Promise<File>;
+  /** Deletes it here, and resolves with what brings it back. Only where no other place has its Delete. */
+  remove?(): Promise<() => Promise<void>>;
 }
+
+/** The `data` of a recording the media player kept (sandbox/media/keep-recording.ts): in no tool's own list of takes. */
+export const PLAYER_TAKE = { player: true };
+const fromPlayer = (take: Pick<StoredTake, "data">) =>
+  (take.data as { player?: boolean } | null)?.player === true;
 
 /** Where My files stands for this list: listed, waiting for the browser's OK again, or not here. */
 export type SavedFilesStatus = "ready" | "locked" | "none";
 
 export interface SavedSources {
   toolTakes(): Promise<StoredTake[]>;
+  /** Where a tool take is deleted and brought back; without it the list offers no Delete. */
+  takeStore?: Pick<TakeStore, "put" | "delete">;
   practiceTakes(): Promise<Take[]>;
   /** My files' store when it can be read now, or why not. */
   files(): Promise<
@@ -107,6 +116,7 @@ export async function renderTake(
 function toolTake(
   take: StoredTake,
   render: NonNullable<SavedSources["render"]>,
+  store?: SavedSources["takeStore"],
 ): SavedRecording {
   const name = take.name.trim() || "Take";
   return {
@@ -115,6 +125,14 @@ function toolTake(
     from: takeSource(take),
     seconds: take.duration,
     createdAt: take.createdAt,
+    ...(store && fromPlayer(take)
+      ? {
+          async remove() {
+            await store.delete(take.id);
+            return () => store.put(take);
+          },
+        }
+      : {}),
     async file() {
       const gain = take.gain ?? 1;
       const plain = take.offset <= 0.005 && gain === 1;
@@ -205,7 +223,7 @@ export async function listSavedRecordings(
       .map((entry) => myFile(entry, store));
   }
   const recordings = [
-    ...tool.map((take) => toolTake(take, render)),
+    ...tool.map((take) => toolTake(take, render, sources.takeStore)),
     ...practice.map(practiceTake),
     ...entries,
   ].sort((a, b) => b.createdAt - a.createdAt || a.name.localeCompare(b.name));
@@ -234,6 +252,7 @@ export async function deviceSources(): Promise<SavedSources> {
   ]);
   return {
     toolTakes: () => deviceTakeStore.all(),
+    takeStore: deviceTakeStore,
     practiceTakes: () => allTakes(),
     files: async () => {
       await location.loadFiles();

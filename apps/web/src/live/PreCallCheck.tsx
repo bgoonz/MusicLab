@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../app/interaction/classes";
-import { Button, Notice } from "../ui";
+import { Button, Notice, TryAgain } from "../ui";
 import type { LiveRoom, Role } from "../services/lessons/live";
 import { openMedia } from "./open-media";
 import { mediaProblem, type Devices } from "./useCall";
@@ -49,6 +49,7 @@ export function PreCallCheck({
 }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [devices, setDevices] = useState<Devices>({ audio: [], video: [] });
   const video = useRef<HTMLVideoElement>(null);
   /** Whether the test sound came back through the microphone; "" before one, or when it can't be told here. */
@@ -112,7 +113,7 @@ export function PreCallCheck({
       live = false;
       for (const track of opened?.getTracks() ?? []) track.stop();
     };
-  }, [music, audioInput, videoInput, listDevices]);
+  }, [music, audioInput, videoInput, listDevices, attempt]);
 
   useEffect(() => {
     if (video.current && video.current.srcObject !== stream)
@@ -214,7 +215,12 @@ export function PreCallCheck({
         <div className={c("precall-controls")}>
           {error && (
             <Notice tone="bad" role="alert">
-              {error}
+              {error}{" "}
+              <TryAgain
+                variant="link"
+                reads={false}
+                onRetry={() => setAttempt((n) => n + 1)}
+              />
             </Notice>
           )}
           <p className={c("small")}>

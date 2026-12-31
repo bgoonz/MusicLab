@@ -2002,7 +2002,7 @@ const catalog: Catalog = {
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "Ajustes › Practice Lab › Microfone",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "O Practice Lab não tem permissão para usar o microfone. Ative em {setting} e tente de novo.",
-  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "O acesso ao microfone foi bloqueado. Para ativá-lo de novo, abra as configurações do site (o ícone à esquerda do endereço), permita o microfone e tente de novo.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.": "O acesso ao microfone foi bloqueado. Para ativá-lo de novo, abra as configurações do site (o ícone à esquerda do endereço), permita o microfone e tente de novo. Se ele já estiver permitido ali, permita o microfone para este navegador também nas configurações do seu dispositivo.",
 
   // services/sound/output-device.ts
   "this device's speaker": "o alto-falante deste dispositivo",
@@ -2562,6 +2562,10 @@ const catalog: Catalog = {
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
   "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rotina já não é compartilhada. Sua cópia continua nas suas rotinas.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Sua gravação ficou guardada neste dispositivo. Ela está em “Gravações salvas”.",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "Não há mais espaço para o Practice Lab neste dispositivo. Libere espaço e tente de novo.",
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Isto não está neste dispositivo. Se você salvou na sua conta, entre para abrir.",
+  "This answer couldn't be saved.": "Não foi possível salvar esta resposta.",
 };
 
 export default catalog;

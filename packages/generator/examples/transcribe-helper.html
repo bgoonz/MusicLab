@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "transcribe-helper",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Transcribe by Ear",
     "description": "Work on a passage of your own recording: loop it slowed down, let it speed up a little each pass until you're at full speed, mark the phrases, and find the notes on a keyboard. Find the chords builds a chord chart of the passage that follows the music as it plays.",
@@ -72,6 +72,9 @@
   #changes small {
     color: var(--lab-muted);
     font-variant-numeric: tabular-nums;
+  }
+  #changes .away {
+    opacity: 0.5;
   }
   #changes [aria-current="true"] {
     border-color: var(--lab-accent);
@@ -345,7 +348,7 @@
   let guessing = false;
   let guessText = ""; // the last guess, for Add to my notes
   let chart = []; // the chord changes found, at the recording's times: { time, end, root, quality, bass } from lab.theory.chordTimeline
-  let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
+  let finding = 0; // the chord request running (another recording makes an older answer stale), or 0
   let playingChord = -1; // the change sounding now, highlighted
 
   const time = (seconds) =>
@@ -716,6 +719,41 @@
   function chordName(item) {
     return lab.theory.chordSymbol(item.root, item.quality, { bass: item.bass, transpose: state.transpose || 0 });
   }
+  /** Whether any of this stretch of the recording is in the passage: the player plays nothing outside it. */
+  const inPassage = (from, to) =>
+    to > state.start + 0.05 && from < state.end - 0.05;
+  const AWAY =
+    "That's outside the passage. Drag across the waveform to take it in, then tap it again.";
+  let chartHint = ""; // what the line under Find the chords said before that
+  /** Go to a bar or a change of the chart; one outside the passage says how to reach it. */
+  function jumpTo(from, to) {
+    const line = $("chord-status");
+    if (!inPassage(from, to)) {
+      if (line.textContent === AWAY) return;
+      chartHint = line.textContent;
+      // As tall as it was: the chart under it stays where it is.
+      line.style.minHeight = `${line.offsetHeight}px`;
+      line.textContent = AWAY;
+      return;
+    }
+    if (line.textContent === AWAY) line.textContent = chartHint;
+    lab.media.seek(Math.max(from, state.start)).catch(showError);
+  }
+  // A tap on the timeline goes there the same way: outside the passage it says so.
+  $("timeline").addEventListener("seek", (event) => {
+    event.preventDefault();
+    const item = chart.findLast((c) => c.time <= event.detail.time + 0.01);
+    if (item) jumpTo(item.time, item.end);
+  });
+  /** The changes outside the passage are dimmed. */
+  function markAway() {
+    [...$("changes").children].forEach((button, i) =>
+      button.classList.toggle(
+        "away",
+        !inPassage(chart[i].time, chart[i].end),
+      ),
+    );
+  }
   function drawChords() {
     playingChord = -1;
     const items = chart.map((item) => ({ ...item, text: chordName(item) }));
@@ -729,11 +767,12 @@
         at.textContent = time(item.time);
         button.append(item.text, at);
         button.addEventListener("click", () =>
-          lab.media.seek(item.time).catch(showError),
+          jumpTo(item.time, item.end),
         );
         return button;
       }),
     );
+    markAway();
     followChords();
   }
   /** Highlight the change sounding now; on a phone, bring it into the sideways row (the row only, not the page). */
@@ -769,7 +808,14 @@
       drawChords();
     } else if (next.transpose !== before.transpose && chart.length)
       drawChords();
-    else if (chart.length) followChords();
+    else if (chart.length) {
+      if (next.start !== before.start || next.end !== before.end) {
+        markAway();
+        if ($("chord-status").textContent === AWAY)
+          $("chord-status").textContent = chartHint;
+      }
+      followChords();
+    }
     $("find-chords").disabled = !next.loaded || finding > 0;
   }
   let chordRequests = 0;

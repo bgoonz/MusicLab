@@ -1,6 +1,7 @@
 import { t } from "../i18n";
 import { Link } from "react-router";
-import { LISTED_PRACTICE_PAGES, SITE_NAME } from "./practice-pages/seo";
+import { listedPracticeCount } from "./practice-pages/practice-routes";
+import { SITE_NAME } from "./practice-pages/site-meta";
 import { PopularTools } from "./templates/PopularTools";
 import { Icon } from "../app/frame/icons";
 import { classes } from "../app/interaction/classes";
@@ -11,8 +12,8 @@ const c = classes(styles);
 /**
  * For visitors who aren't signed in, at the foot of home: what Practice Lab Music is, in plain words, with
  * links to the free tools. Folded to its question, so home stays two sections (Bryan, 19 December); the words
- * are in the page either way, so a search for the site finds them. Loaded on its own so the practice-page
- * data stays out of the home page's first download.
+ * are in the page either way, so a search for the site finds them. Nothing here may import practice-pages/seo.ts:
+ * every practice page's text would come with it.
  */
 export function HomeIntro({ aiOff }: { aiOff: boolean }) {
   return (
@@ -30,7 +31,7 @@ export function HomeIntro({ aiOff }: { aiOff: boolean }) {
           `${t("When no ready-made tool fits, describe the drill and AI builds one for you.")} `}
         <Link to="/about">{t("More about Practice Lab")}</Link> ·{" "}
         <Link to="/templates">
-          {t("All {count} free tools", { count: LISTED_PRACTICE_PAGES.length })}
+          {t("All {count} free tools", { count: listedPracticeCount() })}
         </Link>
       </p>
       <PopularTools testId="home-popular" />

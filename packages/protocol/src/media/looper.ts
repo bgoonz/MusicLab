@@ -10,7 +10,7 @@ import { z } from "zod";
  */
 
 export const LOOPER_LIMITS = {
-  /** Layers in one loop (undone layers waiting for redo count too). */
+  /** Layers in one loop (undone layers waiting for redo don't count). */
   maxLayers: 8,
   /** Longest loop, in seconds. */
   maxSeconds: 60,

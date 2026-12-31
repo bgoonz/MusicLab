@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Gap Click Ramp",
     "description": "A metronome that drops out for a few bars. Tap the beat through the silence and see whether you rushed or dragged, and where you landed when the click came back. Tap a beat to accent or silence it, and add eighths, triplets or sixteenths.",
@@ -704,6 +704,11 @@
       lab.clock.setBpm(reached, time);
       writtenBpm = reached;
       bpm = reached * lab.clock.speed; // this beat's subdivisions too
+      // A new best is kept now, not at Stop: a routine can move on without one.
+      if (reached > Math.max(best, startBpm)) {
+        best = reached;
+        lab.save(preferences());
+      }
     }
     // By the beats played: a tempo changed on the way counts, one only counted in doesn't.
     const heardBpm = Math.round(writtenBpm);

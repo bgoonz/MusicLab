@@ -660,3 +660,83 @@ describe("Looper: a loop's tempo is the one it sounds at", () => {
     expect(names).toEqual(["Loop at 50 BPM"]);
   });
 });
+
+/** An input the app refuses isn't shown as chosen: the next layer would record another one than it says. */
+describe("Looper: the input shown is the one recorded", () => {
+  const page = () => {
+    const parts: Record<string, any> = {};
+    return (id: string) => (parts[id] ??= standIn({ value: "" }));
+  };
+  const chooser = [
+    cutScript("looper.html", "async function useInput("),
+    cutScript("looper.html", "const useMic ="),
+  ].join("\n");
+  const choose = async (from: string, to: string, refused: boolean) => {
+    const scope: Record<string, any> = {
+      source: from,
+      chosen: 0,
+      $: page(),
+      lab: {
+        looper: {
+          state: { input: { source: from, deviceId: "" } },
+          setInput: async () => {
+            if (refused) throw new Error("Finish recording first.");
+          },
+        },
+      },
+    };
+    const press =
+      to === "midi"
+        ? 'useInput("midi", () => ({ source: "midi" }))'
+        : "useMic()";
+    const said = await runScript(
+      `${chooser}\nreturn ${press}.then(() => "", (error) => error.message);`,
+      scope,
+    );
+    return { source: scope.source, said };
+  };
+
+  it("goes back when the app keeps the old one, either way round", async () => {
+    const said = "Finish recording first.";
+    expect(await choose("microphone", "midi", true)).toEqual({
+      source: "microphone",
+      said,
+    });
+    expect(await choose("midi", "microphone", true)).toEqual({
+      source: "midi",
+      said,
+    });
+    expect(await choose("microphone", "midi", false)).toEqual({
+      source: "midi",
+      said: "",
+    });
+  });
+
+  it("can't be changed while a layer is counted in or recorded", () => {
+    const code = [
+      cutScript("looper.html", "const inputHeld ="),
+      cutScript("looper.html", 'for (const id of ["src-mic"'),
+    ].join("\n");
+    const held = (status: string, over: object = {}) => {
+      const $ = page();
+      runScript(code, {
+        $,
+        state: { status },
+        recording: status === "recording" || status === "overdubbing",
+        overdub: null,
+        opening: null,
+        busy: false,
+        ...over,
+      });
+      return ["src-mic", "src-midi", "src-file", "device", "channel"].map(
+        (id) => $(id).disabled,
+      );
+    };
+    const all = (value: boolean) => Array(5).fill(value);
+    expect(held("recording")).toEqual(all(true));
+    expect(held("waiting")).toEqual(all(true));
+    expect(held("playing", { overdub: {} })).toEqual(all(true));
+    expect(held("empty", { opening: {} })).toEqual(all(true));
+    expect(held("playing")).toEqual(all(false));
+  });
+});

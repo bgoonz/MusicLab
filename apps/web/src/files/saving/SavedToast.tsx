@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { classes } from "../../app/interaction/classes";
+import { currentCover, subscribeCover } from "../../app/interaction/cover";
 import { Icon } from "../../app/frame/icons";
 import { IS_NATIVE } from "../../platform";
 import { Button } from "../../ui";
@@ -32,13 +40,15 @@ export function placeText(path: readonly string[]): string {
 /**
  * The note after a save (docs/plans/my-files.md#the-page-files): where the file went, with Open and, in the
  * app, Share; that the folder couldn't take it and what happened instead; or, once, that a folder can keep
- * the website's downloads organized. Rendered once, in App.tsx.
+ * the website's downloads organized. Rendered once, in App.tsx;
+ * drawn inside a tool, a video or a dialog while that covers the window, as the Undo message is (cover.ts).
  */
 export function SavedToast() {
   const [shown, setShown] = useState<{ note: Announcement; id: number } | null>(
     null,
   );
   const [held, setHeld] = useState(false);
+  const cover = useSyncExternalStore(subscribeCover, currentCover, () => null);
   const count = useRef(0);
   const navigate = useNavigate();
 
@@ -51,6 +61,8 @@ export function SavedToast() {
       }),
     [],
   );
+  // Moved into or out of what covers the window: drawn anew, so the pointer and focus on it are gone.
+  useEffect(() => setHeld(false), [cover]);
   useEffect(() => {
     if (!shown || held) return;
     const timer = window.setTimeout(
@@ -101,11 +113,13 @@ export function SavedToast() {
             size="sm"
             icon={<Icon name="share" size={16} />}
             onClick={() => {
-              void import("../storage/location").then(async ({ filesState }) => {
-                const state = filesState();
-                if (state.status === "app")
-                  await state.store.share?.(note.file);
-              });
+              void import("../storage/location").then(
+                async ({ filesState }) => {
+                  const state = filesState();
+                  if (state.status === "app")
+                    await state.store.share?.(note.file);
+                },
+              );
             }}
           >
             {t("Share")}
@@ -237,10 +251,10 @@ export function SavedToast() {
     );
   }
 
-  return (
+  const toast = (
     <div
       key={shown.id}
-      className={c(`saved-toast ${note.type}`)}
+      className={c(`saved-toast ${note.type}`, cover && "over-cover")}
       role={note.type === "failed" ? "alert" : "status"}
       data-testid="saved-toast"
       onPointerEnter={() => setHeld(true)}
@@ -266,4 +280,5 @@ export function SavedToast() {
       </button>
     </div>
   );
+  return cover ? createPortal(toast, cover) : toast;
 }

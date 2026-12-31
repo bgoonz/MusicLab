@@ -2,6 +2,7 @@ import { MEDIA_ACCEPT, acceptsFile } from "@practice-lab/protocol";
 import { describe, expect, it, vi } from "vitest";
 import type { FileEntry, FileStore } from "../../files/store";
 import {
+  PLAYER_TAKE,
   deviceSources,
   extensionFor,
   listSavedRecordings,
@@ -210,4 +211,28 @@ describe("saved recordings", () => {
     expect(extensionFor("audio/webm;codecs=opus")).toBe("webm");
     expect(takeSource({ tool: "", data: null })).toBe("A tool");
   });
+});
+
+it("offers Delete, which can be undone, only for a recording no tool lists as its own", async () => {
+  const kept = new Map(
+    [
+      toolTake({ id: "own" }),
+      toolTake({ id: "player", data: PLAYER_TAKE }),
+    ].map((take) => [take.id, take]),
+  );
+  const { recordings } = await listSavedRecordings({
+    toolTakes: async () => [...kept.values()],
+    takeStore: {
+      put: async (take) => void kept.set(take.id, take),
+      delete: async (id) => void kept.delete(id),
+    },
+    practiceTakes: async () => [practiceTake],
+    files: async () => ({ status: "none" }),
+  });
+  const offered = recordings.filter((item) => item.remove);
+  expect(offered.map((item) => item.id)).toEqual(["tool:player"]);
+  const undo = await offered[0]!.remove!();
+  expect([...kept.keys()]).toEqual(["own"]);
+  await undo();
+  expect(kept.get("player")?.data).toBe(PLAYER_TAKE);
 });

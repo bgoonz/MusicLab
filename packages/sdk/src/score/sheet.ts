@@ -154,8 +154,14 @@ const MAX_STEPS = 50_000;
 const LOOKAHEAD = 0.15;
 
 let osmdModule: Promise<typeof import("opensheetmusicdisplay")> | null = null;
+/** What a load says when the drawing code didn't arrive: the file is fine, and the next load asks again. */
+export const NOT_LOADED =
+  "The score couldn't be drawn. Check your connection and try again.";
 function loadOsmd() {
-  osmdModule ??= import("opensheetmusicdisplay");
+  osmdModule ??= import("opensheetmusicdisplay").catch(() => {
+    osmdModule = null;
+    throw new Error(NOT_LOADED);
+  });
   return osmdModule;
 }
 

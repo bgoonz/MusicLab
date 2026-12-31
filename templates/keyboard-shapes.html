@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -941,8 +941,10 @@
         mode === "intervals"
           ? `${current.item.name} up from ${nameOf(current.names[0])}`
           : describe({ ...current, inversion: 0 });
-      if (mode === "intervals") light(current.start, "hint");
-      else reveal([current.midis[0]]);
+      const [bottom] = current.midis;
+      if (mode === "intervals") keys.highlight(bottom, "hint");
+      // On a phone, the octave up from the lowest key: every key any shape needs, so it gives nothing away.
+      reveal([bottom, Math.min(bottom + 12, high)]);
       $("roots").hidden = true;
       $("qualities").hidden = true;
       $("step").hidden = true;

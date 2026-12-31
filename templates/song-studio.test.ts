@@ -195,6 +195,92 @@ describe("Song Studio: the full score, played as written", () => {
     reloop();
     expect(play).toHaveBeenCalledWith({ rate: 0.5, from: 5, countIn: 0 });
   });
+  it("just past its end, a loop takes the last bar", () => {
+    expect(score({ scoreBar: 9 }).barHeard()).toBe(7);
+  });
+});
+
+describe("Song Studio: the full score written again while it plays", () => {
+  /** A sheet that stops, and shows every staff again, on each load, as the SDK's does. */
+  function page() {
+    const plays: unknown[] = [];
+    const waiting: (() => void)[] = [];
+    const sheet = {
+      playing: true,
+      isolated: { part: 1 } as unknown,
+      load: vi.fn(async () => {
+        sheet.playing = false;
+        sheet.isolated = null;
+        await new Promise<void>((done) => waiting.push(done));
+      }),
+      isolate: vi.fn((to: unknown) => (sheet.isolated = to)),
+      play: vi.fn(async (how: unknown) => {
+        sheet.playing = true;
+        plays.push(how);
+      }),
+      stop: () => (sheet.playing = false),
+    };
+    const other = standIn();
+    const scope: Record<string, any> = {
+      $: (id: string) => (id === "sheet" ? sheet : other),
+      version: 1,
+      drawn: { score: 0 },
+      current: "A|60",
+      shown: { parts: [{ name: "Melody" }, { name: "Bass" }] },
+      score: { bars: 8, pickup: 0 },
+      state: { rate: 1 },
+      scoreBar: 5,
+      loopFrom: -1,
+      loopTo: -1,
+      chart: null,
+      quiet: () => {},
+      hearIsolated: vi.fn(),
+      clearInterval: () => {},
+    };
+    const tool = runScript(
+      `${["let loading =", "let staves =", "let carried =", "function carryScore(", "function carryOn(", "async function loadScore(", "const pageLoop =", "const measureOf =", "function playScore(", "const playingWritten =", "function stopScore("].map(cut).join("\n")}
+       staves = "A|60|Melody|Bass";
+       return { loadScore, playingWritten, stopScore };`,
+      scope,
+    );
+    const settle = async () => {
+      for (let i = 0; i < 5; i++) {
+        await new Promise((next) => setTimeout(next, 0));
+        waiting.splice(0).forEach((done) => done());
+      }
+    };
+    return { ...tool, sheet, scope, plays, settle };
+  }
+  it("plays on from the same bar, with the same staff alone", async () => {
+    const { loadScore, playingWritten, sheet, plays, settle } = page();
+    void loadScore();
+    await new Promise((next) => setTimeout(next, 0));
+    // Still Stop on the button while the new page is drawn.
+    expect(playingWritten()).toBe(true);
+    await settle();
+    expect(plays).toEqual([{ rate: 1, from: 5, countIn: 0 }]);
+    expect(sheet.isolated).toEqual({ part: 1 });
+  });
+  it("plays on after two changes in a row, too", async () => {
+    const { loadScore, scope, plays, settle } = page();
+    void loadScore();
+    await new Promise((next) => setTimeout(next, 0));
+    scope.version = 2;
+    void loadScore();
+    await settle();
+    expect(plays).toHaveLength(1);
+  });
+  it("stays stopped when Stop is pressed meanwhile, and shows every staff of another song", async () => {
+    const { loadScore, stopScore, sheet, scope, plays, settle } = page();
+    scope.current = "B|90";
+    void loadScore();
+    await new Promise((next) => setTimeout(next, 0));
+    stopScore();
+    await settle();
+    expect(plays).toEqual([]);
+    expect(sheet.isolate).not.toHaveBeenCalled();
+    expect(scope.hearIsolated).toHaveBeenCalledWith(null);
+  });
 });
 
 describe("Song Studio: the full score as a PDF", () => {
@@ -533,6 +619,69 @@ describe("Song Studio: a loop when another song opens", () => {
   });
 });
 
+describe("Song Studio: the Loop choice", () => {
+  const chosen = (state: Record<string, unknown>) => {
+    const select = standIn({ value: "8", querySelector: () => null });
+    const scope = {
+      state: { duration: 20, ...state },
+      loopSetAt: -5000,
+      loopFrom: 0,
+      loopTo: 8,
+      barTimes: [0.02, 2.5, 20],
+      mark: () => {},
+      $: () => select,
+    };
+    runScript(
+      `${cut("const partLoop =")} ${cut("function syncLoop(")} syncLoop();`,
+      scope,
+    );
+    return select.value;
+  };
+  it("stays on for a loop of the whole song, and goes off with the loop", () => {
+    expect(chosen({ loop: true, start: 0.02, end: 20 })).toBe("8");
+    expect(chosen({ loop: false, start: 0, end: 20 })).toBe("off");
+  });
+});
+
+describe("Song Studio: the speed and key when another song opens", () => {
+  function open(songs: Record<string, unknown>[]) {
+    let changed = (_: Record<string, unknown>) => {};
+    const set = vi.fn(async () => {});
+    runScript(
+      `${cut("function playAsRecorded(")} ${cut("lab.media.onChange((next) =>")}`,
+      {
+        state: { loaded: false },
+        current: "",
+        quiet: () => {},
+        // Read at once: only the player's Transpose moves the page.
+        analysis: null,
+        lab: {
+          media: { set, onChange: (then: typeof changed) => (changed = then) },
+        },
+      },
+    );
+    for (const song of songs)
+      changed({ loaded: true, duration: 60, loop: false, ...song });
+    return set;
+  }
+  const slow = { rate: 0.6, transpose: 2, focus: "low", gap: 1 };
+  it("are the recording's again, not the last song's", () => {
+    const set = open([{ name: "A.mp3" }, { name: "A.mp3", ...slow }]);
+    expect(set).not.toHaveBeenCalled();
+    const next = open([
+      { name: "A.mp3", ...slow },
+      { name: "B.mp3", ...slow },
+    ]);
+    expect(next).toHaveBeenLastCalledWith({
+      rate: 1,
+      transpose: 0,
+      focus: "full",
+      gap: 0,
+    });
+    expect(next).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("Song Studio: Play on a page with no chords", () => {
   const written = (view: string, chords: { heard: string }[]) =>
     runScript(
@@ -587,6 +736,87 @@ describe("Song Studio: staves in the score", () => {
       melody: true,
       bass: false,
     });
+  });
+});
+
+describe("Song Studio: a song that isn't separated, its instruments named", () => {
+  /** What is asked of the app as the musician goes from page to page. */
+  function page(muScriptor = true) {
+    const asked: string[] = [];
+    const scope: Record<string, any> = {
+      layout: "auto",
+      ticked: ["voice", "acoustic_guitar", "electric_bass"],
+      notes: null,
+      lines: null,
+      whole: null,
+      stemLines: null,
+      namedHeard: "",
+      namedFailed: "",
+      single: false,
+      maySend: true,
+      $: (id: string) =>
+        id === "layout" ? { value: scope.layout } : standIn(),
+      namedBand: () => (scope.ticked.length > 1 ? scope.ticked : null),
+      progress: () => {},
+      namedLines: () => ({
+        melody: [{ midi: 60 }],
+        bass: [{ midi: 40 }],
+        other: [{ midi: 50 }],
+      }),
+      lab: {
+        media: {
+          stems: { status: "off" },
+          transcribe: async (ask: { instruments?: string[] }) => {
+            asked.push(ask.instruments ? "band" : "whole");
+            if (ask.instruments && !muScriptor) throw new Error("No room.");
+            return { notes: [{ midi: 60 }, { midi: 50 }], parts: [] };
+          },
+        },
+      },
+    };
+    const { hearAgain, hearNotes } = runScript(
+      `${["const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain =", "const message =", "async function hearNamed(", "async function hearNotes("].map(cut).join("\n")}
+       return { hearAgain, hearNotes };`,
+      scope,
+    );
+    /** As relayout() does, and listen() after the notes. */
+    const go = async (layout: string) => {
+      scope.layout = layout;
+      for (let i = 0; i < 3 && (!scope.notes || hearAgain()); i++)
+        await hearNotes(60, () => false, 0, []);
+    };
+    return { scope, asked, go };
+  }
+  it("is heard whole for one instrument's page, and sent once however often the page changes", async () => {
+    const { scope, asked, go } = page();
+    await go("auto");
+    expect(asked).toEqual(["band"]);
+    await go("piano");
+    expect(asked).toEqual(["band", "whole"]);
+    expect(scope.whole.notes).toHaveLength(2);
+    await go("auto");
+    await go("piano");
+    expect(asked).toEqual(["band", "whole"]);
+    expect(scope.stemLines.other).toHaveLength(1);
+  });
+  it("is written apart once a band's page is chosen for it", async () => {
+    const { scope, asked, go } = page();
+    await go("piano");
+    await go("auto");
+    expect(asked).toEqual(["whole", "band"]);
+    expect(scope.stemLines.bass).toHaveLength(1);
+    // Nothing ticked any more: the usual way, from the notes in hand.
+    scope.ticked = [];
+    await go("auto");
+    expect(scope.stemLines).toBeNull();
+    expect(asked).toHaveLength(2);
+  });
+  it("isn't sent again by itself when that failed", async () => {
+    const { asked, go } = page(false);
+    await go("auto");
+    await go("piano");
+    await go("auto");
+    expect(asked).toEqual(["band", "whole"]);
   });
 });
 

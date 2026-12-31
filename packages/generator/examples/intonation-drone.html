@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "intonation-drone",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Intonation Drone",
     "description": "A steady drone, optionally with a fifth, third, octave or chord tuned pure, for long tones, scales and tuning. Turn on Measure my notes to map how sharp or flat, and how steady, you hold each note. Organ, strings, cello or a plain tone. Set A to 442 or any reference.",
@@ -685,6 +685,7 @@
   }
 
   function retune() {
+    if (tone) finish(); // the rest of a held note sounds against another drone
     label();
     applyTuning();
     persist();
@@ -722,7 +723,7 @@
   // ---------- Measuring: held tones over the drone, mapped note by note ----------
   // A held tone is the same note without a break longer than 0.3 s. The first 0.3 s (the attack) is left out.
   const trace = lab.analysis.pitchTrace({ seconds: 40 });
-  let tone = null; // { midi, start, last }
+  let tone = null; // { midi, start, last, tuning }
   const tones = []; // { midi, offset, wobble, seconds }
 
   lab.mic.onPitch((reading) => {
@@ -730,7 +731,13 @@
     const { midi } = lab.score.pitch(reading.hz, tuning());
     if (tone && (midi !== tone.midi || reading.time - tone.last > 0.3))
       finish();
-    if (!tone) tone = { midi, start: reading.time, last: reading.time };
+    // With the tuning it is held against: the drone may have moved on by the time it ends.
+    tone ??= {
+      midi,
+      start: reading.time,
+      last: reading.time,
+      tuning: tuning(),
+    };
     tone.last = reading.time;
   });
   // The page's own Stop (the listening pill) stops the drone too.
@@ -752,7 +759,7 @@
     if (!held) return;
     // The trace is in A440 equal-tempered MIDI; measure the average against this tuning instead.
     const hz = 440 * 2 ** ((held.mean - 69) / 12);
-    const offset = Math.round(lab.score.cents(hz, ended.midi, tuning()));
+    const offset = Math.round(lab.score.cents(hz, ended.midi, ended.tuning));
     const entry = {
       midi: ended.midi,
       offset,
@@ -760,7 +767,7 @@
       seconds: ended.last - ended.start,
     };
     tones.push(entry);
-    const name = lab.tuning.name(ended.midi, tuning());
+    const name = lab.tuning.name(ended.midi, ended.tuning);
     const where =
       Math.abs(offset) <= 5
         ? "in tune"

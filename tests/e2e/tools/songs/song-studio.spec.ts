@@ -1012,6 +1012,23 @@ test("without MuScriptor switched on, Settings has no instruments to name", asyn
   expect(can).toBe(false);
 });
 
+test("the next song opens at its own speed and in its own key", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await expect(frame.locator("#key")).toHaveText("C major", { timeout: 120_000 });
+  await frame.getByLabel("Key").selectOption("2");
+  await expect(frame.locator("#key")).toHaveText("D major");
+  await frame.getByRole("button", { name: "Another song" }).press("Enter");
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles({ ...song(), name: "another.wav" });
+  await expect(frame.locator("#file")).toContainText("another", { timeout: 60_000 });
+  await expect(frame.getByLabel("Key")).toHaveValue("0");
+  await expect(frame.locator("#key")).toHaveText("C major", { timeout: 120_000 });
+});
+
 test("a song's timing fix is kept for the next time it is opened", async ({ page }) => {
   test.setTimeout(300_000);
   await page.goto("/templates/song-studio/edit");
@@ -1260,6 +1277,17 @@ test.describe("the bar playing stays on the screen in a short window", () => {
     await back.press("Enter");
     await expect(back).toBeHidden();
     await expect.poll(scrolled).toBeGreaterThanOrEqual(there - 1);
+    // Another key while it plays: written again, and on from the bar it was at.
+    const sheetNow = () =>
+      frame.locator("#sheet").evaluate((el) => {
+        const sheet = el as HTMLElement & { playing: boolean };
+        return sheet.playing ? Number(sheet.dataset.bar) : 0;
+      });
+    const bar = await sheetNow();
+    expect(bar).toBeGreaterThan(1);
+    await frame.getByLabel("Key").selectOption("2");
+    await expect(frame.locator("#key")).toHaveText("D major");
+    await expect.poll(sheetNow, { timeout: 20_000 }).toBeGreaterThanOrEqual(bar);
   });
 });
 

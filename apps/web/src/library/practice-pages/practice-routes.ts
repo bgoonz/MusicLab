@@ -1,3 +1,4 @@
+import { UNLISTED_TEMPLATES } from "../../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 
 /** Public practice URLs shared by the router, template cards and pre-rendered pages. */
@@ -41,6 +42,10 @@ export const practiceFile = (slug: string) =>
   routes.find(([, value]) => value === slug)?.[0];
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
+
+/** How many tools have a practice page and are on the templates list. */
+export const listedPracticeCount = () =>
+  routes.filter(([file]) => !UNLISTED_TEMPLATES.has(file)).length;
 
 /** Where a template opens: its practice page when it has one, otherwise the template page. */
 export const templatePath = (file: string) => {

@@ -107,6 +107,8 @@ export function previewNotes(
 export function createSoundPreview() {
   let context: AudioContext | null = null;
   let playing: { stop(): void } | null = null;
+  /** Counts the presses: one still loading when the next comes stays silent. */
+  let presses = 0;
   const decoded = new Map<string, Promise<AudioBuffer>>();
 
   const buffer = (ctx: AudioContext, path: string) => {
@@ -129,6 +131,7 @@ export function createSoundPreview() {
   return {
     /** Play the phrase; resolves once it has started (rejects when the samples can't be fetched). */
     async play(choice: SoundChoice, set: string) {
+      const press = ++presses;
       playing?.stop();
       playing = null;
       preferPlayback();
@@ -140,7 +143,7 @@ export function createSoundPreview() {
       const buffers = await Promise.all(
         notes.map((note) => buffer(ctx, note.path)),
       );
-      if (ctx.state === "closed") return;
+      if (ctx.state === "closed" || press !== presses) return;
       const now = ctx.currentTime + 0.05;
       const out = ctx.createGain();
       out.gain.setValueAtTime(0.7, now);
