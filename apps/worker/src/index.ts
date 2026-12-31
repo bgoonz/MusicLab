@@ -13,7 +13,7 @@ import {
   communityImage,
   isCommunityImagePath,
 } from "./community/community-image";
-import { budgetPeriod, readConfig } from "./config";
+import { budgetPeriod, readConfig, toMicro } from "./config";
 import { sources } from "./ai/sources";
 import { listedSources } from "./ai/template-status";
 import { FreeStore, type D1Database } from "./ai/store";
@@ -359,7 +359,12 @@ export default {
           overview: (now) => reports.overview(now),
           budget: async (now) => {
             const { period, capMicro } = budgetPeriod(config, now);
-            return { period, capMicro, ...(await store.budget(period)) };
+            return {
+              period,
+              capMicro,
+              buildMicro: toMicro(config.reserveUsd),
+              ...(await store.budget(period)),
+            };
           },
           ...(apiKey
             ? {
