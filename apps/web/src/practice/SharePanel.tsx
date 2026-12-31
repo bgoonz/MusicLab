@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import type { RoutineRecord } from "../services/practice/routines";
@@ -16,6 +16,7 @@ import {
 import { LoadFailed } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
+import { focusIfLost } from "../app/interaction/motion";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { classes } from "../app/interaction/classes";
 import { hasVideoResources } from "../services/tools/youtube-library";
@@ -39,6 +40,13 @@ export function SharePanel({
 }) {
   const { db, user, auth, community } = useServices();
   const [open, setOpen] = useState(false);
+  // The button and the panel take each other's place: the keyboard goes along.
+  const opener = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const show = (on: boolean) => {
+    setOpen(on);
+    focusIfLost(() => (on ? panel : opener).current);
+  };
   /** Every link made from this routine: each shared thing keeps its own. */
   const [shares, setShares] = useState<SharedRoutine[]>([]);
   /** The note as typed; null shows the note of the link on screen. */
@@ -161,7 +169,11 @@ export function SharePanel({
     return (
       buttonPlace &&
       createPortal(
-        <Button data-testid="share-routine" onClick={() => setOpen(true)}>
+        <Button
+          ref={opener}
+          data-testid="share-routine"
+          onClick={() => show(true)}
+        >
           {shares.length ? "Shared with a link" : "Share with a student…"}
         </Button>,
         buttonPlace,
@@ -172,6 +184,8 @@ export function SharePanel({
   return (
     <Card
       as="section"
+      ref={panel}
+      tabIndex={-1}
       tone="accent"
       pad="sm"
       data-testid="share-panel"
@@ -251,7 +265,7 @@ export function SharePanel({
               ? "Update the shared copy"
               : "Create a link"}
         </Button>
-        <Button onClick={() => setOpen(false)}>Close</Button>
+        <Button onClick={() => show(false)}>Close</Button>
       </div>
       {/* Kept in place, unseen, for a choice with no link yet, so choosing moves nothing. */}
       {shares.length > 0 && (

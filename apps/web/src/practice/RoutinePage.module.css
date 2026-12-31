@@ -73,6 +73,14 @@
   .drill-head > :global(.row) {
     grid-column: 1 / -1;
   }
+  /* Why a tool isn't there, on a row of its own: number, name and minutes keep their three columns. */
+  .drill-head > :global(.error) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .drill-head > :global(.error) ~ :global(.row) {
+    grid-row: 3;
+  }
   .drill-head > :global(.row) > :last-child {
     margin-left: auto;
   }
