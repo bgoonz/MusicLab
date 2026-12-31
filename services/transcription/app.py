@@ -218,10 +218,12 @@ def written(run, jobs: list, rate: int) -> dict:
 
     out = {}
     for part, data in jobs:
+        t0 = time.time()
         try:
             out[part] = run(np.frombuffer(data, "<i2").astype("float32") / 32767, rate, part)
         except Exception as e:  # noqa: BLE001
             out[part] = {"error": repr(e)}
+        print(f"notes: {part} in {time.time() - t0:.1f} s")
     return out
 
 
@@ -252,7 +254,7 @@ class Tsumugi:
 class Others:
     """The parts Dettato and Tsumugi write, asked for as soon as the song is here (part_models.Song's `run` is `hear`)."""
 
-    def __init__(self, asked: list, rate: int):
+    def __init__(self, asked: list, rate: int, without: str = ""):
         import numpy as np
 
         self.until = time.time() + OTHERS_SECONDS
@@ -263,6 +265,8 @@ class Others:
             together.setdefault((model, "" if model == "tsumugi" else part), []).append((part, data))
         for (model, _), jobs in together.items():
             try:
+                if model == without:
+                    raise RuntimeError("left out, to test the fallback")
                 call = (Tsumugi if model == "tsumugi" else Dettato)().write.spawn(jobs, rate)
             except Exception as e:  # noqa: BLE001
                 call = e
@@ -274,7 +278,9 @@ class Others:
         call = self.calls[model, part]
         if isinstance(call, Exception):
             raise call
+        t0 = time.time()
         got = call.get(timeout=max(1, self.until - time.time()))[part]
+        print(f"notes: waited {time.time() - t0:.1f} s for {model}'s {part}")
         if isinstance(got, dict):
             raise RuntimeError(got["error"])
         return got
@@ -311,13 +317,13 @@ class Notes:
         self.model = notes.load(notes.SIZE, "cuda", self.dtype or None)
         self.known = set(notes.group_names())
 
-    def write_parts(self, data: bytes, instruments: list) -> dict:
+    def write_parts(self, data: bytes, instruments: list, without: str = "") -> dict:
         """A separated song sent as its six parts: a model for each (part_models.AUTO)."""
         sound, rate = notes.read_audio(data)
         if sound.shape[1] != len(part_models.STEMS):
             raise ValueError("The separated parts didn't arrive as they were sent.")
         song = part_models.Song(notes, self.model, notes.SIZE, None, sound, rate, instruments, keep=False, names=False)
-        others = Others(song.others(), rate)
+        others = Others(song.others(), rate, without)
         song.run = others.hear
         # Dettato's voice is wanted only when MuScriptor hears no singer: once it does, that machine stops.
         song.on_voice = lambda: others.stop((part_models.SILENT["voice"], "voice"))
@@ -328,14 +334,15 @@ class Notes:
             others.stop()
 
     @modal.method()
-    def run(self, data: bytes, instruments: list, takes: list | None = None, parts: bool = False):
-        """(200, the answer) or (status, sentence to show)."""
+    def run(self, data: bytes, instruments: list, takes: list | None = None, parts: bool = False,
+            without: str = ""):
+        """(200, the answer) or (status, sentence to show). `without`: a model that isn't started (bench, to test its fallback)."""
         unknown = [n for n in [*instruments, *(n for t in takes or [] for n in t)] if n not in self.known]
         if unknown:
             return 400, f"Unknown instruments: {', '.join(unknown)}"
         try:
             if parts:
-                return 200, self.write_parts(data, instruments)
+                return 200, self.write_parts(data, instruments, without)
             return 200, notes.transcribe(self.model, data, instruments, takes=takes or None)
         except ValueError as e:
             return 415, str(e)
@@ -454,21 +461,25 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
 
 @app.local_entrypoint()
 def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = "",
-          six: bool = False):
+          six: bool = False, without: str = "", out: str = ""):
     """One recording through the GPU, timed (for the cost per song; no ticket, no front door). `--takes
     electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song. `--six` with a WAV of the six
-    parts (part_models.STEMS): a model for each."""
+    parts (part_models.STEMS): a model for each; `--without tsumugi` leaves that one out, for MuScriptor to write its parts.
+    `--out answer.json` keeps the answer."""
     data = open(path, "rb").read()
     names = [n for n in instruments.split(",") if n]
     parts = notes.parse_takes(takes)
     if parts is None:
         raise SystemExit("--takes: 2 or 3 channels' instruments, like electric_bass|electric_piano|drums")
     t0 = time.time()
-    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None, six)
+    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None, six, without)
     wall = time.time() - t0
     if status != 200:
         print(status, answer)
         return
+    if out:
+        with open(out, "w") as f:
+            json.dump({**answer, "wall": round(wall, 1)}, f)
     counts = {}
     for n in answer["notes"]:
         counts[n["instrument"]] = counts.get(n["instrument"], 0) + 1

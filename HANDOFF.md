@@ -137,7 +137,7 @@ the live site shows no such setting: only a server on this computer, with a deve
   service tests, the typecheck and 87 app and Worker tests pass; **not run: `npm run checks`, browser tests, `load_dettato_notes` with its real model, Modal.** Nothing spent, sent or deployed.
 - **For Bryan:** by estimate a 5-minute song costs 6 to 7 cents, not 3 to 4 (that left out MuScriptor and the starts); and Tsumugi's drums make the written page worse (exactly right 44 %, with MuScriptor's drums 60 %).
 
-**Next step:** the timed Modal run (about $1.75 of the $2 is left; Bryan confirms it in this chat first), then his word on the drums and the cost. `npm run checks` and the browser tests when Main Chat says the Mac is free.
+**Next step:** the timed Modal run ($1.83 of the $2 is left, by Modal's own bill; Bryan confirms it in this chat first), then his word on the drums and the cost. `npm run checks` and the browser tests when Main Chat says the Mac is free.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

@@ -350,7 +350,7 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
   singer, which saves up to a cent. Starting it only when no singer is heard would save it always and make those songs about 90 s slower.
 - **The monthly budget isn't raised:** with `NOTES_PARTS` on, `NOTES_MONTHLY_MAX` and `NOTES_DAILY_MAX` count each song as `NOTES_PARTS_COST` (4, in `apps/worker/src/settings.ts`): 500 songs a month
   and 50 a day. Set it again from the run. The $20 limit at Modal stays.
-- **Tests on Modal: about $1.75 left** of Bryan's $2 (about 25 cents used on 30 December, by estimate). Temporary `modal run` only.
+- **Tests on Modal: $1.83 left** of Bryan's $2: the 30 December test was billed 16 cents (`modal billing report --start 2026-12-30 -r h`). Temporary `modal run` only.
 - Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
 
 ### Steps
