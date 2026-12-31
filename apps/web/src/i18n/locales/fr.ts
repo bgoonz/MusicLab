@@ -2563,6 +2563,7 @@ const catalog: Catalog = {
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
   "This routine isn't shared any more. Your own copy stays in your routines.": "Cette routine n'est plus partagée. Votre copie reste dans vos routines.",
   "This device is out of space for Practice Lab. Free some space, then try again.": "Il n'y a plus de place pour Practice Lab sur cet appareil. Libérez de l'espace, puis réessayez.",
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Ceci n'est pas sur cet appareil. Si vous l'avez enregistré dans votre compte, connectez-vous pour l'ouvrir.",
 };
 
 export default catalog;
