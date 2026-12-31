@@ -128,7 +128,8 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Hozier's voice:** both MuScriptor ways wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
 
 - **Reviewed 30 December, one bug fixed:** Dettato chosen for the keys or the tune, where Auto has Tsumugi, and failing left that part empty; now Auto's model writes it (`test_part_models.py`).
-- **Unfinished:** the bar lines (above); `npm run checks` since the voice commit, and the browser tests; a listen with the notes' loudness (`claude/stem-loudness` `fa7625d8` is merged in, with the main it held); the private DeFormer
+- **Checked:** `npm run checks` passes on `2bc0330b`, which has `claude/stem-loudness` up to `8dec9d0f` merged in.
+- **Unfinished:** the bar lines (above); the browser tests since the voice commit; a listen with the notes' loudness; the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 **Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
