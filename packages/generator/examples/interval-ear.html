@@ -293,7 +293,10 @@
   ]) {
     $(id).addEventListener("change", () => {
       if (id === "sound") lab.sound.load($("sound").value);
-      if (id === "focus") applyFocus();
+      if (id === "focus") {
+        applyFocus();
+        keepAnswerable();
+      }
       lab.save(preferences());
     });
   }
@@ -317,6 +320,11 @@
       button.hidden = !pool.includes(Number(button.dataset.semitones));
     $("pick").hidden = $("focus").value !== "custom";
     showProgress();
+  }
+
+  /** An open question whose answer just left the set has no right button any more: ask another. */
+  function keepAnswerable() {
+    if (!answered && !allowed().includes(current.interval.semitones)) next();
   }
 
   /** The accuracy per interval in the current set, and the weakest named in the summary. */
@@ -349,6 +357,7 @@
           }
           custom = next;
           applyFocus();
+          keepAnswerable();
           lab.save(preferences());
         });
         label.append(box, interval.name);
