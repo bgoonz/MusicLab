@@ -24,6 +24,7 @@ import { classes } from "../app/classes";
 import { Button, ButtonLink, Card, Dictation, IconButton } from "../ui";
 import { Answer } from "./Answer";
 import { ActionError, useSignIn } from "../app/action";
+import { explainError } from "../app/load-state";
 import { toolsForHelp } from "./context";
 import { readPage } from "./snapshot";
 import {
@@ -139,12 +140,22 @@ export function HelpPanel() {
           card: "unavailable",
           text: "Page help isn't available on this copy of Practice Lab.",
         });
-      const token = user.isGuest
-        ? null
-        : await auth.idToken().catch(() => null);
+      // The question goes back in the box, to send once signed in or connected again.
+      const giveBack = () => setDraft((typed) => typed || text);
+      let token: string | null;
+      try {
+        token = user.isGuest ? null : await auth.idToken();
+      } catch (error) {
+        // Signed in, but it couldn't be checked: signing in again isn't what helps.
+        giveBack();
+        return addMessage({
+          role: "card",
+          card: "error",
+          text: explainError(error),
+        });
+      }
       if (!token) {
-        // The question goes back in the box, to send once signed in.
-        setDraft((typed) => typed || text);
+        giveBack();
         return addMessage({
           role: "card",
           card: "sign-in",
@@ -200,8 +211,9 @@ export function HelpPanel() {
         });
       } catch (error) {
         // Cleared, or another person's conversation by now: nothing to say in it.
-        if (controller.signal.reason !== FORGET)
-          addMessage(failureCard(error, controller.signal.aborted));
+        if (controller.signal.reason === FORGET) return;
+        if (!controller.signal.aborted) giveBack();
+        addMessage(failureCard(error, controller.signal.aborted));
       } finally {
         abort.current = null;
         setBusy(null);
