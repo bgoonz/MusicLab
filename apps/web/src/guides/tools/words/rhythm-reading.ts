@@ -119,7 +119,7 @@ export default {
     },
     {
       q: "Why does the microphone count notes I didn't play?",
-      a: "It counts the start of every sound it hears, and through speakers that can include the click. Use headphones, or tap instead.",
+      a: "It counts the start of every sound it hears, so talking or a chair can count too. It learns how its own click comes back from your speakers during the count-in and leaves that out, so stay quiet until you play. If it still counts too much, use headphones, or tap instead.",
     },
     {
       q: "Can I use my own sheet music?",

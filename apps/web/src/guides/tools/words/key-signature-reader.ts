@@ -120,7 +120,7 @@ export default {
     },
     {
       q: "Do the keys I miss come back?",
-      a: "In **Name the key**, yes: signatures you miss come up more often, also in later sessions. **Write the signature** picks at random, unless you open it in a [practice routine](/guides/practice-routines), where keys missed in earlier sessions return.",
+      a: "Yes, in both **Name the key** and **Write the signature**: the ones you miss come up more often, also in later sessions. Inside a [practice routine](/guides/practice-routines), keys you missed in earlier sessions come back too.",
     },
     {
       q: "Why is C♯ major wrong when D♭ major is right?",
@@ -136,7 +136,7 @@ export default {
     { h2: "Explaining a mistake: `lab.theory`" },
     "`lab.theory.hint` counts the sharps or flats of both keys and works out how they are related. They may share a signature, sit one step apart on the circle of fifths, or be two spellings of the same sound. `lab.theory.noteLabel` writes the notes in the naming system you chose.",
     { h2: "Bringing missed keys back: `lab.tally` and `lab.review`" },
-    "`lab.tally` keeps the last 20 answers for each signature. When naming keys, one you always miss is about four times as likely to be picked as one you always get right, and the same one never comes twice in a row. `lab.review` is separate. It holds what a routine says is due, and the tool uses it for about half the questions.",
+    "`lab.tally` keeps the last 20 answers for each key, for naming and for writing apart. One you always miss is about four times as likely to be picked as one you always get right, and the same one never comes twice in a row. `lab.review` is separate. It holds what a routine says is due, and the tool uses it for about half the questions.",
     { h2: "Sound: `lab.sound`" },
     "**Hear the key** plays the scale on a piano made from recorded notes. The whole scale is handed over at once with a time for each note, so its rhythm stays even while the page does other work.",
   ],
