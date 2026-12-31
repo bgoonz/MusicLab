@@ -109,7 +109,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — Page polish, second batch (`claude/page-polish-batch-2`, Claude Opus, side session)
 
-Cut from the first batch (below), after bug hunt round 1. Parts **sandbox,app** (four tools' files and the shared tuner's look changed).
+Cut from the first batch (below), after bug hunt round 1. Parts **sandbox,app** (six tools' files and the shared tuner's look changed).
 
 - **Two shared causes.** A link that looks like a button ignored its size and look (`a.button` outranked `.button-sm` and `.ghost`), so rows were
   uneven all over; and every page centered itself at its own width, so titles jumped sideways between pages. Both fixed in `global.css`.
@@ -119,11 +119,11 @@ Cut from the first batch (below), after bug hunt round 1. Parts **sandbox,app** 
 - **Tools:** the tuner's note over its needle and its buttons centered; the metronome's tempo word on BPM's line; the Looper's Click in the middle; the Ear
   Trainer's two or three answers fill the row; Chord Play-Along's chord kinds as high as their neighbors; Groove Pads' Tap tempo no longer cut off
   in the editor.
-- **Unfinished:** the six new tests in `page-polish.spec.ts` have never run, nor has `npm run e2e:changed`; `npm run checks` passed before the last
-  style change (`LibraryPage.module.css`) and has to run again.
+- **Unfinished:** the six new tests in `page-polish.spec.ts` have never run, nor has `npm run e2e:changed`. `npm run checks` passes with main
+  (`d15d2c6c`) and the first batch merged in.
 - **Left:** "drill" and "step" name the same thing on different pages; Discover and profiles (hidden); most iPhone app pages not looked at.
 
-**Next step:** land the first batch, merge main here, `npm run checks` and `npm run e2e:changed`, then land with `sandbox,app`.
+**Next step:** `npm run e2e:changed` when the main chat gives the browser slot, then land with `sandbox,app`, after or together with the first batch.
 
 ### 30 December 2026 — Page polish, first batch (`claude/page-polish-a7dd68`, Claude Opus, side session)
 
