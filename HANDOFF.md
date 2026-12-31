@@ -111,7 +111,11 @@ numbered findings are in the main checkout's `scratch/page-polish/` (`findings.m
 - **Waits for `claude/bug-hunt-2026-12-30-2ad61c` to land** (it changes the same files): button heights everywhere (`global.css`), Ratings' empty score,
   Live lessons' field, Settings' checkboxes, the calendar, and the tools themselves.
 
-**Next step:** land with `app`; then merge main and do the second batch from `findings.md`.
+- **Unfinished:** `npm run e2e:changed` (about 1,000 tests) has never run to its end: 74 passed and none failed in an earlier try, then stopped to
+  keep the Mac quiet. `npm run checks` and the six tests of `page-polish.spec.ts` pass. Dark mode and most iPhone app pages aren't looked at yet.
+
+**Next step:** when the main chat says the Mac is free, merge main and run `npm run checks` and `scripts/heavy.sh npm run e2e:changed`; then land with
+`app`. After the bug hunt has landed, the second batch. Everything needed is in the main checkout's `scratch/page-polish/HANDOVER.md`.
 
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
