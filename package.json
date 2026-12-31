@@ -51,6 +51,7 @@
     "social-images": "tsx scripts/pictures/social-images.ts",
     "card-thumbs": "tsx scripts/pictures/card-thumbs.ts",
     "tool": "tsx scripts/tool.ts",
+    "forget-old-feedback": "tsx scripts/forget-old-feedback.ts",
     "status": "node scripts/status.mjs",
     "who": "node scripts/who.mjs",
     "checks": "node scripts/checks.mjs",
