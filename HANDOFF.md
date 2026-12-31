@@ -109,8 +109,8 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. Bryan made Tsumugi Auto's bass; `AUTO`'s drums stay
   MuScriptor's, because Tsumugi's upset bar lines in the bench: check that on the written page of this song first.
 
-- **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and pressing
-  a model or a version switches at once. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
+- **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and the
+  page offers the ten likeliest (`best`; 864 were too many to hear; tested on 47 songs, [Picking ten](tests/bench/specialists/README.md#picking-ten)); any other mix is under Change one part yourself. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
   Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
 - **Hozier's voice:** both MuScriptor ways, Auto's included, wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
 

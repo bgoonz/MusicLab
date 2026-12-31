@@ -140,15 +140,19 @@
       padding: 8px 12px;
       text-align: left;
     }
-    .models .soft {
+    .models .soft,
+    #versions .soft {
       display: block;
     }
     #versions {
       display: grid;
       gap: 6px;
-      max-height: 60vh;
-      overflow-y: auto;
-      padding: 3px;
+    }
+    summary {
+      min-height: 44px;
+      margin-top: 18px;
+      cursor: pointer;
+      font-weight: 600;
     }
     #versions button {
       text-align: left;
@@ -163,9 +167,10 @@
   <main>
     <h1>Hear who writes each part best</h1>
     <p class="soft">
-      Every version is already written, played with Practice Lab's sounds. Press
-      one and it changes at the same moment. The closer to your recording, the
-      better.
+      The ten versions most likely to be right, already written and played with
+      Practice Lab's sounds. The first is the likeliest; each after it changes
+      one part, or two. Press one and it changes at the same moment. The closer
+      to your recording, the better.
     </p>
     <p class="row">
       <label for="song">Song</label>
@@ -173,16 +178,10 @@
     </p>
     <div id="tracks" role="group" aria-label="What to hear">
       <button type="button" data-v="original">
-        <b>1. Your recording</b><span class="soft">The song itself</span>
+        <b>Your recording</b><span class="soft">The song itself</span>
       </button>
-      <button type="button" data-v="today" id="today">
-        <b>2. Today's notes</b><span class="soft" id="today-count"></span>
-      </button>
-      <button type="button" data-v="auto" id="auto">
-        <b>3. Auto</b><span class="soft" id="auto-count"></span>
-      </button>
-      <button type="button" data-v="yours" id="yours">
-        <b>4. Your choice</b><span class="soft" id="yours-count"></span>
+      <button type="button" data-v="yours">
+        <b id="yours-name"></b><span class="soft" id="yours-count"></span>
       </button>
     </div>
     <div class="row">
@@ -202,29 +201,20 @@
       <select id="only"></select>
     </p>
     <p class="soft">
-      Press 1, 2, 3 or 4 to switch at the same moment, the up and down arrows
+      Press R to go between your recording and the notes, the up and down arrows
       for the version before or after, Space to play or pause.
     </p>
     <p id="said" role="status"></p>
 
     <div id="choices" hidden>
-      <h2>Your choice</h2>
-      <p class="soft">Press a model to hear it write that part.</p>
-      <div id="models"></div>
-
-      <div id="all">
-        <h2 id="all-title">Every version</h2>
-        <p class="row">
-          <button type="button" id="before">Previous version</button>
-          <button type="button" id="after">Next version</button>
-          <span id="which" role="status"></span>
-        </p>
-        <p class="soft" id="many">
-          Too many to list: press the models above, or step through them here.
-          Under Listen to, one part alone is the quickest way to judge it.
-        </p>
-        <div id="versions" role="group" aria-labelledby="all-title"></div>
+      <div id="ten">
+        <h2 id="ten-title">Versions to choose from</h2>
+        <div id="versions" role="group" aria-labelledby="ten-title"></div>
       </div>
+      <details id="more">
+        <summary>Change one part yourself</summary>
+        <div id="models"></div>
+      </details>
     </div>
 
     <h2>Try another song</h2>
@@ -301,8 +291,6 @@
             : /piano$|^organ$/.test(id)
               ? "keys"
               : "lead";
-    // Up to this many versions are listed; a song with more is stepped through.
-    const LISTED = 100;
     const LEVEL = {
       electric_bass: 0.1,
       acoustic_bass: 0.1,
@@ -463,26 +451,12 @@
       opening = 0,
       length = 0,
       every = null, // the open song's versions (local_server.py, /every)
-      keys = [], // their names, one for each that sounds different, in the order they are stepped through
-      pick = []; // the models of your choice, one for each of every.parts
+      pick = []; // the models heard, one for each of every.parts
     let choices = [];
-    const modelsOf = {
-      today: () => every.parts.map(() => "muscriptor"),
-      auto: () =>
-        every.parts.map(
-          (part) => choices.find((c) => c.part === part).options[0].id,
-        ),
-      yours: () => pick,
-    };
     const nameOf = (part, model) =>
       choices.find((c) => c.part === part).options.find((o) => o.id === model)
         .name;
     const version = (models) => every.versions[models.join("|")];
-    /** Which of `keys` your choice sounds like: two models may write a part alike, or both write nothing. */
-    const place = () => {
-      const heard = version(pick).join();
-      return keys.findIndex((key) => every.versions[key].join() === heard);
-    };
     const count = (part, i) => {
       const n = every.writings[part][i].length;
       return `${n} ${part === "drums" ? "hit" : "note"}${n === 1 ? "" : "s"}`;
@@ -494,7 +468,8 @@
     function choose(v = chosen) {
       if (!every) return;
       chosen = v;
-      const heard = v === "original" ? null : version(modelsOf[v]());
+      const which = version(pick),
+        heard = v === "original" ? null : which;
       for (const { part, i, gain } of tracks)
         gain?.gain.setTargetAtTime(
           part === "original"
@@ -508,51 +483,67 @@
           0.01,
         );
       for (const b of $("tracks").children) press(b, b.dataset.v === v);
-      const mine = v === "yours";
       for (const b of $("models").querySelectorAll("button")) {
         const { part, model } = b.dataset,
           p = every.parts.indexOf(part);
-        press(b, mine && pick[p] === model);
-        // What it wrote, beside the models of your choice for the other parts.
+        press(b, !!heard && pick[p] === model);
+        // What it wrote, beside the models heard for the other parts.
         const i = version(pick.map((m, k) => (k === p ? model : m)))[p];
         b.lastChild.textContent = `${count(part, i)}. ${b.dataset.about}`;
       }
-      const n = place();
-      [...$("versions").children].forEach((b, i) => press(b, mine && i === n));
-      $("which").textContent = `Your choice is ${n + 1} of ${keys.length}`;
-      for (const way of ["today", "auto", "yours"]) {
-        const models = modelsOf[way](),
-          which = version(models);
-        $(way).disabled = !which;
-        $(`${way}-count`).textContent = which
-          ? every.parts
-              .map((part, i) => [part, models[i], which[i]])
-              .filter(([part]) => shown(part))
-              .map(
-                ([part, model, i]) =>
-                  `${PARTS[part]}: ${nameOf(part, model)} (${count(part, i)})`,
-              )
-              .join(", ")
-          : "A model it needs couldn't write this song";
-      }
+      const n = every.best.indexOf(pick.join("|"));
+      [...$("versions").children].forEach((b, i) =>
+        press(b, !!heard && i === n),
+      );
+      $("yours-name").textContent = n < 0 ? "Your own mix" : `Version ${n + 1}`;
+      $("yours-count").textContent = every.parts
+        .map((part, i) => [part, pick[i], which[i]])
+        .filter(([part]) => shown(part))
+        .map(
+          ([part, model, i]) =>
+            `${PARTS[part]}: ${nameOf(part, model)} (${count(part, i)})`,
+        )
+        .join(", ");
     }
-    /** Another version as your choice, heard at once and remembered for this song. */
+    /** Another version, heard at once and remembered for this song. */
     function take(models) {
       pick = models;
       localStorage.setItem(`compare:${$("song").value}`, pick.join("|"));
       choose("yours");
     }
     function step(by) {
-      const n = keys.length;
-      take(keys[(place() + by + n) % n].split("|"));
-      // The list moves to it, and the page stays where it is.
-      const list = $("versions"),
-        mine = list.querySelector('[aria-pressed="true"]');
-      if (mine)
-        list.scrollTop =
-          mine.offsetTop -
-          list.offsetTop -
-          (list.clientHeight - mine.offsetHeight) / 2;
+      const n = every.best.length,
+        from = every.best.indexOf(pick.join("|"));
+      take(every.best[from < 0 ? 0 : (from + by + n) % n].split("|"));
+    }
+    /** One of the ten as a button: the likeliest whole, any other by the parts it changes. */
+    function versionButton(key, n) {
+      const top = every.best[0].split("|"),
+        b = document.createElement("button"),
+        name = document.createElement("b"),
+        soft = document.createElement("span");
+      const parts = key
+        .split("|")
+        .map((model, i) => [
+          every.parts[i],
+          model,
+          every.versions[key][i],
+          every.versions[every.best[0]][i],
+        ])
+        .filter(([, model], i) => !n || model !== top[i]);
+      b.type = "button";
+      b.dataset.key = key;
+      soft.className = "soft";
+      name.textContent = n
+        ? `${n + 1}. ${parts.map(([part, model]) => `${PARTS[part]} by ${nameOf(part, model)}`).join(", ")}`
+        : "1. The likeliest";
+      soft.textContent = n
+        ? `${parts.map(([part, , i, was]) => `${count(part, i)} instead of ${every.writings[part][was].length}`).join(", ")}. The rest as in version 1.`
+        : parts
+            .map(([part, model]) => `${PARTS[part]}: ${nameOf(part, model)}`)
+            .join(", ");
+      b.append(name, soft);
+      return b;
     }
     const now = () =>
       playing
@@ -614,11 +605,11 @@
     addEventListener("keydown", (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select"))
         return;
-      const track = $("tracks").children["1234".indexOf(e.key)];
-      if (track) track.disabled || choose(track.dataset.v);
+      if (!every) return;
+      if (e.key.toLowerCase() === "r")
+        choose(chosen === "original" ? "yours" : "original");
       else if (
-        every &&
-        !$("all").hidden &&
+        !$("ten").hidden &&
         /^Arrow(Up|Down)$/.test(e.key) &&
         !e.target.matches("input[type=range]")
       ) {
@@ -655,9 +646,9 @@
           1,
           RATE,
         ).decodeAudioData(wav);
-        if (!song.every) {
+        if (!song.every?.best) {
           say(
-            "Writing every version of this song. It takes some minutes, once; it opens by itself.",
+            "Writing this song with every model and picking the ten likeliest. It takes some minutes, once; it opens by itself.",
           );
           song.every = await json(`/every?${new URLSearchParams({ id })}`, {
             method: "POST",
@@ -694,13 +685,7 @@
     /** The open song's models and versions, to press. */
     function show(song, kept) {
       every = song;
-      const heard = new Set(),
-        all = Object.keys(every.versions);
-      keys = all.filter((key) => {
-        const which = every.versions[key].join();
-        return !heard.has(which) && heard.add(which);
-      });
-      pick = (every.versions[kept] ? kept : keys[0]).split("|");
+      pick = (every.versions[kept] ? kept : every.best[0]).split("|");
       $("only").replaceChildren(
         new Option("Every part", ""),
         ...every.parts.map((part) => new Option(`${PARTS[part]} alone`, part)),
@@ -738,25 +723,9 @@
           return set;
         }),
       );
-      const listed = keys.length <= LISTED;
-      $("all-title").textContent = `Every version (${keys.length})`;
-      $("versions").hidden = !listed;
-      $("many").hidden = listed;
-      $("versions").replaceChildren(
-        ...(listed ? keys : []).map((key, n) => {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.dataset.key = key;
-          b.textContent = `${n + 1}. ${key
-            .split("|")
-            .map(
-              (model, i) =>
-                `${PARTS[every.parts[i]]}: ${nameOf(every.parts[i], model)}`,
-            )
-            .join(" · ")}`;
-          return b;
-        }),
-      );
+      $("ten-title").textContent =
+        `The ${every.best.length} likeliest versions`;
+      $("versions").replaceChildren(...every.best.map(versionButton));
       $("choices").hidden = false;
       only();
     }
@@ -764,7 +733,8 @@
     function only() {
       for (const set of $("models").children)
         set.hidden = !shown(set.dataset.part);
-      $("all").hidden = !!$("only").value;
+      $("ten").hidden = !!$("only").value;
+      $("more").open = !!$("only").value;
       choose();
     }
     $("only").onchange = only;
@@ -781,8 +751,6 @@
       const b = e.target.closest("button");
       if (b) take(b.dataset.key.split("|"));
     };
-    $("before").onclick = () => step(-1);
-    $("after").onclick = () => step(1);
 
     json("/health").then((health) => {
       choices = health.choices;

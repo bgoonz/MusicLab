@@ -47,6 +47,14 @@ CHOICES = {
               ("tsumugi", "Good on full songs; can shift the bar lines")],
 }
 
+# How well each did on the bench's real songs, whose notes are known (tests/bench/specialists/README.md: note F1).
+MEASURED = {"keys": {"dettato": 0.55, "transkun": 0.53, "tsumugi": 0.53, MUSCRIPTOR: 0.17},
+            "guitar": {"tsumugi": 0.52, "dettato": 0.50, MUSCRIPTOR: 0.44, "guitar-fl": 0.40},
+            "lead": {"dettato": 0.60, "tsumugi": 0.59, MUSCRIPTOR: 0.16},
+            "bass": {"tsumugi": 0.83, MUSCRIPTOR: 0.78},
+            "voice": {WHOLE: 0.69, MUSCRIPTOR: 0.56, "dettato": 0.54, "tsumugi": 0.35},
+            "drums": {"tsumugi": 0.79, MUSCRIPTOR: 0.76, "adtof": 0.76}}
+
 GROUPS = {"bass": ("electric_bass", "acoustic_bass", "contrabass"),
           "guitar": ("acoustic_guitar", "clean_electric_guitar", "distorted_electric_guitar"),
           "keys": ("acoustic_piano", "electric_piano", "organ"), "voice": ("voice",), "drums": ("drums",)}
@@ -165,6 +173,67 @@ def same(a: list, b: list) -> bool:
         for x, y in zip(a, b))
 
 
+def agree(a: list, b: list) -> float:
+    """How far two writings of a part say the same, 0 to 1: note F1 (right pitch, start within 50 ms), or for drums the
+    mean of each drum's. Two with nothing in them agree on nothing."""
+    def times(notes):
+        by = {}
+        for n in notes:
+            by.setdefault(n.get("drum") or n["midi"], []).append(n["time"])
+        return {k: sorted(v) for k, v in by.items()}
+
+    def hits(x, y):
+        i = j = n = 0
+        while i < len(x) and j < len(y):
+            if abs(x[i] - y[j]) <= 0.05:
+                i, j, n = i + 1, j + 1, n + 1
+            elif x[i] < y[j]:
+                i += 1
+            else:
+                j += 1
+        return n
+
+    if not a or not b:
+        return 0.0
+    x, y = times(a), times(b)
+    if "drum" in a[0]:
+        kinds = set(x) | set(y)
+        return sum(2 * hits(x.get(k, []), y.get(k, [])) / (len(x.get(k, [])) + len(y.get(k, []))) for k in kinds) / len(kinds)
+    return 2 * sum(hits(x[k], y[k]) for k in x if k in y) / (len(a) + len(b))
+
+
+def best(every: dict, count: int = 10) -> list:
+    """The versions worth hearing: the likeliest first, then those that change one part of it, the likeliest first, then
+    the likeliest of the rest. How likely a part is right: a third what its model measured on songs with known notes, two
+    thirds how far the other models agree with it here; one with nothing in it is left out when another has notes.
+    Tested on 47 bench songs (the bench's README, Picking ten); comparing the notes with the sound itself didn't help."""
+    parts, writings, versions = every["parts"], every["writings"], every["versions"]
+    of = {part: {} for part in parts}  # {part: {model: its writings}}
+    for key, which in versions.items():
+        for part, model, i in zip(parts, key.split("|"), which):
+            of[part].setdefault(model, set()).add(i)
+    known = {}
+
+    def likely(part, model, i):
+        if (part, model, i) not in known:
+            others = [sum(agree(writings[part][i], writings[part][j]) for j in ws) / len(ws)
+                      for m, ws in of[part].items() if m != model]
+            known[part, model, i] = (MEASURED[part][model] + 2 * (sum(others) / len(others) if others else 0)) / 3
+        return known[part, model, i]
+
+    score = {key: sum(likely(*one) for one in zip(parts, key.split("|"), which)) for key, which in versions.items()
+             if not any(not writings[part][i] and any(writings[part]) for part, i in zip(parts, which))}
+    sounds = {}  # of versions that sound the same, the likeliest
+    for key in sorted(score, key=score.get, reverse=True):
+        sounds.setdefault(tuple(versions[key]), key)
+    score = {key: score[key] for key in sounds.values()}
+    if not score:
+        return []
+    top = max(score, key=score.get)
+    changed = lambda key: sum(a != b for a, b in zip(key.split("|"), top.split("|")))
+    return sorted(score, key=lambda key: (min(changed(key), 2), -score[key]))[:count]
+
+
 class Song:
     """A separated song on its way to notes: each model's answer is kept while it is the one open, so choosing another
     model for one part runs only that model. `run(model, part, samples, rate)` is model_workers.Workers.run."""
@@ -276,7 +345,7 @@ class Song:
     def every(self) -> dict:
         """The song with every combination of the models offered. A part sounds the same in most of them, so each writing
         is kept once: {"parts": [part], "writings": {part: [its notes, or drum hits]}, "versions": {"model|model|…", a
-        model for each of `parts`: [which writing of each]}, "failed": [{part, model}], left out of the versions}."""
+        model for each of `parts`: [which writing of each]}, "failed": [{part, model}], left out of the versions, "best": as `best` gives}."""
         # MuScriptor writes each of its takes on its own and `join` leaves out what isn't its to write: once does for all.
         self.all_takes = True
         parts = [part for part in CHOICES if part in self.by]
@@ -297,4 +366,5 @@ class Song:
                     have.append(mine)
                 which.append(at)
             versions["|".join(models)] = which
-        return {"parts": parts, "writings": writings, "versions": versions, "failed": failed}
+        every = {"parts": parts, "writings": writings, "versions": versions, "failed": failed}
+        return {**every, "best": best(every)}

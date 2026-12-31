@@ -127,6 +127,20 @@ assert {p: len(w) for p, w in got["writings"].items()} == {"keys": 4, "guitar": 
 got = song(broken=("transkun",)).every()
 assert got["failed"] == [{"part": "keys", "model": "transkun"}] and len(got["versions"]) == 3 * 3 * 2 * 3
 d.CHOICES = OFFERED
+
+# The ones worth hearing: a model the others agree with beats one that measured better, one part changes at a time, and
+# a version with a silent part, or one that sounds like another, isn't among them.
+hit = lambda drum, time: {"drum": drum, "time": time, "strength": 1.0}
+say = lambda *midi: [note("electric_piano", m) for m in midi]
+one = {"parts": ["keys", "drums"], "failed": [],
+       "writings": {"keys": [say(60, 64), say(61, 65), say(61, 65, 68), []], "drums": [[hit("kick", 1)], [hit("kick", 1.01), hit("hat", 2)]]},
+       "versions": {f"{k}|{m}": [i, j] for i, k in enumerate(("dettato", "transkun", "tsumugi", "muscriptor"))
+                    for m, j in (("muscriptor", 0), ("adtof", 0), ("tsumugi", 1))}}
+ten = d.best(one)
+assert ten[0] == "transkun|muscriptor" and len(ten) == 6 and not any(k.startswith("muscriptor|") for k in ten), ten
+assert all(sum(a != b for a, b in zip(k.split("|"), ten[0].split("|"))) == 1 for k in ten[1:4]) and d.best(one, 3) == ten[:3], ten
+assert abs(d.agree(say(60, 64), say(60, 65)) - 0.5) < 1e-9 and d.agree([], []) == 0 and d.agree(say(60), []) == 0
+assert d.agree([hit("kick", 1)], [hit("kick", 1.04), hit("hat", 2)]) == 0.5
 a = [note("piano")]
 assert d.same(a, [note("piano", time=1.005)]) and not d.same(a, [note("piano", time=1.05)]) and not d.same(a, [note("piano", 61)]) and not d.same(a, [])
 

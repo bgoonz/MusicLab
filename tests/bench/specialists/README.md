@@ -53,6 +53,22 @@ leftover notes by instrument (see Joining).
 - **False high bass notes:** today's cut above G4 was kept for every model.
 - **Tsumugi's drums upset the bar lines** on the written page (99 % right to 73 %).
 
+### Picking ten
+
+The listening page can make hundreds of versions of a song (864 of one with six parts). `best` in `services/transcription/part_models.py` picks
+ten: a part's writing scores a third what its model measured on the real songs, and two thirds how far the other models agree with it on
+this song; the ten are the likeliest version, then those that change one part of it. `pick.py` tests it (30 December), a song's own result left out:
+
+| Songs               | Number | Auto  | First of ten | Best of ten | Best parts of the ten, joined | Best of all |
+| ------------------- | ------ | ----- | ------------ | ----------- | ----------------------------- | ----------- |
+| Real                | 11     | 0.662 | 0.665        | 0.676       | 0.681                         | 0.684       |
+| Rendered and scores | 12     | 0.771 | 0.807        | 0.848       | 0.867                         | 0.867       |
+| GuitarSet           | 24     | 0.930 | 0.949        | 0.955       | 0.956                         | 0.956       |
+
+- Simply taking the ten highest scores was worse (0.673, 0.825, 0.955 for the best of ten): when the favourite model fails a part, all ten share it.
+- Comparing the notes with the separated sound (its pitches and attacks) picked worse than Auto on the real songs, so it isn't used.
+- The weights were chosen on these same songs. On the real ones the first of ten is no better than Auto: the gain is in hearing ten.
+
 ### What the numbers can't show
 
 - **The recommended setup was put together after seeing the results.** The fair test, where each song's models are chosen on the

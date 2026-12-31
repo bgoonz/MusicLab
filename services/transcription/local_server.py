@@ -118,6 +118,9 @@ def every(id: str) -> dict:
             with open(f"{file}.flac", "rb") as f:
                 kept["every"] = open_song(f.read(), kept["instruments"]).every()
             save(file, kept)
+        elif "best" not in kept["every"]:  # written before the ten were picked
+            kept["every"]["best"] = part_models.best(kept["every"])
+            save(file, kept)
     return kept["every"]
 
 
