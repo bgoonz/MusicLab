@@ -280,3 +280,17 @@ describe("Rhythm Reading: Read changed while a run plays", () => {
     expect(scope.oneTake()).toBe(false);
   });
 });
+
+it("Rhythm Reading saves that its best is the lowest one, in a routine too", () => {
+  const saved = (preset: boolean) => {
+    const save = vi.fn();
+    runScript(`${cut("function persist() {")} persist();`, {
+      best: 18,
+      kept: { level: "2" },
+      lab: standIn({ settings: { preset }, excerpt: null, save }),
+    });
+    return save.mock.lastCall![0];
+  };
+  expect(saved(false)).toMatchObject({ best: 18, bestIs: "lowest" });
+  expect(saved(true)).toEqual({ level: "2", best: 18, bestIs: "lowest" });
+});

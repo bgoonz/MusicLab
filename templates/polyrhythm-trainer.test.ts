@@ -705,3 +705,28 @@ describe("Polyrhythm Trainer: the sound can't start", () => {
     expect(start).toHaveBeenCalledOnce();
   });
 });
+
+it("Polyrhythm Trainer: the summary names what every cycle had in common", () => {
+  const summary = (...drilled: [string, string][]) => {
+    const result = vi.fn();
+    runScript(
+      `${cutScript("polyrhythm-trainer.html", "function summarise(")} summarise(80);`,
+      {
+        $: () => ({}),
+        scores: drilled.map(() => 92),
+        drilled: drilled.map(([ratio, voices]) => ({ ratio, voices })),
+        lab: { result },
+      },
+    );
+    return result.mock.lastCall![0].summary;
+  };
+  expect(summary(["3:2", "b"])).toBe(
+    "3:2 polyrhythm, low voice: 1 cycle, average 92 at 80 BPM",
+  );
+  expect(summary(["3:2", "b"], ["4:3", "b"])).toBe(
+    "3:2, 4:3 polyrhythms, low voice: 2 cycles, average 92 at 80 BPM",
+  );
+  expect(summary(["3:2", "b"], ["3:2", "ab"])).toBe(
+    "3:2 polyrhythm: 2 cycles, average 92 at 80 BPM",
+  );
+});

@@ -703,6 +703,7 @@
   const credited = new Map(); // "voice@note time" → the clap counted for it: { time, bright, mark }
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
+  const drilled = []; // { ratio, voices } of each scored cycle: the choices may change in between
   let best = {};
   let kept = null; // what the musician had saved: a routine's settings never replace it
   // Speed up when clean: clean cycles in a row.
@@ -1123,6 +1124,7 @@
       parts.reduce((s, p) => s + p.score, 0) / parts.length,
     );
     scores.push(score);
+    drilled.push({ ratio: starts.get(pass).ratio, voices: mine.join("") });
     const words = parts.map(
       (p) =>
         `${mine.length === 2 ? (p.voice === "a" ? "high " : "low ") : ""}${p.hit} of ${p.total}${p.mean === null ? "" : Math.abs(p.mean) <= windows().goodMs ? ", on time" : `, ${inWords(p.mean)} on average`}`,
@@ -1172,8 +1174,14 @@
     const top = Math.max(...scores);
     $("session").textContent =
       `${scores.length} ${scores.length === 1 ? "cycle" : "cycles"}, average ${average}, ${clean} at 90 or more.`;
+    const ratios = [...new Set(drilled.map((d) => d.ratio))];
+    const voices = [...new Set(drilled.map((d) => d.voices))];
+    const who =
+      voices.length > 1
+        ? ""
+        : `, ${{ a: "high voice", b: "low voice" }[voices[0]] ?? "both voices"}`;
     lab.result({
-      summary: `${ratio} polyrhythm, ${playSelect.value === "both" ? "both voices" : playSelect.value === "a" ? "high voice" : "low voice"}: ${scores.length} cycles, average ${average} at ${bpm} BPM`,
+      summary: `${ratios.join(", ")} polyrhythm${ratios.length > 1 ? "s" : ""}${who}: ${scores.length} ${scores.length === 1 ? "cycle" : "cycles"}, average ${average} at ${bpm} BPM`,
       attempts: scores.length,
       correct: clean,
       reps: clean,

@@ -2217,7 +2217,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -2232,10 +2232,11 @@
       const record = { right, seconds };
       const old = bests[key];
       const better =
-        !old ||
-        right > old.right ||
-        (right === old.right && seconds < old.seconds);
-      if (better && asked) bests[key] = record;
+        right > 0 &&
+        (!old ||
+          right > old.right ||
+          (right === old.right && seconds < old.seconds));
+      if (better) bests[key] = record;
       challengeBest = Math.max(challengeBest ?? 0, right);
       persist();
       report();
@@ -3034,7 +3035,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -3048,7 +3049,7 @@
       const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
       const old = bests[key];
       const better =
-        asked > 0 &&
+        right > 0 &&
         (!old ||
           right > old.right ||
           (right === old.right && seconds < old.seconds));
@@ -3912,7 +3913,7 @@
     function endChallenge(finished) {
       if (!challenge) return;
       clearTimeout(pending);
-      const { key, right, asked, startedAt } = challenge;
+      const { key, right, startedAt } = challenge;
       challenge = null;
       $("challenge").textContent = "Challenge";
       $("practiceStats").hidden = false;
@@ -3926,7 +3927,7 @@
       const seconds = Math.round((performance.now() - startedAt) / 100) / 10;
       const old = bests[key];
       const better =
-        asked > 0 &&
+        right > 0 &&
         (!old ||
           right > old.right ||
           (right === old.right && seconds < old.seconds));

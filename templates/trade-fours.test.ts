@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Note as Pitch } from "tonal";
 import { matchPerformance } from "../packages/sdk/src/input/match";
-import { transposeChord } from "../packages/sdk/src/music/patterns";
+import { feelFor, swingBeat } from "../packages/sdk/src/music/feel";
+import {
+  pattern,
+  rhythm,
+  transposeChord,
+} from "../packages/sdk/src/music/patterns";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /**
@@ -38,6 +43,9 @@ const { cellsFor, melodyMotion } = new Function(
   cellsFor: (level: number | string) => string[];
   melodyMotion: (level: number | string) => string;
 };
+/** The block that places and names answers, pure. */
+const cutAnswers = () =>
+  /\/\* answers:start \*\/([\s\S]*?)\/\* answers:end \*\//.exec(source)![1]!;
 const has = (level: number | string, cell: string) =>
   cellsFor(level).includes(cell);
 
@@ -170,9 +178,7 @@ describe("Trade Fours: difficulty", () => {
 });
 
 describe("Trade Fours: your own answer", () => {
-  const answers = /\/\* answers:start \*\/([\s\S]*?)\/\* answers:end \*\//.exec(
-    source,
-  )![1]!;
+  const answers = cutAnswers();
   const beat = 60 / 70;
   /** The verdict and score of an answer of notes at `at` (beats) over a band's groove. */
   const answered = (at: number[], groove = "swing") => {
@@ -201,6 +207,9 @@ describe("Trade Fours: your own answer", () => {
     expect(answered([0, 1 / 3, 2 / 3])[0]).toBe(100);
     expect(answered([0, 0.25, 0.5, 0.75])[0]).toBe(100);
   });
+  it("is on time with the band's own off-beats over Swing", () => {
+    expect(answered([0, 0.6, 1, 1.6])).toEqual([100, "4 notes, on time"]);
+  });
   it("is still off between the places it could land", () => {
     expect(answered([0.125, 0.86])[0]).toBeLessThan(50);
   });
@@ -223,6 +232,95 @@ describe("Trade Fours: your own answer", () => {
     expect(line([echo, { ...echo, bars: 2 }])).toBe("2 echoes at 70 BPM");
     expect(line([echo, { ...echo, bpm: 90 }])).toBe("2 1-bar echoes");
     expect(line([echo, melody])).toBe("2 trades");
+  });
+});
+
+describe("Trade Fours: an echo", () => {
+  const answers = cutAnswers();
+  const beat = 60 / 70;
+  /** The verdict on taps `off` ms from a call of quarters. */
+  const echoed = (...off: number[]) => {
+    let words = "";
+    runScript(
+      `${answers} ${cutScript("trade-fours.html", "function scoreTrade(trade")} scoreTrade(0);`,
+      {
+        expected: off.map((_, i) => ({ time: 10 + i * beat, pass: 0 })),
+        played: off.map((ms, i) => 10 + i * beat + ms / 1000),
+        rounds: { 0: { mode: "echo", bars: 1, bpm: 70, beat } },
+        lab: { score: { match: matchPerformance, windows: { goodMs: 35 } } },
+        addResult: (_: object, text: string) => (words = text),
+      },
+    );
+    return words;
+  };
+  it("says early or late by as much as it leans that way, and only when it does", () => {
+    expect(echoed(-65, 45, -65, 45)).toBe("4 of 4 notes, 55 ms off");
+    expect(echoed(60, 60, 60, 60)).toBe("4 of 4 notes, 60 ms late");
+    expect(echoed(-70, -50, -70, -50)).toBe("4 of 4 notes, 60 ms early");
+    expect(echoed(10, -10, 10, -10)).toBe("4 of 4 notes, on time");
+  });
+
+  const overBand = new Function(`${answers}; return overBand;`)() as (
+    notes: { beat: number; duration: number }[],
+    groove: string,
+  ) => { beat: number; duration: number }[];
+  /** The places a one-bar grid of sixteenths gets over a band. */
+  const places = (grid: string, groove: string) =>
+    overBand(
+      [...grid].flatMap((mark, i) =>
+        mark === "x" ? [{ beat: i / 4, duration: 0.25 }] : [],
+      ),
+      groove,
+    ).map((n) => n.beat);
+  it("swings the call's off-beat eighths with the Swing band's, but not in sixteenths", () => {
+    expect(places("x.x...x.xxxxx..x", "swing")).toEqual([
+      0, 0.6, 1.6, 2, 2.25, 2.5, 2.75, 3, 3.75,
+    ]);
+    expect(places("x.x...x.", "bossa")).toEqual([0, 0.5, 1.5]);
+  });
+  it("falls where the band's own off-beats do", () => {
+    expect(
+      overBand([{ beat: 0.5, duration: 0.5 }], "swing")[0]!.beat,
+    ).toBeCloseTo(swingBeat(0.5, feelFor(undefined, "swing").swing, 0.5), 1);
+  });
+  it("lays the phrase itself out so: what sounds is what the answer is marked against", () => {
+    const { makePhrase, makeMelody } = runScript(
+      `${answers} ${[
+        "const SCALE =",
+        "function makePhrase(",
+        "function makeMelody(",
+      ]
+        .map((head) => cutScript("trade-fours.html", head))
+        .join("\n")} return { makePhrase, makeMelody };`,
+      {
+        $: (id: string) => ({ value: id === "groove" ? "swing" : "1" }),
+        cellsFor: () => ["x.x."],
+        firstMidi: () => 60,
+        lab: standIn({
+          patterns: { rhythm, pattern },
+          theory: { Note: Pitch },
+          random: {
+            pick: (list: unknown[]) => list[0],
+            int: () => 0,
+          },
+          randomizer: {
+            seeded: () => ({
+              melody: ({ rhythm: { cells } }: any) => ({
+                notes: cells.map((c: object) => ({ ...c, note: "C4" })),
+              }),
+            }),
+          },
+        }),
+      },
+    );
+    const at = [0, 0.6, 1, 1.6, 2, 2.6, 3, 3.6];
+    const phrase = makePhrase(1);
+    const sounds = phrase.at(0, 60).map((e: { time: number }) => e.time);
+    expect(sounds).toEqual(at);
+    expect(
+      phrase.expected({ start: 0, bpm: 60 }).map((e: any) => e.time),
+    ).toEqual(sounds);
+    expect(makeMelody(1).map((n: { beat: number }) => n.beat)).toEqual(at);
   });
 });
 

@@ -446,6 +446,8 @@
     misses = 0,
     centsOff = [];
   const missed = new Map();
+  const answeredRight = new Set(); // labels, so routines stop bringing them back
+  const kinds = new Set(); // the modes tried: the summary names one only when it was the only one
 
   const levelled = () => select.mode.value !== "note";
   const level = () => levels[select.mode.value] ?? 1;
@@ -1018,6 +1020,7 @@
     const allRight = good === results.length;
     const mode = current.mode;
     tries += 1;
+    kinds.add(mode);
     for (const r of results)
       if (r.cents !== null && Math.abs(r.cents) < 100)
         centsOff.push(Math.abs(r.cents));
@@ -1039,6 +1042,7 @@
     const adapt = counts && mode !== "note" && $("adapt").checked;
     if (allRight) {
       right += 1;
+      if (mode !== "melody") answeredRight.add(current.label);
       if (counts) streak += 1;
       misses = 0;
       if (mode === "note") bests.note = Math.max(bests.note, streak);
@@ -1120,11 +1124,14 @@
     const average = centsOff.length
       ? Math.round(centsOff.reduce((a, b) => a + b, 0) / centsOff.length)
       : null;
-    const things = { note: "notes", interval: "intervals", melody: "melodies" }[
-      select.mode.value
-    ];
+    const things = {
+      note: "notes ",
+      interval: "intervals ",
+      melody: "melodies ",
+    };
+    const what = kinds.size === 1 ? things[[...kinds][0]] : "";
     lab.result({
-      summary: `${right} of ${tries} ${things} ${verb() === "play" ? "played" : "sung"} in tune (within ${select.tolerance.value} cents)${levelled() ? `, now at level ${level()}` : ""}${average !== null ? `, ${average} cents off on average` : ""}`,
+      summary: `${right} of ${tries} ${what}${verb() === "play" ? "played" : "sung"} in tune (within ${select.tolerance.value} cents)${levelled() ? `, now at level ${level()}` : ""}${average !== null ? `, ${average} cents off on average` : ""}`,
       attempts: tries,
       correct: right,
       measurements: {
@@ -1134,6 +1141,9 @@
       missed: [...missed.entries()]
         .sort((a, b) => b[1] - a[1])
         .map(([label]) => label),
+      correctItems: [...answeredRight]
+        .filter((label) => !missed.has(label))
+        .slice(-60),
     });
   }
 

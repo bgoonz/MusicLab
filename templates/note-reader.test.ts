@@ -67,7 +67,7 @@ describe("Staff Reader, Notes", () => {
       runScript(
         `${cutScript(FILE, "function applyOptions(", "function notesMode(")} applyOptions();`,
         {
-          $: (id: string) => (id === "feedback" ? feedback : {}),
+          $: (id: string) => (id === "feedback" ? feedback : standIn()),
           usesMic: () => mic,
           racing: true,
         },
@@ -224,4 +224,28 @@ describe("Staff Reader, Chords: inversions as figured bass", () => {
     ]);
     expect(own).toEqual({ M: "5/3", "7": "7", sus4: "5/4" });
   });
+});
+
+describe("Staff Reader: a challenge's best", () => {
+  it.each(["intervalsMode", "chordsMode", "scalesMode"])(
+    "%s: nothing right is no best",
+    (mode) => {
+      const ended = (right: number) => {
+        const feedback = { textContent: "" };
+        const scope: Record<string, any> = {
+          $: (id: string) => (id === "feedback" ? feedback : standIn()),
+          document: { querySelectorAll: () => [] },
+          bests: {},
+          challenge: { key: "k", right, asked: 20, startedAt: 0 },
+        };
+        runScript(
+          `${cutScript(FILE, "function endChallenge(", `function ${mode}(`)} endChallenge(true);`,
+          scope,
+        );
+        return [feedback.textContent.includes("new best"), scope.bests.k];
+      };
+      expect(ended(0)).toEqual([false, undefined]);
+      expect(ended(1)).toEqual([true, expect.objectContaining({ right: 1 })]);
+    },
+  );
 });

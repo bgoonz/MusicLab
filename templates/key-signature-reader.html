@@ -1208,7 +1208,7 @@
         return;
       }
       endedAt = performance.now();
-      const better = asked > 0 && right > (bests[key]?.right ?? -1);
+      const better = right > (bests[key]?.right ?? 0);
       if (better) bests[key] = { right };
       challengeBest = Math.max(challengeBest ?? 0, right);
       persist();
