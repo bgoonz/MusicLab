@@ -119,11 +119,11 @@ Cut from the first batch (below), after bug hunt round 1. Parts **sandbox,app** 
 - **Tools:** the tuner's note over its needle and its buttons centered; the metronome's tempo word on BPM's line; the Looper's Click in the middle; the Ear
   Trainer's two or three answers fill the row; Chord Play-Along's chord kinds as high as their neighbors; Groove Pads' Tap tempo no longer cut off
   in the editor.
-- **Unfinished:** the six new tests in `page-polish.spec.ts` have never run, nor has `npm run e2e:changed`. `npm run checks` passes with main
-  (`d15d2c6c`) and the first batch merged in.
+- **Checked** with bug hunt round 2 merged in: `npm run checks` passes; `npm run e2e:changed` 1,193 passed, 1 failed (one lost click in `ear-review.spec.ts`,
+  which then passed 18 of 18 alone). The phone home page and the tuner were looked at again.
 - **Left:** "drill" and "step" name the same thing on different pages; Discover and profiles (hidden); most iPhone app pages not looked at.
 
-**Next step:** `npm run e2e:changed` when the main chat gives the browser slot, then land with `sandbox,app`, after or together with the first batch.
+**Next step:** land both batches from this branch with `sandbox,app`; then the pages under Left.
 
 ### 30 December 2026 — Page polish, first batch (`claude/page-polish-a7dd68`, Claude Opus, side session)
 
@@ -137,10 +137,7 @@ numbered findings are in the main checkout's `scratch/page-polish/` (`findings.m
 - **iPhone app:** iOS drew a grey smudge behind the clock (its scroll-edge effect). Off in `CapacitorView.swift`; seen gone in the Simulator, not
   on a real iPhone. It reaches people with the next app build.
 - **Tests:** `page-polish.spec.ts`. To photograph every page again: `scripts/shots/polish.config.ts`.
-- **Unfinished:** `npm run e2e:changed` (about 1,000 tests) has never run to its end. Dark mode and most iPhone app pages aren't looked at yet.
-
-**Next step:** when the main chat says the Mac is free, `scripts/heavy.sh npm run e2e:changed`, then land with `app`. The second batch is on
-`claude/page-polish-batch-2`. Everything needed is in the main checkout's `scratch/page-polish/HANDOVER.md`.
+- **Left:** most iPhone app pages, and dark mode on many pages. It lands with the second batch (above), which was tested with it.
 
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 
