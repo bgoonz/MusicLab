@@ -385,7 +385,7 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
 2. ~~The timed run and the budget count.~~ Done, and Bryan goes on at that cost. The drums: MuScriptor's.
 3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, on main's grouped folders); a rollback row.
-4. ~~Bryan's yes~~ (31 December). Then the service; the sandbox, Worker and app with it still off; and last, on its own, the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`.
+4. ~~Bryan's yes~~ and ~~the service~~ (31 December, version 3; today's notes tried on the live site after it). Then the sandbox, Worker and app with it still off; and last, on its own, the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`.
    Off again, or the old service back: [rollback](../rollback.md#notes-models).
 
 ## Money and privacy

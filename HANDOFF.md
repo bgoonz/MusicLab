@@ -46,9 +46,10 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
 
 - **Order:** the Modal service; then sandbox, worker and app with the switch off; last, a commit of its own, `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml` (worker). Off again, or the old service
   back: [rollback](docs/rollback.md#notes-models).
-- **Where it stands:** main is merged in up to `d21a0785`, `npm run checks` passes, and the released mix ran once on a temporary Modal copy (5 minutes, every part). `~/.local/bin/modal app history practice-lab-notes`
-  says whether the service is out: version 2 is the one from before.
-- **Next step:** deploy the service (`services/transcription/README.md`) and see that today's notes still work on the live site; the full release check; then the two landings, and Bryan tries a song.
+- **Where it stands:** the service is out since 31 December, 12:12 EST (Modal version 3, `e6db4d70`); the one before is version 2. Today's notes were tried on the live site after it, as a visitor, from the
+  whole song and from its separated parts: both came, by MuScriptor alone, as they should while the switch is off. Main is merged in up to `d21a0785` and `npm run checks` passes.
+- **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. Modal's bill for the released mix
+  (`modal billing report --start 2026-12-31 -r h`, app `ap-Um4YGH37psikKE4XHGQFwB`): if the longest song passes 10 cents, `NOTES_PARTS_COST` 11 keeps the month under $20.
 
 ## Recent
 
