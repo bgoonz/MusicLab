@@ -360,6 +360,20 @@ export function sheet({
       )
         this.#scrollTo(here.lineTop - 8);
     }
+    /**
+     * Where the line of music holding `bar` (from 1) is drawn, in the window's pixels, or null: for a page that
+     * scrolls the score in a box of its own.
+     */
+    lineBox(bar: number): { top: number; bottom: number } | null {
+      const line = this.#sheet
+        ?.drawnBars()
+        .find((one) => bar >= one.from && bar <= one.to);
+      if (!line) return null;
+      const view = this.#view;
+      const from =
+        view.getBoundingClientRect().top + view.clientTop - view.scrollTop;
+      return { top: from + line.lineTop, bottom: from + line.lineBottom };
+    }
     /** The MusicXML text of a file (.mxl too) without drawing it: what `.xml` would be once loaded. */
     async textOf(input: string | Blob | ArrayBuffer | Uint8Array) {
       return typeof input === "string" ? input : sheetText(input);
