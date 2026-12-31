@@ -258,7 +258,7 @@ async function run(command, folder, extra) {
       const abs = normalize(join(dirname(file), path));
       const slash = abs.endsWith("/") ? "/" : "";
       const to = moves.get(abs) ?? abs.replace(/\/$/, "");
-      if (abs.startsWith("..") || !existsSync(abs) || (to === abs && !moves.has(file))) return all;
+      if (abs.startsWith("..") || !existsSync(decodeURI(abs)) || (to === abs && !moves.has(file))) return all;
       return before + (relative(dirname(moves.get(file) ?? file), to) || ".") + slash;
     });
     if (out !== text) next.set(file, out);

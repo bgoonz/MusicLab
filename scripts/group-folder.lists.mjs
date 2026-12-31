@@ -241,6 +241,16 @@ export const LISTS = {
       "pictures": "card-thumbs page-pictures social-images template-images picture-style-sheet",
     },
     edits: [
+      [
+        "scripts/heavy.sh",
+        "metrics=\"$here/workflow-metrics.mjs\"",
+        "metrics=\"$here/machine/workflow-metrics.mjs\"",
+      ],
+      [
+        "scripts/heavy.sh",
+        "\"$here/lockf.mjs\"",
+        "\"$here/machine/lockf.mjs\"",
+      ],
       // Two for one place: from before any grouping, and from the first grouping, on main since 31 December.
       [
         "vitest.config.ts",
@@ -493,7 +503,23 @@ export const LISTS = {
       "playing": "accuracy beats beats-accuracy lanes note-highway pitch-trace",
       "controls": "play-button slider tempo timing shelf shelf-delete",
     },
-    edits: [],
+    edits: [
+      [
+        "packages/sdk/src/reference-examples.test.ts",
+        "const elements = new URL(\"./ui/elements/\", import.meta.url);",
+        "const file = (name: string) => {\n    const folder = /^(slider|tempo)$/.test(name) ? \"controls\" : name === \"beats\" ? \"playing\" : \"instruments\";\n    return new URL(`./ui/elements/${folder}/${name}.ts`, import.meta.url);\n  };",
+      ],
+      [
+        "packages/sdk/src/reference-examples.test.ts",
+        "new URL(`${name}.ts`, elements)",
+        "file(name)",
+      ],
+      [
+        "packages/sdk/src/reference-examples.test.ts",
+        "new URL(\"tempo.ts\", elements)",
+        "file(\"tempo\")",
+      ],
+    ],
   },
   "packages/sdk/src/song": {
     groups: {
@@ -556,7 +582,23 @@ export const LISTS = {
       "code": "refactor-plan folder-grouping code-reuse-2026-12-15 performance-next dev-environment bug-hunt-2026-12-06 bug-hunt-2026-12-15 bug-hunt-2026-12-25 bug-hunt-2026-12-30",
       "reaching-musicians": "adoption-plan adoption-research competition-and-monetization",
     },
-    edits: [],
+    edits: [
+      [
+        "docs/proposals/README.md",
+        "(plan: `../plans/score-player.md`)",
+        "(plan: `../plans/songs-and-scores/score-player.md`)",
+      ],
+      [
+        "docs/proposals/README.md",
+        "(see `../plans/capacitor-app.md`)",
+        "(see `../plans/phone-apps/capacitor-app.md`)",
+      ],
+      [
+        "apps/mobile/ios/App/App/PrivacyInfo.xcprivacy",
+        "docs/plans/app-store-listing.md",
+        "docs/plans/phone-apps/app-store-listing.md",
+      ],
+    ],
   },
   "docs/proposals": {
     groups: {
@@ -576,7 +618,44 @@ export const LISTS = {
       "app": "my-files live-lessons ios-settings practice-time credits ai-material-rule feedback-pictures welcome-email",
       "operations": "admin-alerts health-check google-ads search-and-indexing edit-tools-with-claude-code",
     },
-    edits: [],
+    edits: [
+      [
+        ".prettierignore",
+        "docs/features/credits.md",
+        "docs/features/app/credits.md",
+      ],
+      [
+        ".prettierignore",
+        "docs/features/search-and-indexing.md",
+        "docs/features/operations/search-and-indexing.md",
+      ],
+      [
+        ".prettierignore",
+        "docs/features/live-lessons.md",
+        "docs/features/app/live-lessons.md",
+      ],
+      [
+        "apps/web/src/admin/money/advertising.ts",
+        "docs/features/google-ads.md",
+        "docs/features/operations/google-ads.md",
+      ],
+      [
+        "apps/web/src/admin/system/services.ts",
+        "docs/features/search-and-indexing.md`",
+        "docs/features/operations/search-and-indexing.md`",
+      ],
+      [
+        "apps/web/src/admin/system/services.ts",
+        "docs/features/search-and-indexing.md#",
+        "docs/features/operations/search-and-indexing.md#",
+      ],
+      // The developers' guide names one of these docs: its words' fingerprint, not a new day.
+      [
+        "apps/web/src/guides/guide-dates.test.ts",
+        "developers: \"16308263\"",
+        "developers: \"edcea0e1\"",
+      ],
+    ],
   },
   "docs/archive/plans": {
     groups: {
