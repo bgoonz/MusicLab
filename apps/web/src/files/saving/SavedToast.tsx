@@ -8,12 +8,12 @@ import {
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { classes } from "../../app/interaction/classes";
-import { currentCover, subscribeCover } from "../../app/interaction/cover";
+import { currentCover, subscribeCover } from "../../app/interaction/dialogs/cover";
 import { Icon } from "../../app/frame/icons";
 import { IS_NATIVE } from "../../platform";
 import { Button } from "../../ui";
 import { t, tn } from "../../i18n";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { toolBusy } from "../../services/tools/tool-busy";
 import { ConnectDrive } from "../connect/ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";

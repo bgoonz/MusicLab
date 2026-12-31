@@ -18,7 +18,7 @@ Every system outside the repository, what it is for, and what goes quiet when it
 | Cloudflare Email Routing | The daily admin alert | The `send_email` binding, `ALERT_TO`, `ALERT_FROM` |
 | A second Worker | `www` → apex | `infra/www-redirect`. No shared secret with the API |
 | OpenRouter | All hosted and own-key model calls | `OPENROUTER_API_KEY`, `OPENROUTER_PAID_KEY` |
-| Modal | Song Studio stem separation and MuScriptor transcription | `STEMS_URL`, `NOTES_URL` and `STEMS_SECRET` on the Worker. [Song Studio](../features/song-studio.md) |
+| Modal | Song Studio stem separation and MuScriptor transcription | `STEMS_URL`, `NOTES_URL` and `STEMS_SECRET` on the Worker. [Song Studio](../features/tools/song-studio.md) |
 | Stripe | Credit packs | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BILLING_LIVE` |
 | Cloudflare Realtime (TURN) | Live-lesson relay when a direct call fails | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` |
 | GitHub | Feedback becomes an issue | `GITHUB_TOKEN`, `FEEDBACK_REPO` |
@@ -35,7 +35,7 @@ The web SDK is initialized in `services/firebase.ts` from `VITE_FIREBASE_*`. Fir
 
 App Check is a ReCaptcha-style attestation. The client sends it only to the Worker. Firestore rules do not require it. Turning App Check off on the Worker (`APP_CHECK` unset) leaves spend routes protected by the ID token and the origin check alone.
 
-Hosting, the CSP and the prerender step are in [chapter 9](09-build-deploy-and-config.md). The Search Console and sitemap runbook is [search and indexing](../features/search-and-indexing.md).
+Hosting, the CSP and the prerender step are in [chapter 9](09-build-deploy-and-config.md). The Search Console and sitemap runbook is [search and indexing](../features/operations/search-and-indexing.md).
 
 Emulators for tests: `firebase.emulators.json`, Auth on 9099 and Firestore on 8080. `VITE_FIREBASE_EMULATORS` points a dev build at them. `npm run test:rules` and `npm run test:e2e:live` start them.
 
@@ -74,7 +74,7 @@ Binding `DB`, database `practice-lab-free`, migrations in `apps/worker/migration
 
 ## OpenRouter
 
-Two keys, by design. The free key pays the launch allowance and moderation. The paid key pays credit spends and the admin chat. Own-key musicians never hit either. The balance, the expiry and the monthly cap are tracked by `/health-check`. The runbook is [credits](../features/credits.md).
+Two keys, by design. The free key pays the launch allowance and moderation. The paid key pays credit spends and the admin chat. Own-key musicians never hit either. The balance, the expiry and the monthly cap are tracked by `/health-check`. The runbook is [credits](../features/app/credits.md).
 
 `OPENROUTER_MANAGEMENT_KEY` is optional. With it, the upstream check can report the account balance. Without it, the check still runs against the key it has, and the account total is unknown.
 
@@ -88,7 +88,7 @@ Refunds of unused credit are in the credits runbook. The short version: the ledg
 
 ## Cloudflare Realtime — the TURN relay
 
-Live lessons prefer a direct WebRTC connection. `POST /free/turn` mints short-lived credentials when that fails, for an account that has an active lesson, and records the request in `turn_requests` so the daily cap can be enforced. The product side is [live lessons](../features/live-lessons.md).
+Live lessons prefer a direct WebRTC connection. `POST /free/turn` mints short-lived credentials when that fails, for an account that has an active lesson, and records the request in `turn_requests` so the daily cap can be enforced. The product side is [live lessons](../features/app/live-lessons.md).
 
 ## GitHub
 
@@ -107,7 +107,7 @@ No API key. The sandbox serves one HTML file per site, each with a CSP that name
 | Piece | Where it lives |
 |---|---|
 | Sample library | `apps/sandbox/public/sounds/`, built by `npm run sounds` and `sounds:acoustic` |
-| Band grooves | `npm run sounds:band`. [Band sound](../features/band-sound.md) |
+| Band grooves | `npm run sounds:band`. [Band sound](../features/tools/band-sound.md) |
 | Score library | `apps/sandbox/public/scores/`, fetched by `lab.library` |
 | Share images and cards | `apps/web/public/social/`, `scripts/pictures/template-images.ts`, `npm run card-thumbs` |
 | Search verification files | `apps/web/public/` (IndexNow key, Bing, Google) |

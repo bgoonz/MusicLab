@@ -25,7 +25,7 @@ Rules that must stay true, and the first file to open for a common change. Sessi
 ### Compatibility
 
 13. **App Store build 1.0 cannot be forced to update.** Host ↔ sandbox messages, Worker responses that build still calls, and Firestore rules stay readable by that build. Adding a field is safe. Changing the meaning of one, or requiring a new message before a tool will run, is not.
-14. **A saved tool keeps the HTML it was published with.** A new `lab.*` method does not reach copies already in the community or in someone's library. Templates can be updated in place. Saved copies offer "Update to the latest version" only when the template's `version` increases ([template updates](../features/template-updates.md)).
+14. **A saved tool keeps the HTML it was published with.** A new `lab.*` method does not reach copies already in the community or in someone's library. Templates can be updated in place. Saved copies offer "Update to the latest version" only when the template's `version` increases ([template updates](../features/tools/template-updates.md)).
 
 ### Consistency pairs
 

@@ -13,7 +13,7 @@ import {
   type Transcription,
 } from "@practice-lab/protocol";
 import { localOrigin } from "../local-origin";
-import { wavBlob } from "../media/stems";
+import { wavBlob } from "../media/stems/stems";
 
 /**
  * MuScriptor on the developer's own computer (services/transcription/README.md): a band's notes written part by

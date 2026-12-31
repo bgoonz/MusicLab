@@ -146,7 +146,7 @@ export function AboutPage() {
         </Section>
       )}
 
-      {/* The app has no builder, lessons AI or pricing (docs/plans/capacitor-app.md), so it says what it does have. */}
+      {/* The app has no builder, lessons AI or pricing (docs/plans/phone-apps/capacitor-app.md), so it says what it does have. */}
       {IS_NATIVE ? (
         <Section title={t("What you can do")}>
           <ul>

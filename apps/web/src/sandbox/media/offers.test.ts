@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const offer = vi.hoisted(() => ({ fetch: vi.fn() }));
-vi.mock("../../services/ai/generation", () => ({ fetchFreeOffer: offer.fetch }));
+vi.mock("../../services/ai/builds/generation", () => ({ fetchFreeOffer: offer.fetch }));
 
 beforeEach(() => {
   vi.resetModules();
@@ -10,7 +10,7 @@ beforeEach(() => {
 });
 
 it("asks about separating songs again after a failed answer, then once", async () => {
-  const { stemsAreOffered } = await import("./stems");
+  const { stemsAreOffered } = await import("./stems/stems");
   offer.fetch.mockResolvedValueOnce(null);
   offer.fetch.mockResolvedValue({ stems: true });
   expect(await stemsAreOffered()).toBe(false);
@@ -32,7 +32,7 @@ it("asks about writing notes again after a failed answer, then once", async () =
 });
 
 it("keeps a no from the Worker for the visit", async () => {
-  const { stemsAreOffered } = await import("./stems");
+  const { stemsAreOffered } = await import("./stems/stems");
   offer.fetch.mockResolvedValue({ stems: false });
   await stemsAreOffered();
   expect(await stemsAreOffered()).toBe(false);
@@ -63,7 +63,7 @@ it("offers neither in the iPhone and Android apps, where the Worker would refuse
   }));
   try {
     offer.fetch.mockResolvedValue({ stems: { perDay: 10 }, notes: { perDay: 15, parts: true } });
-    const { stemsAreOffered } = await import("./stems");
+    const { stemsAreOffered } = await import("./stems/stems");
     const { notesAreOffered, notesOfferedNow, notesTakeSix } = await import("../transcription/hosted-parts");
     expect(await stemsAreOffered()).toBe(false);
     expect(await notesAreOffered()).toBe(false);

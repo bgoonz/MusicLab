@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { acceptParts, acceptWords } from "@practice-lab/protocol";
-import { Modal } from "../../app/interaction/Modal";
+import { Modal } from "../../app/interaction/dialogs/Modal";
 import { classes } from "../../app/interaction/classes";
 import { Icon } from "../../app/frame/icons";
 import { t } from "../../i18n";

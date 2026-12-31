@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { useConfirm } from "../../app/interaction/ConfirmDialog";
-import { RetryNotice } from "../../app/interaction/RetryNotice";
+import { useConfirm } from "../../app/interaction/dialogs/ConfirmDialog";
+import { RetryNotice } from "../../app/interaction/undo-and-retry/RetryNotice";
 import { useServices } from "../../app/services";
 import { classes } from "../../app/interaction/classes";
 import { timeAgo } from "../../library/export/files";
-import { FREE_API } from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/builds/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Badge, ButtonLink, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";

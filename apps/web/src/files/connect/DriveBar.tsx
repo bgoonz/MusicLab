@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { classes } from "../../app/interaction/classes";
 import { Icon } from "../../app/frame/icons";
-import { RetryNotice } from "../../app/interaction/RetryNotice";
-import { showNotice } from "../../app/interaction/undo";
+import { RetryNotice } from "../../app/interaction/undo-and-retry/RetryNotice";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { t, tn } from "../../i18n";
 import { Button, Card, Notice } from "../../ui";
 import { cloudName } from "./cloud-name";

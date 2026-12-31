@@ -24,9 +24,9 @@ import {
   withDay,
   WEEKDAYS,
   type CalendarWeek,
-} from "../practice/calendar";
+} from "../practice/calendar/calendar";
 import type { LessonRecord } from "../lessons/lessons";
-import { sentOrQueued } from "../queued-write";
+import { sentOrQueued } from "../firestore/queued-write";
 import type { EditableRecords } from "../records";
 import {
   drillSettings,
@@ -40,7 +40,7 @@ import {
   type RoutineEdits,
   type RoutineRecord,
   type SessionRecord,
-} from "../practice/routines";
+} from "../practice/routines/routines";
 import type { ToolRecord, ToolRepository } from "../tools/tools";
 
 /**

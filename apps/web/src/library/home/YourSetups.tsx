@@ -4,7 +4,7 @@ import { Icon } from "../../app/frame/icons";
 import { classes } from "../../app/interaction/classes";
 import { LoadFailed } from "../../app/load";
 import { useServices } from "../../app/services";
-import { showNotice, showUndo } from "../../app/interaction/undo";
+import { showNotice, showUndo } from "../../app/interaction/undo-and-retry/undo";
 import { t, tn } from "../../i18n";
 import {
   bySetupNewest,

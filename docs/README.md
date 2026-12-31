@@ -18,7 +18,7 @@ Which file to open for what. Every kind of document has one home.
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
-| How musicians find us: the one adoption plan, the texts ready to post, and what has been posted | [plans/adoption-plan.md](plans/adoption-plan.md) |
+| How musicians find us: the one adoption plan, the texts ready to post, and what has been posted | [plans/adoption-plan.md](plans/reaching-musicians/adoption-plan.md) |
 | What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
 | A piece of work with steps | [plans/](plans/README.md). A short session: [follow-ups](plans/follow-ups.md) |
 | Research findings and study designs | [investigations/](investigations/README.md) |
@@ -35,32 +35,32 @@ title and only there; `npm run plans` prints them all. Finished plans are in [ar
 
 | Doc | What it's for |
 |---|---|
-| [Credits](features/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
-| [Other people's text in AI prompts](features/ai-material-rule.md) | Which text the AI follows and which is only material, and why text can't close its block early. |
+| [Credits](features/app/credits.md) | The credit ledger, packs, refunds, tax, App Check, feedback rewards, the paid TURN relay, and the two OpenRouter keys. |
+| [Other people's text in AI prompts](features/app/ai-material-rule.md) | Which text the AI follows and which is only material, and why text can't close its block early. |
 | [Spend](spend.md) | Every source that can charge owners or maintainers: caps, dashboards, paused ads, and free plans that bill if they change. |
-| [Song Studio](features/song-studio.md) | From a recording to its chords, lead sheet, full score and separated instruments; the benchmarks and limits. |
-| [Play It as Written](features/play-it-as-written.md) | How the sight-reading tool judges playing, when the on-screen keys count, and looping the weakest bars. |
-| [Tab Riff Trainer](features/tab-riff-trainer.md) | Its two sides, Practice and Write my own, and what was left out on purpose. |
-| [Score library](features/score-library.md) | The bundled scores and tabs, and what they don't cover. |
-| [My files](features/my-files.md) | Where every save goes, on the website and the phones. |
-| [Named setups](features/setups.md) | Saving a tool's settings under a name. |
-| [iOS Settings page](features/ios-settings.md) | The app's own page in the iPhone's Settings. |
-| [Live lessons](features/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
-| [Looper flow](features/looper-flow.md) | Layer recording, count-in, playback, overdub and the speaker echo checks. |
-| [Search and indexing](features/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
-| [Daily health check](features/health-check.md) | `/health-check`, on demand only: what each Admin › System dashboard and deploy marker tells us, and the OK / Look / Problem thresholds (their one home). |
-| [Admin alerts](features/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
-| [Pictures in feedback](features/feedback-pictures.md) | Pictures and speaking in the feedback form: how pictures stay private, why email, what the phone apps still need, and the privacy draft. |
-| [Welcome email](features/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
-| [Tool pictures](features/tool-pictures.md) | The drawn picture on a new tool's card: when it is made, what it costs, how to turn it on, and drawing the tools that have none. |
-| [Band sound](features/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |
-| [Google Ads](features/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. |
-| [Fix Bryan's tools with Claude Code](features/edit-tools-with-claude-code.md) | Pull, edit and push one of Bryan's tools by hand from a Claude Code session, with no AI credits. Each push needs Bryan's OK naming the tool. |
-| [Practice time](features/practice-time.md) | Free-play practice time for any tool: what counts, the 60-second minimum, pauses, hidden tabs, why a routine drill isn't counted twice, and the record's shape. |
-| [Tool memory](features/tool-memory.md) | `lab.memory` and `<lab-shelf>`: what tools keep between visits (riffs, scores, files), where it's stored, limits, and Score Player v3. |
-| [Template updates](features/template-updates.md) | Saved copies of a template offer "Update to the latest version" when the template's `version` goes up: keep-both or replace, settings kept, Not now remembered. |
-| [Listening bench](features/listening-bench.md) | The tuner and clock benches: what each measures without ears, the one command for each, the first baseline (11 December), and what misses the professional tool plan's targets, worst first. |
-| [Sound review](features/sound-review.md) | The staff page to rate every sound (Keep, Fix, Cut): the rendered clips, how to re-render them, what the machine flags and where ratings are saved. |
+| [Song Studio](features/tools/song-studio.md) | From a recording to its chords, lead sheet, full score and separated instruments; the benchmarks and limits. |
+| [Play It as Written](features/tools/play-it-as-written.md) | How the sight-reading tool judges playing, when the on-screen keys count, and looping the weakest bars. |
+| [Tab Riff Trainer](features/tools/tab-riff-trainer.md) | Its two sides, Practice and Write my own, and what was left out on purpose. |
+| [Score library](features/tools/score-library.md) | The bundled scores and tabs, and what they don't cover. |
+| [My files](features/app/my-files.md) | Where every save goes, on the website and the phones. |
+| [Named setups](features/tools/setups.md) | Saving a tool's settings under a name. |
+| [iOS Settings page](features/app/ios-settings.md) | The app's own page in the iPhone's Settings. |
+| [Live lessons](features/app/live-lessons.md) | The video lesson room: calls, transcripts, recording, relay, and who can start and pay. |
+| [Looper flow](features/tools/looper-flow.md) | Layer recording, count-in, playback, overdub and the speaker echo checks. |
+| [Search and indexing](features/operations/search-and-indexing.md) | Public pages, Search Console, Bing, sitemaps, and checking a deploy. |
+| [Daily health check](features/operations/health-check.md) | `/health-check`, on demand only: what each Admin › System dashboard and deploy marker tells us, and the OK / Look / Problem thresholds (their one home). |
+| [Admin alerts](features/operations/admin-alerts.md) | The daily email when something needs Bryan: what it checks and the one-time Email Routing setup. |
+| [Pictures in feedback](features/app/feedback-pictures.md) | Pictures and speaking in the feedback form: how pictures stay private, why email, what the phone apps still need, and the privacy draft. |
+| [Welcome email](features/app/welcome-email.md) | The one welcome email to new accounts (Resend): when it sends, the once-only guard, the admin switch, why Resend, and Bryan's setup. |
+| [Tool pictures](features/tools/tool-pictures.md) | The drawn picture on a new tool's card: when it is made, what it costs, how to turn it on, and drawing the tools that have none. |
+| [Band sound](features/tools/band-sound.md) | The band's recorded drummers and sampled basses and guitar: sources, licences, how it falls back, how to rebuild and render it. |
+| [Google Ads](features/operations/google-ads.md) | Dated notes for the $50 Practice Lab Campaign: status, billing, and what to check before it spends. |
+| [Fix Bryan's tools with Claude Code](features/operations/edit-tools-with-claude-code.md) | Pull, edit and push one of Bryan's tools by hand from a Claude Code session, with no AI credits. Each push needs Bryan's OK naming the tool. |
+| [Practice time](features/app/practice-time.md) | Free-play practice time for any tool: what counts, the 60-second minimum, pauses, hidden tabs, why a routine drill isn't counted twice, and the record's shape. |
+| [Tool memory](features/tools/tool-memory.md) | `lab.memory` and `<lab-shelf>`: what tools keep between visits (riffs, scores, files), where it's stored, limits, and Score Player v3. |
+| [Template updates](features/tools/template-updates.md) | Saved copies of a template offer "Update to the latest version" when the template's `version` goes up: keep-both or replace, settings kept, Not now remembered. |
+| [Listening bench](features/tools/listening-bench.md) | The tuner and clock benches: what each measures without ears, the one command for each, the first baseline (11 December), and what misses the professional tool plan's targets, worst first. |
+| [Sound review](features/tools/sound-review.md) | The staff page to rate every sound (Keep, Fix, Cut): the rendered clips, how to re-render them, what the machine flags and where ratings are saved. |
 
 ## Security
 

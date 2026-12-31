@@ -1,6 +1,6 @@
 import { Chord, Note, Scale } from "tonal";
 import { splitSlash } from "../chords/chord-symbol";
-import { chordScale } from "./bass";
+import { chordScale } from "./bass/bass";
 import { mulberry32, seedNumber } from "../theory/random";
 
 /**

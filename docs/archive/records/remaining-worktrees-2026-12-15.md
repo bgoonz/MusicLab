@@ -61,7 +61,7 @@ is left, move this file to [history/plans](../README.md#plans) with a line sayin
 ### community-a1-21a6f4
 
 - **What:** professionalization pass 3, package A1: the app's Community path and keyboard
-  ([report](../../plans/professionalization-pass-3.md)). The blank Community page is not fixed in TestFlight 1.0 (35).
+  ([report](../../plans/product/professionalization-pass-3.md)). The blank Community page is not fixed in TestFlight 1.0 (35).
 - **State:** 6 commits not on `main`: the keyboard-open state also clears on keyboardDidHide, resume and rotation;
   Community loads cards, not whole entries, with no library read, and a tool page that never goes blank; an iOS
   web content process kill shows the splash and is counted; a rating asked for still lands when the cards change;
@@ -100,7 +100,7 @@ is left, move this file to [history/plans](../README.md#plans) with a line sayin
 
 ### agent-a78b54239727ab11b (phone app M12, held)
 
-- **What:** M12 of the [professional phone app plan](../../plans/professional-phone-app.md), sound with the screen locked:
+- **What:** M12 of the [professional phone app plan](../../plans/phone-apps/professional-phone-app.md), sound with the screen locked:
   `UIBackgroundModes: audio`, the tool named on the lock screen with its Pause taken as Stop, and the microphone
   never listening in the background. The same worktree built wave 3's M13 and M15, both merged.
 - **State:** 5 commits not on `main`, reviewed and ready. Nothing uncommitted.
@@ -115,7 +115,7 @@ is left, move this file to [history/plans](../README.md#plans) with a line sayin
 
 ### looper-seamless-9011e1 (branch `claude/layout-shift-e1-64ec39`)
 
-- **What:** pass 3 package E1, layout shift under 0.1 on all 22 swept pages ([plan](../plans/layout-shift-e1.md)). The
+- **What:** pass 3 package E1, layout shift under 0.1 on all 22 swept pages ([plan](../plans/website/layout-shift-e1.md)). The
   folder is named after the Looper seamless work it held before, which is merged and live.
 - **State:** merged into `main` at `1f2b7378` (15 December); nothing uncommitted. **Deploy under way:** the
   orchestrator added its [rollback](../../rollback.md#deploys) row at 22:27 UTC (`55173f3e`, app only).
@@ -124,7 +124,7 @@ is left, move this file to [history/plans](../README.md#plans) with a line sayin
 
 ### affectionate-snyder-06332e (branch `claude/health-check-agent-skill-f24de3`)
 
-- **What:** the `/health-check` skill ([feature doc](../../features/health-check.md)). Earlier, on another branch in
+- **What:** the `/health-check` skill ([feature doc](../../features/operations/health-check.md)). Earlier, on another branch in
   the same folder, the tap and chord benches and the golden-path check (merged `2ab6cb7d`).
 - **State:** merged at `5742f340`; nothing uncommitted; nothing to deploy (no app code).
 - **Left:** the dry run with Bryan was cut short. Search Console showed no access for that Google account, and
@@ -135,7 +135,7 @@ is left, move this file to [history/plans](../README.md#plans) with a line sayin
 
 ### ai-build-cost (branch `claude/ai-build-cost-speed`)
 
-- **What:** cheaper and faster AI builds ([plan](../../plans/ai-build-cost-and-speed.md)): steps 1 to 4 have been on since 11
+- **What:** cheaper and faster AI builds ([plan](../../plans/ai-and-money/ai-build-cost-and-speed.md)): steps 1 to 4 have been on since 11
   December.
 - **State:** merged; nothing uncommitted; 365 commits behind `main`.
 - **Left:** a week watching Build usage (cost, calls and fixes per build; how often edits fall back to whole
@@ -174,7 +174,7 @@ is left, move this file to [history/plans](../README.md#plans) with a line sayin
 - **What:** the session that wrote the professional phone app plan on 11 December. The plan itself is on `main`.
 - **State:** 2 commits not on `main`: a merge of `main` and `190f8819`, which changes the plan's Status to "wave 1
   shipped" and re-pads one table. Nothing uncommitted; 153 commits behind.
-- **Left:** `main`'s [plan](../../plans/professional-phone-app.md) still says "**wave 1 in progress**", and the
+- **Left:** `main`'s [plan](../../plans/phone-apps/professional-phone-app.md) still says "**wave 1 in progress**", and the
   [docs index](../../README.md#plans) says the same. Both are out of date: waves 1 and 2 are merged and live, M13 and
   M15 are merged, M11 waits for Bryan's icon artwork, and M12 is held. Write a current Status line on `main`
   rather than merging this branch (its table padding would only conflict).

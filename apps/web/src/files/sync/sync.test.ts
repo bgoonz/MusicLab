@@ -17,7 +17,7 @@ import {
 import { DirectoryStore } from "../storage/directory-store";
 import { FakeDirectory } from "../storage/fake-directory";
 import { AUTO_DOWNLOAD_BYTES, WIFI_ONLY_BYTES } from "./sync-engine";
-import { FakeService } from "./fake-service";
+import { FakeService } from "./fakes/fake-service";
 import { OWNER_FILE, folderOwner } from "./folder-owner";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";

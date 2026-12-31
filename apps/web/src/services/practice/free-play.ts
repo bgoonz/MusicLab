@@ -1,4 +1,4 @@
-import type { SessionRecord } from "./routines";
+import type { SessionRecord } from "./routines/routines";
 
 /**
  * Free play: practice in a tool outside a routine. The tool frame already reports when a tool is

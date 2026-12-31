@@ -1,6 +1,6 @@
 import type { DBSchema } from "idb";
 import { keptDatabase } from "../../services/kept-database";
-import type { CloudFile, CloudReason, Place } from "./cloud-service";
+import type { CloudFile, CloudReason, Place } from "./clouds/cloud-service";
 
 /**
  * What this device knows about each synced file: its copy here, the file there, and what is still to be sent.

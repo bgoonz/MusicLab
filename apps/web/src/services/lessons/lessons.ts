@@ -3,8 +3,8 @@ import {
   type GenerateUsage,
   type LessonDigest,
 } from "@practice-lab/protocol";
-import { toDateKey } from "../practice/calendar";
-import { sentOrQueued } from "../queued-write";
+import { toDateKey } from "../practice/calendar/calendar";
+import { sentOrQueued } from "../firestore/queued-write";
 import {
   IndexedDbRecords,
   type EditableRecords,

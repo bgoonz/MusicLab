@@ -26,12 +26,12 @@ import {
   withDay,
   type CalendarDay,
   type CalendarWeek,
-} from "../services/practice/calendar";
+} from "../services/practice/calendar/calendar";
 import {
   routineSessions,
   type RoutineRecord,
   type SessionRecord,
-} from "../services/practice/routines";
+} from "../services/practice/routines/routines";
 import type { EditableRecords } from "../services/records";
 import { AddToCalendar } from "./AddToCalendar";
 import { PlannerChat } from "./PlannerChat";
@@ -43,7 +43,7 @@ import { TodayStart } from "./TodayStart";
 import { RoutineTray } from "./RoutineTray";
 import { DayCard } from "./DayCard";
 import { explainActionError } from "../app/load-state";
-import { dismissUndo, showUndo } from "../app/interaction/undo";
+import { dismissUndo, showUndo } from "../app/interaction/undo-and-retry/undo";
 import { msg, t, intlLocale } from "../i18n";
 import { MonthView } from "./MonthView";
 import { AgendaView } from "./AgendaView";

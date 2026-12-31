@@ -19,7 +19,7 @@ import { LoadingStatus } from "../../ui/LoadingStatus";
 import { byNewest, toolSource } from "../shelf";
 import { TEMPLATE_IDS } from "../templates/templates";
 import { ToolCard, ToolList } from "../ToolCard";
-import { useLastPracticed } from "../useLastPracticed";
+import { useLastPracticed } from "../your-tools/useLastPracticed";
 import { DailyFive, HomeContinue, HomeRoutines } from "./HomeSections";
 import { useContinueItems } from "./useContinueItems";
 import { YourSetups } from "./YourSetups";
@@ -96,7 +96,7 @@ function Home() {
       <MyFilesRow />
       {/* D2: routines for everyone, in the app too (Bryan, 17 December: "Show to everyone"). */}
       <HomeRoutines myTools={mine ?? []} />
-      {/* Named setups (docs/features/setups.md): only once there is one. */}
+      {/* Named setups (docs/features/tools/setups.md): only once there is one. */}
       <YourSetups myTools={mine} />
 
       <Section

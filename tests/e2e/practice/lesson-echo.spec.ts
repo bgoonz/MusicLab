@@ -324,7 +324,7 @@ function lessonRoom() {
       route.fulfill(script(gate(name))),
     );
     // The same checks with shorter waits in between: a lesson can take its time, a test can't.
-    await context.route(/\/src\/live\/useEchoWatch\.ts$/, async (route) => {
+    await context.route(/\/src\/live\/echo\/useEchoWatch\.ts$/, async (route) => {
       const response = await route.fetch();
       const usual = await response.text();
       const quick = usual.replace(

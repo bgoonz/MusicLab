@@ -9,7 +9,7 @@ import { classes } from "../app/interaction/classes";
 import { explainSignInError } from "../app/account/sign-in-error";
 import { LoadFailed, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
-import { sendNow } from "../services/queued-write";
+import { sendNow } from "../services/firestore/queued-write";
 import type { AppUser } from "../services/sign-in/auth";
 import {
   createRoom,
@@ -24,10 +24,10 @@ import {
 import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
 import { SIGN_IN_LABEL } from "../services/sign-in/sign-in-method";
 import styles from "./Live.module.css";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { liveScene } from "../art/pages";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { loadPageAgain, needsPageLoad, pageLoadSettled } from "./camera-page";
+import { loadPageAgain, needsPageLoad, pageLoadSettled } from "./mic-and-camera/camera-page";
 
 const c = classes(styles);
 

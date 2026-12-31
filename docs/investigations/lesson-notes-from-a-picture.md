@@ -83,7 +83,7 @@ same as 5.5 and isn't on that 30-day list, but it isn't in our `PAID_MODELS` yet
   cautions: that was version 6.1, it was printed and handwritten *scores*, not lesson notes, and Sonnet wasn't tested.
 - **Chord names, chord grids and tab from a photo: no published test found.**
 - **Speed: not measured.** In our own tests of building tools, a longer answer, Sol took 26 seconds and Sonnet 25 to 50
-  ([model guide](../../apps/web/src/workshop/model-guide.ts)). Expect somewhere around 10 to 30 seconds a picture until the trial says.
+  ([model guide](../../apps/web/src/workshop/models/model-guide.ts)). Expect somewhere around 10 to 30 seconds a picture until the trial says.
 
 **How to ask.** Send the picture larger than the tool builder does now: 2,000 px on the long side instead of 1,280, so small
 writing survives. Claude 4.7 and later take up to [2,576 px without shrinking](https://platform.claude.com/docs/en/build-with-claude/vision) (read). Ask
@@ -292,7 +292,7 @@ Worked out for Sol or Sonnet 5.5, the likely choice:
 
 Four pictures, 2,000 px, about 900 KB each after shrinking. `/free/lesson` takes 512 KB today, so reading gets its own route, one picture a request.
 **The Worker is the risk:** its free plan allows about 10 ms of processor time, and three pictures of 220,000 characters
-[already took 9.4 ms](../features/feedback-pictures.md#processor-time). One of 900 KB is about 1.2 million characters, nearly twice as much. Step 1 measures it, with
+[already took 9.4 ms](../features/app/feedback-pictures.md#processor-time). One of 900 KB is about 1.2 million characters, nearly twice as much. Step 1 measures it, with
 no AI call. If it doesn't fit: smaller pictures, or Cloudflare's paid plan (Bryan's call; price not checked).
 
 ### Where the picture lives
@@ -314,7 +314,7 @@ models at the normal price. One gap: services that keep requests only to stop ab
 and song titles. This will sometimes miss one, so the check step is also where to look for it. The picture itself still goes to the AI with the names
 in it, and the page must say so.
 
-**Orders to the AI hidden in a picture:** treated as lesson material, never as instructions, with today's [material rule](../features/ai-material-rule.md) extended to
+**Orders to the AI hidden in a picture:** treated as lesson material, never as instructions, with today's [material rule](../features/app/ai-material-rule.md) extended to
 pictures. That lowers the risk; it doesn't remove it. What limits the harm: the reader has no tools, its answer must fit the fixed shape, text is
 shown as text and never as HTML, nothing runs by itself, and the musician checks before saving.
 

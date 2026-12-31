@@ -4,7 +4,7 @@
 > last edit of any kind was 5 December. Since then the [session handoff](../../../HANDOFF.md) has
 > tracked what is live and the open tasks, and the [proposals](../../proposals/README.md) have held what's
 > proposed and ranked. Every open item below is also in one of those, in
-> [security work still open](../../security/remaining.md), or in the [Capacitor plan](../../plans/capacitor-app.md).
+> [security work still open](../../security/remaining.md), or in the [Capacitor plan](../../plans/phone-apps/capacitor-app.md).
 > Phase numbers stay as stable references, which is why other docs still link here.
 
 Practice Lab turns a lesson or an idea into a custom music practice tool. The tool is a small web app built against the Practice SDK and run in an isolated sandbox. Musicians can practice as guests, then sign in to sync their work when they want it on another device.
@@ -77,7 +77,7 @@ Google sign-in switches guest repositories to offline-capable Firestore implemen
 
 ### Phase 8 — Launch, search, and lessons
 
-The web app is on Firebase Hosting, with the tool sandbox and sound assets served from Cloudflare Pages. The live app and public practice catalog are available at [practicelabmusic.com](https://practicelabmusic.com/). Firebase serves pre-rendered practice pages with descriptive URLs, related exercises, share metadata, and a sitemap. Personal routes use `noindex` and missing pages return a real 404. The [search and indexing runbook](../../features/search-and-indexing.md) covers verification, community pages, and checks after release.
+The web app is on Firebase Hosting, with the tool sandbox and sound assets served from Cloudflare Pages. The live app and public practice catalog are available at [practicelabmusic.com](https://practicelabmusic.com/). Firebase serves pre-rendered practice pages with descriptive URLs, related exercises, share metadata, and a sitemap. Personal routes use `noindex` and missing pages return a real 404. The [search and indexing runbook](../../features/operations/search-and-indexing.md) covers verification, community pages, and checks after release.
 
 Lessons accepts pasted notes or transcript files, keeps the original, and uses AI to produce editable notes and a practice plan. A plan item can open an existing exercise or send its context to the Workshop to build one. A lesson’s plan can also become a routine in phase 9. Feedback, aggregate usage counts, and Google Analytics are configured for the live web app.
 
@@ -99,7 +99,7 @@ The owner-only `/admin` route shows Firestore inventory counts, aggregate produc
 
 The current moderation queue can dismiss reports and unpublish reported tools. **Merged 1 December (`phase-11-admin`):** publisher warnings and bans (`moderation/{uid}`; a ban blocks publishing and reviews in the rules, and the publish panel tells the publisher), a site-wide announcement banner edited from the admin page (`announcements/current`), section links with readable names including the new Announcement section, and destructive moderation buttons restyled as secondary. Follow-up on the same branch: configurable feature flags (`flags/public`, edited on the admin page, read with `useFlag`) and a free-AI budget line in Deployment health (`GET /free/budget`) that warns past 80% and 95% of the period's cap. Richer retention or community reporting remains a follow-up. Revisit precomputed rollups if aggregate reads become expensive.
 
-**Merged 1 December (`feature/admin-services`):** a Services section on the admin page listing every outside service and tool Practice Lab uses (Firebase Hosting, Authentication and Firestore, Google Cloud billing, Cloudflare Pages, Workers, D1 and Realtime, OpenRouter, Google Analytics, Search Console, Rich Results and PageSpeed, Cloudflare Web Analytics, Formspree, GitHub, Stripe, YouTube embeds, the MuseScore SoundFont, the main libraries, and the build and test tools), each with what it's for, links to its dashboards for this project, and whether this build has it set up; the sandbox and Worker are checked live. The list lives in `apps/web/src/admin/services.ts`. **4 December:** Reddit Ads is on that list (account `k4qec00ld4x1`); the [exposure plan](../plans/exposure-plan.md#reddit-ads-account) has the dashboard link. Adding the link does not approve spend.
+**Merged 1 December (`feature/admin-services`):** a Services section on the admin page listing every outside service and tool Practice Lab uses (Firebase Hosting, Authentication and Firestore, Google Cloud billing, Cloudflare Pages, Workers, D1 and Realtime, OpenRouter, Google Analytics, Search Console, Rich Results and PageSpeed, Cloudflare Web Analytics, Formspree, GitHub, Stripe, YouTube embeds, the MuseScore SoundFont, the main libraries, and the build and test tools), each with what it's for, links to its dashboards for this project, and whether this build has it set up; the sandbox and Worker are checked live. The list lives in `apps/web/src/admin/services.ts`. **4 December:** Reddit Ads is on that list (account `k4qec00ld4x1`); the [exposure plan](../plans/reaching-musicians/exposure-plan.md#reddit-ads-account) has the dashboard link. Adding the link does not approve spend.
 
 ### Phase 12 — Practice calendar and planner
 
@@ -162,7 +162,7 @@ Add host-managed take capture with a count-in and an alignment to the reference 
 
 The Cloudflare Worker already serves authenticated free builds and assists. D1 tracks quotas, model tiers, repairs, request outcomes, and project spending. The server-side OpenRouter key and budget controls are the foundation for paid usage.
 
-**Merged 1 December (`phase-17-credit-ledger`):** the credit ledger (`credit_accounts`, `credit_entries`, `credit_holds`), reservation and reconciliation rules, exactly-once settlement, free failed requests, hold expiry, and a read-only `GET /free/credits`; see [credits](../../features/credits.md). Evaluate App Check and abuse controls before expanding paid capacity. Bring-your-own-key generation stays available without a Practice Lab purchase.
+**Merged 1 December (`phase-17-credit-ledger`):** the credit ledger (`credit_accounts`, `credit_entries`, `credit_holds`), reservation and reconciliation rules, exactly-once settlement, free failed requests, hold expiry, and a read-only `GET /free/credits`; see [credits](../../features/app/credits.md). Evaluate App Check and abuse controls before expanding paid capacity. Bring-your-own-key generation stays available without a Practice Lab purchase.
 
 ### Phase 18 — About and guides
 
@@ -173,7 +173,7 @@ The public `/about` page already explains the product, links to the main workflo
 ### Phase 19 — Generation credits and payments
 
 > ⚠️ **Free AI is capped at $15 for December (launch window) and $15 a month after that, on its own key; paid AI has its own key ($300 total, expires 31 May 2027).**
-> See [credits.md](../../features/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
+> See [credits.md](../../features/app/credits.md#free-ai-cost-and-the-two-openrouter-keys-decided-2-december-2026).
 
 Limited sponsored builds and assists let signed-in users try the hosted models. Prepaid credit packs went on sale on 2 December. The design: use Stripe Checkout and award credits only after a verified, idempotently handled webhook. Record grants, purchases, usage, adjustments, and refunds in an auditable ledger.
 
@@ -181,7 +181,7 @@ Limited sponsored builds and assists let signed-in users try the hosted models. 
 
 Paid requests use the platform’s OpenRouter account. Reserve funds or credits before a generation, reconcile actual usage on completion, and protect against retries and concurrent double spending. Show balances and purchase history, explain failed-generation and refund handling, and disclose prices, payment costs, and the service margin before checkout. Set spending alerts and a hard budget, and publish clear terms for sponsored and purchased credits.
 
-The [competition and monetization plan](../../plans/competition-and-monetization.md) compares similar products and proposes plans, prices, margins, and a rollout order built on this ledger.
+The [competition and monetization plan](../../plans/reaching-musicians/competition-and-monetization.md) compares similar products and proposes plans, prices, margins, and a rollout order built on this ledger.
 
 ### Phase 20 — Practice-first polish and accessibility
 
@@ -259,7 +259,7 @@ Follow the audit's [verification order](../../security/audit-2026-12-01.md#verif
 
 ### Phase 22 — Search discoverability
 
-See the [exposure plan](../plans/exposure-plan.md) for paid ads, outreach and how to measure first practice.
+See the [exposure plan](../plans/reaching-musicians/exposure-plan.md) for paid ads, outreach and how to measure first practice.
 
 **Where it stands (checked 2 December).** Google has indexed the site: `site:practicelabmusic.com` lists the home page, About, Privacy, Community and the practice pages. The technical setup is sound: `robots.txt` allows everything and names the sitemap, every page has a canonical URL (the `web.app` address points back to practicelabmusic.com), practice pages are pre-rendered with their title and heading, and the home page has `WebSite`, `Organization` and `WebApplication` structured data. Search Console has the sitemap (read 30 November, 32 pages; it now lists 41), and its Page indexing report was still processing.
 
@@ -306,8 +306,8 @@ A Google AI answer for "practice lab music" (checked by the person, 2 December) 
 - [x] Give the main Guides sections question-style headings and put a short answer beneath each.
 - [x] Verify live `robots.txt` allows crawling and names the canonical sitemap.
 - [ ] If the site moves behind Cloudflare, review its bot rules for the crawlers the site wants to allow.
-- [x] Add the site to Bing Webmaster Tools. On 5 December the imported sitemap showed Success with 70 URLs discovered. The [Bing runbook](../../features/search-and-indexing.md#bing-webmaster-tools) records the live crawl checks, links and reporting routine.
-- [ ] Set up IndexNow after a Hosting release can serve its ownership file. Review Bing indexing and citation reports as data arrives. [Bing runbook](../../features/search-and-indexing.md#bing-guideline-checks)
+- [x] Add the site to Bing Webmaster Tools. On 5 December the imported sitemap showed Success with 70 URLs discovered. The [Bing runbook](../../features/operations/search-and-indexing.md#bing-webmaster-tools) records the live crawl checks, links and reporting routine.
+- [ ] Set up IndexNow after a Hosting release can serve its ownership file. Review Bing indexing and citation reports as data arrives. [Bing runbook](../../features/operations/search-and-indexing.md#bing-guideline-checks)
 - [ ] Outside mentions (the person): short YouTube walkthroughs of single tools, listings in music-education and AI-tool directories, and relevant posts in instrument and theory communities where the rules permit (item 4).
 - [ ] Every few weeks, ask Google's AI mode, ChatGPT and Perplexity "practice lab music" and a feature question ("AI that builds music practice tools") and note whether the site appears.
 
@@ -315,11 +315,11 @@ A Google AI answer for "practice lab music" (checked by the person, 2 December) 
 
 ### Phase 23 — Mobile apps
 
-**Planned 3 December; research and plan only.** The [mobile app plan](../plans/mobile-app.md) (with its [research notes](../plans/mobile-app-research.md)) recommends wrapping the existing app with Capacitor for both stores rather than a React Native rewrite, building around App Store guideline 4.7 (HTML5 mini apps) because Apple froze AI app builders under 2.5.2 in March 2026, launching without in-app purchases and adding store billing in v1.1, and adding Sign in with Apple, an AI consent screen, user blocking and age labels on the website first.
+**Planned 3 December; research and plan only.** The [mobile app plan](../plans/phone-apps/mobile-app.md) (with its [research notes](../plans/phone-apps/mobile-app-research.md)) recommends wrapping the existing app with Capacitor for both stores rather than a React Native rewrite, building around App Store guideline 4.7 (HTML5 mini apps) because Apple froze AI app builders under 2.5.2 in March 2026, launching without in-app purchases and adding store billing in v1.1, and adding Sign in with Apple, an AI consent screen, user blocking and age labels on the website first.
 
-- [ ] The person decides the plan's [open questions](../plans/mobile-app.md#decisions-to-make) and opens the developer accounts.
-- [ ] Spike: the six questions in the plan's [technical design](../plans/mobile-app.md#the-sandbox-and-origins), on real devices.
-- [ ] Website groundwork, app v1, beta (Google's 12 testers for 14 days), submission, launch, then store purchases: the plan's [phases](../plans/mobile-app.md#phases).
+- [ ] The person decides the plan's [open questions](../plans/phone-apps/mobile-app.md#decisions-to-make) and opens the developer accounts.
+- [ ] Spike: the six questions in the plan's [technical design](../plans/phone-apps/mobile-app.md#the-sandbox-and-origins), on real devices.
+- [ ] Website groundwork, app v1, beta (Google's 12 testers for 14 days), submission, launch, then store purchases: the plan's [phases](../plans/phone-apps/mobile-app.md#phases).
 
 **Done when** both stores have approved the app and the first week's installs and first practices are reviewed.
 
@@ -345,7 +345,7 @@ Phase 20 holds the current accessibility work. Keep both themes and the app and 
 
 ### Live video lessons
 
-**Built (merged 1 December, `feature/live-lessons`):** one-to-one video lessons at `/live` with opt-in transcripts, recording with a notice, and a paid relay; see [live lessons](../../features/live-lessons.md). Open: the two-account test on the live site, 30-day deletion (TTL), the relay secrets, and screen or tool sharing. Group lessons: not now (decision 17). The original idea:
+**Built (merged 1 December, `feature/live-lessons`):** one-to-one video lessons at `/live` with opt-in transcripts, recording with a notice, and a paid relay; see [live lessons](../../features/app/live-lessons.md). Open: the two-account test on the live site, 30-day deletion (TTL), the relay secrets, and screen or tool sharing. Group lessons: not now (decision 17). The original idea:
 
 Explore a one-to-one lesson room with video, screen or tool sharing, optional recording, and a lesson draft students can review afterward. Try browser transcription where practical and provide a manual notes fallback. Reuse the existing AI lesson cleanup and calendar to turn a lesson into a scheduled routine. Teacher scheduling, student lists, and paid portal access can build on profiles, sharing, and billing. Decide how consent, recordings, and transcripts are handled before storing them.
 
@@ -358,7 +358,7 @@ Explore one opt-in room with presence, short text chat, and what members are pra
 - The [docs index](../../../README.md) lists every document by purpose.
 - [README](../../../README.md) and [setup](../../setup.md) cover a new machine and publishing; [code architecture](../../code-architecture/README.md) explains how the code fits together. The [docs index](../../../README.md) lists the rest.
 - [Security audit, 1 December 2026](../../security/audit-2026-12-01.md): findings and verification order (phase 21).
-- How individual features work: [credits](../../features/credits.md), [live lessons](../../features/live-lessons.md).
+- How individual features work: [credits](../../features/app/credits.md), [live lessons](../../features/app/live-lessons.md).
 - [Sandbox security](../../security/sandbox-security.md) is the source for isolation, input permissions, and production headers. The web host selects local and Firebase repositories in `apps/web/src/app/services.tsx`. User IDs are opaque.
-- [Search and indexing](../../features/search-and-indexing.md) is the runbook for public pages, Search Console, assets, and deploy verification.
+- [Search and indexing](../../features/operations/search-and-indexing.md) is the runbook for public pages, Search Console, assets, and deploy verification.
 - [Platform ideas](../ideation/ideas.md), [SDK expansion](../ideation/sdk-expansion.md), [custom tool ideas](../ideation/custom-tool-ideas.md), [admin and settings](../ideation/admin-and-settings.md), and [UI improvements](../ideation/ui-improvements.md) retain the original proposals and design context. Use the phase table above for current status.

@@ -10,7 +10,7 @@ import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { Link, useNavigate } from "react-router";
 import { sayAccountDeleted } from "../app/account/account-deleted";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import { useAi } from "../app/ai/ai";
 import { AiOptions } from "../app/ai/AiOptions";
 import { AiUsage } from "../app/ai/free-ai";
@@ -43,8 +43,8 @@ import {
   PictureCamera,
   PromptPictureList,
   usePromptImages,
-} from "../workshop/PromptPictures";
-import { promptWithPictures } from "../workshop/prompt-images";
+} from "../workshop/request/PromptPictures";
+import { promptWithPictures } from "../workshop/request/prompt-images";
 import styles from "./LibraryPage.module.css";
 import { BuildOnWebsite } from "./BuildOnWebsite";
 import { TOOLS_NAV } from "../app/nav";

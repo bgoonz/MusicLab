@@ -1,11 +1,11 @@
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
 import { leaveRow } from "../app/interaction/keep-place";
-import { VideoPanel } from "../sandbox/media/VideoPanel";
+import { VideoPanel } from "../sandbox/media/video/VideoPanel";
 import {
   appendVideo,
   isPlaylistId,

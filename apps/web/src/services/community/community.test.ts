@@ -1,4 +1,4 @@
-import { fromRestValue } from "../firestore-rest";
+import { fromRestValue } from "../firestore/firestore-rest";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";

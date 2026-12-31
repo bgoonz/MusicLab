@@ -2,9 +2,9 @@ import { expect } from "vitest";
 import { DirectoryStore } from "../storage/directory-store";
 import { FakeDirectory, type FakeFile } from "../storage/fake-directory";
 import { FileChangedError, type FileEntry } from "../store";
-import type { CloudReason, CloudService } from "./cloud-service";
+import type { CloudReason, CloudService } from "./clouds/cloud-service";
 import { CloudStore } from "./cloud-store";
-import { FakeService } from "./fake-service";
+import { FakeService } from "./fakes/fake-service";
 import { folderOwner } from "./folder-owner";
 import { DeviceIndex } from "./sync-index";
 import {

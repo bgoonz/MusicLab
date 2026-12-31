@@ -69,7 +69,7 @@ const signal = new AbortController().signal;
 
 describe("requests the Worker checks with App Check", () => {
   it("free and paid AI: tool builds, lesson notes and the planner", async () => {
-    const { freeGenerator } = await import("./ai/generation");
+    const { freeGenerator } = await import("./ai/builds/generation");
     const generator = freeGenerator(async () => "id-token");
     reply = stream({ type: "tool", tool, summary: "" });
     await generator.generate({ prompt: "x" } as never, () => {}, signal);
@@ -99,8 +99,8 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("the month's free builds for anyone, signed out: App Check and this browser's id, no account", async () => {
-    const { freeGenerator } = await import("./ai/generation");
-    const { fetchPool } = await import("./ai/build-pool");
+    const { freeGenerator } = await import("./ai/builds/generation");
+    const { fetchPool } = await import("./ai/builds/build-pool");
     reply = () => Response.json({ open: true, fixes: false });
     expect(await fetchPool(null)).toEqual({ open: true, fixes: false });
     const visitor = freeGenerator(async () => null, true);
@@ -169,7 +169,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("a ticket to the stems service (Song Studio)", async () => {
-    const { separate } = await import("../sandbox/media/stems");
+    const { separate } = await import("../sandbox/media/stems/stems");
     reply = () => Response.json({ error: "no" }, { status: 429 });
     await expect(
       separate(new Blob(["x"]), { idToken: async () => "id-token" }),
@@ -280,7 +280,7 @@ describe("requests the Worker checks with App Check", () => {
 
   it("completion codes for shared routines", async () => {
     const { finishPractice, startPractice, verifyCode } =
-      await import("./practice/completion-codes");
+      await import("./practice/routines/completion-codes");
     reply = () => Response.json({ token: "t", code: "c", seconds: 60 });
     await startPractice(API, "id-token", "share-1");
     expectAppCheck("/free/practice/start");
@@ -305,7 +305,7 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("the live-lesson relay", async () => {
-    const { buyRelayHour } = await import("../live/useIceServers");
+    const { buyRelayHour } = await import("../live/call/useIceServers");
     reply = () =>
       Response.json({ iceServers: { urls: "turn:relay.test" }, expiresAt: 1 });
     expect(await buyRelayHour("id-token")).toEqual({

@@ -1,7 +1,7 @@
 import { afterStartup } from "../after-startup";
-import type { CommunityRest } from "../firestore-rest";
+import type { CommunityRest } from "../firestore/firestore-rest";
 import { practiceDay } from "./practice-days";
-import { addToCounters } from "../public-docs";
+import { addToCounters } from "../firestore/public-docs";
 
 /**
  * Privacy-friendly product analytics: a handful of counters per day (analytics/{YYYY-MM-DD}),

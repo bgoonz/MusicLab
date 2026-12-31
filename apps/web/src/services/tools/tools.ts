@@ -7,7 +7,7 @@ import type {
 } from "@practice-lab/protocol";
 import type { DBSchema, IDBPDatabase } from "idb";
 import { keptDatabase } from "../kept-database";
-import { readInTime } from "../queued-write";
+import { readInTime } from "../firestore/queued-write";
 
 /**
  * Saved tools and their full version history. The app depends on this interface only: today

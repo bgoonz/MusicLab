@@ -1,7 +1,7 @@
 import type { SettingValues } from "@practice-lab/protocol";
 import { templatePath } from "../../library/practice-pages/practice-routes";
 import { peekProgress, type ProgressRepository } from "./progress";
-import { sentOrQueued } from "../queued-write";
+import { sentOrQueued } from "../firestore/queued-write";
 import type { EditableRecords, OwnedRecord } from "../records";
 
 /**

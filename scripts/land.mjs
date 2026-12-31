@@ -36,9 +36,9 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { BROWSER, identity, readResults, STANDARD } from "./checks.mjs";
 import { checkParts, PARTS, partsFor } from "./release/deploy-parts.mjs";
-import { landDocs, mainLock, notDocs } from "./release/land-docs.mjs";
-import { mergeOnto } from "./release/land-merge.mjs";
-import { readPending, writePending } from "./release/land-pending.mjs";
+import { landDocs, mainLock, notDocs } from "./release/landing/land-docs.mjs";
+import { mergeOnto } from "./release/landing/land-merge.mjs";
+import { readPending, writePending } from "./release/landing/land-pending.mjs";
 import {
   markSolo,
   readWaiters,
@@ -46,12 +46,12 @@ import {
   takeTurn,
   unregister,
   writeOutcome,
-} from "./release/land-queue.mjs";
-import { isAncestor, mover, run, say } from "./release/land-tools.mjs";
-import { holdLock, lockCommand, lockHeld } from "./lockf.mjs";
+} from "./release/landing/land-queue.mjs";
+import { isAncestor, mover, run, say } from "./release/landing/land-tools.mjs";
+import { holdLock, lockCommand, lockHeld } from "./machine/lockf.mjs";
 import { readSources } from "./checks/release-select.mjs";
-import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
-import { samePath, shellScript, useReleaseTools } from "./windows.mjs";
+import { commonDir, git, sharedDir, topLevel } from "./machine/shared-dir.mjs";
+import { samePath, shellScript, useReleaseTools } from "./machine/windows.mjs";
 
 /**
  * Where the deploy runs: a worktree of main that holds the env files the live build needs. Branch worktrees
@@ -451,7 +451,7 @@ function land(ctx, members) {
 
   /**
    * What has to go live once main is at `commit`: the train's parts and any still waiting, with one row.
-   * @param {string} commit @returns {import("./release/land-pending.mjs").Pending}
+   * @param {string} commit @returns {import("./release/landing/land-pending.mjs").Pending}
    */
   const toDeploy = (commit) => {
     const oks = included.filter((m) => m.bryanOk);

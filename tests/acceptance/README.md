@@ -94,7 +94,7 @@ Before anything is compared, the grader must have matched every case: graded mod
 when a case of the run has no graded tool (`ACCEPTANCE_EXPECT=id,id` to name them), and the report checks
 each browser graded every built case as itself and, for a dry run, that every placeholder failed where it
 must (`load`, `start` or `preserved`). A paid run is not wired: it needs Bryan's approval and a cap
-([plan](../../docs/plans/build-reliability.md#test-musical-usefulness)).
+([plan](../../docs/plans/ai-and-money/build-reliability.md#test-musical-usefulness)).
 
 **Musical review.** The probes can't say whether D F A is ii; the reviewer list (each case's answer key)
 can. `scripts/bench/acceptance-review.ts` makes a blind packet (codes, shuffled by a seed per round, no model,

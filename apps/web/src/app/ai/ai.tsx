@@ -47,8 +47,8 @@ import {
   freeGenerator,
   serverGenerator,
   type ToolGenerator,
-} from "../../services/ai/generation";
-import type { PoolStatus } from "../../services/ai/build-pool";
+} from "../../services/ai/builds/generation";
+import type { PoolStatus } from "../../services/ai/builds/build-pool";
 import { lazyChunk } from "../chunk-recovery";
 import { ChunkBoundary } from "../PageErrorBoundary";
 
@@ -65,7 +65,7 @@ import { useServices } from "../services";
 import {
   readBuildChoices,
   saveBuildChoices,
-} from "../../services/ai/build-choices";
+} from "../../services/ai/builds/build-choices";
 import { useUserSettings } from "../settings/settings";
 import { intlLocale, t, useLanguage } from "../../i18n";
 import { explainError } from "../load-state";

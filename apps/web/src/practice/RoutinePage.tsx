@@ -15,7 +15,7 @@ import {
   type Drill,
   type RoutineEdit,
   type RoutineRecord,
-} from "../services/practice/routines";
+} from "../services/practice/routines/routines";
 import type { ToolRecord } from "../services/tools/tools";
 import { SettingsForm } from "./SettingsForm";
 import { StepPicker, type PickedStep } from "./StepPicker";
@@ -28,17 +28,17 @@ import { DRILL_PLANNED_MAX_MINUTES } from "../services/practice/drill-timer";
 import styles from "./RoutinePage.module.css";
 import { readyChime } from "./chime";
 import { SharePanel } from "./SharePanel";
-import { unshareRoutine } from "../services/practice/shared-routines";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { unshareRoutine } from "../services/practice/routines/shared-routines";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/tools/youtube-library";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
 import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
 import { explainActionError, explainError } from "../app/load-state";
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import { t } from "../i18n";
-import { showNotice, showUndo } from "../app/interaction/undo";
-import { sentOrQueued } from "../services/queued-write";
+import { showNotice, showUndo } from "../app/interaction/undo-and-retry/undo";
+import { sentOrQueued } from "../services/firestore/queued-write";
 
 const c = classes(styles);
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { IconButton } from "../../ui";
 import { classes } from "../interaction/classes";
 import { explainActionError } from "../load-state";
-import { showNotice } from "../interaction/undo";
+import { showNotice } from "../interaction/undo-and-retry/undo";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS } from "./SettingsPage.messages";
 import { useUserSettings } from "./settings";

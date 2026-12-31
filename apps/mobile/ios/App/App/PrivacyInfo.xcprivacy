@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  The app's privacy manifest (docs/plans/app-store-listing.md#app-privacy). No tracking.
+  The app's privacy manifest (docs/plans/phone-apps/app-store-listing.md#app-privacy). No tracking.
   Required-reason APIs in the app's own Swift (checked 30 December 2026; Capacitor ships its own
   manifest): UserDefaults, for the app's own settings (CA92.1: read and written by this app only), and the
   modification dates of the files in My files, the app's own Documents folder (C617.1: files inside the

@@ -10,7 +10,7 @@ import {
   createBand,
   type BandOptions,
 } from "../../packages/sdk/src/music/parts";
-import { compNameFor } from "../../packages/sdk/src/music/recorded-comp";
+import { compNameFor } from "../../packages/sdk/src/music/comping/recorded-comp";
 import { encodeWav } from "../../packages/sdk/src/recordings/wav";
 import { STYLES } from "../../packages/sdk/src/music/patterns";
 import {

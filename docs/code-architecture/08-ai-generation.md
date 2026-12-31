@@ -1,6 +1,6 @@
 # 8. AI generation
 
-How a description becomes a tool file, and how the other hosted model calls (lesson cleanup, the planner, page help, moderation, the admin chat) share the same library. Prices, pack sizes and the refund rules are in [credits](../features/credits.md). This chapter is the path through the code.
+How a description becomes a tool file, and how the other hosted model calls (lesson cleanup, the planner, page help, moderation, the admin chat) share the same library. Prices, pack sizes and the refund rules are in [credits](../features/app/credits.md). This chapter is the path through the code.
 
 ## One library, three hosts
 
@@ -65,7 +65,7 @@ The same loop is unit-tested with a fake `ChatModel`. Tests never call OpenRoute
 
 ## Runtime repair
 
-If the sandbox reports an error after a build, the Workshop can send that error back through the same loop (**Fix with AI**). A free build includes a small number of repairs (`FREE_REPAIRS_PER_BUILD` on the Worker). Further fixes spend credits or the musician's key. A repair that does not validate is not charged to credits. The exact allowance is in [credits](../features/credits.md).
+If the sandbox reports an error after a build, the Workshop can send that error back through the same loop (**Fix with AI**). A free build includes a small number of repairs (`FREE_REPAIRS_PER_BUILD` on the Worker). Further fixes spend credits or the musician's key. A repair that does not validate is not charged to credits. The exact allowance is in [credits](../features/app/credits.md).
 
 ## Key storage (bring your own key)
 
@@ -87,7 +87,7 @@ The shared pool Practice Lab pays for is capped (`LAUNCH_CAP_USD`, then `MONTHLY
 
 While `POOL_LIVE` is "true", a build is offered first to a monthly pool paid with Anthropic credits, for anyone with a valid App Check token
 (`apps/worker/src/build-pool/`, tables `pool_runs` and `pool_stop`). When it can't pay, the same request goes on by the rules above.
-[How it works](../plans/monthly-build-pool.md).
+[How it works](../plans/ai-and-money/monthly-build-pool.md).
 
 ### Run recovery
 
@@ -122,7 +122,7 @@ Admin → Docs (`GET /free/admin/docs`) is a separate staff route that serves th
 
 ## Feedback → GitHub issues
 
-`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per address, kept only as a keyed hash and for two days (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
+`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per address, kept only as a keyed hash and for two days (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/app/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
 
 Reward feedback (a report that can earn credits) is a different path: `reward_feedback` in D1, awarded by staff. See `reward-feedback.ts`.
 

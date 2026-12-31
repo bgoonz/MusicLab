@@ -33,7 +33,7 @@ vi.mock("./snapshot", () => ({
   readPage: () => ({ text: "", refs: new Map() }),
 }));
 
-import { ConnectionLost } from "../services/ai/run-recovery";
+import { ConnectionLost } from "../services/ai/builds/run-recovery";
 import { HelpPanel } from "./HelpPanel";
 import { clearHelp, helpState, openHelp } from "./store";
 

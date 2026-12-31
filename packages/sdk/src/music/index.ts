@@ -1,8 +1,8 @@
 import { COMPING, GROOVES, STYLES } from "./patterns";
 import { arrangeBar, initialArrangeState, type ArrangedEvent } from "./arrange";
-import { bassLine } from "./bass-lines";
+import { bassLine } from "./bass/bass-lines";
 import { FEELS, feelFor, type BassStyle, type VoicingStyle } from "./feel";
-import { voiceFor, voiceProgression } from "./voicing";
+import { voiceFor, voiceProgression } from "./comping/voicing";
 import { phrase } from "./phrase";
 
 export { arrangeBar, initialArrangeState, COMP_VARIANTS } from "./arrange";
@@ -14,11 +14,11 @@ export type {
 } from "./arrange";
 export { FEELS, feelFor, swingBeat } from "./feel";
 export type { BassStyle, Feel, Role, VoicingStyle } from "./feel";
-export { voiceFor, voiceProgression, voicingDegrees } from "./voicing";
-export { bassLine } from "./bass-lines";
+export { voiceFor, voiceProgression, voicingDegrees } from "./comping/voicing";
+export { bassLine } from "./bass/bass-lines";
 export { phrase } from "./phrase";
 export type { Phrase, PhraseNote, PhraseOptions } from "./phrase";
-export { drumBar } from "./drummer";
+export { drumBar } from "./drums/drummer";
 
 export interface ArrangeOptions {
   /** Chord symbols, one per `barsPerChord` bars; one it can't read ("" or "N.C.") is a bar with no chord. */

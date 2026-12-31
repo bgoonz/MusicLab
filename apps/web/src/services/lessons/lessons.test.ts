@@ -11,7 +11,7 @@ import {
   newLesson,
 } from "./lessons";
 import { moveDeviceLessons } from "../account/move";
-import { FirestoreLessonRepository, FirestoreRecords } from "../firestore";
+import { FirestoreLessonRepository, FirestoreRecords } from "../firestore/firestore";
 import { IndexedDbRecords } from "../records";
 import type { LessonRecord } from "./lessons";
 

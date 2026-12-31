@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { t, tn } from "../../i18n";
-import { moveCalendarWeeks } from "../../services/practice/calendar";
+import { moveCalendarWeeks } from "../../services/practice/calendar/calendar";
 import { moveDeviceMemory } from "../../services/tools/memory";
 import {
   moveDeviceLessons,
@@ -8,10 +8,10 @@ import {
   moveDeviceTools,
   otherProgressCount,
 } from "../../services/account/move";
-import { moveRoutineProgress } from "../../services/practice/routine-progress";
+import { moveRoutineProgress } from "../../services/practice/routines/routine-progress";
 import { guestUser } from "../../services/sign-in/auth";
 import { moveRecords } from "../../services/records";
-import type { DrillSource } from "../../services/practice/routines";
+import type { DrillSource } from "../../services/practice/routines/routines";
 import type { SetupRecord } from "../../services/tools/setups";
 import { Button, Notice } from "../../ui";
 import { explainError } from "../load-state";

@@ -6,8 +6,8 @@ against the code before building it.
 
 ## Practice tools
 
-From [template quality](../archive/plans/template-quality.md) (which also has the
-[rival comparison](../archive/plans/template-quality.md#rival-research-16-december-2026), tool by tool):
+From [template quality](../archive/plans/tools-and-templates/template-quality.md) (which also has the
+[rival comparison](../archive/plans/tools-and-templates/template-quality.md#rival-research-16-december-2026), tool by tool):
 
 - **Looper:** 1 px too wide on a 320 px screen.
 - **Rhythm Reading:** the millisecond figures under the dots are about 10 px.
@@ -19,27 +19,27 @@ From [template quality](../archive/plans/template-quality.md) (which also has th
 - **Tone 15.5, once it is stable** (15.1.22 is the latest stable, 30 December): it rewrites the stop and start code that
   `dropWaitingTicks` in `timing/clock.ts` works around. Run `clock-real-tone.test.ts` on it before upgrading.
 
-From the [competitor research](../archive/plans/template-competitor-research.md):
+From the [competitor research](../archive/plans/tools-and-templates/template-competitor-research.md):
 
 - **Tuner and Drone:** a sampled cello drone (it needs a long sustained sample).
 - **Standard Metronome:** the tempo changing by itself over time.
 - **Groove Pads:** fills, humanize, and a 12-step grid for shuffle and 12/8.
 - **Fretboard Shapes:** a heatmap by fret; accuracy is kept by string only.
 
-From [latency and accuracy](../archive/plans/latency-and-accuracy.md):
+From [latency and accuracy](../archive/plans/tools-and-templates/latency-and-accuracy.md):
 
 - How strict Play It as Written's Wait for me is, as a setting.
 - Real devices on the accuracy page, once a few phones are measured.
 - A latency measurement remembered in exported tools.
 
-From the [iPhone review](../archive/plans/iphone-review.md):
+From the [iPhone review](../archive/plans/phone-apps/iphone-review.md):
 
 - **Timing Trainer:** the tap pad is below the fold while playing on small phones (Full screen shows it).
 - Pitch-trace labels are cut off at the edges.
 
 ## Search
 
-From [AI search](../archive/plans/ai-search-discoverability.md), on our own pages:
+From [AI search](../archive/plans/website/ai-search-discoverability.md), on our own pages:
 
 - Show each tool's long description (`detail` in `search-details.ts`) on its practice page. It is only in the
   structured data today, and AI crawlers that skip scripts never see it.
@@ -59,9 +59,9 @@ From [AI search](../archive/plans/ai-search-discoverability.md), on our own page
 ## Speed
 
 - Once Search Console or PageSpeed has enough visits, follow the mobile 75th percentile: LCP 2.5 s or less, INP
-  200 ms or less, CLS 0.10 or less ([how to measure](../archive/plans/mobile-performance-follow-up.md#release-checks)).
+  200 ms or less, CLS 0.10 or less ([how to measure](../archive/plans/website/mobile-performance-follow-up.md#release-checks)).
 
 ## Parked until Bryan asks
 
-- **Our own recorded bass and keyboard parts** ([band players](../archive/plans/band-players.md)): a page to capture
+- **Our own recorded bass and keyboard parts** ([band players](../archive/plans/tools-and-templates/band-players.md)): a page to capture
   MIDI phrases, then about an hour of someone playing 8 to 16 bars per style. No free, commercially usable set turned up.

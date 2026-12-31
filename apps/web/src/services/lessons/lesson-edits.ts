@@ -1,6 +1,6 @@
-import { RecordsWithEdits, type KeepingOptions } from "../kept-edits";
-import { lessonEditsKey } from "../kept-edits-key";
-import { listOver } from "../list-over";
+import { RecordsWithEdits, type KeepingOptions } from "../kept-edits/kept-edits";
+import { lessonEditsKey } from "../kept-edits/kept-edits-key";
+import { listOver } from "../kept-edits/list-over";
 import {
   LINKED_PLAYLIST_MAX,
   RESOURCE_VIDEO_MAX,

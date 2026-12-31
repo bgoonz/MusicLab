@@ -60,7 +60,7 @@ import { UpdateBanner } from "./banners/UpdateBanner";
 import { PaidLimitNotice } from "./credits/PaidLimitNotice";
 import { FilesSync } from "../files/connect/FilesSync";
 import { SavedToast } from "../files/saving/SavedToast";
-import { UndoMessage } from "./interaction/UndoMessage";
+import { UndoMessage } from "./interaction/undo-and-retry/UndoMessage";
 import { AnnouncementBanner } from "./banners/AnnouncementBanner";
 import { PromotionBanner } from "./banners/PromotionBanner";
 import { GetAppBanner } from "./banners/GetAppBanner";
@@ -145,11 +145,11 @@ const LessonsPage = lazyRoute(
   (m) => m.LessonsPage,
 );
 const YouTubeLibraryPage = lazyRoute(
-  () => import("../library/YouTubeLibraryPage"),
+  () => import("../library/your-tools/YouTubeLibraryPage"),
   (m) => m.YouTubeLibraryPage,
 );
 const YourToolsPage = lazyRoute(
-  () => import("../library/YourToolsPage"),
+  () => import("../library/your-tools/YourToolsPage"),
   (m) => m.YourToolsPage,
 );
 const NewLessonPage = lazyRoute(

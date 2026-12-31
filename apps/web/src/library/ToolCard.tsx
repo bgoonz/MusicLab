@@ -13,7 +13,7 @@ import {
   type RatingSummary,
 } from "../services/community/community";
 import { redrawTool, replaceDrawing } from "../services/tools/drawings";
-import { FREE_API } from "../services/ai/generation";
+import { FREE_API } from "../services/ai/builds/generation";
 import { showableDrawing, type ToolRecord } from "../services/tools/tools";
 import { useNoDrawings } from "../art/Art";
 import { ToolPicture } from "../art/ToolPicture";
@@ -26,7 +26,7 @@ import { useSignIn } from "../app/interaction/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
 import { explainActionError } from "../app/load-state";
-import { showNotice, showUndo } from "../app/interaction/undo";
+import { showNotice, showUndo } from "../app/interaction/undo-and-retry/undo";
 import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
@@ -244,7 +244,7 @@ export function ToolCard({
       testId="card-menu"
       className={c("tool-menu")}
     >
-      {/* The app runs tools but doesn't edit or publish them (docs/plans/capacitor-app.md). */}
+      {/* The app runs tools but doesn't edit or publish them (docs/plans/phone-apps/capacitor-app.md). */}
       {!IS_NATIVE && (
         <MenuItem onSelect={() => navigate(`/t/${tool.id}/edit`)}>
           {t("Customize")}

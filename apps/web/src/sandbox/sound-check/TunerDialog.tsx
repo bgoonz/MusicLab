@@ -2,7 +2,7 @@ import type { ProgressRepository } from "../../services/tools/progress";
 import type { Theme, Tool } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { t } from "../../i18n";
-import { Modal } from "../../app/interaction/Modal";
+import { Modal } from "../../app/interaction/dialogs/Modal";
 import { classes } from "../../app/interaction/classes";
 import { loadTemplate } from "../../library/templates/templates";
 import { ToolFrame } from "../ToolFrame";

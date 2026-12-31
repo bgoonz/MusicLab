@@ -62,9 +62,9 @@ import {
 } from "../../../apps/web/src/sandbox/transcription/note-lines";
 import { toNotes } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap, type SongMap } from "../../../packages/sdk/src/song/form";
-import { joinNotes } from "../../../packages/sdk/src/song/lines";
-import { reduceChords } from "../../../packages/sdk/src/song/reduce";
-import { findRhythm, type Rhythm } from "../../../packages/sdk/src/song/rhythm";
+import { joinNotes } from "../../../packages/sdk/src/song/rhythm/lines";
+import { reduceChords } from "../../../packages/sdk/src/song/rhythm/reduce";
+import { findRhythm, type Rhythm } from "../../../packages/sdk/src/song/rhythm/rhythm";
 import { songScore } from "../../../packages/sdk/src/song/score";
 import {
   barTicks,

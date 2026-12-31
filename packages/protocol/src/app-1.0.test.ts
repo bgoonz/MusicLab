@@ -25,7 +25,7 @@ const fixture = JSON.parse(
 };
 
 const RULE =
-  "1.0 (29) sends this and can never be told to update (docs/plans/capacitor-app.md#old-app-versions-in-the-wild)";
+  "1.0 (29) sends this and can never be told to update (docs/plans/phone-apps/capacitor-app.md#old-app-versions-in-the-wild)";
 
 /**
  * Sandbox → host messages and request methods added after 1.0. A 1.0 app drops a message type it doesn't

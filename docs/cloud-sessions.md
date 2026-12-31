@@ -2,7 +2,7 @@
 
 For Claude sessions that run on Claude's machines instead of the Mac, and for the chat on the Mac that
 lands their work. Why it is set up this way, and Bryan's one-time steps:
-[the proposal](proposals/cloud-sessions.md).
+[the proposal](proposals/operations/cloud-sessions.md).
 
 ## Which work goes where
 

@@ -15,49 +15,49 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 
 ## The product
 
-- [Professional tool plan](professional-tool.md): what the tools must do, and the order of the work
-- [Professionalization, pass 3](professionalization-pass-3.md): the 12 December review and its packages
-- [Practice improvements for returning musicians](practice-improvements.md)
-- [Routine editor and lesson context](routine-editor-and-lesson-context.md): not started
-- [My files sync through Google Drive or Dropbox](my-files-sync.md), and the finished [My files](my-files.md) plan it builds on
-- [Move My files from Google Drive to Dropbox, and split between the two](move-between-clouds.md): planned, nothing built
-- [Page help, the "?" chat](page-help-chat.md): built, switched off
-- [Translating the app](i18n.md)
-- [Image style: the method-book engraving](image-style-test.md)
+- [Professional tool plan](product/professional-tool.md): what the tools must do, and the order of the work
+- [Professionalization, pass 3](product/professionalization-pass-3.md): the 12 December review and its packages
+- [Practice improvements for returning musicians](product/practice-improvements.md)
+- [Routine editor and lesson context](product/routine-editor-and-lesson-context.md): not started
+- [My files sync through Google Drive or Dropbox](product/my-files-sync.md), and the finished [My files](product/my-files.md) plan it builds on
+- [Move My files from Google Drive to Dropbox, and split between the two](product/move-between-clouds.md): planned, nothing built
+- [Page help, the "?" chat](product/page-help-chat.md): built, switched off
+- [Translating the app](product/i18n.md)
+- [Image style: the method-book engraving](product/image-style-test.md)
 
 ## Songs and scores
 
-- [Song Studio transcription](song-studio-transcription.md)
-- [Song chords, more robust](song-chord-map-robust.md)
-- [Score Player](score-player.md)
-- [Sheet music and practice ideas from Aria](aria-sheet-music.md)
+- [Song Studio transcription](songs-and-scores/song-studio-transcription.md)
+- [Song chords, more robust](songs-and-scores/song-chord-map-robust.md)
+- [Score Player](songs-and-scores/score-player.md)
+- [Sheet music and practice ideas from Aria](songs-and-scores/aria-sheet-music.md)
 
 ## AI builds and money
 
-- [A monthly pool of free builds for anyone](monthly-build-pool.md), on the Claude plan's API credits
-- [Cheaper and faster AI builds](ai-build-cost-and-speed.md)
-- [AI build reliability and quality](build-reliability.md)
-- [Credit reconciliation](credit-reconciliation.md)
+- [A monthly pool of free builds for anyone](ai-and-money/monthly-build-pool.md), on the Claude plan's API credits
+- [Cheaper and faster AI builds](ai-and-money/ai-build-cost-and-speed.md)
+- [AI build reliability and quality](ai-and-money/build-reliability.md)
+- [Credit reconciliation](ai-and-money/credit-reconciliation.md)
 
 ## Phone apps
 
-- [Professional phone app plan](professional-phone-app.md): what is left on iPhone, and Android
-- [How the Capacitor apps are built](capacitor-app.md): the reference
-- [App Review risks](app-review-risks.md) and the [App Store listing](app-store-listing.md)
-- [Offline practice and physical device checks](mobile-offline.md)
-- [iPhone microphone and sound checklist](iphone-mic-audio-checklist.md)
-- [Arriving signed in, from the app to the website](app-to-web-sign-in.md): live; how it works
+- [Professional phone app plan](phone-apps/professional-phone-app.md): what is left on iPhone, and Android
+- [How the Capacitor apps are built](phone-apps/capacitor-app.md): the reference
+- [App Review risks](phone-apps/app-review-risks.md) and the [App Store listing](phone-apps/app-store-listing.md)
+- [Offline practice and physical device checks](phone-apps/mobile-offline.md)
+- [iPhone microphone and sound checklist](phone-apps/iphone-mic-audio-checklist.md)
+- [Arriving signed in, from the app to the website](phone-apps/app-to-web-sign-in.md): live; how it works
 
 ## Code and tooling
 
-- [Refactor plan](refactor-plan.md)
-- [Grouping files into folders](folder-grouping.md): every folder is done; how an unfinished branch comes over
-- [Code reuse](code-reuse-2026-12-15.md)
-- [Faster loading](performance-next.md)
-- [A second, complete dev environment](dev-environment.md): not started
-- Bug hunts with findings still open: [25 December](bug-hunt-2026-12-25.md), [15 December](bug-hunt-2026-12-15.md) and [6 December](bug-hunt-2026-12-06.md)
+- [Refactor plan](code/refactor-plan.md)
+- [Grouping files into folders](code/folder-grouping.md): every folder is done; how an unfinished branch comes over
+- [Code reuse](code/code-reuse-2026-12-15.md)
+- [Faster loading](code/performance-next.md)
+- [A second, complete dev environment](code/dev-environment.md): not started
+- Bug hunts with findings still open: [25 December](code/bug-hunt-2026-12-25.md), [15 December](code/bug-hunt-2026-12-15.md) and [6 December](code/bug-hunt-2026-12-06.md)
 
 ## Reaching musicians
 
-- [Adoption plan](adoption-plan.md): the only one, with its [research](adoption-research.md). Ads are still paused.
-- [Competition and monetization](competition-and-monetization.md)
+- [Adoption plan](reaching-musicians/adoption-plan.md): the only one, with its [research](reaching-musicians/adoption-research.md). Ads are still paused.
+- [Competition and monetization](reaching-musicians/competition-and-monetization.md)

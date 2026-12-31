@@ -18,9 +18,9 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import type { AppUser } from "../sign-in/auth";
-import { deleteInBatches } from "../batch-writes";
+import { deleteInBatches } from "../firestore/batch-writes";
 import { FORMER_OWNER_ID, FORMER_OWNER_NAME } from "../community/community";
-import { known, needConnection, sentOrQueued } from "../queued-write";
+import { known, needConnection, sentOrQueued } from "../firestore/queued-write";
 
 /**
  * Live lessons: a one-to-one video call between a teacher and a student, with a transcript that

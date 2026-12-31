@@ -76,7 +76,7 @@ describe("the admin chat's docs bundle", () => {
         "docs/rules.md",
         "docs/code-architecture/README.md",
         "docs/code-architecture/03-runtime-architecture.md",
-        "docs/features/credits.md",
+        "docs/features/app/credits.md",
         "apps/web/src/admin/system/services.ts",
         "apps/worker/wrangler.toml",
         "apps/worker/src/settings.ts",

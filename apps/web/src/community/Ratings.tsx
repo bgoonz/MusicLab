@@ -14,7 +14,7 @@ import { classes } from "../app/interaction/classes";
 import styles from "./Ratings.module.css";
 import { explainSignInError } from "../app/account/sign-in-error";
 import { explainActionError } from "../app/load-state";
-import { showUndo } from "../app/interaction/undo";
+import { showUndo } from "../app/interaction/undo-and-retry/undo";
 import { intlLocale, t, tn } from "../i18n";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 

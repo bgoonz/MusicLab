@@ -1,5 +1,5 @@
 import { appCheckHeaders } from "../sign-in/app-check";
-import { FREE_API, postStream } from "./generation";
+import { FREE_API, postStream } from "./builds/generation";
 import { workerFetch } from "../worker-request";
 
 /** The admin chat's side of the Worker (GET and POST /free/admin/chat): staff accounts only. */

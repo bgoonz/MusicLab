@@ -1,6 +1,6 @@
 import { IS_NATIVE } from "../../platform";
 import { plainMessage } from "../../app/load-state";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { t } from "../../i18n";
 import { announce } from "../../files/saving/announce";
 import { countDownloadForTip, savesToMyFiles } from "../../files/flags";

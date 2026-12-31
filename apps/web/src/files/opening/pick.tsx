@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadChunk, warmChunk } from "../../app/chunk-recovery";
 import { Icon } from "../../app/frame/icons";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { explainError } from "../../app/load-state";
 import { t } from "../../i18n";
 import { IS_NATIVE } from "../../platform";

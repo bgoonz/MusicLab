@@ -10,10 +10,10 @@ import {
   toMidiTracks,
 } from "./score";
 import { swingOf } from "../score/sheet-timing";
-import { joinNotes } from "./lines";
-import { pieces } from "./notation-pieces";
-import { reduceChords } from "./reduce";
-import { findRhythm } from "./rhythm";
+import { joinNotes } from "./rhythm/lines";
+import { pieces } from "./rhythm/notation-pieces";
+import { reduceChords } from "./rhythm/reduce";
+import { findRhythm } from "./rhythm/rhythm";
 import {
   barTicks,
   TICKS,

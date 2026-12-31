@@ -27,12 +27,12 @@ import {
   type PassageFileOpener,
 } from "../excerpts/ExcerptPicker";
 import { PermissionBadges } from "../tool/PermissionBadges";
-import { AiBar } from "./AiBar";
+import { AiBar } from "./request/AiBar";
 import { AiProgress } from "../app/ai/AiProgress";
-import { usePromptImages } from "./PromptPictures";
-import { COST_WAIT_MS, withTotal } from "./run-cost";
-import { oneAtATime } from "./one-at-a-time";
-import { useGeneration } from "./useGeneration";
+import { usePromptImages } from "./request/PromptPictures";
+import { COST_WAIT_MS, withTotal } from "./build/run-cost";
+import { oneAtATime } from "./build/one-at-a-time";
+import { useGeneration } from "./build/useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
 import { hasTypedCode, useToolVersions } from "./useToolVersions";
@@ -41,7 +41,7 @@ import {
   stillWaiting,
   typedBeforePaying,
   typedOn,
-} from "./typed-request";
+} from "./request/typed-request";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
@@ -49,9 +49,9 @@ import styles from "./WorkshopPage.module.css";
 import {
   collectableBuilds,
   useWorkshopPresence,
-} from "../services/ai/build-history";
-import { loadPausedBuild } from "../services/ai/paused-build";
-import { loadUnsavedBuilds } from "../services/ai/unsaved-build";
+} from "../services/ai/builds/build-history";
+import { loadPausedBuild } from "../services/ai/builds/paused-build";
+import { loadUnsavedBuilds } from "../services/ai/builds/unsaved-build";
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useDeleteTool } from "../tool/useDeleteTool";
 import { useLeaveWarning } from "../app/frame/leave-warning";

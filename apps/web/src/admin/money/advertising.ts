@@ -30,7 +30,7 @@ export const ADS_LINKS = [
   },
   {
     label: "Management runbook",
-    url: "https://github.com/bgoonz/MusicLab/blob/main/docs/features/google-ads.md",
+    url: "https://github.com/bgoonz/MusicLab/blob/main/docs/features/operations/google-ads.md",
   },
 ];
 export const ADS_ISSUES = [

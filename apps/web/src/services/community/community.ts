@@ -2,7 +2,7 @@ import {
   fromRestFields,
   restBase,
   type CommunityRest,
-} from "../firestore-rest";
+} from "../firestore/firestore-rest";
 import { isPublishedToolAvailable } from "../../../../../templates/feature-flags";
 import {
   apiFetch,
@@ -17,7 +17,7 @@ import type { IDBPDatabase } from "idb";
 import { keptDatabase } from "../kept-database";
 import type { AppUser } from "../sign-in/auth";
 import { z } from "zod";
-import { known, sendNow, sentOrQueued } from "../queued-write";
+import { known, sendNow, sentOrQueued } from "../firestore/queued-write";
 import { sendPublic } from "./public-write";
 import { afterStartup } from "../after-startup";
 import { msg, t } from "../../i18n";

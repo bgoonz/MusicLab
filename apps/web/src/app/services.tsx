@@ -1,5 +1,5 @@
 import { PageLoadFailed, PageLoading, useSlow } from "./load";
-import { UndoMessage } from "./interaction/UndoMessage";
+import { UndoMessage } from "./interaction/undo-and-retry/UndoMessage";
 import { heldStart } from "./held-start";
 import {
   createContext,
@@ -26,8 +26,8 @@ import {
   FirestoreCommunity,
   type CommunityRepository,
 } from "../services/community/community";
-import type { CommunityRest } from "../services/firestore-rest";
-import { PublicDocs } from "../services/public-docs";
+import type { CommunityRest } from "../services/firestore/firestore-rest";
+import { PublicDocs } from "../services/firestore/public-docs";
 import {
   NoProfiles,
   type ProfileRepository,
@@ -39,7 +39,7 @@ import { afterStartup } from "../services/after-startup";
 import { setFailureSink } from "../services/analytics/failures";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { IS_NATIVE } from "../platform";
-import type { createAccountStorage } from "../services/firestore";
+import type { createAccountStorage } from "../services/firestore/firestore";
 import {
   accountWritesSettled,
   connectFirebase,
@@ -61,9 +61,9 @@ import type {
   RoutineEdits,
   RoutineRecord,
   SessionRecord,
-} from "../services/practice/routines";
-import { forgetKeptEdits } from "../services/kept-edits-key";
-import type { CalendarWeek } from "../services/practice/calendar";
+} from "../services/practice/routines/routines";
+import { forgetKeptEdits } from "../services/kept-edits/kept-edits-key";
+import type { CalendarWeek } from "../services/practice/calendar/calendar";
 import type { ExcerptRecord } from "../services/lessons/excerpts";
 import type { SetupRecord, SetupRepository } from "../services/tools/setups";
 import type { ScoreRecord } from "../services/lessons/scores";
@@ -253,8 +253,8 @@ export function createPlatform(): Platform {
       load: () =>
         (loadingAccount ??= Promise.all([
           loadDb(),
-          import("../services/firestore"),
-          import("../services/keeping-edits"),
+          import("../services/firestore/firestore"),
+          import("../services/kept-edits/keeping-edits"),
         ])
           .then(([db, { createAccountStorage }, { keepingEdits }]) => {
             accountStorage = keepingEdits(createAccountStorage(db));

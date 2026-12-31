@@ -9,7 +9,7 @@ const disk = vi.hoisted(() => ({
   songs: [] as { folder: string; name: string }[],
   readings: [] as (() => void)[],
 }));
-vi.mock("../../sandbox/media/stored-songs", () => ({
+vi.mock("../../sandbox/media/stems/stored-songs", () => ({
   // What is on the device as the reading starts, told when the test lets it end.
   storedSongs: () => {
     const found = disk.songs.map((song) => ({ ...song, at: 1, bytes: 1 }));
@@ -23,7 +23,7 @@ vi.mock("../../sandbox/media/stored-songs", () => ({
   totalBytes: () => 1,
 }));
 
-import { dismissUndo } from "../interaction/undo";
+import { dismissUndo } from "../interaction/undo-and-retry/undo";
 import { StoredSongs } from "./StoredSongs";
 
 it("keeps a deleted song off the list when an older reading of the device ends last", async () => {

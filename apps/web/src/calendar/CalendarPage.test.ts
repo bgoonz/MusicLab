@@ -8,7 +8,7 @@ import {
   weekStart,
   withDay,
   type CalendarWeek,
-} from "../services/practice/calendar";
+} from "../services/practice/calendar/calendar";
 import { saveWeekChange, withShownWeek } from "./CalendarPage";
 import { readWeeks } from "./AddToCalendar";
 import { mondaysOfMonth, monthFocus, monthWeek } from "./shared";

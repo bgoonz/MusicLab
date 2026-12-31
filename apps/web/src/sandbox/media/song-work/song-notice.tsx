@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { currentCover } from "../../../app/interaction/cover";
-import { raiseRetry } from "../../../app/interaction/retry-notice";
-import { showNotice } from "../../../app/interaction/undo";
+import { currentCover } from "../../../app/interaction/dialogs/cover";
+import { raiseRetry } from "../../../app/interaction/undo-and-retry/retry-notice";
+import { showNotice } from "../../../app/interaction/undo-and-retry/undo";
 import { t } from "../../../i18n";
 import { templatePath } from "../../../library/practice-pages/practice-routes";
 import { toolBusy } from "../../../services/tools/tool-busy";

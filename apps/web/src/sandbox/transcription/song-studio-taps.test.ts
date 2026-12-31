@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { beatsFromTaps } from "../../../../../packages/sdk/src/song/taps";
+import { beatsFromTaps } from "../../../../../packages/sdk/src/song/rhythm/taps";
 
 /** Song Studio's tap helpers are plain functions in the template; the block between the markers is run here. */
 const html = readFileSync(

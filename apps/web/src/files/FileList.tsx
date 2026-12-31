@@ -9,11 +9,11 @@ import {
   composing,
 } from "@practice-lab/protocol";
 import { classes } from "../app/interaction/classes";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { Icon, type IconName } from "../app/frame/icons";
 import { plainMessage } from "../app/load-state";
-import { Modal } from "../app/interaction/Modal";
-import { showUndo } from "../app/interaction/undo";
+import { Modal } from "../app/interaction/dialogs/Modal";
+import { showUndo } from "../app/interaction/undo-and-retry/undo";
 import { useServices } from "../app/services";
 import { t } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/export/files";

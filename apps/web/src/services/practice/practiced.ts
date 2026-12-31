@@ -1,4 +1,4 @@
-import type { SessionRecord } from "./routines";
+import type { SessionRecord } from "./routines/routines";
 
 /**
  * When each tool was last practiced, from the practice record (docs/features/practice-time.md): the end of

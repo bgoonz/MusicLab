@@ -1,5 +1,5 @@
 import { apiFetch, isTemporaryStatus, pause } from "@practice-lab/protocol";
-import { fetchFreeOffer } from "../../services/ai/generation";
+import { fetchFreeOffer } from "../../services/ai/builds/generation";
 import { workerFetch } from "../../services/worker-request";
 import {
   namedOf,
@@ -10,7 +10,7 @@ import {
   type PartsRange,
 } from "./local-parts";
 import { stemsDevice } from "../../services/device-id";
-import { SENDS_SONGS } from "../media/stems";
+import { SENDS_SONGS } from "../media/stems/stems";
 
 /**
  * Song Studio's notes, written by MuScriptor on the app's GPU service (services/transcription/app.py; Kyutai's

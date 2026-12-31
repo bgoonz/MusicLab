@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import {
   EchoVerdict,
   type EchoCheck,
-} from "../../../apps/web/src/live/echo-match";
+} from "../../../apps/web/src/live/echo/echo-match";
 import { CACHE, random } from "./sounds";
 
 type Row = EchoCheck & {

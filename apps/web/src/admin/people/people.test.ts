@@ -25,7 +25,7 @@ vi.mock("firebase/firestore", async (original) => ({
 vi.mock("../../app/services", () => ({
   useServices: () => ({ user: { id: "u", email: "me@example.test" } }),
 }));
-vi.mock("../../app/interaction/ConfirmDialog", () => ({
+vi.mock("../../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("../AdminHome", () => ({ useOverview: () => null }));

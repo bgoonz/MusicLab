@@ -5,7 +5,7 @@ free feature may use them. Until a written yes, nothing from it ships (see
 [services/transcription/README.md](../../../services/transcription/README.md)). The guitar-only results of
 19 December are in [../guitarset/muscriptor.md](../guitarset/muscriptor.md).
 
-The material is the eight synthetic band songs of [the note-model report](../../../docs/proposals/note-models.md)
+The material is the eight synthetic band songs of [the note-model report](../../../docs/proposals/tools/note-models.md)
 (melody, bass, keys and drums rendered from MIDI by `tests/bench/song/`, 11 minutes in all). Scoring is the
 report's: mir_eval note F1, onset within 50 ms, pitch within 50 cents, note ends ignored, drums left out, mean over
 songs. "With note ends" adds mir_eval's default offset rule. All runs on this Mac's GPU (MPS), one heavy slot.

@@ -71,7 +71,7 @@ Handshake:
 
 While it runs, the sandbox also posts `console`, `error`, `request`, `result`, `snapshot`, `panel`, `activity` and `size`. Each kind is rate-limited. `request` is the only way out: storage, input, a player, a take, the looper, an export, a link. The host validates every message with the Zod schema in `packages/protocol` before it acts, and the sandbox does the same for messages coming in.
 
-`packages/sdk/src/activity.ts` posts `{ type: "activity" }` when the clock or the sound engine starts and stops. `ToolFrame` combines that with work the host is doing itself (the microphone, a take, the looper) so a routine's drill timer starts when the tool is actually playing. See [practice time](../features/practice-time.md).
+`packages/sdk/src/activity.ts` posts `{ type: "activity" }` when the clock or the sound engine starts and stops. `ToolFrame` combines that with work the host is doing itself (the microphone, a take, the looper) so a routine's drill timer starts when the tool is actually playing. See [practice time](../features/app/practice-time.md).
 
 ## Flow 2: building a tool with AI
 
@@ -103,7 +103,7 @@ PlayRoutinePage
        on finish, a SessionRecord is written (the calendar reads sessions; it does not store "done")
 ```
 
-Practice outside a routine is a free-play sitting on the same `sessions` store, with an empty `routineId`. Readers that want routine history use `routineSessions()` in `services/practice/routines.ts`. Counting rules are in [practice time](../features/practice-time.md).
+Practice outside a routine is a free-play sitting on the same `sessions` store, with an empty `routineId`. Readers that want routine history use `routineSessions()` in `services/practice/routines.ts`. Counting rules are in [practice time](../features/app/practice-time.md).
 
 A shared routine (`/shared/:id`) is a public Firestore document. Time spent is reported to the Worker, which signs a completion code. The code proves the page was open, not that anyone practised.
 
@@ -205,4 +205,4 @@ The Worker will not answer about paths in `HELP_HIDDEN_PATHS` (`packages/protoco
 
 Website only. The phone build does not include the live chunks.
 
-Two signed-in people share a room at `liveLessons/{roomId}` in Firestore: a short-lived handshake, then WebRTC for the media. A paid TURN relay is optional (`GET`/`POST /free/turn` on the Worker) when a direct connection fails. The opt-in transcript can become a lesson (flow 4). Recording stays in the browser unless the musician saves a file. The runbook is [live lessons](../features/live-lessons.md).
+Two signed-in people share a room at `liveLessons/{roomId}` in Firestore: a short-lived handshake, then WebRTC for the media. A paid TURN relay is optional (`GET`/`POST /free/turn` on the Worker) when a direct connection fails. The opt-in transcript can become a lesson (flow 4). Recording stays in the browser unless the musician saves a file. The runbook is [live lessons](../features/app/live-lessons.md).

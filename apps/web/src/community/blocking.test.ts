@@ -23,7 +23,7 @@ vi.mock("../app/settings/settings", () => ({
   }),
 }));
 
-import { currentUndo } from "../app/interaction/undo";
+import { currentUndo } from "../app/interaction/undo-and-retry/undo";
 import { useBlockPerson } from "./blocking";
 
 it("undoing a block leaves everyone else's as it is by then", async () => {

@@ -1,7 +1,7 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import type { SettingsRepository } from "../../services/account/user-settings";
-import { listOver } from "../../services/list-over";
-import { readInTime } from "../../services/queued-write";
+import { listOver } from "../../services/kept-edits/list-over";
+import { readInTime } from "../../services/firestore/queued-write";
 
 /** How long a save waits to hear what another device chose, before it writes what is known here. */
 const READ_MS = 2_000;

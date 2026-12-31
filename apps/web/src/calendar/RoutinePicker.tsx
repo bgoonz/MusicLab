@@ -1,8 +1,8 @@
 import { isEnter } from "@practice-lab/protocol";
 import { useState } from "react";
 import { tn } from "../i18n";
-import { routineMinutes } from "../services/practice/calendar";
-import { type RoutineRecord } from "../services/practice/routines";
+import { routineMinutes } from "../services/practice/calendar/calendar";
+import { type RoutineRecord } from "../services/practice/routines/routines";
 import { MenuItem } from "./Menu";
 import { classes } from "../app/interaction/classes";
 import styles from "./CalendarPage.module.css";

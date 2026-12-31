@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
-import { checkEcho, EchoVerdict } from "../../../apps/web/src/live/echo-match";
+import { checkEcho, EchoVerdict } from "../../../apps/web/src/live/echo/echo-match";
 import * as S from "./sounds";
 
 const [seeds = 8, stretch = 4] = process.argv.slice(2, 4).map(Number);

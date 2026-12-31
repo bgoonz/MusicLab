@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { toolFrame } from "../helpers";
-import { FakeDrive } from "../../../apps/web/src/files/sync/fake-drive";
-import { FakeDropbox } from "../../../apps/web/src/files/sync/fake-dropbox";
+import { FakeDrive } from "../../../apps/web/src/files/sync/fakes/fake-drive";
+import { FakeDropbox } from "../../../apps/web/src/files/sync/fakes/fake-dropbox";
 
 /**
  * My files with Google Drive or Dropbox (docs/plans/my-files-sync.md), against a pretend Worker, a pretend Allow

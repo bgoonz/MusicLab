@@ -34,7 +34,7 @@ import { Card } from "../../ui";
 import { CommunityPictures } from "../pictures/CommunityPictures";
 import { PictureSwaps } from "../pictures/PictureSwaps";
 import { firestoreSwapCard } from "../pictures/picture-swap";
-import { useConfirm } from "../../app/interaction/ConfirmDialog";
+import { useConfirm } from "../../app/interaction/dialogs/ConfirmDialog";
 import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";
 import styles from "../AdminPage.module.css";

@@ -25,7 +25,7 @@ vi.mock("../app/settings/settings", () => ({ useAiOff: () => true }));
 vi.mock("../app/account/useWarmAppCheck", () => ({
   useWarmAppCheck: () => {},
 }));
-vi.mock("../app/interaction/ConfirmDialog", () => ({
+vi.mock("../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("../app/interaction/action", () => ({

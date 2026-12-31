@@ -14,14 +14,14 @@ const fake = vi.hoisted(() => ({
   payer: undefined as string | undefined,
   offer: null as unknown,
 }));
-vi.mock("../../services/ai/generation", () => ({
+vi.mock("../../services/ai/builds/generation", () => ({
   FREE_API: "https://worker.test",
   fetchFreeStatus: () => fake.status(),
   fetchServerStatus: async () => null,
   fetchFreeOffer: async () => fake.offer,
   fetchModels: async () => [],
 }));
-vi.mock("../../services/ai/build-pool", () => ({
+vi.mock("../../services/ai/builds/build-pool", () => ({
   fetchPool: async () => ({ open: false, fixes: false, unchecked: true }),
 }));
 vi.mock("../services", () => {
@@ -40,7 +40,7 @@ vi.mock("../settings/settings", () => ({
     update: () => {},
   }),
 }));
-vi.mock("../../services/ai/build-choices", () => ({
+vi.mock("../../services/ai/builds/build-choices", () => ({
   readBuildChoices: () => ({}),
   saveBuildChoices: () => ({}),
 }));

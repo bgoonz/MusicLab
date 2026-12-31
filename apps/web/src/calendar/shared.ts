@@ -4,7 +4,7 @@ import {
   fromDateKey,
   toDateKey,
   weekStart,
-} from "../services/practice/calendar";
+} from "../services/practice/calendar/calendar";
 
 export const label = (key: string, options: Intl.DateTimeFormatOptions) =>
   fromDateKey(key).toLocaleDateString(intlLocale(), options);

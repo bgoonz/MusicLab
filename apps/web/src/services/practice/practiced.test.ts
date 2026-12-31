@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lastPracticedByTool, lastUse } from "./practiced";
-import type { SessionRecord } from "./routines";
+import type { SessionRecord } from "./routines/routines";
 
 const session = (
   id: string,

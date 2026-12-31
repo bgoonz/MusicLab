@@ -11,11 +11,11 @@
  */
 import type { Clock } from "./timing/clock";
 import type { Deps } from "./ui/elements/shared";
-import { playButton } from "./ui/elements/play-button";
-import { tempo } from "./ui/elements/tempo";
-import { slider } from "./ui/elements/slider";
-import { beats } from "./ui/elements/beats";
-import { timingElement } from "./ui/elements/timing";
+import { playButton } from "./ui/elements/controls/play-button";
+import { tempo } from "./ui/elements/controls/tempo";
+import { slider } from "./ui/elements/controls/slider";
+import { beats } from "./ui/elements/playing/beats";
+import { timingElement } from "./ui/elements/controls/timing";
 import { defineParts } from "./ui/parts/elements";
 import { fillRanges } from "./ui/range-fill";
 import { openTimingDialog } from "./ui/timing-dialog";
@@ -43,20 +43,20 @@ export const LOADERS = {
   reading: () => import("./reading"),
   library: () => import("./score/library"),
   excerpt: () => import("./score/excerpt"),
-  "lab-pads": () => import("./ui/elements/pads"),
-  "lab-keyboard": () => import("./ui/elements/keyboard"),
-  "lab-fretboard": () => import("./ui/elements/fretboard"),
-  "lab-staff": () => import("./ui/elements/staff"),
-  "lab-score": () => import("./ui/elements/score"),
-  "lab-tuner": () => import("./ui/elements/tuner"),
-  "lab-pitch-trace": () => import("./ui/elements/pitch-trace"),
-  "lab-staff-input": () => import("./ui/elements/staff-input"),
-  "lab-tab": () => import("./ui/elements/tab"),
-  "lab-note-highway": () => import("./ui/elements/note-highway"),
-  "lab-lanes": () => import("./ui/elements/lanes"),
-  "lab-sheet": () => import("./ui/elements/sheet"),
-  "lab-accuracy": () => import("./ui/elements/accuracy"),
-  "lab-shelf": () => import("./ui/elements/shelf"),
+  "lab-pads": () => import("./ui/elements/instruments/pads"),
+  "lab-keyboard": () => import("./ui/elements/instruments/keyboard"),
+  "lab-fretboard": () => import("./ui/elements/instruments/fretboard"),
+  "lab-staff": () => import("./ui/elements/notation/staff"),
+  "lab-score": () => import("./ui/elements/notation/score"),
+  "lab-tuner": () => import("./ui/elements/instruments/tuner"),
+  "lab-pitch-trace": () => import("./ui/elements/playing/pitch-trace"),
+  "lab-staff-input": () => import("./ui/elements/notation/staff-input"),
+  "lab-tab": () => import("./ui/elements/notation/tab"),
+  "lab-note-highway": () => import("./ui/elements/playing/note-highway"),
+  "lab-lanes": () => import("./ui/elements/playing/lanes"),
+  "lab-sheet": () => import("./ui/elements/notation/sheet"),
+  "lab-accuracy": () => import("./ui/elements/playing/accuracy"),
+  "lab-shelf": () => import("./ui/elements/controls/shelf"),
 } satisfies Record<PartName, () => Promise<unknown>>;
 
 type Modules = { [K in PartName]: Awaited<ReturnType<(typeof LOADERS)[K]>> };

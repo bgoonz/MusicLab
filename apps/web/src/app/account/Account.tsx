@@ -5,7 +5,7 @@ import { useIsAdmin } from "../../admin/access";
 import { useServices } from "../services";
 import { classes } from "../interaction/classes";
 import { useMenuKeys } from "../interaction/menu-keys";
-import { Popover } from "../interaction/Popover";
+import { Popover } from "../interaction/dialogs/Popover";
 import { explainSignInError } from "./sign-in-error";
 import { useSignOut } from "../interaction/action";
 import styles from "./Account.module.css";

@@ -10,10 +10,10 @@ import {
   scoreInstrument,
   sharedInstrument,
 } from "./instruments";
-import { findRhythm, moments, type Rhythm } from "./rhythm";
-import { joinNotes, pickLine } from "./lines";
-import { reduceChords } from "./reduce";
-import { gather, ring, topLine } from "./ring";
+import { findRhythm, moments, type Rhythm } from "./rhythm/rhythm";
+import { joinNotes, pickLine } from "./rhythm/lines";
+import { reduceChords } from "./rhythm/reduce";
+import { gather, ring, topLine } from "./rhythm/ring";
 import {
   barTicks,
   TICKS,
@@ -27,9 +27,9 @@ import {
 export type { DrumName, ScoreNote, ScorePart, SongScore } from "./types";
 export { SCORE_INSTRUMENTS, scoreInstrument } from "./instruments";
 export { keyOfNotes } from "./key";
-export { joinNotes, pickLine } from "./lines";
-export { reduceChords } from "./reduce";
-export { gather, ring, topLine } from "./ring";
+export { joinNotes, pickLine } from "./rhythm/lines";
+export { reduceChords } from "./rhythm/reduce";
+export { gather, ring, topLine } from "./rhythm/ring";
 
 /**
  * A score from a song (Song Studio): the notes the app heard, read as rhythm (rhythm.ts) and written out as

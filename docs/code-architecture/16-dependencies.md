@@ -6,9 +6,9 @@ The stack itself is the table in [Overview](01-overview.md#stack). This chapter 
 
 ## The budget
 
-`npm run speed:home` counts every script the homepage loads, idle work included, in Brotli, against **300 KiB**. On 11 December the total was **358.5 KiB**: the entry chunk 202.4 KiB, and Firestore, loaded when the browser is idle, about 142.4 KiB. The same day's ready-time check had the daily-five pages at about 5.5 s on a throttled phone and about 0.2 s with the throttle off. The wait is the bytes. Method and tables: [Faster loading](../plans/performance-next.md).
+`npm run speed:home` counts every script the homepage loads, idle work included, in Brotli, against **300 KiB**. On 11 December the total was **358.5 KiB**: the entry chunk 202.4 KiB, and Firestore, loaded when the browser is idle, about 142.4 KiB. The same day's ready-time check had the daily-five pages at about 5.5 s on a throttled phone and about 0.2 s with the throttle off. The wait is the bytes. Method and tables: [Faster loading](../plans/code/performance-next.md).
 
-Measured again on 17 December, commit `936987e3` ([the table](../archive/plans/performance-next.md#measurements-17-december-2026)). The homepage total is **372.7 KiB**, **72.7 KiB** over the budget. The entry is 216.0 KiB Brotli. The idle Firestore chunk is 142.6 KiB, the same as on 11 December. The sandbox file `run-*.js` went from 136.5 KiB Brotli to **226.5 KiB**. That growth is the SDK's own code in the runtime (392 KiB raw, from 121 KB), not Tone.
+Measured again on 17 December, commit `936987e3` ([the table](../archive/plans/website/performance-next.md#measurements-17-december-2026)). The homepage total is **372.7 KiB**, **72.7 KiB** over the budget. The entry is 216.0 KiB Brotli. The idle Firestore chunk is 142.6 KiB, the same as on 11 December. The sandbox file `run-*.js` went from 136.5 KiB Brotli to **226.5 KiB**. That growth is the SDK's own code in the runtime (392 KiB raw, from 121 KB), not Tone.
 
 ## What already does the usual jobs
 
@@ -46,7 +46,7 @@ Also looked at, and left out for the same kind of reason:
 - **A drag-and-drop kit.** Routines already use the platform's drag events.
 - **DOMPurify.** The staff sanitizer is tested and keeps the placeholder behaviour. `marked` is on that admin path only.
 - **ky, ofetch, or the Hono client in the web bundle.** Hono is already the Worker and the local API. `workerFetch` is a short function, and the streamed generation calls do not fit a typed JSON client.
-- **Workbox or Serwist.** A service worker was left for later with the sound-cache work ([professionalization pass 3](../plans/professionalization-pass-3.md), S-5). It can also keep serving a bundle from before the last deploy. A missing chunk already reloads the page once (`apps/web/src/app/chunk-recovery.ts`).
+- **Workbox or Serwist.** A service worker was left for later with the sound-cache work ([professionalization pass 3](../plans/product/professionalization-pass-3.md), S-5). It can also keep serving a bundle from before the last deploy. A missing chunk already reloads the page once (`apps/web/src/app/chunk-recovery.ts`).
 - **The React Compiler.** On other apps in 2026 it cut re-render time and raised JavaScript by a few percent, with slower builds. This app's ready time does not move when the processor is left alone.
 - **Valibot or ArkType.** A second schema migration. The size cut that was measured is `zod/mini`, below.
 - **A sync engine** (PowerSync, RxDB, Electric, Convex, and the like). That replaces Firestore, the security rules, the guest store, and the documents build 1.0 still reads.

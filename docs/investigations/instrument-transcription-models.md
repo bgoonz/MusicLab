@@ -1,7 +1,7 @@
 # The best model for each instrument, on its own recording
 
 30 December 2026. Research only: no model was downloaded or run. It adds to the [bench of 30 December](../../tests/bench/specialists/README.md)
-(what these models do on our own separated parts) and the [note model report](../proposals/note-models.md). "Bench" below means the first.
+(what these models do on our own separated parts) and the [note model report](../proposals/tools/note-models.md). "Bench" below means the first.
 
 ## The answer
 

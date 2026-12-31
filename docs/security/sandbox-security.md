@@ -23,7 +23,7 @@ goal: a tool can do anything with its own page and its own saved data, and nothi
    size-limited (100 KB) and rate-limited (10/s), and console output is capped. `lab.memory`
    requests (items and files a tool keeps) go through the same rate limit and are filed by the host
    under the tool's storage key, so a tool reaches only its own items; ids are made by the host, and
-   sizes and counts are capped per tool and per device ([tool memory](../features/tool-memory.md)).
+   sizes and counts are capped per tool and per device ([tool memory](../features/tools/tool-memory.md)).
    "Open in Score Player" in My files sends a tool one file it didn't ask for (`open-file`, `packages/protocol/src/storage/file-pick.ts`):
    only one of our own listed templates on its own page (`apps/web/src/files/opening/open-in.ts`), only the file the musician
    pressed, once, up to 128 MB, and never its folder or the list. Community, AI-built and changed tools get none.

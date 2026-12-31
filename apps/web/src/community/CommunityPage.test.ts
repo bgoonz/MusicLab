@@ -11,7 +11,7 @@ vi.mock("react-router", async (original) => ({
   useNavigate: () => () => {},
   useSearchParams: () => [query.now, () => {}],
 }));
-vi.mock("../app/interaction/ConfirmDialog", () => ({
+vi.mock("../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("../tool/useDeleteTool", () => ({

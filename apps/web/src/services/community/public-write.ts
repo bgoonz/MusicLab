@@ -1,6 +1,6 @@
 import type { Firestore } from "firebase/firestore";
 import { apiFetch } from "@practice-lab/protocol";
-import { needConnection, readInTime, sendNow } from "../queued-write";
+import { needConnection, readInTime, sendNow } from "../firestore/queued-write";
 
 /** The rules refuse a time further ahead than five minutes, and a first name's also behind. */
 const CLOCK_OFF_MS = 4 * 60_000;

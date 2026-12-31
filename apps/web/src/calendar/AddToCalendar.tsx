@@ -1,20 +1,20 @@
 import { useState } from "react";
 import { classes } from "../app/interaction/classes";
-import { Modal } from "../app/interaction/Modal";
+import { Modal } from "../app/interaction/dialogs/Modal";
 import { explainActionError } from "../app/load-state";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import { t } from "../i18n";
-import { addDays, weekId, type CalendarWeek } from "../services/practice/calendar";
+import { addDays, weekId, type CalendarWeek } from "../services/practice/calendar/calendar";
 import {
   DEFAULT_START_TIME,
   ICS_FILE_NAME,
   buildPracticeIcs,
   practiceEvents,
   type IcsWeek,
-} from "../services/practice/calendar-ics";
+} from "../services/practice/calendar/calendar-ics";
 import { downloadBlob } from "../services/files/download";
-import type { RoutineRecord } from "../services/practice/routines";
-import styles from "../app/interaction/ConfirmDialog.module.css";
+import type { RoutineRecord } from "../services/practice/routines/routines";
+import styles from "../app/interaction/dialogs/ConfirmDialog.module.css";
 import page from "./CalendarPage.module.css";
 import { label } from "./shared";
 

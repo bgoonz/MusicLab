@@ -13,7 +13,7 @@ import {
 } from "../store";
 import { SyncEngine, entryOf, shownPlace } from "./sync-engine";
 import { LockTimeout } from "./sync-locks";
-import { atPlace, placeKey, type Place } from "./cloud-service";
+import { atPlace, placeKey, type Place } from "./clouds/cloud-service";
 import {
   newRecord,
   type LocalCopy,

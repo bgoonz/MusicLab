@@ -3,7 +3,7 @@ import { takeHanded } from "../files/opening/handed";
 import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
 import { openHanded } from "./media/open-handed";
 import { useFilesState } from "../files/useFiles";
-import { dismissUndo, showUndo } from "../app/interaction/undo";
+import { dismissUndo, showUndo } from "../app/interaction/undo-and-retry/undo";
 import { createScreenAwake } from "./tool-view/wake-lock";
 import { passPageKeys } from "./tool-view/page-keys";
 import {
@@ -47,7 +47,7 @@ import {
   liveSandboxFailedThisSession,
   rememberLiveSandboxFailed,
 } from "./offline-sandbox";
-import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-view/tool-starting";
+import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-view/starting/tool-starting";
 import { rememberHeight, rememberedHeight } from "./tool-view/frame-height";
 import type { ProgressRepository } from "../services/tools/progress";
 import { memoryBackend } from "../services/tools/memory";
@@ -60,19 +60,19 @@ import {
 import { classes } from "../app/interaction/classes";
 import styles from "./ToolFrame.module.css";
 import { explainActionError } from "../app/load-state";
-import { showNotice } from "../app/interaction/undo";
-import { resetTool } from "./tool-view/reset-tool";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
+import { resetTool } from "./tool-view/starting/reset-tool";
 import { chooseNow } from "./media/choose-now";
 import { closedMediaState } from "./media/media-closed";
 import { closedVideoState } from "./tool-view/video-closed";
-import { tabAudioSupport } from "./media/tab-audio";
+import { tabAudioSupport } from "./media/recording/tab-audio";
 import { featureNow } from "../app/features";
 import { SoundCheckBar, SoundCheckCover } from "./sound-check/SoundCheck";
 import { judgesTaps, judgesTiming, type SoundCheckState } from "./sound-check/sound-check";
 
 import { MicBlocked } from "./sound-check/MicBlocked";
-import { SamplesFailed, StartError, StorageNotice } from "./tool-view/ToolTrouble";
-import { Interrupted } from "./tool-view/Interrupted";
+import { SamplesFailed, StartError, StorageNotice } from "./tool-view/starting/ToolTrouble";
+import { Interrupted } from "./tool-view/starting/Interrupted";
 import {
   INTERRUPTED_NOTE,
   LEFT_SCREEN_NOTE,
@@ -93,7 +93,7 @@ import {
   micFailure,
   type Failure,
 } from "../services/analytics/failures";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { loadChunk } from "../app/chunk-recovery";
 import { downloadBlob } from "../services/files/download";
 import {
@@ -104,8 +104,8 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./recording/takes";
 import { isAndroid, isAppleMobile } from "./sound-check/midi-support";
-import { createLateSettings } from "./tool-view/late-settings";
-import { loadAgain } from "./tool-view/load-again";
+import { createLateSettings } from "./tool-view/starting/late-settings";
+import { loadAgain } from "./tool-view/starting/load-again";
 import type { LooperHost } from "./looper/looper";
 import { offerLooperUndo } from "./looper/looper-undo";
 import { loadLatency } from "../services/sound/latency";

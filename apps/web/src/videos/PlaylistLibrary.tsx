@@ -1,7 +1,7 @@
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { leaveRow } from "../app/interaction/keep-place";
 import { useServices } from "../app/services";
 import {
@@ -14,7 +14,7 @@ import {
   type VideoPlaylist,
   type VideoReference,
 } from "../services/tools/youtube-library";
-import { sentOrQueued } from "../services/queued-write";
+import { sentOrQueued } from "../services/firestore/queued-write";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
 import { explainVideoError } from "./video-rules";
 import { VideoThumbnail } from "./VideoThumbnail";

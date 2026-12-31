@@ -7,7 +7,7 @@
  */
 import * as Tone from "tone";
 import { createClock } from "../../packages/sdk/src/timing/clock";
-import { compNameFor } from "../../packages/sdk/src/music/recorded-comp";
+import { compNameFor } from "../../packages/sdk/src/music/comping/recorded-comp";
 import { createParts, createBand } from "../../packages/sdk/src/music/parts";
 import { STYLES } from "../../packages/sdk/src/music/patterns";
 import { createRender } from "../../packages/sdk/src/sound/render";

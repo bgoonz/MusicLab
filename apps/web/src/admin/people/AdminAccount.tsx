@@ -13,10 +13,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { classes } from "../../app/interaction/classes";
-import { RetryNotice } from "../../app/interaction/RetryNotice";
+import { RetryNotice } from "../../app/interaction/undo-and-retry/RetryNotice";
 import { useServices } from "../../app/services";
 import { timeAgo } from "../../library/export/files";
-import { FREE_API } from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/builds/generation";
 import type { ModerationRecord } from "../../services/community/moderation";
 import type { Profile } from "../../services/account/profiles";
 import { workerFetch } from "../../services/worker-request";

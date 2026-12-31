@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { currentRetries } from "../app/interaction/retry-notice";
-import { currentUndo, dismissUndo } from "../app/interaction/undo";
+import { currentRetries } from "../app/interaction/undo-and-retry/retry-notice";
+import { currentUndo, dismissUndo } from "../app/interaction/undo-and-retry/undo";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 
 const refused = () =>

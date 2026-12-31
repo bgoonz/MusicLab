@@ -1,6 +1,6 @@
 # Spend tokens where quality still moves
 
-**Archived 17 December 2026.** The [decision log](../../log/2026-12-16-token-economics-rules.md) records the one rule adopted and the limits of this research.
+**Archived 17 December 2026.** The [decision log](../../log/ways-of-working/2026-12-16-token-economics-rules.md) records the one rule adopted and the limits of this research.
 
 **Status (16 December 2026):** research for the orchestrator. No product change is queued. Apply the nine rules below when a workflow is about to spend more model tokens. Notes: [09-multi-agent-token-economics-notes/](09-multi-agent-token-economics-notes/). The claim record in [investigation 08](08-agent-coordination.md) stays as it is.
 

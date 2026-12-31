@@ -1,6 +1,6 @@
 # AI build test tools, 11 December 2026
 
-Every tool built in the [cheaper AI builds](../../plans/ai-build-cost-and-speed.md) test runs 1 and 2 (Sonnet 5.5, made-up requests, no user data), kept so Bryan can try them again and decide which to keep. Each `.html` is a tool file: in the app, **Your tools › Import tool file** and pick one. The folder names say which prompt built it.
+Every tool built in the [cheaper AI builds](../../plans/ai-and-money/ai-build-cost-and-speed.md) test runs 1 and 2 (Sonnet 5.5, made-up requests, no user data), kept so Bryan can try them again and decide which to keep. Each `.html` is a tool file: in the app, **Your tools › Import tool file** and pick one. The folder names say which prompt built it.
 
 - **Run 1:** today's full prompt against the smaller prompt (`lean-v1`). The new-tool pairs (`n-…`) and five change or fix pairs (`r-…`, `p-…`).
 - **Run 2:** the smaller prompt against the smaller prompt plus the brief. New tools only.

@@ -1,12 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { IS_NATIVE } from "../../platform";
-import { FREE_API } from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/builds/generation";
 import {
   PictureCamera,
   PromptPictureList,
   usePromptImages,
   type PromptImageControls,
-} from "../../workshop/PromptPictures";
+} from "../../workshop/request/PromptPictures";
 import { classes } from "../interaction/classes";
 import {
   deliverFeedback,

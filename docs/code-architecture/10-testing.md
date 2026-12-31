@@ -18,7 +18,7 @@ First-time browser setup: `pnpm exec playwright install chromium --only-shell`.
 
 The Library's "newest template" dates come from git history (`apps/web/template-added-plugin.ts`). A one-commit clone makes every template look added at the same moment, which is why the workflow fetches the full history. The unit test feeds that parser a fake log, so it does not need the history itself.
 
-The workflow does not run browser tests; `branch-browser.yml` runs [the ones a pushed branch reaches](../proposals/branch-tests-on-github.md), and decides nothing about a release. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
+The workflow does not run browser tests; `branch-browser.yml` runs [the ones a pushed branch reaches](../proposals/operations/branch-tests-on-github.md), and decides nothing about a release. It does not run the format check until `npm run format:check` is clean. It does not run the emulator tests (`npm run test:rules`, `npm run test:tool-edit`). Those skip in a plain `npx vitest run` too.
 
 The repository is public, so a run can be read without signing in:
 
@@ -117,7 +117,7 @@ Notes from the suite:
 
 The suite grew to 160 browser specs, mostly one per work round, and a full run takes over half an hour on a
 busy Mac. A flaky test costs more than its own minutes, because the release can skip the full run only
-after a recent full pass. Before you add a test ([the 20 December trim](../archive/plans/test-trim.md) has the
+after a recent full pass. Before you add a test ([the 20 December trim](../archive/plans/code/test-trim.md) has the
 reasoning):
 
 - **Logic goes in a unit test:** scoring, formatting, parsing, address mappings, defaults. Use a browser spec
@@ -137,7 +137,7 @@ reasoning):
 
 ## Listening benches
 
-`tests/bench/` holds the tuner, tap and chord benches. `npm run listen:tuner`, `listen:tap` and `listen:clock` are the long ones. They are not part of `npm test`. What they measure is in [listening bench](../features/listening-bench.md). The short runs inside the suites only show that a bench still works: the clock bench runs one condition per tool and the latency bench two outputs. Don't add cases there; add them to the full runs.
+`tests/bench/` holds the tuner, tap and chord benches. `npm run listen:tuner`, `listen:tap` and `listen:clock` are the long ones. They are not part of `npm test`. What they measure is in [listening bench](../features/tools/listening-bench.md). The short runs inside the suites only show that a bench still works: the clock bench runs one condition per tool and the latency bench two outputs. Don't add cases there; add them to the full runs.
 
 ## What is deliberately not tested here
 

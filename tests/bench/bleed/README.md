@@ -1,7 +1,7 @@
 # Looper speaker-bleed bench
 
 How much of the loop a clean-up takes out of an overdub recorded on the phone's speaker, and how much it harms
-the playing. Offline: nothing is played. Results and advice: [docs/proposals/looper-bleed.md](../../../docs/proposals/looper-bleed.md).
+the playing. Offline: nothing is played. Results and advice: [docs/proposals/looper-bleed.md](../../../docs/proposals/tools/looper-bleed.md).
 The speaker, delay, drift and noise are simulated; rooms and instruments are recordings. It isn't proof about a real phone.
 
 ```bash

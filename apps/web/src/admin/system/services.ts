@@ -292,7 +292,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
         { label: "Sitemap", url: `${site}/sitemap.xml` },
         {
           label: "Indexing runbook",
-          url: `${gh}/blob/main/docs/features/search-and-indexing.md`,
+          url: `${gh}/blob/main/docs/features/operations/search-and-indexing.md`,
         },
       ],
       details: [`Property: ${site}/`],
@@ -314,7 +314,7 @@ export function servicesFor(config: ServiceConfig): Service[] {
         { label: "Verification file", url: `${site}/BingSiteAuth.xml` },
         {
           label: "Bing runbook",
-          url: `${gh}/blob/main/docs/features/search-and-indexing.md#bing-webmaster-tools`,
+          url: `${gh}/blob/main/docs/features/operations/search-and-indexing.md#bing-webmaster-tools`,
         },
       ],
       details: [

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Popover } from "../interaction/Popover";
+import { Popover } from "../interaction/dialogs/Popover";
 import { Button, IconButton, MicButton } from "../../ui";
 import { Link, useLocation } from "react-router";
 import { useServices } from "../services";

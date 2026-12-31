@@ -4,9 +4,9 @@ packages/sdk/REFERENCE.md
 docs/README.md
 docs/proposals/README.md
 docs/code-architecture/
-docs/features/credits.md
-docs/features/search-and-indexing.md
-docs/features/live-lessons.md
+docs/features/app/credits.md
+docs/features/operations/search-and-indexing.md
+docs/features/app/live-lessons.md
 # Rows are added by script before every deploy; padded columns made it 3x larger.
 docs/rollback.md
 docs/log/

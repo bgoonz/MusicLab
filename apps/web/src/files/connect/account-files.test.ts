@@ -16,8 +16,8 @@ import { FakeDirectory } from "../storage/fake-directory";
 import { CLOUD_FLAG } from "../flags";
 import { chooseFolder, resetFilesForTest } from "../storage/location";
 import { DriveFiles } from "../sync/drive-files";
-import { FakeDrive } from "../sync/fake-drive";
-import { GoogleDrive } from "../sync/google-drive";
+import { FakeDrive } from "../sync/fakes/fake-drive";
+import { GoogleDrive } from "../sync/clouds/google-drive";
 import { memoryLocks } from "../sync/sync-locks";
 
 /**

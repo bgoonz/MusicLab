@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../sign-in/app-check", () => ({ appCheckHeaders: async () => ({}) }));
-const { freeGenerator } = await import("./generation");
-const { isNetworkError } = await import("./run-recovery");
+const { freeGenerator } = await import("./builds/generation");
+const { isNetworkError } = await import("./builds/run-recovery");
 
 // Free AI always lets Auto choose the model (Bryan, 9 December: "Everything should use the auto
 // picker. Not just paid requests."); paid credits keep the person's own choice.

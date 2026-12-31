@@ -21,7 +21,7 @@ import {
   songScore,
   type SongScore,
 } from "../../../packages/sdk/src/song/score";
-import { beatsFromTaps } from "../../../packages/sdk/src/song/taps";
+import { beatsFromTaps } from "../../../packages/sdk/src/song/rhythm/taps";
 import { barTicks } from "../../../packages/sdk/src/song/types";
 import { beatF, pageMetrics, type Heard } from "./bench";
 import type { Truth } from "./clips";

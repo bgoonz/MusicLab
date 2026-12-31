@@ -2,7 +2,7 @@ import * as Tone from "tone";
 import { plainSymbol, splitSlash } from "../chords/chord-symbol";
 import type { BeatInfo, Clock } from "../timing/clock";
 import { passEdges } from "../timing/position";
-import { walkingBass } from "./bass";
+import { walkingBass } from "./bass/bass";
 import { parseChart, type Chart } from "../chords/charts";
 import { COMPING, fitBar, GROOVES, STYLES, type Pattern } from "./patterns";
 import type { Effects, EffectsInput } from "../sound/effects";
@@ -26,11 +26,11 @@ import {
   type ArrangedEvent,
   type ArrangeState,
 } from "./arrange";
-import { answerBelow } from "./bass-lines";
+import { answerBelow } from "./bass/bass-lines";
 import { feelFor, type BassStyle, type Feel } from "./feel";
-import type { RecordedGroove } from "./recorded";
-import { compNameFor, type RecordedComp } from "./recorded-comp";
-import type { BassPhrases } from "./walking-phrases";
+import type { RecordedGroove } from "./drums/recorded";
+import { compNameFor, type RecordedComp } from "./comping/recorded-comp";
+import type { BassPhrases } from "./bass/walking-phrases";
 import {
   loadBassPhrases,
   loadRecordedComp,

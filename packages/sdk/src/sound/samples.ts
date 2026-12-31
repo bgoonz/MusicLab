@@ -6,9 +6,9 @@ import {
   type SampledDrum,
   type SampledInstrumentId,
 } from "./sound-catalog";
-import { parseRecordedGroove, type RecordedGroove } from "../music/recorded";
-import { parseRecordedComp, type RecordedComp } from "../music/recorded-comp";
-import { parseBassPhrases, type BassPhrases } from "../music/walking-phrases";
+import { parseRecordedGroove, type RecordedGroove } from "../music/drums/recorded";
+import { parseRecordedComp, type RecordedComp } from "../music/comping/recorded-comp";
+import { parseBassPhrases, type BassPhrases } from "../music/bass/walking-phrases";
 import {
   DEFAULT_SOUND_SET,
   nearestSample,

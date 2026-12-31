@@ -28,7 +28,7 @@ import {
 } from "../services/community/public-profiles";
 import { classes } from "../app/interaction/classes";
 import { Text } from "../app/text/RichText";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
 import {

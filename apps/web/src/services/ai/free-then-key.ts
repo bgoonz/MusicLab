@@ -1,6 +1,6 @@
-import type { GenerateOptions, ToolGenerator } from "./generation";
+import type { GenerateOptions, ToolGenerator } from "./builds/generation";
 import { ServerError } from "../credits/paid-limit";
-import { ConnectionLost, isNetworkError } from "./run-recovery";
+import { ConnectionLost, isNetworkError } from "./builds/run-recovery";
 
 /** The Worker's codes for "free AI can't pay for this". Busy isn't one: the free request before it is still going. */
 const FREE_CANT_PAY = new Set(["used_up", "budget", "failing"]);

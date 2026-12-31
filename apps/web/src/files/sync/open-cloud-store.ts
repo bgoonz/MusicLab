@@ -5,7 +5,7 @@ import { CloudStore } from "./cloud-store";
 import { SyncEngine, type Network } from "./sync-engine";
 import type { FolderOwner } from "./folder-owner";
 import { hasWebLocks, webLocks } from "./sync-locks";
-import type { CloudService } from "./cloud-service";
+import type { CloudService } from "./clouds/cloud-service";
 import { DeviceIndex } from "./sync-index";
 
 /**

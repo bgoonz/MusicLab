@@ -2,7 +2,7 @@ import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
-import type { RoutineRecord } from "../services/practice/routines";
+import type { RoutineRecord } from "../services/practice/routines/routines";
 import {
   sharedName,
   shareKey,
@@ -14,15 +14,15 @@ import {
   type OlderPublished,
   type SharedRoutine,
   UnpublishedToolsError,
-} from "../services/practice/shared-routines";
+} from "../services/practice/routines/shared-routines";
 import { LoadFailed } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { focusIfLost } from "../app/interaction/motion";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { classes } from "../app/interaction/classes";
 import { hasVideoResources } from "../services/tools/youtube-library";
-import { readInTime } from "../services/queued-write";
+import { readInTime } from "../services/firestore/queued-write";
 import { siteUrl } from "../platform";
 import { ActionError, useSignIn } from "../app/interaction/action";
 import { CopyButton } from "../app/interaction/CopyButton";

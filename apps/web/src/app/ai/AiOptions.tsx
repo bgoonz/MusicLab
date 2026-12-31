@@ -15,7 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "react-router";
-import { ModelPicker } from "../../workshop/ModelPicker";
+import { ModelPicker } from "../../workshop/models/ModelPicker";
 import {
   AUTO_MODEL,
   effortChoice,
@@ -23,11 +23,11 @@ import {
   isAuto,
   modelAtEffort,
 } from "./ai-progress";
-import { MODEL_GUIDE } from "../../workshop/model-guide";
+import { MODEL_GUIDE } from "../../workshop/models/model-guide";
 import { useUserSettings } from "../settings/settings";
 import { useAi, useModels, type AiPayer } from "./ai";
 import { modelName } from "./free-ai";
-import { Popover } from "../interaction/Popover";
+import { Popover } from "../interaction/dialogs/Popover";
 import { Icon } from "../frame/icons";
 import { classes } from "../interaction/classes";
 import styles from "./AiOptions.module.css";

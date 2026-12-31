@@ -51,7 +51,7 @@ deploy when they are ready unless they require human input."
    - **Crons (session-only, recreate in a new session):** check-in at :13 and :43 (prompt below); usage watch
      every 10 minutes: below 96% one line, at 96%+ once per window ask every chat for a handoff and update this
      file.
-   Queue for [the intuitive app plan](../plans/intuitive-app.md#who-builds-what):
+   Queue for [the intuitive app plan](../plans/tools-and-templates/intuitive-app.md#who-builds-what):
    - Order: U1 (Sonnet, after B1 releases its claims), U3 stage A (Opus; agree `packages/sdk/src/index.ts` with
      Song Studio 2 first), U2 (Opus) beside U3 stage B, then U4 (Opus, shown to Bryan on its own branch first),
      U5 and U6 (Sonnet), then U7 (Sonnet).
@@ -92,9 +92,9 @@ Orchestrator check-in: take stock and move work forward. Repo at `/Users/bryan/D
 
 ## Queued work (start only when Bryan says, or when the weekly usage limit has room)
 
-- [Song Studio](../plans/song-studio.md) next phase: stems end to end after E27, then import from the iPhone
+- [Song Studio](../plans/songs-and-scores/song-studio.md) next phase: stems end to end after E27, then import from the iPhone
   share sheet (needs a new build). Import by link was left out (most sites block it): ask Bryan first.
-  Its resume file: [song-studio.md](done/song-studio-2.md).
+  Its resume file: [song-studio.md](done/songs-and-sound/song-studio-2.md).
 - [Website localization](website-localization.md): the Guides pages are still English.
 - The pitch-engine accuracy task for Fable (tuner octave errors on low notes and with a click running; the
   listening bench is the judge): proposed to Bryan on 16 Dec, not yet queued as a plan.

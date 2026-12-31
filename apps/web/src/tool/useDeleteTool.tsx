@@ -3,11 +3,11 @@ import { Text } from "../app/text/RichText";
 import { t } from "../i18n";
 import { explainError } from "../app/load-state";
 import { useCallback } from "react";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { useServices } from "../app/services";
 import { publishedId, unpublishTool } from "../services/community/community";
 import { forgetOpened, restoreOpened } from "../services/tools/recent";
-import { showUndo } from "../app/interaction/undo";
+import { showUndo } from "../app/interaction/undo-and-retry/undo";
 import { announceToolRestored } from "./tool-events";
 import { DELETED_KEEP_DAYS, type ToolRecord } from "../services/tools/tools";
 

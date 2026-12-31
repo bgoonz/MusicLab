@@ -24,7 +24,7 @@ naming a plan that has left `docs/plans/` means the file of the same name [below
 | [Retired templates](retired-templates/README.md) | Every template taken out of the catalog, last version, importable. New retirements add theirs here. | [rules.md](../rules.md#retiring-a-template) |
 | [Retired pages](retired-pages/README.md) | App pages taken out, with their code ("Your audio"), and what keeps their saved data reachable. | Finished |
 | [Retired agent skills](retired-skills/README.md) | Skills taken out of `.claude/skills/`, whole, with why. | Finished |
-| [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [Sound fixes, round 1](plans/sound-fixes-round-1.md) shipped. A re-rate is task 1.2 of the [professional tool plan](../plans/professional-tool.md). |
+| [Retired sounds](retired-sounds/README.md) | Sounds cut after a sound review (Pad, round 1), with what plays instead. | [Sound fixes, round 1](plans/tools-and-templates/sound-fixes-round-1.md) shipped. A re-rate is task 1.2 of the [professional tool plan](../plans/product/professional-tool.md). |
 
 ## Bryan's finished tasks
 
@@ -37,76 +37,76 @@ Moved from [his list](../human-tasks.md): [to 10 December](completed-owner-tasks
 
 | Plan | How it ended |
 | --- | --- |
-| [Intuitive app](plans/intuitive-app.md) | U0 to U8 live by 18 December. Its rules are the [interaction standard](../interaction-standard.md). |
-| [Home page simplification](plans/home-page-simplification.md) | Done as the intuitive app's U4, live 17 December. |
-| [Friction review](plans/friction-review.md) and [what it left](plans/friction-review-leftovers.md) | Fixes live 6 December; the rest was taken over by the intuitive app plan. |
-| [UX decisions](plans/ux-decisions-2026-12-07.md) | Bryan's six answers, built 7 December. |
-| [UI polish](plans/ui-polish.md) | Merged. The look is the [design system](../design-system.md). |
-| [Template reduction](plans/template-reduction.md) ([tasks 1 to 12](plans/template-reduction-tasks-1-12.md)), [round 2](plans/template-reduction-2.md), [round 3](plans/template-reduction-3.md) | Live 11, 11 and 12 December. |
-| [Template dedupe](plans/template-dedupe.md), [polish](plans/template-polish.md), [quality](plans/template-quality.md), [first use](plans/template-first-use.md) | All live by 16 December. Leftovers are in [follow-ups](../plans/follow-ups.md). |
-| [Template competitor research](plans/template-competitor-research.md), [musictheory.net gaps](plans/musictheory-net-gaps.md) | Built, except what is in [follow-ups](../plans/follow-ups.md). |
-| [Looper: a loop that comes round perfectly](plans/looper-seamless.md) | Live 11 December. How it works now: [Looper flow](../features/looper-flow.md). |
-| [Latency and accuracy](plans/latency-and-accuracy.md) | Live: one measurement per sound output. |
-| [Band players](plans/band-players.md), [music intelligence](plans/music-intelligence-plan.md) ([Bryan's original](plans/music-intelligence-plan-original.md)), [sound fixes, round 1](plans/sound-fixes-round-1.md) | Live. How the band plays now: [band sound](../features/band-sound.md). |
+| [Intuitive app](plans/tools-and-templates/intuitive-app.md) | U0 to U8 live by 18 December. Its rules are the [interaction standard](../interaction-standard.md). |
+| [Home page simplification](plans/tools-and-templates/home-page-simplification.md) | Done as the intuitive app's U4, live 17 December. |
+| [Friction review](plans/tools-and-templates/friction-review.md) and [what it left](plans/tools-and-templates/friction-review-leftovers.md) | Fixes live 6 December; the rest was taken over by the intuitive app plan. |
+| [UX decisions](plans/tools-and-templates/ux-decisions-2026-12-07.md) | Bryan's six answers, built 7 December. |
+| [UI polish](plans/tools-and-templates/ui-polish.md) | Merged. The look is the [design system](../design-system.md). |
+| [Template reduction](plans/tools-and-templates/template-reduction.md) ([tasks 1 to 12](plans/tools-and-templates/template-reduction-tasks-1-12.md)), [round 2](plans/tools-and-templates/template-reduction-2.md), [round 3](plans/tools-and-templates/template-reduction-3.md) | Live 11, 11 and 12 December. |
+| [Template dedupe](plans/tools-and-templates/template-dedupe.md), [polish](plans/tools-and-templates/template-polish.md), [quality](plans/tools-and-templates/template-quality.md), [first use](plans/tools-and-templates/template-first-use.md) | All live by 16 December. Leftovers are in [follow-ups](../plans/follow-ups.md). |
+| [Template competitor research](plans/tools-and-templates/template-competitor-research.md), [musictheory.net gaps](plans/tools-and-templates/musictheory-net-gaps.md) | Built, except what is in [follow-ups](../plans/follow-ups.md). |
+| [Looper: a loop that comes round perfectly](plans/tools-and-templates/looper-seamless.md) | Live 11 December. How it works now: [Looper flow](../features/tools/looper-flow.md). |
+| [Latency and accuracy](plans/tools-and-templates/latency-and-accuracy.md) | Live: one measurement per sound output. |
+| [Band players](plans/tools-and-templates/band-players.md), [music intelligence](plans/tools-and-templates/music-intelligence-plan.md) ([Bryan's original](plans/tools-and-templates/music-intelligence-plan-original.md)), [sound fixes, round 1](plans/tools-and-templates/sound-fixes-round-1.md) | Live. How the band plays now: [band sound](../features/tools/band-sound.md). |
 
 ### Songs and scores
 
 | Plan | How it ended |
 | --- | --- |
-| Song Studio [1](plans/song-studio.md), [2](plans/song-studio-2.md), [3](plans/song-studio-3.md) and its [architecture on 20 December](plans/song-studio-architecture.md) | Live. What it does now is the [feature doc](../features/song-studio.md); what is next is the [transcription plan](../plans/song-studio-transcription.md). |
-| [Score Player](plans/score-player.md), [Tab Riff Trainer](plans/tab-riff-trainer.md), [sight reading by ear](plans/sight-reading-listen.md), [score library](plans/score-library.md) | The first releases, live. |
-| [alphaTab spike](plans/alphatab-spike.md), [tab import](plans/tab-import-release.md), [SDK wave 1](plans/sdk-wave-1-release.md) | Live 6 December. |
+| Song Studio [1](plans/songs-and-scores/song-studio.md), [2](plans/songs-and-scores/song-studio-2.md), [3](plans/songs-and-scores/song-studio-3.md) and its [architecture on 20 December](plans/songs-and-scores/song-studio-architecture.md) | Live. What it does now is the [feature doc](../features/tools/song-studio.md); what is next is the [transcription plan](../plans/songs-and-scores/song-studio-transcription.md). |
+| [Score Player](plans/songs-and-scores/score-player.md), [Tab Riff Trainer](plans/songs-and-scores/tab-riff-trainer.md), [sight reading by ear](plans/songs-and-scores/sight-reading-listen.md), [score library](plans/songs-and-scores/score-library.md) | The first releases, live. |
+| [alphaTab spike](plans/songs-and-scores/alphatab-spike.md), [tab import](plans/songs-and-scores/tab-import-release.md), [SDK wave 1](plans/songs-and-scores/sdk-wave-1-release.md) | Live 6 December. |
 
 ### Website, phone and service
 
 | Plan | How it ended |
 | --- | --- |
-| [Faster loading](plans/performance-next.md), [mobile performance](plans/mobile-performance.md) and its [follow-up](plans/mobile-performance-follow-up.md), [layout shift](plans/layout-shift-e1.md) | Live. The next steps are in [faster loading](../plans/performance-next.md). |
-| [AI search](plans/ai-search-discoverability.md), [Community A1](plans/community-a1.md), [page help](plans/page-help-chat.md), [tables on AG Grid](plans/ag-grid-tables.md) | Built. Page help is still [switched off](../plans/page-help-chat.md). |
-| [iPhone review](plans/iphone-review.md) | Fixes live; the nine ideas left are E12 in [Bryan's list](../human-tasks.md). |
-| iPhone checks: [interruptions](plans/iphone-interruptions-check.md), [lock screen](plans/iphone-lock-screen-check.md), [shortcuts](plans/iphone-shortcuts-check.md), [small finish](plans/iphone-small-finish-check.md), [text size](plans/iphone-text-size-check.md) | Bryan's phone passed all five, 12 to 16 December. |
-| [iPad check](plans/ipad-check.md) | Never run on a real iPad: Bryan has none. |
-| [Capacitor phases 0 to 4](plans/capacitor-phases.md), [mobile app comparison](plans/mobile-app.md), [platform research](plans/mobile-app-research.md) | Capacitor was chosen and shipped ([reference](../plans/capacitor-app.md)). |
-| [Age labels](plans/app-store-age-labels.md), [App Store legal wording](plans/app-store-legal-draft.md) | Shipped with 1.0. |
-| [AI build failures](plans/build-reliability.md), [builder prompt](plans/builder-prompt-capabilities.md), [token spend](plans/reduce-ai-token-spend.md) | Live. What is left: [reliability](../plans/build-reliability.md), [cost](../plans/ai-build-cost-and-speed.md). |
+| [Faster loading](plans/website/performance-next.md), [mobile performance](plans/website/mobile-performance.md) and its [follow-up](plans/website/mobile-performance-follow-up.md), [layout shift](plans/website/layout-shift-e1.md) | Live. The next steps are in [faster loading](../plans/code/performance-next.md). |
+| [AI search](plans/website/ai-search-discoverability.md), [Community A1](plans/website/community-a1.md), [page help](plans/website/page-help-chat.md), [tables on AG Grid](plans/website/ag-grid-tables.md) | Built. Page help is still [switched off](../plans/product/page-help-chat.md). |
+| [iPhone review](plans/phone-apps/iphone-review.md) | Fixes live; the nine ideas left are E12 in [Bryan's list](../human-tasks.md). |
+| iPhone checks: [interruptions](plans/phone-apps/iphone-interruptions-check.md), [lock screen](plans/phone-apps/iphone-lock-screen-check.md), [shortcuts](plans/phone-apps/iphone-shortcuts-check.md), [small finish](plans/phone-apps/iphone-small-finish-check.md), [text size](plans/phone-apps/iphone-text-size-check.md) | Bryan's phone passed all five, 12 to 16 December. |
+| [iPad check](plans/phone-apps/ipad-check.md) | Never run on a real iPad: Bryan has none. |
+| [Capacitor phases 0 to 4](plans/phone-apps/capacitor-phases.md), [mobile app comparison](plans/phone-apps/mobile-app.md), [platform research](plans/phone-apps/mobile-app-research.md) | Capacitor was chosen and shipped ([reference](../plans/phone-apps/capacitor-app.md)). |
+| [Age labels](plans/phone-apps/app-store-age-labels.md), [App Store legal wording](plans/phone-apps/app-store-legal-draft.md) | Shipped with 1.0. |
+| [AI build failures](plans/ai-builds/build-reliability.md), [builder prompt](plans/ai-builds/builder-prompt-capabilities.md), [token spend](plans/ai-builds/reduce-ai-token-spend.md) | Live. What is left: [reliability](../plans/ai-and-money/build-reliability.md), [cost](../plans/ai-and-money/ai-build-cost-and-speed.md). |
 
 <a id="adoption"></a>
 
 ### Reaching musicians
 
-All replaced on 30 December by the [adoption plan](../plans/adoption-plan.md), the only one now.
+All replaced on 30 December by the [adoption plan](../plans/reaching-musicians/adoption-plan.md), the only one now.
 
 | Plan | How it ended |
 | --- | --- |
-| [Exposure plan](plans/exposure-plan.md) | Three Reddit posts went out and the ads were paused. Its $150 search pilot never ran. |
-| [Outreach checklist](plans/tester-outreach.md), 150 places | None of its messages were sent. Its best ideas are in the plan's Part B. |
-| [Growth and search](plans/growth-and-search.md) | Sitemap, consoles and the `www` redirect done; the rest moved to the plan's Part A. |
-| [First practice and retention](plans/first-practice-and-retention.md) | Events and return counters live. The study of eight people is the plan's step B4. |
-| [Reddit post draft](plans/reddit-post.md) | Never posted. |
+| [Exposure plan](plans/reaching-musicians/exposure-plan.md) | Three Reddit posts went out and the ads were paused. Its $150 search pilot never ran. |
+| [Outreach checklist](plans/reaching-musicians/tester-outreach.md), 150 places | None of its messages were sent. Its best ideas are in the plan's Part B. |
+| [Growth and search](plans/reaching-musicians/growth-and-search.md) | Sitemap, consoles and the `www` redirect done; the rest moved to the plan's Part A. |
+| [First practice and retention](plans/reaching-musicians/first-practice-and-retention.md) | Events and return counters live. The study of eight people is the plan's step B4. |
+| [Reddit post draft](plans/reaching-musicians/reddit-post.md) | Never posted. |
 
 ### Code and ways of working
 
 | Plan | How it ended |
 | --- | --- |
-| Bug hunts: [6 December](plans/bug-hunt-2026-12-06.md), [10 December](plans/bug-hunt-2026-12-10.md) and its [decisions](plans/bug-hunt-decisions-2026-12-10.md), [15 December](plans/bug-hunt-2026-12-15.md) | Fixes live. Findings still open are in [plans](../plans/README.md#code-and-tooling). |
-| [Codebase survey](plans/codebase-survey.md), [reusability audit](plans/reusability-audit.md), [shared code](plans/reuse-next.md), [easy wins](plans/easy-wins.md) | Done; the rest is in [code reuse](../plans/code-reuse-2026-12-15.md). |
-| [Splitting the large modules](plans/large-modules.md) | Replaced by the [refactor plan](../plans/refactor-plan.md). |
-| [Faster checks](plans/faster-checks.md), [multi-agent workflow](plans/workflow.md), [test trim](plans/test-trim.md) | Done. How it works now: [rules](../rules.md#the-mac) and [testing](../code-architecture/10-testing.md). |
-| [Agent coordination](plans/agent-coordination.md) | Dropped. Path claims were retired on 19 December; HANDOFF.md replaced them. |
+| Bug hunts: [6 December](plans/code/bug-hunt-2026-12-06.md), [10 December](plans/code/bug-hunt-2026-12-10.md) and its [decisions](plans/code/bug-hunt-decisions-2026-12-10.md), [15 December](plans/code/bug-hunt-2026-12-15.md) | Fixes live. Findings still open are in [plans](../plans/README.md#code-and-tooling). |
+| [Codebase survey](plans/code/codebase-survey.md), [reusability audit](plans/code/reusability-audit.md), [shared code](plans/code/reuse-next.md), [easy wins](plans/code/easy-wins.md) | Done; the rest is in [code reuse](../plans/code/code-reuse-2026-12-15.md). |
+| [Splitting the large modules](plans/code/large-modules.md) | Replaced by the [refactor plan](../plans/code/refactor-plan.md). |
+| [Faster checks](plans/code/faster-checks.md), [multi-agent workflow](plans/code/workflow.md), [test trim](plans/code/test-trim.md) | Done. How it works now: [rules](../rules.md#the-mac) and [testing](../code-architecture/10-testing.md). |
+| [Agent coordination](plans/code/agent-coordination.md) | Dropped. Path claims were retired on 19 December; HANDOFF.md replaced them. |
 
 ## Research
 
 | Research | What it led to |
 | --- | --- |
 | [Review of 10 December](research/review-2026-12-10.md) | The [investigations](../investigations/README.md) |
-| [Preflight of the three first-practice routes](research/01-05-preflight-2026-12-10.md) | [First practice and retention](plans/first-practice-and-retention.md) |
-| [Exposure research](research/exposure-research.md), 3 to 7 December | The [adoption plan](../plans/adoption-plan.md), with [newer research](../plans/adoption-research.md) |
-| [iPhone microphone inventory](research/ios-mic-audio-inventory-2026-12-10.md) | The [audio checklist](../plans/iphone-mic-audio-checklist.md) |
-| [Builder token spend](research/07-token-spend.md) | [Cheaper and faster builds](../plans/ai-build-cost-and-speed.md) |
+| [Preflight of the three first-practice routes](research/01-05-preflight-2026-12-10.md) | [First practice and retention](plans/reaching-musicians/first-practice-and-retention.md) |
+| [Exposure research](research/exposure-research.md), 3 to 7 December | The [adoption plan](../plans/reaching-musicians/adoption-plan.md), with [newer research](../plans/reaching-musicians/adoption-research.md) |
+| [iPhone microphone inventory](research/ios-mic-audio-inventory-2026-12-10.md) | The [audio checklist](../plans/phone-apps/iphone-mic-audio-checklist.md) |
+| [Builder token spend](research/07-token-spend.md) | [Cheaper and faster builds](../plans/ai-and-money/ai-build-cost-and-speed.md) |
 | [Agent coordination](research/08-agent-coordination.md): [products](research/08-agent-coordination-notes/products.md), [tokens](research/08-agent-coordination-notes/tokens.md), [watching](research/08-agent-coordination-notes/watching.md) | Path claims, since dropped |
 | [Multi-agent token economics](research/09-multi-agent-token-economics.md), with its [notes](research/09-multi-agent-token-economics-notes/) | The [working rules](../rules.md) |
-| [Usability notes, 17 December](usability-2026-12-17-evidence/README.md) | The [intuitive app plan](plans/intuitive-app.md) |
-| [Professionalization pass 3 notes](professionalization-pass-3-evidence/README.md) | [Pass 3](../plans/professionalization-pass-3.md) |
+| [Usability notes, 17 December](usability-2026-12-17-evidence/README.md) | The [intuitive app plan](plans/tools-and-templates/intuitive-app.md) |
+| [Professionalization pass 3 notes](professionalization-pass-3-evidence/README.md) | [Pass 3](../plans/product/professionalization-pass-3.md) |
 | Screenshots of [U1](u1-quick-fixes-shots/), [U2](u2-one-tool-page-shots/) and [U4](u4-home-shots/) | The [log](../log/README.md) of each |
 
 ## Records

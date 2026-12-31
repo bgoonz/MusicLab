@@ -1,4 +1,4 @@
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import {
   useEffect,
   useMemo,
@@ -15,7 +15,7 @@ import { Icon } from "../app/frame/icons";
 import { useSignIn } from "../app/interaction/action";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import { focusIfLost } from "../app/interaction/motion";
 import { composing } from "@practice-lab/protocol";
 import { t, tn } from "../i18n";

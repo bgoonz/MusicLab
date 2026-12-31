@@ -2,7 +2,7 @@ import type { FreeOffer, FreeStatus, FreeTier } from "@practice-lab/protocol";
 import { useAiOff } from "../settings/settings";
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
-import { guideFor } from "../../workshop/model-guide";
+import { guideFor } from "../../workshop/models/model-guide";
 import { useAi, useBuildPoolStatus, useFreeOffer } from "./ai";
 import { useServices } from "../services";
 import { useSignIn } from "../interaction/action";

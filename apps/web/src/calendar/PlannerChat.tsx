@@ -4,10 +4,10 @@ import {
   friendlyError,
   waitForRun,
   withRecovery,
-} from "../services/ai/run-recovery";
-import { heldRuns, holdRun } from "../services/ai/build-history";
+} from "../services/ai/builds/run-recovery";
+import { heldRuns, holdRun } from "../services/ai/builds/build-history";
 import { afterCancel, noteCancel } from "../services/ai/after-cancel";
-import type { ToolGenerator } from "../services/ai/generation";
+import type { ToolGenerator } from "../services/ai/builds/generation";
 import {
   forgetRequest,
   openRequest,
@@ -43,13 +43,13 @@ import {
   weekId,
   type CalendarWeek,
   type PlannerChatMessage,
-} from "../services/practice/calendar";
+} from "../services/practice/calendar/calendar";
 import {
   applyPlannerAction,
   buildPlannerContext,
   describeAction,
 } from "../services/ai/planner";
-import type { RoutineRecord } from "../services/practice/routines";
+import type { RoutineRecord } from "../services/practice/routines/routines";
 import { AiOptions } from "../app/ai/AiOptions";
 import { AiUsage } from "../app/ai/free-ai";
 import { RequestError } from "../app/ai/RequestError";

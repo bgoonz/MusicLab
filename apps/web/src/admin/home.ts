@@ -177,7 +177,7 @@ export const MANUAL_CHECKS = [
   {
     id: "bing",
     label: "Bing sitemap and IndexNow",
-    how: "Bing Webmaster Tools; docs/features/search-and-indexing.md",
+    how: "Bing Webmaster Tools; docs/features/operations/search-and-indexing.md",
   },
   {
     id: "salesTax",

@@ -31,7 +31,7 @@ import {
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics/analytics";
-import { addToCounters, readDocs } from "./public-docs";
+import { addToCounters, readDocs } from "./firestore/public-docs";
 import {
   firestoreSwapCard,
   swapPictures,
@@ -48,12 +48,12 @@ import {
   publishVersion,
   publishedId,
 } from "./community/community";
-import { emptyWeek } from "./practice/calendar";
+import { emptyWeek } from "./practice/calendar/calendar";
 import { deleteEverything } from "./data";
 import { deleteAccountInOrder } from "./account/delete-account";
 import { freePlayRecord } from "./practice/free-play";
-import { RoutinesWithEdits } from "./practice/routine-edits";
-import { newDrill, newRoutine } from "./practice/routines";
+import { RoutinesWithEdits } from "./practice/routines/routine-edits";
+import { newDrill, newRoutine } from "./practice/routines/routines";
 import {
   addComment,
   anonymizeComments,
@@ -64,7 +64,7 @@ import {
   saveProfile,
   type Post,
 } from "./community/public-profiles";
-import { createAccountStorage } from "./firestore";
+import { createAccountStorage } from "./firestore/firestore";
 import {
   addSegment,
   addSignal,
@@ -80,7 +80,7 @@ import {
   setOffer,
   setRecordingBy,
 } from "./lessons/live";
-import { deleteSentRecaps } from "./practice/shared-routines";
+import { deleteSentRecaps } from "./practice/routines/shared-routines";
 
 const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const PROJECT = process.env.GCLOUD_PROJECT ?? "demo-practice-lab";

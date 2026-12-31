@@ -11,7 +11,7 @@ vi.mock("react-router", async (original) => ({
   useParams: () => ({ postId: "p1" }),
 }));
 const confirm = vi.hoisted(() => vi.fn(async () => false));
-vi.mock("../app/interaction/ConfirmDialog", () => ({
+vi.mock("../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm, dialog: null }),
 }));
 vi.mock("../app/page-meta", () => ({ usePageMeta: () => {} }));

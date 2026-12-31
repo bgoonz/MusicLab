@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../sign-in/app-check", () => ({ appCheckHeaders: async () => ({}) }));
-const { postStream } = await import("./generation");
-const { ConnectionLost } = await import("./run-recovery");
+const { postStream } = await import("./builds/generation");
+const { ConnectionLost } = await import("./builds/run-recovery");
 
 /** What reading a streamed answer with this body gives. */
 const read = (body: string) => {

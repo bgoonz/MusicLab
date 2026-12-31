@@ -6,7 +6,7 @@ import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings/settings";
 import { checkBeforePublish } from "../services/community/publish-check";
 import { drawTool } from "../services/tools/drawings";
-import { FREE_API } from "../services/ai/generation";
+import { FREE_API } from "../services/ai/builds/generation";
 import {
   myModeration,
   type ModerationRecord,
@@ -29,7 +29,7 @@ import { RatingBadge } from "./Ratings";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, Field, FieldRow, TryAgain } from "../ui";
 import styles from "./PublishPanel.module.css";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { ActionError, useSignIn } from "../app/interaction/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";

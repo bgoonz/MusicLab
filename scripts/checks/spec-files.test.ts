@@ -10,9 +10,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { specsFor } from "./e2e-changed.mjs";
-import { filePattern, webkitSpecFiles } from "./e2e-workers.mjs";
-import { specGroups, split } from "./github-browser.mjs";
+import { specsFor } from "./browser/e2e-changed.mjs";
+import { filePattern, webkitSpecFiles } from "./browser/e2e-workers.mjs";
+import { specGroups, split } from "./github/github-browser.mjs";
 import { planBrowser } from "./release-select.mjs";
 import { readSpecs, SPEC_DIR, specFiles } from "./spec-files.mjs";
 

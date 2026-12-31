@@ -160,7 +160,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   4. In the tools: pinch to zoom in Score Player, the Tab Riff Trainer editor, typing a tempo, taps not taken as swipes, the screen staying on, full screen, Reset, adding a calendar file, and YouTube, TikTok and Facebook links (video links in [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video)).
   - Result (C1), iPhone and Android:
 - [ ] <a id="c24"></a>**C24. No internet, and sound on real phones** · checks of long-standing features · 30 min · phone app, and Android when there is one
-  1. Go through the four [phone checks](plans/mobile-offline.md#physical-device-checks): sound, opening with no internet, a failed connection, and progress kept.
+  1. Go through the four [phone checks](plans/phone-apps/mobile-offline.md#physical-device-checks): sound, opening with no internet, a failed connection, and progress kept.
   2. Write down the build and the first step that fails. Keep things Android can't do yet apart.
   - Result (C24):
 - [ ] <a id="c6"></a>**C6. With VoiceOver, the screen reader** · checks of long-standing features · 1 hour · phone
@@ -302,7 +302,7 @@ Built, but not live yet. No need to test; each gets its entry above when it goes
 
 ## Passed
 
-- <a id="c30"></a>29 December, build 1.0.2 (44): C30, the Looper with AirPods ("working incredibly well") and without headphones, one layer and several ("Everything sounds great"). **Known and accepted by Bryan:** without headphones, a new layer's first pass can briefly play the old loop too; replay is clean ([why](log/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)). The silent layer and the sound report were left out: nothing waits on them.
+- <a id="c30"></a>29 December, build 1.0.2 (44): C30, the Looper with AirPods ("working incredibly well") and without headphones, one layer and several ("Everything sounds great"). **Known and accepted by Bryan:** without headphones, a new layer's first pass can briefly play the old loop too; replay is clean ([why](log/songs-and-sound/2026-12-28-looper-speaker-bleed.md#the-first-chord-doubled)). The silent layer and the sound report were left out: nothing waits on them.
 - 21 December, build 42: Score Player on the phone ("All three pass"); the phone's microphone with headphones in the Looper.
 - 18 December, build 1.0.2: ending a Free loop, adding a layer, the app in another language, the app's sign-in link to the website.
 - What Bryan said about C20 and C25, in full: [finished tasks](archive/completed-owner-tasks-2026-12-16.md#c20).

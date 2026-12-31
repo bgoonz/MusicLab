@@ -49,7 +49,7 @@ vi.mock("../services/tools/drawings", () => ({
   replaceDrawing: mocks.replace,
 }));
 
-import { currentUndo } from "../app/interaction/undo";
+import { currentUndo } from "../app/interaction/undo-and-retry/undo";
 import { ToolCard } from "./ToolCard";
 
 const OLD = "engraving1;640 328;iM8 8L632 8L632 320Z";

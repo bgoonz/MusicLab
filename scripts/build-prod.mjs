@@ -9,7 +9,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
-import { copyOfflineSandbox } from "./release/offline-sandbox.mjs";
+import { copyOfflineSandbox } from "./release/assets/offline-sandbox.mjs";
 import { appOnlyCodeIn } from "./release/website-bundle.mjs";
 
 const root = join(import.meta.dirname, "..");

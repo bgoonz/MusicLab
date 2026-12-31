@@ -1,9 +1,9 @@
 /** The sound check before a lesson: is the test sound told from no test sound? `npx tsx tests/bench/lesson-echo/check.ts` */
-import { checkEcho } from "../../../apps/web/src/live/echo-match";
+import { checkEcho } from "../../../apps/web/src/live/echo/echo-match";
 import {
   TEST_LISTEN_S,
   testSound,
-} from "../../../apps/web/src/live/test-sound";
+} from "../../../apps/web/src/live/mic-and-camera/test-sound";
 import * as S from "./sounds";
 
 const n = Math.round(TEST_LISTEN_S * S.RATE);

@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { useState, type ReactNode } from "react";
 import { classes } from "../app/interaction/classes";
 import { Icon } from "../app/frame/icons";
-import { Modal } from "../app/interaction/Modal";
+import { Modal } from "../app/interaction/dialogs/Modal";
 import { IconButton } from "../ui";
 import styles from "./ToolAbout.module.css";
 

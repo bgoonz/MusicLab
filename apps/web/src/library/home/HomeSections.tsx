@@ -14,8 +14,8 @@ import {
   starterRoutine,
   totalMinutes,
   type RoutineRecord,
-} from "../../services/practice/routines";
-import { sentOrQueued } from "../../services/queued-write";
+} from "../../services/practice/routines/routines";
+import { sentOrQueued } from "../../services/firestore/queued-write";
 import type { ToolRecord } from "../../services/tools/tools";
 import { hasVideoResources } from "../../services/tools/youtube-library";
 import { Button, ButtonLink, Section } from "../../ui";

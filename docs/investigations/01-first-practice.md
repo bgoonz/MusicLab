@@ -1,6 +1,6 @@
 # First successful practice session
 
-**17 December 2026.** The next step is [step B4 of the adoption plan](../plans/adoption-plan.md#b4). Its study kit uses Timing Trainer’s Silent bars mode. The original observations below predate the merged drills.
+**17 December 2026.** The next step is [step B4 of the adoption plan](../plans/reaching-musicians/adoption-plan.md#b4). Its study kit uses Timing Trainer’s Silent bars mode. The original observations below predate the merged drills.
 
 **Research decision.** Find out whether a first-time visitor can start the free timing drill, hear the returning click, and work out what to do on the next pass. Use that evidence to decide whether to change the homepage entry, the exercise instructions, or the player.
 
@@ -21,7 +21,7 @@ Run eight 10–15 minute observation sessions with adult musicians who have neve
 2. Record ordered milestones and elapsed times from first render. Link found, player ready, Play pressed, first audible click, first pad tap, taps during silence, return heard, verdict visible, verdict explained, second pass chosen. Capture the participant’s exact first expectation about microphone and sign-in as short, de-identified notes if they mention either. Log whether they tried Tap tempo instead of the pad and whether expected silence looked like an error.
 3. End the unassisted window after two minutes. Mark where it stopped, then guide the person through one cycle. Ask what the tool said about rushing or dragging, what happened when the click returned, and what they would change on a second pass. A passing explanation describes what happened in their own attempt and gives a reasonable next action. Rhythm accuracy is independent of passing this comprehension check.
 4. Run a follow-up permission check after the default path. Ask the participant to find the clap or play option. Test the denial path on a designated device and confirm the tap path recovers. Record mic acceptance or denial as a categorical outcome and keep audio recordings and numeric timing traces out of the research notes.
-5. Log route, device/browser, site revision, ready time, first stop reason, assistance, and whether a usable verdict appeared. Write “unobserved” for events that cannot be confirmed. If a first-click failure repeats, isolate speaker/mute, browser audio startup, frame readiness, and physical output using the [mobile performance plan](../archive/plans/mobile-performance-follow-up.md).
+5. Log route, device/browser, site revision, ready time, first stop reason, assistance, and whether a usable verdict appeared. Write “unobserved” for events that cannot be confirmed. If a first-click failure repeats, isolate speaker/mute, browser audio startup, frame readiness, and physical output using the [mobile performance plan](../archive/plans/website/mobile-performance-follow-up.md).
 
 Suggested worksheet columns are `entry · device · familiar with drill · first action · audible click sec · first verdict sec · explanation pass · second pass · first blocker · assisted recovery`. Report raw counts by entry and device, plus median time among those who reach a verdict. Show timeouts beside that median so it does not hide failed sessions. Separate plain-metronome use from the measured tap exercise when participants deliberately choose it.
 
@@ -50,5 +50,5 @@ The Playwright evidence establishes simulated paths only. This investigation use
 - **Preflight:** [01-05-preflight-2026-12-10.md](../archive/research/01-05-preflight-2026-12-10.md): all three routes 200, self-canonical (tag-free), indexable, in the sitemap, pre-rendered, and playable signed out in muted headless Chromium.
 - **Study kit:** [01-05-study-kit.md](01-05-study-kit.md): task script, worksheet columns, a notes template with nothing identifying, and how to read the results. **Copy changes stay proposals:** [01-05-copy-proposals.md](01-05-copy-proposals.md).
 - **Follow-up.** The 12 December website counters track minute-long practice across tools per browser.
-  Same-exercise return and understanding a verdict still need the [study](../plans/adoption-plan.md#b4).
+  Same-exercise return and understanding a verdict still need the [study](../plans/reaching-musicians/adoption-plan.md#b4).
   Check GA4 receipt and exports under [D9](../human-tasks.md#d9).

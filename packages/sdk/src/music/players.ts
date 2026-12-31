@@ -1,12 +1,12 @@
-import { walkingBass } from "./bass";
+import { walkingBass } from "./bass/bass";
 import {
   answerBelow,
   chordParts,
   chordSteps,
   nearestInBass,
   type BassNote,
-} from "./bass-lines";
-import type { DrumHit } from "./drummer";
+} from "./bass/bass-lines";
+import type { DrumHit } from "./drums/drummer";
 import type { BassStyle } from "./feel";
 
 /**

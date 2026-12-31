@@ -11,8 +11,8 @@ import {
   weekdayOf,
   type CalendarWeek,
   sessionsForSlots,
-} from "../services/practice/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
+} from "../services/practice/calendar/calendar";
+import { type RoutineRecord, type SessionRecord } from "../services/practice/routines/routines";
 import { ROUTINE_TYPE } from "./drag";
 import { classes } from "../app/interaction/classes";
 import { Icon } from "../app/frame/icons";

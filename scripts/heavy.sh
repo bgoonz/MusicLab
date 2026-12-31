@@ -84,7 +84,7 @@ case " $* " in
 esac
 queued=$(date +%s)
 candidate=$(git rev-parse HEAD 2>/dev/null)
-metrics="$here/workflow-metrics.mjs"
+metrics="$here/machine/workflow-metrics.mjs"
 waited=0
 said=
 said_at=-60
@@ -116,7 +116,7 @@ while :; do
     lock=$(slot_file "$i")
     start=$(date +%s)
     if [ -n "$windows" ]; then
-      PRACTICE_LAB_HEAVY_SLOT=$i node "$here/lockf.mjs" -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
+      PRACTICE_LAB_HEAVY_SLOT=$i node "$here/machine/lockf.mjs" -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
       code=$?
     else
       PRACTICE_LAB_HEAVY_SLOT=$i lockf -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"

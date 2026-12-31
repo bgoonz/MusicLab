@@ -7,7 +7,7 @@ import type {
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import { intlLocale, msg, t, tn } from "../../i18n";
 import type { Effort } from "@practice-lab/protocol";
-import { needConnection } from "../../services/queued-write";
+import { needConnection } from "../../services/firestore/queued-write";
 import { explainError } from "../load-state";
 
 /**

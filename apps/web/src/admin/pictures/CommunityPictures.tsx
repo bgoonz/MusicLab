@@ -3,7 +3,7 @@ import type { Firestore } from "firebase/firestore";
 import { useServices } from "../../app/services";
 import type { PublishedTool } from "../../services/community/community";
 import { requestDrawing } from "../../services/tools/drawings";
-import { FREE_API } from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/builds/generation";
 import { showableDrawing } from "../../services/tools/tools";
 import { Button } from "../../ui";
 import { logAdminAction } from "../audit-log";

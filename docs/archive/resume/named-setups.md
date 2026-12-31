@@ -11,7 +11,7 @@ worktree: .claude/worktrees/angry-wright-67f824
 ## Goal
 
 Save named snapshots of one tool's settings and state, reopen each from the Library, edits kept apart.
-Private, media local, no sharing yet. Feature doc: [setups.md](../../features/setups.md).
+Private, media local, no sharing yet. Feature doc: [setups.md](../../features/tools/setups.md).
 
 ## Next
 

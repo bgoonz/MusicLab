@@ -29,14 +29,14 @@ import {
   type DrillOutcome,
   type DrillSource,
   type RoutineRecord,
-} from "../services/practice/routines";
+} from "../services/practice/routines/routines";
 import { guestUser } from "../services/sign-in/auth";
 import {
   dueReview,
   reviewedOutcome,
   type ScheduledItem,
 } from "../services/practice/review";
-import { wasPracticed } from "../services/practice/calendar";
+import { wasPracticed } from "../services/practice/calendar/calendar";
 import {
   QUIET_STATUS,
   READY_TIMER,
@@ -57,7 +57,7 @@ import {
   recapFrom,
   sendRecap,
   sharingStopped,
-} from "../services/practice/shared-routines";
+} from "../services/practice/routines/shared-routines";
 import { chime, readyChime } from "./chime";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
@@ -65,9 +65,9 @@ import {
   scoresFrom,
   signedTime,
   startPractice,
-} from "../services/practice/completion-codes";
+} from "../services/practice/routines/completion-codes";
 import { rememberOpened } from "../services/tools/recent";
-import { FREE_API } from "../services/ai/generation";
+import { FREE_API } from "../services/ai/builds/generation";
 import { feel } from "../services/sound/haptics";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
 import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
@@ -75,16 +75,16 @@ import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { CopyButton } from "../app/interaction/CopyButton";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
-import { showNotice } from "../app/interaction/undo";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import {
   clearRoutineProgress,
   loadRoutineProgress,
   proofTokenOf,
   saveRoutineProgress,
   type RoutineProgress,
-} from "../services/practice/routine-progress";
-import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
+} from "../services/practice/routines/routine-progress";
+import { WRITE_WAIT_MS, sentOrQueued } from "../services/firestore/queued-write";
 import { routineScene } from "../art/pages";
 
 const c = classes(styles);

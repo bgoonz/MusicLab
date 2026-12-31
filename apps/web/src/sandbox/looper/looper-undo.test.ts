@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { currentUndo, dismissUndo, runUndo, showUndo } from "../../app/interaction/undo";
+import { currentUndo, dismissUndo, runUndo, showUndo } from "../../app/interaction/undo-and-retry/undo";
 import { offerLooperUndo } from "./looper-undo";
 
 afterEach(() => dismissUndo());

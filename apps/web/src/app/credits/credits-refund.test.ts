@@ -11,7 +11,7 @@ const fake = vi.hoisted(() => ({
   refund: vi.fn(),
   refreshFree: vi.fn(),
 }));
-vi.mock("../../services/ai/generation", () => ({
+vi.mock("../../services/ai/builds/generation", () => ({
   FREE_API: "https://worker.test",
 }));
 vi.mock("../../services/worker-request", () => ({
@@ -39,7 +39,7 @@ vi.mock("../ai/ai", () => ({
   }),
   useFreeOffer: () => null,
 }));
-vi.mock("../interaction/ConfirmDialog", () => ({
+vi.mock("../interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("../services", () => {

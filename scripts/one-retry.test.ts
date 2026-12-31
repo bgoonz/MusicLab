@@ -24,7 +24,7 @@ const ALLOWED: Record<string, string> = {
   "apps/web/src/admin/models/bench-store.ts": "only on a developer's own computer",
   "apps/web/src/admin/docs/dev-docs.ts": "only on a developer's own computer",
   "apps/web/src/sandbox/transcription/local-parts.ts": "only on a developer's own computer",
-  "apps/web/src/sandbox/media/local-stems.ts": "only on a developer's own computer",
+  "apps/web/src/sandbox/media/stems/local-stems.ts": "only on a developer's own computer",
 };
 
 const sources = PLACES.flatMap((place) =>

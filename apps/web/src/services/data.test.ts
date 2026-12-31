@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./practice/calendar";
+import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./practice/calendar/calendar";
 import type { CommunityRepository } from "./community/community";
 import type { ExcerptRecord } from "./lessons/excerpts";
 import {
@@ -26,7 +26,7 @@ import {
   starterRoutine,
   type RoutineRecord,
   type SessionRecord,
-} from "./practice/routines";
+} from "./practice/routines/routines";
 import { IndexedDbToolRepository } from "./tools/tools";
 import type { SettingsRepository } from "./account/user-settings";
 import type { UserSettings } from "@practice-lab/protocol";
