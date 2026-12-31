@@ -433,10 +433,18 @@ function Room({
       void setRecordingBy(db, roomId, null).catch(() => {});
   }, [db, roomId, myName]);
   const startingRecording = useRef(false);
+  /** From pressing Record until the line no longer holds this person's name: it is this page's own. */
+  const [told, setTold] = useState(false);
+  const line = room?.recordingBy ?? null;
+  useEffect(() => {
+    if (!startingRecording.current && !recorder.recording && line !== myName)
+      setTold(false);
+  }, [recorder.recording, line, myName]);
   const startRecording = useCallback(
     async (mode: "folder" | "browser") => {
       if (startingRecording.current || recorder.recording) return;
       startingRecording.current = true;
+      setTold(true);
       setRecordError("");
       // One press does it: the line beside the button says the other person sees it and should be asked.
       try {
@@ -710,8 +718,8 @@ function Room({
         : null;
   // Someone who has gone isn't recording any more, even if their page closed before it could say so.
   const othersNotice =
-    room && role && !recorder.recording && call.status !== "left"
-      ? whoRecords(room, role)
+    room && role && call.status !== "left"
+      ? whoRecords(room, role, told ? myName : null)
       : null;
 
   if (!onPage) {

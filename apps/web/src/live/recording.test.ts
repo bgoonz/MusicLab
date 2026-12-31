@@ -59,6 +59,11 @@ it("says the other person is recording, whatever name the line holds", () => {
   // Ben wrote Ana's name in it.
   expect(whoRecords(room, "host")).toBe("Ben");
   expect(whoRecords({ ...room, recordingBy: null }, "host")).toBeNull();
+  // Ana's page wrote it itself: nobody else is recording. Ben can be, while Ana records too.
+  expect(whoRecords(room, "host", "Ana")).toBeNull();
+  expect(whoRecords({ ...room, recordingBy: "Ben" }, "host", "Ana")).toBe(
+    "Ben",
+  );
   // The guest's place is empty again: the line is all there is.
   expect(whoRecords({ ...room, guestName: null }, "host")).toBe("Ana");
 });
