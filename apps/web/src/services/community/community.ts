@@ -1,4 +1,8 @@
-import { fromRestFields, restBase, type CommunityRest } from "../firestore-rest";
+import {
+  fromRestFields,
+  restBase,
+  type CommunityRest,
+} from "../firestore-rest";
 import { isPublishedToolAvailable } from "../../../../../templates/feature-flags";
 import {
   apiFetch,
@@ -13,7 +17,8 @@ import type { IDBPDatabase } from "idb";
 import { keptDatabase } from "../kept-database";
 import type { AppUser } from "../sign-in/auth";
 import { z } from "zod";
-import { sendNow, sentOrQueued } from "../queued-write";
+import { known, sendNow, sentOrQueued } from "../queued-write";
+import { sendPublic } from "./public-write";
 import { afterStartup } from "../after-startup";
 import { msg, t } from "../../i18n";
 import {
@@ -592,8 +597,8 @@ export class FirestoreCommunity implements CommunityRepository {
       ),
     );
     return validPublished(
-      snapshot.docs
-        .filter((doc) => isPublishedToolAvailable(doc.id))
+      known(snapshot)
+        .docs.filter((doc) => isPublishedToolAvailable(doc.id))
         .map((doc) => ({ id: doc.id, data: doc.data() })),
     );
   }
@@ -607,7 +612,7 @@ export class FirestoreCommunity implements CommunityRepository {
       query(collection(db, "community"), where("ownerId", "==", uid)),
     );
     return validPublished(
-      snapshot.docs.map((doc) => ({ id: doc.id, data: doc.data() })),
+      known(snapshot).docs.map((doc) => ({ id: doc.id, data: doc.data() })),
     );
   }
 
@@ -633,7 +638,9 @@ export class FirestoreCommunity implements CommunityRepository {
       publishedAt: existing?.publishedAt ?? now,
       updatedAt: now,
     });
-    await sendNow(() => setDoc(doc(db, "community", entry.id), saved));
+    await sendPublic({ db, uid: saved.ownerId }, () =>
+      setDoc(doc(db, "community", entry.id), saved),
+    );
     return saved;
   }
 
@@ -688,7 +695,7 @@ export class FirestoreCommunity implements CommunityRepository {
         limitTo(limit),
       ),
     );
-    return snapshot.docs.map((d) => d.data() as Review);
+    return known(snapshot).docs.map((d) => d.data() as Review);
   }
 
   async review(toolKey: string, uid: string) {
@@ -718,7 +725,9 @@ export class FirestoreCommunity implements CommunityRepository {
         : now,
       updatedAt: now,
     };
-    await sendNow(() => setDoc(doc(db, "reviews", id), review));
+    await sendPublic({ db, uid: review.uid }, () =>
+      setDoc(doc(db, "reviews", id), review),
+    );
     return review;
   }
 
@@ -739,7 +748,7 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await sendNow(() =>
+    await sendPublic({ db, uid: input.reporterId }, () =>
       setDoc(doc(collection(db, "reports")), {
         ...input,
         reason: input.reason.slice(0, 500),

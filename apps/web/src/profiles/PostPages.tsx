@@ -160,7 +160,7 @@ export function PostPage() {
           }
         />
         <p>
-          <Button data-testid="unblock" onClick={() => unblock(post.uid)}>
+          <Button data-testid="unblock" onClick={() => void unblock(post.uid)}>
             Unblock {post.displayName}
           </Button>
         </p>
@@ -548,10 +548,11 @@ export function PostEditorPage() {
     setBusy(true);
     setError("");
     try {
-      const saved = await savePost(db, {
-        ...post,
-        status,
-      });
+      const saved = await savePost(
+        db,
+        { ...post, status },
+        postId && loadedPost ? loadedPost : undefined,
+      );
       navigate(`/posts/${saved.id}`);
     } catch (e) {
       setError(
