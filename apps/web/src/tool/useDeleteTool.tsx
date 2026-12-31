@@ -26,8 +26,23 @@ export function useDeleteTool() {
   const deleteTool = useCallback(
     async (record: Pick<ToolRecord, "id" | "title">): Promise<boolean> => {
       const id = publishedId(user.id, record.id);
-      const entry = await community.get(id).catch(() => null);
-      const published = entry !== null && entry.ownerId === user.id;
+      const failed = async (error: unknown) => {
+        await confirm({
+          title: t("Couldn't delete it"),
+          body: <p>{explainError(error)}</p>,
+          action: t("OK"),
+          tone: "primary",
+        });
+        return false;
+      };
+      // A lookup that fails isn't "not published": the tool would go without the warning, and its public copy stay.
+      let published = false;
+      try {
+        if (community.canWrite(user))
+          published = (await community.get(id))?.ownerId === user.id;
+      } catch (error) {
+        return failed(error);
+      }
       if (
         published &&
         !(await confirm({
@@ -60,13 +75,7 @@ export function useDeleteTool() {
         if (published) await unpublishTool(community, user.id, record.id);
         await tools.trash(record.id);
       } catch (error) {
-        await confirm({
-          title: t("Couldn't delete it"),
-          body: <p>{explainError(error)}</p>,
-          action: t("OK"),
-          tone: "primary",
-        });
-        return false;
+        return failed(error);
       }
       forgetOpened(user.id, `/t/${record.id}`);
       if (!published)
@@ -81,7 +90,7 @@ export function useDeleteTool() {
         });
       return true;
     },
-    [confirm, community, tools, user.id],
+    [confirm, community, tools, user],
   );
 
   return { deleteTool, dialog };

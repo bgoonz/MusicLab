@@ -282,7 +282,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     try {
       // A share must not outlive its routine (nothing would lead back to it to stop it).
       if (db && !user.isGuest) await unshareRoutine(db, user.id, routine.id);
-      await routines.remove(routine.id);
+      await sentOrQueued(routines.remove(routine.id));
     } catch (error) {
       setDeleteError(
         explainActionError(t("Couldn't delete the routine."), error),

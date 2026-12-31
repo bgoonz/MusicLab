@@ -161,18 +161,23 @@ export async function changeWeek(
   id: string,
   ownerId: string,
   change: (week: CalendarWeek) => CalendarWeek,
+  /** The changed week as the page has it, for one nobody has planned yet. */
+  fresh = change(emptyWeek(id, ownerId)),
 ): Promise<CalendarWeek> {
   if (globalThis.navigator?.onLine !== false)
     try {
       if (await calendar.get(id)) return await calendar.update(id, change);
-      return await calendar.save(change(emptyWeek(id, ownerId)));
+      return await calendar.save(fresh);
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
         throw error;
     }
   const known = await calendar.get(id);
-  const next = change(known ?? emptyWeek(id, ownerId));
-  if (!known) return calendar.save(next);
+  if (!known) {
+    await sentOrQueued(calendar.save(fresh));
+    return fresh;
+  }
+  const next = change(known);
   const fields = Object.fromEntries(
     Object.entries(next).filter(
       ([key, value]) =>

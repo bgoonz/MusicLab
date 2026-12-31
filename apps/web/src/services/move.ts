@@ -35,6 +35,7 @@ export async function moveDeviceTools(
   /** Old id → new id for renamed tools. Pass the map from an earlier attempt to resume it. */
   renamed: Map<string, string> = new Map(),
 ): Promise<number> {
+  const account = to.tools.untilSaved?.() ?? to.tools;
   // Deleted tools move too and stay in Recently deleted, keeping the day they were deleted, so the
   // musician can still restore them from the account until their 30 days are up.
   const tools = [
@@ -48,13 +49,13 @@ export async function moveDeviceTools(
     // Resume an earlier attempt: the copy may already be in the account.
     const earlier = renamed.get(record.id) ?? record.id;
     const existing =
-      (await to.tools.get(earlier, { includeDeleted: true })) !== null
-        ? await to.tools.versions(earlier)
+      (await account.get(earlier, { includeDeleted: true })) !== null
+        ? await account.versions(earlier)
         : [];
     const resumed = existing.length > 0 && alreadyCopied(versions, existing);
     const taken =
       !resumed &&
-      (await to.tools.get(record.id, { includeDeleted: true })) !== null;
+      (await account.get(record.id, { includeDeleted: true })) !== null;
     const id = resumed ? earlier : taken ? newToolId(record.title) : record.id;
     if (id !== record.id) renamed.set(record.id, id);
     // The guest's selected version; on a resume, its number in the earlier copy (same order).
@@ -64,7 +65,7 @@ export async function moveDeviceTools(
     let currentNumber =
       resumed && selected >= 0 ? existing[selected]!.number : versions.length;
     for (const version of resumed ? [] : versions) {
-      const { version: saved } = await to.tools.addVersion({
+      const { version: saved } = await account.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
         kind: version.kind,
@@ -79,16 +80,16 @@ export async function moveDeviceTools(
       if (version.id === record.currentVersionId) currentNumber = saved.number;
     }
     // Keep showing the version the guest had selected.
-    const moved = await to.tools.versions(id);
+    const moved = await account.versions(id);
     const current = moved.find((v) => v.number === currentNumber);
     // An earlier attempt may have selected it already and then put the tool in Recently deleted, where
     // its version can't be changed: asking again would fail every retry.
-    const shown = (await to.tools.get(id, { includeDeleted: true }))
+    const shown = (await account.get(id, { includeDeleted: true }))
       ?.currentVersionId;
     if (current && current.id !== shown)
-      await to.tools.setCurrent(id, current.id);
+      await account.setCurrent(id, current.id);
     if (record.deletedAt !== undefined)
-      await to.tools.trash(id, record.deletedAt);
+      await account.trash(id, record.deletedAt);
     const saved = await from.progress.load(record.id);
     if (saved !== null && (await to.progress.load(id)) === null)
       await to.progress.save(id, saved);

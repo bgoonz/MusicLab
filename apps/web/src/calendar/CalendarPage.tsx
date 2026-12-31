@@ -680,8 +680,7 @@ export async function saveWeekChange(
   next: CalendarWeek,
   change: (week: CalendarWeek) => CalendarWeek,
 ): Promise<CalendarWeek> {
-  if (!(await calendar.get(next.id))) return calendar.save(next);
-  return calendar.update(next.id, change);
+  return changeWeek(calendar, next.id, next.ownerId, change, next);
 }
 
 /** The month's weeks with the week on screen in place of its older copy (MonthView reads the first match). */

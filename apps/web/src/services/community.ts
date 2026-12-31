@@ -12,6 +12,7 @@ import type { Firestore } from "firebase/firestore";
 import { openDB, type IDBPDatabase } from "idb";
 import type { AppUser } from "./auth";
 import { z } from "zod";
+import { sendNow, sentOrQueued } from "./queued-write";
 import { afterStartup } from "./after-startup";
 import { msg, t } from "../i18n";
 import {
@@ -627,7 +628,7 @@ export class FirestoreCommunity implements CommunityRepository {
       publishedAt: existing?.publishedAt ?? now,
       updatedAt: now,
     });
-    await setDoc(doc(db, "community", entry.id), saved);
+    await sendNow(() => setDoc(doc(db, "community", entry.id), saved));
     return saved;
   }
 
@@ -636,7 +637,7 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await deleteDoc(doc(db, "community", id));
+    await sendNow(() => deleteDoc(doc(db, "community", id)));
   }
 
   async setDrawing(id: string, drawing: string) {
@@ -695,7 +696,7 @@ export class FirestoreCommunity implements CommunityRepository {
         : now,
       updatedAt: now,
     };
-    await setDoc(doc(db, "reviews", id), review);
+    await sendNow(() => setDoc(doc(db, "reviews", id), review));
     return review;
   }
 
@@ -704,7 +705,7 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await deleteDoc(doc(db, "reviews", reviewId(toolKey, uid)));
+    await sendNow(() => deleteDoc(doc(db, "reviews", reviewId(toolKey, uid))));
   }
 
   async report(input: {
@@ -716,17 +717,21 @@ export class FirestoreCommunity implements CommunityRepository {
       this.loadDb(),
       import("firebase/firestore"),
     ]);
-    await setDoc(doc(collection(db, "reports")), {
-      ...input,
-      reason: input.reason.slice(0, 500),
-      createdAt: Date.now(),
-      status: "open",
-    });
+    await sendNow(() =>
+      setDoc(doc(collection(db, "reports")), {
+        ...input,
+        reason: input.reason.slice(0, 500),
+        createdAt: Date.now(),
+        status: "open",
+      }),
+    );
     // The first report marks the tool; for later ones the mark is already there and the rules refuse the write.
-    await setDoc(doc(db, "underReview", input.publishedId), {
-      publishedId: input.publishedId,
-      since: Date.now(),
-    }).catch(() => {});
+    await sentOrQueued(
+      setDoc(doc(db, "underReview", input.publishedId), {
+        publishedId: input.publishedId,
+        since: Date.now(),
+      }),
+    ).catch(() => {});
   }
 
   async underReview(id: string) {
