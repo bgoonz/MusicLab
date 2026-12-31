@@ -43,18 +43,21 @@ describe("matchPerformance", () => {
     expect(result.results.map((r) => r.offsetMs)).toEqual([130, 10]);
   });
 
-  it("keeps up with a take of twenty thousand notes", () => {
-    const beats = Array.from({ length: 20_000 }, (_, i) => i * 0.15);
+  it("keeps up with a take of eight thousand notes, twenty minutes of sixteenths", () => {
+    const beats = Array.from({ length: 8_000 }, (_, i) => i * 0.15);
     // Every tenth note left out, and a stray tap a little later.
     const taps = beats.map((time, i) => time + (i % 10 ? 0.01 : 0.075));
+    const started = performance.now();
     const result = matchPerformance(
-      beats.map((time, i) => ({ time, bar: Math.floor(i / 16) })),
-      [...taps, 5_000],
+      beats.map((time, i) => ({ time, bar: Math.floor(i / 2_000) })),
+      [...taps, 2_000],
       { okMs: 50, missMs: 60 },
     );
-    expect(result).toMatchObject({ matched: 18_000, missed: 2_000 });
-    expect(result.extras).toHaveLength(2_001);
-    expect(result.extras.at(-1)).toMatchObject({ time: 5_000, bar: 1249 });
+    // About 10 ms; a table of every note by every tap took over 2 seconds and 500 MB.
+    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(result).toMatchObject({ matched: 7_200, missed: 800 });
+    expect(result.extras).toHaveLength(801);
+    expect(result.extras.at(-1)).toMatchObject({ time: 2_000, bar: 3 });
   });
 
   it("takes a chord's notes in any order, by pitch", () => {
