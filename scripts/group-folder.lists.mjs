@@ -69,7 +69,7 @@ export const LISTS = {
       "credits": "Billing BuyCredits Credits credit-math PricingPage public-faq PaidLimitNotice checkout-measurement-deps credits-refund",
       "ai": "ai AiOptions AiProgress ai-payer ai-progress free-ai free-ai-wording KeySettings RequestError free-ai-sign-in build-pool ai-options-left ai-provider free-ai-blocked",
       "feedback": "feedback-form ContactForm FeedbackPage RewardFeedbackForm public-feedback",
-      "public": "AboutPage StartPage",
+      "public": "AboutPage StartPage NotesCredits",
       "interaction": "Modal Popover ConfirmDialog confirm-queue action one-press RetryNotice retry-notice UndoMessage undo classes cover CopyButton motion menu-keys",
       "text": "RichText rich-text markdown markdown-links",
     },
