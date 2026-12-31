@@ -2496,6 +2496,10 @@ const catalog: Catalog = {
   "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "AIのメモとプランができましたが、作成中にこのレッスンが変更されました。あなたのメモと、ツールやチェックのないプラン項目は置き換えられます。",
   "Replace them": "置き換える",
   "The scores didn't load.": "楽譜を読み込めませんでした。",
+  "You're joining as {account}.": "{account} として参加します。",
+  "That recording couldn't be read.": "その録音を読み込めませんでした。",
+  "Couldn't start the lesson.": "レッスンを開始できませんでした。",
+  "Your live lessons didn't load.": "ライブレッスンを読み込めませんでした。",
 };
 
 export default catalog;

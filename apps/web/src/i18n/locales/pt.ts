@@ -2496,6 +2496,10 @@ const catalog: Catalog = {
   "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "As notas e o plano da IA estão prontos, mas esta aula foi alterada enquanto eram escritos. Suas notas e os itens do plano sem ferramenta nem marcação serão substituídos.",
   "Replace them": "Substituir",
   "The scores didn't load.": "As partituras não carregaram.",
+  "You're joining as {account}.": "Você vai entrar como {account}.",
+  "That recording couldn't be read.": "Não foi possível ler essa gravação.",
+  "Couldn't start the lesson.": "Não foi possível começar a aula.",
+  "Your live lessons didn't load.": "Suas aulas ao vivo não carregaram.",
 };
 
 export default catalog;
