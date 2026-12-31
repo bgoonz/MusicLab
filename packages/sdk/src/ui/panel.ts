@@ -49,6 +49,8 @@ export function installPanel(options: {
   let lastReport = "";
   let made: ReturnType<typeof build> | null = null;
   const inerted: HTMLElement[] = [];
+  /** What had the focus when the panel opened, which gets it back. */
+  let opener: Element | null = null;
 
   function build() {
     const root = document.createElement("div");
@@ -189,6 +191,7 @@ export function installPanel(options: {
       if (node instanceof HTMLDetailsElement) node.open = open || !!wasOpen;
     }
     if (open) {
+      opener = document.activeElement;
       for (const child of document.body.children) {
         if (
           child === root ||
@@ -211,6 +214,9 @@ export function installPanel(options: {
       root.classList.remove("lab-panel-open");
       root.hidden = true;
       fit();
+      if (opener instanceof HTMLElement && opener !== document.body)
+        opener.focus({ preventScroll: true });
+      opener = null;
     }
     report();
   }

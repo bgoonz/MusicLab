@@ -70,6 +70,9 @@ export interface RunResultRow {
   cancel: number;
 }
 
+/** Cancels kept for runs that haven't started yet, per account (each is one small row for a day). */
+const EARLY_CANCELS = 50;
+
 /** The settle token prefix of a run the reclaimer closed (a late finish may still correct it). */
 const RECLAIMED = "reclaimed:";
 
@@ -237,7 +240,8 @@ export class FreeStore {
   /** Whether this run still holds the user's slot. A newer request can take it. */
   /**
    * Run results (migration 0015): what happened to a request, by the run id the app sent, so a result
-   * survives the browser's stream breaking. Older than RUN_RESULT_KEEP_MS, they're removed.
+   * survives the browser's stream breaking. Older than RUN_RESULT_KEEP_MS, they're removed. A cancel
+   * that came first (cancelRunResult) stays, so the run stops at its first check.
    */
   async startRunResult(uid: string, runId: string, paid: boolean, now: number) {
     await this.db.batch([
@@ -246,7 +250,11 @@ export class FreeStore {
         .bind(uid, now - RUN_RESULT_KEEP_MS),
       this.db
         .prepare(
-          "INSERT OR REPLACE INTO run_results (uid, run_id, status, started_at, paid) VALUES (?, ?, 'running', ?, ?)",
+          `INSERT INTO run_results (uid, run_id, status, started_at, paid) VALUES (?, ?, 'running', ?, ?)
+           ON CONFLICT (uid, run_id) DO UPDATE SET
+             cancel = CASE WHEN status = 'running' THEN cancel ELSE 0 END,
+             status = 'running', started_at = excluded.started_at, paid = excluded.paid,
+             finished_at = NULL, result = NULL, error = NULL, error_code = NULL, charged_micro = NULL`,
         )
         .bind(uid, runId, now, paid ? 1 : 0),
     ]);
@@ -290,13 +298,24 @@ export class FreeStore {
       .first<RunResultRow>();
   }
 
-  /** Ask a running request to stop (Cancel after its stream broke). True when it was running. */
-  async cancelRunResult(uid: string, runId: string): Promise<boolean> {
+  /**
+   * Ask a request to stop (Cancel). True unless it had already ended. One that hasn't started yet
+   * (Cancel pressed right after Build) gets its row now, and startRunResult keeps the cancel.
+   */
+  async cancelRunResult(
+    uid: string,
+    runId: string,
+    now = Date.now(),
+  ): Promise<boolean> {
     const result = await this.db
       .prepare(
-        "UPDATE run_results SET cancel = 1 WHERE uid = ? AND run_id = ? AND status = 'running'",
+        `INSERT INTO run_results (uid, run_id, status, started_at, cancel)
+         SELECT ?1, ?2, 'running', ?3, 1
+         WHERE EXISTS (SELECT 1 FROM run_results WHERE uid = ?1 AND run_id = ?2)
+            OR (SELECT COUNT(*) FROM run_results WHERE uid = ?1 AND cancel = 1 AND started_at > ?3 - ${RUN_RESULT_KEEP_MS}) < ${EARLY_CANCELS}
+         ON CONFLICT (uid, run_id) DO UPDATE SET cancel = 1 WHERE status = 'running'`,
       )
-      .bind(uid, runId)
+      .bind(uid, runId, now)
       .run();
     return result.meta.changes > 0;
   }

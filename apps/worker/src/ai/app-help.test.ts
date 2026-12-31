@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { type ChatModel, OpenRouterError } from "@practice-lab/generator";
+import { HELP_NEEDS_CREDITS } from "@practice-lab/protocol";
 import { readConfig } from "../config";
+import { withSettings } from "../settings";
 import { CreditLedger } from "../credits/ledger";
 import { d1 } from "../test-d1";
 import { setup } from "../test-app";
@@ -79,6 +81,8 @@ describe("page help (credits only)", () => {
     expect(result.events?.at(-1)).toMatchObject({
       type: "answer",
       text: HELP_ANSWER,
+      // The real charge, read after it settled: the panel has nothing else to go by at a first question.
+      cost: { paid: true, chargedMicro: 10_000, credits: expect.any(Number) },
     });
     expect(t.calls.at(-1)?.model).toBe("anthropic/claude-haiku-5.5");
     expect(t.calls.at(-1)?.effort).toBe("low");
@@ -104,6 +108,24 @@ describe("page help (credits only)", () => {
     expect(t.calls).toHaveLength(0);
     const off = helpSetup({ live: false });
     expect((await off.ask("a")).json?.code).toBe("help_needs_credits");
+  });
+
+  it("says how many credits a question needs, as many as it really holds", async () => {
+    const live = readConfig(withSettings({ FIREBASE_PROJECT_ID: "p" }));
+    expect(Math.round(live.help.holdUsd * live.billing.creditsPerUsd)).toBe(
+      HELP_NEEDS_CREDITS,
+    );
+    const t = helpSetup();
+    // Some credit, but less than a question holds.
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 30_000,
+      now: 1,
+    });
+    const refused = await t.ask("a");
+    expect(refused.json?.code).toBe("no_credits");
+    expect(refused.json?.error).toContain(`needs ${HELP_NEEDS_CREDITS} set`);
   });
 
   it("needs sign-in", async () => {

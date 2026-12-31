@@ -21,6 +21,7 @@ export function AgendaView({
   week,
   routineById,
   byDate,
+  planner,
   onToday,
 }: {
   dates: string[];
@@ -28,13 +29,17 @@ export function AgendaView({
   week: CalendarWeek | null;
   routineById: Map<string, RoutineRecord>;
   byDate: Map<string, SessionRecord[]>;
+  /** Whether the planner chat is on the page (it isn't with AI off, nor in the phone apps). */
+  planner: boolean;
   onToday: () => void;
 }) {
   return (
     <div className={c("agenda")} data-testid="agenda">
       <div className={c("row spread")}>
         <span className={c("muted small")}>
-          Plan changes in the week view or with the planner.
+          {planner
+            ? "Plan changes in the week view or with the planner."
+            : "Plan changes in the week view."}
         </span>
         <Button size="sm" data-testid="agenda-today" onClick={onToday}>
           Today

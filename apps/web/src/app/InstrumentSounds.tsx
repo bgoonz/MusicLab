@@ -1,7 +1,9 @@
-import { localize } from "../i18n";
+import { localize, t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "../ui";
 import { classes } from "./classes";
+import { explainActionError } from "./load-state";
+import { showNotice } from "./undo";
 import styles from "./SettingsPage.module.css";
 import { SETTINGS } from "./SettingsPage.messages";
 import { useUserSettings } from "./settings";
@@ -59,7 +61,11 @@ export function InstrumentSounds() {
     setHearing(choice.id);
     preview.current
       .play(choice, chosen[choice.id] ?? choice.defaultSet)
-      .catch(() => {})
+      .catch((error: unknown) => {
+        // Settings was left while the sound was loading: nobody is waiting for it.
+        if (preview.current)
+          showNotice(explainActionError(t("Couldn't play that sound."), error));
+      })
       .finally(() => setHearing((now) => (now === choice.id ? null : now)));
   };
 

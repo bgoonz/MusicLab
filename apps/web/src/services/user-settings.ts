@@ -1,4 +1,9 @@
-import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
+import {
+  parseUserSettings,
+  type Theme,
+  type ThemeMode,
+  type UserSettings,
+} from "@practice-lab/protocol";
 
 /** The musician's preferences: localStorage for the guest, users/{uid}/settings/prefs when signed in. */
 export interface SettingsRepository {
@@ -52,11 +57,29 @@ export class LocalSettingsRepository implements SettingsRepository {
   }
 }
 
+/** The theme on screen, which index.html paints before the app loads, and what was chosen beside it. */
+const THEME_KEY = "practice-lab:theme";
+const THEME_MODE_KEY = "practice-lab:theme-mode";
+
+export function rememberTheme(theme: Theme, mode: ThemeMode) {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+    localStorage.setItem(THEME_MODE_KEY, mode);
+  } catch {
+    // Storage full or blocked: the next visit starts from the system's theme.
+  }
+}
+
 /** Settings from before the settings page: the theme toggle and the AI bar's model and effort. */
 export function legacySettings(): Partial<UserSettings> {
   const result: Record<string, unknown> = {};
-  const theme = localStorage.getItem("practice-lab:theme");
-  if (theme === "light" || theme === "dark") result.theme = theme;
+  const theme = localStorage.getItem(THEME_KEY);
+  // On Auto the theme on screen is only what the system had then, not a choice.
+  if (
+    (theme === "light" || theme === "dark") &&
+    localStorage.getItem(THEME_MODE_KEY) !== "system"
+  )
+    result.theme = theme;
   try {
     const ai = JSON.parse(
       localStorage.getItem("practice-lab:ai-settings") ?? "{}",

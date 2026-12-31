@@ -68,7 +68,10 @@ describe("feedback issues", () => {
     const { calls, post } = setup();
     for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++)
       expect((await post({ message: `idea ${i}` })).status).toBe(200);
-    expect((await post({ message: "one more" })).status).toBe(429);
+    const refused = await post({ message: "one more" });
+    expect(refused.status).toBe(429);
+    // Nothing files it later, and the Worker can't know whether the email was sent.
+    expect(await refused.text()).not.toMatch(/later|email/);
     expect((await post({ message: "someone else" }, "5.6.7.8")).status).toBe(
       200,
     );

@@ -184,13 +184,21 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
                 "The balance changed while taking back refunded credit.",
               );
           }
-          if (take < owed)
+          // Stripe's refunded amount is a running total, so what earlier refunds of this payment left is still in
+          // `owed`: only what is new is written up.
+          const short =
+            owed -
+            take -
+            (dispute || take >= owed
+              ? 0
+              : await payments.refundShortfallMicro(pi));
+          if (short > 0)
             await payments.recordShortfall(
               {
-                ...(dispute ? { id: ref } : {}),
+                id: ref,
                 uid: purchase.uid,
                 paymentIntent: pi,
-                amountMicro: owed - take,
+                amountMicro: short,
                 reason: `${what}: credit already spent`,
               },
               at,

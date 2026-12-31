@@ -77,3 +77,24 @@ it("publishing a newer version keeps the name, category and tags chosen before",
     }),
   );
 });
+
+it("doesn't offer Publish while it can't tell whether the tool is published, and looks again", async () => {
+  community.get.mockRejectedValueOnce(new Error("unavailable"));
+  const panel = mount(() =>
+    PublishPanel({
+      record: { id: "t1" } as never,
+      version: { id: "v1", number: 1, tool: { manifest } } as never,
+    }),
+  );
+  await panel.settle();
+  expect(
+    find(panel.result, (e) => e.props["data-testid"] === "publish"),
+  ).toBeNull();
+  community.get.mockResolvedValue(published);
+  const again = find(panel.result, (e) => "onRetry" in e.props)!;
+  (again.props.onRetry as () => void)();
+  await panel.settle();
+  expect(
+    find(panel.result, (e) => e.props["data-testid"] === "view-published"),
+  ).not.toBeNull();
+});

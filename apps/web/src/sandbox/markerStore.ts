@@ -16,6 +16,9 @@ const MAX_RECORDINGS = 200;
 
 type Saved = Record<string, { markers: Marker[]; at: number }>;
 
+/** Lists this page couldn't save (storage full or blocked): they still work until it closes. */
+const unsaved = new Map<string, Marker[]>();
+
 /** The key a local file's markers are saved under. */
 export function mediaMarkerKey(
   file: { name: string; size: number },
@@ -38,6 +41,8 @@ function read(): Saved {
 }
 
 export function loadMarkers(key: string): Marker[] {
+  const kept = unsaved.get(key);
+  if (kept) return kept;
   const parsed = MarkersSchema.safeParse(read()[key]?.markers);
   return parsed.success ? tidyMarkers(parsed.data) : [];
 }
@@ -51,9 +56,37 @@ export function saveMarkers(key: string, markers: readonly Marker[]): void {
     .slice(0, MAX_RECORDINGS);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(kept)));
+    unsaved.delete(key);
   } catch {
     // Storage full or blocked: the markers still work until the page closes.
+    unsaved.set(key, [...markers]);
   }
+}
+
+/**
+ * Apply one change to what's saved for the recording now, not to a panel's own copy: another player of
+ * the same recording (a second tab, a playlist's player over a lesson) may have added markers since.
+ * Returns the new list.
+ */
+export function updateMarkers(
+  key: string,
+  change: (current: readonly Marker[]) => readonly Marker[],
+): readonly Marker[] {
+  const current = loadMarkers(key);
+  const next = change(current);
+  if (next !== current) saveMarkers(key, next);
+  return next;
+}
+
+/** Whether two lists hold the same markers, so a panel tells its tool only about real changes. */
+export function sameMarkers(a: readonly Marker[], b: readonly Marker[]) {
+  return (
+    a.length === b.length &&
+    a.every(({ id, time, name }, i) => {
+      const other = b[i]!;
+      return id === other.id && time === other.time && name === other.name;
+    })
+  );
 }
 
 /** Put a removed marker back into what's saved for the recording (the Undo message); returns the new list. */

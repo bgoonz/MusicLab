@@ -1,8 +1,9 @@
 import { t } from "../i18n";
-import { uniqueName } from "./layout";
+import { nameKey, uniqueName } from "./layout";
 import {
   checkName,
   checkPath,
+  ownName,
   samePath,
   type Entry,
   type FileEntry,
@@ -113,7 +114,15 @@ export class DirectoryStore implements FileStore {
       if (handle.kind === "directory") {
         entries.push({ kind: "folder", name: handle.name, path: [...path] });
       } else {
-        const file = await handle.getFile();
+        let file: File;
+        try {
+          file = await handle.getFile();
+        } catch (error) {
+          if (!isMissing(error)) throw error;
+          // Deleted or replaced since the listing started. With the whole folder gone, this throws instead.
+          await namesIn(this.root);
+          continue;
+        }
         entries.push({
           kind: "file",
           name: handle.name,
@@ -159,13 +168,17 @@ export class DirectoryStore implements FileStore {
     blob: Blob,
   ): Promise<FileEntry> {
     const handle = await dir.getFileHandle(name, { create: true });
-    const writable = await handle.createWritable();
+    let writable: Awaited<ReturnType<FileHandle["createWritable"]>> | null =
+      null;
     try {
+      writable = await handle.createWritable();
       await writable.write(blob);
       await writable.close();
     } catch (error) {
-      await writable.abort?.().catch(() => {});
-      await dir.removeEntry(name).catch(() => {});
+      await writable?.abort?.().catch(() => {});
+      // Only the empty file made above: nothing is in it until close(), so one with bytes isn't ours.
+      const left = await handle.getFile().catch(() => null);
+      if (left?.size === 0) await dir.removeEntry(name).catch(() => {});
       throw error;
     }
     const file = await handle.getFile();
@@ -180,7 +193,7 @@ export class DirectoryStore implements FileStore {
 
   async read(file: FileEntry): Promise<Blob> {
     const dir = await this.#mustDir(file.path);
-    return (await dir.getFileHandle(checkName(file.name))).getFile();
+    return (await dir.getFileHandle(ownName(file.name))).getFile();
   }
 
   async open(file: FileEntry): Promise<OpenedFile> {
@@ -191,9 +204,12 @@ export class DirectoryStore implements FileStore {
   rename(file: FileEntry, name: string): Promise<FileEntry> {
     return this.#serial(async () => {
       const dir = await this.#mustDir(file.path);
-      const others = (await namesIn(dir)).filter(
-        (other) => other.toLowerCase() !== file.name.toLowerCase(),
-      );
+      const names = await namesIn(dir);
+      // Only its own: a disk that tells "Take" from "take" may have both.
+      const own = names.includes(file.name)
+        ? file.name
+        : names.find((other) => nameKey(other) === nameKey(file.name));
+      const others = names.filter((other) => other !== own);
       const final = uniqueName(checkName(name), others);
       if (final === file.name) return file;
       return this.#relocate(file, dir, file.path, dir, final);
@@ -220,7 +236,7 @@ export class DirectoryStore implements FileStore {
     to: DirHandle,
     name: string,
   ): Promise<FileEntry> {
-    const handle = await from.getFileHandle(checkName(file.name));
+    const handle = await from.getFileHandle(ownName(file.name));
     if (typeof handle.move === "function") {
       try {
         await handle.move(to, name);
@@ -238,8 +254,9 @@ export class DirectoryStore implements FileStore {
       }
     }
     const blob = await handle.getFile();
-    // Only the case changes, on a disk that ignores case: writing the new name would write the same file.
-    if (from === to && name.toLowerCase() === file.name.toLowerCase()) {
+    // Only the case changes, or how é is written, on a disk that ignores it: writing the new name would write the
+    // same file.
+    if (from === to && nameKey(name) === nameKey(file.name)) {
       const spare = `.rename-${Date.now()}`;
       await this.#write(to, toPath, spare, blob);
       await from.removeEntry(file.name);
@@ -259,7 +276,7 @@ export class DirectoryStore implements FileStore {
       const dir = await this.#dir(entry.path);
       if (!dir) return;
       try {
-        await dir.removeEntry(checkName(entry.name), { recursive: true });
+        await dir.removeEntry(ownName(entry.name), { recursive: true });
       } catch (error) {
         if (!isMissing(error)) throw error;
       }

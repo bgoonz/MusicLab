@@ -491,6 +491,25 @@ function carry(list: readonly Moment[], known: readonly number[]): number[] {
   return beats;
 }
 
+/** The beats carried out to other notes that start outside them, and how many were put before the first. */
+function reach(
+  list: readonly Moment[],
+  beats: readonly number[],
+  also: readonly TranscribedNote[],
+): { beats: readonly number[]; ahead: number } {
+  const others = moments(also);
+  if (
+    !others.length ||
+    (others[0]!.time >= beats[0]! && others.at(-1)!.time < beats.at(-1)!)
+  )
+    return { beats, ahead: 0 };
+  const all = carry(
+    [...list, ...others].sort((a, b) => a.time - b.time),
+    beats,
+  );
+  return { beats: all, ahead: all.indexOf(beats[0]!) };
+}
+
 /** Likely beat lengths (seconds) from the spaces between onsets, best first. */
 function periods(list: readonly Moment[]): number[] {
   const lo = 0.3;
@@ -546,6 +565,11 @@ export interface RhythmHints {
   tempo?: number;
   /** Bar lines moved this many beats later (negative: earlier) than where they were heard. */
   shift?: number;
+  /**
+   * Notes that will be placed on this pulse without a say in it (`Rhythm.place`). Where they start before
+   * the notes read or go on after them (a guitar's intro), the beats are carried out to them.
+   */
+  also?: readonly TranscribedNote[];
   /**
    * Beats that are known, not guessed: a beat tracker's, or ones the musician tapped. The pulse is then not
    * searched for (no half or double tempo, no beats moved onto the notes); only how the beats divide
@@ -1204,7 +1228,7 @@ export function findRhythm(
     return null;
   const best = choose(readings(list, hints));
   if (!best) return null;
-  const { beats, compound, swing, r } = best.pulse;
+  const { compound, swing, r } = best.pulse;
   const meter = best.meter.meter;
   const perBeat = compound ? TICKS * 1.5 : TICKS;
   const perBar = barTicks(meter);
@@ -1218,7 +1242,8 @@ export function findRhythm(
   while (firstBeat - M >= firstOnset) firstBeat -= M;
   const lead = firstBeat - firstOnset;
   if (lead > M / 2) firstBeat -= M;
-  const pickup = Math.max(0, Math.round((firstBeat - firstOnset) * perBeat));
+  const { beats, ahead } = reach(list, best.pulse.beats, hints.also ?? []);
+  firstBeat += ahead;
   const grids = compound ? COMPOUND : swing ? SWUNG : SIMPLE;
   /** The beat is read in three: a triplet, not a swung pair. */
   const inThree = (grid: number) =>
@@ -1279,9 +1304,16 @@ export function findRhythm(
     });
     return placed;
   };
-  const out = place(notes, list, r);
+  const out = place(notes, list, {
+    ...r,
+    beat: r.beat.map((b) => b + ahead),
+    grid: [...new Array<number>(ahead).fill(0), ...r.grid],
+  });
+  // From the written notes: a swung pickup is played later than it is written.
+  const pickup = Math.max(0, -Math.min(...out.map((n) => n.start)));
   const lastEnd = Math.max(...out.map((n) => n.start + n.length));
-  const period = (beats.at(-1)! - beats[0]!) / (beats.length - 1);
+  const own = best.pulse.beats;
+  const period = (own.at(-1)! - own[0]!) / (own.length - 1);
   return {
     meter,
     tempo: Math.round((60 / period) * (perBeat / TICKS)),
@@ -1296,13 +1328,13 @@ export function findRhythm(
       const b = Math.min(beats.length - 2, Math.max(0, Math.floor(at)));
       return beats[b]! + (at - b) * (beats[b + 1]! - beats[b]!);
     },
-    beats,
+    beats: [...beats],
     firstBeat,
   };
 }
 
-/** Lengths that print as one plain or dotted note. */
-const PLAIN = [48, 36, 24, 18, 12, 9, 6, 4, 3, 2];
+/** Lengths that print as one plain or dotted note (8, 4 and 2 inside a triplet). */
+const PLAIN = [48, 36, 24, 18, 12, 9, 8, 6, 4, 3, 2];
 
 /**
  * A written length. Players let go early and models hear the tail end early, so a note that fills most of the
@@ -1325,9 +1357,10 @@ function writtenLength(
   let miss = Infinity;
   for (const length of PLAIN) {
     if (length > space) continue;
-    if (!triplet && !compound && (length === 4 || length === 2)) continue;
-    if (compound && length === 9) continue;
     const end = start + length;
+    // On the beat's own grid: eighths and sixteenths, or the thirds of a triplet.
+    if (compound ? length % 3 || length === 9 : triplet && end % 4) continue;
+    if (!triplet && !compound && [8, 4, 2].includes(length)) continue;
     // Ending on a beat is how a reader expects a silence to begin.
     const off =
       end % perBeat === 0 ? 0 : end % (perBeat / 2) === 0 ? 0.12 : 0.3;

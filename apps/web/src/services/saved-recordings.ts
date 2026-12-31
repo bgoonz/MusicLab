@@ -229,7 +229,12 @@ export async function deviceSources(): Promise<SavedSources> {
     files: async () => {
       await location.loadFiles();
       const state = location.filesState();
-      if (state.status === "ready" || state.status === "app")
+      // "cloud": the browser's own folder, for Google Drive without a picked one.
+      if (
+        state.status === "ready" ||
+        state.status === "app" ||
+        state.status === "cloud"
+      )
         return { status: "ready" as const, store: state.store };
       return {
         status:

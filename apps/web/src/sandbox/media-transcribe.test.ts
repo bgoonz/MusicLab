@@ -93,6 +93,28 @@ describe("lab.media.transcribe with the instruments named (MuScriptor on this co
     expect(parts).toHaveBeenCalledTimes(1);
   });
 
+  it("is refused for a video link's recording, which stays on the device", async () => {
+    const decode = vi.fn(async () => new Float32Array(22_050 * 10));
+    const parts = vi.fn();
+    const transcribe = vi.fn(async () => ({
+      notes: [],
+      seconds: 10,
+      truncated: false,
+    }));
+    const run = createMediaTranscriber(
+      () => new Blob(["x"]),
+      () => player({ source: "link" }),
+      { decode, transcribe, parts, mayHearParts: () => true },
+    );
+    await expect(
+      run({ from: 0, to: 200, instruments: ["electric_bass", "drums"] }),
+    ).rejects.toThrow(NO_PARTS_MESSAGE);
+    expect(parts).not.toHaveBeenCalled();
+    // Written on the device still, the usual way.
+    await run({ from: 0, to: 200, lines: true });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+  });
+
   it("sends the whole song once, and answers every part, the drums and the grid", async () => {
     const decode = vi.fn(async () => new Float32Array(22_050 * 10));
     const transcribe = vi.fn();

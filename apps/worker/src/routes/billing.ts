@@ -94,7 +94,18 @@ export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
         typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";
       const uid = c.get("uid");
       const why = note ? `${reason}: ${note}` : reason;
-      const result = await keepAlive(refundUnused(uid, why));
+      const result = await keepAlive(
+        refundUnused(uid, why, reason === "account_deleted"),
+      );
+      if (result === "held")
+        return c.json(
+          {
+            error:
+              "A request of yours is still using your credit. Try again in a minute.",
+            code: "busy",
+          },
+          409,
+        );
       if (result === "busy")
         return c.json(
           {
@@ -130,8 +141,15 @@ export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
     },
   );
 
-  /** Refund an account's unused paid credit, one refund of an account at a time (accountLock). */
-  async function refundUnused(uid: string, why: string) {
+  /**
+   * Refund an account's unused paid credit, one refund of an account at a time (accountLock).
+   *
+   * An account being deleted can't ask again for credit a running request holds. So its paid requests are told
+   * to stop, what is free is refunded now (app builds from before 29 December delete the account whatever the
+   * answer), and "held" keeps the account until the app asks again. A hold nobody ends expires after
+   * HOLD_TIMEOUT_MS, so it can't keep an account for longer than that.
+   */
+  async function refundUnused(uid: string, why: string, deleting: boolean) {
     const ledger = deps.ledger!;
     const at = now().getTime();
     const lock = accountLock(uid);
@@ -139,7 +157,14 @@ export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
     try {
       // A request that never ended gives its credit back first, so it is refunded too.
       await ledger.expireStale(at);
-      if ((await ledger.balance(uid)).availableMicro <= 0) return "nothing";
+      const { availableMicro, reservedMicro } = await ledger.balance(uid);
+      // Paid credit is spent first, so with any left, a hold is on it. Given credit isn't money to wait for.
+      const held =
+        deleting &&
+        reservedMicro > 0 &&
+        (await ledger.paidCreditMicro(uid)) > 0;
+      if (held) await ledger.stopPaidRuns(uid);
+      if (availableMicro <= 0) return held ? "held" : "nothing";
       // Automatic: unused purchased credit goes straight back to the cards that paid, no approval needed.
       const auto =
         deps.stripe?.secretKey && deps.payments
@@ -154,7 +179,7 @@ export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
             now: now().getTime(),
           })
         : null;
-      return { auto, manual };
+      return held ? "held" : { auto, manual };
     } finally {
       await deps.payments?.unlock(lock);
     }

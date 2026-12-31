@@ -197,3 +197,77 @@ describe("Play It as Written: leaving it", () => {
     expect(lab.clock.speed).toBe(1);
   });
 });
+
+describe("Play It as Written: a passage from a file", () => {
+  const cut = (heads: string[]) =>
+    heads.map((head) => cutScript("sight-reading-listen.html", head, "function tunesMode(")).join("\n");
+  // lab.score.pitch: what an instrument that reads in B flat, E flat or F writes for a concert pitch.
+  const up: Record<string, number> = { C: 0, Bb: 2, Eb: 9, F: 7 };
+  const pitch = (_: number, { transpose }: { transpose: string }) => ({ midi: 69, written: 69 + up[transpose]! });
+
+  it.each([
+    ["guitar and bass", -12],
+    ["B flat clarinet", -2],
+    ["alto sax", -9],
+    ["tenor sax", -14],
+    ["baritone sax", -21],
+    ["horn", -7],
+    ["E flat clarinet", 3],
+    ["piccolo", 12],
+  ])("the microphone hears a %s where its part is written", (_, transpose) => {
+    const setting = { input: { value: "mic" }, reads: { value: "C" } };
+    const shift = runScript(`${cut(["function choose(", "function ready(", "function setReads(", "function readsShift(", "function shiftOf("])} choose(); return readsShift();`, {
+      lab: { excerpt: { transpose }, score: { pitch } },
+      setting,
+      octaveShift: 0,
+      $: () => ({ value: "excerpt" }),
+    });
+    expect(shift).toBe(-transpose);
+  });
+  it("hears a piece from the library where its part is written too", async () => {
+    const scope: Record<string, any> = {
+      lab: { library: { open: async () => ({}) }, reading: { open: async () => ({ transpose: -12 }) }, score: { pitch } },
+      library: [{ id: "low", title: "Low" }],
+      setting: { input: { value: "mic" }, reads: { value: "C" } },
+      $: () => ({ value: "lib:low" }),
+    };
+    const heads = ["async function chooseLibrary(", "function ready(", "function setReads(", "function readsShift(", "function shiftOf("];
+    const shift = await runScript(`${cut(heads)} return chooseLibrary("lib:low").then(readsShift);`, scope);
+    expect(shift).toBe(12);
+  });
+  it("leaves the musician's own choice alone for concert-pitch music", () => {
+    const setting = { input: { value: "mic" }, reads: { value: "Bb" } };
+    runScript(`${cut(["function choose(", "function ready(", "function setReads("])} choose();`, {
+      lab: { excerpt: { transpose: 0 }, score: { pitch } },
+      setting,
+      $: () => ({ value: "excerpt" }),
+    });
+    expect(setting.reads.value).toBe("Bb");
+  });
+  it("stops what it was playing when other bars are chosen", () => {
+    let stopped = 0;
+    runScript(`${cut(["function setBars("])} setBars();`, {
+      stopReplay: () => stopped++,
+      passage: { bars: 8 },
+      $: () => ({ value: "1" }),
+    });
+    expect(stopped).toBe(1);
+  });
+  it("in your own time, waits for the last note even when others are played twice", () => {
+    const run = (next: number) => {
+      let finished = false;
+      const notes = [1, 2, 3].map((time) => ({ time, duration: 0.2 }));
+      runScript(`${cut(["function checkFreeEnd("])} checkFreeEnd();`, {
+        lab: { clock: { inputTime: () => 20 }, reading: {} },
+        written: [{}, {}, {}],
+        currentNotes: () => notes,
+        lastHeardAt: 3,
+        liveMarks: () => ({ marks: [], next }),
+        finish: () => (finished = true),
+      });
+      return finished;
+    };
+    expect(run(2)).toBe(false);
+    expect(run(-1)).toBe(true);
+  });
+});

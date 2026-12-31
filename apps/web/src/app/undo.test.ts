@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   currentUndo,
   dismissUndo,
+  runUndo,
   showNotice,
   showUndo,
   subscribeUndo,
+  undoInTime,
 } from "./undo";
 
 afterEach(() => dismissUndo());
@@ -34,4 +36,36 @@ describe("the Undo message", () => {
     dismissUndo(second);
     expect(currentUndo()).toBeNull();
   });
+});
+
+it("runs the undo once, however often its button is pressed", async () => {
+  const onUndo = vi.fn(async () => {});
+  showUndo({ message: "Replaced it", onUndo });
+  const note = currentUndo()!;
+  expect(await Promise.all([runUndo(note), runUndo(note)])).toEqual([
+    true,
+    false,
+  ]);
+  expect(onUndo).toHaveBeenCalledOnce();
+});
+
+it("passes a failed undo on, so the message can say so", async () => {
+  showUndo({
+    message: "Removed A",
+    onUndo: () => Promise.reject(new Error("offline")),
+  });
+  await expect(runUndo(currentUndo()!)).rejects.toThrow("offline");
+});
+
+it("doesn't wait for ever for an undo the server hasn't answered, and says so if it fails later", async () => {
+  let fail = (_: Error) => {};
+  showUndo({
+    message: "Removed A",
+    onUndo: () => new Promise((_, reject) => (fail = reject)),
+  });
+  const late = vi.fn();
+  expect(await undoInTime(currentUndo()!, late, 5)).toBe(true);
+  expect(late).not.toHaveBeenCalled();
+  fail(new Error("denied"));
+  await vi.waitFor(() => expect(late).toHaveBeenCalledOnce());
 });

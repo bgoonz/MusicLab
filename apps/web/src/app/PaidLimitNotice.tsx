@@ -48,19 +48,22 @@ function Notice({
 
   async function askRefund() {
     setRefund({ kind: "busy" });
-    const result = await requestCreditRefund(
-      await auth.idToken().catch(() => null),
-      "requested",
-      "Paid AI spending limit",
-    ).catch(() => null);
-    if (!result) {
+    const token = await auth.idToken().catch(() => null);
+    const result = token
+      ? await requestCreditRefund(
+          token,
+          "requested",
+          "Paid AI spending limit",
+        ).catch(() => "failed" as const)
+      : "failed";
+    if (result === "failed") {
       setRefund({
         kind: "error",
         text: t(
           "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.",
         ),
       });
-    } else if (result.refundedCents > 0) {
+    } else if (result && result.refundedCents > 0) {
       setRefund({
         kind: "done",
         text: t(
@@ -68,7 +71,7 @@ function Notice({
           { amount: money(result.refundedCents) },
         ),
       });
-    } else if (result.pendingMicro > 0) {
+    } else if (result && result.pendingMicro > 0) {
       setRefund({
         kind: "done",
         text: t(

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -805,6 +805,8 @@
   let bests = {};
   let challenge = null;
   let starting = true;
+  // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+  let kept = null;
 
   const OPTION_IDS = [
     "clef",
@@ -825,10 +827,14 @@
   const persist = () => {
     if (starting) return;
     lab.save({
-      mode,
+      ...(lab.settings.preset
+        ? kept
+        : {
+            mode,
+            ...Object.fromEntries(OPTION_IDS.map((id) => [id, valueOf(id)])),
+          }),
       best,
       bests,
-      ...Object.fromEntries(OPTION_IDS.map((id) => [id, valueOf(id)])),
       tallies: Object.fromEntries(
         Object.entries(tallies).map(([m, t]) => [m, t.toJSON()]),
       ),
@@ -945,15 +951,43 @@
   const spelledAs = (wrote, want) =>
     `you wrote ${say(wrote)}: it sounds the same, but it's spelled ${say(want)} here`;
 
-  /** { ok, why } for what's on the staff. `why` is null when nothing was written yet. */
+  /** An interval in words, one not in INTERVALS too: "1A" is "augmented unison". Null if it has no plain name. */
+  function intervalName(ivl) {
+    const known = INTERVALS.find((i) => i.ivl === ivl)?.name;
+    if (known) return known;
+    const { num, q } = lab.theory.Interval.get(ivl);
+    const quality = {
+      P: "perfect",
+      M: "major",
+      m: "minor",
+      A: "augmented",
+      d: "diminished",
+      AA: "doubly augmented",
+      dd: "doubly diminished",
+    }[q];
+    if (!quality) return null;
+    const teen = num % 100 > 10 && num % 100 < 14;
+    const ordinal = `${num}${(!teen && { 1: "st", 2: "nd", 3: "rd" }[num % 10]) || "th"}`;
+    return `${quality} ${{ 1: "unison", 8: "octave" }[num] ?? ordinal}`;
+  }
+
+  /**
+   * { ok, why } for what's on the staff. `why` is null when nothing was written yet; `fixable` when it isn't
+   * an answer yet (a stray rest, a note too many, notes still to write), so it doesn't count.
+   */
   function judge() {
     const notes = written();
     const q = current;
     if (entry.notes.some((n) => n.rest))
-      return { ok: false, why: "Leave out rests: write only notes." };
+      return {
+        ok: false,
+        fixable: true,
+        why: "Leave out rests: write only notes.",
+      };
     if (q.mode === "note") {
       if (notes.length === 0) return { ok: false, why: null };
-      if (notes.length > 1) return { ok: false, why: "Write just one note." };
+      if (notes.length > 1)
+        return { ok: false, fixable: true, why: "Write just one note." };
       const [n] = notes,
         want = q.answer[0];
       const anyOctave = $("octave").value === "any";
@@ -981,7 +1015,11 @@
       if (at >= 0) rest.splice(at, 1);
       if (rest.length === 0) return { ok: false, why: null };
       if (rest.length > 1)
-        return { ok: false, why: "Add just one note to the one given." };
+        return {
+          ok: false,
+          fixable: true,
+          why: "Add just one note to the one given.",
+        };
       const [n] = rest,
         want = q.answer[1];
       if (same(n, want))
@@ -999,10 +1037,11 @@
         q.dir === "up" ? n : q.given[0],
       );
       const named = lab.theory.Interval.get(ivl);
-      const what =
-        named.empty || named.dir < 0
-          ? ""
-          : ` (${an(INTERVALS.find((i) => i.ivl === named.name)?.name ?? named.name)} ${q.dir === "up" ? "above" : "below"})`;
+      const words =
+        named.empty || named.dir < 0 ? null : intervalName(named.name);
+      const what = words
+        ? ` (${an(words)} ${q.dir === "up" ? "above" : "below"})`
+        : "";
       return {
         ok: false,
         why: `That's ${say(n)}${what}; ${an(q.name)} ${q.dir === "up" ? "above" : "below"} ${say(q.given[0])} is ${say(want)}.`,
@@ -1037,6 +1076,7 @@
       if (i < 0 || i >= wrote.length)
         return {
           ok: false,
+          fixable: true,
           why: `Not finished: it has ${q.answer.length} notes${$("descending").checked ? ", up and back down" : ""}, and you wrote ${wrote.length}.`,
         };
       const n = wrote[i],
@@ -1051,6 +1091,7 @@
     if (notes.length < 2)
       return {
         ok: false,
+        fixable: true,
         why: notes.length ? "Write all the chord's notes." : null,
       };
     const pcs = new Set(notes.map((n) => Note.get(n).pc));
@@ -1158,17 +1199,18 @@
 
   function check() {
     if (answered || !current) return;
-    const { ok, why } = judge();
-    if (why === null) {
+    const { ok, why, fixable } = judge();
+    // Some problems are worth fixing before it counts: a stray rest, too many notes for one note.
+    if (why === null || fixable) {
       $("feedback").textContent =
-        current.mode === "interval"
+        why ??
+        (current.mode === "interval"
           ? "Add a note first."
-          : "Write something on the staff first.";
+          : "Write something on the staff first.");
       $("feedback").className = "lab-feedback lab-feedback-start";
       entry.querySelector(".lab-staff-input-staff")?.focus();
       return;
     }
-    // Some problems are worth fixing before it counts: a stray rest, too many notes for one note.
     finish(ok, why);
   }
 
@@ -1179,8 +1221,12 @@
   }
 
   // ---- hearing ------------------------------------------------------------------------------
-  function play(notes, chord) {
-    if (!notes.length) return;
+  // Guitar music is written an octave above where it sounds.
+  const sounding = (note) =>
+    Note.midi(note) - ($("clef").value === "treble-8" ? 12 : 0);
+  function play(written, chord) {
+    if (!written.length) return;
+    const notes = written.map(sounding);
     if (chord)
       lab.sound.sequence([...notes, notes], { gap: 0.35, duration: 0.5 });
     else
@@ -1199,7 +1245,10 @@
       Array.isArray(chords[0])
     )
       return play(chords[0], true);
-    lab.sound.sequence(chords, {
+    const heard = chords.map((c) =>
+      Array.isArray(c) ? c.map(sounding) : sounding(c),
+    );
+    lab.sound.sequence(heard, {
       gap: chords.length > 4 ? 0.32 : 0.55,
       duration: 0.5,
     });
@@ -1375,6 +1424,7 @@
 
   // A routine opens it with its own mode and options; otherwise use the musician's last ones.
   lab.load().then((saved) => {
+    kept = saved;
     best = Number(saved?.best ?? 0);
     bests = saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
     for (const m of MODES)

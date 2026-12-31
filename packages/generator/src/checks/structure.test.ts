@@ -69,6 +69,22 @@ describe("structureProblems", () => {
     expect(scanScript(source)).toEqual({ open: [] });
   });
 
+  it("tells a regular expression from a division (10-11)", () => {
+    for (const source of [
+      'if (a) go(); else return /["(]/.test(s)',
+      'const a = b\nreturn /["(]/.test(s)',
+      "const p = i++ / 4; go(p / 2)",
+      "const p = i-- / 4; const s = '('",
+      "if (ok) /[(]/.test(s)",
+      "while (more(1)) /[(]/.exec(s)",
+      "const x = (a + b) / 2; const y = f(a) / g(b)",
+    ])
+      expect(scanScript(source), source).toEqual({ open: [] });
+    // Real mistakes beside them are still found.
+    expect(scanScript("const p = i++ / 4; go(p").open).toHaveLength(1);
+    expect(scanScript("if (ok) /[(]/.test(s))").stray).toBeDefined();
+  });
+
   it("names a stray closing bracket and its line", () => {
     expect(
       structureProblems("<script>\nif (x) {\n  go();\n}}\n</script>"),

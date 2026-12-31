@@ -104,7 +104,22 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
      * well as its pitch; without them it falls on the highest string that reaches it.
      */
     show(notes: readonly ShowNote[]) {
+      const before = new Map(this.#notes.map((note) => [note.id, note]));
       this.#notes = readNotes(notes, (pitch) => toMidi(pitch), this.#neck());
+      // A note's fret and string are written when it is first drawn: another note under the same id is new.
+      for (const note of this.#notes) {
+        const old = before.get(note.id);
+        if (
+          !old ||
+          (old.pitch === note.pitch &&
+            old.string === note.string &&
+            old.fret === note.fret)
+        )
+          continue;
+        this.#drawn.get(note.id)?.remove();
+        this.#drawn.delete(note.id);
+        if (this.#next === note.id) this.#next = null;
+      }
       this.#ratings.clear();
       this.#draw();
     }

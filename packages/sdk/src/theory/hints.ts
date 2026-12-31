@@ -332,9 +332,13 @@ export function chord(
   const pi = p.inversion ?? 0;
   if (ri !== pi) {
     const bass = bassOf(r);
-    const tone = ri === 0 ? "root" : ordinal(bass.tone.num);
+    const named = ({ tone, note }: ReturnType<typeof bassOf>) =>
+      `the ${tone.num === 1 ? "root" : ordinal(tone.num)} (${prettyNote(note)})`;
+    // Past the 3rd inversion (C9/D) there is no name for it: say what the other has in the bass.
     parts.push(
-      `The ${tone} (${prettyNote(bass.note)}) is in the bass: ${INVERSIONS[ri]}, not ${INVERSIONS[pi] ?? `${ordinal(pi)} inversion`}.`,
+      INVERSIONS[ri]
+        ? `${cap(named(bass))} is in the bass: ${INVERSIONS[ri]}, not ${INVERSIONS[pi] ?? `${ordinal(pi)} inversion`}.`
+        : `${cap(named(bass))} is in the bass, not ${named(bassOf(p))}.`,
     );
   }
   return parts.join(" ");
@@ -550,7 +554,9 @@ export function numeral(right: string, pick: string, key: string): string {
     pcsOf(r.notes) === pcsOf(p.notes) &&
     Note.chroma(r.bass) === Note.chroma(p.bass)
   )
-    return `Same sound, spelled differently: ${describe(r)}; ${describe(p)}.`;
+    return r.notes.join() === p.notes.join()
+      ? `Two names for the same chord: ${r.symbol} and ${p.symbol} are both ${describe(r).slice(`${r.symbol} is `.length)}.`
+      : `Same sound, spelled differently: ${describe(r)}; ${describe(p)}.`;
   if (r.root !== p.root || isSixth(r.quality) || isSixth(p.quality))
     return `${describe(r)}; ${describe(p)}.`;
   const parts: string[] = [];
@@ -628,6 +634,7 @@ const TENDENCY: Record<"major" | "minor" | "any", Record<number, string>> = {
     7: "is a stable note",
     8: "leans down to 5",
     10: "leans down to ♭6",
+    11: "leans up to 1",
   },
   any: {
     0: "is home",

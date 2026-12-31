@@ -119,8 +119,11 @@ export const PROFILE_LIMITS = {
   links: 4,
 } as const;
 
-/** 3–24 characters: lowercase letters, digits, and single dashes or underscores inside. */
-export const USERNAME = /^[a-z0-9](?:[a-z0-9]|[-_](?=[a-z0-9])){2,23}$/;
+/**
+ * At least three lowercase letters or digits with single dashes or underscores between them, 24 characters in
+ * all: as firestore.rules' validUsername counts them ("a-b" is two).
+ */
+export const USERNAME = /^(?=.{3,24}$)[a-z0-9](?:[a-z0-9]|[-_][a-z0-9]){2,23}$/;
 const RESERVED = new Set([
   "admin",
   "settings",
@@ -163,6 +166,57 @@ export function publicLinkHost(link: string): string | null {
   }
 }
 
+/** Something the musician can put right themselves, in words shown as they are (explainError has none for it). */
+export class ProfileProblem extends Error {}
+
+/** The links typed, one per word; an address typed without its "https://" gets it. */
+export function typedLinks(text: string): string[] {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((link) =>
+      /^[\p{L}\d-]+(\.[\p{L}\d-]+)+(?=[/?#]|$)/u.test(link)
+        ? `https://${link}`
+        : link.replace(/^https:/i, "https:"),
+    );
+}
+
+/** Why these links can't all be shown, or null: cleanProfile would leave some out without a word. */
+export function linksProblem(links: readonly string[]): string | null {
+  const refused = links.find(
+    (link) =>
+      !link.startsWith("https://") ||
+      !publicLinkHost(link) ||
+      link.length > PROFILE_LIMITS.link,
+  );
+  if (refused !== undefined)
+    return refused.length > PROFILE_LIMITS.link
+      ? `A link can be up to ${PROFILE_LIMITS.link} characters long.`
+      : `"${refused}" can't be shown. A link looks like https://youtube.com/@you.`;
+  return links.length > PROFILE_LIMITS.links
+    ? `Up to ${PROFILE_LIMITS.links} links can be shown. Take ${links.length - PROFILE_LIMITS.links} out.`
+    : null;
+}
+
+/** The instruments as a profile keeps them, each once. */
+const tidyInstruments = (instruments: readonly string[]) => [
+  ...new Set(
+    instruments
+      .map((i) => i.trim().slice(0, PROFILE_LIMITS.instrument).toLowerCase())
+      .filter(Boolean),
+  ),
+];
+
+/** Why these instruments can't all be shown, or null. */
+export function instrumentsProblem(
+  instruments: readonly string[],
+): string | null {
+  const over = tidyInstruments(instruments).length - PROFILE_LIMITS.instruments;
+  return over > 0
+    ? `Up to ${PROFILE_LIMITS.instruments} instruments can be shown. Take ${over} out.`
+    : null;
+}
+
 /** Tidy what the musician typed into a profile that fits the limits. */
 export function cleanProfile(
   input: Omit<PublicProfile, "createdAt" | "updatedAt">,
@@ -173,13 +227,10 @@ export function cleanProfile(
     username: input.username.trim().toLowerCase(),
     displayName: trim(input.displayName, PROFILE_LIMITS.displayName),
     bio: trim(input.bio, PROFILE_LIMITS.bio),
-    instruments: [
-      ...new Set(
-        input.instruments
-          .map((i) => trim(i, PROFILE_LIMITS.instrument).toLowerCase())
-          .filter(Boolean),
-      ),
-    ].slice(0, PROFILE_LIMITS.instruments),
+    instruments: tidyInstruments(input.instruments).slice(
+      0,
+      PROFILE_LIMITS.instruments,
+    ),
     level:
       input.level && (LEVELS as readonly string[]).includes(input.level)
         ? input.level
@@ -209,15 +260,18 @@ export async function getProfileByUsername(
   return getProfileByUid(db, (owner.data() as { uid: string }).uid);
 }
 
-/** Save the profile, claiming its username (and releasing the previous one) atomically. */
+/**
+ * Save the profile, claiming its username (and releasing the previous one) atomically, then put its names on
+ * the musician's posts.
+ */
 export async function saveProfile(
   db: Firestore,
   input: Omit<PublicProfile, "createdAt" | "updatedAt">,
 ): Promise<PublicProfile> {
   const clean = cleanProfile(input);
   const problem = usernameProblem(clean.username);
-  if (problem) throw new Error(problem);
-  return runTransaction(db, async (tx) => {
+  if (problem) throw new ProfileProblem(problem);
+  const saved = await runTransaction(db, async (tx) => {
     const profileRef = doc(db, "publicProfiles", clean.uid);
     const nameRef = doc(db, "usernames", clean.username);
     const stampRef = doc(db, "usernameStamps", clean.uid);
@@ -230,7 +284,7 @@ export async function saveProfile(
       claimed.exists() &&
       (claimed.data() as { uid: string }).uid !== clean.uid
     )
-      throw new Error(`@${clean.username} is taken. Try another.`);
+      throw new ProfileProblem(`@${clean.username} is taken. Try another.`);
     const previous = current.exists()
       ? (current.data() as PublicProfile)
       : null;
@@ -242,7 +296,7 @@ export async function saveProfile(
     const wait =
       renameProblem(previous, clean.username, now) ??
       (renamed || remade ? stampProblem(stamp, remade, now) : null);
-    if (wait) throw new Error(wait);
+    if (wait) throw new ProfileProblem(wait);
     const changedAt = renamed || remade ? now : previous?.usernameChangedAt;
     const profile: PublicProfile = {
       ...clean,
@@ -258,6 +312,27 @@ export async function saveProfile(
     tx.set(profileRef, profile);
     return profile;
   });
+  // The profile is saved either way: posts missed now are found again at its next save.
+  await signPosts(db, saved).catch(() => {});
+  return saved;
+}
+
+/**
+ * A post carries its writer's names from when it was saved. After a change they would lead to nobody, or to
+ * whoever takes the old username, so every post whose names aren't the profile's gets them.
+ */
+async function signPosts(
+  db: Firestore,
+  { uid, username, displayName }: PublicProfile,
+) {
+  const posts = await postsBy(db, uid, true);
+  await inBatches(
+    db,
+    posts
+      .filter((p) => p.username !== username || p.displayName !== displayName)
+      .map((p) => doc(postsCol(db), p.id)),
+    (batch, ref) => batch.update(ref, { username, displayName }),
+  );
 }
 
 /** Tools this musician published, newest first: the shelf on their profile. */
@@ -275,10 +350,13 @@ export async function publishedBy(
   ).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+/** How many profiles Discover reads, and so searches. */
+export const RECENT_PROFILES = 48;
+
 /** Recently updated profiles for Discover. */
 export async function recentProfiles(
   db: Firestore,
-  count = 48,
+  count = RECENT_PROFILES,
 ): Promise<PublicProfile[]> {
   const snapshot = await getDocs(
     query(
@@ -369,7 +447,7 @@ export function threadComments(
 }
 
 /** Someone wrote without a public profile, which is where the name on a post or a comment comes from. */
-export class NoProfileError extends Error {
+export class NoProfileError extends ProfileProblem {
   constructor() {
     super("Make a public profile first: its name goes on what you write.");
   }
@@ -401,9 +479,19 @@ export async function savePost(db: Firestore, post: Post): Promise<Post> {
 
 export const newPostId = () => `post-${crypto.randomUUID().slice(0, 12)}`;
 
+/**
+ * A post, or null when there's none to show. The rules look at the post itself to say who may read it, so a
+ * deleted one (and someone else's draft) is refused rather than missing.
+ */
 export async function getPost(db: Firestore, id: string): Promise<Post | null> {
-  const snapshot = await getDoc(doc(postsCol(db), id));
-  return snapshot.exists() ? (snapshot.data() as Post) : null;
+  try {
+    const snapshot = await getDoc(doc(postsCol(db), id));
+    return snapshot.exists() ? (snapshot.data() as Post) : null;
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === "permission-denied")
+      return null;
+    throw error;
+  }
 }
 
 /** Delete a post with its comments and likes (F-4, 16 December 2026: they used to stay). */

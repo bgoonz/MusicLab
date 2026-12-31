@@ -91,6 +91,8 @@ export function createRender(live: Sound) {
         original = Tone.getContext();
         const rendered = await Tone.Offline(
           async () => {
+            // Note lengths and gaps like "2n" are worked out from the current transport: the render's own here.
+            Tone.getTransport().bpm.value = bpm;
             const sound = createSound();
             await sound.load(...wanted);
             const perBeat = 60 / bpm;

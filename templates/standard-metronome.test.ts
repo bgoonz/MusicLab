@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { optionValue } from "../packages/protocol/src/settings";
+import { cutScript, runScript } from "./cut-script";
 
 /**
  * The Standard Metronome's meter, grouping and pattern maths, run from the template itself: the block
@@ -431,5 +432,33 @@ describe("Standard Metronome tempo name, timer and silent beats", () => {
     expect(math.silentBeat(3, 0, always)).toBe(false);
     expect(math.silentBeat(2, 0.25, () => 0.3)).toBe(false);
     expect(math.silentBeat(2, 0.25, () => 0.2)).toBe(true);
+  });
+});
+
+describe("Standard Metronome: the plain bar's accent", () => {
+  const after = (pattern: string, first: number, shown = false) => {
+    const scope: Record<string, any> = {
+      accentFirst: true,
+      pattern: { value: pattern },
+      levels: [first, 1, 1, 1],
+      plan: { pulses: [0, 1, 2, 3], kind: "" },
+      steps: [],
+    };
+    const cut = (head: string) => cutScript("standard-metronome.html", head);
+    runScript(
+      shown
+        ? `${cut("function showBar() {")} showBar();`
+        : `${cut("function keepAccent() {")} keepAccent();`,
+      scope,
+    );
+    return scope.accentFirst;
+  };
+  it("goes when its first dot is tapped off", () => {
+    expect(after("standard", 1)).toBe(false);
+    expect(after("standard", 3)).toBe(true);
+  });
+  it("stays when a pattern starts on a plain hit", () => {
+    expect(after("bossa", 1)).toBe(true);
+    expect(after("bossa", 1, true)).toBe(true);
   });
 });

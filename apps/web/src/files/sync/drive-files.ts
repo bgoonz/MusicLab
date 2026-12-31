@@ -239,7 +239,8 @@ export function deviceName(
       [/iPad/, "iPad"],
       [/Android/, "Android"],
       [/CrOS/, "Chromebook"],
-      [/Mac/, "Mac"],
+      // An iPad's Safari says it is a Mac; its touch screen tells.
+      [/Mac/, navigator.maxTouchPoints > 1 ? "iPad" : "Mac"],
       [/Windows/, "Windows"],
     ],
     "computer",
@@ -884,8 +885,8 @@ export class DriveFiles {
         left.why === "not-sent"
           ? tn(
               count,
-              "It isn't in {cloud} yet, and goes up when you sign in here again. Removing it can't be undone.",
-              "They aren't in {cloud} yet, and go up when you sign in here again. Removing them can't be undone.",
+              "It isn't in {cloud} yet. Sign in here again to add it. Removing it can't be undone.",
+              "They aren't in {cloud} yet. Sign in here again to add them. Removing them can't be undone.",
               { cloud },
             )
           : left.why === "not-asked"

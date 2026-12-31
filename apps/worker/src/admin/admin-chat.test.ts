@@ -110,6 +110,8 @@ function setup(
     reply?: string;
     cost?: number;
     fail?: Error;
+    /** Never answers: waits to be stopped. */
+    hang?: boolean;
     config?: Partial<FreeConfig>;
     noAdmin?: boolean;
   } = {},
@@ -128,6 +130,12 @@ function setup(
     complete: async (request) => {
       into.push(request);
       if (options.fail) throw options.fail;
+      if (options.hang)
+        await new Promise((_, stop) =>
+          request.signal?.addEventListener("abort", () =>
+            stop(request.signal?.reason),
+          ),
+        );
       request.onText?.(250);
       return {
         text: options.reply ?? " The Worker is in apps/worker. ",
@@ -305,6 +313,32 @@ describe("POST /free/admin/chat", () => {
       type: "answer",
       monthSpentUsd: 0.05,
     });
+  });
+
+  it("counts a rough cost for a stopped or broken-off question, and nothing for one turned away", async () => {
+    const spent = async (t: ReturnType<typeof setup>) =>
+      (
+        (await (await t.request({ user: "boss" })).json()) as {
+          monthSpentUsd: number;
+        }
+      ).monthSpentUsd;
+
+    const stopped = setup({ hang: true });
+    const response = await stopped.request({
+      user: "boss",
+      body: { messages: [{ role: "user", text: "Hi" }] },
+    });
+    await expect.poll(() => stopped.adminCalls.length).toBe(1);
+    await response.body!.cancel();
+    await expect.poll(() => spent(stopped)).toBe(0.05);
+
+    const broken = setup({ fail: new Error("The answer stopped halfway.") });
+    expect((await broken.ask("boss")).events?.at(-1)?.type).toBe("error");
+    expect(await spent(broken)).toBe(0.05);
+
+    const refused = setup({ fail: new OpenRouterError("Key limit", 403) });
+    await refused.ask("boss");
+    expect(await spent(refused)).toBe(0);
   });
 
   it("checks the conversation", async () => {

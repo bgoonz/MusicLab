@@ -4,8 +4,8 @@ import { useServices } from "../../app/services";
 import { classes } from "../../app/classes";
 import { Badge, Card } from "../../ui";
 import { logAdminAction } from "../audit-log";
-import { MANUAL_CHECKS, SETUP_ITEMS, type AdminOverview } from "../home";
-import { useOverview } from "../AdminHome";
+import { MANUAL_CHECKS, SETUP_ITEMS } from "../home";
+import { useOverview, type OverviewRead } from "../AdminHome";
 import styles from "../AdminPage.module.css";
 
 const c = classes(styles);
@@ -21,6 +21,7 @@ export function SetupStatus({ db }: { db: Firestore }) {
   const overview = useOverview();
   const { user } = useServices();
   const [checks, setChecks] = useState<Checks | null>(null);
+  const [error, setError] = useState("");
   const ref = doc(db, "admin", "setup");
   useEffect(
     () =>
@@ -36,11 +37,16 @@ export function SetupStatus({ db }: { db: Firestore }) {
 
   async function tick(id: string, label: string) {
     const by = user.email ?? user.id;
-    await setDoc(
-      ref,
-      { checks: { [id]: { at: Date.now(), by } } },
-      { merge: true },
-    );
+    setError("");
+    try {
+      await setDoc(
+        ref,
+        { checks: { [id]: { at: Date.now(), by } } },
+        { merge: true },
+      );
+    } catch (e) {
+      return setError(`Couldn't save: ${(e as Error).message}`);
+    }
     await logAdminAction(db, user.email, {
       action: "Checked a setting",
       target: label,
@@ -50,6 +56,7 @@ export function SetupStatus({ db }: { db: Firestore }) {
     <SetupView
       overview={overview}
       checks={checks}
+      error={error}
       onTick={(id, label) => void tick(id, label)}
     />
   );
@@ -58,10 +65,12 @@ export function SetupStatus({ db }: { db: Firestore }) {
 export function SetupView({
   overview,
   checks,
+  error,
   onTick,
 }: {
-  overview: AdminOverview | null | "staff" | "none";
+  overview: OverviewRead;
   checks: Checks | null;
+  error?: string;
   onTick: (id: string, label: string) => void;
 }) {
   const setup =
@@ -83,7 +92,9 @@ export function SetupView({
         <p className={c("muted small")}>
           {overview === "staff"
             ? "Only staff accounts (STAFF_UIDS) can see this."
-            : "Not available (no Worker configured here)."}
+            : overview === "failed"
+              ? "Couldn't read these from the Worker. Reload the page to try again."
+              : "Not available (no Worker configured here)."}
         </p>
       ) : (
         <ul className={c("admin-list")}>
@@ -109,6 +120,11 @@ export function SetupView({
         The panel can't read these. Tick one after checking it in its own
         console; the date shows here.
       </p>
+      {error && (
+        <p className={c("error small")} role="alert">
+          {error}
+        </p>
+      )}
       <ul className={c("admin-list")}>
         {MANUAL_CHECKS.map((item) => {
           const done = checks?.[item.id];

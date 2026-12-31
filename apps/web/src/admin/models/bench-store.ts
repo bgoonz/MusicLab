@@ -111,8 +111,48 @@ export async function saveScore(
   );
 }
 
+/** `score` and `note` as a run's results in the account have them, where the file's have none. */
+function keepScores<T extends { score?: number; note?: string }>(
+  results: readonly T[],
+  saved: readonly T[],
+  key: (result: T) => string,
+): T[] {
+  const before = new Map(saved.map((result) => [key(result), result]));
+  return results.map((result) => {
+    const score = before.get(key(result))?.score;
+    const note = before.get(key(result))?.note;
+    return {
+      ...result,
+      ...(result.score == null && score != null ? { score } : {}),
+      ...(!result.note && note ? { note } : {}),
+    };
+  });
+}
+
+/** A run file with the scores already given in the account: importing it again must not lose them. */
+export const keepRunScores = (
+  run: BenchRun,
+  saved: BenchRun | null,
+): BenchRun => ({
+  ...run,
+  results: keepScores(run.results, saved?.results ?? [], (r) =>
+    resultKey(r.promptId, r.setupId),
+  ),
+});
+
+/** The same for a prompt comparison, with its pair ratings. */
+export const keepPromptScores = (
+  run: PromptBenchRun,
+  saved: PromptBenchRun | null,
+): PromptBenchRun => ({
+  ...run,
+  results: keepScores(run.results, saved?.results ?? [], promptResultKey),
+  ...(saved?.ratings ? { ratings: { ...saved.ratings, ...run.ratings } } : {}),
+});
+
 /** Copy a run (e.g. from a local benchmark file) into the account. */
-export async function importRun(db: Firestore, run: BenchRun) {
+export async function importRun(db: Firestore, file: BenchRun) {
+  const run = keepRunScores(file, await loadRun(db, file.id));
   await saveRunMeta(db, run);
   for (let i = 0; i < run.results.length; i += 10) {
     const batch = writeBatch(db);
@@ -211,7 +251,8 @@ function promptMeta(run: PromptBenchRun) {
 }
 
 /** Copy a run file from `npm run bench` into the account (admin only, synthetic fixtures only). */
-export async function importPromptRun(db: Firestore, run: PromptBenchRun) {
+export async function importPromptRun(db: Firestore, file: PromptBenchRun) {
+  const run = keepPromptScores(file, await loadPromptRun(db, file.id));
   await setDoc(doc(runs(db), run.id), promptMeta(run));
   for (let i = 0; i < run.results.length; i += 10) {
     const batch = writeBatch(db);
