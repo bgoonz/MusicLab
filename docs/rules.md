@@ -71,6 +71,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 | Old spillover, kept in case | `scratch/old/` |
 | Throwaway files | the session's own temporary folder, or `.cache/` in your worktree |
 
+- **In the code and docs, a new file goes in the folder of its subject.** One that reaches about 25 files side by side gets subject
+  folders (Bryan, 31 December), unless every file is the same kind of thing, like `templates/` ([how, and what stays flat](plans/code/folder-grouping.md#the-second-round)).
 - **`scratch/` means the main checkout's,** `/Users/bryan/Developer/Music Tool/scratch/`. It is git-ignored, so it never
   reaches GitHub, and there is no other copy. One in a worktree goes when the worktree does.
 - **Delete what you put there** when the work is done. Anything you didn't make needs Bryan's OK.

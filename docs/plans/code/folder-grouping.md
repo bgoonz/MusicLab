@@ -1,6 +1,9 @@
 # Grouping files into folders
 
-**Status, 31 December 2026: all done.** The last eight (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`) landed
+**Status, 31 December 2026: a second round is built and tested, not live yet** (`claude/eager-mccarthy-46fq25`). Bryan asked that no folder hold a
+long flat list unless that really makes sense. [What it moves and what stays flat](#the-second-round).
+
+**The first round is live.** The last eight (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`) landed
 together from `claude/group-services`, because Bryan asked for every folder at once. [What was proved](#the-last-eight-done).
 
 <a id="a-branch-from-before"></a>
@@ -21,6 +24,38 @@ branch has files in the old places.
 
 Bryan finds 30 or more files side by side hard to navigate (29 December). So each crowded folder is grouped by what the code
 is for in the product, so that a folder's name says where to look. Moves only: no renamed files, no changed code.
+
+<a id="the-second-round"></a>
+
+## The second round
+
+Every folder with about 25 files or more is grouped, and a few smaller ones where the split was plain. About 700 files moved. The exact places are
+in `scripts/group-folder.lists.mjs`.
+
+| Folder | Its new folders |
+| --- | --- |
+| `apps/web/src/live` | `call`, `mic-and-camera`, `echo`, `metronome`, `recording` |
+| `apps/web/src/tool` | `settings`, `templates`, `practice` |
+| `apps/web/src/workshop` | `request`, `models`, `build` |
+| `apps/web/src/sandbox/media`, `tool-view` | `recording`, `markers`, `video`, `stems`; `starting` |
+| `apps/web/src/services`, its `ai` and `practice` | `firestore`, `kept-edits`; `builds`; `routines`, `calendar` |
+| `apps/web/src/app/interaction`, `files/sync`, `library` | `dialogs`, `undo-and-retry`; `clouds`, `fakes`; `your-tools` |
+| `packages/sdk/src/ui` and its `elements` | `keys`; `notation`, `instruments`, `playing`, `controls` |
+| `packages/sdk/src/song`, `music` | `chart`, `rhythm`; `bass`, `drums`, `comping` |
+| `scripts`, its `checks`, `release` and `sounds` | `agents`, `machine`; `browser`, `github`, `speed`; `landing`, `assets`; `samples`, `band`, `scores` |
+| `tests/e2e` and its `tool-page` | `phone`, `offline`, `layout`, `presses-and-sound`, `public-pages`; `settings`, `mic-and-sound` |
+| `docs/plans`, `proposals`, `features`, `log`, `archive/plans`, `archive/resume/done` | By area, as their indexes already listed them |
+
+**Flat on purpose:**
+
+- `templates`, `docs/archive/retired-templates` and `apps/web/src/art/engraved`: one file for each tool, named after it.
+- Pictures, sounds and scores in `public` folders: their place is their address on the web, and shared links and saved copies use it.
+- `apps/worker/migrations`: Cloudflare runs them in the order of one flat folder.
+- Generated or paired files nobody browses: the sound review's clips, the chord recordings with their answers, the AI build tests.
+- The top of `scripts`: the commands people type, and the push check, which the push hook of every copy names.
+
+Four links in `services/stems/README.md` and `services/transcription/README.md` still name the old places of
+`docs/features/tools/song-studio.md` and `docs/plans/songs-and-scores/song-studio-transcription.md`: any change under `services/` needs Bryan's OK.
 
 ## Rules
 
@@ -56,7 +91,6 @@ Most help to a reader first, unless an open branch is in the way (branches on Gi
 
 - `templates` (58). A template is `templates/<id>.html`: that path is in about 280 places, in the globs of the app, the Worker
   and the tests, in the release rules, and in the ids of public pages. The names already say what each file is.
-- `apps/web/src/tool` (33, 20 modules) and `apps/web/src/live` (30): each is one feature, and its file names are clear.
 
 ## What depends on file paths
 

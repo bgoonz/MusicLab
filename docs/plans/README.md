@@ -5,7 +5,7 @@ index never goes stale: `npm run plans` prints every plan with its status, and `
 
 **When a plan is finished,** move it to [archive/plans](../archive/README.md#plans) with a line saying how it ended, and put
 any small leftovers in [follow-ups](follow-ups.md). Never archive a plan with real work left. A code comment that names
-a plan no longer here means the file of the same name in [archive/plans](../archive/README.md#plans).
+a plan no longer here means the file of the same name in one of the folders of [archive/plans](../archive/README.md#plans).
 
 ## Start here
 
@@ -51,7 +51,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 ## Code and tooling
 
 - [Refactor plan](code/refactor-plan.md)
-- [Grouping files into folders](code/folder-grouping.md): every folder is done; how an unfinished branch comes over
+- [Grouping files into folders](code/folder-grouping.md): what goes where, what stays flat, and how an unfinished branch comes over
 - [Code reuse](code/code-reuse-2026-12-15.md)
 - [Faster loading](code/performance-next.md)
 - [A second, complete dev environment](code/dev-environment.md): not started

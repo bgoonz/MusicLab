@@ -38,6 +38,15 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — No long flat folders left, code or docs (`claude/eager-mccarthy-46fq25`, cloud, 31 December)
+
+Bryan: group everything that isn't better flat, like the templates. A second round over the whole repository: about 700 files moved into folders named for a
+subject (`live`, `tool`, `workshop`, `sandbox/media`, the SDK's elements, `song` and `music`, `scripts`, `tests/e2e`, and `docs/plans`, `proposals`, `features`,
+`log` and the archive). Only paths changed, plus `npm run plans` and one test reading folders inside `docs/plans` and `docs/log`. What went where, what stays
+flat and why: [the plan](docs/plans/code/folder-grouping.md#the-second-round). Parts **sandbox,worker,app**; no data to undo.
+**Unfinished branches** come over with `sh scripts/group-folder-redo.sh branch <old branch>`, as after the first round. **Next:** Bryan's OK, then land it with no
+other landing under way. Four links under `services/` wait for his OK too (in the plan).
+
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
 The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.
