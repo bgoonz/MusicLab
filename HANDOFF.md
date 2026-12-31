@@ -84,6 +84,12 @@ any page. Built in a cloud session; **the last commit switches it on for everyon
 
 **Next step:** it goes out with Auto's Opus 5.6 and the lesson-picture plan on `claude/ai-builds-31-december`, switched on. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
 [wait for this](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8). Off again: [each part's switch](docs/rollback.md#background-builds).
+## Latest — Bar lines and key of a song's page (`claude/song-bars-and-key`, 31 December)
+
+Song Studio's page now uses the beats and bar lines the note service already sent: where its beats are the page's, it says which beat starts a bar, and three to the bar;
+where they disagree the page is as before. The key gives way to one that suits the notes clearly better. [What was measured and what isn't solved](docs/features/song-studio.md).
+A song whose bars were moved by hand before keeps them. Parts **sandbox,app** (and **worker** if it carries the SDK reference); no stored data, limit or service changes. `key.ts` holds the piano branch's
+`keyByAccidentals` too, the same text, so they merge. **Next:** land it. Then the band's playback lengths, after the piano's shared code is committed, and the guitar's extra notes.
 
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
