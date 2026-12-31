@@ -142,11 +142,11 @@ the live site shows no such setting: only a server on this computer, with a deve
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 - **For release: the full Auto mix, Tsumugi included** (Bryan, 31 December, about 00:56, replacing "without Tsumugi"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)). Built and
-  switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`. The three
-  service tests, the typecheck and 87 app and Worker tests pass; **not run: `npm run checks`, browser tests.** Nothing sent or deployed.
+  switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`. `npm run checks`
+  and the three service tests pass with main merged in (`d9315fd8`); **not run: the browser tests.** Nothing sent or deployed.
 - **For Bryan:** Modal billed 7.2 cents for a 5-minute song with every part and 2.2 for a 2-minute one, not 3 to 4: go on at that? Then whose drums: Tsumugi's make the written page worse (exactly right 44 %, with MuScriptor's 60 %).
 
-**Next step:** Bryan's two answers above (the Song-lab handoff chat is asking him). `npm run checks` and the browser tests when Main Chat says the Mac is free.
+**Next step:** Bryan's two answers above (the Song-lab handoff chat is asking him). The Song Studio browser tests when Main Chat gives the browser slot.
 
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 

@@ -340,6 +340,7 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
    can't be filed from the leftover sound, which Auto does only for a song with no "other instruments" ticked. On songs that do have a tune, those notes took the keys from
    0.53 to 0.61 (7 real) and 0.48 to 0.65 (5 rendered, one song's doing); no bench song shows the real case. The service leaves them out.
    Run on Modal on the 5-minute song, it wrote the guitar and the voice as the whole Dettato did on the Mac (note F1 between them 1.00).
+   On the Mac, on seven 75-second clips of real songs: the three voices are the same note for note, the four guitars 0.99 to 1.00, and against the true notes the guitars score the same or up to 0.004 better.
 3. **MuScriptor's beat: 2.5 s**, on either song. Its voice from the whole 5-minute song is what takes long: 118 s, and it heard no singer there.
 
 ### The timed run (31 December, `bench --six`, T4)
@@ -371,7 +372,7 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
 2. ~~The timed run and the budget count.~~ Done. Bryan: whether to go on at 7.2 cents, then whose drums.
-3. `npm run checks`; the Song Studio browser tests; a rollback row.
+3. ~~`npm run checks`~~ (31 December, with main merged in); the Song Studio browser tests; a rollback row.
 4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy
