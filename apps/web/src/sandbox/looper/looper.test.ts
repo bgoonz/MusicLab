@@ -658,6 +658,54 @@ describe("the app's looper", () => {
     expect(rates).toEqual([RATE]);
   });
 
+  it("saves, keeps and transcribes the loop while the sound won't start again, and brings it back at its own rate", async () => {
+    const one = setup({ signal: () => 0.4 });
+    const { host, env, audio } = one;
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    one.advance(2_600);
+    const { samples } = host.mix();
+    const rates: (number | undefined)[] = [];
+    const { context } = env;
+    env.context = async (rate) => {
+      rates.push(rate);
+      throw new Error("The sound couldn't start. Press the button again.");
+    };
+    // Back from another app: the old sound is gone, and Safari starts no new one without a press.
+    audio.state = "closed";
+    audio.page!(false);
+    audio.page!(true);
+    await flush();
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.mix()).toEqual({ samples, sampleRate: RATE });
+    await host.handle({ action: "save" }, true);
+    expect(one.files).toHaveLength(1);
+    await host.handle({ action: "transcribe" }, true);
+    expect(one.transcribed[0]!.sampleRate).toBe(RATE);
+    expect((await host.keep("Mine")).ids).toHaveLength(1);
+    expect((await one.takes.all())[0]!.duration).toBe(2);
+    env.context = (rate) => {
+      rates.push(rate);
+      return context();
+    };
+    await host.handle({ action: "play" }, true);
+    expect(host.state).toMatchObject({ status: "playing", length: 2 });
+    // The same for a loop that was cleared and can still come back.
+    await host.handle({ action: "clear" }, true);
+    audio.state = "closed";
+    audio.page!(true);
+    await flush();
+    expect(rates).toEqual([RATE, RATE, RATE]);
+    // With nothing left to match, the device's own.
+    host.releaseAside(one.asides.at(-1)!);
+    audio.state = "closed";
+    audio.page!(true);
+    await flush();
+    expect(rates.at(-1)).toBeUndefined();
+  });
+
   it("closes a free loop on finish, rounded to the beat", async () => {
     const { host, advance } = setup();
     await host.handle(

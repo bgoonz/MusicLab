@@ -262,6 +262,8 @@ interface Layer {
   id: string;
   number: number;
   data: Float32Array;
+  /** The sample rate `data` is counted in: the context's when it was made. */
+  rate: number;
   /** What cleaning the take did (#clean). */
   trimmed?: boolean;
   /** The microphone started sending this long (s) after the layer's set start (A4). */
@@ -1767,7 +1769,17 @@ export class LooperHost {
   }
 
   #rate() {
-    return this.#ctx?.sampleRate ?? 48_000;
+    return this.#ctx?.sampleRate ?? this.#layersRate() ?? 48_000;
+  }
+
+  /** The rate of the layers there are, or that can still come back; undefined with none. They outlive a context. */
+  #layersRate(): number | undefined {
+    const layer =
+      this.#layers[0] ??
+      this.#redo[0] ??
+      this.#aside?.layers[0] ??
+      this.#recording?.layer;
+    return layer?.rate;
   }
 
   /**
@@ -2576,6 +2588,7 @@ export class LooperHost {
       id: newLayerId(),
       number: this.#layers.length + 1,
       data: new Float32Array(frames),
+      rate: this.#rate(),
       muted: false,
       volume: 1,
       peak: 0,
@@ -2598,7 +2611,7 @@ export class LooperHost {
 
   /** The loop as heard: unmuted layers at their volumes, the loop's volume, its speed and direction. */
   mix(passes = 1): { samples: Float32Array; sampleRate: number } {
-    if (!this.#frames || !this.#layers.length || !this.#ctx)
+    if (!this.#frames || !this.#layers.length)
       throw new Error("There's no loop to save yet.");
     const one = new Float32Array(this.#frames);
     for (const layer of this.#layers) {
@@ -2617,7 +2630,7 @@ export class LooperHost {
     // Half speed is the same samples played at half the rate.
     return {
       samples,
-      sampleRate: Math.round(this.#ctx.sampleRate * this.#speed),
+      sampleRate: Math.round(this.#rate() * this.#speed),
     };
   }
 
@@ -2625,7 +2638,7 @@ export class LooperHost {
   async transcribe(id?: string): Promise<Transcription> {
     if (this.#recording)
       throw new Error("Finish recording before transcribing the loop.");
-    if (!this.#frames || !this.#layers.length || !this.#ctx)
+    if (!this.#frames || !this.#layers.length)
       throw new Error("There's no loop to transcribe yet.");
     let samples: Float32Array;
     if (id) samples = this.#find(id).data;
@@ -2637,7 +2650,7 @@ export class LooperHost {
           samples[i] = samples[i]! + layer.data[i]! * layer.volume;
       }
     }
-    return this.#o.env.transcribe(samples, this.#ctx.sampleRate);
+    return this.#o.env.transcribe(samples, this.#rate());
   }
 
   async save(
@@ -2710,9 +2723,7 @@ export class LooperHost {
     if (this.#recording)
       throw new Error("Finish recording before keeping the loop.");
     if (this.#busy) throw new Error("Already keeping the loop. Wait a moment.");
-    const ctx = this.#ctx;
-    if (!ctx || !this.#layers.length)
-      throw new Error("There's no loop to keep yet.");
+    if (!this.#layers.length) throw new Error("There's no loop to keep yet.");
     this.#busy = true;
     const ids: string[] = [];
     try {
@@ -2847,10 +2858,7 @@ export class LooperHost {
     this.#unwatchContext = null;
     this.#ctx = null;
     void ctx.close?.()?.catch(() => {});
-    // At the same rate: the layers are counted in it, and would play at another speed and pitch.
-    const fresh = await this.#createContext(
-      this.#layers.length || this.#redo.length ? ctx.sampleRate : undefined,
-    );
+    const fresh = await this.#createContext();
     if (playing && this.#frames && this.#layers.length)
       this.#startPlaying(fresh.currentTime + LEAD, 0);
     return fresh;
@@ -2888,8 +2896,9 @@ export class LooperHost {
     if (this.#ctx && !this.#disposed) void this.#context().catch(() => {});
   }
 
-  async #createContext(rate?: number): Promise<LooperContext> {
-    const ctx = await this.#o.env.context(rate);
+  async #createContext(): Promise<LooperContext> {
+    // At the layers' rate: they are counted in it, and would play at another speed and pitch.
+    const ctx = await this.#o.env.context(this.#layersRate());
     if (this.#disposed) {
       void ctx.close?.()?.catch(() => {});
       throw new Error("The tool was closed.");
@@ -2991,7 +3000,7 @@ export class LooperHost {
     if (this.#disposed) return;
     const ctx = this.#ctx;
     const recording = this.#recording;
-    const rate = ctx?.sampleRate ?? 48_000;
+    const rate = this.#rate();
     const length = this.#frames / rate;
     let status: LooperState["status"];
     if (recording) {
