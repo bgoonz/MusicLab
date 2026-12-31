@@ -921,3 +921,79 @@ it("Loop a Passage: says how much of a long chart Chord Play-Along gets", () => 
   expect(button(bars.slice(0, 8))[0]).toBe("Open in Chord Play-Along");
   expect(button([["N.C."], []])).toEqual(["Open in Chord Play-Along", 0]);
 });
+
+describe.each([
+  ["Loop a Passage", FILE],
+  [
+    "the builder's example",
+    "../packages/generator/examples/transcribe-helper.html",
+  ],
+])("%s: the chord chart and the kept recordings", (_, file) => {
+  /** The player goes from an open recording to `next`; what is left of the chart then. */
+  function change(next: Record<string, unknown>) {
+    const before = { loaded: true, name: "A", duration: 60, start: 0, end: 60 };
+    const cancelled = vi.fn(async () => {});
+    const scope: Record<string, any> = {
+      chart: [{ time: 1, end: 3 }],
+      analysis: { beats: [] },
+      picks: { "2.0": true },
+      finding: 7,
+      before,
+      next: { ...before, ...next },
+      lab: { media: { canAnalyze: true, cancelAnalysis: cancelled } },
+    };
+    runScript(
+      `${cutScript(file, "function chordsChanged(")} chordsChanged(before, next);`,
+      scope,
+    );
+    return { ...scope, cancelled } as Record<string, any>;
+  }
+  it("keeps the chart, its picks and a search still running when only the passage moves", () => {
+    for (const next of [{ start: 10, end: 20 }, { end: 59.95 }]) {
+      const left = change(next);
+      expect(left.chart).toHaveLength(1);
+      expect(left.picks).toEqual({ "2.0": true });
+      expect(left.finding).toBe(7);
+      expect(left.cancelled).not.toHaveBeenCalled();
+    }
+  });
+  it("clears it for another recording, or none", () => {
+    for (const next of [{ name: "B" }, { duration: 61 }, { loaded: false }]) {
+      const left = change(next);
+      expect(left.chart).toEqual([]);
+      expect(left.finding).toBe(0);
+    }
+  });
+  it("never drops the open recording, however old, when it keeps 25", () => {
+    const files: Record<string, unknown> = {};
+    for (let i = 0; i < 26; i++) files[`song ${i}`] = { looped: i };
+    runScript(`${cutScript(file, "function save(")} save();`, {
+      files,
+      current: "song 0",
+      openId: "song 0",
+      startRate: 1,
+      lab: { settings: { preset: false }, save: () => {} },
+    });
+    expect(Object.keys(files)).toHaveLength(25);
+    expect(files["song 0"]).toEqual({ looped: 0 });
+    expect(files["song 1"]).toBeUndefined();
+  });
+});
+
+it("Loop a Passage: no bar of the chart is lit once the loop has moved past it", () => {
+  const lit = (time: number) => {
+    const scope: Record<string, any> = {
+      sheet: { bars: [{ time: 0 }, { time: 2 }] },
+      chart: [{ time: 0, end: 4 }],
+      state: { time },
+      playingBar: 0,
+      playingChord: 0,
+    };
+    runScript(
+      `${cutScript(FILE, "function followChords(")} followChords();`,
+      scope,
+    );
+    return scope.playingBar;
+  };
+  expect([lit(1), lit(3.9), lit(12)]).toEqual([0, 1, -1]);
+});

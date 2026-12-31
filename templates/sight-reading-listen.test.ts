@@ -691,3 +691,55 @@ describe("Play It as Written: a Library piece still opening", () => {
     expect(scope.clearTimeout).toHaveBeenCalledWith(7);
   });
 });
+
+describe("Play It as Written: a loop and the settings", () => {
+  /** Changes one setting while the bars loop, or (`drill` null) while a loop is offered. */
+  function change(key: string, value: string, drill: object | null = {}) {
+    const on: Record<string, () => void> = {};
+    const field = (id: string, value: string) => ({
+      value,
+      addEventListener: (_: string, run: () => void) => (on[id] = run),
+    });
+    const loop = { hidden: false };
+    const setting: Record<string, any> = {
+      timing: field("timing", "beat"),
+      input: field("input", "mic"),
+      speed: field("speed", "100"),
+    };
+    const endDrill = vi.fn();
+    const scope: Record<string, any> = {
+      setting,
+      drill,
+      offer: { from: 2, to: 2 },
+      listening: false,
+      endDrill,
+      $: (id: string) => (id === "loop" ? loop : standIn()),
+    };
+    runScript(
+      `${cutScript("sight-reading-listen.html", "function showInput(changed)")}
+       for (const [key, el] of Object.entries(setting))
+       ${cutScript("sight-reading-listen.html", 'el.addEventListener("change"')}`,
+      scope,
+    );
+    setting[key].value = value;
+    on[key]!();
+    return {
+      ended: endDrill.mock.calls.length,
+      offered: !loop.hidden,
+      setting,
+    };
+  }
+  it("end together when the keys on screen move the timing to My own pace", () => {
+    const { ended, setting } = change("input", "keys");
+    expect(setting.timing.value).toBe("free");
+    expect(ended).toBe(1);
+    expect(change("input", "keys", null).offered).toBe(false);
+  });
+  it("still end with a change of Timing or Speed, and with no other", () => {
+    expect(change("timing", "free").ended).toBe(1);
+    expect(change("speed", "80").ended).toBe(1);
+    expect(change("speed", "80", null).offered).toBe(false);
+    expect(change("input", "midi").ended).toBe(0);
+    expect(change("input", "midi", null).offered).toBe(true);
+  });
+});

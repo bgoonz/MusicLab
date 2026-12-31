@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -3024,62 +3024,113 @@
     }
     drawSource();
   }
+  /** The bars Loop is set to, [first, up to], for the page played as written; null plays all of it. */
+  const pageLoop = () =>
+    loopFrom < 0
+      ? null
+      : [loopFrom, Math.max(loopFrom + 1, Math.min(score.bars, loopTo))];
+  /** A bar of the score as its sheet counts them: from 1, with a pickup's bar before the first. */
+  const measureOf = (bar) => bar + (score.pickup ? 2 : 1);
+  /** The bar playing: the page's while it is played as written, else the recording's. */
+  const barHeard = () =>
+    Math.max(
+      0,
+      chart
+        ? Math.floor(chart.place() / perBar())
+        : $("sheet").playing
+          ? scoreBar - measureOf(0)
+          : nowBar,
+    );
+  /** The full score as written: the loop's bars round and round, or on from measure `from`. */
+  function playScore(from = 1, countIn) {
+    const loop = pageLoop();
+    return $("sheet").play({
+      rate: state.rate || 1,
+      ...(loop
+        ? { from: measureOf(loop[0]), to: measureOf(loop[1] - 1), loop: true }
+        : from > 1
+          ? { from }
+          : {}),
+      ...(countIn === undefined ? {} : { countIn }),
+    });
+  }
+  /** Loop changed while the page plays: from the loop's first bar at once, or on from here without one. */
+  function reloop() {
+    if (chart) replayChart(pageLoop() ? loopFrom * perBar() : undefined);
+    else if ($("sheet").playing) playScore(scoreBar, 0).catch(stopScore);
+  }
   /**
    * The lead sheet as a player reads it: just its chords, each struck on its bar (and again on every bar
    * it lasts), at the written tempo and at the player's speed. The tune is not played. `first`: the tick to
-   * start from.
+   * start from. With a loop set, its bars go round.
    */
   async function playChart(first = 0) {
     const rate = state.rate > 0 ? state.rate : 1;
     const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
     const bar = perBar();
-    const end = score.bars * bar;
-    // Seconds from the first sound to a tick, and between two ticks: swung eighths played swung.
+    const loop = pageLoop();
+    const begin = loop ? loop[0] * bar : 0;
+    const end = loop ? loop[1] * bar : score.bars * bar;
+    if (first < begin || (loop && first >= end)) first = begin;
+    // Seconds between two ticks: swung eighths played swung.
     const swing = !!score.swing && score.meter.beatType === 4;
-    const when = (at) =>
-      writtenSeconds(at, tick, swing) - writtenSeconds(first, tick, swing);
-    const lasts = (at, length) => when(at + length) - when(at);
-    const events = [];
-    shown.chords.forEach((chord, i) => {
-      // The chord as it sounds: with a capo the page has the shape's name.
-      const name = /^[A-G]/.test(chord.heard) ? chord.heard.split("/")[0] : "";
-      if (!name) return;
-      const until = Math.min(
-        end,
-        shown.chords[i + 1] ? shown.chords[i + 1].start : end,
-      );
-      // Struck where it is written, then on each bar line while it lasts.
-      for (
-        let at = Math.max(chord.start, first);
-        at < until;
-        at = (Math.floor(at / bar) + 1) * bar
-      ) {
-        const length = Math.min(until, (Math.floor(at / bar) + 1) * bar) - at;
-        events.push({
-          at,
-          play: (time) =>
-            lab.sound.chord(
-              name,
-              Math.max(0.2, lasts(at, length) * 0.95),
-              time,
-              { octave: 3, instrument: "electric-piano", velocity: 0.5 },
-            ),
-        });
-      }
-    });
-    if (!events.length) return;
-    events.sort((x, y) => x.at - y.at);
+    const between = (from, to) =>
+      writtenSeconds(to, tick, swing) - writtenSeconds(from, tick, swing);
+    /** The chords from this tick to the end, each { at, play }. */
+    const strikes = (from) => {
+      const events = [];
+      shown.chords.forEach((chord, i) => {
+        // The chord as it sounds: with a capo the page has the shape's name.
+        const name = /^[A-G]/.test(chord.heard)
+          ? chord.heard.split("/")[0]
+          : "";
+        if (!name) return;
+        const until = Math.min(
+          end,
+          shown.chords[i + 1] ? shown.chords[i + 1].start : end,
+        );
+        // Struck where it is written, then on each bar line while it lasts.
+        for (
+          let at = Math.max(chord.start, from);
+          at < until;
+          at = (Math.floor(at / bar) + 1) * bar
+        ) {
+          const length = Math.min(until, (Math.floor(at / bar) + 1) * bar) - at;
+          events.push({
+            at,
+            play: (time) =>
+              lab.sound.chord(
+                name,
+                Math.max(0.2, between(at, at + length) * 0.95),
+                time,
+                { octave: 3, instrument: "electric-piano", velocity: 0.5 },
+              ),
+          });
+        }
+      });
+      return events.sort((x, y) => x.at - y.at);
+    };
+    const round = strikes(begin);
+    if (!(loop ? round : strikes(first)).length) {
+      if (loop) say("There are no chords to play in the loop's bars.");
+      return;
+    }
     // It counts as playing while its sounds load, so Stop, another page or another song ends it there too.
     const run = { timer: 0, place: () => first };
     chart = run;
     drawSource();
     await lab.sound.load("electric-piano").catch(quiet);
     if (chart !== run) return;
-    const start = lab.clock.now() + 0.15;
+    // Each time round: the tick and the time it starts at, and its chords. Without a loop there is one.
+    let rounds = [
+      { from: first, start: lab.clock.now() + 0.15, events: strikes(first) },
+    ];
     run.place = () => {
-      const played = lab.clock.now() - start;
-      let at = first;
-      while (at < end && when(at) < played) at++;
+      const now = lab.clock.now();
+      const { from, start } =
+        [...rounds].reverse().find((r) => r.start <= now) ?? rounds[0];
+      let at = from;
+      while (at < end && between(from, at) < now - start) at++;
       return at;
     };
     let next = 0;
@@ -3087,22 +3138,28 @@
     const feed = () => {
       if (chart !== run) return;
       const now = lab.clock.now();
-      while (
-        next < events.length &&
-        start + when(events[next].at) < now + 1.5
-      ) {
-        const event = events[next++];
-        event.play(Math.max(now + 0.02, start + when(event.at)));
+      for (;;) {
+        const { from, start, events } = rounds.at(-1);
+        const due = (event) => start + between(from, event.at);
+        while (next < events.length && due(events[next]) < now + 1.5) {
+          const event = events[next++];
+          event.play(Math.max(now + 0.02, due(event)));
+        }
+        if (next < events.length) return;
+        const over = start + between(from, end);
+        if (!loop && now > over + 0.5) stopScore();
+        if (!loop || over >= now + 1.5) return;
+        rounds = rounds.filter((r, i) => !(rounds[i + 1]?.start <= now));
+        rounds.push({ from: begin, start: over, events: round });
+        next = 0;
       }
-      if (next >= events.length && now > start + when(end) + 0.5) stopScore();
     };
     run.timer = setInterval(feed, 250);
     feed();
   }
   /** The speed or the key changed while the lead sheet's chords play: on from where they are, with the new one. */
-  function replayChart() {
+  function replayChart(at = chart?.place()) {
     if (!chart) return;
-    const at = chart.place();
     clearInterval(chart.timer);
     chart = null;
     lab.sound.cancelScheduled();
@@ -3115,7 +3172,7 @@
     try {
       if (view === "lead") await playChart();
       else {
-        const playing = $("sheet").play({ rate: state.rate || 1 });
+        const playing = playScore();
         drawSource();
         await playing;
       }
@@ -3610,6 +3667,7 @@
     loopTo = to;
     loopSetAt = performance.now();
     mark();
+    if (jump) reloop();
     const end = Math.max(barTimes[from] + 0.2, barTimes[to]);
     await lab.media.set({ start: barTimes[from], end, loop: true });
     if (jump || state.time < barTimes[from] - 0.05 || state.time > end)
@@ -3619,6 +3677,7 @@
     loopFrom = loopTo = -1;
     loopSetAt = performance.now();
     mark();
+    reloop();
     await lab.media.set({ start: 0, end: state.duration, loop: false });
   }
   /** A song just opened has no loop: the player forgets the last one's bars, but would go on repeating all of it. */
@@ -3632,7 +3691,7 @@
     readAhead(false);
     (size === "off" || size === "custom" || !barTimes.length
       ? unloop()
-      : loopAt(Math.max(0, nowBar), size)
+      : loopAt(barHeard(), size)
     ).catch((error) => say(message(error, "Couldn't set the loop.")));
   });
   /** The bars in the loop, outlined. */

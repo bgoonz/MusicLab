@@ -187,7 +187,13 @@ describe("chromatic-tuner", () => {
       finishHold,
     };
     runScript(
-      cut("chromatic-tuner.html", 'tuner.addEventListener("pitch"'),
+      [
+        'tuner.addEventListener("pitch"',
+        "function inTuneOn(",
+        "function endLapsedHold(",
+      ]
+        .map((head) => cut("chromatic-tuner.html", head))
+        .join("\n"),
       scope,
     );
     const reading = (inTune: boolean) =>
