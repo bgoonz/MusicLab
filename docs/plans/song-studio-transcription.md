@@ -372,7 +372,7 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
 2. ~~The timed run and the budget count.~~ Done. Bryan: whether to go on at 7.2 cents, then whose drums.
-3. ~~`npm run checks`~~ (31 December, with main merged in); the Song Studio browser tests; a rollback row.
+3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, with main merged in); a rollback row.
 4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy

@@ -143,10 +143,11 @@ the live site shows no such setting: only a server on this computer, with a deve
 
 - **For release: the full Auto mix, Tsumugi included** (Bryan, 31 December, about 00:56, replacing "without Tsumugi"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)). Built and
   switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`. `npm run checks`
-  and the three service tests pass with main merged in (`d9315fd8`); **not run: the browser tests.** Nothing sent or deployed.
+  and the three service tests pass with main merged in (`d9315fd8`); so do the browser tests it reaches (Song Studio, About, songs and media, usability; Song Studio
+  and About also with a Worker address). Nothing sent or deployed.
 - **For Bryan:** Modal billed 7.2 cents for a 5-minute song with every part and 2.2 for a 2-minute one, not 3 to 4: go on at that? Then whose drums: Tsumugi's make the written page worse (exactly right 44 %, with MuScriptor's 60 %).
 
-**Next step:** Bryan's two answers above (the Song-lab handoff chat is asking him). The Song Studio browser tests when Main Chat gives the browser slot.
+**Next step:** Bryan's two answers above (the Song-lab handoff chat is asking him). The files on main move folders first: then `sh scripts/group-folder-redo.sh branch claude/dettato-notes` brings this branch over, before it lands.
 
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 
