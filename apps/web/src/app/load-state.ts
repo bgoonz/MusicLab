@@ -134,7 +134,7 @@ export function plainMessage(error: unknown): string {
   const own =
     error instanceof Error &&
     !isNetworkFailure(error) &&
-    !["TypeError", "TimeoutError"].includes(nameOf(error)) &&
+    !["TypeError", "SyntaxError", "TimeoutError"].includes(nameOf(error)) &&
     !(typeof DOMException !== "undefined" && error instanceof DOMException) &&
     !codeOf(error);
   return own ? error.message : explainError(error);

@@ -376,7 +376,7 @@ function Workshop() {
       setTypedKept(false);
       return saved;
     } catch (error) {
-      setParseError((error as Error).message);
+      setParseError(plainMessage(error));
       return null;
     }
   }

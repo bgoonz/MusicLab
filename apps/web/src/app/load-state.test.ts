@@ -34,6 +34,8 @@ describe("why a load or an action failed (pass 3, B1)", () => {
     for (const error of [
       new TypeError("Failed to fetch"),
       new TypeError("x is undefined"),
+      // An error page where JSON was due.
+      new SyntaxError("Unexpected token '<'"),
       Object.assign(new Error("Missing or insufficient permissions."), {
         code: "permission-denied",
       }),
