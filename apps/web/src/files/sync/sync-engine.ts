@@ -115,7 +115,8 @@ export interface EngineOptions {
   now?: () => number;
 }
 
-const RUN = "practice-lab-files-sync:run";
+/** The lock for a round. */
+export const RUN = "practice-lab-files-sync:run";
 /** The lock for changing the folder or its records. */
 export const CHANGE = "practice-lab-files-sync:change";
 

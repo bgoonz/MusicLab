@@ -2175,6 +2175,261 @@ describe("Google Drive or Dropbox", () => {
   });
 });
 
+describe("after the musician moved to the other service", () => {
+  const using = () => filesState().sync?.service;
+  /** Every copy is there, and Dropbox was chosen, on another device. */
+  const moved = () => {
+    for (const line of drive.tree()) {
+      const [path, bytes] = line.split("=");
+      box.putThere(`/${path}`, bytes!);
+    }
+    worker.seconds.set("ana", {
+      id: "connection-box",
+      ended: false,
+      service: "dropbox",
+      chosenAt: Date.now() + 1_000,
+    });
+  };
+  /** So many files are in this one, and nothing is on its way. */
+  const has = async (cloud: { tree(): string[] }, count: number) => {
+    await vi.waitFor(() => expect(cloud.tree()).toHaveLength(count));
+    await settled();
+  };
+  const sent = () =>
+    box.calls.filter((call) => /upload|move|delete|download/.test(call));
+  beforeEach(() => {
+    worker.available = ["google-drive", "dropbox"];
+    worker.drives.set("ana", { id: "connection-ana", ended: false });
+  });
+
+  it("goes along by itself, without a question, and nothing is sent or downloaded twice", async () => {
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    moved();
+    await files.recheck();
+    await settled();
+    expect(using()).toBe("dropbox");
+    expect(await shown()).toEqual(["Other/Take.m4a"]);
+    expect(filesState()).toMatchObject({ earlier: null, connect: [] });
+    expect(sent()).toEqual([]);
+    expect(await files.unsent()).toBe(0);
+    await save("New.m4a");
+    await has(box, 2);
+    expect(drive.tree()).toHaveLength(1);
+
+    // An old page, still open in another tab, saves to the same folder.
+    const all = (await root.getDirectoryHandle("my-files")) as FakeDirectory;
+    const dir = await all.getDirectoryHandle("connection-ana");
+    await new DirectoryStore(dir).save(["Other"], "Late.m4a", text("late"));
+    files = reload();
+    await files.follow(ana);
+    await has(box, 3);
+    expect(using()).toBe("dropbox");
+    // Signing out leaves nothing, as before.
+    await files.send();
+    await files.follow(null);
+    files.sayWhatStayed();
+    expect(heard).toEqual([]);
+    expect(await names(new DirectoryStore(dir))).toEqual([]);
+    await files.follow(ana);
+    await settled();
+    await vi.waitFor(async () => expect(await shown()).toHaveLength(3));
+  });
+
+  it("takes along what never went up", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    moved();
+    drive.offline = true;
+    await save("Waiting.m4a");
+    await files.recheck();
+    await settled();
+    expect(box.tree()).toEqual([
+      "Other/Take.m4a=Take.m4a",
+      "Other/Waiting.m4a=Waiting.m4a",
+    ]);
+    expect(filesState().earlier).toBeNull();
+  });
+
+  it("stays with the old one while the new one can't be read, and tries again", async () => {
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    moved();
+    box.offline = true;
+    await files.recheck();
+    expect(using()).toBe("google-drive");
+    await save("More.m4a");
+    await has(drive, 2);
+    expect(await shown()).toHaveLength(2);
+    expect(filesState().earlier).toBeNull();
+    // Also after opening the page again, with nothing to be reached.
+    worker.offline = true;
+    files = reload();
+    await files.follow(ana);
+    expect(using()).toBe("google-drive");
+    expect(await shown()).toHaveLength(2);
+    worker.offline = box.offline = false;
+    files.look(true);
+    await vi.waitFor(() => expect(using()).toBe("dropbox"));
+    await settled();
+    expect(await shown()).toHaveLength(2);
+    // Saved after the copying and before the choice: kept here, or late.
+    expect(filesState().sync!.status().waiting).toBe(0);
+  });
+
+  it("loses nothing when they sign out while it goes on", async () => {
+    let files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    moved();
+    drive.offline = true;
+    await save("Waiting.m4a");
+    let going = () => {};
+    const held = new Promise<void>((resolve) => (going = resolve));
+    box.meanwhile = () => held;
+    const checking = files.recheck();
+    const leaving = files.send().then(() => files.follow(null));
+    going();
+    box.meanwhile = null;
+    await Promise.all([checking, leaving]);
+    files = reload();
+    await files.follow(ana);
+    await settled();
+    expect(using()).toBe("dropbox");
+    expect(box.tree()).toEqual([
+      "Other/Take.m4a=Take.m4a",
+      "Other/Waiting.m4a=Waiting.m4a",
+    ]);
+    await vi.waitFor(async () => expect(await shown()).toHaveLength(2));
+  });
+
+  it("goes back the same way", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    moved();
+    await files.recheck();
+    await settled();
+    await save("New.m4a");
+    await has(box, 2);
+    // Moved back: everything is in Google Drive, which was chosen last.
+    const mine = new GoogleDrive(
+      { get: async () => "token", refuse() {} },
+      { fetch: drive.fetch },
+    );
+    const { signal } = new AbortController();
+    await mine.create(await mine.reserve(signal), {
+      path: ["Other"],
+      name: "New.m4a",
+      blob: text("New.m4a"),
+      modified: 5_000,
+      session: null,
+      onSession: async () => {},
+      signal,
+    });
+    worker.drives.get("ana")!.chosenAt = Date.now() + 5_000;
+    await files.recheck();
+    await settled();
+    expect(using()).toBe("google-drive");
+    expect(await shown()).toEqual(["Other/New.m4a", "Other/Take.m4a"]);
+    expect(drive.tree()).toHaveLength(2);
+    expect(filesState()).toMatchObject({ earlier: null });
+    await save("Last.m4a");
+    await has(drive, 3);
+    expect(box.tree()).toHaveLength(2);
+    expect(filesState().sync!.status().kept).toBe(0);
+  });
+
+  it("still asks about another account of the same service", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    drive = new FakeDrive();
+    worker.drives.set("ana", {
+      id: "connection-other",
+      ended: false,
+      chosenAt: Date.now(),
+    });
+    await files.recheck();
+    await settled();
+    expect(await shown()).toEqual([]);
+    expect(filesState().earlier).toMatchObject({ count: 1 });
+  });
+
+  it("leaves nothing behind when the account is deleted", async () => {
+    const files = newBrowser();
+    await files.follow(ana);
+    await save("Take.m4a");
+    await settled();
+    moved();
+    await files.recheck();
+    await settled();
+    await files.forget("ana");
+    const all = (await root.getDirectoryHandle("my-files")) as FakeDirectory;
+    expect([...all.entries.keys()]).toEqual([]);
+    for (const id of ["connection-ana", "connection-box"])
+      expect(await DeviceIndex.placesOf(id)).toEqual([]);
+  });
+
+  describe("with a folder picked on this computer", () => {
+    beforeEach(() => {
+      const clone = structuredClone;
+      vi.stubGlobal("structuredClone", (value: unknown) => {
+        const saved = [value].flat()[0] as { handle?: unknown } | undefined;
+        return saved?.handle ? value : clone(value);
+      });
+      vi.stubGlobal(
+        "window",
+        Object.assign(new EventTarget(), { setInterval, clearInterval }),
+      );
+      vi.stubGlobal("document", new EventTarget());
+    });
+
+    it("leaves its files where they are, and asks only if they never said yes", async () => {
+      const files = newBrowser();
+      const stop = files.watch();
+      await files.follow(ana);
+      const folder = new FakeDirectory("Practice Lab");
+      const inIt = new DirectoryStore(folder);
+      await inIt.save(["Other"], "Old.m4a", text("old"));
+      pickable(folder);
+      await chooseFolder();
+      await vi.waitFor(() =>
+        expect(filesState().sync?.status().state).toBe("not-started"),
+      );
+      await filesState().sync!.begin();
+      await settled();
+      moved();
+      await files.recheck();
+      await settled();
+      expect(using()).toBe("dropbox");
+      expect(filesState().sync!.status().state).toBe("idle");
+      expect(sent()).toEqual([]);
+      expect(await names(inIt)).toEqual(["Other/Old.m4a"]);
+      expect(await shown()).toEqual(["Other/Old.m4a"]);
+
+      const other = new FakeDirectory("Practice Lab");
+      await new DirectoryStore(other).save(["Other"], "Mine.m4a", text("m"));
+      pickable(other);
+      await chooseFolder();
+      await vi.waitFor(() =>
+        expect(filesState().sync?.status().state).toBe("not-started"),
+      );
+      expect(box.tree()).toHaveLength(1);
+      stop();
+    });
+  });
+});
+
 describe("the iPhone app", () => {
   let library: FakeLibrary;
   let network: ReturnType<typeof fakeNetwork>;

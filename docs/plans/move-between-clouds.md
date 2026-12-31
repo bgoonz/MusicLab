@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 31 December 2026: steps 1 and 2 are built, switched off** ([as built](#as-built)); steps 3 to 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
+**Status, 31 December 2026: steps 1 to 3 are built, switched off** ([as built](#as-built)); steps 4 and 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -328,6 +328,22 @@ the Worker has 59 of the 60 settings we allow ourselves, and the fixed ones in t
   three unexpected errors in a row stop it, with everything noted.
 - After **Use Dropbox** only late files are copied. One with the same place, size and time as a file in Dropbox isn't offered.
 - After signing out the names go, and with them how far the first list was read and any upload cut off half way: that file is sent again from its beginning.
+
+**Step 3, the change-over** (`sync/change-over.ts`, opened by `drive-files.ts`). It starts by itself on a device whose files are with one service while the other one was chosen (`chosenAt`). Nobody can choose yet,
+so it never runs today.
+
+- **No file on the device is moved or written.** Only what is known of each changes: which file at the new service it is. The browser's own folder stays where it is and becomes the new connection's; the two
+  connections swap folder names (`folders` in what the browser remembers). So a picked folder, the app's and the browser's go the same way, and an old page in another tab still saves to a folder that is synced.
+- **What starts it is the mark in the folder** (`.practice-lab-sync`, which connection it belongs to). That is rewritten last, so one that was cut off is done again. A folder picked before the move goes along when it's picked again.
+- Until the new service's list has been read, My files stays open with the old one, and tries again at the next look. The rounds of the old one stop first, in other tabs too.
+- **What becomes of a file here:** the same bytes there, under any name: linked, nothing sent. Newer there: the newer one comes. Never went up: goes up. Edited, renamed or deleted here and not sent yet: that is sent, if the file
+  there is surely the version it was done to; else both stay. Not there at all: it stays here and isn't sent unasked ("kept"), except when it was saved after the move: then it goes up.
+- "Surely the version" is a matter of bytes. The device that copied knows from its records. Others download the file to compare, up to 20 MB; above that both stay.
+- **A limit:** an edit that reached the old service only after the copying was done, from a device that then changes over, may give way on that device to a newer version at the new service. The edit is still in the old
+  service, as a late file, and "Remove" never touches it.
+- Another account of the same service is never a move: My files asks, as today.
+- **Going back** to an app from before this step: it looks for the browser's files in a folder of the new connection's own name, finds none, and downloads what it needs again. What had not gone up yet waits as "files of
+  another account" with **Add them here**.
 
 ## Bryan's answers
 
