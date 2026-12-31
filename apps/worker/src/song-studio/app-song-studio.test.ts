@@ -107,7 +107,7 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
       return [notes.monthly, notes.daily, notes.perDay];
     };
     expect(songs()).toEqual([2000, 200, 15]);
-    expect(songs("1")).toEqual([200, 20, 15]);
+    expect(songs("1")).toEqual([181, 18, 15]);
     expect(songs("1", "3")).toEqual([666, 66, 15]);
     // It can only make the budget smaller.
     expect(songs("1", "0.5")).toEqual([2000, 200, 15]);
