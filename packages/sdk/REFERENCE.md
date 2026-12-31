@@ -662,7 +662,7 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `cancelScheduled()` | Silence the music now: drop notes queued ahead, release playing ones, fade tails and echoes. Drones carry on. `lab.clock`'s stop and pause call it. |
 | `stopAll()` | Silence everything: `cancelScheduled()` and stop every drone. |
 
-**Sampled instruments** (real recordings: the Salamander Grand Piano, the rest from MuseScore's SoundFont): `piano`, `electric-piano`,
+**Sampled instruments** (real recordings: the Salamander Grand Piano, VSCO 2's orchestra, guitars and basses from free libraries, the rest MuseScore's SoundFont): `piano`, `electric-piano`,
 `organ`, `vibraphone`, `marimba`, `nylon-guitar`, `steel-guitar`, `electric-guitar`,
 `acoustic-bass`, `electric-bass`, `violin`, `cello`, `strings`, `choir`, `trumpet`, `trombone`,
 `alto-sax`, `clarinet`, `flute`, `piccolo`, `oboe`, `bassoon`, `soprano-sax`, `tenor-sax`,
@@ -694,7 +694,7 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 | `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
 | `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
 | `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"`, `country`, `fusion` | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets. |
-| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk`, `fusion` | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk`, `fusion`, `"hip-hop"`, `ballad` | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
 | `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz`, `fusion`, `blues` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
 | `readStyle("medium swing, comping=pulse")` | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
