@@ -193,6 +193,8 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: var(--lab-space-3);
+    /* --below: how much of it is under the window's edge while it plays, so its last bars can come up too. */
+    padding-bottom: calc(var(--lab-space-3) + var(--below, 0px));
     border: 1px solid var(--lab-line);
     border-radius: var(--lab-radius);
     background: var(--lab-bg);
@@ -200,7 +202,7 @@
   /* Reading ahead while the song plays: over the foot of the page, in no row of its own. */
   #resume {
     position: absolute;
-    inset-block-end: var(--lab-space-3);
+    inset-block-end: calc(var(--lab-space-3) + var(--below, 0px));
     left: 50%;
     z-index: 2;
     min-height: 44px;
@@ -670,6 +672,7 @@
     .pane {
       height: 13.5rem;
       padding: var(--lab-space-2);
+      padding-bottom: calc(var(--lab-space-2) + var(--below, 0px));
     }
     .transport {
       gap: var(--lab-space-2);
@@ -3024,7 +3027,17 @@
     }
     drawSource();
   }
-  $("sheet").addEventListener("stop", () => drawSource());
+  $("sheet").addEventListener("stop", () => {
+    drawSource();
+    if (view === "score") readAhead(false);
+  });
+  // The full score, played as written: the page keeps up with it, as the chords do with the recording.
+  let scoreBar = 0;
+  $("sheet").addEventListener("move", ({ detail }) => {
+    if (detail.bar === scoreBar) return;
+    scoreBar = detail.bar;
+    if (view === "score") showPlaying();
+  });
   $("source").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button || (view !== "lead" && view !== "score")) return;
@@ -3143,18 +3156,22 @@
     const pressed = event.target.closest("[data-bar]");
     if (pressed) toBar(Number(pressed.dataset.bar));
   });
-  // Reading ahead: once the musician scrolls the chord chart while the song plays, it stays where they put it
+  // Reading ahead: once the musician scrolls the chords or the score while it plays, it stays where they put it
   // (the bar playing is still marked) until Back to playing, a jump in the song, or a stop.
   function readAhead(on) {
     if (!on) handled = -Infinity;
     ahead = on;
     $("resume").hidden = !on;
+    if (on) paneSeen(); // Back to playing comes up where it can be seen
   }
   // A wheel, a finger or a key counts once the page has moved, which its scroll event says: a busy browser may
   // have scrolled before it tells of the wheel, and the button, shown any sooner, could come up under the finger
   // before the browser has chosen what to scroll.
   const scrolled = () => (handled = performance.now());
-  const canReadAhead = () => state.playing && !screen && view === "chords";
+  const canReadAhead = () =>
+    !screen &&
+    ((view === "chords" && state.playing) ||
+      (view === "score" && !!$("sheet").playing));
   $("pane").addEventListener("scroll", () => {
     if (performance.now() - handled < 300 && canReadAhead()) readAhead(true);
   });
@@ -3287,21 +3304,54 @@
     cell.setAttribute("aria-current", "true");
     showPlaying();
   }
-  /** Keep the bar that is playing on the page, unless the musician is reading ahead or another screen is up. */
-  function showPlaying(always = false) {
-    const cell = cells[nowBar];
-    if (!cell || ahead || screen || view !== "chords") return;
-    const pane = $("pane");
-    const top = cell.offsetTop;
-    if (
-      always ||
-      top < pane.scrollTop + 4 ||
-      top + cell.offsetHeight > pane.scrollTop + pane.clientHeight - 4
-    )
-      pane.scrollTo({
-        top: Math.max(0, top - pane.clientHeight * 0.3),
-        behavior: calm.matches ? "auto" : "smooth",
+  /**
+   * The part of the page that is on the screen, { top, bottom }. The app makes this tool as tall as its content, so
+   * the window can end halfway down the page; only an IntersectionObserver can tell from in here, in every browser.
+   */
+  let looking = null;
+  const paneSeen = () =>
+    (looking ??= new Promise((resolve) => {
+      const observer = new IntersectionObserver(([{ intersectionRect }]) => {
+        observer.disconnect();
+        looking = null;
+        const pane = $("pane");
+        const whole = pane.getBoundingClientRect();
+        // Next to nothing of it showing: they are looking at something else. It keeps its place all the same.
+        const seen = intersectionRect.height < 60 ? whole : intersectionRect;
+        pane.parentElement.style.setProperty(
+          "--below",
+          `${Math.max(0, Math.round(whole.bottom - seen.bottom))}px`,
+        );
+        resolve({ top: seen.top, bottom: seen.bottom });
       });
+      observer.observe($("pane"));
+    }));
+  /** Where the bar playing is on the screen: its chords, or its line of the score played as written. */
+  const playingBox = () =>
+    view === "chords"
+      ? cells[nowBar]?.getBoundingClientRect()
+      : view === "score" && $("sheet").playing && $("sheet").lineBox(scoreBar);
+  /** Keep the bar that is playing in sight, unless the musician is reading ahead or another screen is up. */
+  async function showPlaying(always = false) {
+    if (ahead || screen || !playingBox()) return;
+    const { top, bottom } = await paneSeen();
+    const box = playingBox();
+    if (ahead || screen || !box) return;
+    // The page's own buttons stay over its top.
+    const tools = $("pane-tools").offsetHeight;
+    const room = bottom - top;
+    if (!always && box.top >= top + tools + 4 && box.bottom <= bottom - 4)
+      return;
+    // A third of the way down, so what comes next shows; a tall line of a score as high as it takes to fit.
+    const down = Math.max(
+      tools + 8,
+      Math.min(room * 0.3, room - (box.bottom - box.top) - 8),
+    );
+    const pane = $("pane");
+    pane.scrollTo({
+      top: Math.max(0, pane.scrollTop + box.top - top - down),
+      behavior: calm.matches ? "auto" : "smooth",
+    });
   }
   /** Shows a value the player holds in a select, adding it when it isn't one of the choices. */
   function choice(select, value, label) {

@@ -296,18 +296,14 @@ export function AiProvider({ children }: { children: ReactNode }) {
     : server?.configured
       ? "server"
       : "none";
-  // The free allowance is once per account. Credits are a separate choice, not an automatic fallback
-  // once the musician has picked which purse to use.
+  // The free allowance is once per account. Once it can't pay, credits do (ai-payer.ts payerFor).
   const can = availability({
     key: keySource !== "none",
     guest: user.isGuest,
     free,
   });
-  const canPay = {
-    // Free builds, or free fixes for tools the free AI made. The lesson/planner requests don't cover building.
-    build: { ...can.build, free: can.build.free || can.fix.free },
-    assist: can.assist,
-  };
+  // The lesson/planner requests don't cover building, and free fixes don't pay for a build.
+  const canPay = { build: can.build, assist: can.assist };
   const saved = settings.aiPayer ?? null;
   const known = ready && loaded && freeLoaded;
   const payers: Record<RequestKind, AiPayer> = {
@@ -343,10 +339,6 @@ export function AiProvider({ children }: { children: ReactNode }) {
   ) => {
     if (sourceFor(kind) !== "none") return null;
     const payer = payers[kind];
-    if (payer === "free" && can[kind].credits)
-      return t(
-        "You chose the free allowance in Options, and it can't pay for this. Choose Paid credits there to use your credits.",
-      );
     if (free?.paused && payer !== "credits" && saved !== "key")
       return canBuy
         ? t(
@@ -420,7 +412,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (source === "none") return null;
     if (source === "browser") return browserGenerator(apiKey!);
     if (source === "server") return serverGenerator();
-    return paying(hosted(), payWithFor(kind, saved, payers[kind], can));
+    return paying(hosted(), payWithFor(kind, payers[kind], can));
   };
   const runLookup = (sentTo?: ToolGenerator["kind"]) =>
     sentTo !== "server" && !user.isGuest && FREE_API

@@ -89,6 +89,7 @@ const catalog: Catalog = {
   "Add API key": "Añadir clave de API",
   "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.": "Las creaciones gratis usan {model}. El cupo es una vez por cuenta. El modelo y el esfuerzo se aplican cuando usas tu clave o tus créditos.",
   "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.": "La IA gratis usa Auto: elige el modelo para cada solicitud, o usa {model} si no puede. El cupo es una vez por cuenta. El modelo y el esfuerzo se aplican cuando usas tu clave o tus créditos.",
+  "Then your credits are used.": "Después se usan tus créditos.",
   "Plan": "Plan",
   "Skipped. You can turn it back on under More.": "Omitido. Puedes volver a activarlo en Más.",
   "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "Un breve plan antes de cada herramienta nueva. Auto usa Claude Sonnet 5.5.",
@@ -376,6 +377,7 @@ const catalog: Catalog = {
   "Credits never expire": "Los créditos no caducan",
   "Good to know": "Conviene saber",
   "**Prices include sales tax** where it applies.": "**Los precios incluyen impuestos** cuando corresponde.",
+  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**Los créditos siguen a la IA gratis.** Cuando tu IA gratis se agota o está en pausa, las solicitudes de IA usan los créditos que tengas. Tu propia clave de OpenRouter, si añadiste una, va primero.",
   "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**Una creación que falla no cuesta nada.** Las correcciones automáticas forman parte de la misma creación. Si tus créditos se agotan a mitad, pagas la parte ya hecha y puedes añadir créditos para continuar.",
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Los créditos sin usar son reembolsables.** Pídelo en Ajustes y la parte sin usar vuelve a tu tarjeta al instante. Borrar tu cuenta también los reembolsa.",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Tu propia clave de OpenRouter es gratis e ilimitada.** Añádela en Ajustes y pagas directamente a OpenRouter; Practice Lab no cobra nada.",
@@ -465,7 +467,7 @@ const catalog: Catalog = {
   "Counts up": "Cuenta hacia arriba",
   "**No AI.** Hide every AI feature: building and changing tools with AI, lesson cleanup and the practice planner. Templates, your tools, routines, the calendar, lessons and the community all keep working, and you can still edit a tool's code by hand. Nothing is sent to an AI provider while this is on.": "**Sin IA.** Oculta todas las funciones de IA: crear y cambiar herramientas con IA, ordenar clases y el planificador de práctica. Las plantillas, tus herramientas, rutinas, el calendario, las clases y la comunidad siguen funcionando, y aún puedes editar a mano el código de una herramienta. Mientras esté activado, no se envía nada a ningún proveedor de IA.",
   "Applies to your next build, change or AI request. Nothing already built changes.": "Se aplica a tu próxima creación, cambio o solicitud de IA. Nada de lo ya creado cambia.",
-  "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.": "La IA gratis es una vez por cuenta y usa sus propios modelos. No se renueva cada mes. El modelo, el modelo del planificador y el esfuerzo de abajo se aplican cuando Opciones está en tu clave o en créditos de pago.",
+  "Free AI is once per account and uses its own models. It does not reset each month: once it is used up, your credits are used if you have any. The model, planner model and effort below apply when your key or credits pay.": "La IA gratis es una vez por cuenta y usa sus propios modelos. No se renueva cada mes: cuando se agota, se usan tus créditos, si tienes. El modelo, el modelo del planificador y el esfuerzo de abajo se aplican cuando pagan tu clave o tus créditos.",
   "Your instrument": "Tu instrumento",
   "e.g. guitar, alto sax, voice": "p. ej., guitarra, saxo alto, voz",
   "Tell the AI about yourself": "Cuéntale a la IA sobre ti",
@@ -501,7 +503,8 @@ const catalog: Catalog = {
   "The report couldn't be copied. Try again.": "No se pudo copiar el informe. Inténtalo de nuevo.",
   "My files": "Mis archivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Todo lo que guardas, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad. También están en la app Archivos.",
-  "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Elige una carpeta en esta computadora y todo lo que guardes irá ahí, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad.",
+  "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Elige una carpeta en este dispositivo y todo lo que guardes irá ahí, ordenado en carpetas: tomas, archivos de herramientas, archivos MIDI y de partituras, y copias de seguridad.",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecta tu propio almacenamiento en la nube, como {cloud}, y todo lo que guardes irá allí, ordenado en carpetas.",
   "Open My files": "Abrir Mis archivos",
   "Export everything": "Exportar todo",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "Un archivo JSON con cada herramienta y versión, el progreso guardado, las clases y sus partituras, los videos y listas de YouTube, las rutinas, el historial de práctica y los ajustes.",
@@ -680,7 +683,6 @@ const catalog: Catalog = {
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Los créditos de pago no alcanzan para una solicitud ahora mismo. Añade tu propia clave de OpenRouter.",
   "Your free AI allowance couldn't be checked. {reason}": "No se pudo comprobar tu IA gratuita. {reason}",
-  "You chose the free allowance in Options, and it can't pay for this. Choose Paid credits there to use your credits.": "Elegiste el cupo gratuito en Opciones, y no alcanza para esto. Elige allí Créditos de pago para usar tus créditos.",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Compra créditos en Ajustes › Plan y facturación, o añade tu propia clave de OpenRouter para continuar. Si algo va mal, envía comentarios.",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "La IA gratis está en pausa en tu cuenta porque varias de tus solicitudes gratuitas terminaron sin resultado. Añade tu propia clave de OpenRouter para continuar, o envía comentarios si algo va mal.",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Otras personas ya agotaron el presupuesto compartido de IA gratis de este mes. Vuelve el {date}. Tu propio cupo gratuito no se renueva. Hasta entonces, usa tu clave o créditos de pago.",
@@ -754,6 +756,7 @@ const catalog: Catalog = {
   "That page doesn't exist.": "Esa página no existe.",
 
   // app/nav.ts
+  "tab\u0004My files": "Archivos",
   "Library": "Biblioteca",
   "Community": "Comunidad",
   "Your tools": "Tus herramientas",
@@ -935,7 +938,7 @@ const catalog: Catalog = {
 
   // files/ChooseFolder.tsx
   "Choose {folder} again": "Elegir {folder} de nuevo",
-  "Use a folder on this computer": "Usar una carpeta de este ordenador",
+  "Use a folder on this device": "Usar una carpeta de este dispositivo",
 
   // files/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "No se pudo abrir {cloud}. Inténtalo de nuevo.",
@@ -1032,6 +1035,9 @@ const catalog: Catalog = {
   "Choose another folder": "Elegir otra carpeta",
   "The browser didn't allow it. Try again, or choose another folder.": "El navegador no lo permitió. Inténtalo de nuevo o elige otra carpeta.",
   "This browser saves each file to Downloads": "Este navegador guarda cada archivo en Descargas",
+  "Sign in to connect {cloud}": "Iniciar sesión para conectar {cloud}",
+  "Until then, each file you save is a download.": "Hasta entonces, cada archivo que guardes se descarga.",
+  "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "Para conectar {cloud}, actualiza tu navegador. Hace falta Safari 26 (en un iPhone o iPad, iOS 26), Chrome o Edge 109, Firefox 111 o una versión posterior.",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Para guardar todo ordenado en una carpeta que elijas, abre Practice Lab en Chrome o Edge en una computadora. Todo lo demás funciona igual aquí.",
   "My files is coming to this app": "Mis archivos llegará pronto a esta app",
   "For now, files you save open in the share sheet, as before.": "Por ahora, los archivos que guardas se abren en el menú para compartir, como antes.",
@@ -1942,6 +1948,9 @@ const catalog: Catalog = {
   "Couldn't restore it.": "No se pudo restaurar.",
   "Restoring…": "Restaurando…",
   "This tool may have been deleted.": "Puede que esta herramienta se haya eliminado.",
+  "Still on this device": "Sigue en este dispositivo",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.": "Lo guardaste antes de iniciar sesión, así que todavía no está en tu cuenta. No se ha perdido nada: en la página de inicio, pulsa Mover a mi cuenta.",
+  "Go to the home page": "Ir a la página de inicio",
   "{category} · Template": "{category} · Plantilla",
   "{category} · saved {when}": "{category} · guardada {when}",
 

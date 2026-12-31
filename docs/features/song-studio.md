@@ -125,7 +125,12 @@ stacked under anything else.
   trainer). The tool's Play is started in the same task as the tool's message (`ToolFrame.tsx` `playNow`), because
   Safari counts a press only there.
 - **Reading ahead** (25 December): scrolling the chord chart while the song plays keeps it there until **Back to
-  playing**, a press on a chord or the waveform, or a stop. The playing bar stays marked.
+  playing**, a press on a chord or the waveform, or a stop. The playing bar stays marked. The full score played as
+  written does the same (30 December).
+- **The bar playing stays on the screen** (30 December; Bryan: "when ... the active bar goes below what is visible on your
+  screen it should scroll"). The page follows it to the part of itself that the window shows (`paneSeen`, `showPlaying`), since
+  the window can end partway down the page. The full score follows when Play plays what is written; no bar is marked on the
+  score or the lead sheet while the recording plays.
 - **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
   keys and moves the sound, the chords and the page together.
 - **Settings**, in three named groups (19 December; it was one run of fields): The page (title, composer,

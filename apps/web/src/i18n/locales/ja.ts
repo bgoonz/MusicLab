@@ -89,6 +89,7 @@ const catalog: Catalog = {
   "Add API key": "API キーを追加",
   "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.": "無料の作成には {model} を使います。無料枠はアカウントごとに1回限りです。モデルと推論レベルの設定は、自分のキーかクレジットを使うときに適用されます。",
   "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.": "無料の AI は Auto を使います。リクエストごとにモデルを選び、選べないときは {model} を使います。無料枠はアカウントごとに1回限りです。モデルと推論レベルの設定は、自分のキーかクレジットを使うときに適用されます。",
+  "Then your credits are used.": "その後はクレジットを使います。",
   "Plan": "計画",
   "Skipped. You can turn it back on under More.": "省略しています。「その他」で元に戻せます。",
   "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "新しいツールを作る前の短い計画です。自動では Claude Sonnet 5.5 を使います。",
@@ -376,6 +377,7 @@ const catalog: Catalog = {
   "Credits never expire": "クレジットに有効期限なし",
   "Good to know": "知っておきたいこと",
   "**Prices include sales tax** where it applies.": "**価格には該当する税金が含まれます。**",
+  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**無料 AI の次はクレジットを使います。** 無料 AI を使い切ったとき、または一時停止中は、AI へのリクエストに手持ちのクレジットを使います。自分の OpenRouter キーを追加している場合は、それが最優先です。",
   "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**失敗した作成は無料です。** 自動修正も同じ作成に含まれます。途中でクレジットがなくなった場合は、そこまでの分が消費され、クレジットを追加すると続きから再開できます。",
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
@@ -465,7 +467,7 @@ const catalog: Catalog = {
   "Counts up": "カウントアップ",
   "**No AI.** Hide every AI feature: building and changing tools with AI, lesson cleanup and the practice planner. Templates, your tools, routines, the calendar, lessons and the community all keep working, and you can still edit a tool's code by hand. Nothing is sent to an AI provider while this is on.": "**AI なし。** AI 機能（AI によるツールの作成・変更、レッスンメモの整理、練習プランナー）をすべて非表示にします。テンプレート、自分のツール、ルーティン、カレンダー、レッスン、コミュニティはそのまま使え、ツールのコードも手で編集できます。オンの間は AI サービスに何も送信されません。",
   "Applies to your next build, change or AI request. Nothing already built changes.": "次の作成・変更・AI リクエストから適用されます。作成済みのものは変わりません。",
-  "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.": "無料の AI はアカウントごとに1回限りで、専用のモデルを使います。毎月リセットされることはありません。下のモデル、プランナーのモデル、推論レベルは、オプションで自分のキーか有料クレジットを選んだときに適用されます。",
+  "Free AI is once per account and uses its own models. It does not reset each month: once it is used up, your credits are used if you have any. The model, planner model and effort below apply when your key or credits pay.": "無料の AI はアカウントごとに1回限りで、専用のモデルを使います。毎月リセットされることはありません。使い切った後は、クレジットがあればそれを使います。下のモデル、プランナーのモデル、推論レベルは、自分のキーかクレジットで支払うときに適用されます。",
   "Your instrument": "あなたの楽器",
   "e.g. guitar, alto sax, voice": "例：ギター、アルトサックス、ボーカル",
   "Tell the AI about yourself": "AI に自己紹介",
@@ -501,7 +503,8 @@ const catalog: Catalog = {
   "The report couldn't be copied. Try again.": "レポートをコピーできませんでした。もう一度お試しください。",
   "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
-  "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このコンピュータのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
+  "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このデバイスのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "{cloud}などの自分のクラウドストレージを接続すると、保存したものがすべてフォルダに整理されてそこに入ります。",
   "Open My files": "マイファイルを開く",
   "Export everything": "すべてエクスポート",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "すべてのツールとバージョン、保存した進み具合、レッスンとその楽譜、YouTube 動画と再生リスト、ルーティン、練習履歴、設定をまとめた1つの JSON ファイルです。",
@@ -680,7 +683,6 @@ const catalog: Catalog = {
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
   "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
-  "You chose the free allowance in Options, and it can't pay for this. Choose Paid credits there to use your credits.": "オプションで無料枠を選んでいますが、このリクエストには使えません。クレジットを使うには、オプションで「有料クレジット」を選んでください。",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
@@ -754,6 +756,7 @@ const catalog: Catalog = {
   "That page doesn't exist.": "そのページは存在しません。",
 
   // app/nav.ts
+  "tab\u0004My files": "ファイル",
   "Library": "ライブラリ",
   "Community": "コミュニティ",
   "Your tools": "マイツール",
@@ -935,7 +938,7 @@ const catalog: Catalog = {
 
   // files/ChooseFolder.tsx
   "Choose {folder} again": "{folder} をもう一度選ぶ",
-  "Use a folder on this computer": "このコンピュータのフォルダを使う",
+  "Use a folder on this device": "このデバイスのフォルダを使う",
 
   // files/ConnectDrive.tsx
   "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
@@ -1032,6 +1035,9 @@ const catalog: Catalog = {
   "Choose another folder": "別のフォルダを選ぶ",
   "The browser didn't allow it. Try again, or choose another folder.": "ブラウザに許可されませんでした。もう一度お試しいただくか、別のフォルダを選んでください。",
   "This browser saves each file to Downloads": "このブラウザではファイルは「ダウンロード」に保存されます",
+  "Sign in to connect {cloud}": "ログインして{cloud}を接続",
+  "Until then, each file you save is a download.": "それまでは、保存したファイルはそのつどダウンロードされます。",
+  "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "{cloud}を接続するには、ブラウザを更新してください。Safari 26（iPhoneとiPadではiOS 26）、ChromeまたはEdge 109、Firefox 111、またはそれ以降のバージョンが必要です。",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "保存したものを選んだフォルダに整理するには、コンピュータの Chrome か Edge で Practice Lab を開いてください。ほかの機能はここでも同じように使えます。",
   "My files is coming to this app": "マイファイルはこのアプリにまもなく対応します",
   "For now, files you save open in the share sheet, as before.": "今のところ、保存したファイルはこれまでどおり共有シートで開きます。",
@@ -1942,6 +1948,9 @@ const catalog: Catalog = {
   "Couldn't restore it.": "復元できませんでした。",
   "Restoring…": "復元しています…",
   "This tool may have been deleted.": "このツールは削除された可能性があります。",
+  "Still on this device": "まだこの端末にあります",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。ホームページで「アカウントに移す」を押してください。",
+  "Go to the home page": "ホームページへ",
   "{category} · Template": "{category} · テンプレート",
   "{category} · saved {when}": "{category} · {when}に保存",
 

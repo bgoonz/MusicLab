@@ -9,8 +9,10 @@ import { CreditLedger } from "../credits/ledger";
 import { d1 } from "../test-d1";
 import type { UpstreamCredit } from "./upstream";
 import {
-  TOOL_REPLY,
+  BASE_TOOL,
   LESSON_REPLY,
+  PLAN_REPLY,
+  TOOL_REPLY,
   fix,
   numberedTools,
   setup,
@@ -110,32 +112,78 @@ describe("paid requests stay within bounds", () => {
     expect(t.calls.at(-1)?.maxTokens).toBeLessThanOrEqual(32_000);
   });
 
-  // The order the app shows (apps/web ai-payer.ts), for a request that names no purse.
-  it("uses credits when free AI can't pay and nobody chose, and never when free was chosen", async () => {
-    for (const reason of ["used_up", "failing", "budget"] as const) {
-      const t = paidSetup(0.1);
+  // The order the app shows (apps/web ai-payer.ts). "free" is free first (Bryan, 30 December), also
+  // from an app page that is older than this Worker.
+  describe("when free AI can't pay", () => {
+    const requests = {
+      build: ["/free/generate", { mode: "create", prompt: "a drone" }],
+      change: [
+        "/free/generate",
+        { mode: "refine", prompt: "slower", base: BASE_TOOL },
+      ],
+      fix: ["/free/generate", fix(BASE_TOOL)],
+      lesson: ["/free/lesson", { transcript: "We worked on fifths." }],
+      plan: [
+        "/free/plan",
+        { messages: [{ role: "user", text: "Plan my week" }], context: "{}" },
+      ],
+    } as const;
+    const replies: Record<string, string> = {
+      lesson: LESSON_REPLY,
+      plan: PLAN_REPLY,
+    };
+    const refusing = async (
+      reason: "used_up" | "failing" | "budget",
+      creditMicro: number,
+      reply: string = TOOL_REPLY,
+    ) => {
+      const t = paidSetup(0.1, reply);
       Object.assign(t.store, {
         begin: async () => ({ ok: false as const, reason }),
       });
-      await t.ledger.credit({
-        uid: "a",
-        kind: "grant",
-        amountMicro: 5_000_000,
-        now: 1,
-      });
-      const body = { mode: "create", prompt: "a drone" };
-      expect(
-        (await t.build("a", { ...body, payWith: "free" })).json,
-      ).toMatchObject({ code: reason });
-      expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
-      expect((await t.build("a", body)).events?.at(-1)).toMatchObject({
-        type: "tool",
-        cost: { paid: true },
-      });
-    }
+      if (creditMicro)
+        await t.ledger.credit({
+          uid: "a",
+          kind: "grant",
+          amountMicro: creditMicro,
+          now: 1,
+        });
+      return t;
+    };
+    for (const reason of ["used_up", "failing", "budget"] as const)
+      for (const [kind, [path, body]] of Object.entries(requests)) {
+        it(`${kind}, ${reason}: credits pay, whether free was chosen or nothing was`, async () => {
+          for (const payWith of ["free", undefined] as const) {
+            const t = await refusing(reason, 5_000_000, replies[kind]);
+            const response = await t.request(path, {
+              user: "a",
+              body: { ...body, ...(payWith ? { payWith } : {}) },
+            });
+            const text = await response.text();
+            expect(response.status, text).toBe(200);
+            expect(
+              (await t.ledger.balance("a")).balanceMicro,
+              text,
+            ).toBeLessThan(5_000_000);
+          }
+        });
+
+        it(`${kind}, ${reason}: free chosen with too few credits hears why free AI stopped`, async () => {
+          for (const credits of [0, 100_000]) {
+            const t = await refusing(reason, credits);
+            const response = await t.request(path, {
+              user: "a",
+              body: { ...body, payWith: "free" },
+            });
+            expect(await response.json()).toMatchObject({ code: reason });
+            expect(t.calls).toHaveLength(0);
+            expect((await t.ledger.balance("a")).balanceMicro).toBe(credits);
+          }
+        });
+      }
   });
 
-  it("a fix that names no purse is free for a tool the free AI made, and uses credits for another", async () => {
+  it("a fix is free for a tool the free AI made, and uses credits for another", async () => {
     const ledger = new CreditLedger(d1());
     const t = setup({
       ledger,
@@ -157,9 +205,10 @@ describe("paid requests stay within bounds", () => {
       now: 1,
     });
     const free = toolOf(await t.build("a"));
-    expect((await t.build("a", fix(free))).events?.at(-1)).toMatchObject({
-      cost: { paid: false, kind: "repair" },
-    });
+    for (const chosen of [{}, { payWith: "free" }])
+      expect(
+        (await t.build("a", { ...fix(free), ...chosen })).events?.at(-1),
+      ).toMatchObject({ cost: { paid: false, kind: "repair" } });
     const paid = toolOf(
       await t.build("a", {
         mode: "create",
@@ -167,12 +216,10 @@ describe("paid requests stay within bounds", () => {
         payWith: "credits",
       }),
     );
-    expect((await t.build("a", fix(paid))).events?.at(-1)).toMatchObject({
-      cost: { paid: true },
-    });
-    expect(
-      (await t.build("a", { ...fix(paid), payWith: "free" })).json,
-    ).toMatchObject({ code: "used_up" });
+    for (const chosen of [{}, { payWith: "free" }])
+      expect(
+        (await t.build("a", { ...fix(paid), ...chosen })).events?.at(-1),
+      ).toMatchObject({ cost: { paid: true } });
   });
 
   it("starts no new model call once the request has used half its hold", async () => {

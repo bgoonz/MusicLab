@@ -45,7 +45,7 @@ function pays(a: Account, saved: Payer | null, kind: RequestKind) {
   const payer = payerFor(kind, saved, can, true);
   if (!canRun(kind, payer, can)) return "no";
   if (payer === "key") return "key";
-  return payWithFor(kind, saved, payer, can) ?? "either";
+  return payWithFor(kind, payer, can) ?? "either";
 }
 const row = (a: Account, saved: Payer | null) =>
   (["build", "fix", "assist"] as const)
@@ -172,7 +172,7 @@ describe("who pays, row by row", () => {
       "key",
       "no no no",
     ],
-    // Saved free: never credits, not even for a fix or once it is used up.
+    // Saved free: free first, then the default order (Bryan, 30 December).
     [
       "free chosen",
       { left: [2, 0, 10], credits: true, key: true },
@@ -183,20 +183,64 @@ describe("who pays, row by row", () => {
       "free chosen, builds gone",
       { left: [0, 4, 10], credits: true },
       "free",
-      "no free free",
+      "credits either free",
+    ],
+    [
+      "free chosen, builds gone, no credits",
+      { left: [0, 4, 10] },
+      "free",
+      "free free free",
+    ],
+    // A free fix only covers a tool the free AI made; for any other the Worker would use credits, and
+    // someone's own key comes before those.
+    [
+      "free chosen, builds gone, credits, key",
+      { left: [0, 4, 10], credits: true, key: true },
+      "free",
+      "key key free",
+    ],
+    [
+      "free chosen, builds gone, key",
+      { left: [0, 4, 10], key: true },
+      "free",
+      "key free free",
     ],
     [
       "free chosen, only assists",
       { left: [0, 0, 10], credits: true },
       "free",
-      "no no free",
+      "credits credits free",
     ],
-    ["free chosen, all gone", { credits: true }, "free", "no no no"],
+    [
+      "free chosen, assists gone",
+      { left: [2, 4, 0], credits: true },
+      "free",
+      "free free credits",
+    ],
+    [
+      "free chosen, all gone",
+      { credits: true },
+      "free",
+      "credits credits credits",
+    ],
+    ["free chosen, all gone, no credits", {}, "free", "no no no"],
     [
       "free chosen, paused",
       { left: [2, 4, 10], paused: true, credits: true },
       "free",
+      "credits credits credits",
+    ],
+    [
+      "free chosen, paused, no credits",
+      { left: [2, 4, 10], paused: true },
+      "free",
       "no no no",
+    ],
+    [
+      "free chosen, shared budget spent",
+      { left: [2, 4, 10], budgetOpen: false, credits: true },
+      "free",
+      "credits credits credits",
     ],
     [
       "free chosen, all gone, key",
@@ -210,7 +254,7 @@ describe("who pays, row by row", () => {
       expect(row(account, saved)).toBe(expected);
     });
 
-  it("spends credits only for someone who chose them or chose nothing, whatever the account", () => {
+  it("spends credits only when free AI and a key can't pay, or credits were chosen, whatever the account", () => {
     const yes = [false, true];
     for (const key of yes)
       for (const credits of yes)
@@ -227,9 +271,20 @@ describe("who pays, row by row", () => {
                       budgetOpen,
                       left: [builds, fixes, assists],
                     };
-                    expect(["free", "key", "no"]).toContain(
-                      pays(account, "free", kind),
-                    );
+                    const open = budgetOpen && !paused;
+                    const free =
+                      open &&
+                      (kind === "assist"
+                        ? assists > 0
+                        : builds > 0 || (kind === "fix" && fixes > 0));
+                    // Free first, and never stopped while credits could pay.
+                    const chose = pays(account, "free", kind);
+                    if (chose === "credits" || chose === "either")
+                      expect(key, "a key comes first").toBe(false);
+                    if (chose === "credits") expect(free).toBe(false);
+                    if (credits || key) expect(chose).not.toBe("no");
+                    if (free && !key)
+                      expect(["free", "either"]).toContain(chose);
                     expect(["key", "no"]).toContain(pays(account, "key", kind));
                     expect(pays(account, "credits", kind)).toBe(
                       credits ? "credits" : "no",

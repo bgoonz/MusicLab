@@ -274,7 +274,12 @@ export function AiOptions({
               />
               <span>
                 <strong>{t("Free allowance")}</strong>
-                <span className={c("hint")}>{freeLeft}</span>
+                <span className={c("hint")}>
+                  {freeLeft}
+                  {can.free && can.credits && !can.key
+                    ? ` ${t("Then your credits are used.")}`
+                    : ""}
+                </span>
               </span>
             </label>
             <label

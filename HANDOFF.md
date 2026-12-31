@@ -18,7 +18,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **Focus and parked work (Bryan, 28 Dec): [docs/focus-and-parked-work.md](docs/focus-and-parked-work.md).** At most three
   things in focus at once; every unfinished branch, its state and next step. Change your branch's row when it changes.
-- **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
+- **Changing accounts, 30 December, evening: start with [the pickup note](docs/plans/pickup-2026-12-30.md).** Every open piece of work, its branch, its folder and the order.
+- **The earlier batch: [the note of 28 December](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
 - **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
@@ -31,7 +32,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are built and switched off, on `claude/my-files-dropbox-e27cb3`. [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are live switched off; Dropbox for staff is prepared, see Latest. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
@@ -40,6 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Recent
 
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
+- 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
@@ -96,6 +98,27 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
+
+Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
+mobile versions too, above all because of Google Drive and Dropbox. **Not landed.**
+
+- **The app:** My files is a tab between Templates and Settings, lit on `/files`, on iPhone and Android, in builds that have the file library. The five
+  names always stay whole on one line: the bar measures them and shrinks them alike when a language or the phone's text size needs it.
+- **The website:** always in the menu, in every browser and on computers too, signed in or not. One rule, `myFilesHere()`, known at once, so nothing
+  moves when it comes.
+- **The page says what is possible:** a visitor gets "Sign in to connect Google Drive"; an old browser is told which version it takes; a private
+  window that cloud storage doesn't work there. On a computer with Chrome or Edge a visitor now sees signing in first and the folder second.
+- **When Dropbox goes to everyone,** add it to `FOR_EVERY_ACCOUNT` (`files/cloud-name.ts`); a test fails until it matches `wrangler.toml`.
+- **Not switched on:** cloud storage in the iPhone app. [What is missing, step by step](docs/plans/my-files-sync.md#switch-on-iphone).
+- **Known, and the same on `main`:** the app test "turning the iPad" often fails in Chromium: it measures the page before it has drawn.
+- **On a phone** the page no longer says "or drop files here": nothing can be dropped there. iPads and computers still say it.
+- **Checked on the Mac:** `npm run test:app` in WebKit (47 of 47). The Drive tests in WebKit, from a temporary copy with a normal profile
+  ([why](docs/gotchas/testing.md)): all pass but the one about picking a folder, which WebKit can't do. The five tabs in the iPhone 18 Pro Simulator at
+  normal, largest and largest accessibility text: every name whole, on one line, the lit tab right.
+- **Not tested:** a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read the five translations.
+
+**Next step:** land with part `app`, then a new TestFlight build for the tab.
 ### 30 December 2026 — Bug hunt, round 1 (`claude/bug-hunt-2026-12-30-2ad61c`, Claude Opus, two sessions)
 
 Every area of the website, its tools, the Worker and the iPhone app's web code read afresh, the beta features most deeply. 409 findings listed, 20 of
@@ -105,34 +128,47 @@ Firestore rules, no migration.
 - **What hurt most:** a lesson, a post or a practice lost on the way to signing in; credits refused though bought; no camera in Live lessons from the
   app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
 - **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
+- **Late fixes:** the last quick change in a tool is kept when the page is reloaded at once; signing in from your own tool, routine or lesson says it is
+  still on this device, not that it may have been deleted; the Song Studio tapping test, which failed at random, taps on the beat.
 - **Not tried:** a phone, by ear, a real call, real payments.
+- **Decided (Bryan, 30 December):** when free AI is used up, paused or over budget, anyone with credits goes on with them, also someone who picked "free"
+  ("it should automatically switch to paid credits"). The line at the AI box says so; an own key still comes first (`ai-payer.ts`, `run-engine.ts`).
 - **Left:** the "Waiting for Bryan" list in the doc.
 
 **Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
 
-### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
+### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
-Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
-part needs an app build. **Not landed.** Merged with main at `4364e1cc`; since `f187ecb9` it has the upload progress and the offer after a download.
+Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
 
-- **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
-  at a time. After changing over, the browser's files stay apart until "Add them here", as with a second Google account. No new migration.
-- **iPhone:** `CloudSyncPlugin.swift` opens the Allow screen in the system sign-in window and tells of mobile data. Files from 20 MB
-  wait for Wi-Fi, with Send now; from 50 MB My files asks to keep the app open. The app's folder is never emptied at sign-out, so nothing is offered to
-  remove there.
-- **Both on Dropbox too:** the upload progress (`files/sync/upload-sender.ts`, shared with Drive) and the offer after a download, with a button for each
-  service that can be connected. Both still wait for `/files?try-new`, and the offer is only made on the website.
-- **Off by themselves:** `CLOUD_SYNC` without `ios`, `CLOUD_SYNC_DROPBOX = ""`, and no Dropbox app key yet. App Review has to be told
-  ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)).
-- **What changes for people now:** only words. The notes at sign-out, the storage line and the second-account question name the service, or say cloud storage.
-- **Tested** with pretend services only. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), a real iPhone, mobile data
-  ([iphone-sync](docs/test-later.md#iphone-sync)).
+- **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
+  `connect-src` in `firebase.json`. The iPhone app stays off.
+- **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
+  Everybody sees this. Each sentence was compared with the code and is true. An older one wasn't, with Drive either: "Recordings you make stay on your device" under Live lessons.
+  Bryan had it corrected on 30 December; it now ends "unless you connect Google Drive or Dropbox".
+- **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
+  a new yes. It covers Dropbox for staff only.
+- **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
+  or the secret staff get only Drive, as today. The code people load is the same; only the policy header and the privacy page change for everyone.
+- **The Dropbox app exists** (30 December, [A35](docs/human-tasks.md#a35)): its key is in `settings.ts`, and Bryan stored the secret, so landing this shows Dropbox to staff at once.
+- **Not tested:** the real Dropbox, with this key or otherwise, and anything on the live site.
 
-- **Rollback row** when it lands: "Dropbox is off and nobody has a Dropbox key, so both can go back. Once Dropbox has users: `CLOUD_SYNC_DROPBOX = ""`, keep the secret
-  and the Worker version ([why](docs/rollback.md#dropbox-off))."
+**Next step, in this order:**
 
-**Next step:** land it switched off, after `claude/firebase-core-later`, which makes room on the home page. Then [the steps to switch on](docs/plans/my-files-sync.md#dropbox-second):
-Bryan's yes to the privacy text, his [A35](docs/human-tasks.md#a35), and a TestFlight build.
+1. **Privacy page's date:** set to 30 December 2026, the day it lands. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
+2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
+3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
+
+- **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
+  don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
+### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
+
+The app makes the tool as tall as its content, so in a short window the chords' lower lines sat under the window's edge and the playing bar
+went out of sight (100 to 124 px in the test). The page now follows it to the part of itself that shows, in the tool alone, as Safari lets
+no tool scroll the app's page. The full score, played as written, now follows too and can be read ahead. Parts **sandbox,app** (`lab-sheet` has a
+new `lineBox(bar)`). Tests in `song-studio.spec.ts`, "stays on the screen in a short window"; the score one passes in WebKit too.
+
+**Next step:** Bryan tries it with a song of his. Not built: a marker on the lead sheet and the score while the recording plays.
 
 ### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 

@@ -974,6 +974,9 @@ export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
       ?.flush()
       .catch(() => undefined);
   };
+  // On a reload of the whole site the page around the tool is already going at `pagehide`, and what is sent
+  // then can be lost; `beforeunload` comes while it still listens (computers; the iPhone never sends it).
+  window.addEventListener("beforeunload", flushSave);
   window.addEventListener("pagehide", flushSave);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushSave();

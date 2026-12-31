@@ -13,9 +13,9 @@ export const FIXED_SETTINGS = {
   // Google's id for My files with Google Drive (files/cloud.ts). It does nothing while CLOUD_SYNC is "".
   GOOGLE_DRIVE_CLIENT_ID:
     "138237056136-mo5pgcoda28sfdjvos29ffhqmbkpnv57.apps.googleusercontent.com",
-  // Dropbox's app key, not secret, for My files with Dropbox: empty until A35 in docs/human-tasks.md. It does nothing
-  // while CLOUD_SYNC_DROPBOX is "".
-  DROPBOX_APP_KEY: "",
+  // The "App key" of Bryan's Dropbox app, for My files with Dropbox (A35 in docs/human-tasks.md). Not secret; the app
+  // secret never goes in a file. It does nothing while CLOUD_SYNC_DROPBOX is "".
+  DROPBOX_APP_KEY: "7f1suqe2jvesoub",
   // IndexNow key, public by design: the site serves it at /<key>.txt (apps/web/public). scripts/indexnow-changes.mjs
   // reads this line.
   INDEXNOW_KEY: "fa1fd02abd93888cd65b992868737663",

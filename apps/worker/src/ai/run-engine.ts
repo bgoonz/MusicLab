@@ -238,7 +238,7 @@ export function createRunEngine({
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
     repairTier?: FreeTier,
-    /** The model and effort the musician chose, used for paid runs. `payWith` skips the other purse. */
+    /** The model and effort the musician chose, used for paid runs. `payWith: "credits"` leaves free AI alone. */
     chosen?: {
       model?: string;
       effort?: Effort;
@@ -284,14 +284,18 @@ export function createRunEngine({
         replace,
       });
     let begun = await begin();
-    // Choosing free AI never falls through onto paid credits. Omitting payWith keeps the default order,
-    // the app's too (apps/web ai-payer.ts): free AI, then credits when free AI can't pay for this.
+    // Free AI can't pay for this: credits do, for someone who chose "free" too, which means free first
+    // (Bryan, 30 December: "it should automatically switch to paid credits if they have credits").
+    // The app's order as well (apps/web ai-payer.ts). With too few credits (`ready` in /free/status)
+    // "free" still hears why free AI can't pay.
     if (
       !begun.ok &&
       begun.reason !== "busy" &&
-      chosen?.payWith !== "free" &&
       billingFor(uid) &&
-      deps.ledger
+      deps.ledger &&
+      (chosen?.payWith !== "free" ||
+        (await deps.ledger.balance(uid)).availableMicro >=
+          toMicro(config.billing.holdUsd))
     )
       return paidRun(c, work, failure, chosen, buildHold(kind));
     // The person asked to stop the run that's going and start this one. The slot is taken here;
