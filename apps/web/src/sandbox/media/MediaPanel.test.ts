@@ -126,6 +126,16 @@ function panel(options: { link?: boolean; separator?: boolean } = {}) {
       (props((p) => Boolean(p.onPlay)).onPlay as () => void)();
       await page.settle();
     },
+    /** The player's own Play or Pause button. */
+    async press(name: "Play" | "Pause") {
+      const button = find(
+        page.result,
+        ({ type, props }) =>
+          type === "button" && String(props.children).endsWith(name),
+      )!;
+      (button.props.onClick as () => void)();
+      await page.settle();
+    },
     async end() {
       ends.finish();
       await page.settle();
@@ -217,4 +227,69 @@ it("keeps a video link's recording when a file is dropped on it", async () => {
     find(t.page.result, ({ props }) => Boolean(props.onRecording)),
   ).toBeTruthy();
   expect(t.states.at(-1)!.name).toBeUndefined();
+});
+
+it("plays the passage again from its start with the player's own button, once it ended with Loop off", async () => {
+  const t = panel();
+  await t.open("a.mp3", "audio/mpeg", 60);
+  await t.send(
+    { action: "range", start: 10, end: 20 },
+    { action: "loop", loop: false },
+  );
+  await t.play();
+  // The panel looks ten times a second: it saw 19.95, and the passage ended before its next look.
+  t.el.currentTime = 20.01;
+  await t.end();
+  expect(t.el.paused).toBe(true);
+  await t.press("Play");
+  expect(t.el.currentTime).toBe(10);
+  expect(t.el.paused).toBe(false);
+});
+
+it("starts no new pass when Loop is turned off in the gap", async () => {
+  const t = panel();
+  await t.open("a.mp3", "audio/mpeg", 60);
+  await t.send(
+    { action: "range", start: 10, end: 20 },
+    { action: "gap", gap: 2 },
+  );
+  await t.play();
+  await t.end();
+  await t.send({ action: "loop", loop: false });
+  gap.next!();
+  expect(t.el.paused).toBe(true);
+});
+
+it("starts the next pass where the musician pressed in the gap, and only that one", async () => {
+  const t = panel();
+  await t.open("a.mp3", "audio/mpeg", 60);
+  await t.send(
+    { action: "range", start: 10, end: 20 },
+    { action: "gap", gap: 2 },
+  );
+  await t.play();
+  // Moved while it played: the next pass still begins at the start.
+  await t.send({ action: "seek", time: 12 });
+  await t.end();
+  gap.next!();
+  expect(t.el.currentTime).toBe(10);
+  await t.end();
+  await t.send({ action: "seek", time: 15 });
+  gap.next!();
+  expect(t.el.currentTime).toBe(15);
+  await t.end();
+  await t.send({ action: "seek", time: 45 });
+  gap.next!();
+  expect(t.el.currentTime).toBe(10);
+});
+
+it("says Play again when Pause is pressed while a new mix loads", async () => {
+  const t = panel();
+  await t.open("a.mp3", "audio/mpeg", 60);
+  await t.play();
+  // The browser pauses a player whose address changes, without an event.
+  t.el.paused = true;
+  await t.press("Pause");
+  await t.press("Play");
+  expect(t.el.paused).toBe(false);
 });

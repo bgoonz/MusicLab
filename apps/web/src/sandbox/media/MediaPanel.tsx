@@ -900,15 +900,21 @@ export function MediaPanel({
     wanted.current = false;
     ownPause.current?.();
     media.current?.pause();
+    // A player that is loading a new mix is paused already, and says nothing when it is paused again.
+    setPlaying(false);
   }
 
-  /** Play as the tool asks: from the loop's start when outside it, from the top after the end. */
+  /**
+   * Play, from the tool or this player's button: from the loop's start when outside it or between two passes,
+   * from the top after the end. It asks the player where it is: `time` can be a tenth of a second behind.
+   */
   function playAsAsked() {
     const el = media.current;
     if (!el) return;
     const d = latest.current.duration || el.duration || 0;
     const r = latest.current.range;
-    if (r && (el.currentTime < r.start || el.currentTime >= r.end))
+    if (passGap.current.waiting) playFrom(nextPassStart());
+    else if (r && (el.currentTime < r.start || el.currentTime >= r.end))
       playFrom(r.start);
     else playFrom(el.currentTime >= d ? 0 : el.currentTime);
   }
@@ -926,6 +932,16 @@ export function MediaPanel({
     };
   });
 
+  /** Where the pass after the gap begins: the passage's start, or where the musician moved to in it meanwhile. */
+  function nextPassStart() {
+    const l = latest.current;
+    const start = l.range?.start ?? 0;
+    const to = soughtTo.current;
+    return to !== null && to >= start && to < (l.range?.end ?? l.duration)
+      ? to
+      : start;
+  }
+
   /** The passage finished: count it, speed up if training, then repeat (after the gap) or stop. */
   function finishPass() {
     const el = media.current;
@@ -940,11 +956,15 @@ export function MediaPanel({
       else pauseSong();
       return;
     }
+    // Only a move made from here on, in the gap, is where the next pass begins.
+    soughtTo.current = null;
     setPasses((n) => n + 1);
     if (l.trainer)
       setRate((r) => clampRate(Math.min(l.trainer!.to, r + l.trainer!.step)));
-    // Read when it plays: the passage can be moved in the gap.
-    const again = () => playFrom(latest.current.range?.start ?? 0);
+    // Read when it plays: the passage can be moved in the gap, or Loop turned off.
+    const again = () => {
+      if (latest.current.loop) playFrom(nextPassStart());
+    };
     if (!l.loop) {
       pauseSong();
       return;
@@ -1459,13 +1479,8 @@ export function MediaPanel({
             <button
               type="button"
               onClick={() => {
-                if (!playing)
-                  return playFrom(
-                    range && (time < range.start || time >= range.end)
-                      ? range.start
-                      : time,
-                  );
-                pauseSong();
+                if (playing) pauseSong();
+                else playAsAsked();
               }}
             >
               {playing ? t("player\u0004Pause") : t("player\u0004Play")}
@@ -1504,10 +1519,14 @@ export function MediaPanel({
               setHint("");
               setBlocked(false);
             }}
-            onPause={() => setPlaying(false)}
+            onPause={() => {
+              setPlaying(false);
+              setTime(media.current?.currentTime ?? 0);
+            }}
             onEnded={() => {
               ownPause.current?.();
               setPlaying(false);
+              setTime(media.current?.currentTime ?? 0);
               if (
                 !latest.current.range ||
                 latest.current.range.end >= latest.current.duration - 0.05
