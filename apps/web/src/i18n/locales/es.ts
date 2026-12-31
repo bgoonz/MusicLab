@@ -111,7 +111,7 @@ const catalog: Catalog = {
   "Build": "Crear",
   "Planner model": "Modelo del planificador",
   "Model": "Modelo",
-  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "Auto usa Claude Sonnet 5.5, o Claude Opus 5.5 para solicitudes más difíciles.",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.6 or 5.5 for harder requests.": "Auto usa Claude Sonnet 5.5, o Claude Opus 5.6 o 5.5 para solicitudes más difíciles.",
   "Plan step": "Paso del plan",
   "Plan first": "Primero un plan",
   "Skip the plan": "Omitir el plan",

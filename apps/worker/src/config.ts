@@ -103,7 +103,7 @@ export interface FreeConfig {
    * be given when the musician leaves the model to Auto (on since 9 December). Free builds always use
    * their FREE_TIERS model (Bryan, 11 December), whatever this says. Empty: lessons and the planner keep
    * FREE_ASSISTS and ignore Auto. Paid requests always honour Auto, choosing among PAID_MODELS (tool
-   * requests only Sonnet 5.5 and Opus 5.5 of them, TOOL_AUTO_MODELS in the generator).
+   * requests only Sonnet 5.5 and Opus 5.5 of them, TOOL_AUTO_MODELS in the generator, and Opus 5.6 for a hard new tool).
    */
   freeAutoModels: string[];
 }

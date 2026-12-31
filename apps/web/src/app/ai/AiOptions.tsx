@@ -387,7 +387,7 @@ export function AiOptions({
                 {building && isAuto(currentModel) && (
                   <p className={c("hint")} data-testid="ai-auto-hint">
                     {t(
-                      "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.",
+                      "Auto uses Claude Sonnet 5.5, or Claude Opus 5.6 or 5.5 for harder requests.",
                     )}
                   </p>
                 )}

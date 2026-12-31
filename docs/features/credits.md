@@ -243,8 +243,15 @@ and cost and make a decision."
   - **To compare builds**, a saved version keeps the choices that weren't the defaults (`madeWith`), and the gear shows them.
   - The choices are kept on the device, per account (`services/ai/build-choices.ts`): the account's settings document
     already has the 20 fields `firestore.rules` allows. The build model and effort sync as before.
-- **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
-  30 days, the same rule as Fable 5.2, which was already offered.
+- **Claude Opus 5.6** can be chosen by name, and since 31 December Auto's plan may name it for a hard new tool
+  (Bryan: "make sure Sonnet considers 5.6 as an option"). Anthropic keeps what is sent to it for 30 days, the same rule
+  as Fable 5.2; that is why it was never a default before.
+  - The plan's answer has a `model` for a hard tool: Opus 5.6 or Opus 5.5 (`brief.ts`). None, or another one: Opus 5.5.
+    Both cost $4 in and $20 out per million tokens, so the hold and the limits are unchanged.
+  - It needs Opus 5.6 in the host's list (`PAID_MODELS`, passed as `AutoOptions.allowed`). Take it out there to switch this off.
+  - If it can't be used (its service fails, or a key that allows only zero retention refuses it), Opus 5.5 writes the tool:
+    one try, no wait, no error, and the line "Auto chose" changes to Opus 5.5. Only calls with a known cost are charged.
+  - Unchanged: free builds, changes and fixes, a plan that failed or was skipped, a model chosen by name, lessons and the planner.
 - **How it picks** (`packages/generator/src/models/pick-model.ts`): one call to Claude Opus 5.5 at low effort, at most
   1,200 output tokens and 20 seconds, with the request's words (up to 1,500 characters), a few facts (pictures,
   the current tool's size, the number of errors; never the code) and the candidates' cost, speed and strengths.
@@ -257,7 +264,7 @@ and cost and make a decision."
   in the free budget.
 - **Tool requests choose between two models** (Bryan, 11 December; step 1.2 of the
   [build cost plan](../plans/ai-build-cost-and-speed.md)): a build, change or fix on Auto gets Sonnet 5.5 for
-  everyday requests or Opus 5.5 for hard ones (`TOOL_AUTO_MODELS`), whatever else the host allows. Each model
+  everyday requests or Opus 5.5 for hard ones (`TOOL_AUTO_MODELS`; a hard new tool also Opus 5.6, above), whatever else the host allows. Each model
   keeps its own prompt cache, so two models find it warm more often than six. Lesson notes and the planner
   still choose among all six. A model picked by name is unaffected.
 - **Free builds always use Opus 5.5** at medium effort (`FREE_TIERS`; Bryan, 11 December: "They should use

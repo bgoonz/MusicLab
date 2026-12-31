@@ -538,7 +538,7 @@ export function createRunEngine({
     // paid model is the default if the pick fails. Page help keeps its fixed model.
     const auto: AutoOptions =
       !options.model && requested?.autoModel
-        ? { candidates: autoCandidates(allowed), fallback: model }
+        ? { candidates: autoCandidates(allowed), fallback: model, allowed }
         : false;
     c.header("X-Paid", "1");
     return respond(

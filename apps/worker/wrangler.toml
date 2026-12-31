@@ -40,7 +40,8 @@ FREE_REPAIRS_PER_BUILD = "2"
 FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 # "Auto" model choice (9 December): when the musician leaves the model to Auto, a short Opus 5.5 low-effort
 # call picks the model first. Paid requests pick among PAID_MODELS (a tool build, change or fix only Sonnet 5.5
-# or Opus 5.5, TOOL_AUTO_MODELS in packages/generator; Bryan, 11 December); free lesson notes and planner
+# or Opus 5.5, TOOL_AUTO_MODELS in packages/generator; Bryan, 11 December; a hard new tool also Opus 5.6, while
+# PAID_MODELS lists it; Bryan, 31 December); free lesson notes and planner
 # requests among the models below. Free builds always use FREE_TIERS's model, Opus 5.5 (Bryan, 11 December:
 # "Free builds only happen twice per user and we want to funnel new users into using the website"). The pick
 # is charged to the free budget. The effort and the count still come from FREE_ASSISTS, whose model is the

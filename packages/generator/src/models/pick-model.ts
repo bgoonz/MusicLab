@@ -89,7 +89,8 @@ export const AUTO_CANDIDATES: AutoCandidate[] = [
 
 /**
  * What Auto may give a tool build, change or fix (Bryan, 11 December; step 1.2 of
- * docs/plans/ai-build-cost-and-speed.md): Sonnet 5.5 for everyday requests, Opus 5.5 for hard ones. Each model
+ * docs/plans/ai-build-cost-and-speed.md): Sonnet 5.5 for everyday requests, Opus 5.5 for hard ones. The plan of
+ * a new tool may also name Opus 5.6 (BRIEF_HARDEST_MODEL, brief.ts). Each model
  * keeps its own prompt cache, so two models instead of six find it warm more often. Lesson notes and the
  * planner still choose among every candidate their host allows. A model picked by name is unaffected.
  */
@@ -109,6 +110,13 @@ export function toolAutoOptions(
       TOOL_AUTO_MODELS.includes(c.id),
     ),
   };
+}
+
+/** Whether a host lets Auto use this model. Without a list of its own, a host allows every one. */
+export function autoMayUse(auto: AutoOptions | undefined, id: string): boolean {
+  if (auto === false) return false;
+  const ids = auto?.allowed ?? auto?.candidates?.map((c) => c.id);
+  return !ids || ids.includes(id);
 }
 
 /** The candidates Auto may use, limited to `allowed` (for example the Worker's PAID_MODELS) when given. */
@@ -262,7 +270,15 @@ export async function pickModel(
 
 /** How a host lets Auto run: which models it may pick and the default if the pick fails. `false`: never (the model is fixed). */
 export type AutoOptions =
-  | { candidates?: AutoCandidate[]; fallback?: string }
+  | {
+      candidates?: AutoCandidate[];
+      fallback?: string;
+      /**
+       * Every model the host allows. A new tool's plan may name one that isn't a candidate (Opus 5.6, brief.ts),
+       * which the picker for lessons and the planner is never offered.
+       */
+      allowed?: readonly string[];
+    }
   | false;
 
 /**
