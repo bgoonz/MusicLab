@@ -1696,6 +1696,8 @@ function RunningFrame({
                   }}
                   aria-haspopup="dialog"
                   aria-expanded={panel.open}
+                  // What Android's Back looks for (native/shell.ts).
+                  data-tool-panel-open={panel.open || undefined}
                   data-testid="tool-panel"
                   icon={
                     panel.settings ? (

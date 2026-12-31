@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
+import { coverPage } from "./cover";
 
 /** True when a pointer event on a <dialog> landed on its backdrop, outside the dialog's box. */
 function onBackdrop(
@@ -52,7 +53,10 @@ export function Modal({
     const dialog = ref.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
+    // Nothing behind it can be pressed: an Undo for something done in here is drawn in here.
+    const uncover = coverPage(dialog);
     return () => {
+      uncover();
       if (dialog.open) dialog.close();
     };
   }, []);

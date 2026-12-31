@@ -1,6 +1,7 @@
 /**
- * What covers the whole window, while something does: a tool in full page, a video in full page. In the browser's
- * real full screen only what is inside that element is drawn, so the Undo message moves into it (UndoMessage.tsx).
+ * What covers the whole window, while something does: a tool in full page, a video in full page, a dialog
+ * (Modal.tsx). In the browser's real full screen only what is inside that element is drawn, and behind a dialog
+ * nothing can be pressed, so the Undo message moves into it (UndoMessage.tsx).
  */
 let covers: readonly HTMLElement[] = [];
 const listeners = new Set<() => void>();

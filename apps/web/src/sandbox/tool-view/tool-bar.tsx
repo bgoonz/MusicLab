@@ -108,37 +108,39 @@ export function ToolBar({
           <span className={c("tool-bar-label")}>{t("Reset")}</span>
         </Button>
       )}
-      {!fullPage && !failed && (
+      {/* One button with other words, so the keyboard stays on it. */}
+      {(fullPage || !failed) && (
         <Button
           size="sm"
           className={c("tool-bar-button")}
-          onClick={onFullScreen}
-          data-testid="tool-full-screen"
+          onClick={(event) => {
+            // Not after a touch or a click: the next Space (a foot pedal's too) is then the tool's.
+            if (event.detail !== 0) event.currentTarget.blur();
+            if (fullPage) onExit?.();
+            else onFullScreen();
+          }}
+          data-testid={fullPage ? "full-page-exit" : "tool-full-screen"}
           icon={
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-            </svg>
+            fullPage ? undefined : (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+              </svg>
+            )
           }
         >
-          <span className={c("tool-bar-label")}>{t("Full screen")}</span>
-        </Button>
-      )}
-      {fullPage && (
-        <Button
-          size="sm"
-          className={c("tool-bar-button")}
-          onClick={onExit}
-          data-testid="full-page-exit"
-        >
-          {t("Exit full screen")}
+          {fullPage ? (
+            t("Exit full screen")
+          ) : (
+            <span className={c("tool-bar-label")}>{t("Full screen")}</span>
+          )}
         </Button>
       )}
       {page && tail && <div className={c("tool-bar-tail")}>{tail}</div>}
