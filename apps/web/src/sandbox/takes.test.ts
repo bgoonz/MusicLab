@@ -275,6 +275,48 @@ describe("the app's take recorder", () => {
     expect((await store.get(id))!.peaks.length).toBeGreaterThan(0);
   });
 
+  describe("a take changed while its waveform is read", () => {
+    const midway = async () => {
+      const all = setup();
+      let read: (peaks: number[]) => void = () => {};
+      all.env.peaks = () => new Promise((resolve) => (read = resolve));
+      const { id } = (await all.host.handle({ action: "record" }, true)) as {
+        id: string;
+      };
+      all.recorders[0]!.chunk(500);
+      all.advance(3_000);
+      const stopped = all.host.stop();
+      await vi.waitFor(async () =>
+        expect(await all.store.get(id)).toBeTruthy(),
+      );
+      return { ...all, id, stopped, read: () => read([0.5, 0.5]) };
+    };
+
+    it("keeps its new name and note", async () => {
+      const { host, id, stopped, read, store } = await midway();
+      await host.rename(id, "Verse");
+      await host.handle({ action: "note", id, note: "Rushed" }, true);
+      read();
+      expect(await stopped).toMatchObject({
+        id,
+        name: "Verse",
+        note: "Rushed",
+      });
+      const kept = (await store.get(id))!;
+      expect(kept).toMatchObject({ name: "Verse", note: "Rushed" });
+      expect(kept.peaks.length).toBeGreaterThan(0);
+    });
+
+    it("stays deleted, and isn't told of as finished", async () => {
+      const { host, id, stopped, read, store, states } = await midway();
+      await host.remove(id);
+      read();
+      expect(await stopped).toBeNull();
+      expect(await store.get(id)).toBeFalsy();
+      expect(states.some((state) => state.finished)).toBe(false);
+    });
+  });
+
   it("plays a quiet take louder, as one gain to -6 dBFS, and keeps its file as recorded", async () => {
     const { host, env, advance, recorders, audios, store } = setup();
     // A faint microphone: the loudest moment is -28 dBFS.
