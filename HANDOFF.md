@@ -280,14 +280,20 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739
 
 - **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
   don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
-### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
+### 31 December 2026 — Song Studio: a visitor on a slow connection is asked what's playing too (`claude/song-studio-late-offer`, Claude Opus)
 
-Bryan: "if the guitar was loud in the recording at a certain point, it should be loud in the playback of the notes". MuScriptor gives no
-loudness, so the full score played every note alike. In a separated song each note's is now measured in its own part and the score plays by it
-([how](docs/features/song-studio.md)). The page is unchanged, note for note (tested). Measured on Bryan's neo-soul and Hozier songs: the parts now
-differ, and it takes under 0.1 s. Imported scores play as before: `dynamics` counts only in a file Song Studio wrote (it now names itself in `software`). Parts **sandbox,worker,app** (REFERENCE.md is the worker's).
+Found on the live site: the tool learned that MuScriptor is on offer only as it started, and the Worker's answer beat that by 0.1 s. When it came
+later the visitor was never asked, and got the plainer notes. The app now tells a tool that is running (`media-parts`), and it asks while the song is
+still being written down ([how](docs/features/song-studio.md)). Asking sends nothing; the free limits are as they were. Parts **sandbox,app**, in that
+order: an older sandbox drops the message. Tests: "late" in `song-studio.spec.ts`, which need `E2E_FREE_API=https://free.test`.
 
-**Next step:** Bryan listens to a separated song's score with it. Not built: a song that isn't separated, and the lead sheet's chords, still play evenly.
+**Next step:** land it, then `node scratch/live-check-loudness/asked.mjs <mp3> late` on the Mac should say "asked: true".
+
+### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`), live (`d9315fd8`)
+
+In a separated song each note's loudness is measured in its own part and the score plays by it ([how](docs/features/song-studio.md)); checked on the
+live site on 31 December. **Next step:** Bryan listens; a song written before it plays evenly until its notes are written again. Not built: a song that
+isn't separated, and the lead sheet's chords, still play evenly.
 
 ### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
 

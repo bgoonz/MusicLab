@@ -433,6 +433,8 @@ export class SandboxController {
   #picking = false;
   /** What the tool was last told about My files (init's myFiles, then "my-files" input). */
   #myFiles = false;
+  /** Whether the tool was told it can have each instrument written apart (init's mediaParts, or "media-parts" input). */
+  #partsTold = false;
   /** While the sound check runs, the tool's own microphone would hear the chirps; hold its attacks back. */
   #calibrating: AbortController | null = null;
   /** The musician put the headphones back on after holding one side to the microphone. */
@@ -578,12 +580,7 @@ export class SandboxController {
       mediaOpen: true,
       ...(this.#options.mediaLink ? { mediaLink: true } : {}),
       ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
-      ...(this.#options.transcribeMedia &&
-      (typeof this.#options.partsMedia === "function"
-        ? this.#options.partsMedia()
-        : this.#options.partsMedia)
-        ? { mediaParts: true }
-        : {}),
+      ...(this.#hearsParts() ? { mediaParts: true } : {}),
       ...(this.#options.openPassage ? { pickPassage: true } : {}),
       ...(this.#options.pickFile?.available() ? { myFiles: true } : {}),
       // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
@@ -592,6 +589,15 @@ export class SandboxController {
         ? { sounds: { ...instrumentSounds() } }
         : {}),
     };
+  }
+
+  /** Whether this tool may have each instrument written apart, as far as the app knows now. */
+  #hearsParts(): boolean {
+    const { transcribeMedia, partsMedia } = this.#options;
+    return Boolean(
+      transcribeMedia &&
+      (typeof partsMedia === "function" ? partsMedia() : partsMedia),
+    );
   }
 
   #afterInit() {
@@ -688,6 +694,17 @@ export class SandboxController {
       this.#myFiles = available;
       this.#post({ type: "input", event: { kind: "my-files", available } });
     }
+  }
+
+  /**
+   * The Worker's answer on writing each instrument apart is in (ToolFrame). A tool that started without it, as on
+   * a slow connection, hears of it now.
+   */
+  sendMediaParts() {
+    if (this.#partsTold || !this.#ready || !this.#hearsParts()) return;
+    if (this.#status !== "running" && this.#status !== "booting") return;
+    this.#partsTold = true;
+    this.#post({ type: "input", event: { kind: "media-parts" } });
   }
 
   /**
@@ -1173,6 +1190,7 @@ export class SandboxController {
         if (this.#ready) return;
         this.#ready = true;
         this.#initMyFiles();
+        this.#partsTold = this.#hearsParts();
         this.#post(this.#initMessage());
         this.#afterInit();
         break;

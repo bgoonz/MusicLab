@@ -2524,3 +2524,93 @@ test.describe("Stems on a phone", () => {
     }
   });
 });
+
+/**
+ * The Worker's offer with MuScriptor in it, held back until `arrive()`: a slow connection. The ticket and the notes are
+ * answered here. Returns the tickets asked for.
+ */
+async function lateNotesOffer(page: import("@playwright/test").Page) {
+  const { offered } = await standInStems(page);
+  let arrive = () => {};
+  const held = new Promise<void>((done) => (arrive = done));
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST",
+    "Access-Control-Allow-Headers": "authorization, content-type, x-firebase-appcheck",
+  };
+  const answer = (route: import("@playwright/test").Route, json: unknown, status = 200) =>
+    route.request().method() === "OPTIONS" ? route.fulfill({ status: 204, headers }) : route.fulfill({ status, json, headers });
+  await page.route("**/free/offer*", async (route) => {
+    await held;
+    return answer(route, {
+      limit: 2,
+      tiers: [{ model: "anthropic/claude-opus-5.5", effort: "medium", builds: 2 }],
+      assists: { model: "deepseek/deepseek-v4.1-flash", effort: "medium", builds: 10 },
+      packs: [],
+      stems: { perDay: 10, visitorPerDay: 2 },
+      notes: { perDay: 15 },
+    });
+  });
+  const tickets: unknown[] = [];
+  await page.route("**/free/notes/ticket", (route) => {
+    if (route.request().method() === "POST") tickets.push(route.request().postDataJSON());
+    return answer(route, { url: "https://notes.test/transcribe", token: "t" });
+  });
+  const at = (i: number) => 0.5 + i * 0.5;
+  const notes = Array.from({ length: 16 }, (_, i) => [
+    { midi: 36 + (i % 3) * 7, time: at(i), duration: 0.45, instrument: "electric_bass" },
+    { midi: 60 + (i % 3) * 4, time: at(i), duration: 0.45, instrument: "acoustic_piano" },
+  ]).flat();
+  await page.route("https://notes.test/**", (route) =>
+    route.request().method() === "POST"
+      ? answer(route, { job: "job-1" }, 202)
+      : answer(route, { notes, drums: [], beats: Array.from({ length: 16 }, (_, i) => at(i)), downbeats: [0, 4, 8, 12].map(at), meter: 4 }),
+  );
+  return { offered, tickets, arrive };
+}
+
+// 31 December 2026: on the live site the Worker's answer beat the tool's start by a tenth of a second. A visitor whose
+// answer came later was never asked, and got the plainer notes.
+test("a visitor whose offer comes late is still asked what is playing, while the song is being written down", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered, tickets, arrive } = await lateNotesOffer(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  // Two seconds late, and past the chords: the notes are being written already.
+  await page.waitForTimeout(2_000);
+  await expect(frame.locator("#status")).toContainText("Writing down", { timeout: 60_000 });
+  await expect(ask).toHaveCount(0);
+  arrive();
+  await expect(ask).toBeVisible();
+  // Asking sends nothing. The press does, once, and the song is written from the answer.
+  expect(tickets).toEqual([]);
+  for (const name of ["Piano", "Bass guitar"]) await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 60_000 });
+  expect(tickets).toHaveLength(1);
+});
+
+test("a late offer doesn't interrupt a song that is playing: its list waits in Settings", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered, tickets, arrive } = await lateNotesOffer(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await expect(frame.locator("#grid .bar").first()).toBeVisible({ timeout: 60_000 });
+  await frame.locator("#play button").press("Enter");
+  await expect(frame.locator("#time-now")).not.toHaveText("0:00");
+  await expect(frame.locator("#set-heard")).toHaveCount(0);
+  arrive();
+  await expect(frame.locator("#set-heard")).toHaveCount(1);
+  await expect(frame.getByRole("dialog", { name: "What's playing in this song?" })).toHaveCount(0);
+  await frame.locator("#play button").press("Enter");
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.getByRole("region", { name: "Instruments in the song" })).toBeVisible();
+  expect(tickets).toEqual([]);
+});
