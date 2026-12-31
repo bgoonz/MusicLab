@@ -838,7 +838,8 @@ test("every instrument chosen has a staff with its name, also when nothing was h
   // Seven instruments' staves, the piano's and the organ's two each, every one with its name and its clef's button.
   const clefs = frame.locator("#sheet .lab-sheet-clefs button:not([aria-hidden])");
   await expect(clefs).toHaveCount(9);
-  for (const name of ["Voice", "Electric Guitar", "Organ", "Bass Guitar", "Drums"])
+  // The page beside the AI's box is narrow: a name over 14 letters is written short there, a shared staff's too.
+  for (const name of ["Voice", "E. Gtr.", "Str., Tpt.", "Piano", "Organ", "Bass Guitar", "Drums"])
     await expect(frame.locator("#sheet svg text").filter({ hasText: name }).first()).toBeAttached();
   // A clef big enough for a finger where the staves leave room, and never over the next.
   const boxes = await clefs.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, bottom, width }) => ({ top, bottom, width })));
