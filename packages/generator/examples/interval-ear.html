@@ -244,11 +244,16 @@
     $("focus").value === "custom"
       ? custom
       : (FOCUS[$("focus").value] ?? FOCUS.all);
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   const preferences = () => ({
+    ...(lab.settings.preset
+      ? kept
+      : {
+          sound: $("sound").value,
+          direction: $("direction").value,
+          focus: $("focus").value,
+        }),
     best,
-    sound: $("sound").value,
-    direction: $("direction").value,
-    focus: $("focus").value,
     custom,
     weighted: $("weighted").checked,
     fixed: $("fixed").checked,
@@ -262,6 +267,7 @@
 
   // A routine opens the trainer with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
+    kept = saved;
     best = saved?.best ?? 0;
     tally = lab.tally(saved?.tally);
     if (saved?.weighted === false) $("weighted").checked = false;

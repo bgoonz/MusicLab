@@ -295,6 +295,7 @@
     passes = 0,
     missedTunes = [];
   let listening = false;
+  let asking = null; // the press of Start waiting for the microphone or MIDI, until it's called off
   let heard = []; // MIDI and on-screen keys
   let firstBeat = 0,
     playedBpm = 0,
@@ -419,6 +420,11 @@
     metronome: $("metronome").checked,
   });
 
+  // A routine sets everything kept here, and its settings never replace the musician's own.
+  const save = () => {
+    if (!lab.settings.preset) lab.save(preferences());
+  };
+
   lab.load().then((saved) => {
     const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
     for (const [key, el] of Object.entries(setting)) {
@@ -439,13 +445,16 @@
     el.addEventListener("change", () => {
       if (key === "input") showInput();
       if (key === "speed") showTempo();
-      lab.save(preferences());
+      save();
     });
-  for (const id of ["octaves", "metronome"]) $(id).addEventListener("change", () => lab.save(preferences()));
-  $("tune").addEventListener("change", () => {
+  for (const id of ["octaves", "metronome"]) $(id).addEventListener("change", save);
+  $("tune").addEventListener("change", chosen);
+  /** The musician picked a tune: the library arriving late leaves that choice alone. */
+  function chosen() {
+    wantedLibrary = null;
     choose();
-    lab.save(preferences());
-  });
+    save();
+  }
 
   function showInput() {
     keys.hidden = setting.input.value !== "keys";
@@ -457,6 +466,7 @@
 
   function choose() {
     stopListening();
+    stopReplay();
     const id = $("tune").value;
     $("dropped").textContent = "";
     if (id === "excerpt" && lab.excerpt) passage = lab.excerpt;
@@ -492,6 +502,7 @@
   }
 
   function setBars() {
+    stopReplay();
     const a = Math.max(1, Math.min(passage.bars, Number($("from").value) || 1));
     const b = Math.max(a, Math.min(passage.bars, a + MAX_BARS - 1, Number($("to").value) || a));
     $("from").value = String(a);
@@ -537,8 +548,7 @@
   $("next").addEventListener("click", () => {
     const options = [...$("tune").options].map((o) => o.value);
     $("tune").value = options[(options.indexOf($("tune").value) + 1) % options.length];
-    choose();
-    lab.save(preferences());
+    chosen();
   });
 
   // ---- Playing it for you ------------------------------------------------------------------
@@ -554,16 +564,14 @@
     const offset = passage.measures[from].start;
     const instrument = passage.clef === "bass" ? "cello" : "piano";
     if ($("metronome").checked) {
-      // The metronome under it too, on the meter's beats, accented on each bar's first (a pickup bar's
+      // The metronome under it too, on the meter's beats, accented on each bar's first (a pickup's
       // beats are counted back from the next bar).
-      const beatQ = 4 / passage.meter.unit,
-        beats = passage.meter.beats;
-      const anchor = (passage.measures[from + 1]?.start ?? offset) - offset;
+      const { unit } = lab.clock.meter;
+      const bars = barClock(passage.measures.slice(from, to + 1), unit);
+      const beatQ = 4 / unit;
       const totalQ = Math.max(...written.map((w) => w.start + passage.notes[w.index].length));
-      for (let q = anchor - Math.floor(anchor / beatQ + 1e-6) * beatQ; q < totalQ - 1e-6; q += beatQ) {
-        const k = Math.round((q - anchor) / beatQ);
-        lab.sound.click(t0 + q * beat, { accent: ((k % beats) + beats) % beats === 0 });
-      }
+      for (let n = Math.ceil(bars.lead - 1e-6); (n - bars.lead) * beatQ < totalQ - 1e-6; n++)
+        lab.sound.click(t0 + (n - bars.lead) * beatQ * beat, { accent: barAt(n, bars).accent });
     }
     let end = t0;
     for (const w of written) {
@@ -609,15 +617,27 @@
     // While listening the button is Done (own pace: score what was played) or Stop (with the beat:
     // not scored, as a passage stopped halfway says little).
     if (listening) return setting.timing.value === "free" ? finish() : lab.clock.stop();
+    // Pressed again while the browser asks for the microphone: called off.
+    if (asking) return void stopListening();
+    const ask = (asking = {});
+    wantedLibrary = null; // a take on this tune: the library arriving doesn't swap it
     stopReplay();
     $("error").textContent = "";
+    $("start").textContent = "Stop";
     try {
       if (setting.input.value === "mic") await lab.mic.start();
       if (setting.input.value === "midi") await lab.midi.start();
     } catch (error) {
+      if (asking !== ask) return;
+      stopListening();
       $("error").textContent = `${error.message} Choose Keys on screen in Settings to try it without.`;
       return;
     }
+    if (asking !== ask) {
+      if (!asking && !listening) lab.mic.stop();
+      return;
+    }
+    asking = null;
     heard = [];
     clicks = [];
     echo = null;
@@ -641,24 +661,64 @@
       freeTimer = setInterval(checkFreeEnd, 250);
       return;
     }
-    $("start").textContent = "Stop";
-    lab.clock.setRange({ from: 0, bars: to - from + 1, repeat: 1 });
+    const { length } = barClock(passage.measures.slice(from, to + 1), lab.clock.meter.unit);
+    lab.clock.setRange({ from: 0, beats: length, repeat: 1 });
     await lab.clock.start({ countIn: 1 });
   }
   $("start").addEventListener("click", start);
 
+  /* pickup-clock:start */
+  /**
+   * The bars played as the clock counts them, in beats of `unit` from the first note: where each starts,
+   * and the `length` the clock runs. A first bar shorter than its meter is a pickup; one that isn't whole
+   * beats comes `lead` of a beat after the clock starts, so the clicks stay on the beat.
+   */
+  function barClock(measures, unit) {
+    const first = measures[0],
+      last = measures.at(-1);
+    const beats = (quarters) => (quarters * unit) / 4;
+    const full = ({ meter }) => (meter.beats * unit) / meter.unit;
+    const starts = measures.map((m) => beats(m.start - first.start));
+    const pickup = starts.length > 1 && starts[1] < full(first) - 1e-6;
+    const lead = pickup ? Math.ceil(starts[1] - 1e-6) - starts[1] : 0;
+    const end = starts.at(-1) + Math.max(beats(last.length), full(last));
+    return { starts, pickup, lead, length: Math.ceil(end + lead - 1e-6) };
+  }
+  /** The bar (from 0) the clock's nth beat falls in, and whether it's the first beat of that bar. */
+  function barAt(n, { starts, pickup, lead }) {
+    const at = n - lead;
+    const bar = Math.max(
+      0,
+      starts.findLastIndex((start) => start <= at + 1e-3),
+    );
+    const accent = Math.abs(at - starts[bar]) < 1e-3 && !(pickup && !bar);
+    return { bar, accent };
+  }
+  /* pickup-clock:end */
+
   lab.clock.onBeat(
     ({ time, bar, beat, bpm, countingIn, ui }) => {
       if (!listening) return;
-      const accent = beat === 0;
       if (countingIn) {
+        const accent = beat === 0;
         // The clock plays the count-in's clicks; remember them, so their echo is learned.
         clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
         ui(() => ($("feedback").textContent = `Count-in: ${beat + 1}`));
         return;
       }
-      if (bar === 0 && beat === 0) {
-        firstBeat = time;
+      // The clock counts bars of the first one's meter from the first note: the music's own bars can differ.
+      const { beats, unit } = lab.clock.meter;
+      const bars = barClock(passage.measures.slice(from, to + 1), unit);
+      const n = bar * beats + beat;
+      if (n >= bars.length) {
+        // The music is over before the clock's last bar is.
+        ui(() => listening && lab.clock.stop());
+        return;
+      }
+      const { bar: shown, accent } = barAt(n, bars);
+      if (n === 0) {
+        // A pickup that isn't whole beats starts partway through one, so the clicks stay on the beat.
+        firstBeat = time + (bars.lead * (4 / unit) * 60) / bpm;
         playedBpm = bpm;
       }
       // The metronome keeps going the whole time you play (Settings turns it off).
@@ -666,8 +726,8 @@
         lab.sound.click(time, { accent });
         clicks.push({ time, accent, velocity: accent ? 1 : 0.6 });
       }
-      if (bar === to - from && beat === lab.clock.meter.beats - 1) reachedEnd = true;
-      ui(() => ($("feedback").textContent = `Bar ${bar + 1} of ${to - from + 1}`));
+      if (n + 1 >= bars.length) reachedEnd = true;
+      ui(() => ($("feedback").textContent = `Bar ${shown + 1} of ${to - from + 1}`));
     },
     { duringCountIn: true },
   );
@@ -737,6 +797,7 @@
     clearInterval(liveTimer);
     const was = listening;
     listening = false;
+    asking = null;
     $("from").disabled = $("to").disabled = false;
     $("locked").hidden = true;
     if (lab.clock.running) lab.clock.stop();
@@ -858,6 +919,7 @@
     }
     option.textContent = `Yours: ${opened.title}`;
     $("tune").value = "mine";
+    wantedLibrary = null;
     choose();
   }
 </script>

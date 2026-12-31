@@ -30,7 +30,8 @@ export interface TuningOptions {
   key?: string;
   /**
    * For transposing instruments: semitones from sounding to written pitch, or the instrument's key:
-   * "Bb" (trumpet, clarinet, tenor sax: +2), "Eb" (alto sax: +9), "F" (horn: +7). Default 0.
+   * "Bb" (trumpet, clarinet, soprano sax: +2), "Eb" (alto sax: +9), "F" (horn: +7). A tenor sax is 14 and
+   * a baritone sax 21. Default 0.
    */
   transpose?: number | "Bb" | "Eb" | "F" | "C";
   /**

@@ -173,7 +173,7 @@
     <p class="lab-hint" id="pairHint" role="status"></p>
   </div>
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="lab-settings">
       <label
         ><span class="lab-label">Cards a session</span
@@ -423,10 +423,13 @@
     }
     return saved;
   }
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   const preferences = () => ({
-    ...Object.fromEntries(
-      Object.entries(select).map(([k, el]) => [k, el.value]),
-    ),
+    ...(lab.settings.preset
+      ? kept
+      : Object.fromEntries(
+          Object.entries(select).map(([k, el]) => [k, el.value]),
+        )),
     boxes,
   });
 
@@ -434,10 +437,19 @@
   /** Save a moment after answering, so a quick run of answers is one save. */
   function saveSoon() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => lab.save(preferences()), 1500);
+    saveTimer = setTimeout(saveNow, 1500);
   }
+  function saveNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    lab.save(preferences());
+  }
+  // Left before that (a routine's Next): saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => saveTimer && saveNow());
 
   lab.load().then((saved) => {
+    kept = saved;
     for (const name of Object.keys(boxes))
       if (saved?.boxes?.[name]) boxes[name] = saved.boxes[name];
     const start = lab.settings.preset
@@ -528,7 +540,7 @@
     if (!queue.length) {
       $("prompt").textContent = "Nothing due in this deck today.";
       $("feedback").textContent =
-        "Raise New cards a session (under Advanced) to learn more now, or come back tomorrow.";
+        "Raise New cards a session (under Settings) to learn more now, or come back tomorrow.";
       return;
     }
     session = { queue, asked: 0, right: 0, missed: new Map() };
@@ -664,8 +676,7 @@
     $("hear").hidden = true;
     for (const element of Object.values(select)) element.disabled = false;
     $("locked").hidden = true;
-    clearTimeout(saveTimer);
-    lab.save(preferences());
+    saveNow();
     session = null;
     drawBoxes();
   }

@@ -41,9 +41,8 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The parts every tool has** (use them, don't hand-write them): the Start button with words, the mode switch, the Settings section, the Score / Streak / Best row, the answer words | `<lab-play-button kind>`, `<lab-mode-switch>`, `<lab-settings-section>`, `<lab-progress-row>`, `lab.answer` | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
-videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
-older, smaller versions of these two; they still work, but new tools use `lab.video` and
-`lab.media`.
+videos and files for them through `lab.video` and `lab.media` (`lab.youtube` and `lab.audio` are their
+older, smaller versions: not for new tools).
 
 ## Combining capabilities
 
@@ -606,17 +605,7 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
 - A range set while paused plays from its start at the next `start()`.
 
-Scoring a tap against the beat:
-
-```js
-const expected = [];
-lab.clock.onBeat(({ time }) => expected.push(time));
-document.addEventListener("keydown", () => {
-  const now = lab.clock.inputTime();
-  const nearest = expected.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
-  console.log(`${Math.round((now - nearest) * 1000)} ms`); // negative = early
-});
-```
+To judge taps against the beat, use `lab.score.match` with `lab.clock.inputTime()` (its example below).
 
 ## `lab.timing`: how late the sound reaches the musician
 
@@ -878,8 +867,8 @@ the start of a bar (`| 3/4 Am / G |`, `| 6/8 C |`) changes the meter from there.
 `{ bars: [{ chords: [{ symbol, beat, beats }], section?, style?, meter? }], beatsPerBar,
 sections: [{ name, bar, style? }], chordAt(bar, beat), styleAt(bar), meterAt(bar), meterMap }` with
 repeats written out (bars in playing order; `chordAt` loops). `styleAt` is the style written for the
-bar's section (or null); `meterMap` is the time-signature changes as `lab.clock.setTempoMap` marks
-(empty when the meter never changes). Anything it
+bar's section (or null); `meterMap` is the time-signature changes, once through, as `lab.clock.setTempoMap` marks
+(empty when the meter never changes; add `bars.length` to each `bar` for the next time round). Anything it
 can't read throws a RangeError naming the bar, e.g. `bar 2: "Q7" isn't a chord symbol`: show it.
 
 ## `lab.theory`: music theory
@@ -1219,7 +1208,7 @@ always stops receiving notes, even if `lab.midi.active` is false.
 Tuning options, taken by `lab.score.pitch`, `lab.score.cents`, these helpers and `<lab-tuner>`:
 `{ reference = 440 (A4 in Hz, 400–499), temperament = "equal" | "just" | "pythagorean" | [12 cent
 offsets, tonic first], key = "C" (concert pitch; the tonic for the temperament and movable do),
-transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), accidentals = "key" | "sharp" | "flat" (**set `accidentals: "key"` for any name a musician reads**: real ♯ and ♭ signs, spelled as the written key spells them, or C♯ E♭ F♯ A♭ B♭ with no `key`; left out, letter names are plain-text sharps like "A#4", for comparing in code), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
+transpose = 0 | "Bb" | "Eb" | "F" | semitones (written vs sounding: a B♭ trumpet's written D sounds C; tenor sax 14, baritone sax 21), accidentals = "key" | "sharp" | "flat" (**set `accidentals: "key"` for any name a musician reads**: real ♯ and ♭ signs, spelled as the written key spells them, or C♯ E♭ F♯ A♭ B♭ with no `key`; left out, letter names are plain-text sharps like "A#4", for comparing in code), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
 `lab.theory.noteLabel` system (`"german"`, `"solfege-ti"`, `"ut"`, `"movable-do-la"`, `"chromatic-do"`,
 `"degree"`, `"degree-name"`, `"integer"`) }`. The other systems name written pitch in the written key
 (a B♭ trumpet in concert E♭ reads F major: sounding B♭ is `"5"` in `degree`); fixed ones keep the
@@ -1228,7 +1217,7 @@ octave, relative ones drop it. An unknown `names` throws `RangeError`.
 - `lab.tuning.frequency(midi, options)`: the frequency of a (sounding) note.
 - `lab.tuning.name(midi, options)`: its name as the player reads it.
 - `lab.tuning.temperaments`: the cent offsets for each named temperament.
-- `lab.tuning.instruments`: tunings for a chromatic tuner, `{ id, label, group, courses: [{ name, midi }], transpose? }`. `courses` are sounding MIDI notes in string order (empty for chromatic, and for B♭, E♭ and F winds, which set `transpose`). `lab.tuning.instrument(id)` is one of them, or null.
+- `lab.tuning.instruments`: tunings for a chromatic tuner, `{ id, label, group, courses: [{ name, midi }], transpose? }`. `courses` are sounding MIDI notes in string order (empty for chromatic and for winds, which set `transpose`). `lab.tuning.instrument(id)` is one of them, or null.
 - `lab.tuning.course(hz, id, heldName?)`: the nearest open string, `{ name, midi, note, cents }` with whole cents, or null for a chromatic instrument. Pass the previous `name` as `heldName` so it stays put until another string is clearly closer.
 - `lab.tuning.set(options)`: make these the tool's own tuning (throws `RangeError` on bad ones).
   From then on `lab.mic` readings (`note`, `midi`, `cents`, plus `name` and `written`),
@@ -1290,15 +1279,6 @@ tool only starts the mic. Without `live`, feed it with `.show(trace.points())` o
   `msPerBeat` is how much earlier (−) or later (+) they got each silent beat, `returnMs` where they
   were on the first beat after the silence, and `tendency` `"rushing"`, `"dragging"` or `"steady"`.
 
-```js
-const beats = [];
-lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
-lab.mic.onOnset(({ time }) => {
-  const { meanError } = lab.score.timing(beats, [time]);
-  if (meanError !== null) show(`${Math.round(meanError * 1000)} ms`);
-});
-```
-
 ### `lab.score.match`: early, late, missed, extra
 
 Compare what the player was meant to play with what they played. Each played event pairs with at
@@ -1340,8 +1320,13 @@ function onInput(time) {
   const note = result.results.find((r) => r.played?.index === played.length - 1);
   show(note ? lab.score.words(note.offsetMs) : "extra note");   // "You got it", or "42 ms late" when well off
 }
-document.addEventListener("keydown", () => onInput(lab.clock.inputTime()));
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.repeat || !lab.clock.running) return;
+  event.preventDefault();   // or Space stops the clock
+  onInput(lab.clock.inputTime());
+});
 lab.mic.onOnset(({ time }) => onInput(time));
+lab.clock.on("start", () => { expected.length = played.length = 0; });   // each run is judged on its own
 lab.clock.on("stop", () => {
   const { score, bars, tendency } = lab.score.match(expected, played);   // final: unplayed notes are missed
   lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
@@ -1399,6 +1384,7 @@ const tune = lab.reading.abc("T:Lightly Row\nM:4/4\nL:1/4\nK:G\nd B B2 | c A A2 
 score.setAttribute("abc", tune.toAbc());              // <lab-score>: note i is tune.notes[i]
 const written = tune.notes.map((n, i) => ({ pitch: n.pitches.at(-1), start: n.start, id: i }));
 let first = 0, bpm = 0;
+lab.clock.on("start", () => listener.clear());         // each try is judged on its own
 lab.clock.onBeat(({ time, bar, beat, bpm: played }) => { if (bar === 0 && beat === 0) [first, bpm] = [time, played]; });
 lab.clock.on("stop", () => setTimeout(() => {
   listener.flush();
@@ -1736,9 +1722,8 @@ them as a form and passes chosen values back when it opens the tool.
 
 Keys are letters, digits and `_`. Use the same keys as the matching controls in the tool.
 
-The same form is behind **Link with settings** on a tool's page: a teacher picks values and copies a
-link (`?settings=…`) that opens the tool with them, as musictheory.net's exercise customizer does.
-The tool sees them exactly as a routine's values, so declaring settings is all it takes.
+**Link with settings** on a tool's page uses the same form: a teacher copies a link that opens the tool
+with chosen values, which the tool sees exactly as a routine's.
 
 | | |
 |---|---|
@@ -1746,14 +1731,20 @@ The tool sees them exactly as a routine's values, so declaring settings is all i
 | `lab.settings.preset` | `true` when a routine, or a shared link, opened the tool with values. |
 | `lab.settings.get(key)` | One value. |
 
-Apply them at startup, preferring the routine's values over what the tool saved for itself:
+Apply them at startup, preferring the routine's values over what the tool saved for itself. A routine's
+values never replace the musician's own: with a preset, save only progress over what was there.
 
 ```js
+let kept = null, best = 0;
 lab.load().then((saved) => {
+  kept = saved;
+  best = saved?.best ?? 0;
   const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
   lab.clock.bpm = start.bpm;
   levelSelect.value = start.level;
 });
+const save = () => lab.save(lab.settings.preset
+  ? { ...kept, best } : { best, bpm: lab.clock.bpm, level: levelSelect.value });
 ```
 
 ## `lab.result(result)`: what happened this session
