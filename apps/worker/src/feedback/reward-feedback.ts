@@ -48,7 +48,7 @@ const DAY_MS = 86_400_000;
 const EMAIL = /[^\s@<>()[\]"',;:]+@[^\s@<>()[\]"',;:]+\.[\p{L}\p{N}-]+/gu;
 
 /** The words of a message without what says who wrote it: any email address, the account's ID and its name. */
-export function withoutSender(
+function withoutSender(
   message: string,
   { uid, name }: { uid: string; name?: string },
 ): string {

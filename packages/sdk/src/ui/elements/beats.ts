@@ -1,4 +1,4 @@
-import { LabElement, emit, numberAttr, type Deps } from "./shared";
+import { LabElement, emit, letGo, numberAttr, type Deps } from "./shared";
 
 /** How loud a beat is: 2 accent, 1 normal, 0 silent. */
 export type BeatLevel = 0 | 1 | 2;
@@ -56,8 +56,9 @@ export function beats({ clock }: Pick<Deps, "clock">) {
         const levels = this.levels;
         levels[index] = nextBeatLevel(levels[index] ?? 1);
         this.#levels = levels;
-        // Change the dot in place, so it keeps keyboard focus (Enter again cycles it on).
+        // Change the dot in place, so it keeps the keyboard's focus (Enter again cycles it on).
         this.#paint(dot, index);
+        letGo(event, dot);
         emit(this, "change", { levels: this.levels, beat: index });
       });
       this.#render();

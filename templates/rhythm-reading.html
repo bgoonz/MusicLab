@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 16,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -665,16 +665,6 @@
   const CLICK = { volume: 0.45 };
   lab.clock.countInClick = CLICK;
   let bar = []; // four cells
-  let clicks = []; // the latest: { time, loud, n: its place in the run, countingIn }
-  let clickNo = 0;
-  let firstClicks = {}; // how the microphone heard the first four (isClickEcho)
-  let echo = null; // how the click comes back from the speaker: { late, level }, once known
-  /** Keep a click for isClickEcho, with how loud lab.sound.click makes it. */
-  const noteClick = (time, accent, countingIn = false) =>
-    (clicks = [
-      ...clicks.slice(-7),
-      { time, loud: accent ? 1 : 0.6, n: clickNo++, countingIn },
-    ]);
   let expected = []; // { time, bar, id: position in the bar (beats) } for the tapping bars
   let played = []; // audio times of taps, claps and played notes
   let early = []; // those from before there were notes to match them with
@@ -833,15 +823,15 @@
 
   lab.clock.onBeat(({ time, bar: barIndex, beat, bpm, countingIn, ui }) => {
     if (countingIn) {
-      noteClick(time, beat === 0, true);
       ui(() => ($("phase").textContent = `Count-in ${beat + 1}…`));
       return;
     }
     secondsPerBeat = 60 / bpm;
     const music = oneTake() && lab.excerpt ? excerptBar(barIndex, beat) : null;
-    const accent = music ? music.first && !music.pickup : beat === 0;
-    noteClick(time, accent);
-    lab.sound.click(time, { ...CLICK, accent });
+    lab.sound.click(time, {
+      ...CLICK,
+      accent: music ? music.first && !music.pickup : beat === 0,
+    });
     if (oneTake() && lab.excerpt) {
       // A passage of real music: what to play comes from the excerpt, timed from its first downbeat.
       if (barIndex === 0 && beat === 0) {
@@ -1054,10 +1044,6 @@
 
   lab.clock.on("start", () => {
     completed = false;
-    clicks = [];
-    clickNo = 0;
-    firstClicks = {};
-    echo = null;
     resetStats();
   });
   lab.clock.on("stop", () => barState(null));
@@ -1247,43 +1233,8 @@
   touch.addEventListener("change", padLabel);
   // With the microphone, every clap or played note is an attack the app hears and timestamps.
   lab.mic.onOnset((onset) => {
-    if ($("input").value === "mic" && !isClickEcho(onset)) tap(onset.time);
+    if ($("input").value === "mic") tap(onset.time);
   });
-  /**
-   * Whether the microphone heard the tool's click from the speaker, not the player. The first four clicks teach it: from a
-   * speaker they come back equally late and equally loud, which nobody's claps do. After that, a sound that late after a
-   * click counts only when it's clearly louder. With headphones nothing is learned, and everything counts.
-   */
-  function isClickEcho({ time, level }) {
-    if (echo)
-      return clicks.some(
-        (c) =>
-          Math.abs(time - c.time - echo.late) <= 0.015 &&
-          level <= 2 * echo.level * c.loud,
-      );
-    const click = clicks.find(
-      (c) => time >= c.time - 0.03 && time <= c.time + 0.15,
-    );
-    if (!click) return false;
-    if (click.n < 4) {
-      firstClicks[click.n] = {
-        late: time - click.time,
-        level: level / click.loud,
-      };
-      const all = Object.values(firstClicks);
-      const late = all.map((h) => h.late);
-      const levels = all.map((h) => h.level);
-      if (
-        all.length === 4 &&
-        Math.max(...late) - Math.min(...late) <= 0.006 &&
-        Math.max(...levels) <= 2 * Math.min(...levels)
-      ) {
-        echo = { late: late[3], level: Math.min(...levels) };
-        return true;
-      }
-    }
-    return click.countingIn;
-  }
   /** Start waits while the microphone opens: nothing played before it would be heard. */
   function holdStart(on) {
     for (const button of document.querySelectorAll(

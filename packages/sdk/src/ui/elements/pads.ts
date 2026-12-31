@@ -1,4 +1,11 @@
-import { LabElement, escapeHtml, numberAttr, emit, scrollCue } from "./shared";
+import {
+  LabElement,
+  escapeHtml,
+  numberAttr,
+  emit,
+  letGo,
+  scrollCue,
+} from "./shared";
 
 function rowNames(element: HTMLElement) {
   return (element.getAttribute("rows") ?? "")
@@ -73,8 +80,9 @@ export function pads() {
         if (!row) return;
         row[s] = ((row[s] ?? 0) + 1) % 3;
         this.#edited = true;
-        // Change the pad in place, so it keeps keyboard focus (Space or Enter again cycles it on).
+        // Change the pad in place, so it keeps the keyboard's focus (Space or Enter again cycles it on).
         this.#paint(pad, r, s);
+        letGo(event, pad);
         emit(this, "change", { value: this.value, row: r, step: s });
       });
       this.#render();

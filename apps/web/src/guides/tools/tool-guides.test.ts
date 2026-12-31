@@ -24,7 +24,7 @@ const WORDS: Record<string, string> = {
   "interval-ear": "02b0ac5f",
   "groove-pads": "55172a8f",
   "polyrhythm-trainer": "4a29ec34",
-  "rhythm-reading": "5547974c",
+  "rhythm-reading": "3bda1a5f",
   "sight-reading-listen": "81d323e9",
   "score-player": "6b3993bf",
   "song-studio": "0e9a457b",
