@@ -61,6 +61,8 @@ const UNDOCUMENTED: Record<string, string> = {
     "Song Studio on its own page only: the app finishes its song after the page is left; false for an AI-built tool",
   "lab.media.carryOn":
     "Song Studio on its own page only: the app finishes its song after the page is left; does nothing for an AI-built tool",
+  "lab.media.showStoredSongs":
+    "Song Studio's own: Settings' list of separated songs, beside its warning that they take a lot of room",
   "lab.media.partModels":
     "the note models a developer's computer offers for each part (services/transcription --trial); empty on the live site",
   "lab.media.notesBy":

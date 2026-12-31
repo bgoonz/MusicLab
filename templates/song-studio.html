@@ -297,6 +297,14 @@
     gap: 2px;
     font-size: var(--lab-text-sm);
   }
+  #parts-stored button {
+    min-height: 44px;
+    padding: 0 var(--lab-space-1);
+    border: 0;
+    background: none;
+    color: var(--lab-accent);
+    text-decoration: underline;
+  }
   /* What can be saved, each with what it is for. */
   .saves {
     display: grid;
@@ -945,6 +953,12 @@
             <strong>Every instrument on its own</strong>
             <p id="parts-help"></p>
             <p class="lab-muted" id="parts-status" role="status"></p>
+            <p id="parts-stored" hidden>
+              <span id="parts-stored-size"></span>
+              <button id="parts-stored-list" type="button">
+                See them in Settings
+              </button>
+            </p>
           </div>
           <div id="parts-ask">
             <button id="separate" type="button">
@@ -4515,6 +4529,12 @@
           ? "Separating isn't available here."
           : "");
     $("parts-status").hidden = !$("parts-status").textContent;
+    // The songs separated before take a lot of room: said with the offer, before another is added.
+    const stored = canAsk ? stems.stored : null;
+    $("parts-stored").hidden = !stored;
+    if (stored)
+      $("parts-stored-size").textContent =
+        `${stored.songs} separated ${stored.songs === 1 ? "song takes" : "songs take"} ${Math.round(stored.bytes / 1e6)} MB on this device.`;
   }
 
   let tracksFor = ""; // the tracks written, by their names
@@ -4730,6 +4750,9 @@
         "Separating isn't available for this song here.";
     $("parts-status").hidden = !$("parts-status").textContent;
   });
+  $("parts-stored-list").addEventListener("click", () =>
+    lab.media.showStoredSongs().catch(quiet),
+  );
   $("hear").addEventListener("click", async (event) => {
     const button = event.target.closest("button");
     if (!button) return;

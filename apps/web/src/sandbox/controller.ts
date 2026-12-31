@@ -1585,8 +1585,12 @@ export class SandboxController {
         // Checked first, as for the player offer: Safari's activation lasts about a second.
         const pressed =
           (parsed.data.action === "separate" ||
-            parsed.data.action === "save-stem") &&
+            parsed.data.action === "save-stem" ||
+            parsed.data.action === "stored-songs") &&
           this.#pressedInTool();
+        // Leaves the page: never by itself.
+        if (parsed.data.action === "stored-songs" && !pressed)
+          return respond(true, false);
         // Saving a part puts a file on the device: only from a press, and only with "export", as
         // lab.export. Without either it answers false and nothing happens.
         if (

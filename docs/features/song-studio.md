@@ -346,6 +346,14 @@ why the app still reads four. Kept sets store all seven. Song Studio's score sti
 from `vocals`, the other instruments from `other`). The seven AAC files are encoded side by side (the GPU container
 has 4 CPUs for it).
 
+**The list in Settings** (Bryan, 31 December): Settings → Your data → Separated songs shows every set kept, with its name, date and
+size, the total, and a Delete with Undo. `apps/web/src/sandbox/media/stored-songs.ts` reads the same folders; nothing is deleted by
+itself. A set's folder has a `song.json` with its name since then (a set from before gets one when it is next opened; until then
+the name is read off the folder). Deleting marks the folder, so it is out of the list and not opened again, and its files go once no
+page has them open (a Web Lock). A song whose result waits in the "ready" notice can't be deleted until it is opened, saved or closed.
+From **500 MB** (about twenty songs of four minutes, at 6 MB a minute) or with under 100 MB left for the site, Settings and Song
+Studio's offer to separate say so. Clearing the device or deleting the account leaves these songs, as it did before.
+
 - Measured 20 December on the T4: a 6.5-minute song 105 s from cold, 88 s warm (57 s separating, 22 s encoding),
   under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs
   both times (`modal app logs practice-lab-stems`).

@@ -656,6 +656,15 @@ export function toldOf(work: Work) {
   tell();
 }
 
+/** Its parts were deleted in Settings: what was written from them isn't opened by itself any more. */
+export async function forgetSong(key: string): Promise<void> {
+  const work = works.get(key);
+  if (work?.front || work?.going) return;
+  works.delete(key);
+  await dropSong(key);
+  tell();
+}
+
 let wanted: string | null = null;
 const openers = new Set<() => void>();
 /** Opens a song in the Song Studio on the page. False when there is none: the next one shows it by itself. */

@@ -320,7 +320,36 @@ export function cutFolderName(
   };
 }
 
-const allStems = async (create: boolean) =>
+/** Beside the parts in a song's folder: what the list in Settings says of it (stored-songs.ts). */
+export const ABOUT_FILE = "song.json";
+/** A song deleted in Settings while a page still plays it: kept from being opened again until its folder can go. */
+export const DELETED_FILE = "deleted";
+
+export const isDeleted = (dir: FileSystemDirectoryHandle) =>
+  dir.getFileHandle(DELETED_FILE).then(
+    () => true,
+    () => false,
+  );
+
+/** Notes a song's name and when it was separated: its folder's name is cut and has no spaces. Nobody waits for it. */
+async function noteSong(
+  dir: FileSystemDirectoryHandle,
+  key: string,
+  at: number,
+) {
+  try {
+    const name = /^file:(.*):\d+:\d+$/s.exec(key)?.[1];
+    if (!name) return;
+    const file = await dir.getFileHandle(ABOUT_FILE, { create: true });
+    const writer = await file.createWritable();
+    await writer.write(JSON.stringify({ name, at }));
+    await writer.close();
+  } catch {
+    // The list then reads the name off the folder.
+  }
+}
+
+export const allStems = async (create: boolean) =>
   (await navigator.storage.getDirectory()).getDirectoryHandle("stems", {
     create,
   });
@@ -345,6 +374,8 @@ async function cutFolder(key: string) {
 export async function saveStems(key: string, set: StemSet): Promise<boolean> {
   try {
     const dir = await folder(key, true);
+    // Deleted before, and separated again.
+    if (await isDeleted(dir)) await dir.removeEntry(DELETED_FILE);
     // The four main parts last: a set cut short (the page closed) then reads as none, not as a song that never had
     // its guitar and piano apart.
     for (const stem of [...stemParts(set)].reverse()) {
@@ -358,6 +389,7 @@ export async function saveStems(key: string, set: StemSet): Promise<boolean> {
         throw error;
       }
     }
+    void noteSong(dir, key, Date.now());
     return true;
   } catch {
     // No private file system here (older WebKit), or it is full: separateAndKeep holds them until the page
@@ -423,13 +455,17 @@ export function separateAndKeep(
 export async function loadStems(key: string): Promise<StemSet | null> {
   try {
     const dir = await folder(key, false).catch(() => cutFolder(key));
-    if (!dir) return null;
+    if (!dir || (await isDeleted(dir))) return null;
     const set = {} as StemSet;
+    let at = 0;
     for (const stem of STEMS) {
       const file = await (await dir.getFileHandle(stem)).getFile();
       if (!file.size) return null;
       set[stem] = file;
+      at = file.lastModified;
     }
+    // Kept before 31 December 2026, without its name.
+    dir.getFileHandle(ABOUT_FILE).catch(() => noteSong(dir, key, at));
     // The finer parts, when this song was separated with them (all three, or none are used).
     const fine = await Promise.all(
       FINE_STEMS.map((stem) =>

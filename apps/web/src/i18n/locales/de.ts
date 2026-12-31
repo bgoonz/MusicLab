@@ -817,18 +817,28 @@ const catalog: Catalog = {
   "Someone": "Jemand",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Verbinde deinen eigenen Cloud-Speicher, zum Beispiel {cloud}, und alles, was du speicherst, landet dort, in Ordnern sortiert.",
 
+  // app/settings/StoredSongs.tsx
+  "Deleted \"{title}\" from this device.": "„{title}“ von diesem Gerät gelöscht.",
+  "\"{title}\" was kept: its result is waiting for you.": "„{title}“ wurde behalten: Das Ergebnis wartet auf dich.",
+  "Couldn't delete \"{title}\".": "„{title}“ konnte nicht gelöscht werden.",
+  "Separated songs": "Getrennte Songs",
+  "Songs you separated into instruments in Song Studio, kept on this device so they open at once. Deleted, a song has to be separated again to hear its parts.": "Songs, die du in Song Studio in Instrumente getrennt hast, auf diesem Gerät gespeichert, damit sie sofort aufgehen. Nach dem Löschen muss ein Song neu getrennt werden, um seine Stimmen zu hören.",
+  "Nothing yet.": "Noch nichts.",
+  "{count} songs, {size}": { one: "{count} Song, {size}", other: "{count} Songs, {size}" },
+  "These songs take a lot of room on this device. Delete the ones you are done with.": "Diese Songs brauchen viel Platz auf diesem Gerät. Lösche die, mit denen du fertig bist.",
+  "Its result is waiting for you: open or save it first.": "Das Ergebnis wartet auf dich: Öffne oder speichere es zuerst.",
+  "Delete \"{title}\"": "„{title}“ löschen",
+
   // app/settings/ToolMemory.tsx
   "{count} items": { one: "{count} Eintrag", other: "{count} Einträge" },
   "{size} of files on this device": "{size} an Dateien auf diesem Gerät",
   "A community tool": "Ein Community-Tool",
   "Delete what {name} keeps?": "Löschen, was {name} speichert?",
   "{summary}. This can't be undone.": "{summary}. Das kann nicht rückgängig gemacht werden.",
-  "Couldn't delete \"{title}\".": "„{title}“ konnte nicht gelöscht werden.",
   "Kept by tools": "Von Tools gespeichert",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "Was Tools zwischen deinen Besuchen für dich aufbewahren, etwa gespeicherte Riffs und geöffnete Noten.",
   "They're on this device; sign in to keep the names and notes with your account.": "Das liegt auf diesem Gerät; melde dich an, um Namen und Notizen in deinem Konto zu behalten.",
   "Names and notes follow your account; files stay on the device you added them on.": "Namen und Notizen folgen deinem Konto; Dateien bleiben auf dem Gerät, auf dem du sie hinzugefügt hast.",
-  "Nothing yet.": "Noch nichts.",
   "Delete what {name} keeps": "Löschen, was {name} speichert",
 
   // calendar/AddToCalendar.tsx
@@ -1859,6 +1869,7 @@ const catalog: Catalog = {
   "All at full": "Alle voll",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Der Song wird getrennt. Das dauert etwa eine Minute, bei langen Songs bis zu zwei; lass diese Seite offen.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Trenne diesen Song in Gesang, Schlagzeug, Bass und die übrigen Instrumente, um jedes einzeln zu hören oder stummzuschalten. Dafür wird der Song an den Trenndienst von Practice Lab gesendet, der ihn löscht, sobald die Spuren zurück sind. Die Spuren bleiben auf diesem Gerät.",
+  "See them in Settings": "In den Einstellungen ansehen",
   "Separate the instruments": "Instrumente trennen",
   "Marker {number}": "Marker {number}",
   "Removed the marker \"{name}\".": "Die Markierung „{name}“ wurde entfernt.",
@@ -1904,6 +1915,9 @@ const catalog: Catalog = {
 
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Der Trenndienst ist gerade ausgelastet, daher wurde dein Song nicht getrennt. Dieser Versuch zählt nicht zu den Songs von heute. Versuche es in ein paar Minuten noch einmal.",
+
+  // sandbox/media/stored-songs.ts
+  "{count} separated songs take {size} on this device.": { one: "{count} getrennter Song braucht {size} auf diesem Gerät.", other: "{count} getrennte Songs brauchen {size} auf diesem Gerät." },
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name} (nicht verbunden)",

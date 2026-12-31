@@ -6,6 +6,7 @@ vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   ...(await import("../../testing/mini-react")).hooks,
 }));
+vi.mock("react-router", () => ({ Link: "a", useNavigate: () => () => {} }));
 const { decodeAudio, gap } = vi.hoisted(() => ({
   decodeAudio: vi.fn(),
   gap: { next: null as (() => void) | null },

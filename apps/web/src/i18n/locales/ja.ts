@@ -817,18 +817,28 @@ const catalog: Catalog = {
   "Someone": "名前なし",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "{cloud}などの自分のクラウドストレージを接続すると、保存したものがすべてフォルダに整理されてそこに入ります。",
 
+  // app/settings/StoredSongs.tsx
+  "Deleted \"{title}\" from this device.": "「{title}」をこの端末から削除しました。",
+  "\"{title}\" was kept: its result is waiting for you.": "「{title}」は残しました。結果がまだ開かれていません。",
+  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
+  "Separated songs": "楽器ごとに分けた曲",
+  "Songs you separated into instruments in Song Studio, kept on this device so they open at once. Deleted, a song has to be separated again to hear its parts.": "Song Studio で楽器ごとに分けた曲です。すぐ開けるようにこの端末に保存されています。削除した曲のパートを聴くには、もう一度分ける必要があります。",
+  "Nothing yet.": "まだありません。",
+  "{count} songs, {size}": "{count} 曲、{size}",
+  "These songs take a lot of room on this device. Delete the ones you are done with.": "これらの曲はこの端末の容量を多く使っています。もう使わない曲を削除してください。",
+  "Its result is waiting for you: open or save it first.": "結果がまだ開かれていません。先に開くか保存してください。",
+  "Delete \"{title}\"": "「{title}」を削除",
+
   // app/settings/ToolMemory.tsx
   "{count} items": "{count} 件",
   "{size} of files on this device": "このデバイスのファイル {size}",
   "A community tool": "コミュニティのツール",
   "Delete what {name} keeps?": "{name} が保存しているデータを削除しますか？",
   "{summary}. This can't be undone.": "{summary}。元に戻せません。",
-  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
   "Kept by tools": "ツールが保存しているデータ",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "保存したリフや開いた楽譜など、ツールが次回のために保存しているものです。",
   "They're on this device; sign in to keep the names and notes with your account.": "このデバイスに保存されています。名前とメモをアカウントに残すにはログインしてください。",
   "Names and notes follow your account; files stay on the device you added them on.": "名前とメモはアカウントに保存され、ファイルは追加したデバイスに残ります。",
-  "Nothing yet.": "まだありません。",
   "Delete what {name} keeps": "{name} が保存しているデータを削除",
 
   // calendar/AddToCalendar.tsx
@@ -1859,6 +1869,7 @@ const catalog: Catalog = {
   "All at full": "すべて最大",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "曲を分離しています。約1分（長い曲は最大2分）かかります。このページを開いたままにしてください。",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "この曲をボーカル、ドラム、ベース、その他の楽器に分離して、それぞれを聴いたりミュートしたりできます。そのために曲を Practice Lab の分離サービスへ送信します。パートが戻るとすぐに曲は削除されます。パートはこの端末に保存されます。",
+  "See them in Settings": "設定で見る",
   "Separate the instruments": "楽器を分離",
   "Marker {number}": "マーカー{number}",
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
@@ -1904,6 +1915,9 @@ const catalog: Catalog = {
 
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
+
+  // sandbox/media/stored-songs.ts
+  "{count} separated songs take {size} on this device.": "分けた曲 {count} 曲がこの端末で {size} を使っています。",
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name}（未接続）",

@@ -32,6 +32,7 @@ import { BillingPanel, requestCreditRefund } from "../credits/Credits";
 import { KeySettings } from "../ai/KeySettings";
 import { OutputTimings } from "./OutputTimings";
 import { InstrumentSounds } from "./InstrumentSounds";
+import { StoredSongs } from "./StoredSongs";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../../services/files/device-files";
 import { zipBlobs } from "../../library/export/zip";
@@ -929,6 +930,7 @@ export function SettingsPage() {
                     />
                   </div>
                   <ToolMemoryPanel />
+                  <StoredSongs />
                   {!user.isGuest && (
                     <div>
                       <strong>{T.data.clearTitle}</strong>

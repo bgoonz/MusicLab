@@ -2405,6 +2405,84 @@ test("one press on Separate the instruments separates the song, signed out, with
   await expect(frame.locator("#offer")).toBeHidden();
 });
 
+// Bryan, 31 December 2026: the songs kept on this device are listed in Settings, each with a Delete.
+test("Settings lists the separated songs; one deleted comes back with Undo, and without it is offered to be separated again", async ({ page }) => {
+  test.setTimeout(300_000);
+  const { offered, sent } = await standInStems(page);
+  // Little room left for the site, so the warning shows without half a gigabyte of songs.
+  await page.addInitScript(() => {
+    navigator.storage.estimate = async () => ({ quota: 1e9, usage: 0.95e9 });
+  });
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter");
+  await expect(frame.locator("#parts-stored")).toBeHidden(); // no songs yet
+  await frame.getByRole("button", { name: "Separate the instruments" }).press("Enter");
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
+
+  await page.goto("/settings#songs");
+  const list = page.getByTestId("songs");
+  const row = list.getByTestId("songs-row");
+  await expect(row).toHaveCount(1);
+  await expect(list.getByTestId("songs-total")).toContainText("1 song,");
+  await expect(list.getByTestId("songs-a-lot")).toBeVisible();
+  await row.getByRole("button", { name: /^Delete/ }).press("Enter");
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).press("Enter");
+  await expect(row).toHaveCount(1);
+  await row.getByRole("button", { name: /^Delete/ }).press("Enter");
+  await page.getByTestId("undo-close").press("Enter");
+  await expect(list.getByTestId("songs-empty")).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const all = await (await navigator.storage.getDirectory()).getDirectoryHandle("stems");
+        let count = 0;
+        for await (const _ of (all as unknown as { keys(): AsyncIterable<string> }).keys()) count++;
+        return count;
+      }),
+    )
+    .toBe(0);
+
+  await page.goto("/templates/song-studio");
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter");
+  await expect(frame.getByRole("button", { name: "Separate the instruments" })).toBeVisible({ timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
+});
+
+test("before another song is separated, Song Studio says when those kept take a lot, and opens their list", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered } = await standInStems(page);
+  await page.addInitScript(() => {
+    navigator.storage.estimate = async () => ({ quota: 1e9, usage: 0.95e9 });
+  });
+  await page.goto("/settings");
+  await page.evaluate(async () => {
+    const all = await (await navigator.storage.getDirectory()).getDirectoryHandle("stems", { create: true });
+    const dir = await all.getDirectoryHandle("file_Old_song.mp3_1_2", { create: true });
+    const writer = await (await dir.getFileHandle("vocals", { create: true })).createWritable();
+    await writer.write(new Uint8Array(2_000_000));
+    await writer.close();
+  });
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter");
+  await expect(frame.locator("#parts-stored")).toContainText("1 separated song takes 2 MB on this device.", { timeout: 60_000 });
+  // A real click: leaving the page needs a press in the tool.
+  await frame.getByRole("button", { name: "See them in Settings" }).click();
+  await expect(page).toHaveURL(/\/settings#songs$/);
+  await expect(page.getByTestId("songs-row")).toContainText("Old song.mp3");
+});
+
 // A song is never sent to be separated twice (Bryan, 29 December 2026).
 test("a song opened again while it is being separated waits for the same parts, sent once", async ({ page }) => {
   test.setTimeout(240_000);

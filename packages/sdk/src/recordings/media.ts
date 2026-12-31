@@ -486,6 +486,15 @@ export function createMedia(
         return false;
       }
     },
+    /**
+     * Open the app's list of the separated songs this device keeps, to delete some: from the musician's press, beside
+     * what `lab.media.stems.stored` says (`{ songs, bytes }`, there only once they take a lot of room).
+     */
+    async showStoredSongs(): Promise<void> {
+      check();
+      if (state.stems?.stored)
+        await request("media.control", { action: "stored-songs" });
+    },
     /** The player's latest state. */
     get state(): MediaState {
       return state;

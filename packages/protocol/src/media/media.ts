@@ -287,6 +287,8 @@ export const MediaControlSchema = z.union([
    * "<song> - <Part>". Only from a press in the tool, and only where the stems state lists `parts`.
    */
   z.object({ action: z.literal("save-stem"), stem: z.enum(STEM_PARTS) }),
+  /** Open Settings' list of the separated songs on this device. Only from a press in the tool. */
+  z.object({ action: z.literal("stored-songs") }),
   /** Stop the recording running in the player (open "record" or "link"); it opens in the player. */
   z.object({ action: z.literal("stop-recording") }),
   ...MARKER_CONTROLS,

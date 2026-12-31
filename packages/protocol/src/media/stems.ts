@@ -80,6 +80,16 @@ export const MediaStemsSchema = z.object({
    * (MediaState.stemPeaks); hosts from before it leave it out.
    */
   parts: z.array(StemPartInfoSchema).max(STEM_PARTS.length).optional(),
+  /**
+   * The separated songs this device keeps, only once they take a lot of room (the app decides when): to say so
+   * before another is separated. The "stored-songs" control opens their list. Since 31 December 2026.
+   */
+  stored: z
+    .object({
+      songs: z.number().int().min(1),
+      bytes: z.number().min(0),
+    })
+    .optional(),
 });
 export type MediaStems = z.infer<typeof MediaStemsSchema>;
 

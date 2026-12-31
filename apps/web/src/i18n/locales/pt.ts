@@ -817,18 +817,28 @@ const catalog: Catalog = {
   "Someone": "Alguém",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecte seu próprio armazenamento na nuvem, como o {cloud}, e tudo o que você salvar vai para lá, organizado em pastas.",
 
+  // app/settings/StoredSongs.tsx
+  "Deleted \"{title}\" from this device.": "“{title}” foi apagada deste dispositivo.",
+  "\"{title}\" was kept: its result is waiting for you.": "“{title}” foi mantida: o resultado está esperando por você.",
+  "Couldn't delete \"{title}\".": "Não foi possível excluir “{title}”.",
+  "Separated songs": "Músicas separadas",
+  "Songs you separated into instruments in Song Studio, kept on this device so they open at once. Deleted, a song has to be separated again to hear its parts.": "Músicas que você separou em instrumentos no Song Studio, guardadas neste dispositivo para abrir na hora. Se apagar uma, será preciso separá-la de novo para ouvir as partes.",
+  "Nothing yet.": "Nada ainda.",
+  "{count} songs, {size}": { one: "{count} música, {size}", other: "{count} músicas, {size}" },
+  "These songs take a lot of room on this device. Delete the ones you are done with.": "Estas músicas ocupam muito espaço neste dispositivo. Apague as que você já não usa.",
+  "Its result is waiting for you: open or save it first.": "O resultado está esperando por você: abra ou salve primeiro.",
+  "Delete \"{title}\"": "Apagar “{title}”",
+
   // app/settings/ToolMemory.tsx
   "{count} items": { one: "{count} item", other: "{count} itens" },
   "{size} of files on this device": "{size} de arquivos neste dispositivo",
   "A community tool": "Uma ferramenta da comunidade",
   "Delete what {name} keeps?": "Apagar o que {name} guarda?",
   "{summary}. This can't be undone.": "{summary}. Não é possível desfazer.",
-  "Couldn't delete \"{title}\".": "Não foi possível excluir “{title}”.",
   "Kept by tools": "Guardado pelas ferramentas",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "O que as ferramentas guardam para você entre as visitas, como riffs salvos e partituras que você abriu.",
   "They're on this device; sign in to keep the names and notes with your account.": "Fica neste dispositivo; entre para manter os nomes e as notas na sua conta.",
   "Names and notes follow your account; files stay on the device you added them on.": "Nomes e notas acompanham sua conta; os arquivos ficam no dispositivo em que você os adicionou.",
-  "Nothing yet.": "Nada ainda.",
   "Delete what {name} keeps": "Apagar o que {name} guarda",
 
   // calendar/AddToCalendar.tsx
@@ -1859,6 +1869,7 @@ const catalog: Catalog = {
   "All at full": "Tudo no máximo",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Separando a música. Leva cerca de um minuto, até dois para uma música longa; mantenha esta página aberta.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.": "Separe esta música em voz, bateria, baixo e os outros instrumentos para ouvir ou silenciar cada um. Para isso, a música é enviada ao serviço de separação do Practice Lab, que a apaga assim que as partes voltam. As partes ficam guardadas neste dispositivo.",
+  "See them in Settings": "Ver nas Configurações",
   "Separate the instruments": "Separar os instrumentos",
   "Marker {number}": "Marcador {number}",
   "Removed the marker \"{name}\".": "O marcador \"{name}\" foi removido.",
@@ -1904,6 +1915,9 @@ const catalog: Catalog = {
 
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "O serviço de separação está muito ocupado agora, então sua música não foi separada. Isso não contou como uma das músicas de hoje. Tente de novo em alguns minutos.",
+
+  // sandbox/media/stored-songs.ts
+  "{count} separated songs take {size} on this device.": { one: "{count} música separada ocupa {size} neste dispositivo.", other: "{count} músicas separadas ocupam {size} neste dispositivo." },
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name} (não conectado)",
