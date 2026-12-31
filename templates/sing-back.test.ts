@@ -465,10 +465,10 @@ describe("Sing Back: what it reports", () => {
     });
   });
 
-  it("says one cent, not cents", () => {
+  it("says one note and one cent", () => {
     let summary = "";
     runScript(`${cut("function report(")} report();`, {
-      centsOff: [1],
+      ...{ centsOff: [1], tries: 1, right: 1, verb: () => "sing" },
       kinds: new Set(["note"]),
       missed: new Map(),
       answeredRight: new Set(),
@@ -477,6 +477,7 @@ describe("Sing Back: what it reports", () => {
       select: { tolerance: { value: "25" } },
       lab: { result: (r: { summary: string }) => (summary = r.summary) },
     });
+    expect(summary).toContain("1 of 1 note sung in tune");
     expect(summary).toContain("1 cent off on average");
   });
 

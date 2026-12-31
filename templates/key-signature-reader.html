@@ -873,7 +873,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} key signatures right`,
+        `${correct} of ${attempts} key signature${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -1407,7 +1407,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${attempts} key signatures right, best streak ${sessionBest}`,
+        summary: `${correct} of ${attempts} key signature${attempts === 1 ? "" : "s"} right, best streak ${sessionBest}`,
         attempts,
         correct,
         measurements: { "best streak": sessionBest },

@@ -1898,7 +1898,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${attempts} notes, best streak ${sessionBest}`,
+        summary: `${correct} of ${attempts} note${attempts === 1 ? "" : "s"}, best streak ${sessionBest}`,
         attempts,
         correct,
         measurements: { "best streak": sessionBest },

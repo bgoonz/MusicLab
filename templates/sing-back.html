@@ -1092,7 +1092,7 @@
             ? `${nameOf(i)} wasn't heard`
             : Math.abs(r.cents) >= 50
               ? `${nameOf(i)} came out as ${sungName(r.sung, i)}`
-              : `${nameOf(i)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`,
+              : `${nameOf(i)} was ${Math.abs(r.cents)} cent${Math.abs(r.cents) === 1 ? "" : "s"} ${r.cents > 0 ? "sharp" : "flat"}`,
       )
       .join("; ");
     // A note too short to measure counts as not heard: say how to fix that, not just that it happened.
@@ -1137,9 +1137,9 @@
       ? Math.round(centsOff.reduce((a, b) => a + b, 0) / centsOff.length)
       : null;
     const things = {
-      note: "notes ",
-      interval: "intervals ",
-      melody: "melodies ",
+      note: tries === 1 ? "note " : "notes ",
+      interval: tries === 1 ? "interval " : "intervals ",
+      melody: tries === 1 ? "melody " : "melodies ",
     };
     const what = kinds.size === 1 ? things[[...kinds][0]] : "";
     lab.result({

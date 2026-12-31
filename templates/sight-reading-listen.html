@@ -2577,7 +2577,7 @@
         evenness <= goodMs ? "evenly placed" : `timing spread ±${evenness} ms`,
       ].join(", ");
       $("verdict").textContent =
-        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${timing}` : ""}.${best ? " A new best!" : ""}`;
+        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} note${result.notes === 1 ? "" : "s"} right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${timing}` : ""}.${best ? " A new best!" : ""}`;
       $("last").textContent = "";
       lab.announce($("verdict").textContent);
       showBest();

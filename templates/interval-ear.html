@@ -723,7 +723,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${total} intervals, best streak ${sessionBest}`,
+        summary: `${correct} of ${total} interval${total === 1 ? "" : "s"}, best streak ${sessionBest}`,
         attempts: total,
         correct,
         measurements: { "best streak": sessionBest },
@@ -986,7 +986,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${total} chords, best streak ${sessionBest}`,
+        summary: `${correct} of ${total} chord${total === 1 ? "" : "s"}, best streak ${sessionBest}`,
         attempts: total,
         correct,
         measurements: { "best streak": sessionBest },
@@ -1379,7 +1379,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${total} scales, best streak ${sessionBest}`,
+        summary: `${correct} of ${total} scale${total === 1 ? "" : "s"}, best streak ${sessionBest}`,
         attempts: total,
         correct,
         measurements: { "best streak": sessionBest },
@@ -2207,7 +2207,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${total} loops named, best streak ${sessionBest}`,
+        summary: `${correct} of ${total} loop${total === 1 ? "" : "s"} named, best streak ${sessionBest}`,
         attempts: total,
         correct,
         measurements: { "best streak": sessionBest },

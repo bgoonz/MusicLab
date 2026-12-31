@@ -602,7 +602,7 @@
 
   function report() {
     lab.result({
-      summary: `${correct} of ${attempts} shapes right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+      summary: `${correct} of ${attempts} shape${attempts === 1 ? "" : "s"} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
       attempts,
       correct,
       measurements: {

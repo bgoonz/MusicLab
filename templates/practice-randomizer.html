@@ -543,9 +543,10 @@
       }),
     );
     const played = rhythm.cells.filter((cell) => !cell.rest).length;
+    const rests = rhythm.cells.length - played;
     grid.setAttribute(
       "aria-label",
-      `${played} notes in the bar, ${rhythm.cells.length - played} rests`,
+      `${played} note${played === 1 ? "" : "s"} in the bar, ${rests} rest${rests === 1 ? "" : "s"}`,
     );
     $("lick").textContent = melody.notes
       .map((note) => (note.note ? pretty(note.note.replace(/\d/, "")) : "–"))

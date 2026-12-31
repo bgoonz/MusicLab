@@ -470,3 +470,33 @@ it("Vocal Warm-Ups: names every exercise and the whole range sung", () => {
   );
   expect(sent.reps).toBe(3);
 });
+
+describe("a count of one is said as one", () => {
+  it.each([
+    ["interval-ear.html", "intervalsMode", "of 1 interval,"],
+    ["interval-ear.html", "chordsMode", "of 1 chord,"],
+    ["interval-ear.html", "scalesMode", "of 1 scale,"],
+    ["interval-ear.html", "progressionsMode", "of 1 loop named"],
+    ["note-reader.html", "notesMode", "of 1 note right"],
+    ["note-reader.html", "intervalsMode", "of 1 interval right"],
+    ["note-reader.html", "chordsMode", "of 1 chord right"],
+    ["note-reader.html", "scalesMode", "of 1 scale right"],
+    ["key-signature-reader.html", "readMode", "of 1 key signature right"],
+    ["key-signature-reader.html", "writeMode", "of 1 key signature right"],
+    ["keyboard-shapes.html", "", "of 1 shape right"],
+    ["fretboard-shapes.html", "finderMode", "of 1 note,"],
+  ])("%s %s", (file, mode, words) => {
+    // The summary alone, with one question asked.
+    const from = template(file).indexOf(mode && `function ${mode}(`);
+    const code = template(file).slice(from);
+    const [summary] = /`\$\{(correct|firstTry)\} of \$\{[^\n]*?`(?=,\n)/.exec(
+      code,
+    )!;
+    const said = runScript(`return ${summary};`, {
+      ...{ correct: 1, firstTry: 1, attempts: 1, total: 1 },
+      ...{ avg: null, raced: "", topChallenge: 0 },
+      sessionBest: 1,
+    });
+    expect(said).toContain(words);
+  });
+});
