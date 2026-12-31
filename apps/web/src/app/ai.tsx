@@ -60,7 +60,7 @@ const SignInCard = lazyChunk(
 import { useServices } from "./services";
 import { readBuildChoices, saveBuildChoices } from "../services/build-choices";
 import { useUserSettings } from "./settings";
-import { intlLocale, t } from "../i18n";
+import { intlLocale, t, useLanguage } from "../i18n";
 import { explainError } from "./load-state";
 
 export type KeySource = "browser" | "server" | "none";
@@ -185,6 +185,8 @@ function paying(
 export function AiProvider({ children }: { children: ReactNode }) {
   const { secrets, auth, user } = useServices();
   const { settings, loaded, update } = useUserSettings();
+  // The messages below are worded here, above the pages a new language draws again.
+  const language = useLanguage();
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
   const [ready, setReady] = useState(false);
@@ -506,6 +508,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
       payer,
       optionsOpen,
       canPay,
+      language,
     ],
   );
 
