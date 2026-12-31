@@ -105,7 +105,7 @@ files between the two. [The plan](docs/plans/move-between-clouds.md).
 - **Recommended:** the move first, both directions, through the musician's browser and never our server. Each copy is checked by checksum; changing over and
   removing the originals (to the trash) are two separate presses. The split comes later: the musician picks where new files go.
 - **Found in the code, a fault today:** the Worker can hold both connections and doesn't say which is in use, so a new device may open the other one. Step 1 fixes it.
-- **Not checked:** nothing was tried with a real account. The plan marks which API facts still have to be read or tried.
+- **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages on 31 December; the plan lists what only a try can show.
 
 **Next step:** Bryan's answers to the [four questions](docs/plans/move-between-clouds.md#questions-for-bryan). Then step 1, once the sync fixes of 30 December and Dropbox for staff are live.
 
