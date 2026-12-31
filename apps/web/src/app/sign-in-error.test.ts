@@ -40,3 +40,17 @@ describe("explainSignInError", () => {
     ).toMatch(/isn't available in this version of the app/);
   });
 });
+
+it("sends someone in another app's own browser to Safari or Chrome", () => {
+  const instagram =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 380.0.0.28.85";
+  expect(explainSignInError(firebase("auth/popup-blocked"), instagram)).toMatch(
+    /Safari or Chrome/,
+  );
+  expect(
+    explainSignInError(firebase("auth/popup-closed-by-user"), instagram),
+  ).toBeNull();
+  expect(
+    explainSignInError(firebase("auth/network-request-failed"), instagram),
+  ).toMatch(/connection/);
+});

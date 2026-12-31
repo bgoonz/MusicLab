@@ -65,7 +65,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           ai: true,
         },
         {
-          text: "Your tools, on this page, keeps what you've made, your routines and what you used last.",
+          text: "Your tools, linked on this page, keeps what you've made, your routines and what you used last.",
         },
       ],
       pairs: [

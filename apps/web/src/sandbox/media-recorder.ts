@@ -19,6 +19,8 @@ export interface Recording {
   cancel(): void;
   /** The loudest level since the last call, 0–1, for the recording's level indicator. */
   level(): number;
+  /** Set to hear that it ended by itself: the microphone was unplugged, or the phone took it back. */
+  onEnded?: () => void;
 }
 
 /** A level meter on a stream that plays nothing; `level()` is 0 where Web Audio can't. */
@@ -143,7 +145,7 @@ export async function startRecording(now = new Date()): Promise<Recording> {
   }
   const two = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getHours()}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
-  return {
+  const recording: Recording = {
     level: () => meter.level(),
     stop: () =>
       new Promise<File>((resolve) => {
@@ -172,4 +174,7 @@ export async function startRecording(now = new Date()): Promise<Recording> {
       release();
     },
   };
+  // A track that ends stops the recorder, which hands over its last piece before this.
+  recorder.onstop = () => recording.onEnded?.();
+  return recording;
 }

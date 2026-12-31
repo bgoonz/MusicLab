@@ -26,6 +26,16 @@ export function isSafari(userAgent: string): boolean {
   );
 }
 
+/**
+ * Another app's own browser (a link opened inside Instagram, Facebook, TikTok…). Google refuses to sign anyone in
+ * there, and most of them open no window at all.
+ */
+export function isInAppBrowser(userAgent: string): boolean {
+  return /\b(FBAN|FBAV|FB_IAB|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|Pinterest|musical_ly|BytedanceWebview|TikTok)/i.test(
+    userAgent,
+  );
+}
+
 /** Whether this browser gets the website's own "Get the app" banner. */
 export function wantsGetAppBanner(
   userAgent: string,

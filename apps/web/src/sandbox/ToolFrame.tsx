@@ -1296,6 +1296,11 @@ function RunningFrame({
    * when the phone gives the sound back. True when something was playing or listening.
    */
   const stopForPhone = useRef<() => boolean>(() => false);
+  /** "Record yourself" in the media panel, which only it knows of: it ends and keeps what it has. */
+  const stopOwnRecording = useRef(() => {});
+  stopOwnRecording.current = () => {
+    if (mediaOffer) sendMedia({ action: "stop-recording" });
+  };
   stopForPhone.current = () => {
     // The looper is asked itself, not by the state it last sent: a first layer still opening its
     // microphone says "empty" until it opens, and went on to record by itself (TestFlight 1.0.2 (42)).
@@ -1312,6 +1317,7 @@ function RunningFrame({
     if (listening.microphone) controller.current?.stopInput("microphone");
     if (takeHost && takesState.status !== "idle") void takeHost.stop();
     if (playing.current.media) sendMedia({ action: "pause" });
+    stopOwnRecording.current();
     if (playing.current.video) sendVideo({ action: "pause" });
     return busy;
   };
@@ -1383,6 +1389,16 @@ function RunningFrame({
       if (!stopOnLeaving.current()) return;
       interruptedAt.current = performance.now();
       setInterrupted(LEFT_SCREEN_NOTE);
+    };
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, []);
+
+  // The same for a recording made in the media panel.
+  useEffect(() => {
+    if (!(isAppleMobile() || isAndroid())) return;
+    const changed = () => {
+      if (document.visibilityState === "hidden") stopOwnRecording.current();
     };
     document.addEventListener("visibilitychange", changed);
     return () => document.removeEventListener("visibilitychange", changed);

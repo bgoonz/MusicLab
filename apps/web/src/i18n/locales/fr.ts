@@ -638,7 +638,7 @@ const catalog: Catalog = {
   "Where should I start?": "Par où commencer\u00a0?",
   "Sign in to use this: it shares things with other people.": "Connectez-vous pour l'utiliser\u00a0: cela partage des éléments avec d'autres personnes.",
   "Needs an account.": "Nécessite un compte.",
-  "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sans compte, tout est conservé dans ce navigateur. **Connectez-vous** (en bas de la barre latérale) pour tout garder dans votre compte, l'utiliser sur d'autres appareils, publier dans la communauté et suivre des cours en direct.",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sans compte, tout est conservé dans ce navigateur. **Connectez-vous** (dans le menu) pour tout garder dans votre compte, l'utiliser sur d'autres appareils, publier dans la communauté et suivre des cours en direct.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Les [Réglages](/settings) s'appliquent partout\u00a0: tempo, son et clé par défaut des outils, minuteur des routines et thème.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Les [Réglages](/settings) s'appliquent partout\u00a0: tempo, son et clé par défaut des outils, minuteur des routines, votre instrument pour l'IA et thème.",
   "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "L'IA est désactivée. Tout fonctionne sans elle\u00a0; réactivez-la dans les [Réglages](/settings#ai) quand vous voulez.",
@@ -795,6 +795,7 @@ const catalog: Catalog = {
   "The public issue couldn't be filed.": "Le ticket public n'a pas pu être publié.",
 
   // app/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "Google ne permet pas de se connecter depuis une autre application. Ouvrez cette page dans Safari ou Chrome, puis connectez-vous.",
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour ce site, puis appuyez de nouveau sur Se connecter.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "Impossible de joindre Google pour la connexion. Vérifiez votre connexion et réessayez.",
   "Google sign-in isn't enabled for this project yet.": "La connexion avec Google n'est pas encore activée pour ce projet.",

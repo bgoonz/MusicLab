@@ -444,6 +444,9 @@ export function MediaPanel({
         return;
       }
       recorder.current = started;
+      started.onEnded = () => {
+        if (recorder.current === started) void stopRecording();
+      };
       setRecordedSeconds(0);
       setRecordingSince(Date.now());
     } catch (error) {

@@ -638,7 +638,7 @@ const catalog: Catalog = {
   "Where should I start?": "Wo fange ich an?",
   "Sign in to use this: it shares things with other people.": "Melde dich an, um das zu nutzen: Hier teilst du Dinge mit anderen.",
   "Needs an account.": "Braucht ein Konto.",
-  "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Ohne Konto bleibt alles in diesem Browser. **Melde dich an** (unten in der Seitenleiste), um alles in deinem Konto zu behalten, es auf anderen Geräten zu nutzen, in der Community zu veröffentlichen und Live-Unterricht zu haben.",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Ohne Konto bleibt alles in diesem Browser. **Melde dich an** (im Menü), um alles in deinem Konto zu behalten, es auf anderen Geräten zu nutzen, in der Community zu veröffentlichen und Live-Unterricht zu haben.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Die [Einstellungen](/settings) gelten überall: Standardtempo, Klang und Schlüssel für Tools, der Routine-Timer und das Design.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Die [Einstellungen](/settings) gelten überall: Standardtempo, Klang und Schlüssel für Tools, der Routine-Timer, dein Instrument für die KI und das Design.",
   "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "Die KI ist aus. Hier funktioniert alles ohne sie; schalte sie jederzeit in den [Einstellungen](/settings#ai) wieder ein.",
@@ -795,6 +795,7 @@ const catalog: Catalog = {
   "The public issue couldn't be filed.": "Das öffentliche Issue konnte nicht angelegt werden.",
 
   // app/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "Google lässt die Anmeldung in einer anderen App nicht zu. Öffne diese Seite in Safari oder Chrome und melde dich dort an.",
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Website und tippe dann erneut auf „Anmelden“.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "Google war für die Anmeldung nicht erreichbar. Prüfe deine Verbindung und versuch es erneut.",
   "Google sign-in isn't enabled for this project yet.": "Die Google-Anmeldung ist für dieses Projekt noch nicht aktiviert.",

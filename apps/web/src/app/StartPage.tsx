@@ -211,7 +211,7 @@ export function GoodToKnow() {
         <li>
           <Text>
             {t(
-              "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.",
+              "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.",
             )}
           </Text>
         </li>

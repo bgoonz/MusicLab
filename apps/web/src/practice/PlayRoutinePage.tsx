@@ -59,7 +59,7 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -164,6 +164,7 @@ export function PlayRoutinePage() {
     endedAt: number;
     message: string;
   } | null>(null);
+  const { signIn, error: signInError } = useSignIn();
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -813,6 +814,18 @@ export function PlayRoutinePage() {
               ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
               : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
           </label>
+        )}
+        {routine.sharedFrom && user.isGuest && services.auth.canSignIn && (
+          <>
+            <Button
+              variant="link"
+              data-testid="recap-sign-in"
+              onClick={() => void signIn()}
+            >
+              Sign in
+            </Button>
+            <ActionError error={signInError} />
+          </>
         )}
         {routine.sharedFrom && proof && (
           <div className={c("small")} data-testid="completion-code">

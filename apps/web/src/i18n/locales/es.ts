@@ -638,7 +638,7 @@ const catalog: Catalog = {
   "Where should I start?": "¿Por dónde empiezo?",
   "Sign in to use this: it shares things with other people.": "Inicia sesión para usar esto: comparte cosas con otras personas.",
   "Needs an account.": "Necesita una cuenta.",
-  "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sin cuenta, todo se guarda en este navegador. **Inicia sesión** (al pie de la barra lateral) para guardarlo en tu cuenta, usarlo en otros dispositivos, publicar en la comunidad y tener clases en vivo.",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sin cuenta, todo se guarda en este navegador. **Inicia sesión** (en el menú) para guardarlo en tu cuenta, usarlo en otros dispositivos, publicar en la comunidad y tener clases en vivo.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas y el tema.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas, tu instrumento para la IA y el tema.",
   "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "La IA está desactivada. Todo funciona sin ella; puedes volver a activarla en [Ajustes](/settings#ai) cuando quieras.",
@@ -795,6 +795,7 @@ const catalog: Catalog = {
   "The public issue couldn't be filed.": "No se pudo registrar el issue público.",
 
   // app/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "Google no permite iniciar sesión dentro de otra app. Abre esta página en Safari o Chrome e inicia sesión allí.",
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Tu navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes para este sitio y vuelve a pulsar Iniciar sesión.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "No se pudo conectar con Google para iniciar sesión. Revisa tu conexión y vuelve a intentarlo.",
   "Google sign-in isn't enabled for this project yet.": "El inicio de sesión con Google aún no está activado en este proyecto.",

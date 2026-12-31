@@ -638,7 +638,7 @@ const catalog: Catalog = {
   "Where should I start?": "Por onde começo?",
   "Sign in to use this: it shares things with other people.": "Entre para usar isto: aqui você compartilha coisas com outras pessoas.",
   "Needs an account.": "Precisa de conta.",
-  "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sem conta, tudo fica salvo neste navegador. **Entre** (no fim da barra lateral) para guardar na sua conta, usar em outros dispositivos, publicar na comunidade e ter aulas ao vivo.",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sem conta, tudo fica salvo neste navegador. **Entre** (no menu) para guardar na sua conta, usar em outros dispositivos, publicar na comunidade e ter aulas ao vivo.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "As [Configurações](/settings) valem em todo lugar: tempo, som e clave padrão das ferramentas, o timer das rotinas e o tema.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "As [Configurações](/settings) valem em todo lugar: tempo, som e clave padrão das ferramentas, o timer das rotinas, seu instrumento para a IA e o tema.",
   "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "A IA está desligada. Tudo aqui funciona sem ela; ligue de novo em [Configurações](/settings#ai) quando quiser.",
@@ -795,6 +795,7 @@ const catalog: Catalog = {
   "The public issue couldn't be filed.": "Não foi possível registrar o issue público.",
 
   // app/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "O Google não permite entrar dentro de outro app. Abra esta página no Safari ou no Chrome e entre por lá.",
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Seu navegador bloqueou a janela de login. Permita pop-ups para este site e toque em Entrar de novo.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "Não foi possível falar com o Google para entrar. Verifique sua conexão e tente de novo.",
   "Google sign-in isn't enabled for this project yet.": "O login com o Google ainda não está ativado neste projeto.",

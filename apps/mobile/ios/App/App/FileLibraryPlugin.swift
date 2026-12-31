@@ -62,10 +62,14 @@ public class FileLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
     /// `raw` when it is a plain file or folder name, else nil: not empty, not hidden, no "/", "\", ":" or
     /// control characters, at most 255 bytes.
     static func checkedName(_ raw: String?) -> String? {
-        guard let raw else { return nil }
-        let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        plainName(raw?.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// The same for something already there, as it is: the Files app takes names with a space at either end.
+    static func plainName(_ raw: String?) -> String? {
+        guard let name = raw, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
         let banned = CharacterSet(charactersIn: "/\\:\0").union(.controlCharacters).union(.newlines)
-        guard !name.isEmpty, !name.hasPrefix("."), name.rangeOfCharacter(from: banned) == nil,
+        guard !name.hasPrefix("."), name.rangeOfCharacter(from: banned) == nil,
               name.utf8.count <= 255 else { return nil }
         return name
     }
@@ -75,7 +79,7 @@ public class FileLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
         guard path.count <= maxDepth else { return nil }
         var url = root
         for part in path {
-            guard let name = checkedName(part) else { return nil }
+            guard let name = plainName(part) else { return nil }
             url.appendPathComponent(name, isDirectory: true)
         }
         let base = root.path
@@ -277,7 +281,7 @@ public class FileLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
     /// The existing file `{ path, name }` names, or nil (after rejecting the call).
     private func existing(_ call: CAPPluginCall) -> (folder: URL, file: URL, path: [String])? {
         guard let path = pathArg(call), let folder = Self.folder(path),
-              let name = Self.checkedName(call.getString("name")) else {
+              let name = Self.plainName(call.getString("name")) else {
             badName(call)
             return nil
         }
@@ -344,7 +348,7 @@ public class FileLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
     /// `{ path, name }`: deletes a file, or a folder with everything in it. Gone already is fine.
     @objc func remove(_ call: CAPPluginCall) {
         guard let path = pathArg(call), let folder = Self.folder(path),
-              let name = Self.checkedName(call.getString("name")) else { return badName(call) }
+              let name = Self.plainName(call.getString("name")) else { return badName(call) }
         queue.async {
             let item = folder.appendingPathComponent(name)
             if FileManager.default.fileExists(atPath: item.path) {

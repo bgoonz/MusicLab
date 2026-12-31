@@ -638,7 +638,7 @@ const catalog: Catalog = {
   "Where should I start?": "どこから始めればいい？",
   "Sign in to use this: it shares things with other people.": "ほかの人と共有する機能のため、ログインが必要です。",
   "Needs an account.": "アカウントが必要です。",
-  "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "アカウントがない場合、すべてこのブラウザに保存されます。**ログイン**（サイドバーの下）すると、アカウントに保存してほかのデバイスで使えるほか、コミュニティへの公開やライブレッスンもできます。",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "アカウントがない場合、すべてこのブラウザに保存されます。**ログイン**（メニューの中）すると、アカウントに保存してほかのデバイスで使えるほか、コミュニティへの公開やライブレッスンもできます。",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、テーマを設定できます。",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、AI に伝える楽器、テーマを設定できます。",
   "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "AI はオフです。ここにあるものはすべて AI なしで使えます。[設定](/settings#ai)でいつでもオンに戻せます。",
@@ -795,6 +795,7 @@ const catalog: Catalog = {
   "The public issue couldn't be filed.": "公開 Issue を登録できませんでした。",
 
   // app/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "ほかのアプリの中では Google でログインできません。このページを Safari か Chrome で開いて、そこでログインしてください。",
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "ブラウザがログイン画面をブロックしました。このサイトのポップアップを許可してから、もう一度「ログイン」を押してください。",
   "Couldn't reach Google to sign in. Check your connection and try again.": "ログインのために Google に接続できませんでした。接続を確認して、もう一度お試しください。",
   "Google sign-in isn't enabled for this project yet.": "このプロジェクトでは、Google ログインがまだ有効になっていません。",
