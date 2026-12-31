@@ -50,8 +50,10 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0027_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
 - **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
 - **Joined with round 2:** when free AI can't pay and the person's own key takes over, the bar switches to "Keep this page open"; a collected tool is reported as saved only once the account's server has it.
-- **Checks, in the cloud:** running again on the merged code.
-- **Not tested:** the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
+- **Checks, in the cloud:** on the merged code `npm run checks` passed (6,662 unit and 547 Worker tests), and so did GitHub's browser tests (964; 38 tests skipped, 16 WebKit specs and 74 tests left for the Mac) and
+  26 more here, with the hosted ones. Two chord tests in `hints.test.ts` ran out of their 5 seconds on two of the runs on this busy 4-core machine; the branch doesn't touch them, and alone they take under 2.
+  The home page is 224.0 KiB of its 225 limit; `main` alone is 223.4, so the next change to it needs room.
+- **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
 **Next step:** bug hunt round 2 is merged in. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
 Then [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
