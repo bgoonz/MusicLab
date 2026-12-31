@@ -414,3 +414,87 @@ describe("Song Studio: As heard", () => {
     expect(scope.fix).toBe(next);
   });
 });
+
+describe("Song Studio: a loop when another song opens", () => {
+  it("is taken off the player too, not only off the page", () => {
+    const setLoop = vi.fn(async () => {});
+    const scope = {
+      loopFrom: 2,
+      loopTo: 4,
+      mark: vi.fn(),
+      quiet: () => {},
+      lab: { media: { setLoop } },
+    };
+    const drop = runScript(
+      `${cut("function dropLoop(")} return dropLoop;`,
+      scope,
+    );
+    drop({ loop: true });
+    expect(setLoop).toHaveBeenCalledWith(false);
+    expect(scope).toMatchObject({ loopFrom: -1, loopTo: -1 });
+    drop({ loop: false });
+    expect(setLoop).toHaveBeenCalledTimes(1);
+  });
+  it("goes for a new song, and for the same one opened again", () => {
+    expect(
+      cut("lab.media.onChange((next) =>").match(/dropLoop\(next\)/g),
+    ).toHaveLength(2);
+  });
+});
+
+describe("Song Studio: Play on a page with no chords", () => {
+  const written = (view: string, chords: { heard: string }[]) =>
+    runScript(
+      `${cut("const writtenHere =")} ${cut("const hasChords =")} return writtenHere();`,
+      {
+        screen: "",
+        view,
+        shown: { chords },
+        pitched: () => true,
+        hearWritten: { lead: true, score: true },
+      },
+    );
+  it("plays the recording from the lead sheet, and the score as written", () => {
+    expect(written("lead", [])).toBe(false);
+    expect(written("lead", [{ heard: "N.C." }])).toBe(false);
+    expect(written("lead", [{ heard: "Bb" }])).toBe(true);
+    expect(written("score", [])).toBe(true);
+  });
+});
+
+describe("Song Studio: staves in the score", () => {
+  function staves(ticked: string[], otherShown = false) {
+    const all: Record<string, any> = {
+      "other-choice": { hidden: !otherShown },
+    };
+    for (const id of ["want-melody", "want-bass", "want-other"])
+      all[id] = { id, checked: ticked.includes(id), disabled: false };
+    runScript(`${cut("function keepOneStaff(")} keepOneStaff();`, {
+      $: (id: string) => all[id],
+    });
+    return Object.keys(all).filter((id) => all[id].disabled);
+  }
+  it("the last one ticked can't be left out", () => {
+    expect(staves(["want-melody", "want-bass", "want-other"])).toEqual([]);
+    expect(staves(["want-bass", "want-other"])).toEqual(["want-bass"]);
+    expect(staves(["want-bass", "want-other"], true)).toEqual([]);
+    expect(staves(["want-other"], true)).toEqual(["want-other"]);
+  });
+  it("a song kept with none ticked has its tune written", async () => {
+    const songScore = vi.fn((..._: any[]) => ({ bars: 0 }));
+    await runScript(`${cut("async function write(")} return write();`, {
+      stemLines: null,
+      whole: { notes: [], lines: null },
+      notes: null,
+      map: null,
+      fix: { meter: "", tempo: 0, shift: 0 },
+      loopFrom: -1,
+      $: () => ({ checked: false, value: "each" }),
+      lab: { notation: { songScore } },
+    });
+    expect(songScore.mock.calls[0]![3]).toMatchObject({
+      melody: true,
+      bass: false,
+    });
+  });
+});
