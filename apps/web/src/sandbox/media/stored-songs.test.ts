@@ -3,6 +3,7 @@ import type { KeptSong } from "./song-work/kept-songs";
 import { loadStems, saveStems, type StemSet } from "./stems";
 import {
   aLotStored,
+  clearStored,
   A_LOT_BYTES,
   deleteStored,
   holdSong,
@@ -190,6 +191,24 @@ it("keeps a song whose result waits for the musician; one they were told of is f
   expect((await storedSongs())[0]!.waits).toBe(false);
   expect(await deleteStored(FOLDER)).toBe(true);
   expect(kept.forgotten).toEqual([KEY]);
+});
+
+it("clears every song with the device, but one whose result waits", async () => {
+  await saveStems(KEY, set);
+  await saveStems("file:Other.mp3:9:9", set);
+  await saveStems("file:Third.mp3:8:8", set);
+  kept.songs = [
+    { key: KEY, left: true, told: false, status: "working", separated: true },
+  ];
+  await clearStored();
+  await settle();
+  expect((await storedSongs()).map((song) => song.folder)).toEqual([FOLDER]);
+  expect((await root.getDirectoryHandle("stems")).inside.size).toBe(1);
+  kept.songs = [];
+  await clearStored();
+  expect(await storedSongs()).toEqual([]);
+  // Nothing kept at all: nothing to do.
+  await clearStored();
 });
 
 it("says so when the songs take a lot of room, or little is left", async () => {

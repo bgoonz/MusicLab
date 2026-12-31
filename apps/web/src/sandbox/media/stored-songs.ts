@@ -206,6 +206,12 @@ export async function deleteStored(folder: string): Promise<boolean> {
   return true;
 }
 
+/** Settings → Clear this device: every song but those whose result waits for the musician. */
+export async function clearStored(): Promise<void> {
+  for (const { folder, waits } of await storedSongs())
+    if (!waits) await deleteStored(folder);
+}
+
 /** A result the musician was told of and never opened was written from these parts: Song Studio doesn't open it now. */
 async function forgetResult(folder: string): Promise<void> {
   if (!songsKept()) return;

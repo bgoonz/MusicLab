@@ -14,6 +14,16 @@ const counts = {
   skipped: 0,
 };
 
+it("Clear this device names the separated songs that go, and those that stay", () => {
+  const { clearSongs, clearBody } = SETTINGS.data;
+  expect(clearBody).toContain("the songs you separated in Song Studio");
+  expect(clearSongs(0, 0, "0 bytes")).toEqual([]);
+  expect(clearSongs(2, 1, "50.0 MB")).toEqual([
+    "2 separated songs (50.0 MB) go too, whenever you separated them. To hear their parts again, they have to be separated again.",
+    "1 separated song stays: its result is waiting for you.",
+  ]);
+});
+
 it("counts one of a thing as one, and an import's setups too", () => {
   const { imported, clearConfirm } = SETTINGS.data;
   const said = imported(counts);

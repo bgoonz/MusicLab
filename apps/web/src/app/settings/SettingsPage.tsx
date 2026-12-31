@@ -32,6 +32,11 @@ import { BillingPanel, requestCreditRefund } from "../credits/Credits";
 import { KeySettings } from "../ai/KeySettings";
 import { OutputTimings } from "./OutputTimings";
 import { InstrumentSounds } from "./InstrumentSounds";
+import {
+  clearStored,
+  storedSongs,
+  totalBytes,
+} from "../../sandbox/media/stored-songs";
 import { StoredSongs } from "./StoredSongs";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../../services/files/device-files";
@@ -155,6 +160,8 @@ export function SettingsPage() {
     return () => cancelAnimationFrame(frame);
   }, [location.hash, location.key]);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  /** Counts Clear this device, so the list of separated songs is read again. */
+  const [cleared, setCleared] = useState(0);
   const importInput = useRef<HTMLInputElement>(null);
   const { confirm, dialog } = useConfirm();
   usePageMeta(T.meta.title, T.meta.description, { index: false });
@@ -253,6 +260,7 @@ export function SettingsPage() {
     }
     const counts = await orSay(() => countAll(stores));
     if (!counts) return;
+    const songs = await storedSongs().catch(() => []);
     const text = T.danger.accountConfirm;
     const ok = await confirm({
       title: text.title,
@@ -267,6 +275,7 @@ export function SettingsPage() {
           {(IS_NATIVE ? text.afterApp : text.after).map((line) => (
             <p key={line}>{line}</p>
           ))}
+          {songs.length > 0 && <p>{text.songsStay}</p>}
         </>
       ),
       action: text.action,
@@ -324,14 +333,35 @@ export function SettingsPage() {
       countAll({ ...device, settings: device.settings }),
     );
     if (!counts) return;
+    const songs = await orSay(storedSongs);
+    if (!songs) return;
+    const going = songs.filter((song) => !song.waits);
     const ok = await confirm({
       title: T.data.clearConfirm.title,
-      body: <p>{T.data.clearConfirm.body(counts)}</p>,
+      body: (
+        <>
+          <p>{T.data.clearConfirm.body(counts)}</p>
+          {T.data
+            .clearSongs(
+              going.length,
+              songs.length - going.length,
+              sizeText(totalBytes(going)),
+            )
+            .map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+        </>
+      ),
       action: T.data.clearConfirm.action,
     });
     if (!ok) return;
     await run(T.data.clearing, async () => {
       await clearGuestData(device);
+      try {
+        await clearStored();
+      } finally {
+        setCleared((times) => times + 1);
+      }
       return T.data.cleared;
     });
   }
@@ -930,7 +960,7 @@ export function SettingsPage() {
                     />
                   </div>
                   <ToolMemoryPanel />
-                  <StoredSongs />
+                  <StoredSongs key={cleared} />
                   {!user.isGuest && (
                     <div>
                       <strong>{T.data.clearTitle}</strong>
