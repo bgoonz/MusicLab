@@ -9,10 +9,13 @@ const fake = vi.hoisted(() => ({ ai: {} as Record<string, unknown> }));
 vi.mock("./ai", () => ({
   useAi: () => ({ ready: true, toolSource: "none", ...fake.ai }),
   useFreeOffer: () => null,
+  useBuildPoolStatus: () => null,
 }));
 vi.mock("../settings/settings", () => ({ useAiOff: () => false }));
 vi.mock("../account/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
-vi.mock("../../services/analytics/funnel", () => ({ reportFunnelOnce: () => {} }));
+vi.mock("../../services/analytics/funnel", () => ({
+  reportFunnelOnce: () => {},
+}));
 vi.mock("../services", () => ({
   useServices: () => ({ auth: { canSignIn: true }, user: { isGuest: false } }),
 }));

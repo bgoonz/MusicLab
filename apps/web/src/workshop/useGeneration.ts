@@ -424,6 +424,14 @@ export function useGeneration(deps: GenerationDeps) {
             ? carryOn
             : null;
       if (stopped) savePausedBuild(owner, stopped);
+      // The month's free builds for anyone ran out just now: from here it's as it is without them.
+      if (
+        !replaced &&
+        user.isGuest &&
+        error instanceof ServerError &&
+        error.code === "signed_out"
+      )
+        ai.askForAi();
       const replaceable =
         !controller.signal.aborted &&
         error instanceof ServerError &&

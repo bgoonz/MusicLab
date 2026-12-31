@@ -1,4 +1,5 @@
 import { BuildCallStore } from "./ai/build-calls";
+import { PoolStore, type PoolLimits } from "./build-pool/store";
 import { ModerationUses } from "./community/moderation-uses";
 import { NotesUses, type NotesLimits } from "./song-studio/notes";
 import { StemsUses, type StemsLimits } from "./song-studio/stems";
@@ -78,6 +79,12 @@ export function setup(
     codeSecret?: string;
     stems?: Partial<StemsLimits>;
     notes?: Partial<NotesLimits>;
+    /** The monthly pool of free builds, switched on, on this chat model. */
+    pool?: {
+      chat: ChatModel;
+      limits?: Partial<PoolLimits>;
+      renewsDay?: number;
+    };
     draw?: (prompt: string, paid: boolean) => Promise<DrawOutcome>;
     staff?: string[];
     docs?: boolean;
@@ -113,6 +120,13 @@ export function setup(
     }),
     ...options.config,
   };
+  if (options.pool)
+    config.pool = {
+      ...config.pool,
+      live: true,
+      renewsDay: options.pool.renewsDay ?? 12,
+      limits: { ...config.pool.limits, ...options.pool.limits },
+    };
   const calls: CompletionRequest[] = [];
   const chat: ChatModel = options.chat ?? {
     complete: async (request) => {
@@ -175,6 +189,15 @@ export function setup(
             secret: "stems-secret",
             uses: new NotesUses(db as never),
             limits: { ...NOTES_LIMITS, ...options.notes },
+          },
+        }
+      : {}),
+    ...(options.pool
+      ? {
+          pool: {
+            chat: options.pool.chat,
+            store: new PoolStore(db),
+            hashKey: "pool-secret",
           },
         }
       : {}),

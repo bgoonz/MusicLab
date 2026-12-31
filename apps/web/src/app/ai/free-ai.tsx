@@ -3,7 +3,7 @@ import { useAiOff } from "../settings/settings";
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router";
 import { guideFor } from "../../workshop/model-guide";
-import { useAi, useFreeOffer } from "./ai";
+import { useAi, useBuildPoolStatus, useFreeOffer } from "./ai";
 import { useServices } from "../services";
 import { useSignIn } from "../interaction/action";
 import { useWarmAppCheck } from "../account/useWarmAppCheck";
@@ -90,9 +90,21 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
           "Every account gets {count} free AI tool builds: {models}. Building or changing a tool counts as one.",
           { models: tierList(offer.tiers) },
         ),
-    t(
-      "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.",
-    ),
+    ...(offer.pool
+      ? [
+          t(
+            "A few more tool builds are free each day for anyone, signed in or not, while the month's shared pool lasts: up to {count} a day each, with a limit for the month. They don't use up your account's own. One that fails can still count.",
+            { count: offer.pool.perDay },
+          ),
+          t(
+            "Other free AI needs an account: sign in with Google to use it. Without signing in, you can always build with your own OpenRouter key.",
+          ),
+        ]
+      : [
+          t(
+            "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.",
+          ),
+        ]),
     t(
       "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.",
       { count: fixes },
@@ -130,6 +142,7 @@ export function FreeAiNote({
           tiers: status.tiers,
           repairsPerBuild: status.repairsPerBuild,
           assists: { ...status.assists, builds: status.assists.limit },
+          ...(offer?.pool ? { pool: offer.pool } : {}),
         }
       : offer!,
   );
@@ -181,6 +194,18 @@ export function AiUsage({
   // Next to an AI feature (not the Library's one-line summary), a signed-in person may use free AI or credits.
   useWarmAppCheck(!compact && !aiOff && !user.isGuest);
   const source = kind === "build" ? ai.toolSource : ai.assistSource;
+  const status = useBuildPoolStatus(
+    kind === "build" &&
+      !compact &&
+      !aiOff &&
+      ai.ready &&
+      (source === "none" || (source === "free" && !ai.free?.remaining)),
+  );
+  // The monthly pool is what makes building free now: signed out, or with the account's own used up.
+  const pool =
+    kind === "build" && source === "free" && !ai.free?.remaining
+      ? status
+      : null;
   // A signed-in person whose free builds are used and who isn't on their own key or credits: the paid moment.
   const outOfBuilds = Boolean(
     ai.ready &&
@@ -189,6 +214,7 @@ export function AiUsage({
     !user.isGuest &&
     ai.free &&
     ai.free.remaining === 0 &&
+    !pool?.open &&
     (source === "free" || source === "none"),
   );
   useEffect(() => {
@@ -232,6 +258,36 @@ export function AiUsage({
         </Text>{" "}
         {children}
       </>
+    );
+  else if (pool?.open)
+    line = t(
+      "Free build, from the month's shared pool. Fixing errors in a tool it made is free.",
+    );
+  else if (source === "free" && user.isGuest)
+    line = (
+      <Sentence
+        text={t(
+          "Fixing errors in the tool you just built is still free. For a new build, {signIn} or {addKey}.",
+        )}
+        signIn={
+          <button
+            type="button"
+            className={c("link")}
+            onClick={() => void signIn()}
+          >
+            {t("sign in")}
+          </button>
+        }
+        addKey={
+          <button
+            type="button"
+            className={c("link")}
+            onClick={ai.openKeySettings}
+          >
+            {t("add your own key")}
+          </button>
+        }
+      />
     );
   else if (
     source === "free" &&
@@ -443,36 +499,44 @@ export function AiUsage({
         </>
       );
     } else {
-      short = ai.free?.credits ? (
-        <Sentence
-          text={t(
-            "You've used all your free AI. Buy credits in {billing}, or {addKey}.",
-          )}
-          billing={billing}
-          addKey={
-            <button
-              type="button"
-              className={c("link")}
-              onClick={ai.openKeySettings}
-            >
-              {t("add your own key")}
-            </button>
-          }
-        />
-      ) : (
-        <Sentence
-          text={t("You've used all your free AI. {addKey} to keep building.")}
-          addKey={
-            <button
-              type="button"
-              className={c("link")}
-              onClick={ai.openKeySettings}
-            >
-              {t("Add your own key")}
-            </button>
-          }
-        />
-      );
+      short =
+        kind === "build" && freeOffer?.pool ? (
+          <>
+            {t(
+              "Your own free tool builds are used. A few more are free each day while the month's shared pool lasts.",
+            )}{" "}
+            · {billing}
+          </>
+        ) : ai.free?.credits ? (
+          <Sentence
+            text={t(
+              "You've used all your free AI. Buy credits in {billing}, or {addKey}.",
+            )}
+            billing={billing}
+            addKey={
+              <button
+                type="button"
+                className={c("link")}
+                onClick={ai.openKeySettings}
+              >
+                {t("add your own key")}
+              </button>
+            }
+          />
+        ) : (
+          <Sentence
+            text={t("You've used all your free AI. {addKey} to keep building.")}
+            addKey={
+              <button
+                type="button"
+                className={c("link")}
+                onClick={ai.openKeySettings}
+              >
+                {t("Add your own key")}
+              </button>
+            }
+          />
+        );
     }
     return (
       <p

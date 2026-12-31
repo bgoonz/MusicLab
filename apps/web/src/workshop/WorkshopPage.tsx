@@ -13,7 +13,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router";
-import { useAi, useModels } from "../app/ai/ai";
+import { useBuildPoolStatus, useAi, useModels } from "../app/ai/ai";
 import { useAiOff } from "../app/settings/settings";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
@@ -376,12 +376,16 @@ function Workshop() {
     });
   }
 
+  // Nothing of their own can build: the month's free builds for anyone may.
+  const poolNeeded = ai.ready && ai.toolSource === "none";
+  const poolKnown = useBuildPoolStatus(poolNeeded) !== null;
   // A prompt handed over from the library starts building as soon as the AI settings are known.
   useEffect(() => {
     const prompt = pendingPrompt.current;
     if (!prompt || !ai.ready || subject.kind !== "new") return;
     // No key yet: ask for one and keep the request (and its lesson) until a key is saved.
     if (ai.toolSource === "none") {
+      if (!poolKnown) return;
       if (!keyAsked.current) ai.askForAi();
       keyAsked.current = true;
       return;
@@ -392,7 +396,7 @@ function Workshop() {
     navigate(".", { replace: true, state: null });
     generation.create(prompt, lesson, images.length ? images : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ai.ready, ai.toolSource, subject.kind]);
+  }, [ai.ready, ai.toolSource, poolKnown, subject.kind]);
 
   if (subject.kind === "loading")
     return <PageLoading slow={slow} onRetry={retry} />;

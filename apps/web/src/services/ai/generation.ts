@@ -6,6 +6,7 @@ import {
   type GenerateResult,
 } from "@practice-lab/generator";
 import { apiFetch, isTemporaryError } from "@practice-lab/protocol";
+import { workerFetch } from "../worker-request";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -324,16 +325,42 @@ export async function fetchFreeOffer(): Promise<FreeOffer | null> {
   }
 }
 
+/** Whether the monthly pool would pay for this person's next build, and for fixing one it made them. */
+export interface PoolStatus {
+  open: boolean;
+  fixes: boolean;
+}
+
+/** This browser's random id: signed out, the pool's builds are counted by it and by the network. */
+const thisDevice = () =>
+  import("../../sandbox/media/stems").then((stems) => stems.stemsDevice());
+
+export async function fetchPool(token: string | null): Promise<PoolStatus> {
+  const response = await workerFetch("/free/pool", {
+    idToken: token,
+    appCheck: true,
+    body: token ? {} : { device: await thisDevice() },
+    retry: "read",
+  });
+  const answer = response.ok
+    ? ((await response.json()) as Partial<PoolStatus>)
+    : {};
+  return { open: answer.open === true, fixes: answer.fixes === true };
+}
+
 /** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
 export function freeGenerator(
   idToken: () => Promise<string | null>,
+  /** Signed out: only the monthly pool's builds, which need no account (docs/plans/monthly-build-pool.md). */
+  visitor = false,
 ): ToolGenerator {
-  // Free AI is for signed-in accounts only (Bryan, 8 December: no signed-out trial build).
-  const auth = async (): Promise<Record<string, string>> => {
+  // Everything else is for signed-in accounts only (Bryan, 8 December: no signed-out trial build).
+  const auth = async (builds = false): Promise<Record<string, string>> => {
     // An hour-old sign-in is renewed first: with no connection the request itself isn't sent.
     const token = await idToken().catch((error: unknown) => {
       throw isTemporaryError(error) ? new NotSent() : error;
     });
+    if (!token && visitor && builds) return appCheckHeaders();
     if (!token)
       throw new Error(
         "Free AI needs an account. Sign in to get your free builds, or use your own OpenRouter key.",
@@ -343,8 +370,8 @@ export function freeGenerator(
       ...(await appCheckHeaders()),
     };
   };
-  const headers = async (replace?: boolean) => ({
-    ...(await auth()),
+  const headers = async (replace?: boolean, builds = false) => ({
+    ...(await auth(builds)),
     ...(replace ? { "X-Replace-Running": "1" } : {}),
   });
   // Free AI always lets Auto choose (Bryan, 9 December: "Everything should use the auto picker"):
@@ -363,11 +390,14 @@ export function freeGenerator(
     generate: async (request, onEvent, signal, options) =>
       postStream<GenerateEvent, GenerateResult>(
         `${FREE_API}/free/generate`,
-        body(request, options?.runId),
+        {
+          ...body(request, options?.runId),
+          ...(visitor ? { device: await thisDevice() } : {}),
+        },
         signal,
         onEvent,
         toolDone,
-        await headers(options?.replace),
+        await headers(options?.replace, true),
       ),
     digestLesson: async (request, onEvent, signal, options) =>
       postStream<
@@ -401,7 +431,7 @@ export function freeGenerator(
       const response = await apiFetch(
         "never",
         `${FREE_API}/free/run/${encodeURIComponent(runId)}`,
-        { headers: await auth(), cache: "no-store" },
+        { headers: await auth(true), cache: "no-store" },
       );
       if (!response.ok)
         throw new Error(`Run lookup failed (${response.status}).`);
@@ -409,7 +439,7 @@ export function freeGenerator(
     },
     cancelRun: async (runId) => {
       return cancelAnswer(
-        auth().then((headers) =>
+        auth(true).then((headers) =>
           apiFetch(
             "quiet",
             `${FREE_API}/free/run/${encodeURIComponent(runId)}/cancel`,

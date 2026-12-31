@@ -1,4 +1,6 @@
 import { BuildCallStore } from "./ai/build-calls";
+import { createAnthropicModel } from "./build-pool/anthropic";
+import { PoolStore } from "./build-pool/store";
 import { ModerationUses } from "./community/moderation-uses";
 import { NotesUses } from "./song-studio/notes";
 import { StemsUses } from "./song-studio/stems";
@@ -45,6 +47,8 @@ interface Env {
   OPENROUTER_API_KEY?: string;
   /** OpenRouter key for requests paid with credits (optional; without it they use OPENROUTER_API_KEY). */
   OPENROUTER_PAID_KEY?: string;
+  /** Anthropic API key for the monthly pool of free builds (docs/plans/monthly-build-pool.md); used only with POOL_LIVE. */
+  CLAUDE_API_KEY?: string;
   /** Optional OpenRouter management key, to read the account's remaining credit. */
   OPENROUTER_MANAGEMENT_KEY?: string;
   /** Comma-separated Firebase uids of staff (see FreeAppDeps.staff). A secret, so ids stay out of the repo. */
@@ -244,6 +248,15 @@ export default {
             },
           }
         : {}),
+      ...(config.pool.live && config.pool.renewsDay && env.CLAUDE_API_KEY
+        ? {
+            pool: {
+              chat: createAnthropicModel({ apiKey: env.CLAUDE_API_KEY }),
+              store: new PoolStore(env.DB),
+              hashKey: `build-pool:${env.CLAUDE_API_KEY}`,
+            },
+          }
+        : {}),
       moderationUses: new ModerationUses(env.DB),
       pictures: {
         uses: new PictureUses(env.DB),
@@ -329,6 +342,11 @@ export default {
   ): Promise<void> {
     const env = withSettings(bindings);
     // Apart from the alert: none stops another.
+    context.waitUntil(
+      new PoolStore(env.DB)
+        .forget(Date.now())
+        .catch((error: unknown) => console.error("pool forget failed", error)),
+    );
     context.waitUntil(
       forgetOldSends(env.DB, new Date()).catch((error: unknown) =>
         console.error("feedback sweep failed", error),
