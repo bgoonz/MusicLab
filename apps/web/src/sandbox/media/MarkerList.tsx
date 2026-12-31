@@ -75,7 +75,7 @@ export function MarkerList({
           ?.querySelectorAll("li")
           [
             Math.min(at, markers.length - 1)
-          ]?.querySelector<HTMLButtonElement>("button") ??
+          ]?.querySelector<HTMLButtonElement>("button:enabled") ??
         box.current?.querySelector("button"),
     );
   }, [markers]);

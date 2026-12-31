@@ -38,16 +38,16 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 5, the other shares (`claude/bug-hunt-round-5`, 31 December)
+## Latest — Bug hunt, round 6 (`claude/bug-hunt-round-6`, 31 December)
 
-About 180 fixes from round 5, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. The kinds of fault, why they were missed and
-what behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-5). No migration, rule, limit or stored data changes.
-If the page tips' "?" stays away on a page, look at `app/frame/PageTip.tsx`: its texts now load after the page works.
-
-**Next step:** land it, then round 6, a full pass with fresh eyes. The fixes in files the builds branch has open wait for that branch (listed in the plan).
+56 fixes, none High, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. What was found, why it was missed and what
+behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-6). No migration, rule, limit or stored data changes.
+If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`: it now holds a save made before they came.
+**Next:** a seventh full pass; the hunt ends with the first one that finds nothing. The leftovers in files the builds branch has open come after it lands.
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 5, about 180 fixes, live (`2a3448c4`); go back all together, the app first. If the page tips' "?" stays away, look at `app/frame/PageTip.tsx`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-5).
 - 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
