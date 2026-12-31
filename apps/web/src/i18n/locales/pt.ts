@@ -67,9 +67,9 @@ const catalog: Catalog = {
   "Your key": "Sua chave",
   "Free": "Grátis",
   "Credits": "Créditos",
-  "{count} builds left, once. It does not reset.": "Restam {count} criações, uma única vez. Não renova.",
+  "{count} builds left, once. It does not reset.": { one: "Resta {count} criação, uma única vez. Não renova.", other: "Restam {count} criações, uma única vez. Não renova." },
   "Once per account. It does not reset.": "Uma vez por conta. Não renova.",
-  "{count} requests left, once. It does not reset.": "Restam {count} pedidos, uma única vez. Não renova.",
+  "{count} requests left, once. It does not reset.": { one: "Resta {count} pedido, uma única vez. Não renova.", other: "Restam {count} pedidos, uma única vez. Não renova." },
   "Practice Lab's model": "o modelo do Practice Lab",
   "Effort": "Esforço",
   "AI options": "Opções de IA",
@@ -2475,6 +2475,9 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
+
+  // app/credit-math.ts
+  "under 1": "menos de 1",
 };
 
 export default catalog;

@@ -1,11 +1,11 @@
 import { serverError } from "./paid-limit";
 import { appCheckHeaders } from "./app-check";
-import { ConnectionLost, isNetworkError } from "./run-recovery";
+import { ConnectionLost, NotSent, isNetworkError } from "./run-recovery";
 import {
   listModels as listModelsDirect,
   type GenerateResult,
 } from "@practice-lab/generator";
-import { apiFetch } from "@practice-lab/protocol";
+import { apiFetch, isTemporaryError } from "@practice-lab/protocol";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -330,7 +330,10 @@ export function freeGenerator(
 ): ToolGenerator {
   // Free AI is for signed-in accounts only (Bryan, 8 December: no signed-out trial build).
   const auth = async (): Promise<Record<string, string>> => {
-    const token = await idToken();
+    // An hour-old sign-in is renewed first: with no connection the request itself isn't sent.
+    const token = await idToken().catch((error: unknown) => {
+      throw isTemporaryError(error) ? new NotSent() : error;
+    });
     if (!token)
       throw new Error(
         "Free AI needs an account. Sign in to get your free builds, or use your own OpenRouter key.",

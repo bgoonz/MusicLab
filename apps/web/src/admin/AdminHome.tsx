@@ -307,7 +307,7 @@ export function HomeView({
             <Tile
               label="Sales before refunds, 30 days"
               value={`$${(reports.purchases30d.cents / 100).toFixed(2)}`}
-              note={`${reports.purchases30d.count} purchases`}
+              note={`${reports.purchases30d.count} ${reports.purchases30d.count === 1 ? "purchase" : "purchases"}`}
             />
           )}
           {reports && (
@@ -504,7 +504,7 @@ export function LimitsCard({
           value={freeUsed}
           max={freeBudget.capMicro}
           text={`${usd(freeUsed)} of ${usd(freeBudget.capMicro)}`}
-          note={`Resets ${new Date(freeBudget.resetsAt).toLocaleDateString()}. New people are refused when it's gone.`}
+          note={`Resets ${new Date(freeBudget.resetsAt).toLocaleDateString(undefined, { timeZone: "UTC" })}. New people are refused when it's gone.`}
         />
         <Meter
           label="Admin chat this month"

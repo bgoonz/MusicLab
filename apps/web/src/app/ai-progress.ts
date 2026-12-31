@@ -7,6 +7,21 @@ import type {
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import { intlLocale, msg, t, tn } from "../i18n";
 import type { Effort } from "@practice-lab/protocol";
+import { needConnection } from "../services/queued-write";
+import { explainError } from "./load-state";
+
+/**
+ * Why an AI request can't be sent now, or null. Asked before sending: a request that never left the device would
+ * otherwise be waited for as if it were running.
+ */
+export function cantSend(): string | null {
+  try {
+    needConnection();
+    return null;
+  } catch (error) {
+    return explainError(error);
+  }
+}
 
 /** Effort as a setting's value ("Medium"), as a menu choice ("Medium effort"), and after a model's name. */
 const EFFORT_LEVELS: Record<Effort, string> = {

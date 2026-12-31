@@ -25,6 +25,16 @@ export class ConnectionLost extends Error {
   }
 }
 
+/** The request never left this device, or never arrived: nothing of it is running, so nothing is looked up. */
+export class NotSent extends Error {
+  override name = "NotSent";
+  constructor() {
+    super(
+      "The request didn't reach Practice Lab, so nothing was used. Check your connection and try again.",
+    );
+  }
+}
+
 /** A browser network failure: Safari "Load failed", Chrome "Failed to fetch", Firefox "NetworkError…". */
 export function isNetworkError(error: unknown): boolean {
   return (
@@ -131,9 +141,7 @@ export async function waitForRun<T>(options: {
       status?.status === "unknown" &&
       ++unknown >= (options.unknownTries ?? 3)
     ) {
-      throw new Error(
-        "The request didn't reach Practice Lab, so nothing was used. Check your connection and try again.",
-      );
+      throw new NotSent();
     }
     await sleepOrVisible(pollMs, options.signal);
   }

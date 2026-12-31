@@ -56,20 +56,15 @@ interface CreditsState {
 
 import {
   count,
+  creditChange,
   estimatedBuilds as builds,
   money,
   REQUEST_HOLD_MICRO,
   refundableMicro,
+  toCredits,
 } from "./credit-math";
 
-/**
- * Credits as people see them. The ledger keeps model cost in millionths of a dollar; on screen that
- * becomes credits, 1 for each cent a pack costs, so a $5 pack is 500 credits.
- */
-export function toCredits(micro: number, creditsPerUsd = 100) {
-  return Math.round((micro / 1_000_000) * creditsPerUsd);
-}
-
+export { toCredits };
 export { requestCreditRefund, type RefundResult } from "../services/billing";
 import {
   lookUpOrder,
@@ -118,24 +113,22 @@ export function BillingPanel() {
   useWarmAppCheck(!user.isGuest);
   // The balance, packs and history. A failed read says so with Retry; it used to read as "0 credits"
   // and "Buying credits isn't open yet" (pass 3, E-1).
-  const credits = useLoad<CreditsState | null>(
-    async (signal) => {
-      if (!FREE_API || user.isGuest) return null;
-      const token = await auth.idToken();
-      if (!token) return null;
-      const response = await workerFetch("/free/credits", {
-        idToken: token,
-        appCheck: false,
-        signal,
+  const readCredits = async (signal?: AbortSignal) => {
+    if (!FREE_API || user.isGuest) return null;
+    const token = await auth.idToken();
+    if (!token) return null;
+    const response = await workerFetch("/free/credits", {
+      idToken: token,
+      appCheck: false,
+      signal,
+    });
+    if (!response.ok)
+      throw Object.assign(new Error(`HTTP ${response.status}`), {
+        code: response.status === 429 ? "resource-exhausted" : "",
       });
-      if (!response.ok)
-        throw Object.assign(new Error(`HTTP ${response.status}`), {
-          code: response.status === 429 ? "resource-exhausted" : "",
-        });
-      return (await response.json()) as CreditsState;
-    },
-    [auth, user],
-  );
+    return (await response.json()) as CreditsState;
+  };
+  const credits = useLoad<CreditsState | null>(readCredits, [auth, user]);
   const state = credits.value ?? null;
   const loaded = credits.status === "loaded";
   const setState = (
@@ -149,7 +142,7 @@ export function BillingPanel() {
   });
   const [error, setError] = useState("");
   const [refund, setRefund] = useState<
-    "idle" | "busy" | "nothing" | RefundResult
+    "idle" | "busy" | "failed" | "nothing" | "went-through" | RefundResult
   >("idle");
   const { confirm, dialog } = useConfirm();
   const { signIn, error: signInError } = useSignIn();
@@ -214,8 +207,7 @@ export function BillingPanel() {
         flex: 1,
         type: "rightAligned",
         cellClass: (p) => c("num", (p.value as number) > 0 && "plus"),
-        valueFormatter: (p) =>
-          `${(p.value as number) > 0 ? "+" : "−"}${count(Math.abs(toCredits(p.value as number, rate)))}`,
+        valueFormatter: (p) => creditChange(p.value as number, rate),
       },
     ],
     // T is the same object for the whole visit in one language (localize caches it).
@@ -252,7 +244,7 @@ export function BillingPanel() {
 
   async function askRefund() {
     setRefund("busy");
-    setError("");
+    const known = new Set(state?.history.map((entry) => entry.id));
     const token = await auth.idToken().catch(() => null);
     const result = token
       ? await requestCreditRefund(token, "requested").catch(
@@ -260,8 +252,20 @@ export function BillingPanel() {
         )
       : "failed";
     if (result === "failed") {
-      setRefund("idle");
-      setError(T.refunds.failed);
+      setRefund("failed");
+      // The answer can be lost after the refund was made. The balance is read again, with the page left as it is.
+      const now = await readCredits().catch(() => null);
+      if (!now) return;
+      setState(() => now);
+      if (
+        now.history.some(
+          (entry) =>
+            entry.kind === "refund" &&
+            entry.amountMicro < 0 &&
+            !known.has(entry.id),
+        )
+      )
+        setRefund("went-through");
       return;
     }
     // The Worker looked and there is no bought credit left: an answer, not a failure to try again.
@@ -523,7 +527,9 @@ export function BillingPanel() {
           <p className={c("muted small")}>
             {credits.status === "loading"
               ? T.activity.loading
-              : T.activity.empty}
+              : credits.status === "failed"
+                ? t("Your credits didn't load.")
+                : T.activity.empty}
           </p>
         )}
       </Card>
@@ -540,6 +546,10 @@ export function BillingPanel() {
         {refund === "nothing" ? (
           <Notice role="status" data-testid="refund-nothing">
             {t("You don't have any unused purchased credits to refund.")}
+          </Notice>
+        ) : refund === "went-through" ? (
+          <Notice role="status" data-testid="refund-done">
+            {T.activity.kinds.refund}
           </Notice>
         ) : typeof refund === "object" ? (
           <Notice role="status" data-testid="refund-done" data-help-private>
@@ -572,6 +582,11 @@ export function BillingPanel() {
               </Button>
             </div>
           )
+        )}
+        {refund === "failed" && (
+          <p className={c("error small")} role="alert">
+            {T.refunds.failed}
+          </p>
         )}
       </Card>
       {dialog}

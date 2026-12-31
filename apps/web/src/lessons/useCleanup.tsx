@@ -25,6 +25,7 @@ import {
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import {
+  cantSend,
   isAuto,
   modelFields,
   progressAfter,
@@ -84,6 +85,11 @@ export function useLessonCleanup() {
         busy: false,
         error: `"${ai.model}" isn't a valid OpenRouter model id. Change it in the Workshop's model box.`,
       });
+      return null;
+    }
+    const offline = cantSend();
+    if (offline) {
+      setState({ busy: false, error: offline });
       return null;
     }
     abort.current?.abort();

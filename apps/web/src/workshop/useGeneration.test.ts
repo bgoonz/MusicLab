@@ -419,12 +419,12 @@ it("Cancel while a finished build is being saved doesn't save it twice", async (
 });
 
 it("keeps a build cancelled offline to be asked about, instead of losing it", async () => {
-  vi.stubGlobal("navigator", { onLine: false });
   vi.stubGlobal("window", { addEventListener: () => {} });
   try {
     const { generation, generator } = setup();
     Object.assign(generator, { cancelRun: async () => null });
     generation.create("first");
+    vi.stubGlobal("navigator", { onLine: false });
     generation.cancel();
     await flush();
     expect(fake.reopened).toEqual(["h1"]);
@@ -562,3 +562,17 @@ it.each([
     expect(deps.show).toHaveBeenCalledTimes(shown);
   },
 );
+
+it("offline, says so at once instead of waiting for a build that was never sent", async () => {
+  const { generation, generator } = setup();
+  vi.stubGlobal("navigator", { onLine: false });
+  generation.create("a drone");
+  await flush();
+  expect(generator.generate).not.toHaveBeenCalled();
+  expect(fake.started).toBe(0);
+  expect(state()).toEqual({
+    busy: false,
+    error: "You're offline. Connect to the internet, then try again.",
+  });
+  vi.unstubAllGlobals();
+});
