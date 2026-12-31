@@ -34,7 +34,7 @@ const nowhere = () =>
  * The one Undo message, at the bottom of the screen: what was removed and an Undo button. It stays about
  * 8 seconds, stays while the pointer or focus is on it or Undo is at work, and is read out by screen readers (a polite live
  * region that is always in the page, so the text it receives is announced). Rendered once, in App.tsx,
- * with the retry notice (RetryNotice.tsx) above it. While a tool or a video covers the window (cover.ts),
+ * with the retry notice (RetryNotice.tsx) above it. While a tool, a video or a dialog covers the window (cover.ts),
  * the whole region is drawn inside it instead: nothing outside it can be seen then.
  */
 export function UndoMessage() {

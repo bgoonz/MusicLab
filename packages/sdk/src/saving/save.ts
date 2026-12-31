@@ -14,7 +14,9 @@ import { isBusy } from "./memory";
  * - every caller's promise settles when the save carrying its data (or newer data) lands;
  * - a failed save never rejects unseen: the promise is marked handled, so a tool that doesn't catch it
  *   shows no uncaught error, while one that awaits it still gets the error; `onFail` tells once;
- * - `flush()` sends what's waiting at once (on pagehide, when the page is hidden, and before a load).
+ * - `flush()` sends what's waiting at once (on pagehide, when the page is hidden, and before a load);
+ * - `load()` reads what was saved. A save made while the first read is under way knows nothing of what was
+ *   saved, so it would replace all of it with the tool's defaults: it goes only if nothing was there.
  */
 
 export interface SaverOptions {
@@ -33,6 +35,8 @@ export interface Saver {
   refuse(error: Error): Promise<void>;
   /** Send what's waiting now, without waiting for a send under way. Resolves when all has landed. */
   flush(): Promise<void>;
+  /** What was saved, through `read`. */
+  load(read: () => Promise<unknown>): Promise<unknown>;
 }
 
 interface Waiter {
@@ -119,8 +123,21 @@ export function createSaver(
     else timer = setTimeout(run, Math.ceil((1 - tokens) * gapMs));
   }
 
-  return {
+  /** While the first load is under way: the newest save made meanwhile, and who waits for it. */
+  let held: { data?: unknown; waiters: Waiter[] } | null = null;
+  let loaded = false;
+
+  const saver: Saver = {
     save(data) {
+      if (held) {
+        const { waiters } = held;
+        held.data = data;
+        const promise = new Promise<void>((resolve, reject) => {
+          waiters.push({ resolve, reject });
+        });
+        promise.catch(() => {});
+        return promise;
+      }
       const promise = new Promise<void>((resolve, reject) => {
         const waiter = { resolve, reject };
         if (pending) {
@@ -151,5 +168,29 @@ export function createSaver(
       await waiting;
       while (inFlight) await inFlight;
     },
+    async load(read) {
+      // A save still waiting is sent first, so a load reads what the tool last saved.
+      await saver.flush().catch(() => undefined);
+      if (loaded || held) return (await read()) ?? null;
+      held = { waiters: [] };
+      let found: unknown;
+      let failed = true;
+      try {
+        found = (await read()) ?? null;
+        failed = false;
+        return found;
+      } finally {
+        const { data, waiters } = held;
+        held = null;
+        loaded = true;
+        if (waiters.length) {
+          const settled =
+            !failed && found === null ? saver.save(data) : Promise.resolve();
+          for (const { resolve, reject } of waiters)
+            settled.then(resolve, reject);
+        }
+      }
+    },
   };
+  return saver;
 }

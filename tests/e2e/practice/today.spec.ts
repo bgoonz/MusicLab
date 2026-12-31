@@ -416,7 +416,10 @@ test("a three-tool routine from home takes seven presses, Start included", async
       picker.getByRole("checkbox", { name, exact: true }),
       "check",
     );
-  await expect(picker.getByRole("status")).toHaveText("3 tools ticked");
+  // The Undo message's own status lines are in an open dialog too, empty (app/interaction/cover.ts).
+  await expect(picker.getByRole("status").filter({ hasText: /./ })).toHaveText(
+    "3 tools ticked",
+  );
   await presses.press(page.getByTestId("step-picker-add"));
 
   await expect(page).toHaveURL(/\/routines\/routine-[\w-]+$/);

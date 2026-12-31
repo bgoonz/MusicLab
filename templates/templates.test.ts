@@ -40,15 +40,8 @@ describe("templates", () => {
     );
     expect(field?.type).toBe("select");
     if (field?.type !== "select") return;
-    // The low saxes, an octave below the B♭ and E♭ instruments the SDK has, are the tuner's own.
     expect(field.options.map(optionValue)).toEqual(
-      TUNER_INSTRUMENTS.flatMap(({ id }) =>
-        id === "bb-wind"
-          ? [id, "bb-tenor"]
-          : id === "eb-wind"
-            ? [id, "eb-baritone"]
-            : [id],
-      ),
+      TUNER_INSTRUMENTS.map(({ id }) => id),
     );
   });
 

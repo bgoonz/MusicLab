@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a band. It plays, then it's your turn: echo its rhythm, echo its notes, or answer with your own. Each trade is scored.",
@@ -21,7 +21,7 @@
       { "key": "groove", "label": "Band", "type": "select", "default": "swing",
         "options": [{ "value": "swing", "label": "Swing" }, { "value": "funk", "label": "Funk" }, { "value": "bossa", "label": "Bossa nova" }, { "value": "rock", "label": "Rock" }] },
       { "key": "startNote", "label": "Starting note", "type": "select", "default": "C",
-        "help": "For Echo the notes.",
+        "help": "For Echo the notes. At concert pitch: a trumpet or clarinet plays D for C",
         "options": [{ "value": "C", "label": "C" }, { "value": "D", "label": "D" }, { "value": "E", "label": "E" }, { "value": "F", "label": "F" }, { "value": "G", "label": "G" }, { "value": "A", "label": "A" }, { "value": "Bb", "label": "B♭" }] }
     ]
   }
@@ -721,7 +721,8 @@
   /** Stopped: what will happen, in a sentence. */
   function showReady() {
     const { mode, bars } = wanted();
-    const from = mode === "notes" ? `, starting on ${pretty(startNote())}` : "";
+    const from =
+      mode === "notes" ? `, starting on concert ${pretty(startNote())}` : "";
     const you =
       mode === "answer" ? "answer with your own rhythm" : YOUR_TURN[mode]();
     setTurn(
@@ -1055,19 +1056,28 @@
     });
   }
 
+  const options = () => ({
+    mode: $("mode").value,
+    bars: $("bars").value,
+    level: $("level").value,
+    groove: $("groove").value,
+    input: $("input").value,
+    startNote: $("startNote").value,
+    bpm: tempo.value,
+  });
+  // The settings changed before the saved ones came: they stay, and are saved once those are here.
+  let early = {};
   function persist() {
+    if (early) {
+      early = Object.fromEntries(
+        Object.entries(options()).filter(([id, now]) => now !== opened[id]),
+      );
+      return;
+    }
     // A routine's settings, or changes to them, never replace the musician's own.
-    if (lab.settings.preset) return;
-    lab.save({
-      mode: $("mode").value,
-      bars: $("bars").value,
-      level: $("level").value,
-      groove: $("groove").value,
-      input: $("input").value,
-      startNote: $("startNote").value,
-      bpm: tempo.value,
-    });
+    if (!lab.settings.preset) lab.save(options());
   }
+  const opened = options();
   $("groove").addEventListener("change", () => {
     band.set({ groove: $("groove").value });
     persist();
@@ -1107,17 +1117,22 @@
 
   // A routine opens it with its own mode, length and tempo; otherwise the last ones.
   lab.load().then((saved) => {
-    const start = lab.settings.preset
-      ? lab.settings.values
-      : { ...lab.settings.values, ...saved };
+    const start = {
+      ...lab.settings.values,
+      ...(lab.settings.preset ? {} : saved),
+      ...early,
+    };
+    const changed = Object.keys(early).length > 0;
+    early = null;
     for (const id of ["mode", "bars", "level", "groove", "startNote"])
       $(id).value = String(start[id] ?? lab.settings.values[id]);
     if (!$("startNote").value) $("startNote").value = "C";
-    if (start.input === "mic") $("input").value = "mic";
+    $("input").value = start.input === "mic" ? "mic" : "tap";
     takeSettings();
     showInput();
     showReady();
     lab.clock.bpm = Number(start.bpm);
     band.set({ groove: $("groove").value });
+    if (changed) persist();
   });
 </script>

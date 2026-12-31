@@ -498,3 +498,50 @@ describe("Song Studio: staves in the score", () => {
     });
   });
 });
+
+describe("Song Studio: the second listening, for the separated parts", () => {
+  function stopWith(notes: unknown[] | null) {
+    let press = () => {};
+    let said = "";
+    const score = notes && { parts: [{ notes }] };
+    runScript(
+      `${cut("const pitched = ()")} ${cut('$("cancel").addEventListener')}`,
+      {
+        score,
+        settle: (text: string) => (said = text),
+        $: () =>
+          standIn({
+            addEventListener: (_: string, then: () => void) => (press = then),
+          }),
+      },
+    );
+    press();
+    return said;
+  }
+  it("Stop says what is on the page", () => {
+    expect(stopWith([{}])).toContain("notes written before stay");
+    expect(stopWith([])).toContain("These are the chords");
+    expect(stopWith(null)).toContain("start over");
+  });
+  it("says why it failed when the notes from before stay", async () => {
+    let said = "";
+    await runScript(`${cut("async function finish(")} return finish([]);`, {
+      write: async () => {},
+      score: { parts: [], bars: 1 },
+      pitched: () => true,
+      settled: true,
+      single: false,
+      stemLines: null,
+      namedHeard: "",
+      noteTrouble: "Couldn't hear the notes.",
+      partsTrouble: "",
+      state: { duration: 10 },
+      LIMIT: 600,
+      title: () => "Song",
+      settle: (text: string) => (said = text),
+    });
+    expect(said).toBe(
+      "Written down from listening: check it by ear. Couldn't hear the notes. The notes written before stay.",
+    );
+  });
+});

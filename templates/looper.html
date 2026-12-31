@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1232,7 +1232,7 @@
   }
 
   const number = (value, min, max, fallback) => {
-    const n = Math.round(Number(value));
+    const n = value === "" ? NaN : Math.round(Number(value)); // an empty box isn't 0
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
   };
   const options = () => ({
@@ -1312,9 +1312,7 @@
           best,
         };
 
-  let touched = false;
   function changed() {
-    touched = true;
     lab.save(preferences());
     render(lab.looper.state);
   }
@@ -1349,12 +1347,12 @@
     changed();
   });
   $("bpm").addEventListener("change", () => {
-    values.bpm = number($("bpm").value, 40, 240, 70);
+    values.bpm = number($("bpm").value, 40, 240, options().bpm);
     $("bpm").value = values.bpm;
     changed();
   });
   $("beats-per-bar").addEventListener("change", () => {
-    values.beats = number($("beats-per-bar").value, 2, 7, 4);
+    values.beats = number($("beats-per-bar").value, 2, 7, options().beats);
     $("beats-per-bar").value = values.beats;
     changed();
   });
@@ -1428,16 +1426,23 @@
 
   // The manifest's defaults aren't a choice: headphones then follow where the sound goes.
   apply(lab.settings.values, lab.settings.preset);
+  const opened = preferences();
   lab.load().then((saved) => {
+    const now = preferences();
     kept = saved;
     if (saved && typeof saved.best === "number")
       best = Math.max(best, saved.best);
-    // A change made before the saved values arrived wins.
-    if (!lab.settings.preset && saved && !touched)
-      apply(
-        { ...lab.settings.values, ...saved },
-        saved.headphonesChosen === true,
+    // A change made before the saved values arrived stays; the rest is as saved.
+    if (!lab.settings.preset && saved) {
+      const early = Object.fromEntries(
+        Object.entries(now).filter(
+          ([key, value]) => key !== "best" && value !== opened[key],
+        ),
       );
+      const start = { ...lab.settings.values, ...saved, ...early };
+      apply(start, start.headphonesChosen === true);
+      if (Object.keys(early).length) lab.save(preferences());
+    }
     render(lab.looper.state);
   });
 
@@ -3036,8 +3041,14 @@
     // Layers, in recording order.
     const list = $("layers");
     const ids = new Set(state.layers.map((layer) => layer.id));
+    let left = -1; // the place of a row that goes with the keyboard on it
     for (const [id, row] of rows)
       if (!ids.has(id)) {
+        if (
+          row.contains(document.activeElement) &&
+          keyboardFocused(document.activeElement)
+        )
+          left = [...list.children].indexOf(row);
         row.remove();
         rows.delete(id);
       }
@@ -3055,6 +3066,13 @@
       if (list.children[index] !== row)
         list.insertBefore(row, list.children[index] ?? null);
     });
+    // Its neighbour's Mute, never its Delete: a held Enter would go on deleting.
+    if (left >= 0)
+      (
+        (list.children[left] ?? list.lastElementChild)?.querySelector(
+          ".mute",
+        ) ?? $("pedal")
+      ).focus();
     $("no-layers").hidden = state.layers.length > 0;
     // Nothing to keep time with: the click stops with the loop.
     if (

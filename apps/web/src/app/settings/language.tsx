@@ -5,6 +5,7 @@ import {
   setLanguage,
   useLanguage,
 } from "../../i18n";
+import { toolBusy } from "../../services/tools/tool-busy";
 import { useUserSettings } from "./settings";
 
 /**
@@ -19,7 +20,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     rememberChoice(choice);
     const wanted = resolveChoice(choice);
-    void setLanguage(wanted);
+    // A new language starts the page again (InLanguage). The account's can come late: never while someone
+    // plays or records in a tool.
+    if (!toolBusy()) return void setLanguage(wanted);
+    const timer = setInterval(() => {
+      if (toolBusy()) return;
+      clearInterval(timer);
+      void setLanguage(wanted);
+    }, 1_000);
+    return () => clearInterval(timer);
   }, [choice, loaded]);
   return children;
 }

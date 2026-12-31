@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -903,7 +903,7 @@
       if (
         event.target instanceof HTMLSelectElement ||
         (event.target instanceof HTMLInputElement &&
-          event.target.type !== "range")
+          !["range", "checkbox", "radio"].includes(event.target.type))
       )
         return;
       event.preventDefault();
@@ -912,6 +912,13 @@
     // With the microphone, every clap or played note is an attack the app hears and timestamps.
     lab.mic.onOnset((onset) => {
       if (input.value === "mic") tap(onset.time);
+    });
+    // Unplugged, or stopped from the app: end here, not on with cycles nobody can be heard in.
+    lab.mic.onChange((on) => {
+      if (on || input.value !== "mic" || !lab.clock.running) return;
+      lab.clock.stop();
+      verdict.textContent =
+        "The microphone went off. Press Play to listen again, or choose tapping in Settings.";
     });
 
     // The microphone opens only when the musician chooses it, or presses Play with it chosen.
@@ -1212,8 +1219,8 @@
 
     function apply() {
       config = {
-        bpm: readNumber(bpmInput, 70),
-        bars: readNumber(barsInput, 2),
+        bpm: readNumber(bpmInput, config?.bpm ?? 70),
+        bars: readNumber(barsInput, config?.bars ?? 2),
         position: position.value,
         guide: guide.value,
       };
@@ -1359,9 +1366,9 @@
 
     function apply() {
       const start = {
-        target: readNumber(target, 62),
-        spread: readNumber(spread, 7),
-        bars: readNumber(bars, 2),
+        target: readNumber(target, config?.target ?? 62),
+        spread: readNumber(spread, config?.spread ?? 7),
+        bars: readNumber(bars, config?.bars ?? 2),
         click: click.value,
       };
       if (
@@ -1897,15 +1904,17 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  function choose(name) {
-    if (!MODES[name] || name === stage.dataset.drill) return;
-    // On a routine the drill they last chose stays theirs.
-    if (!realLab.settings.preset) {
-      store.drill = name;
-      writeStore();
-    }
-    start(name);
-  }
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (name) =>
+    loaded.then(() => {
+      if (!MODES[name] || name === stage.dataset.drill) return;
+      // On a routine the drill they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.drill = name;
+        writeStore();
+      }
+      start(name);
+    });
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.drill));
   // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).

@@ -937,3 +937,27 @@ describe("Chord Play-Along: the result", () => {
     expect(tool.last().reps).toBe(3); // bars, no time through yet
   });
 });
+
+it("Chord Play-Along: a row drawn again keeps the keyboard on its button, and lets a click go", () => {
+  const run = (keyed: boolean) => {
+    let focused = "";
+    const buttons = (row: string) =>
+      ["C", "G", "Am"].map((name) => ({
+        matches: () => keyed,
+        focus: () => (focused = `${row} ${name}`),
+      }));
+    const row = {
+      children: buttons("old"),
+      replaceChildren(...made: ReturnType<typeof buttons>) {
+        row.children = made;
+      },
+    };
+    runScript(`${cut("function redraw(")} redraw(row, ...made);`, {
+      ...{ row, made: buttons("new") },
+      document: { activeElement: row.children[1] },
+    });
+    return focused;
+  };
+  expect(run(true)).toBe("new G");
+  expect(run(false)).toBe("");
+});

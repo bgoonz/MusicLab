@@ -80,6 +80,7 @@ async function moveEverything(
       onTool(done, total);
     },
     renamed,
+    remember,
   );
   remember();
   for (const playlist of await device.playlists.list()) {

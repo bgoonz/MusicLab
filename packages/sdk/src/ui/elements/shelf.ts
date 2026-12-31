@@ -107,6 +107,7 @@ export function shelf(deps: { memory: Memory }) {
           void this.#rename();
         }
         if (event.key === "Escape" && (this.#editing || this.#asking)) {
+          event.preventDefault(); // used here: it doesn't leave full page too
           const id = (this.#editing ?? this.#asking)!;
           this.#editing = this.#asking = null;
           this.#render();

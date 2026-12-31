@@ -104,6 +104,7 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./recording/takes";
 import { isAndroid, isAppleMobile } from "./sound-check/midi-support";
+import { createLateSettings } from "./tool-view/late-settings";
 import { loadAgain } from "./tool-view/load-again";
 import type { LooperHost } from "./looper/looper";
 import { offerLooperUndo } from "./looper/looper-undo";
@@ -427,10 +428,12 @@ function RunningFrame({
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
   // The musician's usual tempo, clef and sound, where the tool has those settings.
-  const { settings: preferences } = useUserSettings();
-  const defaultsKey = JSON.stringify(
-    settingDefaultsFromPreferences(preferences),
-  );
+  // Read as the tool starts, never a reason to start it again: an account's settings can come late, in the
+  // middle of playing, and would end the sound and the take being recorded. A change reaches the next start.
+  const { settings: preferences, loaded: preferencesLoaded } =
+    useUserSettings();
+  const latestPreferences = useRef(preferences);
+  latestPreferences.current = preferences;
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
   const memory = useToolMemory();
@@ -638,6 +641,10 @@ function RunningFrame({
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
   const mediaFile = useRef<File | null>(null);
   const services = useOptionalServices();
+  // Signed in, a tool that is ready to start gives the account's settings a moment to come. A guest's are on
+  // this device and are there by then.
+  const preferencesCome = useRef(createLateSettings()).current;
+  preferencesCome.set(preferencesLoaded || !services || services.user.isGuest);
   /** The open song's stems as samples for lab.media.analyze and transcribe; null until separated. */
   const mediaStems = useRef<ReturnType<MediaKit["stemSamples"]> | null>(null);
   // Whether the app's separation service is set up (the Worker's public offer says so).
@@ -908,7 +915,8 @@ function RunningFrame({
         ? (JSON.parse(reviewKey) as (string | ReviewItem)[])
         : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
-      defaults: JSON.parse(defaultsKey) as SettingValues,
+      defaults: () => settingDefaultsFromPreferences(latestPreferences.current),
+      startAfter: () => preferencesCome.wait(),
       saveFile: saveGate(),
       pickFile: { available: () => canPickFromMyFiles(), pick: pickFile },
       ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
@@ -1279,7 +1287,6 @@ function RunningFrame({
     liveSandboxFailed,
     settingsKey,
     reviewKey,
-    defaultsKey,
     excerptKey,
     setPlaying,
     stopPlaying,
@@ -1689,6 +1696,8 @@ function RunningFrame({
                   }}
                   aria-haspopup="dialog"
                   aria-expanded={panel.open}
+                  // What Android's Back looks for (native/shell.ts).
+                  data-tool-panel-open={panel.open || undefined}
                   data-testid="tool-panel"
                   icon={
                     panel.settings ? (

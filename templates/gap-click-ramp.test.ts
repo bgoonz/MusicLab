@@ -389,3 +389,56 @@ describe("Timing Trainer, Tempo switch: a take's end", () => {
     expect(stops).toBe(1);
   });
 });
+
+describe("Timing Trainer: the microphone goes off while it plays", () => {
+  function goesOff(value: string, running: boolean) {
+    let changed: (on: boolean) => void = () => {};
+    const scope: Record<string, any> = {
+      input: { value },
+      verdict: { textContent: "" },
+      lab: {
+        mic: { onChange: (then: typeof changed) => (changed = then) },
+        clock: { running, stop: () => (scope.lab.clock.running = false) },
+      },
+    };
+    runScript(
+      cutScript(
+        "gap-click-ramp.html",
+        "lab.mic.onChange((on) =>",
+        "function gapsMode(",
+      ),
+      scope,
+    );
+    changed(false);
+    return [scope.lab.clock.running, scope.verdict.textContent];
+  }
+  it("stops and says so", () => {
+    expect(goesOff("mic", true)).toEqual([
+      false,
+      expect.stringContaining("microphone went off"),
+    ]);
+  });
+  it("plays on for someone tapping", () => {
+    expect(goesOff("tap", true)).toEqual([true, ""]);
+  });
+});
+
+it("Timing Trainer: an emptied number box keeps the tempo in use", () => {
+  const bpmInput = { min: "30", max: "200", valueAsNumber: NaN, value: "" };
+  const bars = { min: "2", max: "8", valueAsNumber: 4, value: "4" };
+  const scope: Record<string, any> = {
+    bpmInput,
+    barsInput: bars,
+    config: { bpm: 96, bars: 3 },
+    position: { value: "and" },
+    guide: { value: "off" },
+    lab: { clock: { running: false } },
+  };
+  const cut = (head: string) =>
+    cutScript("gap-click-ramp.html", head, "function offbeatsMode(");
+  runScript(
+    `${cut("function readNumber(")} ${cut("function apply(")} apply();`,
+    scope,
+  );
+  expect([bpmInput.value, bars.value]).toEqual([96, 4]);
+});

@@ -285,6 +285,9 @@ export async function sharesOfRoutine(
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+/** Every tool in it has been unpublished since: there is no routine left to add. */
+export class NothingToAddError extends Error {}
+
 /**
  * Add a shared routine to the student's own routines. Community tools are copied into their
  * library first, so the routine keeps working if the teacher later changes or unpublishes them.
@@ -348,6 +351,7 @@ export async function importShared(
     if (item.review !== undefined) drill.review = item.review;
     drills.push(drill);
   }
+  if (!drills.length && shared.drills.length) throw new NothingToAddError();
   const routine: RoutineRecord = {
     ...newRoutine(deps.userId, shared.title, drills),
     sharedFrom: { id: shared.id, ownerName: shared.ownerName },

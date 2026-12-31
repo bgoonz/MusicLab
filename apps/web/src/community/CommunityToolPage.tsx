@@ -69,6 +69,11 @@ const COPY_NOTE = msg(
 /** One published tool: practice with it, rate it, add it to your library, or report it. */
 export function CommunityToolPage() {
   const { publishedId = "" } = useParams();
+  // Another tool opened from this one is a page of its own: no message, copy or rating of the last one on it.
+  return <CommunityTool key={publishedId} publishedId={publishedId} />;
+}
+
+function CommunityTool({ publishedId }: { publishedId: string }) {
   const { community, tools, progress, user, analytics, auth } = useServices();
   const { theme } = useTheme();
   const navigate = useNavigate();

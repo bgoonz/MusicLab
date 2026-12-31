@@ -11,7 +11,10 @@ import {
   resetKeepData,
   storageNotice,
 } from "../services/account/keep-data";
-import { ProgressStoreError, STORE_FULL_TEXT } from "../services/tools/progress";
+import {
+  ProgressStoreError,
+  STORE_FULL_TEXT,
+} from "../services/tools/progress";
 import {
   READY_AFTER_LOAD_MS,
   START_ERROR_WINDOW_MS,
@@ -758,5 +761,68 @@ describe("the answer on writing instruments apart, late (a slow connection, 31 D
       expect.objectContaining({ mediaParts: true }),
     );
     expect(partsSent(posted)).toBe(0);
+  });
+});
+
+describe("the musician's preferences as a tool starts", () => {
+  afterEach(cleanUp);
+  const tool = {
+    manifest: {
+      id: "t",
+      title: "T",
+      permissions: [],
+      settings: [
+        {
+          key: "bpm",
+          label: "Tempo",
+          type: "number",
+          min: 40,
+          max: 200,
+          default: 100,
+        },
+      ],
+    },
+    html: "",
+  } as unknown as Tool;
+  const inits = (posted: unknown[]) =>
+    posted.filter((m) => (m as { type: string }).type === "init") as {
+      defaults?: { bpm: number };
+    }[];
+
+  it("waits for settings still on their way, then starts once with them", async () => {
+    let bpm = 100;
+    let come = () => {};
+    const { send, posted } = fakeController(() => 0, {
+      tool,
+      defaults: () => ({ bpm }),
+      startAfter: () => new Promise<void>((resolve) => (come = resolve)),
+    });
+    send({ type: "ready", sdkVersion: "1" });
+    send({ type: "ready", sdkVersion: "1" });
+    await Promise.resolve();
+    expect(inits(posted)).toEqual([]);
+    bpm = 72;
+    come();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(inits(posted).map((m) => m.defaults?.bpm)).toEqual([72]);
+  });
+
+  it("starts at once with nothing to wait for, and never after it was closed", async () => {
+    const now = fakeController(() => 0, { tool, startAfter: () => null });
+    now.send({ type: "ready", sdkVersion: "1" });
+    expect(inits(now.posted)).toHaveLength(1);
+
+    let come = () => {};
+    const closed = fakeController(() => 0, {
+      tool,
+      startAfter: () => new Promise<void>((resolve) => (come = resolve)),
+    });
+    closed.send({ type: "ready", sdkVersion: "1" });
+    closed.controller.dispose();
+    come();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(inits(closed.posted)).toEqual([]);
   });
 });

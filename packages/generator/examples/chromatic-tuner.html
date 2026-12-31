@@ -31,8 +31,10 @@
         { "value": "double-bass", "label": "Double bass" },
         { "value": "mandolin", "label": "Mandolin" },
         { "value": "banjo", "label": "Banjo, open G" },
-        { "value": "bb-wind", "label": "B♭ trumpet, clarinet, sax" },
-        { "value": "eb-wind", "label": "E♭ alto or bari sax" },
+        { "value": "bb-wind", "label": "B♭ trumpet, clarinet, soprano sax" },
+        { "value": "bb-tenor", "label": "B♭ tenor sax" },
+        { "value": "eb-wind", "label": "E♭ alto sax" },
+        { "value": "eb-baritone", "label": "E♭ baritone sax" },
         { "value": "f-horn", "label": "Horn in F" }
       ] },
       { "key": "reference", "label": "A4", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
@@ -191,7 +193,7 @@
   </div>
 
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="lab-settings">
       <lab-slider
         id="reference"
@@ -228,6 +230,13 @@
   const tuner = $("tuner");
   // Written pitch sits this many semitones above sounding pitch (a B♭ trumpet's written D sounds C).
   const WRITTEN_ABOVE = { C: 0, Bb: 2, Eb: 9, F: 7 };
+  // The low saxes give semitones instead (tenor 14, baritone 21).
+  const writtenAbove = () => {
+    const { transpose } = options();
+    return typeof transpose === "number"
+      ? transpose
+      : (WRITTEN_ABOVE[transpose] ?? 0);
+  };
 
   // Instruments, grouped as lab.tuning.instruments groups them.
   let group = "";
@@ -274,12 +283,8 @@
 
   function describe(instrument) {
     if (!instrument || !instrument.courses.length) {
-      if (instrument && instrument.transpose === "Bb")
-        return "Written pitch for B♭ trumpet, clarinet, tenor and soprano sax";
-      if (instrument && instrument.transpose === "Eb")
-        return "Written pitch for E♭ alto and baritone sax";
-      if (instrument && instrument.transpose === "F")
-        return "Written pitch for horn in F";
+      if (instrument && instrument.transpose)
+        return `Written pitch for ${instrument.label}`;
       return "Chromatic: the nearest note";
     }
     return instrument.courses
@@ -290,7 +295,7 @@
   /** What Play reference plays now: { label, notes: [sounding MIDI], seconds }. Never nothing. */
   function reference() {
     const instrument = chosen();
-    const shift = WRITTEN_ABOVE[options().transpose] ?? 0;
+    const shift = writtenAbove();
     if (target())
       return {
         label: "Play " + target().replace("#", "♯"),
@@ -318,7 +323,7 @@
     tuner.setAttribute("reference", String(tuning.reference));
     tuner.setAttribute("tolerance", $("tolerance").value);
     if (tuning.transpose !== "C")
-      tuner.setAttribute("transpose", tuning.transpose);
+      tuner.setAttribute("transpose", String(tuning.transpose));
     else tuner.removeAttribute("transpose");
     if (target()) tuner.setAttribute("target", target());
     else tuner.removeAttribute("target");
@@ -329,14 +334,19 @@
     $("play").textContent = reference().label;
   }
 
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   function saved() {
     return {
-      instrument: $("instrument").value,
-      reference: Number($("reference").value),
-      tolerance: Number($("tolerance").value),
-      hold: holding(),
-      target: $("target").value,
-      grace: Number($("grace").value),
+      ...(lab.settings.preset
+        ? kept
+        : {
+            instrument: $("instrument").value,
+            reference: Number($("reference").value),
+            tolerance: Number($("tolerance").value),
+            hold: holding(),
+            target: $("target").value,
+            grace: Number($("grace").value),
+          }),
       best,
     };
   }
@@ -404,8 +414,7 @@
     const cents = Math.abs(event.detail.cents);
     if (closest === null || cents < closest) closest = cents;
     $("session").textContent = (inTuneMs / 1000).toFixed(1) + " s in tune";
-    const sounding =
-      event.detail.written - (WRITTEN_ABOVE[options().transpose] ?? 0);
+    const sounding = event.detail.written - writtenAbove();
     if (sounding !== heard) {
       heard = sounding;
       $("play").textContent = reference().label;
@@ -492,6 +501,7 @@
   lab.sound.load("strings");
   // A routine opens the tuner with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
+    kept = saved;
     if (saved && saved.best) {
       best = saved.best;
       showBest();

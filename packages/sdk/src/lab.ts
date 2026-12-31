@@ -829,9 +829,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
 
     /** Load what this tool last saved, or null. */
     async load<T = unknown>(): Promise<T | null> {
-      // A save still waiting is sent first, so a load reads what the tool last saved.
-      await saver.flush().catch(() => undefined);
-      return ((await host.request("storage.load")) ?? null) as T | null;
+      return (await saver.load(() => host.request("storage.load"))) as T | null;
     },
 
     /**
@@ -978,6 +976,8 @@ declare global {
  * before tool code runs. index.ts has it with every module; lean.ts loads what one tool names first.
  */
 export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
+  // Before lab.view listens: an Escape that stops the tool doesn't leave full page as well.
+  installShortcuts();
   const lab = createLab(host, loaded);
   Object.defineProperty(window, "lab", {
     value: Object.freeze(lab),
@@ -986,7 +986,6 @@ export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
   });
   installStyles();
   defineElements(lab, loaded);
-  installShortcuts();
   filesFor.get(lab)?.install();
 
   // Browsers only start audio after a user gesture; resume on each one. On a touch screen a finger

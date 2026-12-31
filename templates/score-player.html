@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -991,7 +991,9 @@
         .map((one) => one.part),
       staves: silent.filter((one) => one.staff !== undefined),
     });
+  let press = 0; // each Play and Stop: an earlier Play still waiting for the MIDI answer is over then
   async function play(single = false) {
+    const mine = ++press;
     onePass = single && !!loop;
     hideDrill();
     firstTap = null;
@@ -1003,7 +1005,9 @@
       : (once ?? { from: start, to: sheet.info.bars });
     if ($("wait").checked) {
       wrongBars = new Map();
-      running = await waitFor(range);
+      const waits = await waitFor(range);
+      if (mine !== press) return;
+      running = waits;
       return render();
     }
     await sheet.play({
@@ -1015,6 +1019,7 @@
     });
   }
   function stop() {
+    press += 1;
     running = false;
     silence();
     render();
@@ -1063,7 +1068,9 @@
   }
   $("pick").addEventListener("click", () => pick(!picking));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && picking) pick(false);
+    if (event.key !== "Escape" || !picking) return;
+    event.preventDefault(); // used here: it doesn't leave full page too
+    pick(false);
   });
 
   // Looping: the button loops four bars from where you are, then two taps on the music choose others.
@@ -1105,7 +1112,11 @@
   }
   for (const id of ["from", "to"])
     $(id).addEventListener("change", () =>
-      setLoop(Number($("from").value), Number($("to").value)),
+      // An empty box keeps the bar it had.
+      setLoop(
+        Number($("from").value) || (loop?.from ?? start),
+        Number($("to").value) || (loop?.to ?? start),
+      ),
     );
 
   // Speed, click and the speed trainer change while it plays, from the next bar line or pass.
@@ -1330,7 +1341,10 @@
       top: null,
     };
     wrongBars = new Map();
-    running = await waitFor({ from: bars.from, to: bars.to, loop: true });
+    const mine = ++press;
+    const waits = await waitFor({ from: bars.from, to: bars.to, loop: true });
+    if (mine !== press) return;
+    running = waits;
     if (!running) {
       drill = null;
       return showDrill("Wait for me needs a MIDI keyboard.");

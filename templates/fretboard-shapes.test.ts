@@ -369,3 +369,69 @@ describe("Find notes: what lights after an answer", () => {
     expect(marksAfter("name", `settle(true, "");`)[1]).toEqual(["5:3", "good"]);
   });
 });
+
+it("Find a note: ticking a string keeps the row, so the keyboard keeps its place", () => {
+  const made: any[] = [];
+  const replaceChildren = vi.fn();
+  const chosen: Record<string, number[]> = { bass: [0, 1] };
+  runScript(`${cutScript(FILE, "function buildStrings(")} buildStrings();`, {
+    chosen,
+    instrumentId: "bass",
+    instrument: { strings: ["E", "A", "D", "G"] },
+    $: () => ({ replaceChildren }),
+    document: {
+      createElement: (tag: string) => {
+        const element: any = {
+          append: () => {},
+          addEventListener: (_: string, run: () => void) =>
+            (element.change = run),
+        };
+        if (tag === "input") made.push(element);
+        return element;
+      },
+    },
+  });
+  const tick = (string: number, on: boolean) => {
+    made[string].checked = on;
+    made[string].change();
+  };
+  tick(2, true);
+  tick(3, true);
+  tick(0, false);
+  expect(chosen.bass).toEqual([1, 2, 3]);
+  expect(replaceChildren).toHaveBeenCalledTimes(1);
+  // One always stays on.
+  for (const string of [1, 2, 3]) tick(string, false);
+  expect(chosen.bass).toEqual([3]);
+  expect(made[3].checked).toBe(true);
+});
+
+it.each([
+  ["fretboard-shapes.html", "tool", "notes"],
+  ["interval-ear.html", "hear", "chords"],
+  ["key-signature-reader.html", "task", "write"],
+  ["note-reader.html", "read", "chords"],
+])(
+  "%s: a mode picked before the saved data came doesn't replace it",
+  async (file, key, name) => {
+    let arrive = () => {};
+    const scope: Record<string, any> = {
+      loaded: new Promise<void>((done) => (arrive = done)),
+      store: {},
+      stage: { dataset: {} },
+      MODES: { [name]: true },
+      writeStore: vi.fn(),
+      start: vi.fn(),
+    };
+    const pressed = runScript(
+      `${cutScript(file, "const choose = (")} return choose(name);`,
+      { ...scope, name },
+    );
+    expect(scope.writeStore).not.toHaveBeenCalled();
+    scope.store.mine = 1;
+    arrive();
+    await pressed;
+    expect(scope.start).toHaveBeenCalledWith(name);
+    expect(scope.store).toEqual({ mine: 1, [key]: name });
+  },
+);

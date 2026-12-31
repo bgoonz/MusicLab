@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 19,
+    "version": 20,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1603,12 +1603,26 @@ C G Am F</textarea
     renderShapes();
   }
 
+  /**
+   * Draw a row of buttons again with the keyboard still on the same one. After a click the focus goes, as
+   * before, so Space starts and stops the band.
+   */
+  function redraw(row, ...buttons) {
+    const on = document.activeElement;
+    const at = [...row.children].indexOf(on);
+    const keyed = at >= 0 && on.matches(":focus-visible");
+    row.replaceChildren(...buttons);
+    if (keyed) row.children[at]?.focus({ preventScroll: true });
+  }
+
   function renderShapes() {
-    $("shape-chips").replaceChildren(
+    redraw(
+      $("shape-chips"),
       ...shapeChords.map((symbol, i) => {
         const card = document.createElement("button");
         card.type = "button";
         card.className = `shape-chip${i === shapeSelected ? " selected" : ""}`;
+        card.setAttribute("aria-pressed", String(i === shapeSelected));
         card.dataset.index = i;
         const voicing = shapeOf(i);
         card.innerHTML = `<strong></strong><span class="shape"></span><span class="notes"></span>`;
@@ -1782,11 +1796,10 @@ C G Am F</textarea
       showShapeDetail();
     }
     for (const card of $("shape-chips").children) {
-      card.classList.toggle("playing", Number(card.dataset.index) === i);
-      card.classList.toggle(
-        "selected",
-        Number(card.dataset.index) === shapeSelected,
-      );
+      const index = Number(card.dataset.index);
+      card.classList.toggle("playing", index === i);
+      card.classList.toggle("selected", index === shapeSelected);
+      card.setAttribute("aria-pressed", String(index === shapeSelected));
     }
   }
 
@@ -2452,7 +2465,8 @@ C G Am F</textarea
     const option = (value, label) => new Option(label, value);
     // Each extension of the chord's kind as the chord it makes (C, C6, C7 …); a major's, unpressable, before a chord is picked.
     const ends = KINDS[parts?.kind]?.ends ?? (parts ? [] : KINDS[0].ends);
-    $("extensions").replaceChildren(
+    redraw(
+      $("extensions"),
       ...ends.map(([name, symbol], i) => {
         const b = button(
           parts ? SHOW(parts.root + symbol) : name || "Triad",
@@ -2802,6 +2816,7 @@ C G Am F</textarea
   });
   for (const id of ["loop", "loopRepeat", "rampStep", "rampTo"]) {
     $(id).addEventListener("change", () => {
+      if (id === "rampTo" && !Number($(id).value)) $(id).value = 95; // what an empty box counts as
       pickStart = null;
       applyLoop();
       persist();
@@ -2843,7 +2858,9 @@ C G Am F</textarea
       !lab.clock.running ||
       $("loop").checked ||
       !chart ||
-      event.target.closest?.("input, select, textarea, [contenteditable]")
+      event.target.closest?.(
+        "input:not([type=checkbox]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();

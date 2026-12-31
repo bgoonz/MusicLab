@@ -166,8 +166,8 @@ export function followKeyboard(
 }
 
 /**
- * Closes what lies over the page (a dialog, a menu, page help, a tool or video in full page, the drawer), the way
- * Escape closes it on the website; false when there is nothing. A dialog hears "cancel", as it does from a real
+ * Closes what lies over the page (a dialog, a menu, page help, a tool's settings, a tool or video in full page, the
+ * drawer), the way Escape closes it on the website; false when there is nothing. A dialog hears "cancel", as it does from a real
  * Escape (a made-up key press sends none), so the code that opened it knows it closed (app/interaction/Modal.tsx).
  */
 export function closeForBack(
@@ -188,8 +188,9 @@ export function closeForBack(
   const dialog = [
     ...page.querySelectorAll<HTMLDialogElement>("dialog[open]"),
   ].at(-1);
-  // A video in full page inside the dialog goes first.
-  if (dialog && !(cover && dialog.contains(cover as HTMLElement))) {
+  // A video in full page inside the dialog goes first. The dialog itself is a cover too (Modal.tsx).
+  const held = cover !== null && cover !== dialog;
+  if (dialog && !(held && dialog.contains(cover as HTMLElement))) {
     if (dialog.dispatchEvent(new Event("cancel", { cancelable: true })))
       dialog.close();
     return true;
@@ -200,6 +201,15 @@ export function closeForBack(
     return escape(popover.querySelector("[aria-expanded]") ?? popover);
   const help = page.querySelector("[data-help-panel]");
   if (help) return escape(help);
+  // The tool's settings on a phone lie in its own frame, which hears no Escape from here: their button closes them.
+  // A press, not a key: the focus stays off the button, so the next Space is the tool's (sandbox/ToolFrame.tsx).
+  const panel = page.querySelector("[data-tool-panel-open]");
+  if (panel) {
+    panel.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }),
+    );
+    return true;
+  }
   if (
     cover ||
     page.querySelector("[aria-expanded='true'][aria-controls='main-menu']")

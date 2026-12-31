@@ -210,3 +210,99 @@ it("a missed shape comes back only when the chosen set has it", () => {
   expect(pick([third, sixth])).toBe(sixth);
   expect(pick([third])).toBe(third); // asked, its extra button would give it away
 });
+
+describe("the saved settings come after the page is drawn", () => {
+  const VALUES = { mode: "chords", names: "letter", range: "two" };
+  const SAVED = {
+    mode: "scales",
+    names: "german",
+    range: "three",
+    bests: { "chords-name": 7 },
+    tally: { old: 1 },
+  };
+  /** The page: `during` is what the musician does before the saved settings come. */
+  function open(during: (page: Record<string, any>) => void) {
+    const added: unknown[] = [];
+    let saved: any = null;
+    let arrive = (_: unknown) => {};
+    const page: Record<string, any> = {
+      lab: {
+        settings: { values: VALUES, preset: false },
+        load: () => ({ then: (run: typeof arrive) => (arrive = run) }),
+        save: (data: unknown) => ((saved = data), Promise.resolve()),
+        tally: (data: unknown) => ({
+          add: (...answer: unknown[]) => added.push(answer),
+          toJSON: () => data,
+        }),
+      },
+      window: {
+        clearTimeout: () => {},
+        setTimeout: (run: () => void) => (run(), 1),
+      },
+      shown: { ...VALUES },
+      options: () => ({ ...page.shown }),
+      apply: (settings: Record<string, string>) => {
+        for (const key of Object.keys(VALUES)) page.shown[key] = settings[key];
+      },
+      opened: {},
+      unshown: null,
+      arrived: false,
+      owed: false,
+      early: [],
+      custom: { chords: ["M", "m"] },
+      bests: {},
+      tally: { toJSON: () => null },
+      kept: null,
+      challenge: null,
+      attempts: 0,
+      listened: false,
+      pickedRoot: null,
+      selected: new Set(),
+      touched: true,
+      bestKey: () => "chords-name",
+    };
+    const { persist } = runScript(
+      `${["const changes =", "function preferences(", "const saveNow =", "const persist =", "apply(lab.settings.values);", "opened = options();", "const openedCustom =", "lab.load().then("].map((head) => cutScript(FILE, head)).join("\n")} return { persist };`,
+      page,
+    );
+    page.persist = persist;
+    during(page);
+    expect(saved).toBeNull(); // it would have replaced everything saved
+    arrive(SAVED);
+    persist();
+    return { page, saved, added };
+  }
+
+  it("a tap alone changes nothing: they are shown", () => {
+    const { page, saved } = open(() => {});
+    expect(page.shown).toMatchObject({ mode: "scales", names: "german" });
+    expect(saved).toMatchObject({ mode: "scales", range: "three" });
+  });
+  it("one changed meanwhile stays, the others are the saved ones", () => {
+    const { page, saved } = open((p) => {
+      p.shown.range = "low";
+      p.persist();
+    });
+    expect(page.shown).toEqual({
+      mode: "scales",
+      names: "german",
+      range: "low",
+    });
+    expect(saved).toMatchObject({ mode: "scales", range: "low" });
+  });
+  it("answering already: the question stays, and nothing saved is lost", () => {
+    const { page, saved, added } = open((p) => {
+      p.attempts = 1;
+      p.early.push(["major triad", true]);
+      p.persist();
+    });
+    expect(page.shown).toEqual(VALUES);
+    expect(saved).toMatchObject({
+      mode: "scales",
+      names: "german",
+      range: "three",
+      bests: { "chords-name": 7 },
+    });
+    expect(added).toEqual([["major triad", true]]);
+  });
+});

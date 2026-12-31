@@ -395,3 +395,18 @@ it("Rhythm Reading: a new rhythm takes the last run's words away", () => {
   ]);
   expect(words(true)[0]).toContain("Clean run");
 });
+
+it("Rhythm Reading: an emptied reading time keeps the last one", () => {
+  const box = { valueAsNumber: 12 };
+  const scanSeconds = runScript(
+    `${cut("function scanSeconds(")} return scanSeconds;`,
+    { scan: 8, $: () => box },
+  );
+  expect(scanSeconds()).toBe(12);
+  box.valueAsNumber = NaN;
+  expect(scanSeconds()).toBe(12);
+  box.valueAsNumber = 99;
+  expect(scanSeconds()).toBe(30);
+  box.valueAsNumber = 0;
+  expect(scanSeconds()).toBe(0);
+});

@@ -554,3 +554,68 @@ describe("Looper: drawing what the loop is", () => {
     expect(tapped(false)).toBe(96);
   });
 });
+
+it("Looper: an emptied Tempo or Beats per bar box keeps the number it had", () => {
+  const change: Record<string, () => void> = {};
+  const boxes: Record<string, any> = {};
+  const box = (id: string) =>
+    (boxes[id] ??= {
+      value: "",
+      addEventListener: (_: string, then: () => void) => (change[id] = then),
+    });
+  const scope: Record<string, any> = {
+    ...{ values: { bpm: 96, beats: 3 }, $: box, changed: () => {} },
+  };
+  runScript(
+    ["const number =", "const options =", '$("bpm").addEventListener("change"']
+      .concat('$("beats-per-bar").addEventListener("change"')
+      .map((head) => cutScript("looper.html", head))
+      .join("\n"),
+    scope,
+  );
+  change.bpm!();
+  change["beats-per-bar"]!();
+  expect([scope.values.bpm, scope.values.beats]).toEqual([96, 3]);
+  expect([boxes.bpm.value, boxes["beats-per-bar"].value]).toEqual([96, 3]);
+  boxes.bpm.value = "10";
+  change.bpm!();
+  expect(boxes.bpm.value).toBe(40);
+});
+
+describe("Looper: a change made before the saved settings came", () => {
+  it("stays, and the other saved settings and the best come back", async () => {
+    const values: Record<string, unknown> = {};
+    const saves: unknown[] = [];
+    let arrive!: (saved: unknown) => void;
+    const scope = {
+      values,
+      best: 0,
+      kept: null,
+      preferences: () => ({ ...values, best: scope.best }),
+      apply: (from: Record<string, unknown>) => {
+        for (const key of ["bpm", "click", "headphonesChosen"])
+          if (from[key] !== undefined) values[key] = from[key];
+      },
+      render: () => {},
+      lab: {
+        settings: { preset: false, values: { bpm: 70, click: true } },
+        looper: { state: {} },
+        load: () => new Promise((resolve) => (arrive = resolve)),
+        save: (data: unknown) => saves.push(data),
+      },
+    };
+    runScript(
+      `apply(lab.settings.values, lab.settings.preset);
+       const opened = preferences();
+       ${cutScript("looper.html", "lab.load().then((saved) => {")}`,
+      scope,
+    );
+    values.click = false;
+    arrive({ bpm: 112, click: true, headphonesChosen: false, best: 4 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(values).toMatchObject({ bpm: 112, click: false });
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({ bpm: 112, click: false });
+  });
+});

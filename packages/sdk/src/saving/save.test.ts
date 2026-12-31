@@ -135,4 +135,62 @@ describe("lab.save, coalesced (C1, T-4)", () => {
     expect(send).not.toHaveBeenCalled();
     await expect(refused).rejects.toBe(error);
   });
+
+  describe("a save made while the first load is under way", () => {
+    /** A saver whose storage answers when told, with a save already pressed meanwhile. */
+    const early = () => {
+      const sent: unknown[] = [];
+      const saver = createSaver(async (data) => void sent.push(data));
+      let answer!: (saved: unknown) => void;
+      let fail!: (error: Error) => void;
+      const loading = saver.load(
+        () =>
+          new Promise((resolve, reject) => {
+            answer = resolve;
+            fail = reject;
+          }),
+      );
+      return {
+        sent,
+        saver,
+        loading,
+        answer: (v: unknown) => answer(v),
+        fail: (e: Error) => fail(e),
+      };
+    };
+
+    it("never replaces what was saved with the tool's defaults", async () => {
+      const { sent, saver, loading, answer } = early();
+      await vi.advanceTimersByTimeAsync(0);
+      const saved = saver.save({ bpm: 70, best: 0 });
+      answer({ bpm: 132, best: 9 });
+      expect(await loading).toEqual({ bpm: 132, best: 9 });
+      await saved;
+      expect(sent).toEqual([]);
+      // From then on every save goes, as always.
+      await saver.save({ bpm: 133, best: 9 });
+      expect(sent).toEqual([{ bpm: 133, best: 9 }]);
+    });
+
+    it("goes, the newest of them, when nothing was saved before", async () => {
+      const { sent, saver, loading, answer } = early();
+      await vi.advanceTimersByTimeAsync(0);
+      void saver.save({ bpm: 71 });
+      const last = saver.save({ bpm: 72 });
+      answer(null);
+      expect(await loading).toBeNull();
+      await last;
+      expect(sent).toEqual([{ bpm: 72 }]);
+    });
+
+    it("doesn't go when what was saved couldn't be read", async () => {
+      const { sent, saver, loading, fail } = early();
+      await vi.advanceTimersByTimeAsync(0);
+      const saved = saver.save({ bpm: 70 });
+      fail(new Error("offline"));
+      await expect(loading).rejects.toThrow("offline");
+      await saved;
+      expect(sent).toEqual([]);
+    });
+  });
 });

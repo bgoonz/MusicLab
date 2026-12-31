@@ -7,7 +7,7 @@
     "description": "A steady drone, optionally with a fifth, third, octave or chord tuned pure, for long tones, scales and tuning. Turn on Measure my notes to map how sharp or flat, and how steady, you hold each note. Organ, strings, cello or a plain tone. Set A to 442 or any reference.",
     "category": "Technique",
     "permissions": ["microphone"],
-    "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow pulsing (beating); adjust until it disappears. Added notes are tuned pure, so the drone itself never beats: match your thirds to it. To pace long tones, turn on the long-tone timer: hold while the ring fills, breathe when it says so. Turn on Measure my notes (with headphones, so the microphone hears you and not the drone) and each note you hold for the long-tone time is measured: the table shows, note by note, whether you tend to sit sharp or flat and how steady you are. Transposing players: pick your instrument under Advanced so notes are named as you read them.",
+    "instructions": "Start the drone and play long notes against it. When you're slightly out of tune you'll hear a slow pulsing (beating); adjust until it disappears. Added notes are tuned pure, so the drone itself never beats: match your thirds to it. To pace long tones, turn on the long-tone timer: hold while the ring fills, breathe when it says so. Turn on Measure my notes (with headphones, so the microphone hears you and not the drone) and each note you hold for the long-tone time is measured: the table shows, note by note, whether you tend to sit sharp or flat and how steady you are. Transposing players: pick your instrument under Settings so notes are named as you read them.",
     "settings": [
       { "key": "root", "label": "Note", "type": "select", "default": "A",
         "options": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] },
@@ -25,7 +25,7 @@
         "options": [{ "value": "off", "label": "Stay on this note" }, { "value": "fifths", "label": "Up a fifth" }, { "value": "fourths", "label": "Up a fourth" }, { "value": "half", "label": "Up a half step" }, { "value": "random", "label": "A random note" }] },
       { "key": "stepEvery", "label": "Change note every", "type": "number", "default": 30, "min": 10, "max": 120, "unit": "s" },
       { "key": "transpose", "label": "Instrument", "type": "select", "default": "C",
-        "options": [{ "value": "C", "label": "Concert pitch (C)" }, { "value": "Bb", "label": "B♭ (trumpet, clarinet, tenor sax)" }, { "value": "Eb", "label": "E♭ (alto, baritone sax)" }, { "value": "F", "label": "F (horn)" }] },
+        "options": [{ "value": "C", "label": "Concert pitch (C)" }, { "value": "Bb", "label": "B♭ (trumpet, clarinet, soprano sax)" }, { "value": "Bb-tenor", "label": "B♭ (tenor sax)" }, { "value": "Eb", "label": "E♭ (alto sax)" }, { "value": "Eb-baritone", "label": "E♭ (baritone sax)" }, { "value": "F", "label": "F (horn)" }] },
       { "key": "names", "label": "Note names", "type": "select", "default": "letter",
         "options": [{ "value": "letter", "label": "Letters (D4)" }, { "value": "solfege", "label": "Fixed do: C is always Do (Re4)" }, { "value": "movable-do", "label": "Movable do: Do is the drone's note" }] }
     ]
@@ -308,7 +308,7 @@
   </div>
 
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="lab-settings">
       <label
         ><span class="lab-label">Tone</span>
@@ -386,8 +386,10 @@
         ><span class="lab-label">Instrument</span>
         <select id="transpose">
           <option value="C">Concert pitch (C)</option>
-          <option value="Bb">B♭ (trumpet, clarinet, tenor sax)</option>
-          <option value="Eb">E♭ (alto, baritone sax)</option>
+          <option value="Bb">B♭ (trumpet, clarinet, soprano sax)</option>
+          <option value="Bb-tenor">B♭ (tenor sax)</option>
+          <option value="Eb">E♭ (alto sax)</option>
+          <option value="Eb-baritone">E♭ (baritone sax)</option>
           <option value="F">F (horn)</option>
         </select>
       </label>
@@ -474,6 +476,8 @@
     });
   }
 
+  // The low saxes are written an octave above the others in their key: semitones, not a key.
+  const LOW_SAXES = { "Bb-tenor": 14, "Eb-baritone": 21 };
   /** The tuning the tuner and the map use: the drone's note as the key, its reference and temperament. */
   const tuning = () => ({
     reference: Math.min(
@@ -482,7 +486,7 @@
     ),
     temperament: $("tuning").value,
     key: KEY_NAME[$("root").value] ?? $("root").value,
-    transpose: $("transpose").value,
+    transpose: LOW_SAXES[$("transpose").value] ?? $("transpose").value,
     names: $("names").value,
   });
 
@@ -566,6 +570,8 @@
     if (lab.mic.active) return true;
     try {
       await lab.mic.start();
+      // Stopped, or measuring turned off, while the browser asked: close it again.
+      if (!playing || !measuring()) lab.mic.stop();
       return true;
     } catch (error) {
       $("last").textContent = error.message;
@@ -608,25 +614,52 @@
     showMeasuring();
   }
 
+  // Move through the keys: a new root every so often, sliding there so the change is easy to follow.
+  // The drone plays on with the screen locked or the tab hidden, when no frames are drawn, so a timer
+  // checks as well.
+  setInterval(() => {
+    if (!playing) return;
+    stepKeys(performance.now());
+    countPaced(performance.now());
+  }, 500);
+  function stepKeys(now) {
+    if (
+      $("step").value === "off" ||
+      now - lastStep < $("stepEvery").value * 1000
+    )
+      return;
+    lastStep = now;
+    const index = NAMES.indexOf($("root").value);
+    const next =
+      $("step").value === "random"
+        ? lab.random.pickNew(NAMES, $("root").value)
+        : NAMES[(index + STEP[$("step").value]) % 12];
+    ownRoot ??= $("root").value;
+    $("root").value = next;
+    retune();
+    lab.announce(`Now ${$("root").selectedOptions[0].textContent}`);
+  }
+  /** The long tones held to their end since the timer's run began. */
+  function countPaced(now) {
+    if (!$("pace").checked) return;
+    pacedThisRun = Math.floor(
+      ((now - cycleStart) / 1000 + BREATHE_SECONDS) /
+        ($("hold").value + BREATHE_SECONDS),
+    );
+  }
+  /** Keep the long tones already paced and start the timer afresh. */
+  function restartPacing() {
+    if (!drones.length) return;
+    paced += pacedThisRun;
+    pacedThisRun = 0;
+    cycleStart = performance.now();
+  }
+
   // Long-tone pacing (when the timer is on): the ring fills while you hold, then gives you a few seconds to breathe.
   // Measuring, the ring shows how long the note you're holding has lasted instead.
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    // Move through the keys: a new root every so often, sliding there so the change is easy to follow.
-    if (
-      $("step").value !== "off" &&
-      now - lastStep >= $("stepEvery").value * 1000
-    ) {
-      lastStep = now;
-      const index = NAMES.indexOf($("root").value);
-      const next =
-        $("step").value === "random"
-          ? lab.random.pickNew(NAMES, $("root").value)
-          : NAMES[(index + STEP[$("step").value]) % 12];
-      $("root").value = next;
-      retune();
-      lab.announce(`Now ${$("root").selectedOptions[0].textContent}`);
-    }
+    stepKeys(now);
     const hold = $("hold").value;
     if (measuring()) {
       if (tone && lab.clock.inputTime() - tone.last > 0.3) finish();
@@ -641,9 +674,7 @@
       return;
     }
     const total = (now - cycleStart) / 1000;
-    pacedThisRun = Math.floor(
-      (total + BREATHE_SECONDS) / (hold + BREATHE_SECONDS),
-    );
+    countPaced(now);
     const elapsed = total % (hold + BREATHE_SECONDS);
     const holding = elapsed < hold;
     if (!measuring())
@@ -824,23 +855,31 @@
     });
   }
 
+  let kept = null; // what the musician had saved: a routine's settings never replace it
+  // The note chosen, while Move through the keys has the drone on another: that one isn't the choice.
+  let ownRoot = null;
+  $("root").addEventListener("change", () => (ownRoot = null));
   function persist() {
     lab.save({
-      root: $("root").value,
-      octave: $("octave").value,
-      add: $("add").value,
+      ...(lab.settings.preset
+        ? kept
+        : {
+            root: ownRoot ?? $("root").value,
+            octave: $("octave").value,
+            add: $("add").value,
+            hold: $("hold").value,
+            pace: $("pace").checked,
+            measure: $("measure").checked,
+            drone: $("with-drone").checked,
+            reference: $("reference").value,
+            tuning: $("tuning").value,
+            step: $("step").value,
+            stepEvery: $("stepEvery").value,
+            transpose: $("transpose").value,
+            names: $("names").value,
+          }),
       wave: $("wave").value,
       volume: $("volume").value,
-      hold: $("hold").value,
-      pace: $("pace").checked,
-      measure: $("measure").checked,
-      drone: $("with-drone").checked,
-      reference: $("reference").value,
-      tuning: $("tuning").value,
-      step: $("step").value,
-      stepEvery: $("stepEvery").value,
-      transpose: $("transpose").value,
-      names: $("names").value,
     });
   }
 
@@ -857,6 +896,8 @@
     });
   $("step").addEventListener("change", () => {
     lastStep = performance.now();
+    // "Stay on this note": the note it has moved to is the choice now.
+    if ($("step").value === "off") ownRoot = null;
     persist();
   });
   $("stepEvery").addEventListener("change", persist);
@@ -874,15 +915,13 @@
     );
   });
   $("volume").addEventListener("change", persist);
+  // A new length starts a fresh hold: the tones already paced were held at the old one.
+  $("hold").addEventListener("input", restartPacing);
   $("hold").addEventListener("change", persist);
   // Turning the timer on starts a fresh hold; turning it off keeps the long tones already paced.
   $("pace").addEventListener("change", () => {
     $("orb").style.setProperty("--progress", 0);
-    if (drones.length) {
-      paced += pacedThisRun;
-      pacedThisRun = 0;
-      cycleStart = performance.now();
-    }
+    restartPacing();
     persist();
   });
   // Measuring on while the drone plays starts the microphone; off stops it and keeps the drone going.
@@ -897,6 +936,7 @@
       showMeasuring();
       return;
     }
+    if (!playing) return; // stopped while the browser asked for the microphone
     if (!measuring()) micOn(false);
     droneOn(sounding());
   });
@@ -907,6 +947,7 @@
 
   // A routine opens the drone on its own note; otherwise use the player's last choices.
   lab.load().then((saved) => {
+    kept = saved;
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };
@@ -925,7 +966,11 @@
     $("pace").checked = start.pace === true;
     $("measure").checked = start.measure === true;
     $("with-drone").checked = start.drone !== false;
-    if (["C", "Bb", "Eb", "F"].includes(start.transpose))
+    if (
+      [...$("transpose").options].some(
+        (option) => option.value === start.transpose,
+      )
+    )
       $("transpose").value = start.transpose;
     if (["letter", "solfege", "movable-do"].includes(start.names))
       $("names").value = start.names;
