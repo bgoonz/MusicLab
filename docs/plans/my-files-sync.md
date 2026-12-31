@@ -336,7 +336,8 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
   doesn't rename, so what it deletes is kept on the others.
 - **The whole app folder deleted:** every copy here is kept. Dropbox also ends the connection then, which our Worker isn't told: My files offers **Connect
   again** as soon as the service refuses it, and the next save after that makes the folder again.
-- **A folder emptied or renamed there** goes here too, when nothing else is in it. The app's own top folders stay.
+- **A folder emptied or renamed there** goes here too, when nothing else is in it. The app's own top folders stay. A folder deleted there stays while
+  kept files are in it, and goes with the last of them.
 - **Approval, corrected 29 December:** asking early isn't possible. A new app connects only its owner until **Enable additional users**
   is pressed, then up to 500 people. Dropbox [reviews an app](https://docs.dropboxapi.com/dropbox-api/docs/developer-resources/developer-guide)
   only once 50 have connected, unless there is a reason for an early review. From 50 there are two weeks to ask **and be approved**, or
