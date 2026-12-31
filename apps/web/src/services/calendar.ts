@@ -140,6 +140,12 @@ export function sessionsForSlots(
   });
 }
 
+/** What was practiced beside the plan: the sessions no planned routine of the day was done by. */
+export const unplannedSessions = (
+  sessions: readonly SessionRecord[],
+  doneBy: readonly (SessionRecord | undefined)[],
+): SessionRecord[] => sessions.filter((session) => !doneBy.includes(session));
+
 /** Planned routines still to do from `today` to the end of its week. Not on a rest day, nor one deleted since. */
 export function plannedLeft(
   week: CalendarWeek | null,
@@ -223,12 +229,59 @@ async function queue(
   await sentOrQueued(write);
 }
 
-/** The change in one step on the account, given up when no answer comes in time: it isn't made later, then. */
+/** What a step on the account set out to write, for telling later whether it got there. */
+interface Attempt {
+  startedAt: number;
+  before?: CalendarWeek;
+  after?: CalendarWeek;
+}
+
+/** As text, whatever order the account keeps a map's keys in. */
+const inOrder = (value: unknown): string =>
+  JSON.stringify(value, (_key, part: unknown) =>
+    part && typeof part === "object" && !Array.isArray(part)
+      ? Object.fromEntries(
+          Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : part,
+  ) ?? "";
+const sameContent = (a: unknown, b: unknown) => inOrder(a) === inOrder(b);
+
+/** Whether the week read now already holds what `attempt` was writing when its answer didn't come. */
+function madeAlready(
+  attempt: Attempt,
+  known: CalendarWeek,
+  fresh: CalendarWeek,
+): boolean {
+  const { before, after } = attempt;
+  // Nothing was stored when it looked, or it never looked: only a week written since can be the attempt's own.
+  if (!before || !after)
+    return (
+      known.updatedAt >= attempt.startedAt &&
+      sameContent(known.days, fresh.days) &&
+      sameContent(known.chat, fresh.chat)
+    );
+  return (
+    WEEKDAYS.every(
+      (day) =>
+        sameContent(after.days[day], before.days[day]) ||
+        sameContent(after.days[day], known.days[day]),
+    ) &&
+    (sameContent(after.chat, before.chat) ||
+      sameContent(after.chat, known.chat))
+  );
+}
+
+/**
+ * The change in one step on the account, given up when no answer comes in time. It isn't begun later, then; one
+ * already on its way can still arrive, which `attempt` is for.
+ */
 async function changeAtOnce(
   calendar: EditableRecords<CalendarWeek>,
   id: string,
   change: (week: CalendarWeek) => CalendarWeek,
   fresh: CalendarWeek,
+  attempt: Attempt,
 ): Promise<CalendarWeek> {
   let late = false;
   const noAnswer = () =>
@@ -237,7 +290,9 @@ async function changeAtOnce(
     id,
     (week) => {
       if (late) throw noAnswer();
-      return change(week);
+      attempt.before = week;
+      attempt.after = change(week);
+      return attempt.after;
     },
     fresh,
   );
@@ -261,14 +316,18 @@ export async function changeWeek(
   fresh = change(emptyWeek(id, ownerId)),
 ): Promise<CalendarWeek> {
   const waiting = onTheirWay.get(calendar)?.get(id);
+  let attempt: Attempt | undefined;
   if (globalThis.navigator?.onLine !== false && !waiting)
     try {
-      return await changeAtOnce(calendar, id, change, fresh);
+      attempt = { startedAt: Date.now() };
+      return await changeAtOnce(calendar, id, change, fresh, attempt);
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
         throw error;
     }
   const known = await calendar.get(id);
+  // It arrived, and only its answer didn't: made again, a routine would be there twice.
+  if (known && attempt && madeAlready(attempt, known, fresh)) return known;
   const next = known ? change(known) : fresh;
   const before = known ?? emptyWeek(id, ownerId);
   const differs = (a: unknown, b: unknown) =>
@@ -323,6 +382,17 @@ export const removeSlot = (
   return index < 0
     ? day
     : { ...day, slots: day.slots.filter((_, i) => i !== index) };
+};
+
+/** Undo of a removal: the routine back in its place. A day marked as a rest day stays one, as it kept its routines. */
+export const putSlotBack = (
+  day: CalendarDay,
+  routineId: string,
+  index: number,
+): CalendarDay => {
+  const slots = [...day.slots];
+  slots.splice(Math.min(index, slots.length), 0, { routineId });
+  return { ...day, slots };
 };
 
 const EMPTY_DAY: CalendarDay = { slots: [], rest: false, note: "" };

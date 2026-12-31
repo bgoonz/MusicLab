@@ -2475,6 +2475,13 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "その日は休みの日です。別の日を選ぶか、その日の ⋯ を押して「Not a rest day」を選んでください。",
+  "Your calendar didn't load.": "カレンダーを読み込めませんでした。",
+  "Couldn't save the week.": "この週を保存できませんでした。",
+  "Nothing is planned in these weeks yet. Add a routine to a day first.": "この期間にはまだ予定がありません。先にルーティンを日に追加してください。",
+  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "読み込めなかった週があるため、ファイルに含まれていない日があるかもしれません。接続してからもう一度ダウンロードしてください。",
+  "Couldn't make the file.": "ファイルを作成できませんでした。",
+  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "{from}から{to}までの予定がある日をすべて入れた {file} をダウンロードします。スマートフォンやパソコンで開くと、カレンダーに追加できます。休みの日と予定のない日は含まれません。",
 };
 
 export default catalog;

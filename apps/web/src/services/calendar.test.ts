@@ -9,7 +9,10 @@ import {
   moveCalendarWeeks,
   plannedLeft,
   practicedDays,
+  putSlotBack,
+  removeSlot,
   sessionsForSlots,
+  unplannedSessions,
   wasPracticed,
   weekId,
   weekStart,
@@ -321,6 +324,74 @@ describe("planner proposals", () => {
     // The first step isn't made after all once the connection is back.
     answer();
     await expect(late).rejects.toThrow("No answer in time.");
+  });
+
+  describe("a step that reached the account although its answer didn't come in time", () => {
+    /** The step is made, but nobody hears of it; then the week is changed. */
+    async function changeUnheard(
+      s: ReturnType<typeof stores>,
+      change: (week: CalendarWeek) => CalendarWeek,
+      elsewhere?: (week: CalendarWeek) => CalendarWeek,
+    ) {
+      const update = s.calendar.update.bind(s.calendar);
+      vi.spyOn(s.calendar, "update").mockImplementationOnce(async (...step) => {
+        await update(...step);
+        if (elsewhere) await update("2026-W49", elsewhere);
+        throw Object.assign(new Error("No answer"), { code: "unavailable" });
+      });
+      await changeWeek(s.calendar, "2026-W49", "g", change);
+      return (await s.calendar.get("2026-W49"))!.days;
+    }
+    const add = (week: CalendarWeek) =>
+      withDay(week, "2026-12-03", (day) => addSlot(day, "etude"));
+
+    it("isn't made again: a routine is added once, and one of two is removed", async () => {
+      const s = stores();
+      await s.calendar.save(emptyWeek("2026-W49", "g"));
+      expect((await changeUnheard(s, add)).thu.slots).toHaveLength(1);
+      await s.calendar.save(add(add(emptyWeek("2026-W49", "g"))));
+      const days = await changeUnheard(s, (week) =>
+        withDay(week, "2026-12-03", (day) => removeSlot(day, "etude")),
+      );
+      expect(days.thu.slots).toHaveLength(1);
+    });
+
+    it("isn't made again in a week nobody had planned", async () => {
+      expect((await changeUnheard(stores(), add)).thu.slots).toHaveLength(1);
+    });
+
+    it("isn't made again when another device planned another day since", async () => {
+      const s = stores();
+      await s.calendar.save(emptyWeek("2026-W49", "g"));
+      const days = await changeUnheard(s, add, (week) =>
+        withDay(week, "2026-12-04", (day) => addSlot(day, "scales")),
+      );
+      expect(days.thu.slots).toHaveLength(1);
+      expect(days.fri.slots).toHaveLength(1);
+    });
+  });
+
+  it("Undo puts a routine back in its place, and a rest day stays one", () => {
+    const day = {
+      slots: [{ routineId: "a" }, { routineId: "c" }],
+      rest: true,
+      note: "",
+    };
+    expect(putSlotBack(day, "b", 1)).toEqual({
+      slots: [{ routineId: "a" }, { routineId: "b" }, { routineId: "c" }],
+      rest: true,
+      note: "",
+    });
+  });
+
+  it("a routine planned once and practiced twice leaves one practice beside the plan", () => {
+    const at = (id: string, endedAt: number) =>
+      ({ id, routineId: "scales", endedAt }) as SessionRecord;
+    const sessions = [at("morning", 1), at("evening", 2)];
+    const doneBy = sessionsForSlots([{ routineId: "scales" }], sessions);
+    expect(unplannedSessions(sessions, doneBy).map((s) => s.id)).toEqual([
+      "evening",
+    ]);
   });
 
   it("adds to a new week without replacing one planned elsewhere meanwhile", async () => {

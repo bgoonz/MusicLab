@@ -3,6 +3,7 @@ import {
   weekdayOf,
   type CalendarWeek,
   sessionsForSlots,
+  unplannedSessions,
 } from "../services/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { classes } from "../app/classes";
@@ -111,18 +112,13 @@ export function AgendaView({
                     </li>
                   );
                 })}
-                {practiced
-                  .filter(
-                    (s) =>
-                      !day.slots.some((slot) => slot.routineId === s.routineId),
-                  )
-                  .map((session) => (
-                    <li key={session.id}>
-                      <span aria-label="Done">✓ </span>
-                      {session.routineTitle}{" "}
-                      <span className={c("muted small")}>· practiced</span>
-                    </li>
-                  ))}
+                {unplannedSessions(practiced, doneBy).map((session) => (
+                  <li key={session.id}>
+                    <span aria-label="Done">✓ </span>
+                    {session.routineTitle}{" "}
+                    <span className={c("muted small")}>· practiced</span>
+                  </li>
+                ))}
               </ul>
               {day.note && <p className={c("small")}>{day.note}</p>}
             </Card>

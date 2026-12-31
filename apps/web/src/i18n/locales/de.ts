@@ -2475,6 +2475,13 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Für Sängerinnen und Sänger: Sirenen, Fünftonleitern und Lippenflattern in deinem eigenen bequemen Umfang, die in Halbtonschritten bis nach oben steigen und wieder herunter.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Wähl deine Stimmlage, oder tippe auf „Find my range“ und sing einen bequemen tiefen Ton, dann einen bequemen hohen. Wähl eine Übung und tippe auf „Start“: Du hörst die Tonart und das Muster und singst es nach, oder du singst mit dem Klavier mit. Die Tonart steigt jedes Mal um einen Halbton bis zum oberen Ende deines Umfangs und geht dann wieder hinunter. Mit den Pfeilen neben der Tonart kommst du tiefer oder höher. Drücke nie: Wenn sich eine Tonart anstrengend anfühlt, geh tiefer oder hör auf.",
+  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "Das ist ein Ruhetag. Wähl einen anderen Tag, oder tippe bei ihm auf ⋯ und wähl „Not a rest day“.",
+  "Your calendar didn't load.": "Dein Kalender wurde nicht geladen.",
+  "Couldn't save the week.": "Die Woche konnte nicht gespeichert werden.",
+  "Nothing is planned in these weeks yet. Add a routine to a day first.": "In diesen Wochen ist noch nichts geplant. Füg zuerst einem Tag eine Routine hinzu.",
+  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "Einige dieser Wochen konnten nicht gelesen werden, in der Datei können also Tage fehlen. Lade sie noch einmal herunter, wenn du wieder verbunden bist.",
+  "Couldn't make the file.": "Die Datei konnte nicht erstellt werden.",
+  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Lädt {file} mit jedem geplanten Tag vom {from} bis {to} herunter. Öffne die Datei auf deinem Handy oder Computer, um die Tage in deinen Kalender einzutragen. Ruhetage und leere Tage werden ausgelassen.",
 };
 
 export default catalog;
