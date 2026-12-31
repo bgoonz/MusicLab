@@ -371,6 +371,8 @@ function Room({
   }, [active]);
 
   const stopRecording = useRef(async () => {});
+  /** Sends what is still being transcribed here, before the host's End takes no more. */
+  const lastWords = useRef(async () => {});
   const relay = useIceServers(roomId, () => stopRecording.current());
   const call = useCall({
     db,
@@ -381,6 +383,7 @@ function Room({
     music,
     active,
     iceServers: relay.iceServers,
+    onEnding: () => lastWords.current(),
   });
   useStaleSync({
     db,
@@ -413,15 +416,17 @@ function Room({
   /** The host's clock minus this one, once the call has measured it: every line's time is in the host's clock. */
   const hostAhead = useRef(0);
   hostAhead.current = metronome.offsetMs;
+  const phraseSent = useRef<Promise<void>>(Promise.resolve());
   const onPhrase = useCallback(
-    (text: string) =>
-      void addSegment(
+    (text: string) => {
+      phraseSent.current = addSegment(
         db,
         roomId,
         user,
         text,
         Date.now() + hostAhead.current,
-      ).catch(() => {}),
+      ).catch(() => {});
+    },
     [db, roomId, user],
   );
   const transcriber = useTranscriber(
@@ -429,6 +434,10 @@ function Room({
     onPhrase,
     spokenLanguage(),
   );
+  lastWords.current = () => {
+    transcriber.finish();
+    return phraseSent.current;
+  };
   const recorder = useRecorder({
     local: call.local,
     remote: call.remote,
@@ -724,6 +733,7 @@ function Room({
     // The last words go in before the lesson ends and takes no more.
     transcriber.finish();
     if (role === "host") {
+      await call.askLastWords();
       await endRoom(db, roomId).catch((e: unknown) => {
         setTranscribe(false);
         setProblem(explainActionError(t("Couldn't end the lesson."), e));
@@ -1326,9 +1336,11 @@ function Room({
                   )
                 }
               >
-                {room.status === "ended"
-                  ? "This lesson has ended."
-                  : "You left the lesson."}
+                {room.expired
+                  ? t("This link has expired. Start a new lesson.")
+                  : room.status === "ended"
+                    ? "This lesson has ended."
+                    : "You left the lesson."}
               </Notice>
             )}
             <RecordingPanel

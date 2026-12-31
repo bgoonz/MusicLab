@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IS_NATIVE } from "../platform";
 import type { Firestore } from "firebase/firestore";
+import { readInTime } from "../services/queued-write";
 import { micProblem, micProblemKind } from "../services/sound/mic-access";
 import {
   addSignal,
@@ -75,7 +76,13 @@ export type CallStatus =
 type CallMessage =
   | { t: "bye" }
   /** The guest has a picture to send now, which takes a new offer from the host. Older pages ignore it. */
-  | { t: "offer" };
+  | { t: "offer" }
+  /** The host is about to end the lesson: the guest sends its last words, then answers. Older pages ignore it. */
+  | { t: "ending" }
+  | { t: "ready-to-end" };
+
+/** How long the host waits for the guest's last words before ending the lesson anyway. */
+const LAST_WORDS_MS = 1_000;
 
 export interface Devices {
   audio: MediaDeviceInfo[];
@@ -144,6 +151,8 @@ interface Options {
   active: boolean;
   /** STUN plus any TURN relay servers (see useIceServers). */
   iceServers?: RTCIceServer[];
+  /** The host is ending the lesson: send the last words, then resolve. */
+  onEnding?: () => Promise<void>;
 }
 
 export function useCall({
@@ -155,7 +164,12 @@ export function useCall({
   music,
   active,
   iceServers = STUN,
+  onEnding,
 }: Options) {
+  const onEndingRef = useRef(onEnding);
+  onEndingRef.current = onEnding;
+  /** Waiting for the guest's "ready-to-end". */
+  const guestReadyRef = useRef(() => {});
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [status, setStatus] = useState<CallStatus>("starting");
@@ -248,6 +262,21 @@ export function useCall({
         /* closing anyway */
       }
     }
+  }, []);
+
+  /** Before the host ends the lesson: the guest's last words are in, or a second has passed. */
+  const askLastWords = useCallback(async () => {
+    const dc = peerRef.current ? channelRef.current : null;
+    if (dc?.readyState !== "open") return;
+    const answer = new Promise<void>((resolve) => {
+      guestReadyRef.current = resolve;
+    });
+    try {
+      dc.send(JSON.stringify({ t: "ending" } satisfies CallMessage));
+    } catch {
+      return;
+    }
+    await readInTime(answer, LAST_WORDS_MS).answer;
   }, []);
 
   const closePeer = useCallback(() => {
@@ -579,6 +608,14 @@ export function useCall({
             setStatus("left");
           }
           if (message?.t === "offer" && myRole === "host") offerAgain(peer);
+          if (message?.t === "ready-to-end") guestReadyRef.current();
+          if (message?.t === "ending" && myRole === "guest")
+            void (onEndingRef.current?.() ?? Promise.resolve()).then(() => {
+              if (dc.readyState === "open")
+                dc.send(
+                  JSON.stringify({ t: "ready-to-end" } satisfies CallMessage),
+                );
+            });
         });
       };
       if (myRole === "host")
@@ -1016,6 +1053,7 @@ export function useCall({
     toggleMic,
     toggleCamera,
     hangUp,
+    askLastWords,
     channel,
     everConnected,
     devices,

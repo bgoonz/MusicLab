@@ -20,7 +20,7 @@ import {
 import type { AppUser } from "../sign-in/auth";
 import { deleteInBatches } from "../batch-writes";
 import { FORMER_OWNER_ID, FORMER_OWNER_NAME } from "../community/community";
-import { needConnection, sentOrQueued } from "../queued-write";
+import { known, needConnection, sentOrQueued } from "../queued-write";
 
 /**
  * Live lessons: a one-to-one video call between a teacher and a student, with a transcript that
@@ -60,6 +60,8 @@ export interface LiveRoom {
   endedAt: number | null;
   /** Who is recording the call right now (their name), so the other person always knows. */
   recordingBy?: string | null;
+  /** Its 30 days are over: it counts as ended, as nothing sent to it is taken any more. */
+  expired?: boolean;
 }
 
 export interface TranscriptSegment {
@@ -111,6 +113,8 @@ const descriptionOf = (value: unknown): SessionDescription | null => {
  * but not in rooms from before 30 December 2026).
  */
 export function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
+  const expires = data.expiresAt as { toMillis?: () => number } | undefined;
+  const expired = (expires?.toMillis?.() ?? Infinity) <= Date.now();
   return {
     id,
     title: textOf(data.title, LIVE_LIMITS.title) ?? "Live lesson",
@@ -122,10 +126,12 @@ export function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
     guestSession: sessionOf(data.guestSession),
     offer: descriptionOf(data.offer),
     answer: descriptionOf(data.answer),
-    status: data.status === "open" ? "open" : "ended",
+    status: data.status === "open" && !expired ? "open" : "ended",
     createdAt: typeof data.createdAt === "number" ? data.createdAt : 0,
     endedAt: typeof data.endedAt === "number" ? data.endedAt : null,
     recordingBy: textOf(data.recordingBy, LIVE_LIMITS.name),
+    // One that was ended says so, whatever its age.
+    ...(expired && data.status === "open" ? { expired } : {}),
   };
 }
 
@@ -446,6 +452,9 @@ export async function listMyRooms(
     getDocs(query(collection(db, ROOMS), where("hostId", "==", userId))),
     getDocs(query(collection(db, ROOMS), where("guestId", "==", userId))),
   ]);
+  // Of the two lists one is often empty; none at all, from this device alone, isn't "no lessons yet".
+  if (hosted.empty) known(joined);
+  if (joined.empty) known(hosted);
   const rooms = new Map<string, LiveRoom>();
   for (const snapshot of [...hosted.docs, ...joined.docs])
     rooms.set(snapshot.id, toRoom(snapshot.id, snapshot.data()));

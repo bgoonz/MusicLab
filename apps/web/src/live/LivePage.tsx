@@ -284,7 +284,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                       ""
                     )}
                     {room.status === "open" ? " · open" : ""}
-                    {` · deleted ${new Date(
+                    {` · will be deleted ${new Date(
                       liveExpiry(room.createdAt),
                     ).toLocaleDateString(intlLocale(), {
                       month: "short",
