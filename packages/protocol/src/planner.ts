@@ -84,6 +84,8 @@ export const PlannerRequestSchema = z.object({
   effort: z.enum(EFFORTS).optional(),
   /** "credits": only paid credits. "free", or omitted: free AI first, then credits when it can't pay. */
   payWith: z.enum(["free", "credits"]).optional(),
+  /** They have an OpenRouter key of their own in the app: when free AI can't pay, say so instead of using credits. */
+  ownKey: z.boolean().optional(),
   /** No model chosen ("Auto"): a short call picks one first. */
   autoModel: z.boolean().optional(),
   runId: RunIdSchema.optional(),

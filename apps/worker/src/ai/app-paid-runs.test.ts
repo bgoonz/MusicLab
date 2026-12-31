@@ -168,6 +168,17 @@ describe("paid requests stay within bounds", () => {
           }
         });
 
+        it(`${kind}, ${reason}: someone with a key of their own isn't charged credits`, async () => {
+          const t = await refusing(reason, 5_000_000);
+          const response = await t.request(path, {
+            user: "a",
+            body: { ...body, payWith: "free", ownKey: true },
+          });
+          expect(await response.json()).toMatchObject({ code: reason });
+          expect(t.calls).toHaveLength(0);
+          expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+        });
+
         it(`${kind}, ${reason}: free chosen with too few credits hears why free AI stopped`, async () => {
           for (const credits of [0, 100_000]) {
             const t = await refusing(reason, credits);

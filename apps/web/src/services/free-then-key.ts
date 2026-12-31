@@ -1,0 +1,66 @@
+import type { ToolGenerator } from "./generation";
+import { ServerError } from "./paid-limit";
+import { ConnectionLost, isNetworkError } from "./run-recovery";
+
+/** The Worker's codes for "free AI can't pay for this". Busy isn't one: the free request before it is still going. */
+const FREE_CANT_PAY = new Set(["used_up", "budget", "failing"]);
+
+/**
+ * Free AI first, then the musician's own key: the order for someone who chose "free" and has a key. Only the Worker
+ * knows whether free AI can pay for this very request (whether it made the tool being fixed, or whether another tab
+ * used the last build). `ownKey` tells it to say so instead of using credits, and nothing has been used up by then.
+ */
+export function freeThenKey(
+  free: ToolGenerator,
+  key: ToolGenerator,
+  /** Free AI said no: what the app shows of the allowance is out of date. */
+  onRefused: () => void = () => {},
+): ToolGenerator {
+  async function run<R extends object, T>(
+    request: R,
+    signal: AbortSignal,
+    first: (request: R & { ownKey: true }) => Promise<T>,
+    then: (request: R) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await first({ ...request, ownKey: true });
+    } catch (error) {
+      const refused =
+        error instanceof ServerError && FREE_CANT_PAY.has(error.code ?? "");
+      if (!refused || signal.aborted) throw error;
+    }
+    onRefused();
+    try {
+      return await then(request);
+    } catch (error) {
+      // Not to be looked up at the Worker, which never had this one.
+      throw !signal.aborted && isNetworkError(error)
+        ? new Error(new ConnectionLost().message)
+        : error;
+    }
+  }
+  return {
+    ...free,
+    generate: (request, onEvent, signal, options) =>
+      run(
+        request,
+        signal,
+        (asked) => free.generate(asked, onEvent, signal, options),
+        (asked) => key.generate(asked, onEvent, signal),
+      ),
+    digestLesson: (request, onEvent, signal, options) =>
+      run(
+        request,
+        signal,
+        (asked) => free.digestLesson(asked, onEvent, signal, options),
+        (asked) => key.digestLesson(asked, onEvent, signal),
+      ),
+    plan: (request, onEvent, signal, options) =>
+      run(
+        request,
+        signal,
+        (asked) => free.plan(asked, onEvent, signal, options),
+        (asked) => key.plan(asked, onEvent, signal),
+      ),
+  };
+}

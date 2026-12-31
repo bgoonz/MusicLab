@@ -1,3 +1,4 @@
+import { freeThenKey } from "../services/free-then-key";
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import {
   availability,
@@ -412,7 +413,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (source === "none") return null;
     if (source === "browser") return browserGenerator(apiKey!);
     if (source === "server") return serverGenerator();
-    return paying(hosted(), payWithFor(kind, payers[kind], can));
+    const worker = paying(hosted(), payWithFor(kind, payers[kind], can));
+    if (payers[kind] !== "free" || !can[kind].key) return worker;
+    const key = apiKey ? browserGenerator(apiKey) : serverGenerator();
+    return freeThenKey(worker, key, refreshFree);
   };
   const runLookup = (sentTo?: ToolGenerator["kind"]) =>
     sentTo !== "server" && !user.isGuest && FREE_API
