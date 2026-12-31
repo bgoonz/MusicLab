@@ -1944,8 +1944,7 @@ const catalog: Catalog = {
   "Restoring…": "Restaurando…",
   "This tool may have been deleted.": "Esta ferramenta pode ter sido excluída.",
   "Still on this device": "Ainda neste dispositivo",
-  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.": "Você salvou isto antes de entrar, então ainda não está na sua conta. Nada foi perdido: na página inicial, pressione Mover para minha conta.",
-  "Go to the home page": "Ir para a página inicial",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Você salvou isto antes de entrar, então ainda não está na sua conta. Nada foi perdido: pressione Mover para minha conta.",
   "{category} · Template": "{category} · Modelo",
   "{category} · saved {when}": "{category} · salva {when}",
 

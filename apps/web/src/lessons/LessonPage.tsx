@@ -199,6 +199,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         id={lessonId}
         find={deviceLesson}
         detail={t("This lesson may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );

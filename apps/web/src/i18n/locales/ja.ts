@@ -1944,8 +1944,7 @@ const catalog: Catalog = {
   "Restoring…": "復元しています…",
   "This tool may have been deleted.": "このツールは削除された可能性があります。",
   "Still on this device": "まだこの端末にあります",
-  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。ホームページで「アカウントに移す」を押してください。",
-  "Go to the home page": "ホームページへ",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
   "{category} · Template": "{category} · テンプレート",
   "{category} · saved {when}": "{category} · {when}に保存",
 

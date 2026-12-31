@@ -181,6 +181,16 @@ function Workshop() {
   /** Building for a lesson's plan item: the first tool built is linked to it. */
   const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
   const keyAsked = useRef(false);
+  // Signing in swaps this page for a moment (the tool may have to move into the account first): what was
+  // typed comes back with it, on the same address.
+  const typed = useRef({ at: "", prompt: "", lesson: "" });
+  const at = useRef(location.pathname);
+  at.current = location.pathname;
+  const onTyped = useCallback((prompt: string, lesson: string) => {
+    typed.current = { at: at.current, prompt, lesson };
+  }, []);
+  const typedHere =
+    typed.current.at === location.pathname ? typed.current : null;
   const [savedLessons, setSavedLessons] = useState<LessonRecord[]>([]);
 
   useEffect(() => {
@@ -391,6 +401,7 @@ function Workshop() {
         id={id}
         find={deviceTool}
         detail={t("This tool may have been deleted.")}
+        onMoved={retry}
       />
     );
 
@@ -667,8 +678,8 @@ function Workshop() {
         </Notice>
       ) : (
         <AiBar
-          initialPrompt={pendingPrompt.current ?? undefined}
-          initialLesson={pendingLesson.current ?? undefined}
+          initialPrompt={pendingPrompt.current ?? typedHere?.prompt}
+          initialLesson={pendingLesson.current ?? typedHere?.lesson}
           savedLessons={savedLessons}
           hasTool={tool !== null}
           state={gen}
@@ -676,6 +687,7 @@ function Workshop() {
           models={models}
           keySource={ai.toolSource}
           onNeedAi={ai.askForAi}
+          onTyped={onTyped}
           pictures={pictures}
           onCreate={(prompt, lesson, images) =>
             void askAi(() =>

@@ -302,6 +302,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         id={routineId}
         find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );
