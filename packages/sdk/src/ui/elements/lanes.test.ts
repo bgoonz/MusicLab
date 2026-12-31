@@ -43,7 +43,14 @@ const clock = {
 };
 const say = (event: string) => listeners.get(event)?.forEach((f) => f());
 
+const media = {
+  get: () => undefined,
+  on: () => () => {},
+  seek: vi.fn(async () => {}),
+};
+
 type Lanes = FakeHost & {
+  seek(seconds: number): void;
   time: number;
   lanes: { name: string; items: { text: string }[] }[];
   show(lanes: unknown): void;
@@ -64,7 +71,7 @@ beforeAll(async () => {
   vi.stubGlobal("cancelAnimationFrame", () => {});
   vi.doMock("../announce", () => ({ announce: () => {} }));
   const { lanes } = await import("./lanes");
-  LabLanes = lanes({ clock, media: {}, video: {} } as never) as never;
+  LabLanes = lanes({ clock, media, video: {} } as never) as never;
 });
 
 const make = (attributes: Record<string, string>) => {
@@ -152,4 +159,20 @@ describe("<lab-lanes editable>: Delete", () => {
     expect(el.lanes[0]!.items.map((item) => item.text)).toEqual(["C"]);
     expect(el.focused).toContain('[data-lane="0"][data-index="0"]');
   });
+});
+
+it("moves the player to what was tapped, unless the tool keeps it where it is", () => {
+  const el = make({});
+  el.attrs.set("source", "media");
+  el.seek(12);
+  expect(media.seek).toHaveBeenLastCalledWith(12);
+  media.seek.mockClear();
+  let asked = 0;
+  el.addEventListener("seek", (event) => {
+    asked = (event as CustomEvent<{ time: number }>).detail.time;
+    event.preventDefault();
+  });
+  el.seek(30);
+  expect(asked).toBe(30);
+  expect(media.seek).not.toHaveBeenCalled();
 });

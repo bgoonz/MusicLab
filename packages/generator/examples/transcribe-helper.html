@@ -739,6 +739,12 @@
     if (line.textContent === AWAY) line.textContent = chartHint;
     lab.media.seek(Math.max(from, state.start)).catch(showError);
   }
+  // A tap on the timeline goes there the same way: outside the passage it says so.
+  $("timeline").addEventListener("seek", (event) => {
+    event.preventDefault();
+    const item = chart.findLast((c) => c.time <= event.detail.time + 0.01);
+    if (item) jumpTo(item.time, item.end);
+  });
   /** The changes outside the passage are dimmed. */
   function markAway() {
     [...$("changes").children].forEach((button, i) =>
