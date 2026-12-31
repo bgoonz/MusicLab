@@ -255,7 +255,7 @@ describe("which changes are docs only", slow, () => {
   });
 });
 
-// The lock is macOS's lockf, or scripts/lockf.mjs on Windows.
+// The lock is macOS's lockf, or scripts/machine/lockf.mjs on Windows.
 describe.runIf(["darwin", "win32"].includes(process.platform))(
   "docs landing beside a release",
   { ...slow, concurrent: true },

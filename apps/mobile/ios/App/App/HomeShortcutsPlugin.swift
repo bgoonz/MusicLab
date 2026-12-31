@@ -2,7 +2,7 @@ import Capacitor
 import Foundation
 import UIKit
 
-/// Home-screen shortcuts (docs/plans/professional-phone-app.md, M13): a long press on the app's icon offers
+/// Home-screen shortcuts (docs/plans/phone-apps/professional-phone-app.md, M13): a long press on the app's icon offers
 /// Metronome, Tuner and the last tool opened, so a musician is at a click in two seconds.
 ///
 /// - Metronome and Tuner are fixed, in Info.plist (`UIApplicationShortcutItems`), each with its page in

@@ -38,7 +38,7 @@ export function placeText(path: readonly string[]): string {
 }
 
 /**
- * The note after a save (docs/plans/my-files.md#the-page-files): where the file went, with Open and, in the
+ * The note after a save (docs/plans/product/my-files.md#the-page-files): where the file went, with Open and, in the
  * app, Share; that the folder couldn't take it and what happened instead; or, once, that a folder can keep
  * the website's downloads organized. Rendered once, in App.tsx;
  * drawn inside a tool, a video or a dialog while that covers the window, as the Undo message is (cover.ts).

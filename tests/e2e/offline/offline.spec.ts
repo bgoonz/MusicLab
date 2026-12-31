@@ -1,5 +1,5 @@
 /**
- * The phone apps offline (docs/plans/mobile-offline.md), with the browser set offline. The apps answer
+ * The phone apps offline (docs/plans/phone-apps/mobile-offline.md), with the browser set offline. The apps answer
  * their own copy of the sandbox natively; here a route plays that part, from the built sandbox with the same
  * files and headers the native code sends (apps/sandbox/headers.mjs). The app is loaded online first, as
  * the app's bundle always is, then the network goes away.

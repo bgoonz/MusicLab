@@ -14,7 +14,7 @@ import type { AccessTokens } from "./google-drive";
 import { UploadSender, type SendOptions } from "./upload-sender";
 
 /**
- * The musician's Dropbox, behind `CloudService` (docs/plans/my-files-sync.md#dropbox-second). The files go straight
+ * The musician's Dropbox, behind `CloudService` (docs/plans/product/my-files-sync.md#dropbox-second). The files go straight
  * between this device and Dropbox with a short token from the Worker. The app sees only its own folder, `Apps/Practice
  * Lab`, whose top is "" here; whatever the musician puts in there shows up too.
  *

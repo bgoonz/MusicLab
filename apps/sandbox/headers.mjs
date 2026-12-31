@@ -174,7 +174,7 @@ export function cloudflareHeadersFile(origins) {
 
 /**
  * The copy of the sandbox inside the iOS and Android apps, for running templates and saved tools with no
- * network (docs/plans/mobile-offline.md). The player pages are left out: YouTube and the other players
+ * network (docs/plans/phone-apps/mobile-offline.md). The player pages are left out: YouTube and the other players
  * need the internet anyway. So are source maps.
  * @param {string} path a built file's path inside the sandbox's dist folder, with "/" separators
  */

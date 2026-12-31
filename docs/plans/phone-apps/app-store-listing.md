@@ -149,7 +149,7 @@ switched on. Apple counts as collected what is sent off the device in a way that
 holds only while no song leaves the phone. Modal, whose computers both services run on, can hold what was sent and what came back for up
 to 7 days ([its security page](https://modal.com/docs/guide/security)), which is longer than the moment Apple allows.
 
-- **The apps offer neither** (`SENDS_SONGS` in `apps/web/src/sandbox/media/stems.ts`, 31 December 2026). They are built without the App Check
+- **The apps offer neither** (`SENDS_SONGS` in `apps/web/src/sandbox/media/stems/stems.ts`, 31 December 2026). They are built without the App Check
   key (`scripts/build-prod.mjs native`), and the Worker gives no ticket without App Check, so a press could only be refused. Audio stays "not
   collected". Tested in code, not looked at on a phone.
 - **If App Check is made to work in the app** and the offers come back: declare audio, in the label, the manifest and the sentence "recordings

@@ -1,4 +1,4 @@
-/** Tables for the clock bench (docs/features/listening-bench.md), from one JSON file per tool and condition. */
+/** Tables for the clock bench (docs/features/tools/listening-bench.md), from one JSON file per tool and condition. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ClockScore, TapOnset } from "./analyse";

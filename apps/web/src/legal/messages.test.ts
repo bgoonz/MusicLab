@@ -91,7 +91,7 @@ describe("legal wording matches the app", () => {
 
   it("says what the usage counts count and the two dates kept on the device (E23, 11 December)", () => {
     // Bryan approved this wording before the return and error counters were built (plan task 0.8,
-    // docs/plans/professional-tool.md). When they are built, check them against it: fixed names, no
+    // docs/plans/product/professional-tool.md). When they are built, check them against it: fixed names, no
     // ids or text, and the two dates never leave the device.
     const stores = section(PRIVACY, "What Practice Lab stores");
     expect(stores).toContain(
@@ -182,7 +182,7 @@ describe("legal wording matches the app", () => {
     expect(dropbox).toContain(
       "A key nobody has used for six months is deleted",
     );
-    // A lesson's recording saved as a download goes through My files too (live/useRecorder.ts).
+    // A lesson's recording saved as a download goes through My files too (live/recording/useRecorder.ts).
     expect(stores).toContain(
       "Recordings you make stay on your device, unless you connect Google Drive or Dropbox.",
     );

@@ -80,7 +80,7 @@ const c = classes(styles);
 /**
  * In the iOS and Android apps, pages that stay on the website (the Workshop, where tools are built and
  * edited, and Admin) open this instead, and their code is left out of the app's bundle altogether
- * (docs/plans/capacitor-app.md, "What the app ships").
+ * (docs/plans/phone-apps/capacitor-app.md, "What the app ships").
  */
 function WebOnlyPage() {
   usePageMeta(t("On the website | Practice Lab"), "", { index: false });

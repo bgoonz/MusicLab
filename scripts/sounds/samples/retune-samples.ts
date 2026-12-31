@@ -1,6 +1,6 @@
 /**
  * Puts the band's recorded notes (apps/sandbox/public/sounds/ms-basic) at the pitch their file name
- * says, as the listening bench measures it (docs/features/listening-bench.md):
+ * says, as the listening bench measures it (docs/features/tools/listening-bench.md):
  *
  * - A note more than 10 cents off its name is resampled by the measured cents, as a sampler would
  *   play it (its length changes by the same ratio, at most 3.5%).
@@ -15,7 +15,7 @@
  * encoded as the rest are (mono, 44.1 kHz, 80 kbps). A note already within 10 cents and without the
  * lower line is left alone, so a second run changes nothing.
  *
- *   npx tsx scripts/sounds/retune-samples.ts [--dry] [--only piano/108.mp3]
+ *   npx tsx scripts/sounds/samples/retune-samples.ts [--dry] [--only piano/108.mp3]
  *
  * Needs macOS's afconvert to decode. --dry only lists what it would change; --only does one file.
  * The piano's top C8 took two runs (11 December): its lower line had pulled the first measurement

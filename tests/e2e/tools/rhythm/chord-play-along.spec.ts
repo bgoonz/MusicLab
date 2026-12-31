@@ -33,7 +33,7 @@ async function openDetails(frame: FrameLocator, selector: string) {
   }).toPass();
 }
 
-/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+/** Settings as a shared link carries them (tool/settings/settings-link.ts), the way the old addresses redirect. */
 const settingsParam = (values: Record<string, unknown>) =>
   Buffer.from(JSON.stringify(values))
     .toString("base64")

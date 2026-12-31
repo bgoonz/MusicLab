@@ -59,7 +59,7 @@ The arithmetic is the same: `getOutputTimestamp` when it has both times, otherwi
 
 ### 5. One cleaner for a shared routine's drill scores
 
-A completion code can carry each drill's score. The Worker signs whatever survives `cleanScores` in `apps/worker/src/teaching/codes.ts`. The app builds the same list in `scoresFrom` in `apps/web/src/services/practice/completion-codes.ts`. Each file declares `DrillScore`, `MAX_SCORES` (12), a 60-character title and a cap of 10,000. The Worker is the gate. The app's copy can only drift.
+A completion code can carry each drill's score. The Worker signs whatever survives `cleanScores` in `apps/worker/src/teaching/codes.ts`. The app builds the same list in `scoresFrom` in `apps/web/src/services/practice/routines/completion-codes.ts`. Each file declares `DrillScore`, `MAX_SCORES` (12), a 60-character title and a cap of 10,000. The Worker is the gate. The app's copy can only drift.
 
 Have the app send its drills through the Worker's cleaner (or move the cleaner and the three caps into `packages/protocol`, which both already can import). The Worker's tests stay the description of what a signed score is allowed to hold. The app's tests should fail if they still trim with a second set of numbers.
 
@@ -70,10 +70,10 @@ Do these when a nearby file is already open. Each is a pure move.
 | What | Where | Why it is worth a few minutes |
 | --- | --- | --- |
 | Markdown link targets | `linkTargets` in `apps/web/src/admin/docs/docs.ts` and `apps/worker/src/admin/docs-library.ts`, the same function | Admin → Docs and the Worker's doc library decide "related" and "broken" from it. One copy, imported by both (protocol is the package both already use). |
-| Stave menu | The option loop in `packages/sdk/src/ui/elements/sheet.ts` and `apps/sandbox/src/score.ts` | `isolationKey` already lives in `packages/sdk/src/score/sheet-staves.ts`. The menu ("All staves", "both staves", the value string) is still built twice. One function beside `isolationKey`, and the score page and an in-tool sheet stay in step. |
+| Stave menu | The option loop in `packages/sdk/src/ui/elements/notation/sheet.ts` and `apps/sandbox/src/score.ts` | `isolationKey` already lives in `packages/sdk/src/score/sheet-staves.ts`. The menu ("All staves", "both staves", the value string) is still built twice. One function beside `isolationKey`, and the score page and an in-tool sheet stay in step. |
 | Revive a parsed script | `activateScripts` in `apps/sandbox/src/run.ts` and `packages/sdk/src/standalone.ts` | Same loop. The sandbox also sets `async = false` on a script that has a `src`, so a tool's scripts stay in order. The shared function keeps that. Import the small module, not the SDK barrel. |
 | Publish check | `services/community/publish-check.ts` still calls `fetch` for `POST /free/moderate` | [reuse-next.md](code-reuse-2026-12-15.md) item 6. Every other JSON call to the Worker goes through `workerFetch`. This one still builds App Check headers itself. Move it, and keep `protected-requests.test.ts` listing it. |
-| MP3 encoder | `function mp3` in `scripts/sounds/render-drums.ts`, `render-orchestra-samples.ts`, `render-sounds.ts`, `render-piano.ts`, `render-band-samples.ts` | The float-to-16-bit clip and the lamejs chunk loop are the same. Take one helper the next time a sample bank is rendered. Do not re-render a bank just to share the function. |
+| MP3 encoder | `function mp3` in `scripts/sounds/samples/render-drums.ts`, `render-orchestra-samples.ts`, `render-sounds.ts`, `render-piano.ts`, `render-band-samples.ts` | The float-to-16-bit clip and the lamejs chunk loop are the same. Take one helper the next time a sample bank is rendered. Do not re-render a bank just to share the function. |
 | Practice-player markup | `apps/sandbox/youtube.html`, `tiktok.html`, `facebook.html` | About 50 lines, and the diff between two of them is the title, the status sentence and the script. Behavior already lives in `players/loop.ts` and `players/bridge.ts`. The next time those controls change, build the shared fieldset in one place and leave each page its own title and script. Instagram stays a bare page. |
 
 ## Leave these as they are
@@ -82,7 +82,7 @@ Do these when a nearby file is already open. Each is a pure move.
 
 **Lessons on the generic record store.** Already done. `IndexedDbLessonRepository` and `FirestoreLessonRepository` extend `IndexedDbRecords` and `FirestoreRecords` and only override the sort.
 
-**The Worker request helper.** `workerFetch` is the one JSON call. Streaming generation in `services/ai/generation.ts` stays on its own `fetch`. Item 6 above is the remaining plain POST.
+**The Worker request helper.** `workerFetch` is the one JSON call. Streaming generation in `services/ai/builds/generation.ts` stays on its own `fetch`. Item 6 above is the remaining plain POST.
 
 **`lab.audio` and `lab.media`.** The method lists look alike. They are two permissions and two protocol messages. A shared remote-control factory would hide which calls a tool is allowed to make.
 

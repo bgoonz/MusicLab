@@ -43,7 +43,7 @@ export const TOOLS_NAV: NavItem = {
 };
 
 /**
- * My files (docs/features/my-files.md): in the sidebar's main list, after MAIN_NAV, and a tab in the phone app
+ * My files (docs/features/app/my-files.md): in the sidebar's main list, after MAIN_NAV, and a tab in the phone app
  * (Bryan, 30 December). Not in MAIN_NAV, because an app build without the file library leaves it out (myFilesHere).
  */
 export const FILES_NAV: NavItem = {

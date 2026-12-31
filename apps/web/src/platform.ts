@@ -1,5 +1,5 @@
 /**
- * Which build this is: the website, or the iOS and Android apps (docs/plans/capacitor-app.md).
+ * Which build this is: the website, or the iOS and Android apps (docs/plans/phone-apps/capacitor-app.md).
  *
  * `IS_NATIVE` is fixed when the bundle is built (`node scripts/build-prod.mjs native` sets
  * `VITE_TARGET=native`), so Vite drops whichever branch can't run: the app's bundle never contains

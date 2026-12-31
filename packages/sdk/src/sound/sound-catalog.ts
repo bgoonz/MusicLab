@@ -1,6 +1,6 @@
 /**
  * Sampled instruments rendered from MuseScore's "MS Basic" SoundFont (MIT) by
- * scripts/sounds/render-sounds.ts. The script and the SDK share this list, so the two never disagree.
+ * scripts/sounds/samples/render-sounds.ts. The script and the SDK share this list, so the two never disagree.
  */
 
 export interface SampledInstrument {

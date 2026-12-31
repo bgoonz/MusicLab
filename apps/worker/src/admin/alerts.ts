@@ -8,7 +8,7 @@ import type { UpstreamCredit } from "../ai/upstream";
  * out 60, 30 and 14 days before, and every day from 7 days before.
  *
  * Sending uses Cloudflare Email Routing's send_email binding, which Bryan sets up once
- * (docs/features/admin-alerts.md). Without it the check only logs (`wrangler tail`).
+ * (docs/features/operations/admin-alerts.md). Without it the check only logs (`wrangler tail`).
  */
 
 const DAY = 86_400_000;

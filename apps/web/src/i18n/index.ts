@@ -11,7 +11,7 @@ import {
 } from "./translate";
 
 /**
- * The app's words in the musician's language (docs/plans/i18n.md).
+ * The app's words in the musician's language (docs/plans/product/i18n.md).
  *
  * Text to translate is always written in English inside one of three calls, so the catalog check
  * (catalogs.test.ts) can find it:

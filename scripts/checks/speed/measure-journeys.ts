@@ -2,14 +2,14 @@
  * How long a musician waits after the first load: moving between pages, opening a second and a third tool,
  * the first note, a long score, a song, typing in lists, coming back tomorrow, and memory over many tools.
  * The companion of measure-ready.ts, which times the first visit. Results and what they mean:
- * docs/proposals/speed-after-first-load.md.
+ * docs/proposals/website-and-phone/speed-after-first-load.md.
  *
  * Production builds served from this machine (speed-serve.ts), every other host refused. The Community list
  * is answered here with made-up entries, FAKE_DATABASE_MS late, so it shows the page's own cost and not
  * Firestore's. "phone" is measure-ready's profile (Pixel 7, Slow 4G, 4x slower processor); "desktop" has no
  * slowdown. Times run from the press (the click event's own time) to the first frame that shows the result.
  *
- *   npx tsx scripts/checks/measure-journeys.ts [--only pages,tools,…] [--profile phone|desktop]
+ *   npx tsx scripts/checks/speed/measure-journeys.ts [--only pages,tools,…] [--profile phone|desktop]
  *     [--runs 3] [--no-build] [--json <file>]
  *
  * Journeys: pages, tools, notes, score, song, looper, typing, workshop, nextday, bfcache, memory.

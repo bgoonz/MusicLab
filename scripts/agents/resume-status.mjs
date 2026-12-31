@@ -2,9 +2,9 @@
 // worktree, including files that have not been committed. A session that stopped
 // mid-task is visible here. docs/resume/README.md is the procedure.
 //
-//   node scripts/resume-status.mjs            print the ledger
-//   node scripts/resume-status.mjs --check    exit 1 when a file is incomplete
-//   node scripts/resume-status.mjs --self-test
+//   node scripts/agents/resume-status.mjs            print the ledger
+//   node scripts/agents/resume-status.mjs --check    exit 1 when a file is incomplete
+//   node scripts/agents/resume-status.mjs --self-test
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";

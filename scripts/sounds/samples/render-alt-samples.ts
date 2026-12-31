@@ -21,10 +21,10 @@
  * (mono MP3, 44.1 kHz, 80 kbps). Every written file is decoded again and measured with the tuner
  * bench's reference (tests/bench/tuner/reference.ts): a file still more than 10 cents off is dropped.
  *
- *   npx tsx scripts/sounds/render-alt-samples.ts [--probe] [--only <set-id>]
+ *   npx tsx scripts/sounds/samples/render-alt-samples.ts [--probe] [--only <set-id>]
  *
  * Sources (not committed), each in its own folder under ~/.cache/practice-lab-band-sound/src/; where
- * to get them is in SETS below and in docs/features/band-sound.md. --probe prints each source file's
+ * to get them is in SETS below and in docs/features/tools/band-sound.md. --probe prints each source file's
  * measured pitch and level and writes nothing. Needs macOS's afconvert.
  */
 import { execFileSync } from "node:child_process";
@@ -730,7 +730,7 @@ function cut(x: Float32Array, seconds: number) {
   return out;
 }
 
-// --- Shaping, as scripts/sounds/shape-samples.ts does it to the default instruments (copied: that script
+// --- Shaping, as scripts/sounds/samples/shape-samples.ts does it to the default instruments (copied: that script
 // runs on import and writes the app's samples).
 
 function centsOff(x: Float32Array, from: number, to: number, midi: number) {
@@ -860,7 +860,7 @@ const SHAPES: Record<
   "electric-guitar": (x) => sustain(x),
 };
 
-// --- Tuning, as scripts/sounds/retune-samples.ts does it (copied for the same reason).
+// --- Tuning, as scripts/sounds/samples/retune-samples.ts does it (copied for the same reason).
 
 function sampleAt(x: Float32Array, at: number, cutoff: number) {
   const taps = 24;

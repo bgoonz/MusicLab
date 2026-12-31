@@ -113,7 +113,7 @@ The files travel straight between the device and Google or Dropbox. They never p
 | `SyncEngine` | `files/sync/sync-engine.ts` | Finds what changed on each side and settles it |
 | `SyncIndex` | `files/sync/sync-index.ts` | One record per file: the copy here, the file there, what is still to send. IndexedDB |
 | `FolderOwner` | `files/sync/folder-owner.ts` | The hidden file `.practice-lab-sync` in the folder: an opaque id of the connection it belongs to |
-| `CloudService` | `files/sync/cloud-service.ts` | What Drive and Dropbox each implement. `google-drive.ts` is the first |
+| `CloudService` | `files/sync/clouds/cloud-service.ts` | What Drive and Dropbox each implement. `google-drive.ts` is the first |
 | `DriveFiles` | `files/sync/drive-files.ts` | Follows who is signed in, and gives My files the right store: connected, disconnected, switched off or signed out |
 | `/cloud/*` | `apps/worker/src/files/cloud.ts` | The connection and its key. [Below](#signing-in-and-the-key-we-keep) |
 
@@ -303,7 +303,7 @@ device that already has an access token can go on for up to an hour.
 
 ### Dropbox (second)
 
-**Built on 29 December, switched off, never tried with the real Dropbox** (`claude/my-files-dropbox-e27cb3`): `files/sync/dropbox.ts` with
+**Built on 29 December, switched off, never tried with the real Dropbox** (`claude/my-files-dropbox-e27cb3`): `files/sync/clouds/dropbox.ts` with
 a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the choice in My files, on the website and the iPhone.
 
 - **One service at a time.** My files offers both until one is connected; for the other one, Disconnect first. The files in the
@@ -425,7 +425,7 @@ And in three sentences of `legal/messages.ts` that name Google Drive now:
 **Compared with the code again on 30 December** (`files/cloud.ts`, `files/dropbox.ts`, `files/sync/`): each of these sentences is true, as long as the
 Dropbox app is made as [A35](../../human-tasks.md#a35) says (**App folder**, named `Practice Lab`) and its secret stays set. One older sentence, not on this
 list, wasn't true for anyone with Drive or Dropbox connected: under **Live lessons**, "Recordings you make stay on your device." A lesson's recording saved
-as a download goes through My files (`live/useRecorder.ts`, `RecordingPanel.tsx`) and so into the connected service. Corrected with Bryan's yes of 30 December: "Recordings you
+as a download goes through My files (`live/recording/useRecorder.ts`, `RecordingPanel.tsx`) and so into the connected service. Corrected with Bryan's yes of 30 December: "Recordings you
 make stay on your device, unless you connect Google Drive or Dropbox."
 
 The page's date changes with it. For the iPhone app, "your browser also keeps a copy" doesn't apply: the app has its own folder, and signing out leaves it as it is.

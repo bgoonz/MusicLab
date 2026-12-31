@@ -1,7 +1,7 @@
 // What is live and who is in, read from the sources instead of a hand-kept list (`npm run status`):
 // the three deploy markers (app, sandbox, Worker) and whether main has them, every worktree (merged or not,
-// uncommitted changes or not, locked, last git activity), the claims (scripts/claim.mjs), every resume file in
-// every worktree (scripts/resume-status.mjs), deploy and heavy-run locks, and the checks recorded on main
+// uncommitted changes or not, locked, last git activity), the claims (scripts/agents/claim.mjs), every resume file in
+// every worktree (scripts/agents/resume-status.mjs), deploy and heavy-run locks, and the checks recorded on main
 // (scripts/checks.mjs). This is the one command a session runs first.
 //   npm run status                  compact, read only. --full includes historical copies and paths
 //   npm run status -- --offline     skip the live markers

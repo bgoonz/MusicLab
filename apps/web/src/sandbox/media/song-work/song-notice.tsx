@@ -17,7 +17,7 @@ import {
 
 /**
  * "Your song is ready", on whatever page the musician is on (Bryan, 31 December 2026): the app's one floating notice
- * (app/interaction/RetryNotice.tsx), with Save to My files and Open in Song Studio. It stays until it is answered.
+ * (app/interaction/undo-and-retry/RetryNotice.tsx), with Save to My files and Open in Song Studio. It stays until it is answered.
  * Never over somebody who plays or records, or over a tool in full page: it comes once they have stopped.
  */
 

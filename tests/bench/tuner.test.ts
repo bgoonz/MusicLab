@@ -1,5 +1,5 @@
 /**
- * Tuner bench (docs/features/listening-bench.md): the real pitch code, fed made-up tones and the
+ * Tuner bench (docs/features/tools/listening-bench.md): the real pitch code, fed made-up tones and the
  * band's recorded notes, clean and under room noise, a running click and a phone microphone.
  *
  * It measures; it doesn't judge. The tests fail only when the bench itself is broken (its reference

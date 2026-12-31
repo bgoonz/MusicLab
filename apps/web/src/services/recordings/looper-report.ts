@@ -1,7 +1,7 @@
 /**
  * The Looper sound report: what the phone's sound did in the last few recordings, for Bryan to share when a
  * layer or a count-in comes out wrong (Settings › Timing measurements). Built after two faults with AirPods
- * that no Simulator or test could show (28 December 2026, docs/log/2026-12-28-looper-airpods.md).
+ * that no Simulator or test could show (28 December 2026, docs/log/songs-and-sound/2026-12-28-looper-airpods.md).
  *
  * For each recording: which microphone was asked for and which one answered, the sample rates, the delays the
  * browser and the phone report, each route change, and when each count was due, should have been heard and was

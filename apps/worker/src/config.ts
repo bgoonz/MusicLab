@@ -81,7 +81,7 @@ export interface FreeConfig {
     upstreamStopUsd: number;
   };
   /**
-   * Page help (docs/plans/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
+   * Page help (docs/plans/product/page-help-chat.md): the "?" chat, paid with credits only. One fixed model
    * chosen here, a small hold per question, and a daily limit per account.
    */
   /** Song Studio stems: free songs a day signed out, signed in, and for everyone (stems.ts). */

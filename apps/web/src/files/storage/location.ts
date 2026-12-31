@@ -8,7 +8,7 @@ import type { FileStore } from "../store";
 import type { SyncStatus } from "../sync/sync-engine";
 
 /**
- * Where My files is on this device (docs/plans/my-files.md#where-the-files-live), as one state the page,
+ * Where My files is on this device (docs/plans/product/my-files.md#where-the-files-live), as one state the page,
  * the Settings row and every save read:
  *
  * - "app": the phone app's own folder (native-store.ts).

@@ -1,5 +1,5 @@
 // The folder every worktree on this computer shares: `practice-lab/` inside the git common dir
-// (`git rev-parse --git-common-dir`, the main checkout's `.git`). Claims (scripts/claim.mjs) and recorded
+// (`git rev-parse --git-common-dir`, the main checkout's `.git`). Claims (scripts/agents/claim.mjs) and recorded
 // checks (scripts/checks.mjs) live there, beside deploy.mjs's deploy locks, so a write is seen by every
 // worktree at once and never makes a commit or a merge conflict. Nothing here is pushed or shared with
 // other computers.

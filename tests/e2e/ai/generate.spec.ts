@@ -328,7 +328,7 @@ test("a key entered in the browser is stored encrypted and used directly with Op
 test("a build survives a provider error and a cut-off script, and shows a working tool", async ({
   page,
 }) => {
-  // docs/plans/build-reliability.md: the first call is refused (503, retried after a pause), the
+  // docs/plans/ai-and-money/build-reliability.md: the first call is refused (503, retried after a pause), the
   // second returns a tool whose script was cut off (sent back to the model), the third is whole.
   await mockServer(page, false);
   const TEST_KEY = "sk-or-v1-test-0123456789abcdef";

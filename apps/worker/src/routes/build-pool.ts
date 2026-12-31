@@ -6,7 +6,7 @@ import { poolChecked, poolWho } from "../build-pool/run";
 import { poolPeriod } from "../build-pool/store";
 import { toMicro, type FreeConfig } from "../config";
 
-/** The monthly pool of free builds (docs/plans/monthly-build-pool.md): whether it's open, and its figures for staff. */
+/** The monthly pool of free builds (docs/plans/ai-and-money/monthly-build-pool.md): whether it's open, and its figures for staff. */
 
 /**
  * Whether a request asks for no more than the pool gives. Somebody on their credits gets it too, unless they chose

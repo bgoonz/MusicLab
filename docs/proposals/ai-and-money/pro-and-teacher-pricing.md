@@ -302,7 +302,7 @@ about 800 active people at 2%. Below that, a week of billing work and its upkeep
 | 3 | Collect baseline numbers: active accounts, week-4 returns, repeat buyers, cost per build | None; [D9](../../human-tasks.md#d9), [D12](../../human-tasks.md) | Counts agree with Stripe | S | Bryan's dashboards |
 | 4 | Pilot kit: invitation, call script, sheet, week-4 message. Make the webhook accept a refund of a payment marked as the pilot's | Docs; `app.ts` | A rehearsal; Worker test for the refund | S | PR3 |
 | 5 | Three pairs, then ten teachers | None | The table above | 4 to 6 weeks, about 2 hours a week, plus setup calls | PR4, sends and spend OKs |
-| 6 | Only on a pass: the feature most asked for, probably one page of students' recaps | `practice/`, `services/practice/shared-routines.ts`, `firestore.rules` | Rules tests, two-account spec | M | Step 5, F5 |
+| 6 | Only on a pass: the feature most asked for, probably one page of students' recaps | `practice/`, `services/practice/routines/shared-routines.ts`, `firestore.rules` | Rules tests, two-account spec | M | Step 5, F5 |
 | 7 | Only after second-term payments: Stripe Billing with a plan on the account | `payments.ts`, `ledger.ts`, a migration, `Credits.tsx`, Pricing | Ledger tests; Stripe test mode | M to L | All Teacher conditions |
 
 Only Bryan can invite people, approve spending, make the payment link, and read the dashboards.
@@ -338,4 +338,4 @@ prices. Also read: [Firebase pricing](https://firebase.google.com/pricing) for t
 
 - Repo: [spend](../../spend.md), [credits](../../features/app/credits.md), [Song Studio](../../features/tools/song-studio.md),
   [credit funnel](../../investigations/06-credit-funnel.md), [teacher assignment](../../investigations/02-teacher-assignment.md),
-  [exposure plan](../../archive/plans/reaching-musicians/exposure-plan.md), and `docs/proposals/ai-call-savings.md` on `claude/ai-call-savings-326e94`.
+  [exposure plan](../../archive/plans/reaching-musicians/exposure-plan.md), and `docs/proposals/ai-and-money/ai-call-savings.md` on `claude/ai-call-savings-326e94`.

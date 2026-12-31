@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { toolFrame } from "../helpers";
 
-// The monthly pool of free builds anyone can use (docs/plans/monthly-build-pool.md), as a visitor without an account.
+// The monthly pool of free builds anyone can use (docs/plans/ai-and-money/monthly-build-pool.md), as a visitor without an account.
 // The Worker is answered here: no model is called and nothing is spent.
 const NO_WORKER =
   "This app has no Worker address: run with E2E_FREE_API=https://free.test.";

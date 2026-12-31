@@ -4,9 +4,9 @@
  * note, so a repeated note never sounds stamped out). The SDK picks the layer nearest a note's
  * velocity and alternates the takes (samples.ts).
  *
- *   npx tsx scripts/sounds/render-band-samples.ts [--probe] [--only electric-bass]
+ *   npx tsx scripts/sounds/samples/render-band-samples.ts [--probe] [--only electric-bass]
  *
- * Sources (not committed; see docs/features/band-sound.md for where to get them), unpacked under
+ * Sources (not committed; see docs/features/tools/band-sound.md for where to get them), unpacked under
  * ~/.cache/practice-lab-band-sound/src/:
  *   fashionbass/ Karoryfer Samples "Fashionbass" (a Jazz-style bass), CC0: the p and f takes 1 and 2 of
  *                d1 f1 ab1 b1 d2 f2 ab2 b2 d3 f3 ab3 b3 d4 from its notes/ folder (58 MB). It replaced

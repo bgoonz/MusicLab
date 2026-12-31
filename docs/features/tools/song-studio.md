@@ -73,7 +73,7 @@ stacked under anything else.
   on two staves (`songScore`'s `layout: "chords"`, staves "Upper staff" and "Lower staff"), and the status says
   so. Before a separation the tool can't tell one chord instrument from a band by its notes, so that stays a
   band until the musician chooses One instrument under Written as.
-- **A chord instrument is written as chords** (`packages/sdk/src/song/reduce.ts`, 19 December). The note model
+- **A chord instrument is written as chords** (`packages/sdk/src/song/rhythm/reduce.ts`, 19 December). The note model
   hears a strummed chord as dozens of short pieces with repeats and overtones among them (569 notes in Bryan's
   36 seconds); one by one on a staff they read as noise. So each half bar is weighed: a pitch that sounds for a
   quarter of it, and a third as long as the longest one, is in its chord; three or more are a chord, written
@@ -83,7 +83,7 @@ stacked under anything else.
   the run down, Gm6 four bars, and so on: 116 signs on the page. Middle C and above go on the upper staff.
 - **Notes ring as long as they were heard** (20 December; Bryan: sustained chords with a few moving notes came out
   as two choppy lines). On one instrument's staves a note lasts as long as the model heard it ring, up to where
-  its pitch is struck again, and the page ties it under the notes that move (`packages/sdk/src/song/ring.ts`,
+  its pitch is struck again, and the page ties it under the notes that move (`packages/sdk/src/song/rhythm/ring.ts`,
   `musicxml.ts` `chordsOf`). The lead sheet's tune is the top of what is played (`score.lead`, `topLine`).
 - **The page is as tall as the screen has room for** (320 to 640 px on a computer, from `screen.availHeight`; the
   app sizes a tool to its content, so the tool can't ask the window). A phone keeps its own height, and Full
@@ -311,7 +311,7 @@ UTC day at a time, nothing charged:
 - The limits are Worker settings (`STEMS_VISITOR_PER_DAY`, `STEMS_ACCOUNT_PER_DAY`, `STEMS_ALL_DAILY`;
   `apps/worker/src/config.ts`).
 
-- Code: `apps/web/src/sandbox/media/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
+- Code: `apps/web/src/sandbox/media/stems/stems.ts` (ticket, upload, zip, keeping, mixing), `MediaPanel.tsx` (Instruments),
   `media-transcribe.ts` (one stem for `analyze` and `transcribe`), `apps/worker/src/song-studio/stems.ts` (the daily limits),
   `services/stems/app.py`. Tests: `apps/worker/src/song-studio/app-song-studio.test.ts` ("Song Studio stems"), `stems.test.ts` (seven
   files, four, a missing one of the four; a piece of other left out is the whole less it; waveforms and levels;
@@ -355,7 +355,7 @@ from `vocals`, the other instruments from `other`). The seven AAC files are enco
 has 4 CPUs for it).
 
 **The list in Settings** (Bryan, 31 December): Settings → Your data → Separated songs shows every set kept, with its name, date and
-size, the total, and a Delete with Undo. `apps/web/src/sandbox/media/stored-songs.ts` reads the same folders; nothing is deleted by
+size, the total, and a Delete with Undo. `apps/web/src/sandbox/media/stems/stored-songs.ts` reads the same folders; nothing is deleted by
 itself. A set's folder has a `song.json` with its name since then (a set from before gets one when it is next opened; until then
 the name is read off the folder). Deleting marks the folder, so it is out of the list and not opened again, and its files go once no
 page has them open (a Web Lock). A song whose result waits in the "ready" notice can't be deleted until it is opened, saved or closed.
@@ -366,7 +366,7 @@ Studio's offer to separate say so. Clear this device (signed in) deletes them to
   under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs
   both times (`modal app logs practice-lab-stems`).
 - A development build can separate on the Mac instead of the service: `localStorage["practice-lab:local-stems"] =
-"1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/local-stems.ts`).
+"1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/stems/local-stems.ts`).
 - Roll back: [docs/rollback.md](../../rollback.md) (the 21 December stems row).
 
 **The service** ([E27](../../human-tasks.md#e27), [log](../../log/songs-and-sound/2026-12-17-e27-stems.md)). BS-RoFormer-SW (above; Demucs

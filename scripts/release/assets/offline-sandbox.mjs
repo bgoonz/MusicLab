@@ -1,4 +1,4 @@
-// The copy of the sandbox inside the iOS and Android apps (docs/plans/mobile-offline.md). build-prod.mjs
+// The copy of the sandbox inside the iOS and Android apps (docs/plans/phone-apps/mobile-offline.md). build-prod.mjs
 // native builds the sandbox into apps/sandbox/dist-offline and this copies what the apps need into
 // apps/web/dist-native/offline-sandbox, with the headers each app's native code sends.
 import {

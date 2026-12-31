@@ -1,6 +1,6 @@
 /**
  * A signed-in person's practice progress (what tools write with lab.save), kept usable with no network
- * (docs/plans/mobile-offline.md).
+ * (docs/plans/phone-apps/mobile-offline.md).
  *
  * Firestore's `setDoc` only resolves once the server has the write, so offline a tool's save never
  * finished. This keeps a copy of each tool's progress on the device: a save lands there at once and is

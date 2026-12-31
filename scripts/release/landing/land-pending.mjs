@@ -1,5 +1,5 @@
 // Work that `npm run land` put on main and that isn't live yet: `land-pending.json` in the shared folder
-// (scripts/shared-dir.mjs). land.mjs writes it just before it moves main, deploy.mjs takes each part off as it
+// (scripts/machine/shared-dir.mjs). land.mjs writes it just before it moves main, deploy.mjs takes each part off as it
 // goes live, and the next landing deploys whatever is left. Without it, a landing that was interrupted after
 // main moved, or whose deploy failed, looked finished to the next one ("nothing to land") with nothing live.
 import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";

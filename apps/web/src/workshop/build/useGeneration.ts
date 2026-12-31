@@ -575,7 +575,7 @@ export function useGeneration(deps: GenerationDeps) {
     },
   ) {
     const owner = user.id;
-    // The delivered stage: saved, then running with no errors (workshop/delivery.ts).
+    // The delivered stage: saved, then running with no errors (workshop/build/delivery.ts).
     const report = deliveryReport(
       { mode: run.mode, source: run.source, path: run.path, step: run.step },
       { funnel: reportFunnel, count: (counter) => analytics.count(counter) },
@@ -902,7 +902,7 @@ export function useGeneration(deps: GenerationDeps) {
     if (abort.current) return;
     if (attempt >= MAX_REPAIRS) {
       // Each request "finished", but the tool still doesn't run: count it, or the admin numbers
-      // would call it a success (docs/plans/build-reliability.md).
+      // would call it a success (docs/plans/ai-and-money/build-reliability.md).
       analytics.count("gen_failed");
       reportFunnel("build_failed", {
         mode: "repair",
@@ -1050,7 +1050,7 @@ function toolResult(event: unknown): GenerateResult | undefined {
     : undefined;
 }
 
-/** What a build that stopped for credits needs to carry on (services/ai/paused-build.ts). */
+/** What a build that stopped for credits needs to carry on (services/ai/builds/paused-build.ts). */
 function pausedFrom(
   run: {
     request: GenerateRequest;

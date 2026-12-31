@@ -3,7 +3,7 @@ import { msg, t } from "../i18n";
 import { NameError } from "./store";
 
 /**
- * Where a saved file goes in My files (docs/plans/my-files.md#the-layout). The same folders in the app's
+ * Where a saved file goes in My files (docs/plans/product/my-files.md#the-layout). The same folders in the app's
  * Documents folder and in the folder a musician picks on the website. Folder names on disk are English and
  * fixed, so a folder never splits in two when the musician changes language; the page translates the
  * known ones (`folderLabel`).

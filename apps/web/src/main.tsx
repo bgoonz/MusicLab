@@ -63,7 +63,7 @@ const native = IS_NATIVE
   : undefined;
 
 // The website opened from the app with a sign-in code: sign in to the app's account, asking first if
-// another account is signed in here (docs/plans/app-to-web-sign-in.md).
+// another account is signed in here (docs/plans/phone-apps/app-to-web-sign-in.md).
 const handoffCode = IS_NATIVE ? null : claimHandoffCode();
 if (handoffCode)
   void import("./services/sign-in/sign-in-handoff").then(
@@ -76,7 +76,7 @@ if (handoffCode)
 // The page on screen is the pre-rendered one (index.html). React replaces it on the first render, so
 // render once React can draw the same page: when Firebase knows who's signed in (read from this
 // device), this address's page code is here and so are the words of this device's language (the
-// hosting sent the page pre-rendered in it; docs/plans/i18n.md). Until then the pre-rendered page stays.
+// hosting sent the page pre-rendered in it; docs/plans/product/i18n.md). Until then the pre-rendered page stays.
 const accountReady = platform.auth.ready.then(() => {
   if (!platform.auth.currentUser().isGuest)
     return platform.account?.load().catch(() => {});

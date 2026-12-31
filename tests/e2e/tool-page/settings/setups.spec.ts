@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fromMenu, runTool, toolFile, toolFrame } from "../../helpers";
 
 /**
- * Named setups (docs/features/setups.md): ⋯ › Save setup keeps what the tool saved under a name; the Library
+ * Named setups (docs/features/tools/setups.md): ⋯ › Save setup keeps what the tool saved under a name; the Library
  * lists each one and opens the tool in it; practice in one setup changes neither the other nor the tool.
  */
 

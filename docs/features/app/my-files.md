@@ -100,7 +100,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   Until it has been tried on the real Drive ([the steps](../../human-tasks.md#a34-new-try)), it is only on in a browser that opened
   `/files?try-new`; everyone else uploads with fetch and sees "Syncing…" (`triesNew` in `files/flags.ts`).
   When the new way fails, the same upload is tried at once with fetch, which is then used until the page is loaded again (`orPlainly` in
-  `files/sync/upload-sender.ts`, for Google Drive and Dropbox alike).
+  `files/sync/clouds/upload-sender.ts`, for Google Drive and Dropbox alike).
 - Google Drive needs the browser's private file storage: Chrome and Edge 86, Chrome on Android 109, Firefox 111, Safari 26 (Mac, iPhone, iPad). In an older
   one Connect isn't offered and My files works as without Drive (`browserRoot` in
   `files/storage/browser-storage.ts`).
@@ -108,7 +108,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   back. Where it refuses, as in many private windows, a line on My files says that cloud storage needs an ordinary one.
 - **The same file here and in Drive** is found by its size, then by Drive's SHA-256, which we work out here half a megabyte at a time
   (`files/sync/sha256.ts`): the browser's own SHA-256 needs the whole file in memory. Dropbox's checksum is
-  made of blocks of 4 MB, read one at a time (`files/sync/dropbox.ts`). When in doubt, both files stay.
+  made of blocks of 4 MB, read one at a time (`files/sync/clouds/dropbox.ts`). When in doubt, both files stay.
 - **How long Safari keeps files that aren't in Drive yet:** WebKit [deletes a site's script-writable storage](https://webkit.org/tracking-prevention/)
   after 7 days without the musician using the site; web apps on the Home Screen are exempt. Its page lists IndexedDB, where the sync keeps its
   records, but doesn't name the private file storage, so count on both going. Lasting storage is

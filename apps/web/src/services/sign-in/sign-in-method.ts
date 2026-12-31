@@ -2,7 +2,7 @@ import { IS_NATIVE } from "../../platform";
 
 /**
  * How someone signs in. The website offers Google; the app offers Sign in with Apple and Google, as
- * Apple requires of an app with Google sign-in (guideline 4.8, docs/plans/capacitor-app.md#sign-in).
+ * Apple requires of an app with Google sign-in (guideline 4.8, docs/plans/phone-apps/capacitor-app.md#sign-in).
  */
 export type SignInMethod = "google" | "apple";
 

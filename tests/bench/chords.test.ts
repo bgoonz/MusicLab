@@ -1,5 +1,5 @@
 /**
- * Chord bench (docs/features/listening-bench.md): triads and sevenths built from the band's recorded
+ * Chord bench (docs/features/tools/listening-bench.md): triads and sevenths built from the band's recorded
  * guitar and piano notes, through both of the app's chord paths, the microphone's live one
  * (chordPitches) and the recording's (Basic Pitch, then lab.theory.chordTimeline and chordsIn).
  *

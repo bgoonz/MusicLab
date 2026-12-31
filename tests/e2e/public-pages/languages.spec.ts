@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The website in the visitor's language (docs/plans/i18n.md): a Spanish and a Japanese browser get the
+// The website in the visitor's language (docs/plans/product/i18n.md): a Spanish and a Japanese browser get the
 // translated pages without choosing anything. In-tool button names stay English on purpose.
 
 test.describe("Spanish browser", () => {

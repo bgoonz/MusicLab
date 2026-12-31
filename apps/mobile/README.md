@@ -1,7 +1,7 @@
 # Practice Lab Music: iOS and Android apps
 
 The Capacitor 9 wrapper around the website's own bundle. The plan, the scope and every open decision are in
-[docs/plans/capacitor-app.md](../../docs/plans/phone-apps/capacitor-app.md). Read it first.
+[docs/plans/phone-apps/capacitor-app.md](../../docs/plans/phone-apps/capacitor-app.md). Read it first.
 
 ## Android guest preview
 

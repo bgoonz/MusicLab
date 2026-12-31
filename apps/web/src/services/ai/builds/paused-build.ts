@@ -19,7 +19,7 @@ export interface PausedBuild {
   attempt: number;
   basedOn?: string;
   review: boolean;
-  /** For the delivery report (workshop/delivery.ts). */
+  /** For the delivery report (workshop/build/delivery.ts). */
   step?: DeliveryStep;
   /** The Workshop page it stopped on (where Checkout returns). */
   path: string;

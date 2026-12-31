@@ -49,7 +49,7 @@ An account's own free builds don't need the check, as before. Parts **worker,app
 The full broad pass, twelve readers: about 28 faults, one serious (a routine made offline lost its steps; that fix went live ahead of the rest). Beside it: a routine's percentage with a tool of two modes, scrolling over the
 writing staff on a phone, tap pads without a mouse, held notes over the bar line, guitar tab an octave low, live lesson words that came back, lessons changed offline, and AI builds that make their own sound engine are sent back (new builds and changes only).
 Parts **sandbox, worker, app**; not live until `land` writes its rollback row. Go back all together, the app first, to the row before it. No migration, rule, limit or stored data changes.
-If a lesson's or routine's change made offline goes missing, look at `services/kept-edits.ts`; if a setting won't stay, at `app/settings/settings-sync.ts`.
+If a lesson's or routine's change made offline goes missing, look at `services/kept-edits/kept-edits.ts`; if a setting won't stay, at `app/settings/settings-sync.ts`.
 What was found, why it was missed and what waits for the builds branch: [the plan](docs/plans/code/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
 **With it: three corrections to the privacy policy** (`claude/privacy-corrections`, approved by Bryan): how long our server keeps an AI result, that video players set cookies, and what stays of feedback sent for credits. That last one is new behaviour: deleting an
 account takes the ID, name and email addresses off those messages (`forgetSender` in `apps/worker/src/feedback/reward-feedback.ts`; [how](docs/features/app/credits.md#feedback-rewards-6-december-2026)). The policy promises what the Worker does, so if the Worker goes back, so must the app.
@@ -66,7 +66,7 @@ minutes. Built on `claude/song-studio-stored-songs`, so it lands with or after i
 
 Bryan's yes of 31 December: name, date, size and Delete (with Undo) for each, the total, and a warning from 500 MB, there and in Song Studio before another song is separated.
 Nothing is deleted by itself. [How it works, and why 500 MB](docs/features/tools/song-studio.md). Built on `claude/song-studio-score-staves`. Parts **sandbox,app** (and **worker** for the list of SDK names).
-Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. The iPhone and Android apps offer neither separating nor notes (`SENDS_SONGS` in `sandbox/media/stems.ts`): the Worker would refuse them there. The public guides of Song Studio and the Score Player say all this. All its browser tests passed. **Next:** land it after `tool-guides`.
+Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. The iPhone and Android apps offer neither separating nor notes (`SENDS_SONGS` in `sandbox/media/stems/stems.ts`): the Worker would refuse them there. The public guides of Song Studio and the Score Player say all this. All its browser tests passed. **Next:** land it after `tool-guides`.
 
 ## Latest — Scores: every instrument its own staff with its name; a clef shows one staff, a press on a bar goes there (`claude/song-studio-score-staves`, 31 December)
 
@@ -116,13 +116,13 @@ Going back is the rules alone, to the version before it. **Next:** land it.
 ## Latest — A routine made offline keeps its steps (`claude/offline-routine-steps`, 31 December)
 
 Signed in with no connection, someone makes a routine and adds steps: when the connection came back the routine could arrive without them, unsaid. The steps were sent before the routine itself had reached the account, which answered
-"no longer available", and that was taken as final. Now they stay on the device and go again once the routine is there (`services/practice/routine-edits.ts`); a routine really deleted elsewhere still drops its waiting edit.
+"no longer available", and that was taken as final. Now they stay on the device and go again once the routine is there (`services/practice/routines/routine-edits.ts`); a routine really deleted elsewhere still drops its waiting edit.
 Shown against the Firestore emulator (`npm run test:rules`), where it failed before. Part **app** only; no stored data, rule or limit changes. Found by the bug hunt's tenth pass; the rest of round 10 is on `claude/bug-hunt-round-10`.
 **Next:** land it, then round 10.
 
 ## Recent
 
-- 31 Dec — A routine made offline keeps its steps (`services/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
+- 31 Dec — A routine made offline keeps its steps (`services/kept-edits/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
 - 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
 - 29 Dec — Google Drive in My files, built and first landed switched off, migration `0026` (`claude/drive-key-at-google`); live for everyone since. [Plan](docs/plans/product/my-files-sync.md#automatic-and-no-folder-to-pick).
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
@@ -158,7 +158,7 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
   carried over from one five seconds to the next. Fixed by its own precision, with a stop for any other loop ([how it was found](services/transcription/README.md#cost-and-speed-measured-20-december-2026-the-2-minute-neo-soul-backing-track)).
 
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/code/bug-hunt-2026-12-30.md#round-9-the-light-pass).
-- 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/code/bug-hunt-2026-12-30.md#round-8).
+- 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/recording/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/code/bug-hunt-2026-12-30.md#round-8).
 - 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/code/bug-hunt-2026-12-30.md#round-7).
 - 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/code/bug-hunt-2026-12-30.md#round-6).
 - 31 Dec — Live lessons (`claude/live-lesson-camera-stays-off`): a reload keeps the microphone and camera off when they were (not known: both off), and after Leave the lesson opens at the sound check. `apps/web/src/live/this-tab.ts`. App only; live when its rollback row says so.
@@ -180,8 +180,8 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
 - 30 Dec — My files: "Open in <its tool>" on a file: Song Studio, Tab Riff Trainer, Score Player, Play It as Written (`files/opening/open-in.ts`), and Drive's list comes sooner, on `claude/open-in-its-tool`. Next: land it.
 - 30 Dec — The template admin live test brought up to date (`claude/template-admin-live-test`, tests only, on `claude/live-tests-up-to-date`): a signed-out visitor's open page reads the hidden templates again every five minutes, so the test moves that page's clock on. Passed three times in Chromium. Next: land with `none`.
 - 30 Dec — Three live tests brought up to date (`claude/live-tests-up-to-date`, tests only): recording a lesson checks again a piece every 4 seconds and a video that plays with sound, unchecked since 18 December; the kept score ends on Score Player's opening page; signing in waits for the restart after signing out. Passed three times each on the Mac. Next: land with `none`.
-- 30 Dec — Releases also run the feedback form's 7 tests (with the hosted Song Studio tests, `scripts/checks/e2e-hosted.mjs`) and three more first-visit tests, `claude/release-runs-feedback-tests`. Next: land it (`none`).
-- 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/checks/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
+- 30 Dec — Releases also run the feedback form's 7 tests (with the hosted Song Studio tests, `scripts/checks/browser/e2e-hosted.mjs`) and three more first-visit tests, `claude/release-runs-feedback-tests`. Next: land it (`none`).
+- 30 Dec — Every release that runs `song-studio.spec.ts` also runs the hosted Song Studio tests it used to skip (`scripts/checks/browser/e2e-hosted.mjs`), `claude/release-runs-hosted-tests`. Next: land it (`none`).
 - 30 Dec — My files: "Open in <its tool>" on a file (`files/opening/open-in.ts`), Drive's list sooner, how far an upload is, and the offer to connect Drive after a download (`claude/offer-drive-on-save`). The last two stay off until [Bryan's try](docs/human-tasks.md#a34-new-try).
 - 29 Dec — The Worker keeps only plain values between requests, never a promise (Cloudflare error 1101, about 1 request in 15), `claude/worker-stuck-promise`. Next: once live, probe `/free/offer` again and count the 1101s.
 - **29 Dec, cloud first** (Bryan): new work that can safely run in the cloud goes there; the rule is in AGENTS.md and
@@ -189,7 +189,7 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
 - **29 Dec, cloud sessions:** the `Music Lab` environment is saved on claude.ai and its first test passed (checks in
   1 min 23 s). The `git push` rule moved from the repository to the Mac's own settings (`~/.claude` and `~/.claude-t3`), so
   cloud chats can push their own `claude/...` branch; it works there once Bryan pushes `main`. The landing tests are skipped
-  on Linux. The four tests that failed in GitHub's own checks (three in `scripts/cloud.test.ts`, one in
+  on Linux. The four tests that failed in GitHub's own checks (three in `scripts/cloud/cloud.test.ts`, one in
   `land-merge.test.ts`) are fixed, so a red Checks run there now means a real fault.
 - 29 Dec — The AI is told which text to follow, live (`5a769190`). Next: [what to watch](docs/features/app/ai-material-rule.md); no real AI call was made.
 - 29 Dec — A quiet gear for how tools are built, live (`b141df5a`). Syncing its choices needs a higher limit in `firestore.rules`, with Bryan's yes.
@@ -267,7 +267,7 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
   [how](docs/plans/ai-and-money/monthly-build-pool.md#if-0027-is-taken).
 - **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
-  The pool's own requests load when first needed (`services/ai/build-pool.ts`). Then the lighter practice pages and Song Studio's models for each part.
+  The pool's own requests load when first needed (`services/ai/builds/build-pool.ts`). Then the lighter practice pages and Song Studio's models for each part.
 
 **Next step:** the main chat merges what lands before it, then lands `sandbox,worker,app` with Bryan's words of 31 December in `--bryan-ok` (by voice, passed on
 by the main chat): "Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network." The migration hasn't run.
@@ -314,7 +314,7 @@ The release is under Latest at the top; what follows was measured on the way. Th
 Six faults of the fifth reading, each with a test that failed first. What was wrong and why it was missed: [Round 5](docs/plans/code/bug-hunt-2026-12-30.md#round-5).
 
 - **To know:** a waiting save (`services/tools/offline-progress.ts`) now carries `base`, the account's copy it was made from, and `bestOfBoth` merges against it.
-  A backup reads through `fromServer` (`services/firestore.ts`): a new kind of stored thing goes in `parts` there. `lowerTags` (protocol) is for finding tags in HTML,
+  A backup reads through `fromServer` (`services/firestore/firestore.ts`): a new kind of stored thing goes in `parts` there. `lowerTags` (protocol) is for finding tags in HTML,
   never `toLowerCase`. No migration, rule or limit changes, and nothing stored is deleted.
 - **Next:** land parts **sandbox,worker,app**. Then the Stripe refund on its own branch, the other shares of round 5, and round 6.
 

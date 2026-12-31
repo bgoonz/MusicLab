@@ -1,4 +1,4 @@
-/** Scores for the tuner bench, and the tables in docs/features/listening-bench.md. */
+/** Scores for the tuner bench, and the tables in docs/features/tools/listening-bench.md. */
 import type { Condition } from "./conditions";
 import type { Heard } from "./listen";
 import { STEADY_CENTS } from "./reference";
@@ -8,7 +8,7 @@ export const noteName = (midi: number) =>
   `${NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
 const cents = (hz: number, ref: number) => 1200 * Math.log2(hz / ref);
 
-/** The plan's proposed targets (docs/plans/professional-tool.md, The bar). */
+/** The plan's proposed targets (docs/plans/product/professional-tool.md, The bar). */
 export const TARGET = { right: 99, octave: 0.5, median: 2 };
 
 /** One note under one condition. */

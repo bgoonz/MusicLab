@@ -10,7 +10,7 @@
  *   build_failed          it ended without one (not cancelled)    { mode, source, reason }
  *   build_delivered       that tool was saved and ran with no errors   { mode, source, path, step }
  *   build_delivery_failed  saved or run stopped at a fixed stage   { mode, source, path, step, stage, next }
- *                         (both in workshop/delivery.ts; build_done still means "the model returned a tool")
+ *                         (both in workshop/build/delivery.ts; build_done still means "the model returned a tool")
  *   free_builds_used      a signed-in person met the end of their free builds (once a tab)
  *   begin_checkout        a credit pack's checkout was opened     { currency, value, items, placement }
  *   checkout_cancelled    Stripe sent the buyer back without paying (once a tab)

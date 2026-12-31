@@ -47,7 +47,7 @@ In Safari the page downloads the tool's code beside the app's instead, through a
 
 `preloadPage(pathname)` starts the matching chunk before render, and the template HTML when the route is a practice page. Public pages are also pre-rendered to static HTML ([chapter 9](09-build-deploy-and-config.md)), so the first paint has real text before React loads.
 
-`afterStartup` (`services/after-startup.ts`) waits until the browser is idle, then does work the first view does not need: the hidden-templates list, the banners, analytics, and similar. Signed out on the website these are small REST requests (`services/public-docs.ts`), read again on coming back to the tab and every five minutes. The Firestore client is 142 KB and loads only when something needs it.
+`afterStartup` (`services/after-startup.ts`) waits until the browser is idle, then does work the first view does not need: the hidden-templates list, the banners, analytics, and similar. Signed out on the website these are small REST requests (`services/firestore/public-docs.ts`), read again on coming back to the tab and every five minutes. The Firestore client is 142 KB and loads only when something needs it.
 
 ## Routes
 
@@ -104,7 +104,7 @@ Each area is a folder under `apps/web/src/`. The notes below are the behavior th
 
 ### Workshop
 
-`workshop/WorkshopPage.tsx` is the builder: the prompt, the model and effort, the editor, the live `ToolFrame`, the console, and Keep change / Undo. Generation state lives in `useGeneration.ts`. A build that finishes after the musician has left is reported by `history/BuildHistory.tsx`. Runs can be resumed (`services/ai/run-recovery.ts`, `paused-build.ts`) because a hosted build continues on the Worker after the tab closes.
+`workshop/WorkshopPage.tsx` is the builder: the prompt, the model and effort, the editor, the live `ToolFrame`, the console, and Keep change / Undo. Generation state lives in `useGeneration.ts`. A build that finishes after the musician has left is reported by `history/BuildHistory.tsx`. Runs can be resumed (`services/ai/builds/run-recovery.ts`, `paused-build.ts`) because a hosted build continues on the Worker after the tab closes.
 
 The phone has no Workshop. Those routes render a short "on the website" page.
 
@@ -112,11 +112,11 @@ The phone has no Workshop. Those routes render a short "on the website" page.
 
 `tool/ToolPage.tsx` runs a saved tool full size. Above every `ToolFrame`, `sandbox/tool-view/tool-bar.tsx` draws Reset and Full screen (and Open tuner where the tool offers it). Pass `toolbar={false}` to leave the bar out. Full screen reuses `lab.view`'s full-page cover. Reset clears that tool's saved progress and restarts it. Takes and loops are kept.
 
-Free-play time is recorded here (`tool/use-free-play.ts`), not inside the tool.
+Free-play time is recorded here (`tool/practice/use-free-play.ts`), not inside the tool.
 
 ### Routines
 
-`practice/RoutinePage.tsx` edits the drill list. `PlayRoutinePage.tsx` runs one drill at a time. The timer (`services/practice/drill-timer.ts`) waits until the tool reports activity, and pauses while the sound is stopped. A shared routine is `SharedRoutinePage`, backed by `services/practice/shared-routines.ts`.
+`practice/RoutinePage.tsx` edits the drill list. `PlayRoutinePage.tsx` runs one drill at a time. The timer (`services/practice/drill-timer.ts`) waits until the tool reports activity, and pauses while the sound is stopped. A shared routine is `SharedRoutinePage`, backed by `services/practice/routines/shared-routines.ts`.
 
 `SharePanel.tsx` keeps one link for the whole routine and one for each drill shared on its own. **Known gap:** it looks for links by the drills the routine has now. A drill taken out of the routine keeps its working link, but the panel no longer shows it, so it can't be stopped on its own there. Deleting the routine still stops it.
 

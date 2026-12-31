@@ -28,7 +28,7 @@ export interface SavedRecording {
   remove?(): Promise<() => Promise<void>>;
 }
 
-/** The `data` of a recording the media player kept (sandbox/media/keep-recording.ts): in no tool's own list of takes. */
+/** The `data` of a recording the media player kept (sandbox/media/recording/keep-recording.ts): in no tool's own list of takes. */
 export const PLAYER_TAKE = { player: true };
 const fromPlayer = (take: Pick<StoredTake, "data">) =>
   (take.data as { player?: boolean } | null)?.player === true;

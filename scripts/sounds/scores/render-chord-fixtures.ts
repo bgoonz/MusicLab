@@ -3,7 +3,7 @@
  * (the ms-basic samples in apps/sandbox/public/sounds, MIT / CC0 / CC-BY, so they may stay in the repo),
  * each with its chords written down as a chart. Task 11 of docs/plans/template-reduction.md.
  *
- *   npx tsx scripts/sounds/render-chord-fixtures.ts [--only <id>]
+ *   npx tsx scripts/sounds/scores/render-chord-fixtures.ts [--only <id>]
  *
  * Every recording is a chart ("C | Am | F G" at a tempo, four beats a bar) played by a part: a strummed
  * guitar, a fingerpicked one, piano chords or arpeggios, with or without a "voice" (a choir or clarinet

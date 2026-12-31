@@ -3,7 +3,7 @@ import type { GenerateUsage, RunCost } from "./generate";
 
 /**
  * Page help: a chat behind each page's "?" that answers questions about the page the musician is on
- * (docs/plans/page-help-chat.md). Paid credits only. The Worker owns the instructions and the site
+ * (docs/plans/product/page-help-chat.md). Paid credits only. The Worker owns the instructions and the site
  * guide; the app sends the question, the last few turns, the path and a text outline of the page.
  */
 

@@ -13,7 +13,7 @@ import { sha256 } from "../sha256";
 import { UploadSender, type SendOptions } from "./upload-sender";
 
 /**
- * The musician's Google Drive, behind `CloudService` (docs/plans/my-files-sync.md#google-drive-first). The files go
+ * The musician's Google Drive, behind `CloudService` (docs/plans/product/my-files-sync.md#google-drive-first). The files go
  * straight between this device and Google with a one-hour token from the Worker. The permission (`drive.file`)
  * reaches only what Practice Lab made, so every list here is of our own files.
  *

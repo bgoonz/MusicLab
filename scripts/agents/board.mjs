@@ -1,5 +1,5 @@
 // The claims board: a read-only page for watching who holds which files and the live feed of grants,
-// refusals, releases and cleared stale claims (scripts/claim.mjs). `npm run board` serves it on 127.0.0.1 only
+// refusals, releases and cleared stale claims (scripts/agents/claim.mjs). `npm run board` serves it on 127.0.0.1 only
 // (default port 5799, `--port <n>` for another) and also prints new feed lines in the terminal. The page refreshes
 // itself every 2 seconds. It never changes a claim: the store is opened read-only and only GET is answered.
 import { createServer } from "node:http";

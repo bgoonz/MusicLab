@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import type { FunnelParams } from "../../../apps/web/src/services/analytics/funnel";
 import { status, toolFrame } from "../helpers";
 
-// The delivered stage (Investigation 03, apps/web/src/workshop/delivery.ts): after build_done, the
+// The delivered stage (Investigation 03, apps/web/src/workshop/build/delivery.ts): after build_done, the
 // Workshop reports whether the tool was saved and ran with no errors. Generation is mocked at the
 // network boundary (the local server path, /api/*): no real model is called and no key is spent. The
 // funnel events are captured at their sender, the way tests/funnel/build-checkout.spec.ts does it.

@@ -4,9 +4,9 @@
 //   node scripts/deploy.mjs sandbox   the sandbox and sounds on Cloudflare Pages (needs `pnpm exec wrangler login`)
 //   node scripts/deploy.mjs worker    the free-builds API on Cloudflare Workers (needs `pnpm exec wrangler login`)
 //   node scripts/deploy.mjs rules     the Firestore security rules and indexes (needs `firebase login`)
-// Before a sandbox upload it keeps the last two deployments' hashed files (scripts/release/carry-sandbox-assets.mjs).
+// Before a sandbox upload it keeps the last two deployments' hashed files (scripts/release/assets/carry-sandbox-assets.mjs).
 // After a sandbox deploy it first waits until the live sandbox serves the new deployment's files
-// (scripts/release/warm-sandbox.mjs). After an app or sandbox deploy the golden-path check opens the daily-five pages on the live site in
+// (scripts/release/assets/warm-sandbox.mjs). After an app or sandbox deploy the golden-path check opens the daily-five pages on the live site in
 // headless, muted browsers (scripts/golden-path.ts). It only reports: a failure changes nothing. It adds a
 // few minutes; GOLDEN_PATH=0 skips it.
 // The app and rules deploys first compile the security rules (a dry run that releases nothing) and stop
@@ -205,7 +205,7 @@ try {
     // The sitemap as it was live before this deploy, to tell IndexNow only what changed.
     const liveSitemap = await fetchSitemap(site);
     run("node scripts/build-prod.mjs app");
-    // Tabs opened before this deploy keep finding their page code (scripts/release/carry-live-assets.mjs).
+    // Tabs opened before this deploy keep finding their page code (scripts/release/assets/carry-live-assets.mjs).
     try {
       console.log(
         await carryLiveAssets({ site, assetsDir: liveAssetsDir(root) }),
@@ -250,7 +250,7 @@ try {
       JSON.stringify({ deployedAt, commit: head }),
     );
     // The last two deployments' scripts stay served, so a run page from either side of Cloudflare's
-    // rollout finds its files (scripts/release/carry-sandbox-assets.mjs). It never fails the deploy.
+    // rollout finds its files (scripts/release/assets/carry-sandbox-assets.mjs). It never fails the deploy.
     try {
       console.log(
         await carrySandboxAssets({
@@ -307,7 +307,7 @@ try {
 }
 // Deployed: free the lock before the check, which takes minutes, so the next deploy needn't wait on it.
 releaseLock(path, process.pid);
-// A new sandbox deployment takes a while to reach every edge machine (scripts/release/warm-sandbox.mjs): wait for
+// A new sandbox deployment takes a while to reach every edge machine (scripts/release/assets/warm-sandbox.mjs): wait for
 // it, so the golden path checks the tools rather than the rollout. Only reports; it never fails the deploy.
 if (which === "sandbox") {
   try {

@@ -1,5 +1,5 @@
 # A branch's own browser tests on GitHub's machines, so chats don't queue for the Mac
-# (docs/proposals/branch-tests-on-github.md). Each push of a claude/... branch runs the specs its changes
+# (docs/proposals/operations/branch-tests-on-github.md). Each push of a claude/... branch runs the specs its changes
 # reach. It decides nothing about a release: `npm run land` still tests on the Mac and never reads this.
 #
 # Costs nothing: the repository is public, and GitHub's standard machines are free for public repositories
@@ -86,7 +86,7 @@ jobs:
           PW_WORKERS: "2" # two browsers beside the app's server, on 4 cores
 
   result:
-    # `node scripts/checks/github-browser.mjs answer` looks for this name.
+    # `node scripts/checks/github/github-browser.mjs answer` looks for this name.
     name: "Browser tests: result"
     needs: [plan, run]
     if: ${{ !cancelled() }}

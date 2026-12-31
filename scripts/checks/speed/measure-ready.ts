@@ -2,7 +2,7 @@
  * Time to ready for the daily-five pages: how long after a musician opens the page until the tool's Play
  * (or Start) button is enabled, on a slowed phone: a Pixel 7 screen, 4x slower processor and Lighthouse's
  * "Slow 4G" network (1.6 Mbps, 150 ms), cold cache, a new browser context for every run. The plan's
- * goal is 2.5 seconds, its budget a little less (docs/plans/professional-tool.md, the bar's "Speed" row); the median of the runs
+ * goal is 2.5 seconds, its budget a little less (docs/plans/product/professional-tool.md, the bar's "Speed" row); the median of the runs
  * is compared with it and the script exits 1 when a page passes it (--report-only: print and exit 0).
  *
  * What is measured: production builds of the app and the sandbox, served from this machine with Brotli
@@ -12,7 +12,7 @@
  * with site isolation off, the way Chrome on a phone runs a cross-origin frame in the page's own process,
  * so the throttling covers the tool frame too.
  *
- *   scripts/heavy.sh npx tsx scripts/checks/measure-ready.ts [--runs 3] [--page <path-part>] [--no-build] [--report-only]
+ *   scripts/heavy.sh npx tsx scripts/checks/speed/measure-ready.ts [--runs 3] [--page <path-part>] [--no-build] [--report-only]
  *
  * --warm first opens the same page in a separate tab in the same context, then measures a
  * repeat visit with the HTTP cache intact. --trace lists local resources by completion time.

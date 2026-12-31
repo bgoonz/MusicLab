@@ -1,4 +1,4 @@
-// Scores a saved savings run without a person or a model (docs/proposals/ai-call-savings.md): automatic
+// Scores a saved savings run without a person or a model (docs/proposals/ai-and-money/ai-call-savings.md): automatic
 // pass/fail checks on every tool, cost and time per arm, a "cheap model first" what-if from the same
 // results, and a verdict per arm against today's settings. Pure functions; scripts/bench/benchmark.ts prints them.
 import { Script } from "node:vm";

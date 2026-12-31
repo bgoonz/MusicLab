@@ -29,7 +29,7 @@ version** and **Not now**.
   behind when the template's version is above 1, so each is offered the update once (Not now settles
   it); a template still at version 1 has never changed and offers nothing.
 - The logic is `apps/web/src/library/templates/template-update.ts` (`isBehind`, `updateOffer`,
-  `updateToLatest`), the bar `apps/web/src/tool/TemplateUpdateBar.tsx`.
+  `updateToLatest`), the bar `apps/web/src/tool/templates/TemplateUpdateBar.tsx`.
 - **Template authors raise the manifest `version`** when a change is worth offering
   ([templates/README.md](../../../templates/README.md#improving-a-template)). A change without a bump
   reaches only new copies.

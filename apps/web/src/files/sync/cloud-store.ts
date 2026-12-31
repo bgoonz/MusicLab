@@ -23,7 +23,7 @@ import {
 
 /**
  * My files with sync: the store on this device, plus the files that are only in the musician's cloud so far
- * (docs/plans/my-files-sync.md). Everything is done to the copy here first and written down for the engine to
+ * (docs/plans/product/my-files-sync.md). Everything is done to the copy here first and written down for the engine to
  * send, so it works the same offline. If the index can't be read, the files on this device still work.
  */
 

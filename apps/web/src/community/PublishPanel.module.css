@@ -24,7 +24,7 @@
   gap: var(--space-2);
   min-width: 0;
 }
-/* As wide as the buttons above it, where they fill the column (workshop/AiBar.module.css). */
+/* As wide as the buttons above it, where they fill the column (workshop/request/AiBar.module.css). */
 @media (max-width: 720px), (min-width: 1200px) {
   .publish-inline > button {
     justify-self: stretch;

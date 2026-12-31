@@ -1,7 +1,7 @@
 // The speed budgets of the professional tool plan's bar ("Speed"), and the pure checks against them.
-// scripts/checks/measure-home-js.mjs and scripts/checks/measure-ready.ts measure; this decides pass or fail.
+// scripts/checks/speed/measure-home-js.mjs and scripts/checks/speed/measure-ready.ts measure; this decides pass or fail.
 
-/** 212 KiB on 29 December 2026; the goal was 300. Homepage JavaScript, Brotli, everything the page loads including idle loads (docs/plans/performance-next.md). */
+/** 212 KiB on 29 December 2026; the goal was 300. Homepage JavaScript, Brotli, everything the page loads including idle loads (docs/plans/code/performance-next.md). */
 export const HOME_JS_BUDGET_KIB = 225;
 
 /** The goal is 2.5 s; the slowest entry took 2.3 on 29 December 2026. A daily-five page has its Play button enabled this soon after navigation, on the slowed phone profile. */

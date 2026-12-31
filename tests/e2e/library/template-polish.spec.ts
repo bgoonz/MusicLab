@@ -78,7 +78,7 @@ test("Staff Writer: after an answer, Next is the tool's main button", async ({
   await expect(next).toBeVisible();
   await expect(next).toHaveClass(/\blab-primary\b/);
   await expect(frame.locator("#check")).toBeHidden();
-  // The one main button on screen is the one Space and K press (packages/sdk/src/ui/keys.ts).
+  // The one main button on screen is the one Space and K press (packages/sdk/src/ui/keys/keys.ts).
   expect(
     await sandboxFrame(page).evaluate(
       "[...document.querySelectorAll('button.lab-primary')].filter((b) => b.offsetParent).map((b) => b.id)",

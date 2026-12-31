@@ -84,7 +84,7 @@ const startsWith = (path: readonly string[], prefix: readonly string[]) =>
   samePath(path.slice(0, prefix.length), prefix);
 
 /**
- * My files (docs/plans/my-files.md#the-page-files): everything Practice Lab saved, by folder, with the newest
+ * My files (docs/plans/product/my-files.md#the-page-files): everything Practice Lab saved, by folder, with the newest
  * first, search, and each file's own actions. In the app it is the app's folder; on the website, the folder
  * the musician picked, or the card that picks one.
  */

@@ -4,7 +4,7 @@ import AuthenticationServices
 import Network
 
 /// What My files' sync with the musician's own Google Drive or Dropbox needs from the phone
-/// (apps/web/src/native/cloud-sync.ts, docs/plans/my-files-sync.md, step 3).
+/// (apps/web/src/native/cloud-sync.ts, docs/plans/product/my-files-sync.md, step 3).
 ///
 /// - `signIn`: Google's or Dropbox's Allow screen in the system sign-in window (ASWebAuthenticationSession), because
 ///   Google refuses to show it inside a web view. The service returns to our page, practicelabmusic.com/files/connect,

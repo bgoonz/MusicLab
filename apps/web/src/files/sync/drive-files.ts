@@ -50,7 +50,7 @@ import {
 
 /**
  * Follows who is signed in, and gives My files their Google Drive or Dropbox, one at a time
- * (docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick):
+ * (docs/plans/product/my-files-sync.md#automatic-and-no-folder-to-pick):
  *
  * - Connected on any device: My files is there on this one too, by itself, in a folder the browser keeps. Someone
  *   who picked a folder on this computer keeps that one, and is asked before what is already in it goes up.

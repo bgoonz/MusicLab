@@ -4,7 +4,7 @@
  * - The app (apps/web/src/sandbox/input.ts): the microphone worklet hands over the last 8192
  *   samples every 1024, `detectPitch` reads each, and readings with clarity 0.85 or more go to the
  *   tool as `lab.mic.onPitch` (named by the nearest equal-tempered note at A = 440 Hz).
- * - The Chromatic Tuner's `<lab-tuner>` (packages/sdk/src/ui/elements/tuner.ts): the pitch
+ * - The Chromatic Tuner's `<lab-tuner>` (packages/sdk/src/ui/elements/instruments/tuner.ts): the pitch
  *   follower (a 3-reading median and a 250 ms ease), the note hold (stays on a note until the pitch
  *   is 58 cents away) and the idle after 400 ms without a reading. What it shows is "displayed".
  *

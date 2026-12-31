@@ -411,7 +411,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     );
   });
 
-  // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free
+  // Page help (docs/plans/product/page-help-chat.md): the "?" chat. Paid with credits only, never the free
   // allowance: one fixed model, a small hold, a daily limit, and help holds never block (or wait for)
   // a build that's running.
   app.post("/free/help", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {

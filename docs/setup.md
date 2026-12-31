@@ -39,8 +39,8 @@ Deploy with `modal deploy services/stems/app.py`; it takes about two minutes the
 
 ## Releasing from Windows
 
-`npm run land` works on Windows as on the Mac. macOS's `lockf` is `scripts/lockf.mjs` there (one holder at a
-time, freed when the holder exits or dies), and `scripts/windows.mjs` puts the right Node, pnpm and Git tools on
+`npm run land` works on Windows as on the Mac. macOS's `lockf` is `scripts/machine/lockf.mjs` there (one holder at a
+time, freed when the holder exits or dies), and `scripts/machine/windows.mjs` puts the right Node, pnpm and Git tools on
 the PATH of everything a release starts. Set up once:
 
 1. **Git for Windows 2.38 or newer:** `land` merges with `git merge-tree --write-tree`. The update can close

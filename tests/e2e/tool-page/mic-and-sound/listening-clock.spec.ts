@@ -24,7 +24,7 @@ import { CHROMIUM_MUTE } from "../../../mute";
 import { toolFrame } from "../../helpers";
 
 /**
- * Clock bench (docs/features/listening-bench.md): runs Standard Metronome, Timing Trainer, Chord
+ * Clock bench (docs/features/tools/listening-bench.md): runs Standard Metronome, Timing Trainer, Chord
  * Play-Along (click only) and the Looper's click in muted headless Chromium, hears what each tool
  * really sends to the output inside its frame (tests/bench/clock/tap.ts), and scores every click:
  * missing, doubled, stacked, late, and the gaps against the grid the tool asked for. Three runs per

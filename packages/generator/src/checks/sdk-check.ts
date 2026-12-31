@@ -2,7 +2,7 @@ import { scriptBlocks, scriptType, stripComments } from "./html-scan";
 import { SDK_ELEMENTS, SDK_NAMESPACES } from "./sdk-names";
 
 /**
- * The SDK-name check (step 2 of docs/plans/ai-build-cost-and-speed.md; on for everyone since
+ * The SDK-name check (step 2 of docs/plans/ai-and-money/ai-build-cost-and-speed.md; on for everyone since
  * 11 December, Bryan's choice). Before a generated tool is accepted, every `lab.x` / `lab.x.y` in its
  * script and every `<lab-*>` element in it is looked up in a list generated from the SDK itself
  * (sdk-names.ts). A made-up name, such as `lab.mic.onNote` (the real one is `lab.midi.onNote`) or a

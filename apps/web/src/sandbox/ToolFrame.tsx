@@ -273,7 +273,7 @@ interface ToolFrameProps {
   /** Given: the page's passage picker takes a score file chosen in the tool (lab.reading.pickPassage). */
   openPassage?: (file: File) => Promise<void>;
   /**
-   * lab.openTool: where a built-in template may open another (tool/open-template.ts). Only a template's
+   * lab.openTool: where a built-in template may open another (tool/templates/open-template.ts). Only a template's
    * own pages pass it; elsewhere (the workshop, routines, the community) tools can't leave the page.
    */
   openTool?: {

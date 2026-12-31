@@ -40,7 +40,7 @@ import { CHROMIUM_MUTE } from "../../../mute";
 import { toolFrame } from "../../helpers";
 
 /**
- * Latency bench (docs/features/listening-bench.md): does checking an output's delay once (the app's
+ * Latency bench (docs/features/tools/listening-bench.md): does checking an output's delay once (the app's
  * automatic sound check, which <lab-timing>'s Check timing and lab.timing.measure() ask for) make an
  * on-time tap read as on time and put the beat lights on the heard click?
  *

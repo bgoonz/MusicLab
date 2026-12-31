@@ -1,4 +1,4 @@
-// Only the two React hooks rules (docs/plans/refactor-plan.md, A3). Prettier and `tsc` do the rest.
+// Only the two React hooks rules (docs/plans/code/refactor-plan.md, A3). Prettier and `tsc` do the rest.
 // Babel reads the TypeScript: @typescript-eslint/parser doesn't support the TypeScript 7 used here.
 import babelParser from "@babel/eslint-parser";
 import reactHooks from "eslint-plugin-react-hooks";

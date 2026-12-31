@@ -3,7 +3,7 @@
 Speakers that leak into the microphone in a live lesson: how surely the app notices, what removing it live would do, and
 what cleaning a recording afterwards would do. Offline: nothing is played. Results and decisions:
 [docs/investigations/lesson-echo.md](../../../docs/investigations/lesson-echo.md) and
-[docs/proposals/lesson-recording-cleanup.md](../../../docs/proposals/practice-and-lessons/lesson-recording-cleanup.md).
+[docs/proposals/practice-and-lessons/lesson-recording-cleanup.md](../../../docs/proposals/practice-and-lessons/lesson-recording-cleanup.md).
 Instruments are the app's own samples, speech is ffmpeg's `flite`; speaker, room, delay, drift and codec are simulated. It
 isn't proof about a real room. Needs an ffmpeg with `flite` and `libopus`; files are kept in `.cache/lesson-echo-bench/`.
 

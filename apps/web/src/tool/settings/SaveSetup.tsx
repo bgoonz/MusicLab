@@ -56,7 +56,7 @@ function SetupGone() {
 }
 
 /**
- * A named setup on a tool page (docs/features/setups.md): `?setup=<id>` opens the tool in that setup's own
+ * A named setup on a tool page (docs/features/tools/setups.md): `?setup=<id>` opens the tool in that setup's own
  * saved state; ⋯ › Save setup saves what is on screen as a new one at once (rule 9: one press), named
  * "<tool> 1", "<tool> 2"…, with Undo; the name is changed in the notice above the tool.
  *

@@ -1,4 +1,4 @@
-// Build reliability, "Find where builds stop" (docs/plans/build-reliability.md; A25 in
+// Build reliability, "Find where builds stop" (docs/plans/ai-and-money/build-reliability.md; A25 in
 // docs/human-tasks.md): the before/after comparison from aggregate numbers only.
 //
 //   npx tsx scripts/bench/a25-compare.ts --sql --since 2026-12-08 [--now <ISO time>]
@@ -35,7 +35,7 @@ FROM run_results WHERE started_at >= :since_ms GROUP BY status, paid, error_code
 FROM credit_holds WHERE created_at >= :since_ms GROUP BY outcome, failure_reason;`,
 } as const;
 
-/** The 7 December baseline (docs/archive/plans/build-reliability.md): two windows, two denominators. */
+/** The 7 December baseline (docs/archive/plans/ai-builds/build-reliability.md): two windows, two denominators. */
 export const BASELINE = {
   browser: {
     started: 48,

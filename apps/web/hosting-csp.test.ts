@@ -94,7 +94,7 @@ describe("the app's Content-Security-Policy", () => {
   });
 
   it("lets My files reach Dropbox exactly while Dropbox is switched on for the website", () => {
-    // It goes straight to the musician's own Dropbox (files/sync/dropbox.ts). Switching it on takes both hosts in
+    // It goes straight to the musician's own Dropbox (files/sync/clouds/dropbox.ts). Switching it on takes both hosts in
     // firebase.json in the same change, parts worker and app.
     const setting = /^CLOUD_SYNC_DROPBOX = "([^"]*)"/m.exec(
       read("apps/worker/wrangler.toml"),

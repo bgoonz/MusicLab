@@ -20,7 +20,7 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
   state (`aria-pressed`; the buttons whose words change, such as **Mute** and **Unmute**, don't). Computers and iPad use the browser's Fullscreen API (with the webkit prefix). iPhone Safari
   can only make a single video full screen, in its own player, which would hide the controls, your picture and the
   recording notice, so there the call fills the window with CSS instead (the address bar may stay). The other
-  person's recording notice is shown in full screen too. `live/useFullScreen.ts`.
+  person's recording notice is shown in full screen too. `live/call/useFullScreen.ts`.
 
 ## Where things live
 
@@ -29,16 +29,16 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 | `apps/web/src/live/LivePage.tsx` | `/live`: start a lesson, join from a link, past lessons; the sign-in gate |
 | `apps/web/src/live/LiveRoomPage.tsx` | `/live/:roomId`: the call, transcript, saving, recording |
 | `apps/web/src/app/frame/live-dock.tsx` | Holds the lesson outside the routes, so it keeps going on other pages |
-| `apps/web/src/live/FloatingCall.tsx` | The small movable window the call shows in away from its page |
-| `apps/web/src/live/Stage.tsx` | The call's picture (theirs large, yours in the corner), on the page and in the window |
-| `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
-| `apps/web/src/live/peer-media.ts` | Sending and receiving the picture, also when somebody has no camera or gets one later |
-| `apps/web/src/live/camera-page.ts` | Loads the page once more when the browser refuses it the camera |
-| `apps/web/src/live/click-track.ts` | The shared metronome's clicks on the audio clock |
-| `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
-| `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
-| `apps/web/src/live/useEchoWatch.ts`, `EchoNotice.tsx` | Notices this side's speakers in this side's microphone, and says so |
-| `apps/web/src/live/echo-match.ts` | The check itself and its limits; `echo-listen.ts` records the few seconds, `echo-worker.ts` runs it |
+| `apps/web/src/live/call/FloatingCall.tsx` | The small movable window the call shows in away from its page |
+| `apps/web/src/live/call/Stage.tsx` | The call's picture (theirs large, yours in the corner), on the page and in the window |
+| `apps/web/src/live/call/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
+| `apps/web/src/live/call/peer-media.ts` | Sending and receiving the picture, also when somebody has no camera or gets one later |
+| `apps/web/src/live/mic-and-camera/camera-page.ts` | Loads the page once more when the browser refuses it the camera |
+| `apps/web/src/live/metronome/click-track.ts` | The shared metronome's clicks on the audio clock |
+| `apps/web/src/live/recording/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
+| `apps/web/src/live/recording/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
+| `apps/web/src/live/echo/useEchoWatch.ts`, `EchoNotice.tsx` | Notices this side's speakers in this side's microphone, and says so |
+| `apps/web/src/live/echo/echo-match.ts` | The check itself and its limits; `echo-listen.ts` records the few seconds, `echo-worker.ts` runs it |
 | `apps/web/src/services/lessons/live.ts` | Firestore rooms, signaling, transcript; transcript formatting; Opus SDP tuning |
 | `apps/web/src/services/lessons/recordings.ts` | Recordings kept in IndexedDB |
 | `firestore.rules` | `liveLessons/{roomId}` and its `signals` and `transcript` subcollections |
@@ -161,7 +161,7 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
 - The Opus SDP also asks for `maxplaybackrate=48000`.
 
 **Several things at once** (call + transcript + recording + metronome)
-- **One AudioContext** (`live/audio.ts`) instead of three. The metronome, the recording mix and the level meter
+- **One AudioContext** (`live/mic-and-camera/audio.ts`) instead of three. The metronome, the recording mix and the level meter
   share it. Each context runs its own audio thread.
 - **The room page re-renders less.** Stats only update state when a number changes, and are skipped while the tab is
   hidden. The transcript text is memoized. The status line, video stage and transcript are `memo` components, so the

@@ -8,7 +8,7 @@ the picture and microphone icons. On **Send feedback** (`/feedback`), not yet li
 ## What happens
 
 1. The form uses the home builder's own parts: `MicButton` (`ui/Dictation.tsx`), and `usePromptImages`, `PictureCamera`
-   and `PromptPictureList` (`workshop/PromptPictures.tsx`). Up to three pictures: chosen, pasted or dropped.
+   and `PromptPictureList` (`workshop/request/PromptPictures.tsx`). Up to three pictures: chosen, pasted or dropped.
 2. The browser redraws each as a JPEG of at most about 160 KB, long side 1280 px. That leaves out the location and
    everything else a photo file carries. An iPhone's picker hands over HEIC photos as JPEG; a browser that can't read a HEIC file says so.
 3. The message goes first, exactly as without pictures: Formspree's email, and `POST /feedback` for the issue, which gets only their number.

@@ -5,7 +5,7 @@ import type { SessionRecord } from "./routines/routines";
  * sounding or listening (the drill timer and the screen wake lock run on it); this counts that time
  * and keeps it as a session record, so thirty minutes in the metronome is stored like a routine drill.
  *
- * The rules (Phase 0, task 0.7 of the professional tool plan; shown in docs/features/practice-time.md):
+ * The rules (Phase 0, task 0.7 of the professional tool plan; shown in docs/features/app/practice-time.md):
  * - Only time with the tool sounding or listening counts. A stop (the musician pressed Stop) holds the
  *   count; playing again carries on in the same sitting.
  * - Under {@link FREE_PLAY_MIN_SECONDS} nothing is saved: opening a tool to hear what it does is not practice.

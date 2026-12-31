@@ -21,7 +21,7 @@ const services = vi.hoisted(() => ({
   device: { setups: { get: async (): Promise<unknown> => null } },
 }));
 vi.mock("../../app/services", () => ({ useServices: () => services }));
-// The notice floats once the page runs (tests/e2e/tool-page/setups.spec.ts); here, what it is given.
+// The notice floats once the page runs (tests/e2e/tool-page/settings/setups.spec.ts); here, what it is given.
 vi.mock("../../app/interaction/undo-and-retry/RetryNotice", () => ({
   RetryNotice: (p: { testId: string; message: string; extra: ReactNode }) =>
     createElement("div", { "data-testid": p.testId }, p.message, p.extra),

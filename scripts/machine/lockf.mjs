@@ -1,6 +1,6 @@
 // macOS's `lockf` for Windows, which has none: runs a command while holding a lock, for the release scripts
 // (land.mjs, checks.mjs, heavy.sh). On the Mac those scripts still call `lockf` itself (lockCommand below).
-//   node scripts/lockf.mjs [-k] [-s] [-t <seconds>] <file> [command [args...]]
+//   node scripts/machine/lockf.mjs [-k] [-s] [-t <seconds>] <file> [command [args...]]
 // The same promises as `lockf -k`:
 //   - one holder at a time for a file, whichever folder or shell asks;
 //   - it waits for the lock (for ever, or -t seconds; -t 0 tries once) and exits 75 when it can't have it;

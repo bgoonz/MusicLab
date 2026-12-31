@@ -439,7 +439,7 @@ export const DEFAULT_EFFORT = "medium" as const;
 
 /**
  * Shown first in the model picker, in this order, when OpenRouter lists them. The first four
- * are the ones tested in the model comparison; keep in step with apps/web/src/workshop/model-guide.ts.
+ * are the ones tested in the model comparison; keep in step with apps/web/src/workshop/models/model-guide.ts.
  */
 export const RECOMMENDED_MODELS = [
   "anthropic/claude-opus-5.5",

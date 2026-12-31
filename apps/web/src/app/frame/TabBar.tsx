@@ -61,7 +61,7 @@ export function tabFor(pathname: string, filesTab = FILES_TAB): string {
  * - "first-page": the lit tab, on a page under it, goes back to the tab's first page (an ordinary link).
  * - "scroll-top": the lit tab, on its first page already, scrolls that page to the top.
  * A tab doesn't remember the page it was on: the app has one history, which the back swipe and the ← button
- * follow, so a remembered page would go "back" into another tab (docs/plans/professional-phone-app.md, M5).
+ * follow, so a remembered page would go "back" into another tab (docs/plans/phone-apps/professional-phone-app.md, M5).
  */
 export function tabTap(
   pathname: string,

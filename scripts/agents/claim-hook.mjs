@@ -1,4 +1,4 @@
-// Enforces path claims (scripts/claim.mjs) at edit time.
+// Enforces path claims (scripts/agents/claim.mjs) at edit time.
 //   Claude Code hook (stdin is the hook's JSON):
 //     PreToolUse on Edit, Write, MultiEdit, NotebookEdit: takes or refreshes a 2-hour claim on the file, or denies
 //       the edit when another holder has it, naming who and why.
@@ -6,7 +6,7 @@
 //       touch, git rm/mv/restore/checkout --). A command that names no file can't be checked: see docs/rules.md.
 //     SessionEnd: releases the session's claims in the main checkout (worktree claims stay until `claim.mjs clear`,
 //       expiry, or the worktree going away).
-//   node scripts/claim-hook.mjs --pre-commit   (from .githooks/pre-commit, so Codex, Cursor and people are covered at
+//   node scripts/agents/claim-hook.mjs --pre-commit   (from .githooks/pre-commit, so Codex, Cursor and people are covered at
 //       commit time): refuses staged files another worktree holds.
 // It fails open: if the store can't be read or anything throws, the edit goes ahead and the feed says so. A
 // slow store (over 1.5 s locked) counts as a failure. Nothing here ever blocks without a reason the agent can read.

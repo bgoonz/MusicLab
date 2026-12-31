@@ -168,7 +168,7 @@ export function followKeyboard(
 /**
  * Closes what lies over the page (a dialog, a menu, page help, a tool's settings, a tool or video in full page, the
  * drawer), the way Escape closes it on the website; false when there is nothing. A dialog hears "cancel", as it does from a real
- * Escape (a made-up key press sends none), so the code that opened it knows it closed (app/interaction/Modal.tsx).
+ * Escape (a made-up key press sends none), so the code that opened it knows it closed (app/interaction/dialogs/Modal.tsx).
  */
 export function closeForBack(
   page: Pick<Document, "querySelector" | "querySelectorAll" | "dispatchEvent">,
@@ -243,7 +243,7 @@ export function leavesApp(href: string, appOrigin: string): boolean {
 /**
  * The address to open for a link that leaves the app. A link to the website, while someone is signed
  * in, gets a one-time sign-in code in its fragment so the sheet opens signed in to the same account
- * (docs/plans/app-to-web-sign-in.md). Any failure opens the plain link. Other sites never get one.
+ * (docs/plans/phone-apps/app-to-web-sign-in.md). Any failure opens the plain link. Other sites never get one.
  */
 export async function urlToOpen(
   href: string,

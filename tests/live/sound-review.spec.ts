@@ -6,7 +6,7 @@ import { flagsFor, type Manifest } from "../../apps/web/src/admin/sound-review/s
  * Admin → System → Sound review, against the Auth and Firestore emulators and the real
  * firestore.rules: a staff account plays clips, rates them by button and by key, and the ratings are
  * still there after a reload; a visitor gets "Admins only". The browser's sound is muted
- * (playwright.live.config.ts). See docs/features/sound-review.md.
+ * (playwright.live.config.ts). See docs/features/tools/sound-review.md.
  */
 const FIRESTORE = "http://127.0.0.1:8080";
 const AUTH = "http://127.0.0.1:9099";

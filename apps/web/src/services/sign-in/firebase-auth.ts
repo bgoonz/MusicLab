@@ -161,7 +161,7 @@ function sharedPopupResolver(): PopupRedirectResolver {
  * background at the first tap or key press while signed out, instead of at startup.
  *
  * In the app there is no popup: the app's plugin shows Apple's or Google's sign-in sheet and the web
- * SDK signs in with the ID token it returns (native-sign-in.ts, docs/plans/capacitor-app.md#sign-in).
+ * SDK signs in with the ID token it returns (native-sign-in.ts, docs/plans/phone-apps/capacitor-app.md#sign-in).
  */
 export class FirebaseAuthService implements LoadedAuth {
   readonly canSignIn = true;
@@ -292,7 +292,7 @@ export class FirebaseAuthService implements LoadedAuth {
   }
 
   /**
-   * A sign-in link from the app (services/sign-in/sign-in-handoff.ts, docs/plans/app-to-web-sign-in.md). The
+   * A sign-in link from the app (services/sign-in/sign-in-handoff.ts, docs/plans/phone-apps/app-to-web-sign-in.md). The
    * account already here is never replaced without a yes from `ask`.
    */
   async signInWithHandoff(

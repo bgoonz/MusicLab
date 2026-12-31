@@ -45,7 +45,7 @@ export interface RunInfo {
   review: boolean;
   /** The gear's choices it was sent with (ToolVersionRecord.madeWith). */
   madeWith?: MadeWith;
-  /** How the request began (workshop/delivery.ts), for the delivered stage after a reconnect. */
+  /** How the request began (workshop/build/delivery.ts), for the delivered stage after a reconnect. */
   step?: "first_pass" | "auto_repair" | "manual_fix";
   /** Who has the result: the hosted service ("free", credits too) or this computer's server. */
   sentTo?: "free" | "server" | "browser";

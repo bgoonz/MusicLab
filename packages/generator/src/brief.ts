@@ -16,7 +16,7 @@ import { wholeText } from "./whole-text";
 export { wholeText };
 
 /**
- * The brief (step 3 of docs/plans/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built
+ * The brief (step 3 of docs/plans/ai-and-money/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built
  * 11 December; on since run 2 that day: Bryan rated it 9 wins to 3, for about 30 s more per build). Before a new tool is written, one short
  * call reads only the request, the SDK's capability list and a line about each template, and answers
  * with a fixed plan: a title and one line for the musician, the SDK parts and two or three example

@@ -6,7 +6,7 @@ import type { D1Database } from "../ai/store";
  *
  * The app asks for it (POST /free/welcome) right after a Google sign-in that created the account. The
  * Worker sends it only when all of these hold, else it skips and logs:
- * - it's set up: the RESEND_API_KEY and WELCOME_REPLY_TO secrets exist (docs/features/welcome-email.md);
+ * - it's set up: the RESEND_API_KEY and WELCOME_REPLY_TO secrets exist (docs/features/app/welcome-email.md);
  * - staff haven't turned it off on the admin page (worker_settings 'welcome_email' = 'off');
  * - the ID token has a verified email address and the sign-in is fresh (within FRESH_SIGN_IN_MS);
  * - fewer than `dailyMax` have gone out today (UTC), below Resend's free 100 a day.

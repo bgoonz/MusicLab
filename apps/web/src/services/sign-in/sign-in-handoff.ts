@@ -3,7 +3,7 @@ import { t } from "../../i18n";
 import type { AppUser, AuthService } from "./auth";
 
 /**
- * Sign-in links from the app to the website (docs/plans/app-to-web-sign-in.md; the Worker's handoff.ts).
+ * Sign-in links from the app to the website (docs/plans/phone-apps/app-to-web-sign-in.md; the Worker's handoff.ts).
  *
  * In the app, `withHandoff` asks the Worker for a one-time code (60 seconds) for the signed-in account
  * and puts it in the link's fragment. On the website, `completeHandoff` trades the code (taken out of

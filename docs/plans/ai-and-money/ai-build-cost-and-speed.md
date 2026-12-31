@@ -368,7 +368,7 @@ match only, never in the way.
 
 - Code: `packages/generator/src/` (`prompt.ts`, `prompt-variants.ts`, `example-picker.ts`, `generate.ts`,
   `openrouter.ts`, `pick-model.ts`), `apps/worker/src/app.ts`, `apps/worker/src/ai/build-calls.ts`,
-  `apps/worker/wrangler.toml`, `apps/web/src/workshop/useGeneration.ts`.
+  `apps/worker/wrangler.toml`, `apps/web/src/workshop/build/useGeneration.ts`.
 - Measurements: `bench/results/prompt/` (10 December); the prompt's size measured on this branch on
   11 December with the script in [Investigation 07](../../archive/research/07-token-spend.md).
 - Prices and providers: OpenRouter's public model list and per-model endpoints, read 11 December.

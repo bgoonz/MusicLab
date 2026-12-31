@@ -1,6 +1,6 @@
 /**
  * Dropbox's web addresses, in memory: what Dropbox (dropbox.ts) talks to in tests instead of the real one. It follows
- * the documented answers (docs/plans/my-files-sync.md#dropbox-second), and where the documentation is silent it does
+ * the documented answers (docs/plans/product/my-files-sync.md#dropbox-second), and where the documentation is silent it does
  * the harder thing: a deleted folder is one entry that says nothing of its files, and a folder's case in a file's path
  * is wrong. The methods at the end are the musician in Dropbox.
  */

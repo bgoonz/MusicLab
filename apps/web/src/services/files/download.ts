@@ -8,7 +8,7 @@ import type { SaveHint } from "../../files/layout";
 import { offerAfterDownload } from "../../files/saving/offer";
 
 /**
- * Every save in Practice Lab goes through here (docs/plans/my-files.md). Where it goes:
+ * Every save in Practice Lab goes through here (docs/plans/product/my-files.md). Where it goes:
  *
  * - **My files**, when there is one: the phone app's own folder, or the folder the musician picked on the
  *   website, or the browser's own folder once Google Drive is connected. The file lands in its folder (files/layout.ts, from `hint` or its type) and a toast says where.

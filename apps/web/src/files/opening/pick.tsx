@@ -13,7 +13,7 @@ import type { FileStore } from "../store";
 import { useAllFiles, useFilesState } from "../useFiles";
 
 /**
- * Opening a file from My files (docs/plans/my-files.md): one chooser for every tool and page that opens
+ * Opening a file from My files (docs/plans/product/my-files.md): one chooser for every tool and page that opens
  * a file. It lists only the files the opener's `accept` takes (an `<input type="file">` accept, matched
  * by `acceptsFile`), newest first, beside "From this device". A tool in the sandbox reaches it through
  * lab.files.pick; the tool then gets the one file picked, never the list.

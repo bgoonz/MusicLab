@@ -24,7 +24,7 @@ Bryan (15 December): in the app there is sometimes no sound, and it happens when
 - **Safari too, not only the app.** The SDK already sets "playback" in the tool frame in Safari on every tap, and the page and the frame share one audio session, so leaving the page at "auto" only made the same sound play or not depending on what was tapped first. On a computer `navigator.audioSession` changes nothing audible.
 - **Native** (`AudioSessionPlugin.swift`): on a category change, the wanted setting is put back only if the category is now `.ambient` or `.soloAmbient`, never from `.playAndRecord` or `.playback` (WebKit's choice while it listens or plays, or the plugin's own), and at most 3 times in 10 seconds, so it can't loop with WebKit. Typechecked against Capacitor's API with the archive's modules (handoff gotcha); needs a new TestFlight build.
 - **No prompt and no detection.** There is no public API for the switch, so nothing guesses at it.
-- **Tests:** `services/sound/audio-session.test.ts` (start-up, before the page's sound, never over an open microphone, no `audioSession`, a refusing setter); `apps/mobile/ios-project.test.ts` (only from the ambient categories, rate-limited, the page's start-up call); `tests/e2e/tool-page/audio-session-phone.spec.ts` (the page asks for playback at start-up before any tap; a transposed own file asks again after something set "ambient"; it fails without the fix).
+- **Tests:** `services/sound/audio-session.test.ts` (start-up, before the page's sound, never over an open microphone, no `audioSession`, a refusing setter); `apps/mobile/ios-project.test.ts` (only from the ambient categories, rate-limited, the page's start-up call); `tests/e2e/tool-page/mic-and-sound/audio-session-phone.spec.ts` (the page asks for playback at start-up before any tap; a transposed own file asks again after something set "ambient"; it fails without the fix).
 
 ### Checks on the next TestFlight build, silent switch on (about 5 minutes)
 
@@ -133,7 +133,7 @@ Bryan (10 December): "I was not able to use loop pedal in the app … Got an err
 - **Fix:** the getUserMedia wrapper sets `play-and-record` synchronously, just before every open that asks for audio (so the tap still counts). If the open fails and nothing else is listening, it goes back to playback. If WebKit still says the category is wrong, it sets it again and tries once more.
 - **Messages:** every microphone path now uses one set of sentences (`services/sound/mic-access.ts`): the Looper, takes, the record-input picker, `lab.mic`, /audio and live lessons. Each says what happened and what to do, in the app without "browser" or "address bar". Before, the Looper, takes and /audio printed "Couldn't open the microphone: " plus WebKit's own words. A busy or missing input no longer blocks takes for 10 seconds (only a refusal does). The Looper template's input text no longer says "the browser picks".
 - **Checked in the Simulator (iPhone 18 Pro, debug build of this branch):** Looper: Record, the first layer loops, an overdub makes 2 layers, Check input shows a level. The tuner popup: Start listening, Stop mic, Start again, it shows the note. Sing-Back: the live mic and a take together. No microphone errors in the app log.
-- **Tests:** `tests/e2e/tool-page/mic-errors-phone.spec.ts`, 23 Playwright tests at 375 px: `lab.mic`, the Looper and takes, each against NotAllowedError, NotFoundError, NotReadableError, AbortError, OverconstrainedError, WebKit's session refusal and an unknown error. Two more play WebKit's playback rule: the Looper records then overdubs, and a tool's microphone opens, stops and opens again with a take. Both fail without the fix. vitest: the wrapper (`services/sound/audio-session.test.ts`), every kind and message (`services/sound/mic-access.test.ts`), takes and the Looper.
+- **Tests:** `tests/e2e/tool-page/mic-and-sound/mic-errors-phone.spec.ts`, 23 Playwright tests at 375 px: `lab.mic`, the Looper and takes, each against NotAllowedError, NotFoundError, NotReadableError, AbortError, OverconstrainedError, WebKit's session refusal and an unknown error. Two more play WebKit's playback rule: the Looper records then overdubs, and a tool's microphone opens, stops and opens again with a take. Both fail without the fix. vitest: the wrapper (`services/sound/audio-session.test.ts`), every kind and message (`services/sound/mic-access.test.ts`), takes and the Looper.
 
 ### Every path that opens a microphone or camera
 
@@ -146,7 +146,7 @@ Bryan (10 December): "I was not able to use loop pedal in the app … Got an err
 | Calibration                                   | the tool's open microphone, else its own                                      | Simulator (1.0 (3) checks)                      | Details screen                                        |
 | Tuner popup                                   | `lab.mic`                                                                     | Simulator: start, stop, start                   | `micProblem`                                          |
 | /audio                                        | raw audio                                                                     | not run (Beta features)                         | `micProblem`                                          |
-| Live lessons, `live/useCall.ts`               | ideal 48 kHz stereo or voice, camera ideal 720p, saved devices with fallbacks | not run (Beta features)                         | `mediaProblem`, which now uses the same kinds         |
+| Live lessons, `live/call/useCall.ts`               | ideal 48 kHz stereo or voice, camera ideal 720p, saved devices with fallbacks | not run (Beta features)                         | `mediaProblem`, which now uses the same kinds         |
 | Video pickers (Take Video)                    | the system camera, not getUserMedia                                           | covered by `NSCameraUsageDescription` (1.0 (3)) | iOS's own                                             |
 
 Every constraint is `ideal` except a saved device, which is `exact`: if it's gone (an unplugged interface, or iOS gave it a new id) the message says to choose another input. No path fixes a context sample rate before the microphone opens.
@@ -187,7 +187,7 @@ Tests:
   - `apps/web/src/native/audio-session.test.ts`
   - `apps/web/src/sandbox/calibration.test.ts`
   - `apps/mobile/ios-project.test.ts`
-- Playwright: `tests/e2e/tool-page/audio-session-phone.spec.ts`, with a mocked `navigator.audioSession` in both frames.
+- Playwright: `tests/e2e/tool-page/mic-and-sound/audio-session-phone.spec.ts`, with a mocked `navigator.audioSession` in both frames.
 
 **Checked in the Simulator:** Gap Click Ramp in mic mode counts in, clicks and listens. A failed calibration's Details show `pageSession: play-and-record`, `microphonesOpen: 1`, category PlayAndRecord, mode Measurement, output Speaker. The first build showed `microphonesOpen: 0`, because the iPhone's WebKit ignores a getUserMedia assigned on `navigator.mediaDevices`; the wrapper now goes on the prototype. If Bryan's Details ever show `microphonesOpen: 0` while a tool is listening, that wrapper has failed again.
 

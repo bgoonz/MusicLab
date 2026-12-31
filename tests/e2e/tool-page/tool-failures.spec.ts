@@ -3,7 +3,7 @@ import { runTool, status, toolFile, toolFrame } from "../helpers";
 import { SANDBOX_ORIGIN } from "../origins";
 
 /**
- * Tool failures a musician can read (package B2 of docs/plans/professionalization-pass-3.md): a tool that
+ * Tool failures a musician can read (package B2 of docs/plans/product/professionalization-pass-3.md): a tool that
  * can't start (E-10), one that throws while starting (E-11), instrument sounds that don't load (E-12) and
  * MIDI on an iPhone or iPad (E-13). Each says what happened in plain words and what to do next.
  */

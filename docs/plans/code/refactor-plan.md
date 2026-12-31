@@ -75,7 +75,7 @@ Free today: `AdminPage.tsx`, `CalendarPage.tsx`, `LiveRoomPage.tsx`, the Worker'
 
 ## Rules for every task
 
-- Claim the files first (`node scripts/claim.mjs add …`), and `git merge main` before starting.
+- Claim the files first (`node scripts/agents/claim.mjs add …`), and `git merge main` before starting.
 - A split is a **move**: one file per commit, code moved without editing, no new behaviour in that commit.
   Review it with `git diff --color-moved=dimmed-zebra main...`: only imports and exports should show as new.
 - Tests stay as they are while code moves. If a test has to change, the commit is not a pure move; stop.
@@ -181,7 +181,7 @@ one free build. Risk is high: money, quotas and staff-only routes.
 
 **C0.** Build with source maps through `scripts/heavy.sh`, attribute bytes to sources as
 [performance-next.md](../../archive/plans/website/performance-next.md#measurements-zod-and-the-sandbox-bundle-nothing-changed) did,
-run `node scripts/checks/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
+run `node scripts/checks/speed/measure-home-js.mjs`, and add the table to that file. Until this exists, nobody should
 choose what to cut.
 
 **C1.** Commit `82665112` marks the generator package side-effect free and preserves

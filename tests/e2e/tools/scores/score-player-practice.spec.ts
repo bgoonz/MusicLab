@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type {} from "../../../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "../../helpers";
 
-// The practice controls Bryan approved from the Aria plan (docs/plans/aria-sheet-music.md, sections 1 and 2):
+// The practice controls Bryan approved from the Aria plan (docs/plans/songs-and-scores/aria-sheet-music.md, sections 1 and 2):
 // the Hear row's cue (A01), a two-bar count-in (A02), where the speed ramp stops (A03), the tempo playing (A06),
 // starting from a bar touched on the music (A07), Play once (A08), looking ahead (A09), swung sixteenths (A12).
 

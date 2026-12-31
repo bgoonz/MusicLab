@@ -5,7 +5,7 @@
  * this list.
  *
  * "lean-v1" (lean-prompt.ts) is the default since 11 December 2026: Bryan's call after run 1 of
- * docs/plans/ai-build-cost-and-speed.md (equal validity and first runs, about 67% cheaper with a cold
+ * docs/plans/ai-and-money/ai-build-cost-and-speed.md (equal validity and first runs, about 67% cheaper with a cold
  * cache, blind rating 5 wins, 6 losses, 7 the same, which he took as a tie). To roll back, set it to
  * "curated-v1-picked" and deploy the Worker (hosted builds) and the app (own-key builds).
  * "curated-v1-picked" (curated-v1 plus up to two templates matched to a new tool's request, after the
@@ -23,12 +23,12 @@ export const PROMPT_VARIANTS = [
   // curated-v1's cached core, plus up to two templates matched to a new tool's request in a block
   // after it (example-picker.ts).
   "curated-v1-picked",
-  // Step 2 of docs/plans/ai-build-cost-and-speed.md (11 December, the default since run 1): the reference's
+  // Step 2 of docs/plans/ai-and-money/ai-build-cost-and-speed.md (11 December, the default since run 1): the reference's
   // core and the instructions cached, then only the sections and two or three examples a request
   // needs (lean-prompt.ts). About 80,000 tokens instead of 285,000.
   "lean-v1",
   // lean-v1 with only the conventions of templates/README.md, and no cache write for the request's own block
-  // (docs/proposals/ai-call-savings.md): about 10% cheaper by estimate. Not the default yet.
+  // (docs/proposals/ai-and-money/ai-call-savings.md): about 10% cheaper by estimate. Not the default yet.
   "lean-v2",
 ] as const;
 export type PromptVariant = (typeof PROMPT_VARIANTS)[number];
@@ -208,7 +208,7 @@ export interface PromptVersion {
 /**
  * The sticky-routing session (`session_id`) for build calls sent this prompt: the variant and the prompt's
  * hash, so every build with the same cached prefix goes to the provider that holds it (step 1.1 of
- * docs/plans/ai-build-cost-and-speed.md). Never anything about the person or the request.
+ * docs/plans/ai-and-money/ai-build-cost-and-speed.md). Never anything about the person or the request.
  */
 export function buildSessionId(
   version: PromptVersion | undefined,

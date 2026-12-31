@@ -13,7 +13,7 @@ import {
  * code and schemas it was built from, main eaed28b4; not a capture from a phone) and the messages it
  * understands back. A change that fails here breaks every 1.0 app still installed.
  *
- * The guidance (docs/plans/capacitor-app.md#old-app-versions-in-the-wild): host↔sandbox messages only grow. This fixture
+ * The guidance (docs/plans/phone-apps/capacitor-app.md#old-app-versions-in-the-wild): host↔sandbox messages only grow. This fixture
  * changes only when Bryan decides 1.0 is old enough to drop, judged by how few people still run it.
  */
 const fixture = JSON.parse(

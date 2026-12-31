@@ -6,7 +6,7 @@ import { toolGuideSlug } from "../../library/practice-pages/practice-routes";
  *
  * A guide and its tool's practice page answer different searches, so neither repeats the other: the practice page is
  * for someone who wants the tool ("online metronome"), the guide for someone who wants to know how to use it, what a
- * setting does or how it works. Titles and summaries here say so (docs/features/search-and-indexing.md).
+ * setting does or how it works. Titles and summaries here say so (docs/features/operations/search-and-indexing.md).
  */
 export interface ToolGuideEntry {
   /** The template file (templates/{file}.html). */

@@ -7,7 +7,7 @@ import {
 } from "./provider";
 
 /**
- * Dropbox's side of the My files connection (cloud.ts has the flow; docs/plans/my-files-sync.md#dropbox-second). Our
+ * Dropbox's side of the My files connection (cloud.ts has the flow; docs/plans/product/my-files-sync.md#dropbox-second). Our
  * Dropbox app is an "App folder" one, so a key reaches only `Apps/Practice Lab`. Nothing here logs a code or a key.
  */
 

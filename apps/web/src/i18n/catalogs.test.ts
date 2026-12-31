@@ -12,7 +12,7 @@ import pt from "./locales/pt";
 
 /**
  * Every text the app shows through t, tn or msg has a translation in each language, and every
- * translation keeps the text's {placeholders}, links and markup (docs/plans/i18n.md). When this fails
+ * translation keeps the text's {placeholders}, links and markup (docs/plans/product/i18n.md). When this fails
  * after you changed or added English, `npx tsx scripts/i18n.ts todo` lists what each language needs
  * and `apply` writes your translations into the catalogs.
  */

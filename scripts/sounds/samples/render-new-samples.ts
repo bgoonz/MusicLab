@@ -14,9 +14,9 @@
  * Notes more than half a semitone from their name are left out; retune-samples.ts then puts the rest
  * within 10 cents.
  *
- *   npx tsx scripts/sounds/render-new-samples.ts [--probe] [--only trumpet]
+ *   npx tsx scripts/sounds/samples/render-new-samples.ts [--probe] [--only trumpet]
  *
- * Sources (not committed) under ~/.cache/practice-lab-band-sound/src/ (see docs/features/band-sound.md):
+ * Sources (not committed) under ~/.cache/practice-lab-band-sound/src/ (see docs/features/tools/band-sound.md):
  *   nylon/SpanishClassicalGuitar-SFZ+FLAC-20190618/samples/<note>.flac   (the 7z from FreePats, 4.5 MB)
  *   martin/MartinGM2_<midi>_<note>_1.wav  (Discord-SFZ-GM-Bank, "026-Acoustic Guitar (steel)", 3 MB)
  *   trumpet/Sum_SHTrumpet_sus_<note>_v3_rr1.wav  (VSCO-2-CE, Brass/Trumpet/sus, 13 MB)

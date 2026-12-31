@@ -144,7 +144,7 @@ export function SettingsPage() {
         : "free";
   const navigate = useNavigate();
   // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
-  // The app sells nothing and shows no billing (docs/plans/capacitor-app.md, "Payments").
+  // The app sells nothing and shows no billing (docs/plans/phone-apps/capacitor-app.md, "Payments").
   const location = useLocation();
   const billing = !IS_NATIVE && location.hash === "#billing";
   useEffect(() => {

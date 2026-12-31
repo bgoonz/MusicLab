@@ -1520,7 +1520,7 @@ test.describe("the bar playing stays on the screen in a short window", () => {
 
 test.describe("reading ahead on a phone", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
-  // docs/plans/aria-sheet-music.md, A05.
+  // docs/plans/songs-and-scores/aria-sheet-music.md, A05.
   test("chords scrolled by hand while the song plays stay there, the bar playing still marked, until Back to playing", async ({
     page,
   }) => {

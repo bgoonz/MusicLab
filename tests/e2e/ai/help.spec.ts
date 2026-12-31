@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Page help (docs/plans/page-help-chat.md) is behind the "help" feature flag; preview it here.
+// Page help (docs/plans/product/page-help-chat.md) is behind the "help" feature flag; preview it here.
 const previewHelp = (page: import("@playwright/test").Page) =>
   page.addInitScript(() =>
     localStorage.setItem("practice-lab:features", "help"),

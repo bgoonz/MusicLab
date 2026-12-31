@@ -1,6 +1,6 @@
 /**
  * What kind of error a running tool reported, for counting the Workshop's automatic fixes by kind (step 5
- * of docs/plans/ai-build-cost-and-speed.md): which static check would have prevented the most. A label
+ * of docs/plans/ai-and-money/ai-build-cost-and-speed.md): which static check would have prevented the most. A label
  * only; the error's text is never kept.
  */
 export type RuntimeErrorKind =

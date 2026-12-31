@@ -40,7 +40,7 @@ These move together. Missing the second one fails silently or fails a test you w
 | Template conventions | `templates/README.md` (also the prompt) and `templates.test.ts` |
 | A template's filename | `CURATED_EXAMPLES_V1`, `RETIRED_EXAMPLES`, and the bench fixtures that name it |
 | `SDK_VERSION` | every template manifest. Existing saved tools will not load until they are regenerated |
-| `RECOMMENDED_MODELS` | `apps/web/src/workshop/model-guide.ts` |
+| `RECOMMENDED_MODELS` | `apps/web/src/workshop/models/model-guide.ts` |
 | A new `RequestMethod` | `messages.ts`, the SDK wrapper, `controller.ts`, and `run.ts` |
 | A new page | `<Routes>` and the preload list in `App.tsx` |
 | A new Worker route that App Check guards | `appCheckHeaders()` at the call site, and `services/protected-requests.test.ts` |

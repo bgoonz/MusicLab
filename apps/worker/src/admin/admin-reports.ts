@@ -1,9 +1,9 @@
 import type { D1Database } from "../ai/store";
 
 /**
- * Read-only numbers for the admin page's Home and Money groups (docs/proposals/admin-panel.md),
+ * Read-only numbers for the admin page's Home and Money groups (docs/proposals/operations/admin-panel.md),
  * straight from D1. Nothing here changes data or moves money: refunds stay in Stripe, and the
- * `wrangler d1 execute` commands in docs/features/credits.md still mark them done.
+ * `wrangler d1 execute` commands in docs/features/app/credits.md still mark them done.
  */
 
 /** The paid OpenRouter key's limits, set on OpenRouter (not readable here): a total, not monthly. */

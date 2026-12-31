@@ -1,4 +1,4 @@
-// The land line's sign-up sheet: `land-queue/` in the shared folder (scripts/shared-dir.mjs). A landing
+// The land line's sign-up sheet: `land-queue/` in the shared folder (scripts/machine/shared-dir.mjs). A landing
 // waiting for the land lock writes `<branch>.json` there (parts, what, Bryan's words, worktree, the commit it
 // checked, its pid, since). Whoever holds the lock takes every live registration into its merge train
 // (scripts/land.mjs) and, when done, writes `<branch>.result.json` for each, so each waiting process exits

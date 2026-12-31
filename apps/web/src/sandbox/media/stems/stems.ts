@@ -110,7 +110,7 @@ export function stemsFromZip(bytes: ArrayBuffer): StemSet {
 /**
  * Whether this build may send a song to the separation and notes services. Not the iPhone and Android apps: they carry
  * no App Check key, and the Worker gives no ticket without one, so a press there could only be refused (31 December 2026).
- * Making them work in the app also changes its App Store answer about audio (docs/plans/app-store-listing.md).
+ * Making them work in the app also changes its App Store answer about audio (docs/plans/phone-apps/app-store-listing.md).
  */
 export const SENDS_SONGS = !IS_NATIVE;
 

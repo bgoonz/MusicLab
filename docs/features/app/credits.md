@@ -82,7 +82,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   2. Put the site key (public) in `deploy.json` as `appCheckSiteKey`; `scripts/build-prod.mjs` builds the app with it as `VITE_APP_CHECK_SITE_KEY`.
   3. `APP_CHECK_PROJECT_NUMBER` is set in `apps/worker/src/settings.ts` (138237056136). Deploy the app, check checkout still works, then set `APP_CHECK = "true"` and deploy the Worker.
 - **Subscriptions** (Pro, Teacher) come after credit packs.
-- **The live-lesson relay is paid (decided 1 December).** Direct calls are free. The TURN relay, the one part of a live lesson that costs money (Cloudflare: 1,000 GB a month free, then $0.05 per GB), costs **$1 of credit per hour**, taken up front when someone chooses "Use the relay" after a direct call fails. Each purchase is a one-hour credential, and an account can buy at most **4 hours a day**. An hour of a relayed lesson is a few GB, so even past the free tier the price is several times the cost, and with packs at cost plus 40% the person pays $1.40. A failed credential request (no answer, or an answer without a usable TURN server) is charged nothing and doesn't count toward the daily limit. The limit and the credit are reserved in one D1 step, so two requests at once can't both take the last hour, and everyone together can buy at most `TURN_SERVICE_DAILY_HOURS` (100) a day. The page sends a `requestId` per purchase: sending it again returns the hour already paid for (a new credential ending when that hour does), never a second charge. Change the price and the limits with `TURN_HOUR_USD`, `TURN_DAILY_HOURS` and `TURN_SERVICE_DAILY_HOURS` in `wrangler.toml`. Code: `POST /free/turn` in `apps/worker/src/app.ts`, `live/useIceServers.ts`.
+- **The live-lesson relay is paid (decided 1 December).** Direct calls are free. The TURN relay, the one part of a live lesson that costs money (Cloudflare: 1,000 GB a month free, then $0.05 per GB), costs **$1 of credit per hour**, taken up front when someone chooses "Use the relay" after a direct call fails. Each purchase is a one-hour credential, and an account can buy at most **4 hours a day**. An hour of a relayed lesson is a few GB, so even past the free tier the price is several times the cost, and with packs at cost plus 40% the person pays $1.40. A failed credential request (no answer, or an answer without a usable TURN server) is charged nothing and doesn't count toward the daily limit. The limit and the credit are reserved in one D1 step, so two requests at once can't both take the last hour, and everyone together can buy at most `TURN_SERVICE_DAILY_HOURS` (100) a day. The page sends a `requestId` per purchase: sending it again returns the hour already paid for (a new credential ending when that hour does), never a second charge. Change the price and the limits with `TURN_HOUR_USD`, `TURN_DAILY_HOURS` and `TURN_SERVICE_DAILY_HOURS` in `wrangler.toml`. Code: `POST /free/turn` in `apps/worker/src/app.ts`, `live/call/useIceServers.ts`.
 
 ## Running out part-way, and what a build cost (10 December)
 
@@ -90,12 +90,12 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
   (bug hunt 15 December, A-2: before, an account holding $1-2 could spend the paid key without limit on pauses).
   The resumed build charges only the rest. The Worker keeps its draft in
   `run_results`. After adding credits, a request with `resume: <runId>` carries on from it. The app holds the
-  paused build for a day (`services/ai/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
+  paused build for a day (`services/ai/builds/paused-build.ts`), and `POST /free/checkout` takes a Workshop `returnTo`.
 - A finished build whose save fails is kept, not thrown away (bug hunt 15 December, E-2; Bryan, 16 December): the
   save is tried three times over about four seconds, then the build waits on the device
-  (`services/ai/unsaved-build.ts`, a week, per account) and the Workshop page it was built on offers **Save again**
+  (`services/ai/builds/unsaved-build.ts`, a week, per account) and the Workshop page it was built on offers **Save again**
   (and Discard, which asks first), also after a reload. Nothing is built or charged again.
-- A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/run-cost.ts`): credits charged and
+- A finished hosted build reports its cost in the AI bar (`RunCost`, `workshop/build/run-cost.ts`): credits charged and
   left, or free builds left.
 - Checkout analytics: each order gets a random id (`stripe_checkouts.analytics_id`), and the app sends GA4
   `purchase` only after `GET /free/checkout/order` says the order is credited.
@@ -247,7 +247,7 @@ and cost and make a decision."
     the build's limit, not as a whole build call, so a correction still fits.
     `packages/generator/src/prompt/build-choices.test.ts` builds every combination without an AI call.
   - **To compare builds**, a saved version keeps the choices that weren't the defaults (`madeWith`), and the gear shows them.
-  - The choices are kept on the device, per account (`services/ai/build-choices.ts`): the account's settings document
+  - The choices are kept on the device, per account (`services/ai/builds/build-choices.ts`): the account's settings document
     already has the 20 fields `firestore.rules` allows. The build model and effort sync as before.
 - **Claude Opus 5.6** can be chosen, and is never a default (29 December). Anthropic keeps what is sent to it for
   30 days, the same rule as Fable 5.2, which was already offered.
@@ -304,7 +304,7 @@ the paid-build rules (they don't make a build busy and don't count as failed bui
 
 ## Funnel events and inline buy button (7 December 2026)
 
-- **Funnel events** (`apps/web/src/services/analytics/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
+- **Funnel events** (`apps/web/src/services/analytics/funnel.ts`, Google Analytics on the live site only): `sign_up` / `login`, `build_start` / `build_done` / `build_failed` (mode, who pays: visitor, free, credits, browser or server key; a failure's code, never its message), `build_delivered` / `build_delivery_failed` (after `build_done`: the tool was saved and ran with no errors, or the fixed stage delivery stopped at, with `path` direct or reconnect and `step` first pass, automatic or manual fix; `workshop/build/delivery.ts`), `free_builds_used` (once a tab), `begin_checkout` (pack, price, where: `settings` or `free_builds_used`), `checkout_cancelled`, and `purchase` (`purchase-measurement.ts`). No account, email, prompt or payment detail is sent.
 - **Inline buy button** (`app/credits/BuyCredits.tsx`): where a signed-in person's free builds run out, "Buy 500 credits, $5.00" goes straight to Stripe Checkout for the smallest pack on sale (`GET /free/offer` packs), with "Other packs" linking to Plan & billing. Not in the iOS and Android apps.
 
 ## Paid hold decisions (7 December 2026)

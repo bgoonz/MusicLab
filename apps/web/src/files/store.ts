@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import type { ServiceId } from "./connect/cloud-name";
 
 /**
- * My files' storage, whatever backs it (docs/plans/my-files.md#where-the-files-live): the app's Documents
+ * My files' storage, whatever backs it (docs/plans/product/my-files.md#where-the-files-live): the app's Documents
  * folder (native-store.ts) or a folder the musician picked on the website (directory-store.ts). Paths are
  * lists of folder names from the top of My files; names are checked by every store (`checkName`).
  */

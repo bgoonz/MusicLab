@@ -1,4 +1,4 @@
-// The blind model judge for the savings benchmark (docs/proposals/ai-call-savings.md). It compares two
+// The blind model judge for the savings benchmark (docs/proposals/ai-and-money/ai-call-savings.md). It compares two
 // tools for one request, never told what made them, twice with the order swapped; an answer that changes
 // with the order counts as "same". Before its word counts it must pass calibrate(): spot planted bugs,
 // call a tool the same as itself, and agree with Bryan's own December ratings. No network here: the

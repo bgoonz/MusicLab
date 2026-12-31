@@ -131,7 +131,7 @@ export interface Services {
   /** The database supplied to signed-in accounts and public routes that query it directly. */
   db: Firestore | null;
   loadDb: (() => Promise<Firestore>) | null;
-  /** The site's public documents for someone not signed in (services/public-docs.ts); null: use the database. */
+  /** The site's public documents for someone not signed in (services/firestore/public-docs.ts); null: use the database. */
   publicDocs: PublicDocs | null;
   secrets: SecretStore;
   /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */

@@ -327,7 +327,7 @@ export async function fetchFreeOffer(): Promise<FreeOffer | null> {
 /** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
 export function freeGenerator(
   idToken: () => Promise<string | null>,
-  /** Signed out: only the monthly pool's builds, which need no account (docs/plans/monthly-build-pool.md). */
+  /** Signed out: only the monthly pool's builds, which need no account (docs/plans/ai-and-money/monthly-build-pool.md). */
   visitor = false,
 ): ToolGenerator {
   // Everything else is for signed-in accounts only (Bryan, 8 December: no signed-out trial build).

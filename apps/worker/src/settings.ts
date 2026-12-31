@@ -22,7 +22,7 @@ export const FIXED_SETTINGS = {
 
   // With a model for each part (NOTES_PARTS), how many of NOTES_MONTHLY_MAX's and NOTES_DAILY_MAX's songs each song counts as:
   // 11 is 181 a month and 18 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is
-  // about 10.7 cents, so 181 of them stay under $20 (docs/plans/song-studio-transcription.md).
+  // about 10.7 cents, so 181 of them stay under $20 (docs/plans/songs-and-scores/song-studio-transcription.md).
   NOTES_PARTS_COST: "11",
 
   // Held from the free budget while a build runs; the real cost is charged when it ends. A first Opus build
@@ -41,7 +41,7 @@ export const FIXED_SETTINGS = {
   // Live-lesson TURN relay: credit per one-hour credential.
   TURN_HOUR_USD: "1",
 
-  // The monthly pool of free builds (docs/plans/monthly-build-pool.md; POOL_LIVE and POOL_RENEWS_DAY are in
+  // The monthly pool of free builds (docs/plans/ai-and-money/monthly-build-pool.md; POOL_LIVE and POOL_RENEWS_DAY are in
   // wrangler.toml). A little under the $100 of credits, then the brakes: a day's share, builds for one person (an
   // account or a browser) and for one network, a day and a month.
   POOL_CAP_USD: "95",
@@ -55,7 +55,7 @@ export const FIXED_SETTINGS = {
   POOL_RESERVE_USD: "2",
   POOL_MODEL: "anthropic/claude-opus-5.5:medium",
 
-  // Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
+  // Page help, the "?" chat (docs/plans/product/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
   // question (credits are 140 per dollar of model cost, so $0.0714: at $0.0715 exactly 10 credits fell just short), and short answers. HELP_DAILY_MAX is in
   // wrangler.toml.
   HELP_MODEL: "anthropic/claude-haiku-5.5",

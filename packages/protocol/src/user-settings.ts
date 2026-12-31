@@ -12,7 +12,7 @@ export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
 /**
- * The languages the app is written in (docs/plans/i18n.md). English is the source text; the others are
+ * The languages the app is written in (docs/plans/product/i18n.md). English is the source text; the others are
  * translations kept in apps/web/src/i18n/locales. Brazilian Portuguese is "pt".
  */
 export const LANGUAGES = ["en", "es", "pt", "fr", "de", "ja"] as const;

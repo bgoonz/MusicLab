@@ -17,7 +17,7 @@ re-tuning a sound (what it should sound like): also read [references/sound-desig
 |---|---|---|
 | Tool or template (sandbox) | `lab.sound`, `lab.clock`, `lab.render.wav`, `lab.mic`, `lab.timing` | `new AudioContext`/`OfflineAudioContext` (lint rule `audio-context`, `packages/protocol/src/lint.ts`), importing Tone |
 | SDK (`packages/sdk/src`) | Tone.js, on the one shared context | A second live context; Tone's old `Transport`/`Destination` exports (bound to `tone-stand-in.ts`) |
-| App pages (`apps/web/src`) | Raw Web Audio: mic (`sandbox/input.ts`), looper, takes, media transpose (`sandbox/media/mediaGraph.ts`), live lessons (`live/audio.ts`), routine chime | A new context where an existing one fits: each is an audio thread (three in a live lesson crackled) |
+| App pages (`apps/web/src`) | Raw Web Audio: mic (`sandbox/input.ts`), looper, takes, media transpose (`sandbox/media/mediaGraph.ts`), live lessons (`live/mic-and-camera/audio.ts`), routine chime | A new context where an existing one fits: each is an audio thread (three in a live lesson crackled) |
 
 In a tool, schedule every sound at the `time` the clock hands you, and move visuals inside `ui()` so they
 land when the sound is heard (it allows for `lab.timing`'s output delay). `setTimeout` is for UI only
@@ -58,7 +58,7 @@ land when the sound is heard (it allows for `lab.timing`'s output delay). `setTi
   (`cancelable.ts`) and everything but drones goes through the music bus. New SDK sound goes through
   `play()`; anything scheduled another way won't stop.
 - Raw Web Audio loops use the lookahead pattern: a 50 ms timer schedules what falls in the next 250 ms
-  on the audio clock (1.2 s while the tab is hidden). `live/useSharedMetronome.ts` is the model.
+  on the audio clock (1.2 s while the tab is hidden). `live/metronome/useSharedMetronome.ts` is the model.
 - Compare taps to clicks in audio time, never `Date.now()` (`packages/sdk/src/input/time.ts`). Output
   delay comes from the measured figure (`lab.timing`), else the SDK's `outputDelay()`: on an iPhone
   `outputLatency` alone can be out of date or next to nothing.

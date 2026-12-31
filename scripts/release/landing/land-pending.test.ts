@@ -56,7 +56,7 @@ describe("the record of work on main that isn't live", () => {
   });
 });
 
-// The lock is macOS's lockf, or scripts/lockf.mjs on Windows.
+// The lock is macOS's lockf, or scripts/machine/lockf.mjs on Windows.
 describe.runIf(["darwin", "win32"].includes(process.platform))(
   "a landing that stopped after main moved",
   { timeout: 60_000 },

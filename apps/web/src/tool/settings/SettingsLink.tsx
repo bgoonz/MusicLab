@@ -110,7 +110,7 @@ export function SharePanel({
   const [status, setStatus] = useState<"" | "copied" | "failed">("");
   const list = fields ? [...fields] : [];
 
-  // A setup is private (docs/features/setups.md): the link never names one, only the tool.
+  // A setup is private (docs/features/tools/setups.md): the link never names one, only the tool.
   const search = new URLSearchParams(location.search);
   search.delete(SETUP_PARAM);
   const query = search.toString();

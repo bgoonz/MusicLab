@@ -1,6 +1,6 @@
 /**
  * The admin page's groups and its Home ("Needs attention"), without React or data loading, so the
- * rules are tested on their own (docs/proposals/admin-panel.md).
+ * rules are tested on their own (docs/proposals/operations/admin-panel.md).
  */
 
 export const GROUPS = [

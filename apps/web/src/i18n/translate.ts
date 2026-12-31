@@ -1,7 +1,7 @@
 import { LANGUAGES, type Language } from "@practice-lab/protocol";
 
 /**
- * The pure part of the app's translations (docs/plans/i18n.md), shared by the app (i18n/index.ts), the
+ * The pure part of the app's translations (docs/plans/product/i18n.md), shared by the app (i18n/index.ts), the
  * pre-render and the catalog checks. No browser APIs here.
  *
  * The English text in the code is the key: `t("Library")` looks "Library" up in the language's catalog

@@ -1184,7 +1184,7 @@ describe("songScore with the musician's corrections", () => {
 });
 
 /**
- * Phase 0 of docs/plans/song-studio-transcription.md: two controlled information-loss cases at the score
+ * Phase 0 of docs/plans/songs-and-scores/song-studio-transcription.md: two controlled information-loss cases at the score
  * boundary. No microphone, separator or pitch model is involved. What the page and toMidiTracks do by
  * default is unchanged and stays recorded here (the "default" assertions); what the plan fixes is in the
  * blocks after this one (strums, played times, performance MIDI). Assertions marked BASELINE are the

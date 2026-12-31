@@ -12,7 +12,7 @@ record, for a guest (on the device) and for a signed-in account (synced), with n
   MIDI input, a media or video player (reported once on start and again on stop), and every sound it plays
   (reported at most once a second, never followed by a stop). The drill timer and the screen wake lock read the
   same signal. `onActivity(change, source?)` now passes `"sound"` for the second kind.
-- `tool/use-free-play.ts` gives the page a handler for `onActivity` and counts with
+- `tool/practice/use-free-play.ts` gives the page a handler for `onActivity` and counts with
   `services/practice/free-play.ts` (a plain object with an injected clock, tested in `free-play.test.ts`).
 - It is on the three pages where a tool is played on its own: a template's public page
   (`/practice/:slug`, `PracticePage`), a tool's own page (`/t/:id`, `/templates/:file`, `ToolPage`) and a
@@ -44,7 +44,7 @@ freePlay: { tool: "template:<file>" | "tool:<id>" | "community:<id>", title: str
 ```
 
 `startedAt` is the first sound of the sitting, `endedAt` the end of the last counted second. Everything that
-reads sessions as routine history takes `routineSessions(list)` (`services/practice/routines.ts`) so a free-play record
+reads sessions as routine history takes `routineSessions(list)` (`services/practice/routines/routines.ts`) so a free-play record
 never shows up as a routine: the Calendar (so a metronome sitting doesn't end its "first visit" state or count
 towards "Practiced N of the last 7 days"), the routines list's "Last time", the planner's context (what is
 sent to the AI) and spaced review. The Admin session counts (Usage, Accounts, an account's page) count every session record, so they are labelled "routines and free play"; they can't tell the two apart without a new Firestore index. The log (3.3) reads all of them. Backups, restore, moving guest data into an
@@ -61,7 +61,7 @@ after more than a week can count as a new first practice. See [the plan](../../p
 ## Where it shows (U1, 17 December)
 
 A tool card says "Practiced {when}" only from this record: the end of the latest free-play sitting for that tool
-(`services/practice/practiced.ts`, read by `library/useLastPracticed.ts`). A tool that was only opened says "Opened {when}",
+(`services/practice/practiced.ts`, read by `library/your-tools/useLastPracticed.ts`). A tool that was only opened says "Opened {when}",
 from the list of opened tools (`services/tools/recent.ts`), and a public practice page is added to that list only after
 its tool has loaded. The Library, Your tools and Templates cards all use `lastUse()`.
 

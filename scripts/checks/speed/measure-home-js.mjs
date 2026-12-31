@@ -1,13 +1,13 @@
 // Check the homepage's JavaScript against its budget: a synthetic Firebase-configured Vite production
 // build is served from disk at a made-up HTTPS origin, nothing contacts any service, and every script the
 // page loads (including what loads when idle) is counted in Brotli bytes. Exits 1 over the budget
-// (300 KiB, docs/plans/performance-next.md), so it can sit in a check; --report-only prints and exits 0.
+// (300 KiB, docs/plans/code/performance-next.md), so it can sit in a check; --report-only prints and exits 0.
 //
 // It reads the build `npm run speed:ready` leaves in apps/web/dist-e2e-speed (a stand-in Firebase config,
 // its own folder, so the apps/web/dist that deploys is never replaced). Without that build, make it:
 //   WEB_OUT_DIR=dist-e2e-speed VITE_FIREBASE_API_KEY=x VITE_FIREBASE_PROJECT_ID=x VITE_FIREBASE_APP_ID=x \
 //     scripts/heavy.sh npm run build -w @practice-lab/web
-//   node scripts/checks/measure-home-js.mjs [--report-only] [--budget-kib 300] [--dist <folder>]
+//   node scripts/checks/speed/measure-home-js.mjs [--report-only] [--budget-kib 300] [--dist <folder>]
 import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { brotliCompressSync } from "node:zlib";

@@ -242,7 +242,7 @@ Then `npx cap sync` copies `dist-native` into `ios/App/App/public` and `android/
   - `app/page-meta.ts:34,75,82` (canonicals, harmless in the app);
   - `admin/AdminPage.tsx:825` (left out).
 
-  One helper, `siteUrl(path)`, replaces them. `services/ai/browser-generation.ts:24` (the OpenRouter referer)
+  One helper, `siteUrl(path)`, replaces them. `services/ai/builds/browser-generation.ts:24` (the OpenRouter referer)
   is AI and is left out.
 
 ### No service worker (and none possible on iOS)
@@ -386,7 +386,7 @@ AI is left out, so the app calls only:
 
 - `/free/offer`, which is unauthenticated;
 - `/free/practice/{start,finish,verify}`, the completion codes for shared routines
-  (`services/practice/completion-codes.ts:31-40`), which need App Check;
+  (`services/practice/routines/completion-codes.ts:31-40`), which need App Check;
 - feedback.
 
 Live lessons (beta) would add `/free/turn`, but the relay isn't offered in the app. `/free/moderate` (the
@@ -713,7 +713,7 @@ Off unless the musician turns on Settings → Beta features → Live lessons.
 | Camera and mic prompts                        | `NSCameraUsageDescription` + `NSMicrophoneUsageDescription` in Info.plist (the system prompt once; Capacitor then grants the page)                                                                                                                                                        | `CAMERA`, `RECORD_AUDIO`, `MODIFY_AUDIO_SETTINGS` in the manifest; Capacitor asks at runtime |
 | Music mode (raw stereo 48 kHz, Opus 256 kbps) | Check stereo capture and that echo cancellation really turns off; iOS may force voice processing in `.playAndRecord` with `.voiceChat` mode, which the audio-session plugin must not set                                                                                                  | Usually fine                                                                                 |
 | Speaker vs earpiece                           | `.defaultToSpeaker` (above); headphones recommended anyway in music mode                                                                                                                                                                                                                  | Use the `AudioManager` speakerphone default                                                  |
-| Full screen                                   | iPhone has no element full screen in WKWebView. The existing CSS "fill the window" mode (`live/useFullScreen.ts`) is truly full screen in an app (no address bar); hide the status bar with `@capacitor/status-bar` while it's on. iPad: `isElementFullscreenEnabled` is set by Capacitor | `onShowCustomView` handles video; the CSS mode covers the rest                               |
+| Full screen                                   | iPhone has no element full screen in WKWebView. The existing CSS "fill the window" mode (`live/call/useFullScreen.ts`) is truly full screen in an app (no address bar); hide the status bar with `@capacitor/status-bar` while it's on. iPad: `isElementFullscreenEnabled` is set by Capacitor | `onShowCustomView` handles video; the CSS mode covers the rest                               |
 | Background                                    | The call pauses when the app leaves the foreground (iOS stops camera capture for apps without the VoIP/background modes). The room's `useStaleSync` reconnect already handles return. Say so in the room                                                                                  | Same, less strictly                                                                          |
 | Transcript                                    | `webkitSpeechRecognition` in WKWebView is unreliable and would need `NSSpeechRecognitionUsageDescription`. **Spike;** if absent, the app hides the transcript in live lessons                                                                                                             | Android WebView has no `SpeechRecognition`; hide it                                          |
 | Relay                                         | Not offered (see [payments](#v1-nothing-is-sold-in-the-app))                                                                                                                                                                                                                              | Same                                                                                         |

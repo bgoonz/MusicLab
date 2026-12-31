@@ -77,8 +77,8 @@ While it runs, the sandbox also posts `console`, `error`, `request`, `result`, `
 
 ```
 Workshop or the Library's builder
-  └─ ToolGenerator.generate(request)          apps/web/src/services/ai/generation.ts
-       ├─ own key  → browser → OpenRouter     apps/web/src/services/ai/browser-generation.ts
+  └─ ToolGenerator.generate(request)          apps/web/src/services/ai/builds/generation.ts
+       ├─ own key  → browser → OpenRouter     apps/web/src/services/ai/builds/browser-generation.ts
        ├─ hosted   → Worker POST /free/generate
        └─ dev      → local API POST /api/generate
             └─ packages/generator generate.ts
@@ -103,7 +103,7 @@ PlayRoutinePage
        on finish, a SessionRecord is written (the calendar reads sessions; it does not store "done")
 ```
 
-Practice outside a routine is a free-play sitting on the same `sessions` store, with an empty `routineId`. Readers that want routine history use `routineSessions()` in `services/practice/routines.ts`. Counting rules are in [practice time](../features/app/practice-time.md).
+Practice outside a routine is a free-play sitting on the same `sessions` store, with an empty `routineId`. Readers that want routine history use `routineSessions()` in `services/practice/routines/routines.ts`. Counting rules are in [practice time](../features/app/practice-time.md).
 
 A shared routine (`/shared/:id`) is a public Firestore document. Time spent is reported to the Worker, which signs a completion code. The code proves the page was open, not that anyone practised.
 

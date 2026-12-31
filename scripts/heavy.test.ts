@@ -6,7 +6,7 @@ import { delimiter, join } from "node:path";
 import { shellScript } from "./machine/windows.mjs";
 
 // heavy.sh's load gate, with stand-in sysctl and memory_pressure on the PATH and a lock folder of its own.
-// The lock is macOS's lockf, or scripts/lockf.mjs on Windows.
+// The lock is macOS's lockf, or scripts/machine/lockf.mjs on Windows.
 const scratch = mkdtempSync(join(tmpdir(), "pl-heavy-"));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 const script = join(import.meta.dirname, "heavy.sh");

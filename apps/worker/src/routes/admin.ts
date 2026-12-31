@@ -36,7 +36,7 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
     body,
   } = ctx;
 
-  // The admin page's Home and Money (docs/proposals/admin-panel.md): counts and lists, read only.
+  // The admin page's Home and Money (docs/proposals/operations/admin-panel.md): counts and lists, read only.
   app.get("/free/admin/overview", async (c) => {
     c.header("Cache-Control", "no-store");
     const refused = staffOnly(c);

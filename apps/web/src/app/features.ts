@@ -13,7 +13,7 @@ import { IS_NATIVE } from "../platform";
 export const UNFINISHED = {
   /** Public profiles, Discover and posts (phase 15): not tried end to end yet. */
   profiles: ["/discover", "/u", "/profile", "/posts"],
-  /** Page help, the "?" chat paid with credits (docs/plans/page-help-chat.md): owns no pages. */
+  /** Page help, the "?" chat paid with credits (docs/plans/product/page-help-chat.md): owns no pages. */
   help: [],
   /**
    * Record a YouTube video's sound from a link in the media player (lab.media.offer open "link", Song

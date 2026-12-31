@@ -15,7 +15,7 @@ import type { TemplateSummary } from "./lesson";
 import type { ChatMessage, ChatModel } from "../models/openrouter";
 
 /**
- * Page help (docs/plans/page-help-chat.md): answers a musician's question about the page they're on.
+ * Page help (docs/plans/product/page-help-chat.md): answers a musician's question about the page they're on.
  * The instructions and the site guide are built here, on the server, from the same tips the app
  * shows, so the help can't be told to be something else and can't drift from the site.
  */

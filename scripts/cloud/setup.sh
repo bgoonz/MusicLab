@@ -2,7 +2,7 @@
 # Prepares the machine for a Practice Lab session in Claude's cloud (docs/cloud-sessions.md).
 # Bryan pastes this whole file into the cloud environment's "Setup script" box. It runs as root on Ubuntu
 # 24.04 before Claude starts, and the result is saved and reused for about two days. The box holds a copy:
-# after changing this file, paste it again. scripts/cloud.test.ts checks the versions against the repository.
+# after changing this file, paste it again. scripts/cloud/cloud.test.ts checks the versions against the repository.
 #
 # It needs no keys and no env files. Network: "Limited" with "Allow package managers" on, plus these two
 # allowed domains for the test browsers: cdn.playwright.dev and playwright.download.prss.microsoft.com

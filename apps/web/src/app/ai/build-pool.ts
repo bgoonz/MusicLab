@@ -14,7 +14,7 @@ export const uncheckedBrowser = () =>
   );
 
 /**
- * The monthly pool of free builds anyone can use (docs/plans/monthly-build-pool.md), for this person. Asked only once
+ * The monthly pool of free builds anyone can use (docs/plans/ai-and-money/monthly-build-pool.md), for this person. Asked only once
  * something that builds needs to know (`need`), and only when the offer has a pool; null until then.
  */
 export function useBuildPool(options: {

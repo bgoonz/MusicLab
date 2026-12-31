@@ -31,7 +31,7 @@ const WAITS_MS = 10_000;
 
 /**
  * Files wait to go up, and the browser may clear them: it hasn't promised to keep this site's storage. After a while
- * without a visit Safari does (docs/features/my-files.md).
+ * without a visit Safari does (docs/features/app/my-files.md).
  */
 function useMayBeCleared(waits: boolean): boolean {
   const [may, setMay] = useState(false);

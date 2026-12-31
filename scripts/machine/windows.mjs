@@ -1,5 +1,5 @@
 // What the release scripts need on Windows to run the same commands as on the Mac. Nothing here changes
-// anything on another system. The lock is in scripts/lockf.mjs; setting up the PC is in docs/setup.md.
+// anything on another system. The lock is in scripts/machine/lockf.mjs; setting up the PC is in docs/setup.md.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { delimiter, dirname, join } from "node:path";

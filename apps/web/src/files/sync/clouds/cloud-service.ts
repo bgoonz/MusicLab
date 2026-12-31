@@ -1,7 +1,7 @@
 import { safeFileName, safeName } from "../../layout";
 
 /**
- * What My files sync needs from the musician's own cloud storage (docs/plans/my-files-sync.md). Google Drive
+ * What My files sync needs from the musician's own cloud storage (docs/plans/product/my-files-sync.md). Google Drive
  * and Dropbox each become one class behind this; the queue, the index and the conflict rules (sync-engine.ts)
  * never know which one it is. Paths are names from the top of the Practice Lab folder there, as in
  * `FileStore`: a service that thinks in folder ids (Drive) keeps that map to itself.

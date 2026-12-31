@@ -38,7 +38,7 @@ export interface GeneratorSources {
 
 /**
  * The "## Conventions" part of templates/README.md: the rest is a catalogue and notes for contributors, about
- * a quarter of the lean prompt (docs/proposals/ai-call-savings.md). The whole text if that heading ever goes.
+ * a quarter of the lean prompt (docs/proposals/ai-and-money/ai-call-savings.md). The whole text if that heading ever goes.
  */
 export function conventionsOnly(readme: string): string {
   const start = readme.indexOf("## Conventions");
@@ -238,7 +238,7 @@ export interface BuildHints {
 }
 
 /**
- * How long the cached prompt prefix lives (step 1.3 of docs/plans/ai-build-cost-and-speed.md, 11 December).
+ * How long the cached prompt prefix lives (step 1.3 of docs/plans/ai-and-money/ai-build-cost-and-speed.md, 11 December).
  * A 5-minute cache write costs 1.25 times the input price and a 1-hour one 2 times; a read costs 0.1 times
  * either way and restarts the timer. Build usage since 10 December showed one hosted build in a day, cold,
  * with no change or fix after it: the hour was paid for and never used. A build's own correction and the

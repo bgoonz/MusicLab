@@ -18,7 +18,7 @@ Which file to open for what. Every kind of document has one home.
 | What was live before each deploy, and how to roll back | [rollback.md](rollback.md). `node scripts/deploy.mjs row …` adds the row before a deploy. |
 | How to set up a computer and publish | [setup.md](setup.md) |
 | How the code fits together | [code-architecture/](code-architecture/README.md), and the SDK's [REFERENCE.md](../packages/sdk/REFERENCE.md) |
-| How musicians find us: the one adoption plan, the texts ready to post, and what has been posted | [plans/adoption-plan.md](plans/reaching-musicians/adoption-plan.md) |
+| How musicians find us: the one adoption plan, the texts ready to post, and what has been posted | [plans/reaching-musicians/adoption-plan.md](plans/reaching-musicians/adoption-plan.md) |
 | What to build next | [proposals/](proposals/README.md): one ranked list of open proposals, then the docs by area |
 | A piece of work with steps | [plans/](plans/README.md). A short session: [follow-ups](plans/follow-ups.md) |
 | Research findings and study designs | [investigations/](investigations/README.md) |
@@ -89,6 +89,6 @@ Business details stay in `docs/notes/`, which git ignores.
 Admin → Docs serves the Markdown, images and PDFs under `docs/` from the staff-only Worker (the App Store screenshots are listed by name only, "not bundled"). `apps/worker/src/admin/docs-library.ts` also includes tracked repository Markdown such as the root README and SDK reference. A Worker deploy refreshes the library; "Docs as of <date>" over the contents is the date of the commit it was built from.
 
 A smaller set is bundled for the admin chat (`apps/worker/src/admin/admin-docs.ts`): `HANDOFF.md`, `rules.md`, `setup.md`, this index, `proposals/README.md`, `code-architecture/*.md`,
-`features/credits.md`, `features/live-lessons.md`, `features/search-and-indexing.md` and
+`features/app/credits.md`, `features/app/live-lessons.md`, `features/operations/search-and-indexing.md` and
 `security/sandbox-security.md`. Moving or renaming one of those means editing that file. The admin page links to
-`features/search-and-indexing.md` and `features/google-ads.md` on GitHub.
+`features/operations/search-and-indexing.md` and `features/operations/google-ads.md` on GitHub.

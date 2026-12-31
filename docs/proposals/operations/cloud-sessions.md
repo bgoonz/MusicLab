@@ -273,7 +273,7 @@ one Mac deploys.
   first, so Bryan doesn't have to repeat the rules.
 - `scripts/cloud/ready.sh`: each session's first command. Installs packages and says what works.
 - `.githooks/pre-push`: cloud sessions can push only `claude/...` branches.
-- `scripts/cloud.test.ts`: tests all three with stand-in tools, and fails when Node, pnpm or Playwright moves
+- `scripts/cloud/cloud.test.ts`: tests all three with stand-in tools, and fails when Node, pnpm or Playwright moves
   on and the setup script doesn't. When it does change, Bryan pastes it into the environment again.
 - `docs/cloud-sessions.md`: the short guide.
 

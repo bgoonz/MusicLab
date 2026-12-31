@@ -25,7 +25,7 @@ const MAX_MESSAGE = 5000;
 
 /**
  * Pictures need the Worker, which emails them. Not in the phone apps yet: Apple's privacy answers and the camera
- * permission's words don't cover them (docs/features/feedback-pictures.md).
+ * permission's words don't cover them (docs/features/app/feedback-pictures.md).
  */
 const PICTURES_OK = Boolean(FREE_API) && !IS_NATIVE;
 

@@ -55,7 +55,7 @@ export function Text({
 
 /**
  * A translated sentence with parts that are elements, so it stays one sentence in every language
- * (docs/plans/i18n.md): `<Sentence text={t("This page couldn't be shown. {reload} or go back.")}
+ * (docs/plans/product/i18n.md): `<Sentence text={t("This page couldn't be shown. {reload} or go back.")}
  * reload={<Button …>{t("Reload")}</Button>} />`. Each `{name}` is replaced by the prop of that name;
  * the text between keeps its page-text markup (links, bold).
  */

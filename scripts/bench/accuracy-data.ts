@@ -1,6 +1,6 @@
 /**
  * Writes apps/web/src/accuracy/accuracy-data.json, the numbers the public accuracy page shows, from the
- * listening bench's own output (docs/features/listening-bench.md). Nothing here is measured or estimated:
+ * listening bench's own output (docs/features/tools/listening-bench.md). Nothing here is measured or estimated:
  * every figure is copied from a bench run, so the page can only show what the bench measured.
  *
  *   npm run accuracy:data

@@ -75,7 +75,7 @@ needs a connection. Back online, the page comes back by itself. This also runs o
 - **vitest:** `chooseSandboxOrigin` (online/offline/platform/fallback), the offline progress queue
   (save offline, flush on reconnect, newer save wins, load fallbacks), `offlineNotice` (which wording on
   which page), and the offline sandbox headers.
-- **Playwright** (`tests/e2e/offline.spec.ts`), with the browser set offline: a template opens and runs
+- **Playwright** (`tests/e2e/offline/offline.spec.ts`), with the browser set offline: a template opens and runs
   from a stand-in for the bundled sandbox (routes answer it from the built sandbox with the same headers the
   native code sends), samples load from it, a saved tool runs, the offline note shows, and Community says
   it needs a connection; and, online with the live sandbox unreachable, a tool moves to the copy with no

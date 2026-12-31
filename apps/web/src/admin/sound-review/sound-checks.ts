@@ -1,5 +1,5 @@
 /**
- * The machine's ear for the sound review page (docs/features/sound-review.md): loudness, clipping and
+ * The machine's ear for the sound review page (docs/features/tools/sound-review.md): loudness, clipping and
  * "thin" tone, measured on a rendered clip's samples. Pure, so scripts/sound-review/render.ts, the
  * page and the tests share it. It finds what is worth a listen; it does not judge how anything sounds.
  */

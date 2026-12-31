@@ -1,19 +1,19 @@
 // Path claims: who holds which files right now, on this computer. A claim is a row in one SQLite file in the
-// shared git folder (`<git common dir>/practice-lab/claims.db`, see scripts/shared-dir.mjs), so every worktree
+// shared git folder (`<git common dir>/practice-lab/claims.db`, see scripts/machine/shared-dir.mjs), so every worktree
 // sees it at once and nothing is committed. Taking a claim is one transaction: a path another holder has a live
 // claim on is refused, naming the holder.
 //
 // Claims are taken two ways:
-//   - by hand, before you start:  node scripts/claim.mjs add "<session label>" <path or dir/>... [--intent "<why>"] [--hours 12]
-//   - by the edit hook (scripts/claim-hook.mjs), before each file edit: it takes or refreshes a 2-hour lease on
+//   - by hand, before you start:  node scripts/agents/claim.mjs add "<session label>" <path or dir/>... [--intent "<why>"] [--hours 12]
+//   - by the edit hook (scripts/agents/claim-hook.mjs), before each file edit: it takes or refreshes a 2-hour lease on
 //     the file, or refuses the edit when someone else holds it.
 // Other commands:
-//   node scripts/claim.mjs                     list live claims (same as `list`)
-//   node scripts/claim.mjs clear               release this worktree's claims (main checkout: give --label or --holder)
-//   node scripts/claim.mjs release <path>...   release claims on these paths, whoever holds them (the holder is done
+//   node scripts/agents/claim.mjs                     list live claims (same as `list`)
+//   node scripts/agents/claim.mjs clear               release this worktree's claims (main checkout: give --label or --holder)
+//   node scripts/agents/claim.mjs release <path>...   release claims on these paths, whoever holds them (the holder is done
 //                                              or gone; say so to them or Bryan)
-//   node scripts/claim.mjs release --gone      release claims whose worktree no longer exists, and expired ones
-//   node scripts/claim.mjs feed                follow the one-line feed of claims, refusals and releases (tail -f)
+//   node scripts/agents/claim.mjs release --gone      release claims whose worktree no longer exists, and expired ones
+//   node scripts/agents/claim.mjs feed                follow the one-line feed of claims, refusals and releases (tail -f)
 //
 // Who is a holder: one worktree is one agent, so a claim made in a worktree belongs to that worktree. In the main
 // checkout, which many sessions share, it belongs to the session (the hook's session id) or the label given.

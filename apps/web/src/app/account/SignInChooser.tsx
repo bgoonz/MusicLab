@@ -20,7 +20,7 @@ const c = classes(styles);
  *
  * It also opens by itself the first time someone opens the app signed out (Bryan, 9 December 2026),
  * once per install: "Not now" leaves them a guest, and the Sign in buttons on Library, in Settings and
- * in the menu are there afterwards. Guest mode stays (docs/plans/capacitor-app.md, App Review 5.1.1).
+ * in the menu are there afterwards. Guest mode stays (docs/plans/phone-apps/capacitor-app.md, App Review 5.1.1).
  */
 export function SignInChooser() {
   const { auth } = useServices();

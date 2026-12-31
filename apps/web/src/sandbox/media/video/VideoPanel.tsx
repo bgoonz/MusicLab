@@ -106,7 +106,7 @@ export function VideoPanel({
   const section = useRef<HTMLElement>(null);
   const fullPageButton = useRef<HTMLButtonElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
-  /** Full page: where the page's Undo message is drawn, over the video (app/interaction/cover.ts). */
+  /** Full page: where the page's Undo message is drawn, over the video (app/interaction/dialogs/cover.ts). */
   const over = useRef<HTMLDivElement>(null);
   /** The tool frame's width and the window's size, for videoLayout. */
   const [space, setSpace] = useState({ frame: 0, width: 0, height: 0 });
