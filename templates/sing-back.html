@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -962,6 +962,23 @@
     }
     segment.push({ pitch, at: now });
     heardAt = now;
+  });
+
+  // Unplugged, or stopped from the app, with a question still open: nobody can be heard, so it isn't
+  // counted as a miss. Next opens the microphone again. (Stop has no question left by now.)
+  lab.mic.onChange((on) => {
+    if (on || !current || !$("start").playing) return;
+    micError = "The microphone went off.";
+    if ($("skip").disabled) return; // answered already
+    asked += 1;
+    listening = false;
+    segment = [];
+    lab.sound.cancelScheduled();
+    buttons("idle");
+    $("prompt").textContent = "Microphone off: press Next to go on";
+    $("verdict").textContent =
+      "The microphone went off, so this one doesn't count.";
+    endTake(null);
   });
 
   /** A note ends at a silence or a jump: keep it if it was held steady long enough. */

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -2428,13 +2428,17 @@
               : stemLines && !chosenOne()
                 ? "Written down, each instrument from its own part: check it by ear."
                 : "Written down from listening: check it by ear.",
+        // Heard again and it failed: the page is still the one from before.
+        heard && noteTrouble
+          ? `${noteTrouble} The notes written before stay.`
+          : "",
         partsTrouble,
         state.duration > LIMIT
           ? `This is the first ${LIMIT / 60} minutes.`
           : "",
       ]
-        .join(" ")
-        .trim(),
+        .filter(Boolean)
+        .join(" "),
     );
     drawParts();
     draw();
@@ -2461,9 +2465,11 @@
     stopped = true;
     $("wait").hidden = true;
     settle(
-      score
-        ? "Stopped. These are the chords; Listen again in Settings writes the notes too."
-        : "Stopped. Press Listen again in Settings to start over.",
+      pitched()
+        ? "Stopped. The notes written before stay."
+        : score
+          ? "Stopped. These are the chords; Listen again in Settings writes the notes too."
+          : "Stopped. Press Listen again in Settings to start over.",
     );
     draw();
   });
@@ -3192,7 +3198,10 @@
         const count = g.to - g.from;
         more.textContent = `${barTimes.length ? `${clock(barTimes[g.from])} · ` : ""}${count} ${count === 1 ? "bar" : "bars"}`;
         head.append(name, more);
-        head.setAttribute("aria-label", `${g.label}, ${count} bar${count === 1 ? "" : "s"}: go there`);
+        head.setAttribute(
+          "aria-label",
+          `${g.label}, ${count} bar${count === 1 ? "" : "s"}: go there`,
+        );
         box.append(head);
       }
       const row = document.createElement("div");

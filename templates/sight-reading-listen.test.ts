@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { parseAbc } from "../packages/sdk/src/reading/abc";
@@ -427,6 +427,7 @@ describe("Play It as Written: a passage from a file", () => {
     Object.assign(scope, {
       listening: false,
       asking: null,
+      waiting: () => false,
       setting: { timing: { value: "free" }, input: { value: "keys" } },
       $: () => standIn(),
       written: [],
@@ -569,4 +570,124 @@ it("Play It as Written: a run with nothing right is no best", () => {
     expect(isBest(head, {}, 40)).toBe(true);
     expect(isBest(head, { k: 40 }, 40)).toBe(false);
   }
+});
+
+describe("Play It as Written: the microphone goes off", () => {
+  const FILE = "sight-reading-listen.html";
+  const listen = (mode: string, scope: Record<string, any>) => {
+    let changed: (on: boolean) => void = () => {};
+    scope.lab.mic = { onChange: (then: typeof changed) => (changed = then) };
+    runScript(cutScript(FILE, "lab.mic.onChange((on) =>", mode), scope);
+    changed(false);
+  };
+  const take = (timing: string, running: boolean, input = "mic") => {
+    const said: string[] = [];
+    const scope: Record<string, any> = {
+      lab: { clock: { running } },
+      listening: true,
+      setting: { input: { value: input }, timing: { value: timing } },
+      stopListening: () => (scope.listening = false),
+      say: (text: string) => said.push(text),
+    };
+    listen("function tunesMode(", scope);
+    return [scope.listening, said.length];
+  };
+  it("ends the take unscored, in both timings", () => {
+    expect(take("beat", true)).toEqual([false, 1]);
+    expect(take("free", false)).toEqual([false, 1]);
+  });
+  it("still scores a take whose music is over, and leaves MIDI alone", () => {
+    expect(take("beat", false)).toEqual([true, 0]);
+    expect(take("beat", true, "midi")).toEqual([true, 0]);
+  });
+
+  const wait = (running: boolean, clock: boolean) => {
+    const calls: string[] = [];
+    listen("function waitMode(", {
+      lab: { clock: { running: clock } },
+      micInput: () => true,
+      running,
+      stop: () => calls.push("stop"),
+      stopAll: () => calls.push("stopAll"),
+    });
+    return calls;
+  };
+  it("Wait for me keeps its place, a run in time ends, and nothing else happens", () => {
+    expect(wait(true, false)).toEqual(["stop"]);
+    expect(wait(false, true)).toEqual(["stopAll"]);
+    expect(wait(false, false)).toEqual([]);
+  });
+});
+
+describe("Play It as Written: a Library piece still opening", () => {
+  const cut = (heads: string[]) =>
+    heads
+      .map((head) =>
+        cutScript("sight-reading-listen.html", head, "function tunesMode("),
+      )
+      .join("\n");
+  function choosing() {
+    const made: Record<string, any> = { tune: { value: "lib:a" } };
+    const button = { disabled: false };
+    const files: Record<string, (file: unknown) => void> = {};
+    const scope: Record<string, any> = {
+      $: (id: string) => (made[id] ??= standIn({ playing: true })),
+      startButton: () => button,
+      passage: { title: "Old" },
+      opening: null,
+      listening: false,
+      asking: null,
+      drill: null,
+      library: [{ id: "a" }, { id: "b" }],
+      ready: vi.fn(),
+      stopReplay: () => {},
+      lab: {
+        library: {
+          open: ({ id }: { id: string }) =>
+            new Promise((done) => (files[id] = done)),
+        },
+        reading: { open: async (file: unknown) => file },
+        clock: { running: false },
+      },
+      setting: { timing: { value: "free" }, input: { value: "keys" } },
+    };
+    const run = runScript(
+      `${cut(["const waiting =", "function choose(", "async function chooseLibrary(", "function stopListening(", "async function start("])}
+       return { choose, start, stopListening };`,
+      scope,
+    );
+    const settle = () => new Promise((done) => setTimeout(done));
+    return { scope, button, files, settle, ...run };
+  }
+  it("holds Start until it's here", async () => {
+    const { scope, button, files, settle, choose, start } = choosing();
+    choose();
+    expect(button.disabled).toBe(true);
+    await start();
+    expect([scope.listening, scope.$("start").playing]).toEqual([false, false]);
+    files.a!({ title: "New" });
+    await settle();
+    expect(scope.passage.title).toBe("New");
+    expect(button.disabled).toBe(false);
+  });
+  it("gives way to another chosen meanwhile", async () => {
+    const { scope, button, files, settle, choose } = choosing();
+    choose();
+    scope.$("tune").value = "lib:b";
+    choose();
+    files.a!({ title: "A" });
+    await settle();
+    expect([scope.passage.title, button.disabled]).toEqual(["Old", true]);
+    files.b!({ title: "B" });
+    await settle();
+    expect([scope.passage.title, button.disabled]).toEqual(["B", false]);
+    expect(scope.ready).toHaveBeenCalledOnce();
+  });
+  it("a take ended by a change isn't scored later as the next one", () => {
+    const { scope, stopListening } = choosing();
+    scope.scoring = 7;
+    scope.clearTimeout = vi.fn();
+    stopListening();
+    expect(scope.clearTimeout).toHaveBeenCalledWith(7);
+  });
 });
