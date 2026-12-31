@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -1324,7 +1324,7 @@
       return;
     }
     $("passage-score").clear();
-    let left = Math.max(0, Math.round(Number($("scan").value) || 0));
+    let left = scanSeconds();
     $("take").textContent = "Stop";
     const go = () => {
       clearInterval(countdown);
@@ -1364,7 +1364,18 @@
     setMode();
     persist();
   });
-  $("scan").addEventListener("change", persist);
+  let scan = 8;
+  /** Seconds to read before a take. An emptied box keeps the last ones. */
+  function scanSeconds() {
+    const typed = $("scan").valueAsNumber;
+    if (Number.isFinite(typed))
+      scan = Math.min(30, Math.max(0, Math.round(typed)));
+    return scan;
+  }
+  $("scan").addEventListener("change", () => {
+    $("scan").value = scanSeconds();
+    persist();
+  });
 
   // ---- Hear your timing: the written rhythm (rim) with what you played (clap) on top. ----
   let lastRun = null;
@@ -1413,7 +1424,7 @@
               ? kept && { bpm: kept.bpm, mode: kept.mode }
               : { bpm: lab.clock.bpm, mode: $("mode").value }),
             passage: passageNumber,
-            scan: Number($("scan").value),
+            scan: scanSeconds(),
             strictness: $("strictness").value,
           },
     );
