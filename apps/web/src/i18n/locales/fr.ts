@@ -1301,6 +1301,11 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Votre outil {title} est prêt.",
+  "Your tool {title} is ready. It's in Your tools.": "Votre outil {title} est prêt. Il est dans Vos outils.",
+  "Your build finished, but its result couldn't be read.": "La création est terminée, mais son résultat n'a pas pu être lu.",
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Il n'y avait plus assez de crédits. Ajoutez des crédits, puis continuez sur l'appareil où vous avez commencé.",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Gardez cette page ouverte jusqu'à la fin. Avec votre propre clé, l'outil est créé ici : fermer la page arrête la création.",
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Vous pouvez fermer cette page. La création continue, et votre outil sera dans Vos outils la prochaine fois que vous ouvrirez Practice Lab, sur tout appareil où vous êtes connecté.",
   "Your tool is ready.": "Votre outil est prêt.",
   "Open": "Ouvrir",
   "A build failed: {error}": "Une création a échoué\u00a0: {error}",

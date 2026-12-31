@@ -1301,6 +1301,11 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "ツール {title} ができました。",
+  "Your tool {title} is ready. It's in Your tools.": "ツール {title} ができました。マイツールに入っています。",
+  "Your build finished, but its result couldn't be read.": "作成は完了しましたが、結果を読み取れませんでした。",
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "クレジットが足りなくなりました。クレジットを追加してから、作成を始めた端末で続けてください。",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "完了するまでこのページを開いたままにしてください。自分のキーを使う場合はこのページで作成するため、閉じると作成が止まります。",
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "このページは閉じてもかまいません。作成はそのまま続き、次に Practice Lab を開くと、ログインしているどの端末でもマイツールにツールが入っています。",
   "Your tool is ready.": "ツールができました。",
   "Open": "開く",
   "A build failed: {error}": "作成に失敗しました：{error}",

@@ -233,9 +233,44 @@ export function finishBuild(
   }
 }
 
+/** This device's entry for a run, if it was started here. */
+export const entryOfRun = (owner: string, runId: string) =>
+  read(owner).find((entry) => entry.run?.id === runId) ?? null;
+
+/**
+ * Record a build that ended with its page closed (workshop/collect-builds.ts), whichever device it was
+ * started on, and say so on this page. `quiet`: it was known already.
+ */
+export function recordCollected(
+  owner: string,
+  build: Pick<BuildEntry, "mode" | "prompt" | "startedAt"> & { runId: string },
+  result: Pick<BuildEntry, "status"> &
+    Partial<Pick<BuildEntry, "toolId" | "title" | "error" | "page">>,
+  { quiet = false, now = Date.now() } = {},
+) {
+  const { runId, ...about } = build;
+  const entry: BuildEntry = {
+    ...(entryOfRun(owner, runId) ?? {
+      ...about,
+      prompt: about.prompt.slice(0, PROMPT_CHARS),
+      id: `build-${runId.slice(0, 10)}`,
+      model: "",
+    }),
+    finishedAt: now,
+    toolId: null,
+    title: null,
+    ...result,
+    error: result.error?.slice(0, 300) ?? null,
+  };
+  const others = read(owner).filter((e) => e.id !== entry.id);
+  write(owner, normalize([entry, ...others], now));
+  if (!quiet) for (const listener of finishedListeners) listener(entry);
+}
+
 // ---------- builds that finish away from the Workshop ----------
 
 let workshopsOpen = 0;
+export const workshopOpen = () => workshopsOpen > 0;
 const finishedListeners = new Set<(entry: BuildEntry) => void>();
 
 /** The Workshop calls this while it's on screen, so finished builds are announced only elsewhere. */

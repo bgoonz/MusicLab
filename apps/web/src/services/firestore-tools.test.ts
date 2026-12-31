@@ -9,6 +9,7 @@ const store = new Map<string, Record<string, unknown>>();
 const DELETE = Symbol("deleteField");
 let auto = 0;
 const reads = vi.fn();
+let beforeCommit = () => {};
 
 type Ref = { path: string; id: string };
 type Col = { col: string };
@@ -77,8 +78,10 @@ vi.mock("firebase/firestore", () => {
     },
     writeBatch: () => {
       const ops: (() => void)[] = [];
+      const written: string[] = [];
       return {
         set: (ref: Ref, data: Record<string, unknown>) => {
+          if (ref.path.includes("/versions/")) written.push(ref.path);
           ops.push(() => store.set(ref.path, structuredClone(data)));
         },
         update: (ref: Ref, fields: Record<string, unknown>) => {
@@ -88,6 +91,12 @@ vi.mock("firebase/firestore", () => {
           ops.push(() => store.delete(ref.path));
         },
         commit: async () => {
+          beforeCommit();
+          // firestore.rules: a version is written once, and a refused write refuses its whole batch.
+          if (written.some((path) => store.has(path)))
+            throw Object.assign(new Error("denied"), {
+              code: "permission-denied",
+            });
           for (const op of ops) op();
         },
       };
@@ -212,5 +221,51 @@ describe("Recently deleted (Firestore)", () => {
     ).toMatchObject([{ id: "new-one" }]);
     expect([...store.keys()].some((p) => p.includes("old-one"))).toBe(false);
     expect((await tools.listDeleted()).map((t) => t.id)).toEqual(["new-one"]);
+  });
+});
+
+describe("a version saved by more than one device (NewVersion.versionId)", () => {
+  beforeEach(() => store.clear());
+  const repo = () => new FirestoreToolRepository({} as never, "uid-1");
+  const input = {
+    versionId: "run-1",
+    tool: tool("drone-1"),
+    label: "Built: a drone",
+    kind: "created",
+  } as const;
+
+  it("is there once, and the second save gets what the first one made", async () => {
+    const first = await repo().addVersion(input);
+    expect(first.version.id).toBe("run-1");
+    expect(await repo().addVersion(input)).toEqual(first);
+    expect(await repo().versions("drone-1")).toHaveLength(1);
+  });
+
+  it("also when the other device saves it in the same moment", async () => {
+    beforeCommit = () => {
+      beforeCommit = () => {};
+      // Theirs lands first, whole; ours is then refused.
+      store.set("users/uid-1/tools/drone-1/versions/run-1", {
+        id: "run-1",
+        toolId: "drone-1",
+        number: 1,
+        label: "theirs",
+      });
+      store.set("users/uid-1/tools/drone-1", {
+        id: "drone-1",
+        versionCount: 1,
+      });
+    };
+    const saved = await repo().addVersion(input);
+    expect(saved.version.label).toBe("theirs");
+    expect(saved.record.versionCount).toBe(1);
+  });
+
+  it("a save refused for another reason still fails", async () => {
+    beforeCommit = () => {
+      beforeCommit = () => {};
+      throw new Error("offline");
+    };
+    await expect(repo().addVersion(input)).rejects.toThrow("offline");
   });
 });

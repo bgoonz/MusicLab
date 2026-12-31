@@ -786,6 +786,8 @@ export function createCloudApp(deps: CloudDeps) {
 export async function forgetDeletedAccount(
   request: Request,
   deps: KeyDeps & Pick<CloudDeps, "verify">,
+  /** Anything else of the account's to remove, whether or not its connections could be. */
+  also: (uid: string) => Promise<void> = async () => {},
 ): Promise<void> {
   const text = await request.text();
   if (text.length > 4096 || !text.includes("account_deleted")) return;
@@ -795,7 +797,8 @@ export async function forgetDeletedAccount(
     request.headers.get("authorization") ?? "",
   )?.[1];
   const user = token ? await deps.verify(token) : null;
-  if (user) await disconnect(deps, user.uid);
+  if (!user) return;
+  await also(user.uid).finally(() => disconnect(deps, user.uid));
 }
 
 const listOf = (value: unknown) =>

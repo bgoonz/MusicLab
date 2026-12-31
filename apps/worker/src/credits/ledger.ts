@@ -21,7 +21,8 @@ import type { D1Database } from "../ai/store";
  *   ended cancelled, failed or expired without a charge PAID_UNCHARGED_DAILY_LIMIT times in a UTC day
  *   gets no new paid build until the next UTC day (`unchargedToday`, checked in app.ts `paidRun`).
  *   Not counted: a build that paused because the person ran short of credits, and one OpenRouter
- *   refused for money (`spending_limit`): neither was the person's doing (Bryan, 10 December).
+ *   refused for money (`spending_limit`): neither was the person's doing (Bryan, 10 December). Nor
+ *   is a build whose host stopped half-way (`interrupted`, ai/build-host.ts).
  */
 
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
@@ -721,7 +722,7 @@ export class CreditLedger {
            AND (outcome IS NULL OR substr(outcome, 1, 2) <> 'ok')
            AND COALESCE(charged_micro, 0) = 0
            AND (failure_reason IS NULL
-                OR (failure_reason <> 'credits_short'
+                OR (failure_reason NOT IN ('credits_short', 'interrupted')
                     AND substr(failure_reason, 1, 15) <> 'spending_limit:'))`,
       )
       .bind(uid, since)

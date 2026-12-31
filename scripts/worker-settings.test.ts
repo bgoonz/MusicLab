@@ -17,7 +17,7 @@ const toml = readFileSync(join(root, "apps/worker/wrangler.toml"), "utf8");
 
 /** Settings the code has a value of its own for, set nowhere now; Cloudflare's bindings are not settings. */
 const UNSET = ["WELCOME_DAILY_MAX", "WELCOME_FROM"];
-const BINDINGS = ["DB", "ALERT_EMAIL"];
+const BINDINGS = ["DB", "ALERT_EMAIL", "BUILD_RUNS", "RUN_HOST"];
 
 describe("the live Worker's settings", () => {
   it(`stay at ${MOST_SETTINGS} or fewer: Cloudflare refuses a deploy with more than 64`, () => {

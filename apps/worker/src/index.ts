@@ -17,6 +17,13 @@ import { budgetPeriod, readConfig } from "./config";
 import { sources } from "./ai/sources";
 import { listedSources } from "./ai/template-status";
 import { FreeStore, type D1Database } from "./ai/store";
+import {
+  BuildHost,
+  handOverTo,
+  type HostNamespace,
+  type HostState,
+  type RunHost,
+} from "./ai/build-host";
 import { CreditLedger } from "./credits/ledger";
 import { RewardFeedbackStore } from "./feedback/reward-feedback";
 import { PaymentRecords } from "./credits/payments";
@@ -71,6 +78,10 @@ interface Env {
   GOOGLE_DRIVE_CLIENT_SECRET?: string;
   DROPBOX_APP_SECRET?: string;
   CLOUD_TOKEN_KEY?: string;
+  /** One Durable Object for each build that may outlive its page (ai/build-host.ts; on with BACKGROUND_BUILDS). */
+  BUILD_RUNS?: HostNamespace;
+  /** Set by BuildRun below, never by Cloudflare: this request runs inside a build's Durable Object. */
+  RUN_HOST?: RunHost;
   [name: string]: unknown;
 }
 
@@ -78,8 +89,24 @@ interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
 }
 
+/** A build's own Durable Object (ai/build-host.ts): it answers with this same Worker, told that it is the host. */
+export class BuildRun extends BuildHost {
+  constructor(state: HostState, env: Env) {
+    super(state, {
+      app: (request, host) =>
+        worker.fetch(
+          request,
+          { ...env, RUN_HOST: host },
+          { waitUntil: (work) => this.keep(work) },
+        ),
+      store: new FreeStore(env.DB),
+      ledger: new CreditLedger(env.DB),
+    });
+  }
+}
+
 /** Cloudflare Workers entry point: the free-builds API (see app.ts) and feedback issues (feedback.ts). */
-export default {
+const worker = {
   async fetch(
     request: Request,
     bindings: Env,
@@ -152,10 +179,15 @@ export default {
       );
     if (pathname.startsWith("/cloud/"))
       return createCloudApp(cloud()).fetch(request);
-    // Before the credits code, which answers most accounts early: an account being deleted leaves no Drive or Dropbox key.
+    // Before the credits code, which answers most accounts early: an account being deleted leaves no Drive or
+    // Dropbox key, and no built tool waiting for it.
     if (pathname === "/free/credits/refund" && request.method === "POST")
       context.waitUntil(
-        forgetDeletedAccount(request.clone(), cloud()).catch(() =>
+        forgetDeletedAccount(request.clone(), cloud(), (uid) =>
+          new FreeStore(env.DB)
+            .forgetRunResults(uid)
+            .catch(() => console.error("a deleted account's builds stayed")),
+        ).catch(() =>
           console.error("a deleted account's cloud connections stayed"),
         ),
       );
@@ -165,9 +197,26 @@ export default {
         { status: 503 },
       );
     const config = readConfig(env);
+    const staff = String(env.STAFF_UIDS ?? "")
+      .split(",")
+      .map((u) => u.trim())
+      .filter(Boolean);
+    const store = new FreeStore(env.DB);
     const app = createFreeApp({
       config,
-      store: new FreeStore(env.DB),
+      store,
+      ...(env.RUN_HOST
+        ? { host: env.RUN_HOST }
+        : env.BUILD_RUNS
+          ? {
+              handOver: handOverTo(
+                env.BUILD_RUNS,
+                String(env.BACKGROUND_BUILDS ?? ""),
+                staff,
+                store,
+              ),
+            }
+          : {}),
       ledger: new CreditLedger(env.DB),
       rewardFeedback: new RewardFeedbackStore(env.DB),
       adminReports: new AdminReports(env.DB),
@@ -263,10 +312,7 @@ export default {
             ),
           }
         : {}),
-      staff: String(env.STAFF_UIDS ?? "")
-        .split(",")
-        .map((u) => u.trim())
-        .filter(Boolean),
+      staff,
       docs: docsLibrary,
       // The credit check guards paid AI, so it reads the paid key's limit (when there's no management key).
       upstream: () =>
@@ -335,6 +381,11 @@ export default {
       ),
     );
     context.waitUntil(
+      new FreeStore(env.DB)
+        .sweepRunResults(Date.now())
+        .catch((error: unknown) => console.error("build sweep failed", error)),
+    );
+    context.waitUntil(
       sweepUnused(
         cloudDeps(env, env.DB, async () => null),
         Date.now(),
@@ -391,3 +442,5 @@ export default {
     );
   },
 };
+
+export default worker;

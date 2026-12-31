@@ -177,6 +177,8 @@ function paying(
       base.plan({ ...request, payWith }, onEvent, signal, options),
     ...(base.runStatus ? { runStatus: base.runStatus } : {}),
     ...(base.cancelRun ? { cancelRun: base.cancelRun } : {}),
+    ...(base.waitingBuilds ? { waitingBuilds: base.waitingBuilds } : {}),
+    ...(base.buildSeen ? { buildSeen: base.buildSeen } : {}),
   };
 }
 

@@ -26,6 +26,8 @@ export interface UnsavedBuild {
     path: DeliveryPath;
     step: DeliveryStep;
     startedOn?: string;
+    /** The Worker's id for a hosted build. */
+    runId?: string;
   };
   /** The Workshop page that offers it. */
   page: string;
@@ -97,6 +99,22 @@ export function clearUnsavedBuild(
 ) {
   try {
     store?.removeItem(key(owner));
+  } catch {
+    /* nothing kept */
+  }
+}
+
+/** The build of this run was saved another way after all: nothing is left to save again. */
+export function clearUnsavedRun(
+  owner: string,
+  runId: string,
+  store: Store | null = storage(),
+) {
+  try {
+    const kept = JSON.parse(
+      store?.getItem(key(owner)) ?? "null",
+    ) as UnsavedBuild | null;
+    if (kept?.run?.runId === runId) clearUnsavedBuild(owner, store);
   } catch {
     /* nothing kept */
   }

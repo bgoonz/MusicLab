@@ -129,12 +129,28 @@ export class FirestoreToolRepository implements ToolRepository {
     return snapshot.exists() ? (snapshot.data() as ToolVersionRecord) : null;
   }
 
+  /** The version with this id and its tool, when it is saved already. */
+  async #saved(toolId: string, versionId: string | undefined) {
+    if (!versionId) return null;
+    const version = await getDoc(doc(this.#versions(toolId), versionId));
+    const record = version.exists()
+      ? await this.get(toolId, { includeDeleted: true })
+      : null;
+    return record
+      ? { record, version: version.data() as ToolVersionRecord }
+      : null;
+  }
+
   async addVersion(input: NewVersion) {
     const id = input.tool.manifest.id;
+    const already = await this.#saved(id, input.versionId);
+    if (already) return already;
     const existing = await this.get(id, { includeDeleted: true });
     const now = Date.now();
     const number = (existing?.versionCount ?? 0) + 1;
-    const versionRef = doc(this.#versions(id));
+    const versionRef = input.versionId
+      ? doc(this.#versions(id), input.versionId)
+      : doc(this.#versions(id));
     const tool = {
       ...input.tool,
       manifest: { ...input.tool.manifest, version: number },
@@ -177,7 +193,14 @@ export class FirestoreToolRepository implements ToolRepository {
     const batch = writeBatch(this.db);
     batch.set(versionRef, version);
     batch.set(this.#tool(id), record);
-    await batch.commit();
+    try {
+      await batch.commit();
+    } catch (error) {
+      // Another device saved it meanwhile: versions are written once (firestore.rules), so this one was refused.
+      const theirs = await this.#saved(id, input.versionId).catch(() => null);
+      if (theirs) return theirs;
+      throw error;
+    }
     return { record, version };
   }
 

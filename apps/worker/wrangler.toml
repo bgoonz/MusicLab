@@ -77,6 +77,9 @@ TURN_SERVICE_DAILY_HOURS = "100"
 # output tokens per model call. A paid request also stops making calls once it has spent half its hold.
 PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,deepseek/deepseek-v4.1-flash,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.6,anthropic/claude-fable-5.2,google/gemini-4-carbon,amazon/ergo-1.0,moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-prime,x-ai/grok-4.7,google/gemini-4-argon"
 PAID_MAX_TOKENS = "32000"
+# Builds that carry on after their page is closed (docs/plans/builds-outlive-the-page.md): "everyone", "staff" (only the
+# accounts in STAFF_UIDS), or "off". Off, a build runs inside its request as before; one that already ended still arrives.
+BACKGROUND_BUILDS = "off"
 # Page help, the "?" chat (docs/plans/page-help-chat.md): questions per account a day.
 HELP_DAILY_MAX = "60"
 # Drawn pictures of the tools people build (src/pictures/picture.ts): a text model checks the words and picks what to draw,
@@ -138,3 +141,18 @@ database_name = "practice-lab-free"
 # From `npx wrangler@4 d1 create practice-lab-free` (2026-11-30).
 database_id = "dbd52c3c-7c67-4d80-8d50-362fd378f3ae"
 migrations_dir = "migrations"
+
+# One Durable Object for each build that may outlive its page (src/ai/build-host.ts). Once this has been deployed, the
+# class must stay in the code: Cloudflare refuses a Worker without it (docs/rollback.md#background-builds).
+[[durable_objects.bindings]]
+name = "BUILD_RUNS"
+class_name = "BuildRun"
+
+[[migrations]]
+tag = "build-runs"
+new_sqlite_classes = ["BuildRun"]
+
+# A deploy waits this long (seconds) for a build under way: longer than a run may take (RUN_DEADLINE_MS, 12 minutes).
+[durable_objects.code_update_strategy]
+mode = "deferred"
+max_delay = 900

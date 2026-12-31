@@ -21,6 +21,7 @@ import type { RunKind } from "./store";
 import { PAID_UNCHARGED_DAILY_LIMIT, utcDay } from "../credits/ledger";
 import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
 import { type Env, type RunContext, APP_CHECK_FAILED } from "../app-context";
+import type { HeldFree, HeldPaid } from "./build-host";
 
 /**
  * The run engine: every AI request goes through here, free (`run`) or paid with credits (`paidRun`). It takes
@@ -107,6 +108,9 @@ const OUR_PROBLEM =
 
 /** How often a free run checks that it still holds the user's slot. A newer request can take it. */
 const SLOT_CHECK_MS = 1_000;
+
+/** A page that has read nothing for this long (a phone asleep) no longer holds up its own run. */
+const STALLED_PAGE_MS = 10_000;
 
 /** Sent to the request that lost its slot because a newer one started. */
 const REPLACED_MESSAGE = "Stopped because a newer request started.";
@@ -245,6 +249,8 @@ export function createRunEngine({
       payWith?: "free" | "credits";
       autoModel?: boolean;
       runId?: string;
+      /** How the app saves the result (JSON), when the run may outlive its page. */
+      keep?: string;
     },
   ) {
     const uid = c.get("uid");
@@ -320,6 +326,11 @@ export function createRunEngine({
       );
     }
 
+    await hostHears(
+      { paid: false, id, uid, kind, period, reserveMicro },
+      chosen,
+    );
+
     // The model comes from here, never from the request: a build uses the tier of the build it is
     // (their 3rd build, the 3rd slot), a fix the model that made the tool, and anything on the
     // fallback the backup model. The user's slot is held now, so their counts can't change.
@@ -382,7 +393,20 @@ export function createRunEngine({
       { uid, runId: id },
       auto,
       chosen?.runId,
+      chosen?.keep,
     );
+  }
+
+  /** Tell the run's host (build-host.ts), if it has one, what to release should it stop half-way. */
+  async function hostHears(
+    held: HeldFree | HeldPaid,
+    chosen: { runId?: string } | undefined,
+  ) {
+    if (!deps.host || !chosen?.runId) return;
+    // Not recorded: the run goes on, and its hold still expires by itself (store.ts, ledger.ts).
+    await deps.host
+      .began({ ...held, runId: chosen.runId })
+      .catch((error: unknown) => console.error("host not told", error));
   }
 
   /** A paid tool build or fix holds up to PAID_BUILD_HOLD_USD; lesson notes and the planner the usual hold. */
@@ -406,7 +430,13 @@ export function createRunEngine({
     ) => Promise<WorkResult<E>>,
     failure: string,
     requested:
-      | { model?: string; effort?: Effort; autoModel?: boolean; runId?: string }
+      | {
+          model?: string;
+          effort?: Effort;
+          autoModel?: boolean;
+          runId?: string;
+          keep?: string;
+        }
       | undefined,
     /**
      * For page help: a fixed model, a smaller hold, an id prefix for its holds, and not exclusive
@@ -511,6 +541,7 @@ export function createRunEngine({
         402,
       );
     }
+    await hostHears({ paid: true, id: holdId, uid }, requested);
     const allowed = config.billing.paidModels;
     const model =
       options.model ??
@@ -574,6 +605,7 @@ export function createRunEngine({
       undefined,
       auto,
       requested?.runId,
+      requested?.keep,
     );
   }
 
@@ -615,6 +647,8 @@ export function createRunEngine({
      * on when the browser's stream breaks, so the app can collect the result (GET /free/run/:id).
      */
     runId?: string,
+    /** How the app saves the result (JSON): kept with it, so any device can (GET /free/builds). */
+    keep?: string,
   ) {
     c.header("X-Free-Model", tier.model);
     const { model: chat, totals } = metered(upstreamChat, limits);
@@ -644,7 +678,7 @@ export function createRunEngine({
       });
       if (runId)
         await store
-          .startRunResult(uid, runId, paid, now().getTime())
+          .startRunResult(uid, runId, paid, now().getTime(), keep)
           .catch(() => {
             runId = undefined;
           });
@@ -654,16 +688,31 @@ export function createRunEngine({
       // A paid build that ran short of credit partway keeps its draft here, for `resume`.
       let paused: BuildDraft | undefined;
       const send = (event: E): Promise<unknown> => {
-        if (!["status", "progress", "model", "error"].includes(event.type))
+        if (
+          !["status", "progress", "model", "hosted", "error"].includes(
+            event.type,
+          )
+        )
           finalEvent = event;
         if (detached) return Promise.resolve();
         const written = out.write(`${JSON.stringify(event)}\n`);
-        return runId
-          ? written.catch(() => {
+        if (!runId) return written;
+        // A phone that went to sleep keeps its connection and reads nothing: the run mustn't wait for it
+        // before its result is kept.
+        let stalled: ReturnType<typeof setTimeout> | undefined;
+        return Promise.race([
+          written.catch(() => {
+            detached = true;
+          }),
+          new Promise<void>((resolve) => {
+            stalled = setTimeout(() => {
               detached = true;
-            })
-          : written;
+              resolve();
+            }, STALLED_PAGE_MS);
+          }),
+        ]).finally(() => clearTimeout(stalled));
       };
+      if (deps.host && runId) void send({ type: "hosted" } as unknown as E);
       let outcome: {
         ok: boolean;
         title?: string;
@@ -704,7 +753,14 @@ export function createRunEngine({
                 if (await lostSlot()) return;
                 if (await cancelAsked()) return;
                 await new Promise<void>((resolve) => {
-                  const timer = setTimeout(resolve, SLOT_CHECK_MS);
+                  const timer = setTimeout(
+                    resolve,
+                    deps.host?.checkMs ?? SLOT_CHECK_MS,
+                  );
+                  deps.host?.onCancel(() => {
+                    clearTimeout(timer);
+                    resolve();
+                  });
                   watchAbort.signal.addEventListener(
                     "abort",
                     () => {
@@ -744,8 +800,10 @@ export function createRunEngine({
           work(tier, chat, controller.signal, send, auto),
           overdue,
         ]);
-        if (await lostSlot()) await tellReplaced();
-        else if (cancelled || (await cancelAsked())) {
+        if (await lostSlot()) {
+          errorCode = "replaced";
+          await tellReplaced();
+        } else if (cancelled || (await cancelAsked())) {
           // Cancelled in the last moment, since the watch last looked: not counted or charged as a build.
           errorCode = "cancelled";
           outcome = { ok: false, error: "Cancelled" };

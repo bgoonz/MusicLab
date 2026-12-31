@@ -84,10 +84,13 @@ export function accountRoutes(app: Hono<Env>, ctx: AppContext) {
   app.get("/free/status", async (c) => {
     const { period, capMicro, resetsAt } = budgetPeriod(config, now());
     const uid = c.get("uid");
-    const [usage, budget, balance] = await Promise.all([
+    const background = deps.handOver?.on(uid) ?? false;
+    const [usage, budget, balance, waiting] = await Promise.all([
       store.usage(uid),
       store.budget(period),
       billingFor(uid) && deps.ledger ? deps.ledger.balance(uid) : null,
+      // Builds whose page was closed. Looked up while they are switched off too: one may still wait.
+      store.countWaitingBuilds(uid, now().getTime()).catch(() => 0),
     ]);
     // The next tool build's model: its tier while builds are left, then the last tier's (fixes use the model that made the tool).
     const next = tierFor(config.tiers, usage.builds);
@@ -124,6 +127,9 @@ export function accountRoutes(app: Hono<Env>, ctx: AppContext) {
               ready: balance.availableMicro >= toMicro(config.billing.holdUsd),
             },
           }
+        : {}),
+      ...(background || waiting
+        ? { background: { on: background, waiting } }
         : {}),
     };
     c.header("Cache-Control", "no-store");

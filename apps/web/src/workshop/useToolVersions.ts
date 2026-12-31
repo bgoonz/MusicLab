@@ -17,6 +17,7 @@ import {
   type ToolVersionRecord,
   type VersionKind,
 } from "../services/tools";
+import { onToolCollected } from "./tool-collected";
 
 export interface VersionItem {
   id: string;
@@ -171,6 +172,32 @@ export function useToolVersions({
   const versionIdRef = useRef<string | null>(versionId);
   versionIdRef.current = versionId;
 
+  // A build whose page was closed was saved to the tool open here (collect-builds.ts): show it.
+  useEffect(
+    () =>
+      onToolCollected((toolId) => {
+        const open = () => {
+          const now = subjectRef.current;
+          return now.kind === "saved" && now.record.id === toolId;
+        };
+        if (!open()) return;
+        void Promise.all([tools.get(toolId), tools.versions(toolId)]).then(
+          ([record, list]) => {
+            const current = list.find((v) => v.id === record?.currentVersionId);
+            if (!record || !current || !open()) return;
+            setSubject({ kind: "saved", record });
+            setVersions(list.map(toItem));
+            setVersionRecords(list);
+            setVersionId(current.id);
+            showResult(current.tool);
+          },
+          // Not read: the notice still says the tool is ready, with its link.
+          () => {},
+        );
+      }),
+    [tools, showResult],
+  );
+
   function keepOnlyLocally(record: ToolRecord, version: ToolVersionRecord) {
     setSubject({ kind: "saved", record });
     setVersionId(version.id);
@@ -193,6 +220,7 @@ export function useToolVersions({
       basedOn?: string;
       review?: boolean;
       startedAt?: number;
+      versionId?: string;
     } = {},
   ) {
     const current = subjectRef.current;
