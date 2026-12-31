@@ -46,6 +46,16 @@
 .category-filter {
   max-width: 100%;
 }
+/* Finding a video: the search, and its category beside it. */
+.video-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+.find-video {
+  flex: 1 1 240px;
+}
 .saved-row {
   display: flex;
   flex-wrap: wrap;

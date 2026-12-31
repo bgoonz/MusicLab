@@ -516,7 +516,8 @@ a:hover {
   color: var(--accent-hover);
   text-decoration-color: currentColor;
 }
-a.button {
+/* :where, so the sizes and looks below (.button-sm, .ghost) win on a link as they do on a button. */
+:where(a).button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -564,7 +565,9 @@ button.danger:hover {
 }
 .page {
   max-width: 1240px;
-  margin: 0 auto;
+  /* Every page's title starts on the same line, however wide the page: a narrower one (its own max-width) ends
+     sooner on the right. */
+  margin: 0 auto 0 max(0px, calc((100% - 1240px) / 2));
   padding: 40px var(--gutter) 56px;
   display: flex;
   flex-direction: column;
@@ -572,6 +575,7 @@ button.danger:hover {
 }
 .page.narrow {
   max-width: 640px;
+  margin-inline: auto;
   padding-top: 64px;
 }
 .page h1 {
@@ -1223,7 +1227,8 @@ select {
 .choice-group legend {
   font-size: var(--text-sm);
   font-weight: 500;
-  margin-bottom: 4px;
+  /* With the browser's own legend outside the grid, this is its whole gap: the one under a field's label. */
+  margin-bottom: var(--space-1h);
 }
 .cards.compact {
   grid-template-columns: 1fr;
@@ -2160,7 +2165,7 @@ dialog:modal::backdrop {
 /* The app has no menu button there (Sidebar.module.css), so Share and ? sit at the bar's right edge. */
 @media (max-width: 960px), (max-height: 500px) {
   html.native-app .page-actions {
-    right: calc(var(--space-3) + env(safe-area-inset-right));
+    right: calc(var(--space-4) + env(safe-area-inset-right));
   }
 }
 @media (max-height: 500px) {
@@ -2364,6 +2369,7 @@ progress {
 @media (min-width: 861px) {
   .page.narrow.about-wide {
     max-width: 1120px;
+    margin-left: max(0px, calc((100% - 1240px) / 2));
   }
   .about-wide > .page-header:has(> .page-header-art) {
     grid-template-columns: minmax(0, 1fr) min(36%, 400px);

@@ -142,7 +142,7 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   margin-top: var(--space-2);
 }
-.settings-grid label:not(.row) {
+.settings-grid label:not(:global(.row)) {
   display: grid;
   gap: var(--space-1);
 }
@@ -378,7 +378,7 @@
   display: grid;
   gap: var(--space-3);
 }
-.precall-controls label:not(.row) {
+.precall-controls label:not(:global(.row)) {
   display: grid;
   gap: var(--space-1);
 }

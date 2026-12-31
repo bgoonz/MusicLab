@@ -683,9 +683,10 @@
       min-height: 44px;
       padding-inline: 6px;
     }
-    .transport > button:last-child:nth-child(odd),
-    .transport > button:only-of-type {
+    /* The click switch goes under the four, the row's full width. */
+    .transport > #click {
       grid-column: 1 / -1;
+      order: 1;
     }
     /* Before the first loop on a phone up to about 410 px (the frame is narrower), no row is kept for Undo
        and Redo: the headphones line needs it. */
@@ -882,8 +883,7 @@
     <div class="transport" role="group" aria-label="Looper controls">
       <button id="play" disabled><span aria-hidden="true">▶</span> Play</button>
       <button id="stop" disabled><span aria-hidden="true">■</span> Stop</button>
-      <button id="undo" disabled>Undo</button>
-      <button id="redo" disabled>Redo</button>
+      <!-- In the middle, so it is centered while the other four aren't shown yet. -->
       <button
         id="click"
         aria-pressed="true"
@@ -891,6 +891,8 @@
       >
         <span class="led" aria-hidden="true"></span>Click
       </button>
+      <button id="undo" disabled>Undo</button>
+      <button id="redo" disabled>Redo</button>
     </div>
     <p class="lab-muted keys">
       Keys: <kbd>Space</kbd> the big button · <kbd>Enter</kbd> play / pause ·

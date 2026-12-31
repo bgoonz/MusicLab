@@ -213,8 +213,19 @@ function YouTubeLibrary() {
               className={c("saved-videos")}
               aria-labelledby="saved-videos-heading"
             >
-              <div className={c("row wrap spread")}>
-                <h2 id="saved-videos-heading">{t("Saved videos")}</h2>
+              <h2 id="saved-videos-heading">{t("Saved videos")}</h2>
+              <div className={c("video-search")}>
+                <Field
+                  label={t("Find a saved video")}
+                  className={c("find-video")}
+                >
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    data-help-private
+                  />
+                </Field>
                 {categories.length > 0 && (
                   <Field
                     label={t("Filter by category")}
@@ -237,19 +248,6 @@ function YouTubeLibrary() {
                   </Field>
                 )}
               </div>
-              {items.length > 0 && (
-                <Field
-                  label={t("Find a saved video")}
-                  className={c("category-filter")}
-                >
-                  <input
-                    type="search"
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    data-help-private
-                  />
-                </Field>
-              )}
               {removeError && (
                 <p role="alert" className={c("error")}>
                   {removeError}

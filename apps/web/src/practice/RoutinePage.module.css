@@ -7,7 +7,6 @@
   border: 1px solid transparent;
   background: transparent;
   padding: var(--space-0) var(--space-1h);
-  margin-left: calc(-1 * var(--space-1h));
   border-radius: var(--radius-sm);
   width: min(560px, 100%);
 }
@@ -83,7 +82,14 @@
   .title-input,
   :global(.app) .title-input {
     width: 100%;
-    margin-left: 0;
     font-size: var(--text-xl);
   }
+  /* Start, Share and Delete stay on one line. */
+  .routine-actions button {
+    padding-inline: var(--space-3);
+  }
+}
+/* Holds the Share button, laid out as if it stood in the row itself; takes no room without one. */
+.share-place {
+  display: contents;
 }

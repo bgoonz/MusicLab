@@ -89,11 +89,7 @@ export function RoutinesSection({
       title="Your routines"
       action={
         !naming && (
-          <Button
-            variant="primary"
-            data-testid="new-routine"
-            onClick={() => setNaming(true)}
-          >
+          <Button data-testid="new-routine" onClick={() => setNaming(true)}>
             New routine
           </Button>
         )

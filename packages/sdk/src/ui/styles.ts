@@ -530,9 +530,10 @@ lab-score[layout="line"] > div { width: max-content; }
 lab-tuner { display: grid; justify-items: center; gap: 10px; width: 100%; max-width: 460px; margin: 0 auto; --cents: 0; --zone: 10; }
 lab-tuner .lab-tuner-string { font-weight: 700; letter-spacing: 0.01em; color: var(--lab-muted); }
 lab-tuner .lab-tuner-string[hidden] { display: none; }
-lab-tuner .lab-tuner-note { display: flex; align-items: baseline; gap: 10px; }
-lab-tuner .lab-tuner-note strong { font-family: var(--lab-display); font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
-lab-tuner .lab-tuner-cents { font-size: 1.3rem; font-weight: 600; color: var(--lab-muted); min-width: 7ch; text-align: end; font-variant-numeric: tabular-nums; }
+/* The note stands over the needle's middle; the cents hang at its right. */
+lab-tuner .lab-tuner-note { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 10px; width: 100%; }
+lab-tuner .lab-tuner-note strong { grid-column: 2; font-family: var(--lab-display); font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+lab-tuner .lab-tuner-cents { font-size: 1.3rem; font-weight: 600; color: var(--lab-muted); text-align: start; white-space: nowrap; font-variant-numeric: tabular-nums; }
 lab-tuner .lab-tuner-scale { position: relative; width: 100%; height: 44px; border-radius: 12px; background: var(--lab-surface-2); overflow: hidden; }
 lab-tuner .lab-tuner-zone { position: absolute; top: 0; bottom: 0; left: calc(50% - var(--zone) * 1%); width: calc(var(--zone) * 2%); background: var(--lab-good-soft); }
 lab-tuner .lab-tuner-needle {

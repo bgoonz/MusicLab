@@ -185,7 +185,9 @@
   .build-button {
     flex-shrink: 0;
   }
+  /* Paste lesson notes, under Build tool: the gear stays beside the button it belongs to. */
   .hero-actions :global(.button) {
+    order: 1;
     justify-content: center;
   }
   .mine-links > :global(.button) {

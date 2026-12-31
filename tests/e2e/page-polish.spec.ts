@@ -93,3 +93,56 @@ test("in the editor on a phone the gear stands beside the main button", async ({
   expect(panel.x).toBeGreaterThanOrEqual(0);
   expect(panel.x + panel.width).toBeLessThanOrEqual(390);
 });
+
+for (const width of [1280, 1700])
+  test(`at ${width}px every page's title starts on the same line`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/templates");
+    const left = (await box(page.getByRole("heading", { level: 1 }))).x;
+    for (const path of ["/files", "/settings", "/pricing", "/videos"]) {
+      await page.goto(path);
+      const title = await box(page.getByRole("heading", { level: 1 }));
+      expect(title.x, path).toBeCloseTo(left, 0);
+    }
+  });
+
+test("a small link that looks like a button is as high as a small button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/tools");
+  const code = await box(page.getByTestId("write-code"));
+  const file = await box(
+    page.getByRole("button", { name: "Import tool file" }),
+  );
+  expect(code.height).toBeCloseTo(file.height, 0);
+});
+
+test("the tuner's note stands over the middle of its needle", async ({
+  page,
+}) => {
+  await page.goto("/templates/chromatic-tuner");
+  const tool = page.frameLocator('iframe[data-testid="tool-iframe"]');
+  const note = await box(tool.locator(".lab-tuner-note strong"));
+  const scale = await box(tool.locator(".lab-tuner-scale"));
+  expect(
+    Math.abs(note.x + note.width / 2 - (scale.x + scale.width / 2)),
+  ).toBeLessThan(2);
+});
+
+test("Groove Pads keeps Tap tempo inside the editor's narrower frame", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/templates/groove-pads/edit");
+  const frame = page.getByTestId("tool-iframe");
+  const tap = await box(
+    page
+      .frameLocator('iframe[data-testid="tool-iframe"]')
+      .locator(".lab-tempo-tap"),
+  );
+  const edge = await box(frame);
+  expect(tap.x + tap.width).toBeLessThan(edge.x + edge.width - 16);
+});

@@ -330,3 +330,10 @@
     grid-column: 1 / -1;
   }
 }
+/* No AI: the box beside its text, whose lines all start at the same edge. */
+.ai-off {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+}
