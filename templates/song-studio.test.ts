@@ -155,6 +155,7 @@ describe("Song Studio: the full score, played as written", () => {
       nowBar: 3,
       loopFrom: -1,
       loopTo: -1,
+      pageFrom: 1,
       $: () => ({ play, playing: true }),
       ...over,
     };
@@ -169,6 +170,11 @@ describe("Song Studio: the full score, played as written", () => {
     const { playWritten, play } = score();
     await playWritten();
     expect(play).toHaveBeenCalledWith({ rate: 0.5 });
+  });
+  it("starts from the bar pressed on the page", async () => {
+    const { playWritten, play } = score({ pageFrom: 4 });
+    await playWritten();
+    expect(play).toHaveBeenCalledWith({ rate: 0.5, from: 4 });
   });
   it("plays the bars Loop is set to, counting a pickup's bar", async () => {
     const loop = { loopFrom: 2, loopTo: 6 };
@@ -226,7 +232,14 @@ describe("Song Studio: the full score written again while it plays", () => {
       version: 1,
       drawn: { score: 0 },
       current: "A|60",
-      shown: { parts: [{ name: "Melody" }, { name: "Bass" }] },
+      shown: {
+        parts: [
+          { name: "Melody", notes: [{}] },
+          { name: "Bass", notes: [] },
+        ],
+      },
+      pageFrom: 3,
+      showPageFrom: vi.fn(),
       score: { bars: 8, pickup: 0 },
       state: { rate: 1 },
       scoreBar: 5,
@@ -238,7 +251,7 @@ describe("Song Studio: the full score written again while it plays", () => {
       clearInterval: () => {},
     };
     const tool = runScript(
-      `${["let loading =", "let staves =", "let carried =", "function carryScore(", "function carryOn(", "async function loadScore(", "const pageLoop =", "const measureOf =", "function playScore(", "const playingWritten =", "function stopScore("].map(cut).join("\n")}
+      `${["let loading =", "let staves =", "let carried =", "function carryScore(", "function carryOn(", "async function loadScore(", "function staffWords(", "const pageLoop =", "const measureOf =", "function playScore(", "const playingWritten =", "function stopScore("].map(cut).join("\n")}
        staves = "A|60|Melody|Bass";
        return { loadScore, playingWritten, stopScore };`,
       scope,
@@ -252,7 +265,7 @@ describe("Song Studio: the full score written again while it plays", () => {
     return { ...tool, sheet, scope, plays, settle };
   }
   it("plays on from the same bar, with the same staff alone", async () => {
-    const { loadScore, playingWritten, sheet, plays, settle } = page();
+    const { loadScore, playingWritten, sheet, scope, plays, settle } = page();
     void loadScore();
     await new Promise((next) => setTimeout(next, 0));
     // Still Stop on the button while the new page is drawn.
@@ -260,6 +273,11 @@ describe("Song Studio: the full score written again while it plays", () => {
     await settle();
     expect(plays).toEqual([{ rate: 1, from: 5, countIn: 0 }]);
     expect(sheet.isolated).toEqual({ part: 1 });
+    expect(scope.pageFrom).toBe(3);
+    // Every staff by name, and the one nothing was heard for said.
+    expect(scope.$("staves").textContent).toBe(
+      "Staves, top to bottom: Melody, Bass. Nothing was heard for: Bass. Press a clef to see and hear its staff alone, or a bar to go there.",
+    );
   });
   it("plays on after two changes in a row, too", async () => {
     const { loadScore, scope, plays, settle } = page();
@@ -280,6 +298,112 @@ describe("Song Studio: the full score written again while it plays", () => {
     expect(plays).toEqual([]);
     expect(sheet.isolate).not.toHaveBeenCalled();
     expect(scope.hearIsolated).toHaveBeenCalledWith(null);
+    expect(scope.pageFrom).toBe(1);
+  });
+});
+
+describe("Song Studio: every instrument chosen has a staff (Bryan, 31 December 2026)", () => {
+  const staves = (parts: unknown[], band: string[]) =>
+    runScript(
+      `${cut("function namedLines(")} ${cut("function stavesOf(")} return namedLines({ parts }, band).instruments;`,
+      { parts, band, LEADS: ["voice"], BASSES: ["electric_bass"] },
+    ).map((i: { id: string; with?: string[]; notes: unknown[] }) => [
+      [i.id, ...(i.with ?? [])].join("+"),
+      i.notes.length,
+    ]);
+  const notes = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ time: i, midi: 60 }));
+  it("with few notes, or none", () => {
+    expect(
+      staves(
+        [
+          { instrument: "voice", notes: notes(20) },
+          { instrument: "organ", notes: notes(3) },
+        ],
+        ["voice", "organ", "trumpet", "electric_bass", "drums"],
+      ),
+    ).toEqual([
+      ["voice", 20],
+      ["organ", 3],
+      ["trumpet", 0],
+      ["electric_bass", 0],
+      ["drums", 0],
+    ]);
+  });
+  it("but those a model couldn't tell apart share one", () => {
+    expect(
+      staves(
+        [
+          {
+            instrument: "string_ensemble",
+            with: ["trumpet"],
+            notes: notes(20),
+          },
+        ],
+        ["string_ensemble", "trumpet", "drums"],
+      ),
+    ).toEqual([
+      ["string_ensemble+trumpet", 20],
+      ["drums", 0],
+    ]);
+  });
+});
+
+describe("Song Studio: a bar pressed on the score", () => {
+  function press(
+    bar: number,
+    over: Record<string, unknown> = {},
+    inside = true,
+  ) {
+    let pressed: (event: unknown) => void = () => {};
+    const sheet = {
+      playing: false,
+      addEventListener: (_: string, listener: typeof pressed) =>
+        (pressed = listener),
+      seek: vi.fn(() => inside),
+      ...(over.sheet as object),
+    };
+    const scope = {
+      score: { bars: 8, pickup: 0 },
+      pageFrom: 1,
+      showPageFrom: vi.fn(),
+      toBar: vi.fn(),
+      playScore: vi.fn(async () => {}),
+      stopScore: vi.fn(),
+      drawSource: vi.fn(),
+      $: (id: string) =>
+        id === "sheet" ? sheet : { value: over.loop ?? "off" },
+      ...over,
+      ...(over.score ? { score: over.score } : {}),
+    };
+    runScript(
+      `${cut("const measureOf =")} ${cut('$("sheet").addEventListener("bar"')}`,
+      scope,
+    );
+    pressed({ detail: { bar, to: bar } });
+    return { ...scope, seek: sheet.seek };
+  }
+  it("while it is still: Play starts there, and the recording goes there too", () => {
+    const got = press(5);
+    expect(got.toBar).toHaveBeenCalledWith(4);
+    expect(got.playScore).not.toHaveBeenCalled();
+    expect(got.showPageFrom).toHaveBeenCalled();
+    // A pickup's bar is the page's first.
+    expect(
+      press(5, { score: { bars: 8, pickup: 12 } }).toBar,
+    ).toHaveBeenCalledWith(3);
+  });
+  it("while the page plays: on from there at once, or started again outside what plays", () => {
+    const playing = { sheet: { playing: true } };
+    const got = press(5, playing);
+    expect(got.seek).toHaveBeenCalledWith(5);
+    expect(got.playScore).not.toHaveBeenCalled();
+    expect(press(2, playing, false).playScore).toHaveBeenCalledWith(2, 0);
+  });
+  it("with Loop on, the loop moves there and takes the playing with it", () => {
+    const got = press(5, { sheet: { playing: true }, loop: "4" });
+    expect(got.seek).not.toHaveBeenCalled();
+    expect(got.toBar).toHaveBeenCalledWith(4);
   });
 });
 

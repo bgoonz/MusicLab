@@ -38,6 +38,14 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Scores: every instrument its own staff with its name; a clef shows one staff, a press on a bar goes there (`claude/song-studio-score-staves`, 31 December)
+
+Bryan's wish of 31 December. Every chosen instrument has a staff, named on every line, with rests when nothing was heard; those a model can't tell apart share one
+(`with`). A clef shows its staff alone and again shows all; a press anywhere else on a score moves the playing to that bar, or sets where Play starts. This replaces "tap a staff to see it alone" in
+Song Studio, the Score Player (Pick start bar is gone), lesson scores and every tool with `<lab-sheet>`. [How it works](docs/features/song-studio.md).
+Built on `claude/song-studio-finishes-away`, so it lands with or after it. Parts **sandbox,app**.
+**If** names crowd a score or a press goes to the wrong bar, look at `nameStaves` and `drawClefs` in `packages/sdk/src/score/sheet.ts`. **Next:** the browser tests, then land.
+
 ## Latest — Song Studio finishes a song after its page is left (`claude/song-studio-finishes-away`, 31 December)
 
 Bryan's wish of 31 December: separating and writing the notes go on when they go to another page; a notice there says "Your song is ready", with Save to My files and

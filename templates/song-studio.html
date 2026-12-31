@@ -1,13 +1,13 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
     "category": "Play-along",
     "permissions": ["media", "export"],
-    "instructions": "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.",
+    "instructions": "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; on the score, press a clef to see and hear its staff alone, or a bar to go there. In Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. If the beat or a bar line is wrong, Fix timing corrects it in one press, for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.",
     "settings": [
       { "key": "lines", "label": "Score lines", "type": "select", "default": "both",
         "options": [{ "value": "both", "label": "Melody and bass" }, { "value": "melody", "label": "Melody only" }, { "value": "bass", "label": "Bass only" }] }
@@ -1061,7 +1061,7 @@
         <div class="sheets" id="lead-view" hidden></div>
         <div id="score-view" hidden>
           <p class="lab-muted staves" id="staves" hidden></p>
-          <lab-sheet id="sheet"></lab-sheet>
+          <lab-sheet id="sheet" tap="bars"></lab-sheet>
         </div>
       </div>
       <button id="resume" type="button" hidden>Back to playing</button>
@@ -1733,7 +1733,7 @@
   function drawNamedStaves() {
     const list =
       !chosenOne() && stemLines && stemLines.instruments?.length
-        ? stemLines.instruments
+        ? stemLines.instruments.filter((i) => i.id !== "drums") // the kit has a box of its own
         : null;
     const box = $("named-staves");
     box.hidden = !list;
@@ -1741,26 +1741,32 @@
       $(id).closest("label").hidden = !!list;
     if (!list) return;
     const names = new Map(INSTRUMENTS);
-    const key = list.map((i) => i.id).join(",");
+    const key = list
+      .map((i) => [i.id, ...(i.with || []), i.notes.length > 0].join("+"))
+      .join(",");
     if (box.dataset.list !== key) {
       box.dataset.list = key;
       box.textContent = "";
-      for (const { id } of list) {
+      for (const { id, with: others = [], notes } of list) {
         const label = document.createElement("label");
         const check = document.createElement("input");
         check.type = "checkbox";
         check.dataset.instrument = id;
-        label.append(check, ` ${names.get(id) || id}`);
+        check.dataset.heard = notes.length ? "yes" : "";
+        label.append(
+          check,
+          ` ${[id, ...others].map((one) => names.get(one) || one).join(" + ")}`,
+        );
         box.append(label);
       }
     }
     const boxes = [...box.querySelectorAll("input")];
     for (const check of boxes)
       check.checked = !namedOff.has(check.dataset.instrument);
-    // One staff is always written.
-    const on = boxes.filter((check) => check.checked);
+    // One staff with notes is always written.
+    const on = boxes.filter((check) => check.checked && check.dataset.heard);
     for (const check of boxes)
-      check.disabled = on.length === 1 && check.checked;
+      check.disabled = on.length === 1 && on[0] === check;
   }
   /** The same for a song whose instruments aren't named: its last ticked staff with notes can't be unticked. */
   function keepOneStaff() {
@@ -1781,7 +1787,7 @@
     write();
   });
 
-  // ---------- A staff tapped on the score: shown alone, and heard alone ----------
+  // ---------- A staff's clef pressed on the score: shown alone, and heard alone ----------
   /** The separated part an instrument's staff is heard in (the six-part separation has guitar and piano). */
   const STEM_OF = {
     voice: "vocals",
@@ -1807,7 +1813,7 @@
       { Bass: "bass", Instruments: "other", Drums: "drums" }[part.name] || ""
     );
   }
-  let soloFromSheet = false; // the part playing alone was chosen by tapping its staff
+  let soloFromSheet = false; // the part playing alone was chosen by its staff's clef
   /**
    * Every part heard but the one shown alone (<lab-sheet> fires "isolate"): played as written, the others
    * are silent; played from a separated recording, its part plays alone.
@@ -1839,7 +1845,7 @@
     }
     say(
       hearWritten.score || separated
-        ? `Showing and playing the ${part.name} alone. Tap its staff again for every part.`
+        ? `Showing and playing the ${part.name} alone. Press its clef again for every part.`
         : `Showing the ${part.name} alone. To hear it alone, play what is written, or separate the instruments.`,
     );
   }
@@ -2380,9 +2386,10 @@
   /**
    * The parts MuScriptor wrote: each instrument on its own (`instruments`, a part each on the page, written as
    * that instrument's part is), and, for an app from before songScore's `instruments`, the page's old lines:
-   * the tune, the bass, the rest, and the drums.
+   * the tune, the bass, the rest, and the drums. Every instrument of `band` has its staff, with no notes when none
+   * were heard (Bryan, 31 December 2026), unless its notes are on another's (`with`: not told apart).
    */
-  function namedLines(heard) {
+  function namedLines(heard, band) {
     const byName = new Map(
       (heard.parts || []).map((p) => [p.instrument, p.notes]),
     );
@@ -2400,10 +2407,23 @@
       bass: bass.sort(byTime),
       other: other.sort(byTime),
       drums: heard.drums || [],
-      instruments: [...byName.keys()]
-        .filter((id) => id !== "drums" && has(id))
-        .map((id) => ({ id, notes: byName.get(id) })),
+      instruments: stavesOf(heard.parts || [], band),
     };
+  }
+
+  function stavesOf(parts, band) {
+    const sharing = parts.flatMap((p) => p.with || []);
+    const own = new Map(parts.map((p) => [p.instrument, p]));
+    return [...new Set([...band, ...own.keys()])]
+      .filter((id) => !sharing.includes(id))
+      .map((id) => {
+        const part = own.get(id);
+        return {
+          id,
+          ...(part?.with?.length ? { with: part.with } : {}),
+          notes: part?.notes || [],
+        };
+      });
   }
 
   /** The song written from the instruments named, by MuScriptor: true when it is, false to go the usual way. */
@@ -2448,7 +2468,7 @@
       return false;
     }
     if (late()) return true;
-    const parted = namedLines(heard);
+    const parted = namedLines(heard, band);
     if (!parted.melody.length && !parted.bass.length && !parted.other.length) {
       if (kept)
         return keep("MuScriptor heard no notes in the separated parts.");
@@ -2619,7 +2639,7 @@
           : single
             ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
             : namedHeard && stemLines && !chosenOne()
-              ? `Written down${namedHeard.includes("|parts") && !alone() ? "" : " by MuScriptor"}, each instrument named on its own staff: check it by ear.`
+              ? `Written down${namedHeard.includes("|parts") && !alone() ? "" : " by MuScriptor"}, each instrument named on its own staff${stemLines.instruments?.some((i) => i.with) ? ", but for those it couldn't tell apart, which share one" : ""}: check it by ear.`
               : stemLines && !chosenOne()
                 ? "Written down, each instrument from its own part: check it by ear."
                 : "Written down from listening: check it by ear.",
@@ -3142,6 +3162,7 @@
     const alone = was?.staves === staves && was.alone;
     if (alone) $("sheet").isolate(alone);
     else hearIsolated(null);
+    showPageFrom();
     if (was?.bar)
       playScore(Math.min(was.bar, measureOf(score.bars - 1)), 0).catch(
         stopScore,
@@ -3164,11 +3185,24 @@
     }
     if (at !== version) return;
     drawn.score = at;
+    if (!staves.startsWith(`${current}|`)) pageFrom = 1; // another song
     staves = [current, ...names].join("|");
     carryOn();
     $("staves").hidden = names.length < 2;
-    $("staves").textContent =
-      `Staves, top to bottom: ${names.join(", ")}. Tap a staff to see and hear it alone.`;
+    $("staves").textContent = staffWords(shown.parts);
+  }
+  /** The staves in words, the ones nothing was heard for, and what pressing the page does. */
+  function staffWords(parts) {
+    const silent = parts
+      .filter((p) => !p.notes.length && !p.hits?.length)
+      .map((p) => p.name);
+    return [
+      `Staves, top to bottom: ${parts.map((p) => p.name).join(", ")}.`,
+      silent.length ? `Nothing was heard for: ${silent.join(", ")}.` : "",
+      "Press a clef to see and hear its staff alone, or a bar to go there.",
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
   /** The printed page: the chord chart or the lead sheet. */
   const paper = (kind) => {
@@ -3410,7 +3444,7 @@
     try {
       if (view === "lead") await playChart();
       else {
-        const playing = playScore();
+        const playing = playScore(pageFrom);
         drawSource();
         await playing;
       }
@@ -3420,8 +3454,34 @@
     }
     drawSource();
   }
+  // A bar pressed on the score: the playing goes there at once, written or the recording; stopped, Play starts there.
+  let pageFrom = 1; // the page's bar Play starts from, counted as the sheet counts them
+  /** Shades it while the page is still. */
+  function showPageFrom() {
+    const from = Math.min(pageFrom, $("sheet").info?.bars || 1);
+    $("sheet").markBars(
+      from > 1 && hearWritten.score && !$("sheet").playing
+        ? { from, to: from }
+        : null,
+    );
+  }
+  $("sheet").addEventListener("bar", ({ detail }) => {
+    if (!score) return;
+    const sheet = $("sheet");
+    const size = $("loop").value;
+    // With Loop on, the loop moves there, and the page's playing with it.
+    const loops = size !== "off" && size !== "custom";
+    pageFrom = detail.bar;
+    if (sheet.playing && !loops && !sheet.seek(pageFrom)) {
+      playScore(pageFrom, 0).catch(stopScore);
+      drawSource();
+    }
+    showPageFrom();
+    toBar(Math.max(0, Math.min(score.bars - 1, pageFrom - measureOf(0))));
+  });
   $("sheet").addEventListener("stop", () => {
     drawSource();
+    showPageFrom();
     if (view === "score") readAhead(false);
   });
   // The full score, played as written: the page keeps up with it, as the chords do with the recording.
@@ -3429,6 +3489,7 @@
   $("sheet").addEventListener("move", ({ detail }) => {
     if (detail.bar === scoreBar) return;
     scoreBar = detail.bar;
+    showPageFrom();
     if (view === "score") showPlaying();
   });
   $("source").addEventListener("click", (event) => {

@@ -135,3 +135,37 @@ body {
 [hidden] {
   display: none !important;
 }
+/* The clefs: each a button over its clef and name (the SDK's sheet.ts places and sizes them). */
+.lab-sheet-clefs {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.lab-sheet-clefs button {
+  position: absolute;
+  padding: 0;
+  border: 1px solid rgb(47 107 255 / 0.26);
+  border-radius: 6px;
+  background: rgb(47 107 255 / 0.06);
+  cursor: pointer;
+}
+.lab-sheet-clefs button:hover,
+.lab-sheet-clefs button[aria-pressed="true"] {
+  border-color: #2f6bff;
+  background: rgb(47 107 255 / 0.16);
+}
+.lab-sheet-clefs button:focus-visible {
+  outline: 2px solid #2f6bff;
+}
+#score svg {
+  cursor: pointer;
+}
+.lab-sheet-marks {
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+}
+.lab-sheet-marks > div {
+  position: absolute;
+  border-radius: 6px;
+  background: rgb(47 107 255 / 0.16);
+}

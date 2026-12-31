@@ -54,6 +54,13 @@ stacked under anything else.
     out and A band take the separated parts again. Work it out also tells one instrument playing chords from a
     band by whether anything sounds under a guitar's lowest note (D2); the score's `layout` ("line", "piano",
     "chords" or "band") says what was written, and the staff names follow it. The staves chosen in Settings are kept for the song too.
+  - **A staff for every instrument named** (Bryan, 31 December: "if I selected seven instruments, I should see seven
+    staffs"), with its name on every line, also when nothing was heard for it: it keeps its rests, and the line under the
+    score says so. Until then an instrument with fewer than 8 notes was left out. **Instruments a model can't tell
+    apart share one staff**, named for all of them (`with`): in Auto the keys, the guitars, and the tune instruments, each
+    group among itself, when only one of them has the notes. Voice, bass and drums always have their own; MuScriptor
+    names every instrument. A clef pressed shows and plays its staff alone, again brings all back; a bar pressed moves the
+    playing (the page's or the recording's) there, or sets where Play starts.
   - **Chords written** sits beside it when the page is one instrument playing chords: **Each strum** (the
     default: the chord written again each time it is struck, its rests too; `songScore`'s `strums`) or **Held**
     (each chord once, held as long as it lasts). Kept for the song; a change writes the page again at once and

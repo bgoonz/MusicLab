@@ -6,6 +6,7 @@ import {
   TranscriptionSchema,
   type DrumHit,
   type MediaModelChoice,
+  type MediaModelPart,
   type MediaPartInstrument,
   type MediaPartModels,
   type TranscribedPart,
@@ -92,6 +93,7 @@ export interface HeardParts {
 }
 
 interface Answer {
+  models?: unknown;
   fellBack?: unknown;
   notes?: unknown;
   drums?: unknown;
@@ -189,6 +191,49 @@ export function namedOf(instruments: readonly string[]): MediaPartInstrument[] {
   );
 }
 
+const GUITARS = [
+  "acoustic_guitar",
+  "clean_electric_guitar",
+  "distorted_electric_guitar",
+];
+/** The part of a separated song an instrument is written in, as the service has it (part_models.py, GROUPS). */
+const partOf = (instrument: string): MediaModelPart =>
+  instrument === "voice" || instrument === "drums"
+    ? instrument
+    : /bass$/.test(instrument)
+      ? "bass"
+      : GUITARS.includes(instrument)
+        ? "guitar"
+        : ["acoustic_piano", "electric_piano", "organ"].includes(instrument)
+          ? "keys"
+          : "lead";
+
+/**
+ * The instruments named that a model wrote as one: of the models for a part (the answer's `models`), only
+ * MuScriptor says which instrument each note is. Another's notes all come under the first one named, so the
+ * ones after it are on its staff (`with`), not silent.
+ */
+function together(
+  parts: TranscribedPart[],
+  named: readonly MediaPartInstrument[],
+  models: unknown,
+): TranscribedPart[] {
+  if (!models || typeof models !== "object") return parts;
+  const by = models as Record<string, unknown>;
+  return parts.map((part) => {
+    const its = partOf(part.instrument);
+    const model = by[its];
+    if (typeof model !== "string" || /^MuScriptor/.test(model)) return part;
+    const others = named.filter(
+      (id) => id !== part.instrument && partOf(id) === its,
+    );
+    const alone = !parts.some((one) =>
+      others.includes(one.instrument as never),
+    );
+    return others.length && alone ? { ...part, with: others } : part;
+  });
+}
+
 /** MuScriptor's answer (services/transcription/notes.py), checked, in the file's timeline. */
 export function readHeard(
   json: unknown,
@@ -243,8 +288,12 @@ export function readHeard(
     return i < 0 ? named.length : i;
   };
   return {
-    parts: [...byName.values()].sort(
-      (a, b) => order(a.instrument) - order(b.instrument),
+    parts: together(
+      [...byName.values()].sort(
+        (a, b) => order(a.instrument) - order(b.instrument),
+      ),
+      named,
+      answer.models,
     ),
     drums,
     beats: times(answer.beats),

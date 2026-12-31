@@ -35,7 +35,11 @@ interface Parted {
   other: readonly TranscribedNote[];
   bass: readonly TranscribedNote[];
   drums: NonNullable<Transcription["drums"]>;
-  instruments?: { id: string; notes: readonly TranscribedNote[] }[];
+  instruments?: {
+    id: string;
+    with?: readonly string[];
+    notes: readonly TranscribedNote[];
+  }[];
 }
 
 export interface HeardSong {
@@ -71,8 +75,11 @@ const LEADS = [
 const words = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-/** The instruments named, each on its own, and the page's own lines from them. */
-function namedLines(heard: Transcription): Parted {
+/**
+ * The instruments named, each on its own, and the page's own lines from them. Every one of `band` is there, with
+ * no notes when none were heard, unless its notes are on another's staff (`with`).
+ */
+function namedLines(heard: Transcription, band: readonly string[]): Parted {
   const byName = new Map(
     (heard.parts ?? []).map((part) => [part.instrument, part.notes]),
   );
@@ -89,10 +96,27 @@ function namedLines(heard: Transcription): Parted {
     bass: bass.sort(byTime),
     other: other.sort(byTime),
     drums: heard.drums ?? [],
-    instruments: [...byName]
-      .filter(([id]) => id !== "drums" && has(id))
-      .map(([id, notes]) => ({ id, notes })),
+    instruments: staves(heard, band),
   };
+}
+
+function staves(
+  heard: Transcription,
+  band: readonly string[],
+): NonNullable<Parted["instruments"]> {
+  const parts = heard.parts ?? [];
+  const sharing = parts.flatMap((part) => part.with ?? []);
+  const own = new Map(parts.map((part) => [part.instrument, part]));
+  return [...new Set([...band, ...own.keys()])]
+    .filter((id) => !sharing.includes(id))
+    .map((id) => {
+      const part = own.get(id);
+      return {
+        id,
+        ...(part?.with?.length ? { with: part.with } : {}),
+        notes: part?.notes ?? [],
+      };
+    });
 }
 
 export async function hearSong(
@@ -120,6 +144,7 @@ export async function hearSong(
           instruments: plan.instruments,
           ...(separated && plan.models ? { models: plan.models } : {}),
         }),
+        plan.instruments,
       );
       const notes = [...parted.melody, ...parted.bass];
       if (notes.length || parted.other.length)

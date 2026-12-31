@@ -21,8 +21,9 @@ import { isolationFromKey, isolationKey } from "../../score/sheet-staves";
  * its own Play, bars, Loop, Speed, Count-in, Click, parts, zoom, Pages and Full page; without, the tool
  * drives it. It fits the width (smaller notes on a phone); `layout="pages"` shows printed pages instead.
  * Full page (the app covers its window with the tool) makes the score fill the screen and scroll with
- * the cursor. In a score with several staves, tapping one shows it alone (every part still plays); a
- * "Show all staves" button, a second tap or the Show list under Practice options brings the rest back.
+ * the cursor. Every stave has its part's name on every line. In a score with several staves, pressing one's
+ * clef shows it alone (every part still plays); a "Show all staves" button, the clef again or the Show list
+ * under Practice options brings the rest back. Pressing the music anywhere else moves the playing to that bar.
  * With `look-ahead`, scrolling the music by hand while it plays stops it following until Back to playing.
  */
 export function sheet({
@@ -170,29 +171,73 @@ export function sheet({
       });
     }
 
-    /** A tap on a stave (or its name) shows it alone; on the stave shown alone, shows them all again. */
+    /** The bar Play starts from, chosen by a press on the music while it is stopped; 0: none chosen. */
+    #from = 0;
+    #fromShown = false;
+    /** Shades the bar Play starts from while it is stopped (a tool's own markBars is left alone). */
+    #showFrom() {
+      const on = this.#from > 1 && !this.playing;
+      if (!on && !this.#fromShown) return;
+      this.#fromShown = on;
+      this.markBars(on ? { from: this.#from, to: this.#from } : null);
+    }
+
+    /** A press on the music (a clef is a button of its own): the playing goes to that bar. */
     #tapped(event: MouseEvent) {
+      const bar = this.#sheet?.barAt(event.clientX, event.clientY);
+      if (!bar) return;
+      const ours = this.dispatchEvent(
+        new CustomEvent("bar", {
+          detail: { bar: bar.from, to: bar.to },
+          cancelable: true,
+        }),
+      );
+      if (ours && this.getAttribute("tap") !== "bars") this.goTo(bar.from);
+    }
+
+    /**
+     * Go to a bar (from 1), as a press on the music does: playing goes on from it at once, waiting starts
+     * again there, and while it is stopped the next Play starts from it.
+     */
+    goTo(bar: number) {
       const engine = this.#sheet;
       if (!engine?.info) return;
-      if (this.getAttribute("tap") === "bars") {
-        const bar = engine.barAt(event.clientX, event.clientY);
-        if (bar)
-          this.dispatchEvent(
-            new CustomEvent("bar", { detail: { bar: bar.from, to: bar.to } }),
-          );
-        return;
+      const at = Math.min(
+        engine.info.bars,
+        Math.max(1, Math.round(Number(bar)) || 1),
+      );
+      const { from, to } = this.#fields;
+      if (engine.playing && this.seek(at)) return;
+      const past = to && Number(to.value) < at;
+      if (past) to.value = String(engine.info.bars);
+      if (from) from.value = String(at);
+      if (engine.waiting) void this.wait({ ...this.#asked, from: at });
+      else if (this.playing) {
+        const { to: last = 0, ...rest } = this.#asked;
+        void this.play({
+          ...rest,
+          ...(last >= at ? { to: last } : {}),
+          from: at,
+          countIn: 0,
+        });
+      } else {
+        this.#from = at;
+        this.#showFrom();
       }
-      if (engine.info.staves.length < 2) return;
-      const hit = engine.staveAt(event.clientX, event.clientY);
-      if (!hit) return;
-      const shown = engine.isolated;
-      if (
-        shown &&
-        shown.part === hit.part &&
-        (shown.staff === undefined || shown.staff === hit.staff)
-      )
-        this.isolate(null);
-      else this.isolate(hit);
+    }
+    /** What the last play() or wait() was asked for. */
+    #asked: SheetPlayOptions = {};
+
+    /**
+     * While it plays, go on from this bar at once: same loop, speed and click, no count-in. False when it isn't
+     * playing, or the bar isn't among those that play.
+     */
+    seek(bar: number) {
+      const engine = this.#sheet;
+      if (!engine?.playing || !engine.seek(bar)) return false;
+      this.#line = -1;
+      this.#follows(true);
+      return true;
     }
 
     /**
@@ -404,6 +449,7 @@ export function sheet({
         ink: style.color || undefined,
         cursor: accent,
         title: !this.hasAttribute("no-title"),
+        onClef: (target) => this.isolate(target),
         ...(paper ? { paper } : {}),
         voice: {
           now: () => clock.now(),
@@ -432,6 +478,7 @@ export function sheet({
             else sound.note(midi, seconds, time, { instrument: on, ...how });
           },
           click: (time, accent) => sound.click(time, { accent }),
+          jump: () => sound.cancelScheduled(),
         },
         onMove: (position, box) => {
           this.#follow(position.bar, box);
@@ -493,6 +540,8 @@ export function sheet({
         this.#status.textContent = "";
         this.#status.classList.remove("lab-busy");
         this.#line = -1;
+        this.#from = 0;
+        this.#fromShown = false;
         this.#view.scrollTop = 0;
         this.#ready(info);
         this.dispatchEvent(new CustomEvent("load", { detail: info }));
@@ -588,6 +637,7 @@ export function sheet({
         .filter((i) => engine.isMuted(i));
       this.#right = 0;
       this.#wrong = 0;
+      this.#asked = options;
       const ok = engine.wait({
         from: values.from,
         to: values.to,
@@ -627,7 +677,14 @@ export function sheet({
         if (run !== this.#run) return;
         this.#line = -1;
         this.#follows(true);
-        await engine.play({ ...this.#controlValues(), ...options });
+        this.#asked = options;
+        // Told where to start, the tool has the say from then on.
+        if (options.from !== undefined) this.#from = 0;
+        await engine.play({
+          ...(this.#from ? { from: this.#from } : {}),
+          ...this.#controlValues(),
+          ...options,
+        });
       } finally {
         // A stop or a newer run has already said how things are.
         if (run === this.#run) {
@@ -695,6 +752,7 @@ export function sheet({
 
     #setPlaying(on: boolean) {
       this.toggleAttribute("playing", on);
+      this.#showFrom();
       if (!on) this.#follows(true);
       if (!on) this.toggleAttribute("waiting", false);
       if (!on && this.#status.textContent?.startsWith("Waiting for your notes"))
@@ -875,7 +933,7 @@ export function sheet({
         <span class="lab-sheet-group"><label><input type="checkbox" data-f="count" checked> Count-in</label>
           <label><input type="checkbox" data-f="click"> Click</label>
           ${this.hasAttribute("wait") ? `<label title="The cursor waits until you play the notes on a MIDI keyboard. Untick a part to wait only for it."><input type="checkbox" data-f="wait"> Wait for me (MIDI)</label>` : ""}</span>
-        <span class="lab-sheet-group" hidden><label title="Tap a stave on the score to show it alone; every part still plays">Show <select data-f="show"></select></label></span>
+        <span class="lab-sheet-group" hidden><label title="Press a clef on the score to show its stave alone; every part still plays">Show <select data-f="show"></select></label></span>
         <span class="lab-sheet-group" data-f="parts" aria-label="Parts that play" hidden></span>
         </div></details>`
             : ""

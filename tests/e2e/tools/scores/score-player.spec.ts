@@ -113,9 +113,9 @@ test("Score Player: a sample plays without a file of your own, with Play on the 
   const sheet = frame.locator("lab-sheet");
   await expect(sheet.locator("svg").first()).toBeVisible({ timeout: 20_000 });
   await expect(frame.locator("#title")).toHaveText("Ode to Joy");
-  // Two staves: the line under the score says a tap shows one alone.
+  // Two staves: the line under the score says what a press does.
   await expect(frame.locator("#hint")).toHaveText(
-    "Tap a stave to see it on its own.",
+    "Press a bar to go there, or a clef to see its stave alone.",
   );
   // Two parts, so either can be silenced.
   await expect(frame.locator("#hear input")).toHaveCount(2);

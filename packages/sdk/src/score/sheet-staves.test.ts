@@ -4,7 +4,10 @@ import {
   isolationFromKey,
   isolationKey,
   sameIsolation,
-  staveAt,
+  barStep,
+  clefBoxes,
+  pressedClef,
+  shortName,
   staveList,
   staveShown,
   stopFor,
@@ -88,29 +91,62 @@ describe("isolation keys", () => {
   });
 });
 
-describe("staveAt", () => {
-  // Two systems of a grand staff with a voice above: 40 px staves, 30 px apart, 80 px between systems.
-  const system = (top: number) => [
-    { part: 0, staff: 0, top, bottom: top + 40 },
-    { part: 1, staff: 0, top: top + 70, bottom: top + 110 },
-    { part: 1, staff: 1, top: top + 140, bottom: top + 180 },
-  ];
-  const bands = [...system(100), ...system(360)];
+describe("the clefs' buttons", () => {
+  const staves = (gap: number, height = 40) =>
+    [0, 1, 2].map((i) => {
+      const top = 100 + i * (height + gap);
+      return { left: 90, top, bottom: top + height };
+    });
+  it("reach from the names to the clef's right, and are a finger tall", () => {
+    const boxes = clefBoxes(staves(30, 24), 20, 6);
+    expect(boxes[1]).toEqual({
+      left: 20,
+      top: 144,
+      width: 90 + 3.6 * 6 - 20,
+      height: 44,
+    });
+    // With no names, still a finger wide.
+    expect(
+      clefBoxes([{ left: 12, top: 10, bottom: 34 }], 12, 6)[0]!.width,
+    ).toBe(44);
+  });
+  it("never overlap where the staves are close", () => {
+    const boxes = clefBoxes(staves(8, 24), 0, 6);
+    for (const i of [1, 2])
+      expect(boxes[i]!.top).toBeGreaterThanOrEqual(
+        boxes[i - 1]!.top + boxes[i - 1]!.height,
+      );
+  });
+  it("ask for their stave alone, and on the one shown alone for all of them", () => {
+    const left = { part: 1, staff: 1 };
+    expect(pressedClef(null, left)).toEqual(left);
+    expect(pressedClef({ part: 0 }, left)).toEqual(left);
+    expect(pressedClef(left, left)).toBeNull();
+    expect(pressedClef({ part: 1 }, left)).toBeNull();
+  });
+});
 
-  it("finds the stave a tap is on, or near", () => {
-    expect(staveAt(bands, 120)).toEqual({ part: 0, staff: 0 });
-    expect(staveAt(bands, 250)).toEqual({ part: 1, staff: 1 });
-    expect(staveAt(bands, 140 + 360 - 100 + 20)).toEqual({ part: 1, staff: 0 });
+describe("shortName", () => {
+  it("keeps a short name and cuts the long words of a long one", () => {
+    expect(shortName("Violin I")).toBe("Violin I");
+    expect(shortName("Violoncello II")).toBe("Vio. II");
+    expect(shortName("Alto Saxophone")).toBe("Alto Sax.");
   });
-  it("gives a tap between two staves to the nearer", () => {
-    expect(staveAt(bands, 145)).toEqual({ part: 0, staff: 0 });
-    expect(staveAt(bands, 165)).toEqual({ part: 1, staff: 0 });
+});
+
+describe("barStep", () => {
+  // Bars 0 1 | 0 1 | 2, two steps in each: a repeat unrolled.
+  const steps = [0, 0, 1, 1, 0, 0, 1, 1, 2, 2].map((measure) => ({ measure }));
+  const all = { first: 0, end: steps.length };
+  it("goes to the next time a repeated bar comes, else its first", () => {
+    expect(barStep(steps, all, 1, 0)).toBe(2);
+    expect(barStep(steps, all, 1, 5)).toBe(6);
+    expect(barStep(steps, all, 0, 9)).toBe(0);
+    // The bar playing: back to its start.
+    expect(barStep(steps, all, 2, 9)).toBe(8);
   });
-  it("finds nothing over the title or far from any stave", () => {
-    expect(staveAt(bands, 20)).toBeNull();
-    expect(staveAt(bands, 100, 5)).toEqual({ part: 0, staff: 0 });
-    expect(staveAt(bands, 90, 5)).toBeNull();
-    expect(staveAt([], 50)).toBeNull();
+  it("finds none outside the bars that play", () => {
+    expect(barStep(steps, { first: 0, end: 8 }, 2, 0)).toBe(-1);
   });
 });
 

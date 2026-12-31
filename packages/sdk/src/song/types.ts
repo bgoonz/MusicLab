@@ -47,6 +47,8 @@ export type DrumName = "kick" | "snare" | "hat";
 
 export interface ScorePart {
   name: string;
+  /** The name in short, for the lines after the first; none: the page shortens the name itself. */
+  short?: string;
   clef: "treble" | "bass" | "percussion";
   /**
    * In time order. Notes sharing a start and length are a chord. A line is one note or chord at a time;
@@ -63,6 +65,8 @@ export interface ScorePart {
   }[];
   /** The instrument that plays it, when it was named (instruments.ts ids: "electric_bass", "organ"…). */
   instrument?: string;
+  /** Other named instruments whose notes are on this staff too, not told apart by what heard them. */
+  with?: string[];
   /**
    * Written this many octaves above how it sounds, as a guitar or a bass guitar is. Its notes' `midi` stay
    * as they sound; MusicXML gets the written notes and says how they sound.

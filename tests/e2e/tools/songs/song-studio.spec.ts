@@ -695,7 +695,7 @@ test("A model for each part: Auto first, another chosen in Settings, remembered,
   await expect(toolFrame(page).locator("#model-bass")).toHaveValue("auto");
 });
 
-test("MuScriptor on this computer: asked the instruments as the song opens, a staff each, one tapped to see and hear alone", async ({
+test("MuScriptor on this computer: asked the instruments as the song opens, a staff each, one's clef pressed to see and hear it alone", async ({
   page,
 }) => {
   // Bryan, 20 December 2026: naming the instruments makes the notes far more accurate, so the song asks for
@@ -760,10 +760,13 @@ test("MuScriptor on this computer: asked the instruments as the song opens, a st
   await setTick(staves.getByRole("checkbox", { name: "Electric guitar, clean" }), true);
   await expect(frame.locator("#staves")).toContainText("Staves, top to bottom: Flute, Electric Guitar, Bass Guitar, Drums.");
 
-  // A staff tapped: shown alone, and heard alone (Play plays what is written on the score).
-  await frame.locator("#sheet").evaluate((sheet: HTMLElement & { isolate(target: { part: number } | null): unknown }) => sheet.isolate({ part: 2 }));
-  await expect(frame.locator("#status")).toHaveText("Showing and playing the Bass Guitar alone. Tap its staff again for every part.");
-  await frame.locator("#sheet").evaluate((sheet: HTMLElement & { isolate(target: null): unknown }) => sheet.isolate(null));
+  // A clef for each staff (a named kit too), each a button.
+  await expect(frame.locator("#sheet .lab-sheet-clefs button:not([aria-hidden])")).toHaveCount(4);
+  // One pressed: its staff is shown alone, and heard alone (Play plays what is written on the score).
+  await frame.getByRole("button", { name: "Show only Bass Guitar", exact: true }).press("Enter");
+  await expect(frame.locator("#status")).toHaveText("Showing and playing the Bass Guitar alone. Press its clef again for every part.");
+  await frame.getByRole("button", { name: "Show only Bass Guitar", exact: true }).press("Enter");
+  await expect(frame.locator("#sheet")).not.toHaveAttribute("isolated", "");
   expect(asked).toHaveLength(1);
 
   // Played as written, each part is its own instrument and the drums are the kit (20 December: all of it
@@ -791,6 +794,70 @@ test("MuScriptor on this computer: asked the instruments as the song opens, a st
   });
   expect(played).toEqual(expect.arrayContaining(["drum:kick", "drum:snare", "electric-bass", "electric-guitar", "flute"]));
   expect(played).not.toContain("piano");
+});
+
+test("every instrument chosen has a staff with its name, also when nothing was heard; those a model can't tell apart share one", async ({
+  page,
+}) => {
+  // Bryan, 31 December 2026: "it should label all the instruments … if I selected seven instruments, I should see
+  // seven staffs"; "if it groups other instruments together, so be it".
+  test.setTimeout(300_000);
+  await page.addInitScript(() => localStorage.setItem("practice-lab:local-parts", "1"));
+  const at = (i: number) => 0.5 + i * 0.5;
+  const line = (instrument: string, midi: number, count = 16) =>
+    Array.from({ length: count }, (_, i) => ({ midi: midi + (i % 3) * 2, time: at(i), duration: 0.4, instrument }));
+  const answer = {
+    // The organ three notes, the trumpet none (its notes are among the strings'), the guitar none at all.
+    notes: [...line("voice", 67), ...line("string_ensemble", 60), ...line("electric_bass", 36), ...line("organ", 55, 3), ...line("acoustic_piano", 48)],
+    drums: Array.from({ length: 16 }, (_, i) => ({ drum: i % 2 ? "snare" : "kick", time: at(i), strength: 1 })),
+    models: { lead: "Tsumugi", keys: "MuScriptor", guitar: "MuScriptor", bass: "Tsumugi", voice: "MuScriptor", drums: "MuScriptor" },
+    beats: Array.from({ length: 16 }, (_, i) => at(i)),
+    downbeats: Array.from({ length: 4 }, (_, i) => at(i * 4)),
+    meter: 4,
+  };
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST", "Access-Control-Allow-Headers": "content-type" };
+  await page.route("http://127.0.0.1:8790/**", async (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    return route.fulfill({ json: request.url().endsWith("/health") ? { ok: true } : answer, headers: cors });
+  });
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  await expect(ask).toBeVisible();
+  for (const name of ["Voice", "Strings", "Trumpet", "Electric guitar, clean", "Piano", "Organ", "Bass guitar", "Drums"])
+    await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("but for those it couldn't tell apart, which share one", { timeout: 120_000 });
+  await expect(frame.locator("#staves")).toHaveText(
+    "Staves, top to bottom: Voice, Strings and Trumpet, Electric Guitar, Piano, Organ, Bass Guitar, Drums. Nothing was heard for: Electric Guitar. Press a clef to see and hear its staff alone, or a bar to go there.",
+  );
+  // Seven instruments' staves, the piano's and the organ's two each, every one with its name and its clef's button.
+  const clefs = frame.locator("#sheet .lab-sheet-clefs button:not([aria-hidden])");
+  await expect(clefs).toHaveCount(9);
+  for (const name of ["Voice", "Electric Guitar", "Organ", "Bass Guitar", "Drums"])
+    await expect(frame.locator("#sheet svg text").filter({ hasText: name }).first()).toBeAttached();
+  // A clef big enough for a finger where the staves leave room, and never over the next.
+  const boxes = await clefs.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, bottom, width }) => ({ top, bottom, width })));
+  for (const [i, box] of boxes.entries()) {
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    if (i) expect(box.top).toBeGreaterThanOrEqual(boxes[i - 1]!.bottom - 1);
+  }
+
+  // A bar pressed on a staff: the recording goes there, and no staff is shown alone.
+  const pressed = await frame.locator("#sheet").evaluate((sheet) => {
+    const bars = [...sheet.querySelectorAll<SVGGElement>(".vf-measure")].filter((g) => g.id.startsWith("osmd-m2-") || g.id === "3");
+    const box = bars[0]!.getBoundingClientRect();
+    return new Promise<number>((done) => {
+      sheet.addEventListener("bar", (event) => done((event as CustomEvent<{ bar: number }>).detail.bar), { once: true });
+      sheet.querySelector("svg")!.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 }));
+    });
+  });
+  expect(pressed).toBe(3);
+  await expect(frame.locator("#sheet")).not.toHaveAttribute("isolated", "");
 });
 
 test("MuScriptor on the app's service: free, a ticket from the Worker, the song as a job; a spent budget writes it the usual way", async ({
@@ -2334,7 +2401,7 @@ test("one press on Separate the instruments separates the song, signed out, with
   ).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#offer")).toBeHidden();
   await frame.getByRole("button", { name: "Show the full score" }).press("Enter");
-  await expect(frame.locator("#staves")).toContainText(/^Staves, top to bottom: .*Drums\. Tap a staff/, { timeout: 30_000 });
+  await expect(frame.locator("#staves")).toContainText(/^Staves, top to bottom: .*Drums\. (Nothing was heard for: .*\. )?Press a clef/, { timeout: 30_000 });
   await expect(frame.locator("#offer")).toBeHidden();
 });
 

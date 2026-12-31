@@ -86,6 +86,11 @@ export type MediaPartInstrument = (typeof MEDIA_PART_INSTRUMENTS)[number];
 /** One instrument's notes, as the model labelled them (`instrument` may name one it wasn't told of). */
 export const TranscribedPartSchema = z.object({
   instrument: z.string().min(1).max(40),
+  /**
+   * Other instruments asked for whose notes are in this list too: the model that wrote it doesn't say which of
+   * them plays (a separated song's keys, or its strings and winds). Added 31 December 2026.
+   */
+  with: z.array(z.string().min(1).max(40)).max(24).optional(),
   notes: SongNotesSchema,
 });
 export type TranscribedPart = z.infer<typeof TranscribedPartSchema>;
@@ -99,6 +104,7 @@ export const MEDIA_MODEL_PARTS = [
   "voice",
   "drums",
 ] as const;
+export type MediaModelPart = (typeof MEDIA_MODEL_PARTS)[number];
 const ModelIdSchema = z.string().regex(/^[a-z0-9-]{1,32}$/);
 /**
  * The models offered for one part, the one Auto uses first. Only from an app whose init says `mediaModels`: today a

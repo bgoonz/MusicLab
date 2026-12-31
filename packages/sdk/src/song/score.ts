@@ -5,7 +5,11 @@ import type {
 } from "@practice-lab/protocol";
 import type { SongMap } from "./form";
 import { keyOfNotes } from "./key";
-import { instrumentOrder, scoreInstrument } from "./instruments";
+import {
+  instrumentOrder,
+  scoreInstrument,
+  sharedInstrument,
+} from "./instruments";
 import { findRhythm, moments, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
 import { reduceChords } from "./reduce";
@@ -72,8 +76,17 @@ export interface ScoreOptions {
    * instrument's part is (a guitar and a bass guitar an octave above how they sound, a keyboard on two
    * staves), top to bottom tune, guitars, keys, bass. A band; `melodyNotes`, `bassNotes` and `otherNotes`
    * are left unused. With `drums`, the drum part goes last.
+   *
+   * Every one given has its staff, with rests when it has no notes: the musician named it (Bryan, 31 December
+   * 2026: "if I selected seven instruments, I should see seven staffs"). "drums" may be among them, for a kit
+   * nothing was heard of. `with`: other instruments whose notes are in the same list, not told apart by the
+   * model that heard them: one staff, named for all of them.
    */
-  instruments?: readonly { id: string; notes: readonly TranscribedNote[] }[];
+  instruments?: readonly {
+    id: string;
+    with?: readonly string[];
+    notes: readonly TranscribedNote[];
+  }[];
   /** Transcription.lines whole: `solo` is used for one line alone, `melody` and `bass` for a band. */
   lines?: Transcription["lines"];
   /**
@@ -167,6 +180,11 @@ export function oneInstrument(notes: readonly TranscribedNote[]): boolean {
   const low = notes.filter((n) => n.midi < LOWEST).length;
   return low < 0.02 * notes.length;
 }
+
+const roleOf = (part: ScorePart) =>
+  part.instrument ? scoreInstrument(part.instrument).role : "";
+const leads = (part: ScorePart) => roleOf(part) === "lead";
+const basses = (part: ScorePart) => roleOf(part) === "bass";
 
 /** A part's clef by where most of its notes lie. */
 const clefFor = (notes: readonly { midi: number }[]): "treble" | "bass" => {
@@ -311,8 +329,10 @@ export function songScore(
 ): SongScore {
   const split = options.split ?? 55;
   const joined = joinNotes(notes);
-  const named = (options.instruments ?? [])
-    .filter((i) => i.notes.length)
+  const asked = options.instruments ?? [];
+  // With nothing heard of any of them there is no band to write.
+  const named = (asked.some((i) => i.notes.length) ? asked : [])
+    .filter((i) => i.id !== "drums")
     .sort((a, b) => instrumentOrder(a.id) - instrumentOrder(b.id));
   const separate = Boolean(
     options.bassNotes || options.drums?.length || named.length,
@@ -343,21 +363,24 @@ export function songScore(
     notes: readonly TranscribedNote[];
     /** False: placed on the pulse the other lines give, without a say in it. */
     pulse?: boolean;
-    /** The instrument named for it (instruments.ts). */
+    /** The instrument named for it (instruments.ts), and those that share its staff. */
     id?: string;
+    with?: readonly string[];
   }[] = [];
   if (named.length) {
     // The tunes and bass lines set the pulse with the drums, as a band's melody and bass do; chords held
     // over the beat say little about it. With neither, everything does.
     const steady = named.some((i) => {
+      if (!i.notes.length) return false;
       const role = scoreInstrument(i.id).role;
       return role === "lead" || role === "bass";
     });
     for (const i of named) {
       const role = scoreInstrument(i.id).role;
       lines.push({
-        name: scoreInstrument(i.id).name,
+        name: sharedInstrument([i.id, ...(i.with ?? [])]).name,
         id: i.id,
+        ...(i.with?.length ? { with: i.with } : {}),
         notes: i.notes,
         pulse:
           role === "lead" ||
@@ -499,7 +522,7 @@ export function songScore(
       };
     });
   const parts: ScorePart[] = lines.map((line) => {
-    if (line.id) return namedPart(line.id, line.name, line.notes);
+    if (line.id) return namedPart(line.id, line.with ?? [], line.notes);
     if (whole) {
       // Middle C and above on the upper staff.
       const own = whole.filter(
@@ -532,15 +555,18 @@ export function songScore(
   /** A named instrument's part, written the way that instrument's part is. */
   function namedPart(
     id: string,
-    name: string,
+    others: readonly string[],
     heard: readonly TranscribedNote[],
   ): ScorePart {
-    const instrument = scoreInstrument(id);
+    const instrument = sharedInstrument([id, ...others]);
+    const { name, short } = instrument;
     const octave = instrument.octave ?? 0;
     const written = (list: readonly ScoreNote[]) =>
       list.map((n) => ({ midi: n.midi + 12 * octave }));
     const own = {
+      ...(short ? { short } : {}),
       instrument: id,
+      ...(others.length ? { with: [...others] } : {}),
       ...(octave ? { octave } : {}),
     };
     if (instrument.role === "lead" || instrument.role === "bass") {
@@ -590,7 +616,11 @@ export function songScore(
   // The kit counts towards the song's length whether or not its part is written, so leaving the drums
   // out never changes the number of bars.
   const kit = options.drums?.length ? drumPart(options.drums, rhythm) : null;
-  if (kit && options.drumPart !== false) parts.push(kit);
+  if (options.drumPart !== false) {
+    if (kit) parts.push(kit);
+    else if (named.length && asked.some((i) => i.id === "drums"))
+      parts.push({ name: "Drums", clef: "percussion", notes: [], hits: [] });
+  }
   const swing16 =
     !rhythm.swing &&
     rhythm.meter.beatType === 4 &&
@@ -671,14 +701,12 @@ export function songScore(
   // The tune for a lead sheet: the top of what one instrument plays. Instruments named with no tune among
   // them: the top of the first that plays chords (its upper staff).
   const chordal = named.length
-    ? parts.find((p) => {
-        const role = p.instrument ? scoreInstrument(p.instrument).role : "";
-        return role === "chords" || role === "keys";
-      })
+    ? (parts.find((p) => p.with && leads(p) && p.notes.length) ??
+      parts.find(
+        (p) => p.instrument && !leads(p) && !basses(p) && p.notes.length,
+      ))
     : undefined;
-  const tuned = parts.some(
-    (p) => p.instrument && scoreInstrument(p.instrument).role === "lead",
-  );
+  const tuned = parts.some((p) => leads(p) && !p.with && p.notes.length);
   const lead = rung
     ? topLine(all)
     : chordal && !tuned

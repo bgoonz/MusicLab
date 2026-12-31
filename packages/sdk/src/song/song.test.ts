@@ -736,6 +736,52 @@ describe("songScore with the instruments named", () => {
     );
   });
 
+  it("gives every instrument named its staff, named for all that share it, with rests when nothing was heard", () => {
+    const line = (midi: number) =>
+      Array.from({ length: 16 }, (_, b) => note(midi, b, 1));
+    const seven = songScore([], analysis, map, {
+      meter,
+      instruments: [
+        { id: "voice", notes: line(67) },
+        { id: "string_ensemble", with: ["trumpet"], notes: line(60) },
+        { id: "clean_electric_guitar", notes: line(52).slice(0, 2) },
+        { id: "organ", notes: [] },
+        { id: "electric_bass", notes: line(40) },
+        { id: "drums", notes: [] },
+      ],
+    });
+    expect(seven.parts.map((p) => p.name)).toEqual([
+      "Voice",
+      "Strings and Trumpet",
+      "Electric Guitar",
+      "Organ",
+      "Bass Guitar",
+      "Drums",
+    ]);
+    const xml = toMusicXML(seven);
+    expect(xml).toContain(
+      "<part-name>Strings and Trumpet</part-name><part-abbreviation>Str., Tpt.</part-abbreviation>",
+    );
+    const organ = xml.split('<part id="P4">')[1]!.split("</part>")[0]!;
+    expect(organ).toContain("<staves>2</staves>");
+    expect(organ).not.toContain("<pitch>");
+    expect(organ.match(/<rest measure="yes"\/>/g)).toHaveLength(2 * seven.bars);
+    const kit = xml.split('<part id="P6">')[1]!;
+    expect(kit).toContain("<sign>percussion</sign>");
+    expect(kit).not.toContain("<unpitched>");
+    // The tune is still the voice's, and a kit left out stays out.
+    expect(seven.lead).toBeUndefined();
+    const none = songScore([], analysis, map, {
+      meter,
+      drumPart: false,
+      instruments: [
+        { id: "voice", notes: line(67) },
+        { id: "drums", notes: [] },
+      ],
+    });
+    expect(none.parts.map((p) => p.name)).toEqual(["Voice"]);
+  });
+
   it("gives a dotted eighth and a sixteenth a hook, and sixteenths a second beam", () => {
     const dotted = songScore([], analysis, map, {
       drums,

@@ -102,7 +102,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   - Result (C28), and which step:
 - [ ] <a id="c29"></a>**C29. Sheet music: picking bars, looping and looking ahead** · live 29 December · 8 min · iPhone Safari: [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), Try a sample
   1. Open "Eine kleine Nachtmusik", which has four instruments. Is it clear from the arrow at the end of the Hear row that there are more? Swipe the row, and tap a switch under the arrow.
-  2. Press Pick start bar, then tap a bar. Then press Loop bars and tap two bars, and try Play once. Is each one clear without reading anything?
+  2. Tap a bar on the music, stopped and while it plays, then tap a clef, and again. Then press Loop bars and tap two bars, and try Play once. Is each one clear without reading anything?
   3. While it plays, scroll the music ahead with a finger, then press Back to playing. Do the same on Chords in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score).
   4. In Settings, choose a 2-bar count-in, turn on "A little faster each loop", and set "Stop getting faster at" to 80%. Start a loop at 60%: it stops climbing at 80%. Then, with the click on, open "Frühlingslied": the first loud click lands on bar 1, not on the notes before it.
   - Result (C29):

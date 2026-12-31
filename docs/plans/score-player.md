@@ -22,10 +22,11 @@ roomier controls. So:
 - **First screen:** Open a score (press or drop), Try a sample, Your scores. A sample opened isn't kept unless
   the musician presses Keep; the ones earlier versions kept go back to the samples once (only exact copies).
 - **An open score:** the music scrolls in its own box with Play, the bar slider, the speed and Loop bars under it
-  (tap the first and the last bar), then a switch for each part, or for each hand of a piano. A tap on a stave
-  shows it alone, except while Loop bars is on.
-- **Under the music, since 25 December:** Pick start bar (then tap the bar), Play once while Loop bars is on, and
-  Back to playing after scrolling ahead ([the Aria rows built](aria-sheet-music.md#built-first-wave)).
+  (tap the first and the last bar), then a switch for each part, or for each hand of a piano. A stave's clef
+  shows it alone, and a press anywhere else on the music goes to that bar, playing or not (Bryan, 31 December; until
+  then a tap on a stave showed it alone). While Loop bars is on, a press on the music chooses the loop.
+- **Under the music, since 25 December:** Play once while Loop bars is on, and
+  Back to playing after scrolling ahead; Pick start bar until 31 December ([the Aria rows built](aria-sheet-music.md#built-first-wave)).
 - **Settings:** count-in (Off, 1 or 2 bars), click, a little faster each loop and where it stops, Wait for me, the keyboard, note size, show one stave.
 - **Cut:** printed pages, the instrument choice, a second Full screen button, zoom buttons.
 - **One phone page** (393 × 659): the music's box gives way to what shows under it (`--room` in the template).

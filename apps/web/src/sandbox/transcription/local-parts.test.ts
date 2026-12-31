@@ -9,6 +9,7 @@ import {
   partsQuery,
   passageWav,
   passageWavOf,
+  readHeard,
 } from "./local-parts";
 
 describe("localPartsOrigin: MuScriptor stays off unless a developer turns it on", () => {
@@ -147,6 +148,63 @@ describe("createLocalParts", () => {
     await expect(
       refused(samples, 22_050, { from: 0, to: 1, instruments: [] }),
     ).rejects.toThrow("MuScriptor: at most 390 seconds");
+  });
+});
+
+describe("instruments a model doesn't tell apart", () => {
+  const note = (instrument: string, time = 0) => ({
+    midi: 60,
+    time,
+    duration: 1,
+    instrument,
+  });
+  const range = { from: 0, to: 8 };
+  const said = (answer: object, named: Parameters<typeof readHeard>[1]) =>
+    readHeard(answer, named, range).parts.map((part) =>
+      [part.instrument, ...(part.with ?? [])].join("+"),
+    );
+  it("are said to share the staff their notes are on", () => {
+    const notes = [
+      note("string_ensemble"),
+      note("acoustic_piano"),
+      note("voice"),
+    ];
+    const models = {
+      lead: "Tsumugi",
+      keys: "Tsumugi",
+      voice: "MuScriptor, whole song",
+    };
+    const named = [
+      "voice",
+      "acoustic_piano",
+      "organ",
+      "string_ensemble",
+      "trumpet",
+    ] as const;
+    expect(said({ notes, models }, named)).toEqual([
+      "voice",
+      "acoustic_piano+organ",
+      "string_ensemble+trumpet",
+    ]);
+    // MuScriptor names each note's instrument: what has none was not heard. So does an answer with no `models`.
+    expect(
+      said(
+        { notes, models: { lead: "MuScriptor", keys: "MuScriptor" } },
+        named,
+      ),
+    ).toEqual(["voice", "acoustic_piano", "string_ensemble"]);
+    expect(said({ notes }, named)).toHaveLength(3);
+  });
+  it("aren't when the model did name both", () => {
+    expect(
+      said(
+        {
+          notes: [note("acoustic_guitar"), note("clean_electric_guitar")],
+          models: { guitar: "Dettato" },
+        },
+        ["acoustic_guitar", "clean_electric_guitar"],
+      ),
+    ).toEqual(["acoustic_guitar", "clean_electric_guitar"]);
   });
 });
 
