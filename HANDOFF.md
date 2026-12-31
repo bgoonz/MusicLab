@@ -38,16 +38,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — iOS 1.0.2 (45) in TestFlight (`claude/ios-build-45-c600b2`, 30 December)
+## Latest — Bug hunt, round 5, the other shares (`claude/bug-hunt-round-5`, 31 December)
 
-Uploaded 01:54 UTC on 31 December from `8182f004` (main `68edb964` plus the build number); not submitted for App Review.
-The first build with the My files tab and the 30 December bug hunt; iPhone sync is in it but stays off (`CLOUD_SYNC` is `web` only).
-Not opened on a phone or in the Simulator. [Log](docs/log/2026-12-30-ios-build-45.md).
+About 180 fixes from round 5, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. The kinds of fault, why they were missed and
+what behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-5). No migration, rule, limit or stored data changes.
+If the page tips' "?" stays away on a page, look at `app/frame/PageTip.tsx`: its texts now load after the page works.
 
-**Next step:** Bryan tries it on his phone, the My files tab first ([C22](docs/test-later.md#c22)).
+**Next step:** land it, then round 6, a full pass with fresh eyes. The fixes in files the builds branch has open wait for that branch (listed in the plan).
 
 ## Recent
 
+- 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
 - 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.

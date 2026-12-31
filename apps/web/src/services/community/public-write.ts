@@ -1,4 +1,5 @@
 import type { Firestore } from "firebase/firestore";
+import { apiFetch } from "@practice-lab/protocol";
 import { needConnection, readInTime, sendNow } from "../queued-write";
 
 /** The rules refuse a time further ahead than five minutes, and a first name's also behind. */
@@ -7,7 +8,7 @@ const CLOCK_OFF_MS = 4 * 60_000;
 /** Whether this device's clock is wrong, by the time our own site answers with; false when it doesn't say. */
 async function clockIsWrong(): Promise<boolean> {
   if (typeof location === "undefined") return false;
-  const answer = fetch(`${location.origin}/favicon.svg`, {
+  const answer = apiFetch("once", `${location.origin}/favicon.svg`, {
     method: "HEAD",
     cache: "no-store",
   }).then((response) => Date.parse(response.headers.get("date") ?? ""));

@@ -111,6 +111,7 @@ notice and the button say **Try again**. In Song Studio the tool itself shows th
 | Whether the site answers again, for a page that couldn't load offline | `never` | It still says it needs a connection; asked again 2 seconds later |
 | Admin health checks | `never` | "Not responding": they show how things are right now |
 | Analytics | – | Nothing, ever |
+| Whether this device's clock is wrong, after a refused post or profile (`public-write.ts`) | `once` | Without an answer the refusal is worded without the clock |
 
 ## Tools (the sandbox and `lab`)
 
