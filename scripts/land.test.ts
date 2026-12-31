@@ -443,6 +443,60 @@ endToEnd("npm run land, end to end in a scratch repository", slow, () => {
     expect(results(r)).toHaveLength(2);
   });
 
+  it("logs the commit main ends in when docs land beside a train", () => {
+    const r = setup();
+    made.push(r.base);
+    // The release checks take a while: meanwhile a docs landing moves main.
+    writeFileSync(
+      join(r.main, "scripts/checks.mjs"),
+      `import { execFileSync } from "node:child_process";
+       import { mkdirSync, writeFileSync } from "node:fs";
+       const main = ${JSON.stringify(r.main)};
+       const git = (...args) => execFileSync("git", ["-c", "user.name=fixture", "-c",
+         "user.email=test@example.invalid", "-c", "commit.gpgSign=false", ...args], { cwd: main });
+       if (process.argv[2] === "release") {
+         mkdirSync(main + "/docs", { recursive: true });
+         writeFileSync(main + "/docs/note.md", "a note");
+         git("add", "docs/note.md");
+         git("commit", "-qm", "Docs beside the release");
+       }
+      `,
+    );
+    r.git(r.main, "commit", "-qam", "checks");
+    r.git(r.wt, "merge", "-q", "--ff-only", "main");
+    const w = addWaiter(r, { "c.txt": "c\n" });
+    writeFileSync(join(r.wt, "b.txt"), "b\n");
+    r.git(r.wt, "add", "b.txt");
+    r.git(r.wt, "commit", "-qm", "work");
+
+    const ok = r.land("none", "First");
+    expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+    expect(ok.stdout).toContain("docs landed on main during the checks");
+    const head = r.git(r.main, "rev-parse", "HEAD");
+    expect(r.git(r.main, "log", "-1", "--format=%s", "HEAD^1")).toBe(
+      "Docs beside the release",
+    );
+    // feat keeps its own commit in the train; feat2, the last one aboard, has the one main moved to.
+    const [first, second] = results(r);
+    expect(first).toMatchObject({ branch: "feat", result: "landed" });
+    expect(r.git(r.main, "log", "-1", "--format=%s", first.commit)).toBe(
+      "Merge branch 'feat': First",
+    );
+    expect(second).toMatchObject({
+      branch: "feat2",
+      result: "landed",
+      commit: head,
+    });
+    // Both branches follow, by fast-forward.
+    expect(r.git(r.wt, "rev-parse", "HEAD")).toBe(first.commit);
+    expect(r.git(r.wt, "rev-parse", "--abbrev-ref", "HEAD")).toBe("feat");
+    const woke = w.wake();
+    expect(woke.status, woke.stdout + woke.stderr).toBe(0);
+    expect(woke.stderr).not.toContain("couldn't fast-forward");
+    expect(r.git(w.wt2, "rev-parse", "HEAD")).toBe(head);
+    expect(r.git(w.wt2, "status", "--porcelain")).toBe("");
+  });
+
   it("falls back to one at a time when the train's checks fail", () => {
     const r = setup();
     made.push(r.base);
