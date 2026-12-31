@@ -217,19 +217,21 @@ first is one minute. The items about it below only point there. The Google Ads c
   8. Rename the second small file. My files should show the new name, and the file once.
   9. Rename the `Calendar` folder to `Gigs`. The file should move to Gigs in My files.
   10. Delete the `Gigs` folder. Its file should **stay** in My files, with a note that 1 file went from Dropbox and was kept here. Delete that file in
-      My files: it should go at once, with **Undo**, and so should the Gigs folder.
+      My files: it should go at once, with **Undo**, and so should the Gigs folder (a Gigs folder left empty by an earlier try stays).
   11. Move the third small file out of `Practice Lab`, to the top of your Dropbox. It should **stay** in My files, with the same note and
       a button **Upload again**. Don't press it.
   12. Put any small file from your Mac straight into the `Practice Lab` folder. It should show up in My files.
 
   Delete, and sign out:
-  13. In My files, delete the file from step 12. In Dropbox it should be under **Deleted files**.
+  13. Open My files in a second browser too, signed in with the same account, and wait until it shows the file from step 12. Delete that file in the first
+      browser. In Dropbox it should be under **Deleted files**, and it should go from the second browser as well.
   14. Sign out. A note should offer to remove the file from step 11, which isn't in Dropbox (and any files left from Google
       Drive): press **Keep**. Sign in again: the files should come back by themselves,
       without a Dropbox screen.
 
   Last:
-  15. In Dropbox, delete the whole `Practice Lab` folder. That also ends the connection: My files should say "Not connected any more" and show **Connect
+  15. Look in the `Practice Lab` folder in Dropbox. Anything you want to keep? **Copy** the folder somewhere else first: big files may be only there. Then
+      delete the whole folder. That also ends the connection: My files should say "Not connected any more" and show **Connect
       again**, with the files that are in this browser still there.
   16. Press **Connect again** and allow it. Then add one new small file in My files. Dropbox should have a `Practice Lab` folder again, with that file in it.
   17. Press **Disconnect**. On Dropbox's [connected apps page](https://www.dropbox.com/account/connected_apps) Practice Lab should be gone.
