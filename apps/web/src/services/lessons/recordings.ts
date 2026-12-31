@@ -1,3 +1,4 @@
+import { cutName } from "../files/cut-name";
 import type { DBSchema } from "idb";
 import { keptDatabase } from "../kept-database";
 
@@ -142,11 +143,12 @@ export function extensionFor(mimeType: string) {
 /** A name that's safe as a file or folder name on Windows, macOS and Linux. */
 export function safeFileName(text: string, max = 80) {
   return (
-    text
-      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, max)
-      .trim() || "Lesson"
+    cutName(
+      text
+        .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+      max,
+    ).trim() || "Lesson"
   );
 }

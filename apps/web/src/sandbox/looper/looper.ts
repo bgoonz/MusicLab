@@ -1,3 +1,4 @@
+import { cutName } from "../../services/files/cut-name";
 import {
   micBlockedText,
   micProblem as describeMicProblem,
@@ -2683,7 +2684,7 @@ export class LooperHost {
       if (layers)
         for (const layer of this.#layers)
           items.push({
-            name: `${base} · layer ${layer.number}`.slice(0, 60),
+            name: cutName(`${base} · layer ${layer.number}`, 60),
             // As the mix, so that they play together backwards and at half speed too.
             samples: this.#reverse ? layer.data.slice().reverse() : layer.data,
             sampleRate: mix.sampleRate,
@@ -2700,7 +2701,7 @@ export class LooperHost {
           id: `take-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
           owner: this.#o.owner,
           tool: this.#o.toolTitle,
-          name: item.name.slice(0, 60),
+          name: cutName(item.name, 60),
           note: "",
           createdAt: Date.now() + ids.length,
           duration: item.samples.length / item.sampleRate,

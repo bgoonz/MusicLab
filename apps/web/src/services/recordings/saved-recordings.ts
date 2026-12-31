@@ -1,3 +1,4 @@
+import { cutName } from "../files/cut-name";
 import { encodeWav, type PcmSource } from "@practice-lab/sdk/wav";
 import type { FileEntry, FileStore } from "../../files/store";
 import { decodeAudio } from "./decode-audio";
@@ -134,7 +135,7 @@ function toolTake(
 }
 
 function practiceTake(take: Take): SavedRecording {
-  const name = take.note.trim().split("\n")[0]!.slice(0, 60) || "Take";
+  const name = cutName(take.note.trim().split("\n")[0]!, 60) || "Take";
   return {
     id: `practice:${take.id}`,
     name,
