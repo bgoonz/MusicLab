@@ -41,8 +41,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
 
 When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works only with the Worker and service of
-`song-studio-notes-kept`; without them nothing changes. Built on `claude/song-studio-stored-songs`. Part **app**. The privacy page needs a new sentence (Main Chat has it, for the
-`privacy-corrections` branch): **Bryan reads it first**, and it must be live before or together with the service. **Next:** try it against that Worker's real answers, then land.
+`song-studio-notes-kept`; without them nothing changes. Built on `claude/song-studio-stored-songs`. Part **app**. The privacy page's Song Studio paragraph gets a new sentence for "The service keeps no copy: … until your
+browser collects it.", **approved by Bryan word for word** (31 December, by voice): "The service keeps no copy of the recording: it is deleted when the job is done. Separated instruments wait there only until
+your browser collects them. Written notes stay for about 10 minutes after they are finished, so that your browser can fetch them again if the connection drops, and are then deleted." Add it here once
+`claude/privacy-corrections` is live, with the date of the day it goes out; it lands with the service, and only when a test shows that the notes are really deleted then. **Next:** try it against that Worker's real answers, then land.
 
 ## Latest — Settings lists the separated songs on this device (`claude/song-studio-stored-songs`, 31 December)
 
