@@ -128,6 +128,21 @@ Rounds 3 (138 findings by eight fresh readers) and 4 (about 150 by eleven), near
 - **Checked:** `npm run checks` and `npm run test:rules`. Not run on the branch: the browser tests (`land` runs them all), anything by ear or on a phone.
 - **Next:** land parts **sandbox,worker,app**. Then round 5, a full broad pass.
 
+### 31 December 2026 — Song Studio: a visitor on a slow connection is asked what's playing too (`claude/song-studio-late-offer`, Claude Opus)
+
+Found on the live site: the tool learned that MuScriptor is on offer only as it started, and the Worker's answer beat that by 0.1 s. When it came
+later the visitor was never asked, and got the plainer notes. The app now tells a tool that is running (`media-parts`), and it asks while the song is
+still being written down ([how](docs/features/song-studio.md)). Asking sends nothing; the free limits are as they were. Parts **sandbox,app**, in that
+order: an older sandbox drops the message. Tests: "late" in `song-studio.spec.ts`, which need `E2E_FREE_API=https://free.test`.
+
+**Next step:** land it, then `node scratch/live-check-loudness/asked.mjs <mp3> late` on the Mac should say "asked: true".
+
+### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`), live (`d9315fd8`)
+
+In a separated song each note's loudness is measured in its own part and the score plays by it ([how](docs/features/song-studio.md)); checked on the
+live site on 31 December. **Next step:** Bryan listens; a song written before it plays evenly until its notes are written again. Not built: a song that
+isn't separated, and the lead sheet's chords, still play evenly.
+
 ### 30 December 2026 — Every crowded folder is grouped by subject (`claude/group-services`, Claude Opus, two sessions)
 
 Bryan asked for all the folders, not only `services`. Moves, the paths that follow them, comments and docs; no code changed. Parts

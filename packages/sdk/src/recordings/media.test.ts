@@ -59,6 +59,19 @@ describe("lab.media", () => {
     ).rejects.toThrow(RangeError);
   });
 
+  it("hears later that instruments can be written apart, and tells listeners", () => {
+    const { api, emit } = setup<ReturnType<typeof createMedia>>(createMedia);
+    const seen: boolean[] = [];
+    api.onChange(() => seen.push(api.canHearParts));
+    expect(api.canHearParts).toBe(false);
+    emit({ kind: "media-parts" });
+    expect(api.canHearParts).toBe(true);
+    expect(seen).toEqual([true]);
+    const barred = setup<ReturnType<typeof createMedia>>(createMedia, false);
+    barred.emit({ kind: "media-parts" });
+    expect(barred.api.canHearParts).toBe(false);
+  });
+
   it("keeps the player's state and peaks, and tells listeners", () => {
     const { api, emit } = setup<ReturnType<typeof createMedia>>(createMedia);
     const seen: number[] = [];

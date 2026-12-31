@@ -219,10 +219,60 @@ describe("Song Studio: what leaves the device", () => {
     expect($).not.toHaveBeenCalled();
   });
   it("says the song is sent before either press that sends it", () => {
-    for (const code of [cut("function askInstruments("), cut("if (canName) {")])
+    for (const code of [
+      cut("function askInstruments("),
+      cut("function drawHeard("),
+    ])
       expect(code.replace(/['"] \+\s+['"]/g, "")).toMatch(
         /sends the song to Practice Lab's notes service, which writes the notes and deletes the song straight after/,
       );
+  });
+  // The app may hear that MuScriptor runs only once the tool is running (a slow connection).
+  it.each([
+    ["a song being written down", {}, 1],
+    [
+      "a song that is playing",
+      { state: { name: "a", duration: 9.6, playing: true } },
+      0,
+    ],
+    ["a song written already", { working: false }, 0],
+    ["a song asked about already", { asking: Promise.resolve() }, 0],
+    ["another song, being opened", { current: "b|3" }, 0],
+    ["a screen open in the page's place", { screen: "fix" }, 0],
+  ])("a late offer, with %s", async (_, over, asked) => {
+    const askInstruments = vi.fn(async () => {});
+    const listen = vi.fn();
+    const settings = { open: false, addEventListener: vi.fn() };
+    const scope = {
+      canName: false,
+      heardWaits: false,
+      asking: null,
+      current: "a|10",
+      state: { name: "a", duration: 9.6, playing: false, loaded: true },
+      saved: { songs: {} },
+      ahead: false,
+      choosing: false,
+      screen: "",
+      working: true,
+      hearingNotes: true,
+      document: { activeElement: null },
+      mustAsk: () => true,
+      chosenOne: () => false,
+      namedBand: () => null,
+      drawHeard: vi.fn(),
+      recallHeard: vi.fn(),
+      askInstruments,
+      listen,
+      $: () => settings,
+      ...over,
+    };
+    runScript(`${cut("function namesArrived(")} namesArrived();`, scope);
+    await new Promise((done) => setTimeout(done, 0));
+    expect(scope.canName).toBe(true);
+    expect(scope.drawHeard).toHaveBeenCalledOnce();
+    expect(askInstruments).toHaveBeenCalledTimes(asked);
+    // No band named: the notes under way are left alone.
+    expect(listen).not.toHaveBeenCalled();
   });
 });
 

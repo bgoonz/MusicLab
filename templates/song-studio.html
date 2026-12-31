@@ -1448,7 +1448,7 @@
     "chromatic_percussion",
     "cello",
   ];
-  const canName = !!lab.media.canHearParts;
+  let canName = !!lab.media.canHearParts; // may turn true a moment later (namesArrived)
   let namedTimer = 0;
   /** The instruments ticked, in the list's order. */
   const named = () =>
@@ -1479,7 +1479,8 @@
     band.some((id) => id !== "drums" && !BASSES.includes(id))
       ? "|parts"
       : "");
-  if (canName) {
+  /** Settings' list of the instruments, unticked. */
+  function drawHeard() {
     // Made here, not in the page: where the app can't, there is no trace of it.
     const set = document.createElement("section");
     set.id = "set-heard";
@@ -1513,6 +1514,7 @@
       });
     }
   }
+  if (canName) drawHeard();
   /**
    * Asked as a song is opened, where MuScriptor runs (Bryan, 20 December 2026: naming the instruments makes
    * the notes far more accurate, so it is asked first, not left in Settings). The answer ticks Settings'
@@ -1523,6 +1525,8 @@
   let asking = null; // the question up: a promise of the answer
   let askOpen = null; // the same while the dialog is open: asked again meanwhile, it stays as ticked
   const askedSongs = new Set(); // songs whose instruments were asked (kept with each song)
+  const mustAsk = () =>
+    canName && (!askedSongs.has(current) || (!chosenOne() && !!namedBand()));
   // Since this song was opened they pressed "Write it down" or ticked an instrument. Never kept: only a press may
   // send a recording to MuScriptor, so hearNotes() asks when there was none.
   let maySend = false;
@@ -1578,6 +1582,48 @@
       };
       dialog.showModal();
     }).finally(() => (askOpen = null)));
+  }
+  let heardWaits = false; // Settings was open as its list came: shown once it is closed, so nothing in it moves
+  let hearingNotes = false; // past the wait for the answer: the notes are being written
+  /**
+   * The app heard only now that MuScriptor runs (a slow connection). A song still being written down is asked about,
+   * as it would have been when it was opened, unless the musician is busy with something else; the notes go on
+   * meanwhile, and are written again only if the answer names a band. Any other song: Settings has the list.
+   */
+  function namesArrived() {
+    canName = true;
+    drawHeard();
+    const settings = $("advanced");
+    heardWaits = settings.open;
+    $("set-heard").hidden = heardWaits || state.source === "link";
+    if (heardWaits)
+      settings.addEventListener(
+        "toggle",
+        () => {
+          heardWaits = false;
+          $("set-heard").hidden = state.source === "link";
+        },
+        { once: true },
+      );
+    const song = current;
+    // Not this song's list yet: another one is being opened, and is asked about as it opens.
+    if (!song || song !== `${state.name}|${Math.round(state.duration)}`) return;
+    recallHeard(saved.songs[song]);
+    const busyElsewhere =
+      state.playing ||
+      state.recording ||
+      ahead ||
+      choosing ||
+      screen ||
+      settings.open ||
+      document.activeElement?.matches("input, select, textarea");
+    if (!working || asking || busyElsewhere || !mustAsk()) return;
+    asking = askInstruments().finally(() => (asking = null));
+    if (hearingNotes)
+      asking.then(() => {
+        if (current === song && state.loaded && !chosenOne() && namedBand())
+          listen(true);
+      });
   }
   /** The instruments named whose staves are left out of the score (Settings, Staves in the score). */
   const namedOff = new Set();
@@ -1856,7 +1902,12 @@
               asked: askedSongs.has(current),
               instrumentsOff: [...namedOff],
             }
-          : {}),
+          : {
+              // Not known to be there (yet): what was answered another day stays.
+              instruments: saved.songs[current]?.instruments,
+              asked: saved.songs[current]?.asked,
+              instrumentsOff: saved.songs[current]?.instrumentsOff,
+            }),
         at: Date.now(),
       };
       const newest = Object.keys(saved.songs).sort(
@@ -1913,9 +1964,7 @@
           !(lab.settings.preset && ["melody", "bass"].includes(name))
         )
           $(id).checked = mine.staves[name];
-    if (canName && Array.isArray(mine.instruments))
-      for (const [id] of INSTRUMENTS)
-        $(`heard-${id}`).checked = mine.instruments.includes(id);
+    recallHeard(mine);
     if (mine.asked === true) askedSongs.add(current);
     namedOff.clear();
     if (Array.isArray(mine.instrumentsOff))
@@ -1923,6 +1972,12 @@
         if (typeof id === "string") namedOff.add(id);
     $("file").textContent = title();
     return true;
+  }
+  /** The instruments ticked for a song last time. */
+  function recallHeard(mine) {
+    if (canName && Array.isArray(mine?.instruments))
+      for (const [id] of INSTRUMENTS)
+        $(`heard-${id}`).checked = mine.instruments.includes(id);
   }
   /** The staves checkboxes, by the names a song's settings keep them under. */
   const STAVES = {
@@ -2025,7 +2080,7 @@
     if (recording)
       $("recording-time").textContent =
         `Recording ${clock(state.recording.seconds)}`;
-    if (canName) $("set-heard").hidden = state.source === "link";
+    if (canName) $("set-heard").hidden = state.source === "link" || heardWaits;
     // A recording made from a link is never saved or exported.
     $("save-toggle").hidden = state.source === "link";
     if (state.source === "link" && screen === "save") show("");
@@ -2094,6 +2149,7 @@
     const late = () => request !== listening;
     const to = Math.min(state.duration, LIMIT);
     const troubles = [];
+    hearingNotes = false;
     stopped = false;
     noteTrouble = "";
     partsTrouble = "";
@@ -2127,6 +2183,7 @@
       await asking;
       if (late()) return;
     }
+    hearingNotes = true;
     try {
       await hearNotes(to, late, keep ? 0 : 0.3, troubles);
       // The instruments were separated meanwhile (each line from its own part), or the musician chose
@@ -4328,6 +4385,7 @@
   lab.media.onChange((next) => {
     const before = state;
     state = next;
+    if (!canName && lab.media.canHearParts) namesArrived();
     // Where the song is, between answers; a pause or a jump in it ends a go of taps.
     if (!next.loaded || !next.playing) {
       songClock.reset();
@@ -4369,10 +4427,9 @@
       namedOff.clear();
       recall();
       place();
-      asking =
-        canName && (!askedSongs.has(current) || (!chosenOne() && namedBand()))
-          ? askInstruments().finally(() => (asking = null))
-          : null;
+      asking = mustAsk()
+        ? askInstruments().finally(() => (asking = null))
+        : null;
       listen();
       drawParts();
     } else {
