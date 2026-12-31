@@ -607,27 +607,26 @@ export class TakeHost {
       });
       return;
     }
-    let take = unread;
     try {
       const peaks = await env.peaks(blob);
-      const read: StoredTake = {
-        ...unread,
+      await this.#update(unread, {
         peaks: trimPeaks(peaks, offset, duration),
         // Stored peaks are rounded to 0.001, so allow half of that.
         gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
-      };
-      await this.#o.store.put(read);
-      take = read;
+      });
     } catch {
       // It is kept, and plays, without a waveform.
     }
+    // As it is now: it may have been renamed, noted or deleted while its waveform was read.
+    await this.#updating;
+    const take = await this.#o.store.get(unread.id).catch(() => unread);
     // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
     void keepDataOnDevice();
     await this.#refreshCount();
-    const summary = summarizeTake(take, this.#o.owner);
+    const summary = take ? summarizeTake(take, this.#o.owner) : null;
     recording.finish(summary);
     this.#emit({
-      finished: summary,
+      ...(summary && { finished: summary }),
       ...(recording.reason ? { stopped: recording.reason } : {}),
     });
     this.#o.onChange?.();
@@ -726,9 +725,13 @@ export class TakeHost {
 
   async remove(id: string) {
     if (this.#playing?.take.id === id) this.#stopPlaying();
-    // After a change under way, which would bring it back.
-    await this.#updating;
-    await this.#o.store.delete(id);
+    // In line with the changes: one under way would bring it back.
+    const work = this.#updating.then(() => this.#o.store.delete(id));
+    this.#updating = work.then(
+      () => {},
+      () => {},
+    );
+    await work;
     await this.#refreshCount();
     this.#emit();
     this.#o.onChange?.();
@@ -792,7 +795,9 @@ export class TakeHost {
   /** One change at a time, each on the take as it is by then: a new name and new data at once are both kept. */
   #update(
     { id }: StoredTake,
-    change: Partial<Pick<StoredTake, "name" | "note" | "data">>,
+    change: Partial<
+      Pick<StoredTake, "name" | "note" | "data" | "peaks" | "gain">
+    >,
   ): Promise<void> {
     const work = this.#updating.then(async () => {
       const take = await this.#o.store.get(id);
