@@ -8,6 +8,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
+import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
@@ -40,6 +41,9 @@ import { useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
+
+/** How big a deleted file may be to wait in memory for Undo. */
+const UNDO_BYTES = 50 * 1024 * 1024;
 
 const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
 
@@ -402,7 +406,17 @@ function FileDetails({
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     });
 
-  const remove = () =>
+  const remove = () => {
+    // The question whether it should go everywhere is behind us, and Undo brings it back.
+    if (file.kept && file.size <= UNDO_BYTES && store.removeKept)
+      return void run(async () => {
+        const putBack = await store.removeKept!(file);
+        onChange();
+        showUndo({
+          message: t("Deleted {what}.", { what: file.name }),
+          onUndo: () => putBack().then(() => onChange()),
+        });
+      });
     void confirm({
       title: t("Delete {name}?", { name: file.name }),
       privateTitle: true,
@@ -433,6 +447,7 @@ function FileDetails({
           onChange();
         });
     });
+  };
 
   return (
     <div id={id} className={c("file-details")}>

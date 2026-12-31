@@ -170,6 +170,23 @@ Firestore rules, no migration.
 - **Left:** the "Waiting for Bryan" list in the doc.
 
 **Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
+### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
+
+The first part of round 2 of the bug hunt; round 1 is live (`68edb964`). Part **app** only; no Worker, rules or migration.
+
+- **Files that went from Dropbox are kept.** Dropbox calls a file moved out of our folder deleted, so nothing deleted or moved there deletes here any
+  more. A delete in My files still reaches every device: it renames the file to `Name (deleted in My files k3f09a)` just before deleting it, and the others look
+  for that name. The letters stand for the version, so a delete that lost to an edit, or was undone in Dropbox, deletes nothing later. A kept file is deleted in one press, with Undo. Google Drive's trash works as before.
+- **Connect again** shows as soon as Dropbox or Google refuses the connection, also after a reload (deleting our folder in Dropbox ends it).
+- **A folder emptied or renamed in the cloud** goes here too, unless anything else is in it.
+- **Each picked folder has its own sync records.** With one set for all, an older copy in another folder went over the newer file in the cloud.
+- **Also fixed:** "Stop using this folder" and picking it again made a second copy of files changed in between. The browser's newer copy now takes the
+  older one's place in the folder first. (`2885b6ca` let it go and counted on Drive to bring it, also when disconnected; found in review, never live.)
+- **Checked:** the 632 unit tests of My files. Not yet: `npm run checks`, the browser tests, the real Dropbox ([Bryan's try](docs/human-tasks.md#a35-try),
+  steps 10, 11, 15 and 16 are new).
+- A page still open from before this deletes without the mark, so the other devices keep that file. Reloading ends it.
+
+**Next step:** land with part `app`; then Bryan's try, and the rest of round 2 (`claude/bug-hunt-round-2`).
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

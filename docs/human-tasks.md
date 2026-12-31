@@ -216,8 +216,9 @@ first is one minute. The items about it below only point there. The Google Ads c
   Change things in Dropbox, and look in My files after each:
   8. Rename the second small file. My files should show the new name, and the file once.
   9. Rename the `Calendar` folder to `Gigs`. The file should move to Gigs in My files.
-  10. Delete the `Gigs` folder. Its file should go from My files.
-  11. Move the third small file out of `Practice Lab`, to the top of your Dropbox. It should **stay** in My files, with a note that 1 file was kept and
+  10. Delete the `Gigs` folder. Its file should **stay** in My files, with a note that 1 file went from Dropbox and was kept here. Delete that file in
+      My files: it should go at once, with **Undo**, and so should the Gigs folder.
+  11. Move the third small file out of `Practice Lab`, to the top of your Dropbox. It should **stay** in My files, with the same note and
       a button **Upload again**. Don't press it.
   12. Put any small file from your Mac straight into the `Practice Lab` folder. It should show up in My files.
 
@@ -228,8 +229,9 @@ first is one minute. The items about it below only point there. The Google Ads c
       without a Dropbox screen.
 
   Last:
-  15. In Dropbox, delete the whole `Practice Lab` folder. The files that are in this browser should stay in My files.
-  16. Add one new small file in My files. Dropbox should have a `Practice Lab` folder again, with that file in it.
+  15. In Dropbox, delete the whole `Practice Lab` folder. That also ends the connection: My files should say "Not connected any more" and show **Connect
+      again**, with the files that are in this browser still there.
+  16. Press **Connect again** and allow it. Then add one new small file in My files. Dropbox should have a `Practice Lab` folder again, with that file in it.
   17. Press **Disconnect**. On Dropbox's [connected apps page](https://www.dropbox.com/account/connected_apps) Practice Lab should be gone.
   18. Want Google Drive back? Press **Connect Google Drive**.
 
