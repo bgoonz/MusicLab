@@ -195,6 +195,7 @@ describe("gap-click-ramp", () => {
           onBeat: (fn: typeof onBeat) => void (onBeat = fn),
         },
         sound: { click: (time: number) => void clicks.push(time) },
+        save: () => {},
       },
       on: { value: 2 },
       off: { value: 0 },
