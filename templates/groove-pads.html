@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -801,10 +801,29 @@
   // Space is named only where there is a keyboard to press it on.
   if (!matchMedia("(pointer: coarse)").matches)
     $("tap").textContent = "Tap the beat (Space)";
-  $("tap").addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    tap();
-  });
+  /**
+   * On the press, when the finger lands. A press without one (Enter, a screen reader's) is a click alone, detail 0.
+   * Never twice: some screen readers send both at once, a held key repeats, and Space has tapped already (below).
+   */
+  function onPress(pad, tap) {
+    let pressedAt = -Infinity;
+    pad.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      pressedAt = performance.now();
+      tap();
+    });
+    pad.addEventListener("click", (event) => {
+      if (event.detail === 0 && performance.now() - pressedAt > 100) tap();
+    });
+    pad.addEventListener("keydown", (event) => {
+      if (event.repeat && ["Enter", " "].includes(event.key))
+        event.preventDefault();
+    });
+    pad.addEventListener("keyup", (event) => {
+      if (event.key === " ") event.preventDefault();
+    });
+  }
+  onPress($("tap"), () => tap());
   document.addEventListener("keydown", (event) => {
     // While stopped, or with no drop-out to tap through, Space keeps its usual job (Start and Stop, or
     // pressing the focused button).

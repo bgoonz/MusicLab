@@ -178,17 +178,33 @@ export type SessionResult = z.infer<typeof SessionResultSchema>;
 /**
  * A drill's result when its tool started again (a reload, Back to the drills, Reset): the tool counts from nothing,
  * so what it says now goes with `before`, the result from before that start. The same for a tool of several modes, each
- * counting from nothing.
+ * counting from nothing. A percentage comes only from tries that were scored: next to those, the tries of a mode that
+ * has no right answers are left to its summary.
  */
 export function joinResults(
   before: SessionResult | undefined,
   now: SessionResult,
 ): SessionResult {
   if (!before) return now;
-  const sum = (key: "attempts" | "correct" | "reps") =>
+  const sum = (
+    key: "attempts" | "correct" | "reps",
+  ): Pick<SessionResult, "attempts" | "correct" | "reps"> =>
     before[key] === undefined && now[key] === undefined
       ? {}
       : { [key]: Math.min(1_000_000, (before[key] ?? 0) + (now[key] ?? 0)) };
+  const scored = (result: SessionResult) =>
+    Boolean(result.attempts) && result.correct !== undefined;
+  const tries = () => {
+    if (scored(before) !== scored(now)) {
+      const { attempts, correct } = scored(now) ? now : before;
+      return { attempts, correct };
+    }
+    const attempts = sum("attempts");
+    // Neither was scored: right answers without tries, or 0 of 0, don't go with the other's tries.
+    return scored(now) || !attempts.attempts
+      ? { ...attempts, ...sum("correct") }
+      : attempts;
+  };
   const items = (key: "missed" | "correctItems", most: number) => {
     // The newest are kept when there are too many.
     const all = [...new Set([...(now[key] ?? []), ...(before[key] ?? [])])];
@@ -203,8 +219,7 @@ export function joinResults(
   const summary = both.length <= 200 ? both : (now.summary ?? before.summary);
   return {
     ...(summary ? { summary } : {}),
-    ...sum("attempts"),
-    ...sum("correct"),
+    ...tries(),
     ...sum("reps"),
     ...(measurements.length
       ? { measurements: Object.fromEntries(measurements) }

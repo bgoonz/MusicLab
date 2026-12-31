@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -1175,10 +1175,29 @@
     }
     tap();
   }
-  $("pad").addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    tapKey();
-  });
+  /**
+   * On the press, when the finger lands. A press without one (Enter, a screen reader's) is a click alone, detail 0.
+   * Never twice: some screen readers send both at once, a held key repeats, and Space has tapped already (below).
+   */
+  function onPress(pad, tap) {
+    let pressedAt = -Infinity;
+    pad.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      pressedAt = performance.now();
+      tap();
+    });
+    pad.addEventListener("click", (event) => {
+      if (event.detail === 0 && performance.now() - pressedAt > 100) tap();
+    });
+    pad.addEventListener("keydown", (event) => {
+      if (event.repeat && ["Enter", " "].includes(event.key))
+        event.preventDefault();
+    });
+    pad.addEventListener("keyup", (event) => {
+      if (event.key === " ") event.preventDefault();
+    });
+  }
+  onPress($("pad"), () => tapKey());
   // Space, F or J on a computer: two hands can share the rhythm. Never while typing in a field.
   const TAP_KEYS = ["Space", "KeyF", "KeyJ"];
   document.addEventListener("keydown", (event) => {

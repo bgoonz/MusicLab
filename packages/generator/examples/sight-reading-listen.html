@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play a short tune from the music on your instrument or voice, with a metronome. Each note turns green as you play it right; after a slip it plays the passage for you, then you try again. Twenty public-domain tunes, or your own MusicXML, MIDI or ABC file.",
@@ -436,7 +436,7 @@
     // On unless turned off (the old "click" setting, off by default, no longer applies).
     $("metronome").checked = start.metronome !== false;
     const wanted = lab.excerpt ? "excerpt" : start.tune;
-    $("tune").value = TUNES.some((t) => t.id === wanted) || wanted === "excerpt" ? wanted : "ode-to-joy";
+    $("tune").value = TUNES.some((t) => t.id === wanted) || (wanted === "excerpt" && lab.excerpt) ? wanted : "ode-to-joy";
     if (String(wanted).startsWith("lib:")) wantedLibrary = wanted;
     showInput();
     choose();

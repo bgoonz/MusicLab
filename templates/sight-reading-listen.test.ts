@@ -763,3 +763,67 @@ describe("Play It as Written: a loop and the settings", () => {
     expect(change("input", "midi", null).offered).toBe(true);
   });
 });
+
+describe("Play It as Written: your own passage, and the tune practised before it", () => {
+  const cut = (head: string) =>
+    cutScript("sight-reading-listen.html", head, "function tunesMode(");
+  /** Opens the tool with what it saved before; `choose` picks from the Tune menu, `kept` is what it saves. */
+  const open = async (saved: object, excerpt: object | null) => {
+    const tune = {
+      value: "",
+      listener: () => {},
+      addEventListener: (_: string, then: () => void) =>
+        void (tune.listener = then),
+    };
+    const scope: Record<string, any> = {
+      TUNES: [{ id: "ode-to-joy" }, { id: "greensleeves" }],
+      library: [],
+      setting: { reads: { value: "C" } },
+      ownReads: "C",
+      save: () => {},
+      choose: () => {},
+      showInput: () => {},
+      $: (id: string) => (id === "tune" ? tune : {}),
+      lab: {
+        excerpt,
+        settings: { values: { tune: "ode-to-joy" } },
+        load: async () => saved,
+      },
+    };
+    const kept = runScript(
+      `${["let ownTune =", "const preferences =", "lab.load().then(", '$("tune").addEventListener("change"'].map(cut).join("\n")}
+       return preferences;`,
+      scope,
+    ) as () => { tune: string };
+    await Promise.resolve();
+    await Promise.resolve();
+    return {
+      tune,
+      kept: () => kept().tune,
+      choose: (id: string) => {
+        tune.value = id;
+        tune.listener();
+      },
+    };
+  };
+
+  it("shows a tune once the passage is gone, and it is the one from before", async () => {
+    const passage = await open({ tune: "greensleeves" }, { title: "Mine" });
+    expect(passage.tune.value).toBe("excerpt");
+    expect(passage.kept()).toBe("greensleeves");
+    const after = await open({ tune: passage.kept() }, null);
+    expect(after.tune.value).toBe("greensleeves");
+    // Kept as the tune by an earlier version: the menu isn't left blank.
+    const old = await open({ tune: "excerpt" }, null);
+    expect(old.tune.value).toBe("ode-to-joy");
+    expect(old.kept()).toBe("ode-to-joy");
+  });
+
+  it("keeps the tune chosen from the menu", async () => {
+    const { choose, kept } = await open({}, { title: "Mine" });
+    choose("greensleeves");
+    expect(kept()).toBe("greensleeves");
+    choose("excerpt");
+    expect(kept()).toBe("greensleeves");
+  });
+});

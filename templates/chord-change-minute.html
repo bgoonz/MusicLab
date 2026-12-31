@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -834,10 +834,29 @@
       120,
     );
   }
-  $("pad").addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    change();
-  });
+  /**
+   * On the press, when the finger lands. A press without one (Enter, a screen reader's) is a click alone, detail 0.
+   * Never twice: some screen readers send both at once, a held key repeats, and Space has tapped already (below).
+   */
+  function onPress(pad, tap) {
+    let pressedAt = -Infinity;
+    pad.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      pressedAt = performance.now();
+      tap();
+    });
+    pad.addEventListener("click", (event) => {
+      if (event.detail === 0 && performance.now() - pressedAt > 100) tap();
+    });
+    pad.addEventListener("keydown", (event) => {
+      if (event.repeat && ["Enter", " "].includes(event.key))
+        event.preventDefault();
+    });
+    pad.addEventListener("keyup", (event) => {
+      if (event.key === " ") event.preventDefault();
+    });
+  }
+  onPress($("pad"), () => change());
   $("undo").addEventListener("click", () => change(-1));
   document.addEventListener("keydown", (event) => {
     // Backspace or Z takes back a mistaken tap while the minute runs (not while typing a chord).

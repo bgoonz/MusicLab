@@ -810,7 +810,7 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
         },
       },
     };
-    const { chartChanged } = runScript(
+    const { chartChanged, again } = runScript(
       [
         "let randomShifts =",
         "function randomShift(",
@@ -835,10 +835,17 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
         '$("switchEvery").addEventListener("change"',
       ]
         .map((head) => cutScript("chord-play-along.html", head))
-        .join("\n") + " return { chartChanged };",
+        .join("\n") +
+        ` const again = () => { shift = "0:0"; told = null; countAfresh(); };
+          return { chartChanged, again };`,
       scope,
     );
     let bar = 0;
+    /** Stop, then Play again: from the first bar, before the count-in. */
+    const restart = () => {
+      again();
+      bar = 0;
+    };
     const play = (bars: number) => {
       for (const end = bar + bars; bar < end; bar++)
         for (let b = 0; b < 4; b++) beat({ bar, pass: 0, beat: b });
@@ -848,7 +855,7 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
       values[id] = next;
       change[id]!();
     };
-    return { play, set, scope, chartChanged };
+    return { play, set, scope, chartChanged, restart };
   };
 
   it("moves one step at the next time around, and home again when turned off", () => {
@@ -879,6 +886,15 @@ describe("Chord Play-Along: keys and progressions changed while the band plays",
     scope.chart = { bars: Array(4).fill({}) };
     chartChanged(12, true);
     expect(play(4)).toEqual(["0:3"]);
+  });
+  it("another chart picked in the next run's count-in counts from its first bar", () => {
+    const { play, set, chartChanged, restart } = run();
+    set("keys", { value: "5" });
+    expect(play(25)).toHaveLength(6); // into the seventh time around
+    restart();
+    chartChanged(4, true);
+    expect(play(4)).toEqual([]); // the written key
+    expect(play(5)).toEqual(["0:5", "0:10"]);
   });
   it("plays another text at once, not a random one made from it", () => {
     const { play, set, chartChanged } = run();
@@ -1134,3 +1150,40 @@ it("Chord Play-Along: another loop picked after a tempo set by hand starts from 
   expect(clock).toMatchObject({ bpm: 70, range: { from: 2 } });
   expect(scope.byHand).toBeNull();
 });
+
+it.each(["", "../packages/generator/examples/"])(
+  "Chord Play-Along (%s): a routine's own step for the climb joins the menu, never rounded to a steady tempo",
+  (folder) => {
+    const shown = (step: number) => {
+      const options = [0, 2, 4, 6, 10].map((n) => ({ value: String(n) }));
+      const select = {
+        options,
+        value: "0",
+        insertBefore(
+          added: { value: string },
+          before: { value: string } | null,
+        ) {
+          options.splice(
+            before ? options.indexOf(before) : options.length,
+            0,
+            added,
+          );
+        },
+      };
+      runScript(
+        `${cutScript(`${folder}chord-play-along.html`, "function showRampStep(")} showRampStep(${step});`,
+        {
+          $: () => select,
+          Option: function (text: string, value: string) {
+            return { text, value };
+          },
+        },
+      );
+      return [select.value, options.map((o) => o.value).join(" ")];
+    };
+    expect(shown(1)).toEqual(["1", "0 1 2 4 6 10"]);
+    expect(shown(8)).toEqual(["8", "0 2 4 6 8 10"]);
+    expect(shown(20)).toEqual(["20", "0 2 4 6 10 20"]);
+    expect(shown(4)).toEqual(["4", "0 2 4 6 10"]);
+  },
+);

@@ -461,7 +461,7 @@ export function chartSections(chart: Chart): (string | undefined)[] {
  */
 export function createBand(clock: Clock, parts: Parts, sound: Sound) {
   return function band(initial: BandOptions = {}) {
-    type Settings = Omit<BandStyle, "style"> & {
+    type Settings = BandStyle & {
       instrument: Instrument;
       bassInstrument: Instrument;
     };
@@ -503,7 +503,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     const strictBars = new Set<number>();
     let warned = false;
     // Each section's settings spelled out (style expanded), and the section of each chart bar.
-    let sectionSettings: Record<string, Omit<BandStyle, "style">> = {};
+    let sectionSettings: Record<string, BandStyle> = {};
     let barSections: (string | undefined)[] = [];
     let lastBass: number | undefined;
     /** Real drummers' bars by groove name, as they arrive; a groove without any plays its pattern. */
@@ -579,15 +579,19 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             : next.chart;
       const sections =
         next.sections === undefined ? options.sections : next.sections;
-      const expanded: Record<string, Omit<BandStyle, "style">> = {};
+      const expanded: Record<string, BandStyle> = {};
       // Styles the chart writes ("[B: bossa]"), under any the tool gives for the same section.
       for (const section of chart?.sections ?? []) {
         if (section.style && !expanded[section.name])
-          expanded[section.name] = expandStyle(
-            section.style,
-            `band: section "${section.name}"`,
-            free,
-          );
+          expanded[section.name] = {
+            ...expandStyle(
+              section.style,
+              `band: section "${section.name}"`,
+              free,
+            ),
+            // Its name stays: the players' feel and bass line go by it (feelAt, bassStyleOf).
+            ...(section.style.style ? { style: section.style.style } : {}),
+          };
       }
       for (const [name, settings] of Object.entries(sections ?? {})) {
         if (chart && !chart.sections.some((section) => section.name === name)) {
@@ -601,14 +605,18 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         const fromChart = chart?.sections.find(
           (section) => section.name === name && section.style,
         )?.style;
-        expanded[name] = expandStyle(
-          {
-            ...(fromChart ? expandStyle(fromChart, "band", free) : {}),
-            ...expandStyle(settings ?? {}, `band: section "${name}"`, free),
-          },
-          `band: section "${name}"`,
-          free,
-        );
+        const style = settings?.style ?? fromChart?.style;
+        expanded[name] = {
+          ...expandStyle(
+            {
+              ...(fromChart ? expandStyle(fromChart, "band", free) : {}),
+              ...expandStyle(settings ?? {}, `band: section "${name}"`, free),
+            },
+            `band: section "${name}"`,
+            free,
+          ),
+          ...(style ? { style } : {}),
+        };
       }
       options = {
         ...options,
@@ -805,22 +813,22 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       const [next] = following(bar, pass, 1);
       return next ? chordAtBeat(next.bar, next.beat, beats, next.chart) : "";
     };
-    /** The feel for a bar: the band's style when the bar plays its groove, else one from the groove. */
+    /** The feel for a bar: its style's (its section's, or the band's) when it plays that groove, else one from the groove. */
     const feelAt = (settings: Settings): Feel => {
-      const style = options.style ? STYLES[options.style] : undefined;
+      const style = settings.style ? STYLES[settings.style] : undefined;
       const groove =
         typeof settings.groove === "string" ? settings.groove : undefined;
       return style && (groove === undefined || style.groove === groove)
-        ? feelFor(options.style, groove)
+        ? feelFor(settings.style, groove)
         : feelFor(undefined, groove);
     };
     /** The bass line: the feel's own for true, "roots" or the style's own bass; anything else as named. */
     const bassStyleOf = (
-      bass: Settings["bass"],
+      { bass, style }: Settings,
       feel: Feel,
     ): BassStyle | false => {
       if (bass === false || bass === undefined) return false;
-      const styleBass = options.style ? STYLES[options.style]?.bass : undefined;
+      const styleBass = style ? STYLES[style]?.bass : undefined;
       return bass === true || bass === "roots" || bass === styleBass
         ? feel.bass
         : bass;
@@ -851,7 +859,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       const clockSwing = (clock as { swing?: number }).swing;
       const bass =
         symbol || segments(bar, beats).some((s) => s.symbol)
-          ? bassStyleOf(settings.bass, feel)
+          ? bassStyleOf(settings, feel)
           : false;
       return {
         bar,

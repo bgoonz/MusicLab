@@ -11,6 +11,7 @@ import {
   onTap,
   MARKS,
   nameLabel,
+  readStarts,
   type Deps,
   type Mark,
 } from "./shared";
@@ -45,13 +46,7 @@ export function fretboard({ sound }: Pick<Deps, "sound">) {
         1,
         Math.min(24, Math.floor(numberAttr(this, "frets", 12))),
       );
-      const starts = (this.getAttribute("starts") ?? "")
-        .split(/\s+/)
-        .filter(Boolean)
-        .map(Number);
-      this.#starts = this.#tuning.map((_, s) =>
-        Math.max(0, Math.min(frets - 1, Math.floor(starts[s] ?? 0) || 0)),
-      );
+      this.#starts = readStarts(this, this.#tuning.length, frets);
       const columns = `48px repeat(${frets}, 1fr)`;
       // Wide enough for a finger per fret; narrower screens scroll the neck sideways.
       this.style.setProperty("--neck-width", `${48 + frets * 40}px`);

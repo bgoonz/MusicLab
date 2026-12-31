@@ -92,6 +92,26 @@ describe("notes on a fretboard", () => {
     ).toEqual([]);
   });
 
+  it("reads a banjo's short fifth string as the fretboard does", () => {
+    // tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0": the fifth string sounds G4 at fret 5.
+    const neck = {
+      tuning: [67, 50, 55, 59, 62],
+      frets: 12,
+      starts: [5, 0, 0, 0, 0],
+    };
+    const show = (note: object) =>
+      readNotes([{ time: 1, ...note }], midi, neck).map(
+        ({ pitch, string, fret }) => [pitch, string, fret],
+      );
+    expect(show({ string: 0, fret: 7 })).toEqual([[69, 0, 7]]);
+    expect(show({ string: 0, fret: 5 })).toEqual([[67, 0, 5]]);
+    expect(show({ string: 0, fret: 3 })).toEqual([]); // no string there
+    expect(show({ pitch: 75 })).toEqual([]); // D#5 is past the last fret
+    expect(show({ pitch: 74 })).toEqual([[74, 4, 12]]);
+    expect(placeOnNeck(69, [67], 12, [5])).toEqual({ string: 0, fret: 7 });
+    expect(placeOnNeck(66, [67], 12, [5])).toBeNull();
+  });
+
   it("needs a pitch without a fretboard", () => {
     expect(readNotes([{ time: 1, string: 3, fret: 2 }], midi)).toEqual([]);
   });

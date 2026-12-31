@@ -223,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(18);
+    expect(manifest.version).toBe(19);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -834,4 +834,28 @@ it("Polyrhythm Trainer: choosing You play puts the focus where Space works", () 
   };
   expect(focused(false)).toBe("play"); // stopped, a pad does nothing with Space
   expect(focused(true)).toBe("pad-b");
+});
+
+it("Polyrhythm Trainer: with both voices yours, Space taps the pad that has the focus", () => {
+  const tap = vi.fn();
+  let key: (event: object) => void = () => {};
+  runScript(
+    cutScript("polyrhythm-trainer.html", 'document.addEventListener("keydown"'),
+    {
+      document: { addEventListener: (_: string, fn: typeof key) => (key = fn) },
+      inputSelect: { value: "tap" },
+      yours: () => ["a", "b"],
+      lab: { clock: { running: true } },
+      tap,
+    },
+  );
+  const space = (id: string) => {
+    const preventDefault = vi.fn();
+    key({ code: "Space", target: { id }, preventDefault });
+    return preventDefault.mock.calls.length;
+  };
+  expect(space("pad-b")).toBe(1);
+  expect(tap).toHaveBeenLastCalledWith(undefined, "b");
+  expect(space("root")).toBe(0);
+  expect(tap).toHaveBeenCalledTimes(1);
 });

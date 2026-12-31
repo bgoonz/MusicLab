@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
@@ -1108,6 +1108,17 @@ C G Am F</textarea>
     );
   }
 
+  /** Choose a step for the climb. A routine's own one joins the steps on offer. */
+  function showRampStep(step) {
+    const steps = [...$("rampStep").options];
+    if (!steps.some((o) => Number(o.value) === step))
+      $("rampStep").insertBefore(
+        new Option(`+${step} BPM each time`, String(step)),
+        steps.find((o) => Number(o.value) > step) ?? null,
+      );
+    $("rampStep").value = String(step);
+  }
+
   let startTempo = 70; // the tempo a loop starts from (while one plays, the clock's tempo climbs)
   function applyLoop() {
     const on = $("loop").checked && Boolean(chart);
@@ -1240,6 +1251,7 @@ C G Am F</textarea>
     // A random key order is new every time play starts; it begins in the written key.
     randomShifts = [0];
     round = 0;
+    beatAt = { bar: 0, pass: 0 }; // the last run's says nothing about a count-in
     keysFrom = { round: 0, at: 0 };
   });
   lab.clock.onBeat(
@@ -1507,13 +1519,7 @@ C G Am F</textarea>
     $("loopFrom").value = Number(start.loopFrom);
     $("loopTo").value = Number(start.loopTo);
     $("loopRepeat").value = String(start.loopRepeat);
-    // The steps on offer; a routine's own value is rounded to the nearest one.
-    const steps = [...$("rampStep").options].map((o) => Number(o.value));
-    $("rampStep").value = String(
-      steps.reduce((a, b) =>
-        Math.abs(b - start.rampStep) < Math.abs(a - start.rampStep) ? b : a,
-      ),
-    );
+    showRampStep(Number(start.rampStep) || 0);
     $("rampTo").value = Number(start.rampTo);
     $("speed").value = [...$("speed").options].some(
       (o) => o.value === String(start.speed),

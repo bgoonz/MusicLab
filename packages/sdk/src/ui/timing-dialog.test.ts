@@ -18,8 +18,16 @@ class FakeEl extends EventTarget {
   querySelectorAll() {
     return [];
   }
-  querySelector() {
-    return { focus() {}, addEventListener() {} };
+  /** The Tap button, while the dialog shows one. */
+  tap = Object.assign(new EventTarget(), {
+    focus() {},
+    offsetWidth: 0,
+    classList: { add() {}, remove() {} },
+  });
+  querySelector(selector: string) {
+    return selector === ".lab-timing-tap"
+      ? this.tap
+      : { focus() {}, addEventListener() {} };
   }
 }
 
@@ -51,6 +59,19 @@ function open() {
     doc as never,
   );
   const body = made[1]!;
+  /** A key pressed with the focus on `on`; true when the browser's own use of it was called off. */
+  const key = (name: string, on: "tap" | "stop") => {
+    const event = new Event("keydown", { cancelable: true });
+    Object.assign(event, { key: name, repeat: false });
+    Object.defineProperty(event, "target", {
+      value: {
+        closest: (selector: string) =>
+          selector.includes(`"${on}"`) ? {} : null,
+      },
+    });
+    doc.defaultView.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
   const press = (action: string) => {
     const event = new Event("click");
     Object.defineProperty(event, "target", {
@@ -64,7 +85,7 @@ function open() {
     done.catch(() => {});
     return { tap: vi.fn(), done, cancel: vi.fn(() => fail(new Error("off"))) };
   };
-  return { body, press, begun, measurement, result };
+  return { body, press, key, begun, measurement, result };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -96,5 +117,51 @@ describe("the timing dialog's Stop", () => {
     expect(body.innerHTML).toContain("You'll hear 12 clicks");
     press("close");
     expect(await result).toBeNull();
+  });
+});
+
+describe("the timing dialog without a mouse", () => {
+  const running = async () => {
+    const opened = open();
+    opened.press("start");
+    const measuring = opened.measurement();
+    opened.begun[0]!(measuring as never);
+    await settle();
+    return { ...opened, measuring };
+  };
+
+  it("Enter and Space on Stop press it; anywhere else they tap", async () => {
+    const { key, press, measuring, result } = await running();
+    expect(key("Enter", "stop")).toBe(false);
+    expect(key(" ", "stop")).toBe(false);
+    expect(measuring.tap).not.toHaveBeenCalled();
+    expect(key("x", "stop")).toBe(true);
+    expect(key("Enter", "tap")).toBe(true);
+    expect(key(" ", "tap")).toBe(true);
+    expect(measuring.tap).toHaveBeenCalledTimes(3);
+    press("close");
+    await result;
+  });
+
+  it("a screen reader's press on Tap counts, and no press counts twice", async () => {
+    const { body, key, press, measuring, result } = await running();
+    const send = (type: string, over: object) => {
+      const event = Object.assign(new Event(type, { cancelable: true }), over);
+      body.tap.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    send("click", { detail: 0 });
+    expect(measuring.tap).toHaveBeenCalledTimes(1);
+    send("pointerdown", { button: 0 });
+    send("click", { detail: 1 });
+    expect(measuring.tap).toHaveBeenCalledTimes(2);
+    send("pointerdown", { button: 0 });
+    send("click", { detail: 0 }); // both at once, from some screen readers
+    expect(measuring.tap).toHaveBeenCalledTimes(3);
+    key(" ", "tap");
+    expect(send("keyup", { key: " " })).toBe(true); // or it would click as well
+    expect(measuring.tap).toHaveBeenCalledTimes(4);
+    press("close");
+    await result;
   });
 });

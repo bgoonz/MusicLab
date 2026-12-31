@@ -61,16 +61,19 @@ export function noteBox(
 
 /**
  * Where a note goes on a neck when no string is given: the highest string (open strings lowest
- * first, MIDI) that reaches it within `frets`. Null when none does.
+ * first, MIDI) that reaches it within `frets`. Null when none does. `starts`: the fret each string
+ * starts at, where it sounds its open note (a banjo's short fifth string: 5); 0 when left out.
  */
 export function placeOnNeck(
   midi: number,
   tuning: readonly number[],
   frets: number,
+  starts: readonly number[] = [],
 ) {
   for (let string = tuning.length - 1; string >= 0; string--) {
-    const fret = midi - tuning[string]!;
-    if (fret >= 0 && fret <= frets) return { string, fret };
+    const start = starts[string] ?? 0;
+    const fret = midi - tuning[string]! + start;
+    if (fret >= start && fret <= frets) return { string, fret };
   }
   return null;
 }
@@ -87,13 +90,17 @@ export interface ShowNote {
 
 /**
  * Read notes given to show(): MIDI numbers or note names, a short default length, ids by position.
- * With a `neck` (a fretboard's tuning and frets), each note gets a string and fret: the ones given,
+ * With a `neck` (a fretboard's tuning, frets and starts), each note gets a string and fret: the ones given,
  * or placed by placeOnNeck; a note that doesn't fit the neck is left out.
  */
 export function readNotes(
   notes: readonly ShowNote[],
   toMidi: (pitch: number | string) => number | null,
-  neck?: { tuning: readonly number[]; frets: number },
+  neck?: {
+    tuning: readonly number[];
+    frets: number;
+    starts?: readonly number[];
+  },
 ): HighwayNote[] {
   const read: HighwayNote[] = [];
   notes.forEach((note, i) => {
@@ -107,12 +114,13 @@ export function readNotes(
     if (neck) {
       if (given) {
         const open = neck.tuning[given.string];
-        if (open === undefined || given.fret < 0 || given.fret > neck.frets)
+        const start = neck.starts?.[given.string] ?? 0;
+        if (open === undefined || given.fret < start || given.fret > neck.frets)
           return;
         place = given;
-        pitch ??= open + given.fret;
+        pitch ??= open + given.fret - start;
       } else if (pitch !== null) {
-        place = placeOnNeck(pitch, neck.tuning, neck.frets);
+        place = placeOnNeck(pitch, neck.tuning, neck.frets, neck.starts);
       }
       if (!place) return;
     }

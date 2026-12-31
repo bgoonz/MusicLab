@@ -1,4 +1,8 @@
-import { SessionResultSchema, joinResults } from "@practice-lab/protocol";
+import {
+  SessionResultSchema,
+  joinResults,
+  type SessionResult,
+} from "@practice-lab/protocol";
 import { TEMPLATE_DETAILS } from "../../library/templates/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
@@ -596,6 +600,31 @@ describe("a drill whose tool started again", () => {
       missed: ["minor 6th"],
       correctItems: ["octave", "fifth"],
     });
+  });
+
+  it("works out a percentage only from the tries that were scored, whatever the order", () => {
+    // Play It as Written: tunes (scored), Wait for me (runs only), then tunes again.
+    const tunes = { attempts: 10, correct: 8 };
+    const runs = { attempts: 5, reps: 5 };
+    const more = { attempts: 10, correct: 7 };
+    const join = (...results: SessionResult[]) =>
+      results.reduce((before, now) => joinResults(before, now));
+    expect(join(tunes, runs)).toEqual({ attempts: 10, correct: 8, reps: 5 });
+    expect(join(runs, tunes)).toEqual({ attempts: 10, correct: 8, reps: 5 });
+    for (const order of [
+      [tunes, runs, more],
+      [runs, tunes, more],
+      [tunes, more, runs],
+      [more, runs, tunes],
+    ])
+      expect(join(...order)).toEqual({ attempts: 20, correct: 15, reps: 5 });
+    // Tries alone still add up, and nothing scored yet (0 of 0) doesn't make them wrong ones.
+    expect(join(runs, runs, tunes)).toMatchObject(tunes);
+    expect(join(runs, runs)).toEqual({ attempts: 10, reps: 10 });
+    const none = { attempts: 0, correct: 0 };
+    expect(join(none, runs)).toEqual({ attempts: 5, reps: 5 });
+    expect(join(runs, none, runs)).toEqual({ attempts: 10, reps: 10 });
+    expect(join(none, none)).toEqual(none);
   });
 
   it("is the tool's own result the first time, and stays a result that can be saved", () => {

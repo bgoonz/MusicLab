@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Gap Click Ramp",
     "description": "A metronome that drops out for a few bars. Tap the beat through the silence and see whether you rushed or dragged, and where you landed when the click came back. Tap a beat to accent or silence it, and add eighths, triplets or sixteenths.",
@@ -522,10 +522,29 @@
     played.push(time);
     pad.animate([{ transform: "scale(0.97)" }, { transform: "none" }], 120);
   }
-  pad.addEventListener("pointerdown", (event) => {
-    event.preventDefault();
-    tap();
-  });
+  /**
+   * On the press, when the finger lands. A press without one (Enter, a screen reader's) is a click alone, detail 0.
+   * Never twice: some screen readers send both at once, a held key repeats, and Space has tapped already (below).
+   */
+  function onPress(pad, tap) {
+    let pressedAt = -Infinity;
+    pad.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      pressedAt = performance.now();
+      tap();
+    });
+    pad.addEventListener("click", (event) => {
+      if (event.detail === 0 && performance.now() - pressedAt > 100) tap();
+    });
+    pad.addEventListener("keydown", (event) => {
+      if (event.repeat && ["Enter", " "].includes(event.key))
+        event.preventDefault();
+    });
+    pad.addEventListener("keyup", (event) => {
+      if (event.key === " ") event.preventDefault();
+    });
+  }
+  onPress(pad, () => tap());
   document.addEventListener("keydown", (event) => {
     // While stopped, Space keeps its usual job (pressing the focused button).
     if (

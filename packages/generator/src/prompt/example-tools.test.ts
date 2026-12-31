@@ -150,6 +150,33 @@ describe("chord-play-along", () => {
   });
 });
 
+describe("chord-play-along, played again", () => {
+  it("forgets the last run's bar, so another chart in the count-in counts from the first", () => {
+    const scope: Record<string, any> = { beatAt: { bar: 24, pass: 0 } };
+    scope.lab = { clock: { on: (_: string, start: () => void) => start() } };
+    runScript(cut("chord-play-along.html", 'lab.clock.on("start"'), scope);
+    expect(scope.beatAt).toEqual({ bar: 0, pass: 0 });
+  });
+});
+
+describe("sight-reading-listen", () => {
+  it("shows a tune when the passage kept as one is gone", async () => {
+    const { $ } = page();
+    runScript(cut("sight-reading-listen.html", "lab.load().then("), {
+      $,
+      TUNES: [{ id: "ode-to-joy" }],
+      lab: {
+        excerpt: null,
+        settings: { values: {} },
+        load: async () => ({ tune: "excerpt" }),
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect($("tune").value).toBe("ode-to-joy");
+  });
+});
+
 describe("interval-ear", () => {
   const change = (semitones: number, answered: boolean) => {
     const { $, fire } = page({ focus: "perfect" });
