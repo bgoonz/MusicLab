@@ -187,19 +187,28 @@ describe("Loop a Passage: a link pasted or typed", () => {
   const OLD = { provider: "youtube", source: { id: "M7lc1UVf-VE" } };
   /** Start and End after `link` is pasted with 1:23 to 1:40 set, and what show() was asked. */
   const paste = (link: string, info: unknown) => {
+    return at(link, info).passage;
+  };
+  const at = (link: string, info: unknown, file = FILE) => {
     const { $, elements } = page({ link, start: 83, end: 100 });
     const show = vi.fn();
+    const scope = {
+      $,
+      info,
+      show,
+      rung: 2,
+      repsAtRung: 1,
+      lab: { video: { read: readVideoLinkAsLab } },
+    };
     runScript(
-      `${cutScript(FILE, "function offered(")} ${cutScript(FILE, "function showLinked(")} showLinked();`,
-      {
-        $,
-        info,
-        show,
-        lab: { video: { read: readVideoLinkAsLab } },
-      },
+      `${cutScript(file, "function offered(")} ${cutScript(file, "function showLinked(")} showLinked();`,
+      scope,
     );
     expect(show).toHaveBeenCalledWith(true, true);
-    return [elements.start?.value ?? 83, elements.end?.value ?? 100];
+    return {
+      passage: [elements.start?.value ?? 83, elements.end?.value ?? 100],
+      ladder: [scope.rung, scope.repsAtRung],
+    };
   };
   const readVideoLinkAsLab = (link: string) => {
     const read = readVideoLink(link);
@@ -209,6 +218,17 @@ describe("Loop a Passage: a link pasted or typed", () => {
   it("starts another video whole, without the last one's passage", () => {
     expect(paste("https://youtu.be/dQw4w9WgXcQ", OLD)).toEqual([0, ""]);
   });
+  it.each([FILE, "../packages/generator/examples/video-loop-practice.html"])(
+    "starts another video at the first speed of the ladder, and the same one where it was (%s)",
+    (file) => {
+      expect(at("https://youtu.be/dQw4w9WgXcQ", OLD, file).ladder).toEqual([
+        0, 0,
+      ]);
+      expect(at("https://youtu.be/M7lc1UVf-VE", OLD, file).ladder).toEqual([
+        2, 1,
+      ]);
+    },
+  );
   it("keeps the passage for the same video, however its link is written", () => {
     expect(paste("https://www.youtube.com/watch?v=M7lc1UVf-VE", OLD)).toEqual([
       83, 100,
@@ -426,6 +446,16 @@ describe("Loop a Passage: another recording, or none", () => {
     runScript(cutScript(FILE, "lab.media.onChange((next) =>"), scope);
     return { scope, items, send: (next: object) => changed({ ...next }) };
   }
+
+  it("Online video, which closes the player, waits while it records", () => {
+    const { scope, send } = page();
+    const video = button();
+    scope.document = { querySelector: () => video };
+    send({ loaded: false, recording: { seconds: 3 } });
+    expect(video.disabled).toBe(true);
+    send({ loaded: false, recording: null });
+    expect(video.disabled).toBe(false);
+  });
 
   it("closing the player stops, and puts the guess away", () => {
     const { scope, items, send } = page();
@@ -956,6 +986,37 @@ describe.each([
       expect(left.finding).toBe(7);
       expect(left.cancelled).not.toHaveBeenCalled();
     }
+  });
+  it("jumps to what is in the passage only, and says how to reach the rest", () => {
+    const seek = vi.fn(async () => {});
+    const line = standIn({
+      textContent: "Tap to jump there.",
+      offsetHeight: 40,
+    });
+    const scope = {
+      state: { start: 10, end: 20 },
+      $: () => line,
+      lab: { media: { seek } },
+    };
+    const jump = runScript(
+      `${cutScript(file, "const inPassage =")} ${cutScript(file, "const AWAY =")}
+       let chartHint = ""; ${cutScript(file, "function jumpTo(")} return jumpTo;`,
+      scope,
+    );
+    for (const [from, to] of [
+      [4, 8],
+      [20, 22],
+      [24, 26],
+    ])
+      jump(from, to);
+    expect(seek).not.toHaveBeenCalled();
+    expect(line.textContent).toContain("outside the passage");
+    jump(12, 14);
+    expect(seek).toHaveBeenLastCalledWith(12);
+    expect(line.textContent).toBe("Tap to jump there.");
+    // It began before the passage does: from where the passage starts.
+    jump(9, 11);
+    expect(seek).toHaveBeenLastCalledWith(10);
   });
   it("clears it for another recording, or none", () => {
     for (const next of [{ name: "B" }, { duration: 61 }, { loaded: false }]) {

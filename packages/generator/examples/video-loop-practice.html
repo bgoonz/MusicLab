@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Video Loop Practice",
     "description": "Loop a passage of a YouTube, TikTok or Facebook video and count clean reps toward a goal. Find a video with a YouTube or TikTok search, climb a speed ladder on YouTube, and save passages for next time. Instagram reels can be shown alongside.",
@@ -574,6 +574,10 @@
     if (info && read.ok && !offered(read)) {
       $("start").value = 0;
       $("end").value = "";
+      // And from the speed chosen, not the one the last video had climbed to.
+      rung = 0;
+      repsAtRung = 0;
+      beforeRep = null;
     }
     return show(true, true);
   }

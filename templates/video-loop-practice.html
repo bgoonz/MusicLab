@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -332,6 +332,10 @@
   :root[data-source="recording"] #changes small {
     color: var(--lab-muted);
     font-variant-numeric: tabular-nums;
+  }
+  :root[data-source="recording"] .bars li.away,
+  :root[data-source="recording"] #changes .away {
+    opacity: 0.5;
   }
   :root[data-source="recording"] #changes [aria-current="true"] {
     border-color: var(--lab-accent);
@@ -1184,6 +1188,10 @@
       if (info && read.ok && !offered(read)) {
         $("start").value = 0;
         $("end").value = "";
+        // And from the speed chosen, not the one the last video had climbed to.
+        rung = 0;
+        repsAtRung = 0;
+        beforeRep = null;
       }
       return show(true, true);
     }
@@ -1665,7 +1673,7 @@
     let chart = []; // the chord changes found, at the recording's times: { time, end, root, quality, bass } from lab.theory.chordTimeline
     let analysis = null; // lab.media.analyze's beats and pitch classes for the chart, or null (older apps: notes only)
     let picks = {}; // chart spots where the musician picked the runner-up: { "bar.half": true }
-    let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
+    let finding = 0; // the chord request running (another recording makes an older answer stale), or 0
     let playingChord = -1; // the change sounding now, highlighted
     let playingBar = -1; // the chart's bar sounding now, highlighted
 
@@ -1959,6 +1967,9 @@
       $("start").hidden = next.loaded;
       // Recording in the app's player (open "record"): its time here too, with a Stop.
       $("recording-now").hidden = !next.recording;
+      // Online video closes the app's player, and what it records with it: Stop first.
+      document.querySelector('#source-switch [data-switch="video"]').disabled =
+        Boolean(next.recording);
       if (!next.recording) $("stop-failed").textContent = "";
       if (next.recording)
         $("recording-time").textContent =
@@ -2232,6 +2243,41 @@
         key: sheet?.key,
       });
     }
+    /** Whether any of this stretch of the recording is in the passage: the player plays nothing outside it. */
+    const inPassage = (from, to) =>
+      to > state.start + 0.05 && from < state.end - 0.05;
+    const AWAY =
+      "That's outside the passage. Drag across the waveform to take it in, then tap it again.";
+    let chartHint = ""; // what the line under Find the chords said before that
+    /** Go to a bar or a change of the chart; one outside the passage says how to reach it. */
+    function jumpTo(from, to) {
+      const line = $("chord-status");
+      if (!inPassage(from, to)) {
+        if (line.textContent === AWAY) return;
+        chartHint = line.textContent;
+        // As tall as it was: the chart under it stays where it is.
+        line.style.minHeight = `${line.offsetHeight}px`;
+        line.textContent = AWAY;
+        return;
+      }
+      if (line.textContent === AWAY) line.textContent = chartHint;
+      lab.media.seek(Math.max(from, state.start)).catch(showError);
+    }
+    /** Where bar `b` of the chart ends. */
+    const barEnd = (b) =>
+      sheet.bars[b + 1]?.time ?? chart.at(-1)?.end ?? Infinity;
+    /** The bars and changes outside the passage are dimmed. */
+    function markAway() {
+      [...$("bars").children].forEach((li, b) =>
+        li.classList.toggle("away", !inPassage(sheet.bars[b].time, barEnd(b))),
+      );
+      [...$("changes").children].forEach((button, i) =>
+        button.classList.toggle(
+          "away",
+          !!chart[i] && !inPassage(chart[i].time, chart[i].end),
+        ),
+      );
+    }
     function drawChords() {
       playingChord = -1;
       // First: the changes are named in the chart's key.
@@ -2246,12 +2292,11 @@
           const at = document.createElement("small");
           at.textContent = time(item.time);
           button.append(item.text, at);
-          button.addEventListener("click", () =>
-            lab.media.seek(item.time).catch(showError),
-          );
+          button.addEventListener("click", () => jumpTo(item.time, item.end));
           return button;
         }),
       );
+      markAway();
       followChords();
     }
     /** The chart: bars in rows of four, a chord a bar or two, the key and tempo; unsure spots read "C or Am7?". */
@@ -2307,7 +2352,7 @@
                   namePlayAlong();
                   drawChart();
                 }
-                lab.media.seek(bar.time).catch(showError);
+                jumpTo(bar.time, barEnd(b));
               });
             }
             li.append(button);
@@ -2315,6 +2360,7 @@
           return li;
         });
       redraw($("bars"), () => $("bars").replaceChildren(...drawn()));
+      markAway();
     }
     /** The chart's chords as they read now (the musician's picks applied). */
     function chartBars() {
@@ -2405,7 +2451,14 @@
         drawChords();
       } else if (next.transpose !== before.transpose && chart.length)
         drawChords();
-      else if (chart.length) followChords();
+      else if (chart.length) {
+        if (next.start !== before.start || next.end !== before.end) {
+          markAway();
+          if ($("chord-status").textContent === AWAY)
+            $("chord-status").textContent = chartHint;
+        }
+        followChords();
+      }
       $("find-chords").disabled = !next.loaded || finding > 0;
     }
     let chordRequests = 0;
