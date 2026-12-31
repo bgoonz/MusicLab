@@ -505,7 +505,7 @@
   let session = null; // { queue, done, right, missed: Map }
   let card = null,
     answered = true;
-  const sessions = []; // this visit: { asked, right }
+  const sessions = []; // this visit: { deck, asked, right }
 
   function startSession() {
     const now = today();
@@ -642,7 +642,11 @@
   }
 
   function endSession() {
-    sessions.push({ asked: session.asked, right: session.right });
+    sessions.push({
+      deck: select.deck.value,
+      asked: session.asked,
+      right: session.right,
+    });
     const tomorrow = deck().filter(
       (c) => state(c) && state(c).due === today() + 1,
     ).length;
@@ -674,9 +678,12 @@
       missedAll.set(prompt, Math.max(missedAll.get(prompt) ?? 0, n));
     const asked = sessions.reduce((s, x) => s + x.asked, 0) + session.asked;
     const right = sessions.reduce((s, x) => s + x.right, 0) + session.right;
+    const inDeck = ` in ${select.deck.selectedOptions[0].textContent.toLowerCase()}`;
+    // The answers may come from several decks; the strong cards are this one's.
+    const oneDeck = sessions.every((x) => x.deck === select.deck.value);
     const learned = deck().filter((c) => (state(c)?.box ?? 0) >= 4).length;
     lab.result({
-      summary: `${right} of ${asked} cards right in ${select.deck.selectedOptions[0].textContent.toLowerCase()}, ${learned} of ${deck().length} strong or mastered`,
+      summary: `${right} of ${asked} cards right${oneDeck ? inDeck : ""}, ${learned} of ${deck().length} strong or mastered${oneDeck ? "" : inDeck}`,
       attempts: asked,
       correct: right,
       measurements: {

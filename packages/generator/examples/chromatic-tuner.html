@@ -416,8 +416,6 @@
         if (holdStart === null || now - lastInTune > graceMs()) holdStart = now;
         lastInTune = now;
         showHold((now - holdStart) / 1000);
-      } else if (holdStart !== null) {
-        finishHold();
       }
     }
     if (now - lastReport > 1000) {

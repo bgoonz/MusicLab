@@ -313,7 +313,11 @@ export function excerptToAbc(
   return `${lines.join("\n")}\n${bars.join(" | ")} |]`;
 }
 
-/** Expected notes for lab.score.match: { time, pitch, bar, id } with `id` = index in `notes`. */
+/**
+ * Expected notes for lab.score.match: { time, pitch, bar, id }. `id` is the note's index in the whole passage's
+ * `notes`, whatever `from` is, and `bar` counts from `from`. toAbc({ from }) numbers its notes from 0, so to mark a
+ * score drawn that way take the first note's `id` off each.
+ */
 export function excerptExpected(
   excerpt: Excerpt,
   options: {

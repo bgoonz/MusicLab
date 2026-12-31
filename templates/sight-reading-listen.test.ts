@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { parseAbc } from "../packages/sdk/src/reading/abc";
 import {
@@ -380,10 +380,59 @@ describe("Play It as Written: a passage from a file", () => {
       {
         lab: { excerpt: { transpose: 0 }, score: { pitch } },
         setting,
+        ownReads: "Bb",
         $: () => ({ value: "excerpt" }),
       },
     );
     expect(setting.reads.value).toBe("Bb");
+  });
+  it("gives the musician's own reading back after a transposing file, and keeps only that one", () => {
+    const setting = { input: { value: "mic" }, reads: { value: "C" } };
+    const scope: Record<string, any> = {
+      lab: { excerpt: { transpose: -2 }, score: { pitch } },
+      setting,
+      ownReads: "C",
+      $: () => ({ value: "excerpt" }),
+    };
+    const { choose, preferences } = runScript(
+      `${cut(["function choose(", "function ready(", "function setReads(", "const preferences ="])} return { choose, preferences };`,
+      scope,
+    );
+    choose();
+    expect(setting.reads.value).toBe("Bb");
+    expect(preferences().reads).toBe("C");
+    scope.lab.excerpt = { transpose: 0 };
+    choose();
+    expect(setting.reads.value).toBe("C");
+  });
+  it("leaves a tune chosen before the library came alone", () => {
+    const on: Record<string, () => void> = {};
+    const scope: Record<string, any> = {
+      wantedLibrary: "lib:old",
+      choose: () => {},
+      save: () => {},
+      $: (id: string) => ({
+        addEventListener: (type: string, then: () => void) =>
+          (on[`${id} ${type}`] = then),
+      }),
+    };
+    runScript(cut(['$("tune").addEventListener("change"']), scope);
+    on["tune change"]!();
+    expect(scope.wantedLibrary).toBeNull();
+    scope.wantedLibrary = "lib:old";
+    scope.$ = () => standIn({ options: [{ value: "mine" }] });
+    runScript(`${cut(["function useOpened("])} useOpened("a", {});`, scope);
+    expect(scope.wantedLibrary).toBeNull();
+    scope.wantedLibrary = "lib:old";
+    Object.assign(scope, {
+      listening: false,
+      asking: null,
+      setting: { timing: { value: "free" }, input: { value: "keys" } },
+      $: () => standIn(),
+      written: [],
+    });
+    void runScript(`${cut(["async function start("])} return start();`, scope);
+    expect(scope.wantedLibrary).toBeNull();
   });
   it("stops what it was playing when other bars are chosen", () => {
     let stopped = 0;

@@ -4,9 +4,9 @@ import { reopenOnceOnline } from "../chunk-recovery";
 import { classes } from "../interaction/classes";
 import { Icon } from "../frame/icons";
 import {
-  OFFLINE_NOTE,
   PAGE_NEEDS_CONNECTION,
   needsConnection,
+  offlineNote,
   onlineOnlyFeature,
   pageToShow,
   useOnline,
@@ -23,7 +23,7 @@ export function OfflineNote() {
   return (
     <div className={c("offline-note")} role="status" data-testid="offline-note">
       <span className={c("dot")} aria-hidden="true" />
-      {t(OFFLINE_NOTE)}
+      {offlineNote()}
     </div>
   );
 }

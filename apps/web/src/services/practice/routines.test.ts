@@ -18,6 +18,7 @@ import {
   countedTime,
   drillSettings,
   missingDrillMessage,
+  saidSomething,
   newDrill,
   percentRight,
   routineFromLesson,
@@ -485,6 +486,17 @@ describe("an edit laid over the routine as it is stored now", () => {
     ).toEqual(["b", "a"]);
   });
 
+  it("leaves the order made elsewhere, unless it was changed here", () => {
+    const current = { title: "Morning", drills: [drill("b"), drill("a")] };
+    const goal = { title: "Morning", drills: [drill("a", "x"), drill("b")] };
+    expect(
+      applyRoutineEdit(current, opened, goal).drills.map((d) => [d.id, d.goal]),
+    ).toEqual([
+      ["b", ""],
+      ["a", "x"],
+    ]);
+  });
+
   it("doesn't bring back a step deleted elsewhere, unless it was changed here", () => {
     const current = { title: "Morning", drills: [drill("a")] };
     expect(applyRoutineEdit(current, opened, opened).drills).toHaveLength(1);
@@ -594,4 +606,10 @@ describe("a drill whose tool started again", () => {
       true,
     );
   });
+});
+
+it("a result with nothing in it isn't one", () => {
+  expect(saidSomething(null)).toBe(false);
+  expect(saidSomething({ attempts: 0, correct: 0, missed: [] })).toBe(false);
+  expect(saidSomething({ summary: "Drone on C" })).toBe(true);
 });

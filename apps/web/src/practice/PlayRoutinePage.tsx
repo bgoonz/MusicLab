@@ -20,6 +20,7 @@ import {
   newSessionId,
   percentRight,
   routineSessions,
+  saidSomething,
   skipsDrill,
   suggestPickUp,
   type DrillOutcome,
@@ -27,7 +28,12 @@ import {
   type RoutineRecord,
 } from "../services/practice/routines";
 import { guestUser } from "../services/sign-in/auth";
-import { dueReview, type ScheduledItem } from "../services/practice/review";
+import {
+  dueReview,
+  reviewedOutcome,
+  type ScheduledItem,
+} from "../services/practice/review";
+import { wasPracticed } from "../services/practice/calendar";
 import {
   QUIET_STATUS,
   READY_TIMER,
@@ -54,6 +60,7 @@ import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
   scoresFrom,
+  signedTime,
   startPractice,
 } from "../services/practice/completion-codes";
 import { rememberOpened } from "../services/tools/recent";
@@ -313,7 +320,13 @@ export function PlayRoutinePage() {
             return "tool" in read &&
               read.tool?.manifest.review &&
               d.review !== false
-              ? dueReview(routineSessions(history), d.source)
+              ? dueReview(
+                  routineSessions(history),
+                  d.source,
+                  undefined,
+                  undefined,
+                  d.id,
+                )
               : [];
           }),
         );
@@ -669,15 +682,18 @@ export function PlayRoutinePage() {
         pickUp: pickUp.trim().slice(0, 2000),
       };
       const sent = await sentOrQueued(sessions.save(session));
+      const practiced = wasPracticed(session);
       // The routine may have been deleted while it was played; the session is saved either way.
-      const dated = (home ?? services).routines
-        .patch(routine.id, { lastPracticedAt: session.endedAt })
-        .catch(() => {});
+      const dated = practiced
+        ? (home ?? services).routines
+            .patch(routine.id, { lastPracticedAt: session.endedAt })
+            .catch(() => {})
+        : Promise.resolve();
       if (!unsent) {
         analytics.count("session_completed");
         if (session.drills.reduce((sum, o) => sum + o.seconds, 0) >= 60)
           analytics.practiced();
-        void profiles.practiced(user).catch(() => {});
+        if (practiced) void profiles.practiced(user).catch(() => {});
       }
       const teacher = routine.sharedFrom;
       if (send && teacher && db && !user.isGuest) {
@@ -772,28 +788,27 @@ export function PlayRoutinePage() {
                 <p className={c("small")} data-testid="reviewed">
                   Brought back: {o.reviewed.join(", ")}.{" "}
                   {(() => {
-                    const still = o.reviewed.filter((item) =>
-                      o.result?.missed?.includes(item),
-                    );
-                    const known = o.reviewed.filter(
-                      (item) =>
-                        o.result?.correctItems?.includes(item) &&
-                        !still.includes(item),
+                    const { still, known, unasked } = reviewedOutcome(
+                      o.reviewed,
+                      o.result,
                     );
                     return (
                       <>
                         {still.length ? (
                           <>Still tricky: {still.join(", ")}. </>
-                        ) : o.result ? (
-                          <>None of them missed this time. </>
                         ) : null}
                         {known.length ? (
                           <>
                             {t("Got right: {items}.", {
                               items: known.join(", "),
-                            })}
+                            })}{" "}
                           </>
                         ) : null}
+                        {unasked.length
+                          ? t("Not asked this time: {items}.", {
+                              items: unasked.join(", "),
+                            })
+                          : null}
                       </>
                     );
                   })()}
@@ -806,10 +821,8 @@ export function PlayRoutinePage() {
                   ))}
                 </div>
               ) : null}
-              {!o.skipped && !o.result && (
-                <p className={c("muted small")}>
-                  This tool doesn't report results.
-                </p>
+              {!o.skipped && !saidSomething(o.result) && (
+                <p className={c("muted small")}>{t("No result this time.")}</p>
               )}
             </Card>
           ))}
@@ -857,8 +870,8 @@ export function PlayRoutinePage() {
           <div className={c("small")} data-testid="completion-code">
             <p>
               Completion code for {routine.sharedFrom.ownerName} (a signed time
-              report): Practice Lab signed at least{" "}
-              {Math.floor(proof.seconds / 60)} min with this routine open
+              report): Practice Lab signed {signedTime(proof.seconds)} with this
+              routine open
               {proof.scores
                 ? ", and the scores your tools reported on this device, so they can't be edited afterwards"
                 : ""}

@@ -22,6 +22,8 @@ export class SettingsSync {
   #readOk = false;
   /** The changes not stored yet; after a failed read, laid over the account's once it's read. */
   #unsaved: Partial<UserSettings> = {};
+  /** Who was blocked here before the first unsaved change to that list. */
+  #blockedBefore: UserSettings["blockedPeople"] = [];
   /** False while nothing is stored yet: the first save then writes every field. */
   #stored = false;
   #loading: Promise<boolean> | null = null;
@@ -80,12 +82,26 @@ export class SettingsSync {
     const changed = Object.keys(this.#unsaved).length > 0;
     this.#readOk = true;
     this.#stored = stored !== null;
+    if (this.#unsaved.blockedPeople)
+      this.#unsaved.blockedPeople = this.#blockedOver(base.blockedPeople);
     this.#set(
       changed ? parseUserSettings({ ...base, ...this.#unsaved }) : base,
     );
     // Changes made while the read had failed go to the account now.
     if (changed) await this.#store();
     return true;
+  }
+
+  /** The account's list with the people blocked and unblocked here meanwhile: laid over whole, others would be lost. */
+  #blockedOver(stored: UserSettings["blockedPeople"]) {
+    const has = (list: UserSettings["blockedPeople"], uid: string) =>
+      list.some((p) => p.uid === uid);
+    const before = this.#blockedBefore;
+    const now = this.#unsaved.blockedPeople ?? before;
+    return [
+      ...stored.filter((p) => !has(before, p.uid) || has(now, p.uid)),
+      ...now.filter((p) => !has(before, p.uid) && !has(stored, p.uid)),
+    ].slice(-500);
   }
 
   /** Write the changed fields (every field when nothing is stored yet); a failed write keeps them for the next. */
@@ -106,6 +122,8 @@ export class SettingsSync {
 
   /** Apply a change on screen at once; `save()` stores it. */
   update(change: Partial<UserSettings>): UserSettings {
+    if (change.blockedPeople && !this.#unsaved.blockedPeople)
+      this.#blockedBefore = this.#latest.blockedPeople;
     this.#latest = parseUserSettings({ ...this.#latest, ...change });
     this.#unsaved = { ...this.#unsaved, ...change };
     this.#onChange(this.#latest);

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -583,6 +583,7 @@
     if (mine !== opening) return false;
     open = what;
     passes = bestSpeed = 0; // the results are this score's
+    waited = { right: 0, wrong: 0 };
     runPass = -1;
     leftAt = null;
     played = false;
@@ -1153,6 +1154,7 @@
   let passes = 0, // of the runs that have stopped
     played = false,
     bestSpeed = 0;
+  let waited = { right: 0, wrong: 0 }; // the notes of every Wait for me run
   // This run: its pass (from 0; -1 before its first note), its first bar and the bar it is at.
   let runPass = -1,
     firstBar = 0,
@@ -1169,13 +1171,25 @@
     leftAt = looping || (running && !switching) ? null : lastBar;
     runPass = -1;
   }
+  /** A Wait for me run stopped: add its notes. */
+  function countWaited(run) {
+    waited.right += run?.right ?? 0;
+    waited.wrong += run?.wrong ?? 0;
+  }
+  /** The passes of the run still going, the one it is in too: none once countRun has added them. */
+  const passesNow = () =>
+    runPass < 0 ? 0 : loop || drill ? runPass + 1 : Number(firstBar !== leftAt);
   sheet.addEventListener("move", (event) => {
     const { bar, pass, rate: speed, bpm, notes } = event.detail;
+    const newBar = runPass < 0 || bar !== lastBar || pass !== runPass;
     played = true;
     if (runPass < 0) firstBar = bar;
     runPass = pass;
     lastBar = bar;
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
+    // In time (waiting has no speed), told at every bar and not only at Stop: a routine's Next drill takes
+    // the tool away without one.
+    if (speed && newBar) report();
     if (!loop && !drill && !dragging) {
       start = bar;
       $("position").value = bar;
@@ -1196,6 +1210,7 @@
   sheet.addEventListener("stop", (event) => {
     keys.clear();
     countRun();
+    countWaited(event.detail);
     if (switching) return;
     // It came to the end by itself: next time from the top again.
     if (once) start = once.from;
@@ -1403,20 +1418,23 @@
     saving = setTimeout(flush, 400);
   }
 
-  function report(waited) {
+  function report(run) {
     if (!played) return;
     const title = shortTitle();
-    if (waited?.right !== undefined) {
+    if (run?.right !== undefined) {
+      if (!run.right && !run.wrong) return; // nothing played: what was reported stands
+      const { right, wrong } = waited;
       lab.result({
-        summary: `${title}: ${waited.right} right notes, ${waited.wrong} wrong, waiting for you`,
-        attempts: waited.right + waited.wrong,
-        correct: waited.right,
+        summary: `${title}: ${right} right note${right === 1 ? "" : "s"}, ${wrong} wrong, waiting for you`,
+        attempts: right + wrong,
+        correct: right,
       });
       return;
     }
+    const count = passes + passesNow();
     lab.result({
-      summary: `${title}: ${passes} pass${passes === 1 ? "" : "es"}, up to ${bestSpeed}% speed`,
-      attempts: passes,
+      summary: `${title}: ${count} pass${count === 1 ? "" : "es"}, up to ${bestSpeed}% speed`,
+      attempts: count,
       measurements: { "top speed": bestSpeed },
     });
   }

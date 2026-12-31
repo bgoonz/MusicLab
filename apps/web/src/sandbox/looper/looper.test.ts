@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
 import { LooperRequestSchema } from "@practice-lab/protocol";
 import { memoryTakeStore } from "../../services/recordings/tool-takes";
-import { MAKEUP_MAX, MAKEUP_TARGET } from "../../services/recordings/makeup-gain";
+import {
+  MAKEUP_MAX,
+  MAKEUP_TARGET,
+} from "../../services/recordings/makeup-gain";
 import {
   LooperHost,
   applyMidi,
@@ -2343,6 +2346,21 @@ describe("the app's looper", () => {
     await expect(
       host.handle({ action: "monitor", on: true }, true),
     ).rejects.toThrow(/microphone or audio interface/);
+  });
+
+  it("checks the input on the press after the sound couldn't start", async () => {
+    const { host, env, advance } = setup({ signal: () => 0.4 });
+    const { context } = env;
+    env.context = async () => {
+      throw new Error("The sound couldn't start. Press the button again.");
+    };
+    const check = () => host.handle({ action: "monitor", on: true }, true);
+    await expect(check()).rejects.toThrow(/Press the button again/);
+    expect(host.state.monitoring).toBe(false);
+    env.context = context;
+    await check();
+    advance(200);
+    expect(host.state.level).toBeGreaterThan(0.5);
   });
 
   it("opens the microphone anew before the count-in when the check has been on for a while", async () => {

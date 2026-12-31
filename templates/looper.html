@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1980,11 +1980,16 @@
     const next = lab.looper.nextLoopStart();
     let at = next ?? now + lead;
     if (next !== null) while (at - now < lead) at += pass;
-    // A long loop's next top can be too far off to schedule: then it begins after the count-in
-    // (the layer still lines up with the loop, it just doesn't start at its top).
-    if (at - now > 25) at = now + lead;
+    // A long loop's next top can be too far off to schedule: then it begins after the count-in (the layer
+    // still lines up with the loop, it just doesn't start at its top), on one of the loop's bar lines.
+    const midway = next !== null && at - now > 25;
+    if (midway) {
+      const bar = tempoOf(state) ? pass / state.bars : 0;
+      at = bar ? at - Math.floor((at - now - lead) / bar) * bar : now + lead;
+    }
     const plan = {
       at,
+      midway,
       countFrom: count ? at - count.beats * count.beat : at,
       guard: count ? count.beat / 2 : 0.02,
       timers: [],
@@ -2382,7 +2387,8 @@
   }
   let taps = [];
   function tap() {
-    if (lab.looper.state.length || values.mode !== "click") return;
+    // The T key too: once a loop is being made, its tempo is set.
+    if ($("tap").disabled || values.mode !== "click") return;
     const tapped = tapTempo(taps, performance.now());
     taps = tapped.taps;
     if (tapped.bpm === null) {
@@ -2760,7 +2766,7 @@
         ? "Listening to the room. Start playing whenever you're ready: the loop begins on your first note and closes when you stop. Press the button again to cancel."
         : "Listening. Start playing whenever you're ready: the loop begins on your first note. Press the button again to cancel.";
     if (overdub && state.status !== "overdubbing")
-      return "Counting in: the overdub starts at the top of the loop. Press the button to cancel.";
+      return `Counting in: the overdub starts ${overdub.midway ? "partway through" : "at the top of"} the loop. Press the button to cancel.`;
     if (state.status === "waiting")
       return "Counting in. Play from the next downbeat. Press the button to cancel.";
     if (
@@ -2783,14 +2789,16 @@
       return pass
         ? `Overdubbing. It finishes by itself after ${pass}, or press the button.`
         : "Overdubbing. Press the button again to finish the layer.";
+    if (source === "file")
+      return state.length
+        ? "Press the button to choose an audio file: it's added as a layer."
+        : "Press the button to choose an audio file: the first one sets the loop.";
     if (state.status === "playing")
       return `Looping. Press Overdub (or Space) to add a layer: ${o.countIn ? "a bar of count-in with the click alone, then it records" : "it records"} ${pass ? `${pass} from the top of the loop` : "from the top of the loop until you press again"}, and the loop plays on with every layer. Undo takes the last one away.`;
     if (state.status === "stopped" && pausedAt !== null)
       return `Paused. Play ${state.speed !== 1 || state.reverse ? "starts again from the top" : tempoOf(state) ? "carries on from the start of the bar" : "carries on where it stopped"}; Stop goes back to the top; Overdub ${o.countIn ? "counts in and records" : "records"} from the top.`;
     if (state.status === "stopped")
       return `The loop is ready. Play to hear it, or press Overdub (or Space) to add a layer: ${o.countIn ? "a bar of count-in with the click alone, then the loop" : "the loop"} plays from the top while you record${pass ? ` ${pass}` : ", until you press again"}.`;
-    if (source === "file")
-      return "Press the button to choose an audio file: the first one sets the loop.";
     if (o.bySound)
       return `Press Record, then just play: the loop begins on your first note and closes when you stop${o.snap ? `, rounded to whole bars at ${o.bpm} BPM` : ""}.`;
     if (o.onSound)
@@ -2864,6 +2872,11 @@
       big = "Finish overdub";
       small = o.passes >= 8 ? "Press when you're done" : "Or let it finish";
       name = "Finish overdub";
+    } else if (source === "file") {
+      big = "Add audio file";
+      small = state.length ? "Adds a layer" : "The first file sets the loop";
+      name = "Add audio file";
+      look = state.length ? "ready" : "empty";
     } else if (state.status === "playing" || state.status === "stopped") {
       // Ready, not armed: pressing it counts in and records one pass.
       big = "Overdub";
@@ -2871,11 +2884,6 @@
       small = keyboard() ? `${what} · Space` : what;
       name = "Overdub";
       look = "ready";
-    } else if (source === "file") {
-      big = "Add audio file";
-      small = "The first file sets the loop";
-      name = "Add audio file";
-      look = "empty";
     }
     label($("pedal-big"), big);
     $("pedal-big").classList.toggle(
@@ -2892,6 +2900,7 @@
   }
 
   function render(state) {
+    if (state.status === "empty") pausedAt = null; // that place was in a loop that's gone
     showWear(state);
     const o = options();
     const recording =
@@ -2902,7 +2911,9 @@
       : overdub && state.status !== "overdubbing"
         ? overdub.left
           ? `Overdub in ${overdub.left}`
-          : "Overdub at the top of the loop"
+          : overdub.midway
+            ? "Get ready…"
+            : "Overdub at the top of the loop"
         : state.status === "stopped" && pausedAt !== null
           ? "Paused"
           : STATUS[state.status];
@@ -2919,7 +2930,7 @@
     // The input's level lives in settings (Check input), never on the deck: Bryan, 10 December.
 
     // How to loop, and its settings, belong to the first layer.
-    const locked = hasLoop || state.status !== "empty";
+    const locked = hasLoop || state.status !== "empty" || busy;
     for (const radio of document.querySelectorAll(
       'input[name="mode"], input[name="length"]',
     ))
@@ -2934,6 +2945,8 @@
       "snap",
     ])
       $(id).disabled = locked;
+    // The layer being recorded keeps the length it started with.
+    $("passes").disabled = Boolean(overdub) || state.status === "overdubbing";
     $("modes").hidden = hasLoop;
     // By sound: the tempo it rounds to (and whether it does); a click loop: the tempo and its length.
     $("quick-click").hidden = hasLoop || (o.free && !o.bySound);
@@ -3146,7 +3159,7 @@
           .map((g) => `${g.time.toFixed(1)}s ${name(g)}`)
           .join(" · ");
         $("heard-notes").textContent =
-          `${notes.length} notes, lowest ${lab.theory.noteName(Math.min(...notes.map((n) => n.midi)))}, highest ${lab.theory.noteName(Math.max(...notes.map((n) => n.midi)))}. Chord names are a guess from the notes that start together.`;
+          `${notes.length} note${notes.length === 1 ? "" : "s"}, lowest ${lab.theory.noteName(Math.min(...notes.map((n) => n.midi)))}, highest ${lab.theory.noteName(Math.max(...notes.map((n) => n.midi)))}. Chord names are a guess from the notes that start together.`;
         lab.announce(
           `Heard ${groups.length} ${groups.length === 1 ? "chord or note" : "chords and notes"}.`,
         );

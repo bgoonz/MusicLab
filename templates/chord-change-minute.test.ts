@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { Chord, Note } from "tonal";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript } from "./cut-script";
 
 /**
@@ -164,6 +164,49 @@ describe("Chord-Change Minute: a best for each instrument", () => {
       ),
     ).toEqual({ "C ↔ G · 60 s · guitar": { best: 21, last: [21, 9] } });
   });
+});
+
+it("Chord-Change Minute: the pace click's tempo is saved, also on the way out", () => {
+  const FILE = "chord-change-minute.html";
+  let changed = () => {};
+  let later = () => {};
+  const leave: Record<string, () => void> = {};
+  const save = vi.fn();
+  runScript(
+    [
+      "let tempoSave =",
+      'document.querySelector("lab-tempo").addEventListener("change"',
+      "function saveTempo() {",
+      "const leave = () => tempoSave",
+      'window.addEventListener("beforeunload", leave)',
+      'window.addEventListener("pagehide", leave)',
+    ]
+      .map((head) => cutScript(FILE, head))
+      .join("\n"),
+    {
+      preferences: () => ({ bpm: 90 }),
+      setTimeout: (then: () => void) => ((later = then), 1),
+      clearTimeout: () => {},
+      window: {
+        addEventListener: (type: string, then: () => void) =>
+          (leave[type] = then),
+      },
+      document: {
+        querySelector: () => ({
+          addEventListener: (_: string, then: () => void) => (changed = then),
+        }),
+      },
+      lab: { save },
+    },
+  );
+  leave.pagehide!();
+  expect(save).not.toHaveBeenCalled();
+  changed();
+  later();
+  expect(save).toHaveBeenLastCalledWith({ bpm: 90 });
+  changed();
+  leave.pagehide!();
+  expect(save).toHaveBeenCalledTimes(2);
 });
 
 describe("Chord-Change Minute: Check my chord", () => {

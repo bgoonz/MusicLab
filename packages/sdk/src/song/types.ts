@@ -83,7 +83,7 @@ export interface SongScore {
   /** Full bars, the pickup not counted. */
   bars: number;
   parts: ScorePart[];
-  /** Chord symbols at their ticks, each once where it changes. */
+  /** Chord symbols at their ticks, each once where it changes; "N.C." where the music goes on without one. */
   chords: { start: number; text: string }[];
   /** Named sections, by the full bar (from 0) each starts on. Empty when no form was found. */
   sections: { bar: number; label: string }[];

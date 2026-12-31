@@ -184,6 +184,25 @@ describe("SettingsSync (D-2: never write after a failed read)", () => {
     expect(sync.settings.instrument).toBe("cello");
   });
 
+  it("after a failed read, blocking and unblocking someone leaves who else the account has blocked", async () => {
+    const person = (uid: string) => ({ uid, name: uid });
+    const both = [person("a"), person("b")];
+    const repo = new FlakySettings({ ...account, blockedPeople: both });
+    repo.failReads = 1;
+    const sync = new SettingsSync({
+      repository: repo,
+      fallback: async () => ({ ...thisDevice, blockedPeople: [person("a")] }),
+      defaults: () => thisDevice,
+      onChange: () => {},
+      initial: thisDevice,
+    });
+    await sync.load();
+    sync.update({ blockedPeople: [person("a"), person("c")] });
+    sync.update({ blockedPeople: [person("c")] });
+    await sync.save();
+    expect(repo.stored?.blockedPeople).toEqual([person("b"), person("c")]);
+  });
+
   it("a refresh after the failed read sees the account's settings untouched", async () => {
     const repo = new FlakySettings(account);
     repo.failReads = 1;

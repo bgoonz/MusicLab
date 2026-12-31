@@ -19,6 +19,20 @@ export function wentBehind(
   return !cover.contains(target) && !target.closest("dialog");
 }
 
+/** Whether an Escape was already used, or closes a dialog over the tool (the tuner, a question) instead. */
+export function forDialog(
+  event: Pick<KeyboardEvent, "defaultPrevented">,
+  cover: unknown,
+  page: Pick<Document, "querySelectorAll"> = document,
+): boolean {
+  return (
+    event.defaultPrevented ||
+    [...page.querySelectorAll("dialog[open]")].some(
+      (dialog) => !dialog.contains(cover as Node | null),
+    )
+  );
+}
+
 /**
  * lab.view's full page for a tool frame. The frame covers the window with the app's own Exit bar on
  * top, so it works on an iPhone (where a page can't make an element full screen) and the musician can
@@ -90,7 +104,7 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     html.dataset.fullPage = "on";
     const uncover = root.current ? coverPage(root.current) : null;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") leave();
+      if (event.key === "Escape" && !forDialog(event, root.current)) leave();
     };
     // Leaving the browser's full screen (its own Escape or swipe) ends full page as well.
     let wasFullscreen = false;

@@ -346,7 +346,7 @@ test("the speed trainer speeds up on the downbeat and puts the tempo back after"
   expect(await frame.evaluate(() => window.lab.clock.bpm)).toBe(240);
 });
 
-test("each run's result counts its own bars, from the tempo it was played at (pass 3 D3)", async ({
+test("the result counts every run's bars, with the lowest and highest tempo played (pass 3 D3, bug hunt round 5)", async ({
   page,
 }) => {
   // Every result the tool reports, as the host page receives it.
@@ -374,8 +374,8 @@ test("each run's result counts its own bars, from the tempo it was played at (pa
   await playUntil("Bar 2");
   await expect
     .poll(async () => (await last()).summary)
-    .toMatch(/^[12] bars? of 4\/4 at 300 BPM$/);
-  // A tempo changed while it plays starts the count again from there.
+    .toMatch(/^[5-9] bars of 4\/4, 300 up to 400 BPM$/);
+  // A tempo changed while it plays carries the count on.
   await view.getByRole("button", { name: "Play" }).press("Enter");
   await expect(view.locator("#status")).toContainText("Bar 3", {
     timeout: 10_000,
@@ -387,7 +387,7 @@ test("each run's result counts its own bars, from the tempo it was played at (pa
   await view.getByRole("button", { name: "Stop" }).press("Enter");
   await expect
     .poll(async () => (await last()).summary)
-    .toMatch(/^[123] bars? of 4\/4 at 301 BPM$/);
+    .toMatch(/^(9|1\d) bars of 4\/4, 300 up to 400 BPM$/);
 });
 
 test("the count-in clicks with the chosen sound, 2/2 and 7/4 read right, and the tempo name follows the BPM without moving anything (pass 3 D3)", async ({

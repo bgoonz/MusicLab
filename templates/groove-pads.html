@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -844,10 +844,13 @@
   lab.clock.onBeat(({ writtenBpm }) => {
     topBpm = Math.max(topBpm, Math.round(writtenBpm));
   });
-  lab.clock.every("1m", () => {
+  // At every bar as well as at Stop: a routine can move on without a Stop.
+  lab.clock.every("1m", ({ ui }) => {
     barsPlayed += 1;
+    ui(report);
   });
-  lab.clock.on("stop", () => {
+  lab.clock.on("stop", report);
+  function report() {
     if (!barsPlayed) return;
     const drift = drifts.length
       ? Math.round(drifts.reduce((a, b) => a + Math.abs(b), 0) / drifts.length)
@@ -861,7 +864,7 @@
         ...(drift !== null ? { "drop-out drift ms": drift } : {}),
       },
     });
-  });
+  }
 
   lab.clock.every("16n", ({ time, bar, step, ui }) => {
     const index = bar % barCount();

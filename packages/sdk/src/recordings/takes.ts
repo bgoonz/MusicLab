@@ -11,7 +11,9 @@ import {
   type TakesState,
   type Transcription,
 } from "@practice-lab/protocol";
-import { clickCountIn, countInBeats } from "../timing/count-in";
+import { countInBeats } from "../timing/count-in";
+import { beganAt, createCountIns, type CountInDeps } from "./count-in";
+import { tell } from "../listeners";
 
 export type { TakeSummary, TakesState } from "@practice-lab/protocol";
 
@@ -44,9 +46,7 @@ export interface PlayOptions {
 
 type TakeRef = string | { id: string };
 
-export interface TakesDeps {
-  /** Audio-clock time now. */
-  now(): number;
+export interface TakesDeps extends CountInDeps {
   /** Audio-clock time → wall-clock ms. */
   toWall(time: number): number;
   /** Wall-clock ms → audio-clock time. */
@@ -55,8 +55,6 @@ export interface TakesDeps {
   bpm(): number;
   /** The tempo count-in clicks go at: as played (practice speed) in the meter's own beats. Default bpm(). */
   countInBpm?(): number;
-  /** A count-in click. */
-  click(time: number, accent: boolean): void;
 }
 
 const idOf = (take: TakeRef) => {
@@ -77,11 +75,15 @@ export function createTakes(
 ) {
   let state: TakesState = TAKES_IDLE;
   const listeners = new Set<(state: TakesState) => void>();
+  const countIns = createCountIns(deps);
   if (allowed) {
     onInput((event) => {
       if (event.kind !== "takes") return;
+      const waited = state.status === "waiting";
       state = Object.freeze({ ...event.state });
-      for (const listener of listeners) listener(state);
+      // Stopped in the app before the take began.
+      if (waited && state.status === "idle") countIns.cancel();
+      tell(listeners, state);
     });
   }
 
@@ -105,27 +107,31 @@ export function createTakes(
     /**
      * Start recording a take. Call it from a button the musician presses. With `countIn` the app
      * hears clicks first; with `at` the take begins at that clock time (a downbeat). Resolves to
-     * { id, at }: the new take's id and the audio-clock time its music begins.
+     * { id, at }: the new take's id and the audio-clock time its music begins (later than asked when the
+     * microphone wasn't open in time: line things up with this one).
      */
     async record(
       options: RecordOptions = {},
     ): Promise<{ id: string; at: number }> {
       check();
       const bpm = options.bpm ?? deps.bpm();
-      let at = options.at;
       const beats = countInBeats(options.countIn);
       // Like lab.looper: clicks follow what's played (speed, x/8 meters); the take keeps the written tempo.
       const clickBpm = options.bpm ?? deps.countInBpm?.() ?? bpm;
-      if (at === undefined && beats > 0)
-        at = clickCountIn(deps, beats, clickBpm);
       if (
         options.name !== undefined &&
         !TakeNameSchema.safeParse(options.name).success
       )
         throw new RangeError("A take's name is 1 to 60 characters.");
+      const counting =
+        options.at === undefined && beats > 0
+          ? countIns.start(beats, clickBpm)
+          : null;
+      const at = options.at ?? counting?.at;
+      const startAt = at === undefined ? undefined : deps.toWall(at);
       const result = (await send({
         action: "record",
-        ...(at === undefined ? {} : { startAt: deps.toWall(at) }),
+        ...(startAt === undefined ? {} : { startAt }),
         ...(options.name === undefined ? {} : { name: options.name }),
         ...(options.startBar === undefined
           ? {}
@@ -135,11 +141,21 @@ export function createTakes(
           ? {}
           : { maxSeconds: options.maxSeconds }),
         ...(options.withReference ? { withReference: true } : {}),
+      }).catch((error: unknown) => {
+        counting?.cancel(); // no take: no more clicks for it
+        throw error;
       })) as { id: string; startAt: number };
-      return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
+      return {
+        id: result.id,
+        at:
+          at === undefined || startAt === undefined
+            ? deps.fromWall(result.startAt)
+            : beganAt(at, startAt, result.startAt),
+      };
     },
     /** Stop recording (resolves to the new take) or playing (resolves to null). */
     async stop(): Promise<TakeSummary | null> {
+      countIns.cancel();
       return ((await send({ action: "stop" })) ?? null) as TakeSummary | null;
     },
     /** Play a take in the app's player, lined up from `from` seconds into its music. */

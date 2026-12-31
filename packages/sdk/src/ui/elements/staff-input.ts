@@ -8,7 +8,6 @@ import {
   describeToken,
   formatStaffValue,
   lengthName,
-  letterNear,
   moveByStep,
   parseSignatureValue,
   parseStaffValue,
@@ -19,6 +18,8 @@ import {
   staffInputAbc,
   staffStep,
   topLine,
+  typedLetter,
+  typedPitch,
   withAccidental,
   type SignatureAccidental,
   type StaffToken,
@@ -48,7 +49,7 @@ const touchScreen = () =>
 
 /** The <lab-staff-input> element, given the SDK services it uses. */
 export function staffInput({ notation }: Pick<Deps, "notation">) {
-  // ---------- <lab-staff-input value="E4 G4:2" clef="treble" key="G" meter="4/4" rhythm> ----------
+  // ---------- <lab-staff-input value="E4 G4:2" clef="treble" key="G" meter="4/4" names="german" rhythm> ----------
   // ---------- <lab-staff-input key-signature value="F# C#" clef="bass"> ----------
   class StaffInput extends LabElement {
     static observedAttributes = [
@@ -60,6 +61,7 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       "scale",
       "key-signature",
       "split",
+      "names",
     ];
     #tokens: StaffToken[] = [];
     /** In key-signature mode: the signs written, in order. */
@@ -288,9 +290,8 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       announce(describeToken(this.#current(), this.#rhythm));
     }
     /** Key-signature mode: a sign on a letter, after the others (or changing the one already there). */
-    #addSign(letter: string) {
-      const sign =
-        `${letter.toUpperCase()}${this.#sign}` as SignatureAccidental;
+    #addSign(letter: string, added = this.#sign) {
+      const sign = `${letter}${added}` as SignatureAccidental;
       const at = this.#signature.findIndex((a) => a[0] === sign[0]);
       if (at >= 0) {
         if (this.#signature[at] === sign)
@@ -378,10 +379,11 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const key = event.key;
       const handled = () => event.preventDefault();
+      const typed = typedLetter(key, this.getAttribute("names"));
       if (this.#keyMode) {
-        if (/^[a-g]$/i.test(key)) {
+        if (typed) {
           handled();
-          return this.#addSign(key);
+          return this.#addSign(typed.letter, typed.flat ? "b" : this.#sign);
         }
         if (key === "#") {
           handled();
@@ -397,10 +399,10 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         }
         return;
       }
-      if (/^[a-g]$/i.test(key) && !this.#rhythm) {
+      if (typed && !this.#rhythm) {
         handled();
         return this.#addPitch(
-          letterNear(key, this.#nearPitch(), this.#clef, this.#key),
+          typedPitch(typed, this.#nearPitch(), this.#clef, this.#key),
           event.shiftKey || this.#chord,
         );
       }
@@ -666,11 +668,12 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
     async #render() {
       const id = ++this.#renderId;
       const staff = this.#staff();
+      const last = this.getAttribute("names") === "german" ? "H" : "G";
       this.querySelector(".lab-staff-input-help")!.textContent = this.#keyMode
-        ? "Tap a line or space to put a sharp or flat there, in the order you would write them. Letters A to G add one; # adds sharps, - flats; Backspace deletes the last."
+        ? `Tap a line or space to put a sharp or flat there, in the order you would write them. Letters A to ${last} add one; # adds sharps, - flats; Backspace deletes the last.`
         : this.#rhythm
           ? "Tap the line or press Space to add a note. Left and right arrows select; 2 to 6 set the length, . dots it; 0 adds a rest, | a bar line; Backspace deletes."
-          : "Tap the staff to add a note. Letters A to G add one; up and down arrows move it (Shift: an octave); left and right select; 2 to 6 set the length, . dots it; # - = sharp, flat, natural; Shift and a letter adds to the chord; 0 rest; | bar line; Backspace deletes.";
+          : `Tap the staff to add a note. Letters A to ${last} add one; up and down arrows move it (Shift: an octave); left and right select; 2 to 6 set the length, . dots it; # - = sharp, flat, natural; Shift and a letter adds to the chord; 0 rest; | bar line; Backspace deletes.`;
       const scale = numberAttr(
         this,
         "scale",

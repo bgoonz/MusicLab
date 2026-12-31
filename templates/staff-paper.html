@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-paper",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Print Blank Staff Paper",
     "description": "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.",
@@ -731,8 +731,6 @@
   }).observe($("sheet"));
 
   // ---- Saving -------------------------------------------------------------------------------
-  let savedFiles = 0,
-    savedPages = 0;
   $("save").addEventListener("click", async () => {
     const o = options();
     const name =
@@ -756,14 +754,11 @@
         data: doc.bytes(),
       });
       if (saved) {
-        savedFiles += 1;
-        savedPages += o.pages;
         $("status").textContent =
           `Saved ${savedAs}. Print it at actual size (100%).`;
+        // Only words: saved paper is no score, so there are no reps or measurements to keep.
         lab.result({
           summary: `Saved ${o.pages} page${o.pages === 1 ? "" : "s"} of ${PAPER_NAMES[o.paper]} paper`,
-          reps: savedFiles,
-          measurements: { pages: savedPages },
         });
       } else {
         $("status").textContent = "Not saved.";

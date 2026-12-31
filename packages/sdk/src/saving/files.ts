@@ -37,6 +37,13 @@ interface FilesHost {
 
 /** The browser's own chooser, from inside the tool: works where the press that called it is still fresh. */
 function deviceFile(accept: string): Promise<File | null> {
+  // Without a press the browser opens nothing and says nothing: the wait would never end.
+  if (navigator.userActivation && !navigator.userActivation.isActive)
+    return Promise.reject(
+      new Error(
+        "lab.files.pick opens the chooser only from a press in the tool.",
+      ),
+    );
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";

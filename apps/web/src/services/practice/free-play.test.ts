@@ -26,7 +26,15 @@ function setup(visible = true) {
   return {
     tracker,
     saved,
-    pass: (seconds: number) => (at += seconds * 1000),
+    /** Time passes with the page awake, looking at the clock as use-free-play.ts has it do. */
+    pass(seconds: number) {
+      for (let left = seconds; left > 0; left -= 60) {
+        at += Math.min(60, left) * 1000;
+        tracker.tick();
+      }
+    },
+    /** The device sleeps: nothing runs. */
+    sleep: (seconds: number) => (at += seconds * 1000),
     last: () => saved[saved.length - 1],
   };
 }
@@ -40,6 +48,28 @@ describe("free play: what counts", () => {
     expect(t.saved).toHaveLength(1);
     expect(t.last()).toMatchObject({ id: "session-1", seconds: 1800 });
     expect(t.last()!.endedAt - t.last()!.startedAt).toBe(1800 * 1000);
+  });
+
+  it("counts nothing for an hour asleep with a click left running, and goes on after it", () => {
+    const t = setup();
+    t.tracker.activity("start", "sustained");
+    t.pass(120);
+    t.sleep(3600);
+    t.tracker.tick();
+    t.pass(60);
+    t.tracker.activity("stop", "sustained");
+    expect(t.last()).toMatchObject({ id: "session-1", seconds: 180 });
+  });
+
+  it("still counts ten minutes of a hidden tab whose clock is hardly looked at", () => {
+    const t = setup();
+    t.tracker.activity("start", "sustained");
+    t.pass(60);
+    t.tracker.visibility(false);
+    t.sleep(840);
+    t.tracker.visibility(true);
+    t.tracker.activity("stop", "sustained");
+    expect(t.last()?.seconds).toBe(660);
   });
 
   it("saves nothing under the minimum", () => {

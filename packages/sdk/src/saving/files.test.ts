@@ -51,6 +51,33 @@ describe("lab.files", () => {
     expect(files.available).toBe(false);
   });
 
+  it("says so when there was no press, where the browser would open nothing and never answer", async () => {
+    const click = vi.fn();
+    const input = Object.assign(new EventTarget(), {
+      setAttribute() {},
+      remove() {},
+      click,
+      files: [],
+    });
+    vi.stubGlobal("document", {
+      createElement: () => input,
+      body: { appendChild() {} },
+    });
+    const files = createFiles(host(false), async () => null);
+    vi.stubGlobal("navigator", { userActivation: { isActive: false } });
+    await expect(files.pick()).rejects.toThrow(/only from a press/);
+    expect(click).not.toHaveBeenCalled();
+    // With a press, or in a browser that can't tell, the chooser opens.
+    for (const navigator of [{ userActivation: { isActive: true } }, {}]) {
+      vi.stubGlobal("navigator", navigator);
+      const picked = files.pick();
+      input.dispatchEvent(new Event("cancel"));
+      expect(await picked).toBeNull();
+    }
+    expect(click).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
   it("saves through lab.export", async () => {
     const save = vi.fn(async () => ({ saved: true, name: "Groove.mid" }));
     const files = createFiles(host(true), save);

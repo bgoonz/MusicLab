@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.",
@@ -719,8 +719,12 @@
   let kept = null; // what they had saved: a routine's settings never replace it
   // This run, for the result: bars counted since Play (or since the tempo or time signature changed).
   let startBpm = lab.clock.bpm,
-    reached = startBpm,
-    sessionBars = 0;
+    reached = startBpm;
+  // Every bar played since the tool opened, over all its runs: the result counts them together.
+  let sessionBars = 0,
+    sessionLow = Infinity,
+    sessionTop = 0;
+  const sessionMeters = new Set();
   // Practice timer, in audio-clock seconds (a hidden tab's throttled timers can't stretch it):
   // `timerEnd` is the audio time this run ends, `timerLeft` what a Stop kept for the next Play.
   let timerEnd = null,
@@ -1072,13 +1076,11 @@
       $("speedUp").classList.add("on");
       save();
     });
-  // A tempo change is saved once the − / + hold settles, so a reload keeps it. Changed while it
-  // plays, the result counts afresh from the new tempo.
+  // A tempo change is saved once the − / + hold settles, so a reload keeps it.
   let tempoSave = 0;
   function tempoChanged(bpm) {
     if (lab.clock.running) {
       // (While it plays, a new tempo lands on the next beat: take the one asked for.)
-      sessionBars = 0;
       startBpm = reached = bpm;
     }
     window.clearTimeout(tempoSave);
@@ -1140,22 +1142,27 @@
 
   // ---------- Playing ----------
   function report() {
-    const trained = reached > startBpm;
+    // The time signature is named only when it was the same all along.
+    const meter =
+      sessionMeters.size === 1 ? ` of ${[...sessionMeters][0]}` : "";
     lab.result({
       summary:
-        `${sessionBars} ${barsWord(sessionBars)} of ${plan.signature}` +
-        (trained
-          ? `, ${startBpm} up to ${reached} BPM`
-          : ` at ${startBpm} BPM`),
+        `${sessionBars} ${barsWord(sessionBars)}${meter}` +
+        (sessionTop > sessionLow
+          ? `, ${sessionLow} up to ${sessionTop} BPM`
+          : ` at ${sessionTop} BPM`),
       reps: sessionBars,
-      measurements: { BPM: startBpm, "top BPM": reached, bars: sessionBars },
+      measurements: {
+        BPM: sessionLow,
+        "top BPM": sessionTop,
+        bars: sessionBars,
+      },
     });
   }
 
   lab.clock.on("start", () => {
     startBpm = lab.clock.bpm;
     reached = startBpm;
-    sessionBars = 0;
     timeUp = false;
     timerEnd = null;
     status.textContent = "";
@@ -1176,11 +1183,8 @@
         beat === 0 &&
         held &&
         (bar > 0 || held.plan.clockBeats === plan.clockBeats)
-      ) {
-        // A new time signature starts a new count for the result.
-        if (held.plan.signature !== plan.signature) sessionBars = 0;
+      )
         takeWaitingBar(bar);
-      }
       // Practice timer: it ends at an audio time, so the last beat is exact even in a hidden tab.
       if (timerEnd === null && timerSeconds() > 0)
         timerEnd = time + (timerLeft || timerSeconds());
@@ -1191,7 +1195,6 @@
         }
         return;
       }
-      if (beat === 0) sessionBars += 1; // after the timer: the bar it ends on isn't played
       const heard = held ?? { steps, levels, byBeat };
       // Speed trainer: the new tempo lands exactly on the downbeat it starts.
       if (beat === 0 && trainer.checked) {
@@ -1206,6 +1209,14 @@
           reached = next;
           bpm = next * lab.clock.speed;
         }
+      }
+      // After the timer: the bar it ends on isn't played.
+      if (beat === 0) {
+        const played = Math.round(bpm / lab.clock.speed);
+        sessionBars += 1;
+        sessionLow = Math.min(sessionLow, played);
+        sessionTop = Math.max(sessionTop, played);
+        sessionMeters.add((held ?? { plan }).plan.signature);
       }
       const seconds = 60 / bpm;
       // Silent bars go dark as well as quiet: the count is the player's. Random silent beats keep the dots.
@@ -1241,7 +1252,7 @@
               (tempoNow < trainerTop
                 ? `+${trainerStep} in ${left} ${barsWord(left)}`
                 : "top speed"));
-        if (bar === 0) report();
+        report(); // at every bar: a routine can move on without a Stop
       });
     },
     { duringCountIn: true },

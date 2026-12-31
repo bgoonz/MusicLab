@@ -406,7 +406,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Sent to an AI provider") },
       msg(
-        "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.",
+        "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.",
       ),
       { h2: msg("Sent from Song Studio") },
       msg(
@@ -414,7 +414,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Public") },
       msg(
-        "Only what you publish to the community, and ratings and reviews you write, are public.",
+        "Only what you publish to the community, your public profile, posts and comments if you make them, and ratings and reviews you write, are public.",
       ),
       { h2: msg("Inside tools") },
       msg(
@@ -422,7 +422,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Removing it") },
       msg(
-        "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community stay up, without your name. The [privacy policy](/privacy) has the details.",
+        "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.",
       ),
     ],
   },

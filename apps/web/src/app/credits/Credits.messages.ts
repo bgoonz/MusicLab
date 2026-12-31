@@ -49,11 +49,16 @@ export const BILLING = {
     one: msg(
       "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.",
     ),
-    tooFew: (needed: string) =>
-      t(
-        "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.",
-        { needed },
-      ),
+    tooFew: (needed: string, enoughForHelp: boolean) =>
+      enoughForHelp
+        ? t(
+            "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.",
+            { needed },
+          )
+        : t(
+            "Too few to start a request: {needed} are set aside while one runs. Credits never expire.",
+            { needed },
+          ),
     none: msg(
       "Credits pay for AI once your free allowance is used. They never expire.",
     ),

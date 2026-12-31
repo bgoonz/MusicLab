@@ -21,6 +21,7 @@ import {
   type MediaControl,
   type MediaOffer,
   type MediaState,
+  type VideoState,
   type Permission,
   type SettingValues,
   type TakesState,
@@ -58,8 +59,12 @@ import {
 } from "./controller";
 import { classes } from "../app/interaction/classes";
 import styles from "./ToolFrame.module.css";
+import { explainActionError } from "../app/load-state";
+import { showNotice } from "../app/interaction/undo";
+import { resetTool } from "./tool-view/reset-tool";
 import { chooseNow } from "./media/choose-now";
 import { closedMediaState } from "./media/media-closed";
+import { closedVideoState } from "./tool-view/video-closed";
 import { tabAudioSupport } from "./media/tab-audio";
 import { featureNow } from "../app/features";
 import { SoundCheckBar, SoundCheckCover } from "./sound-check/SoundCheck";
@@ -629,6 +634,7 @@ function RunningFrame({
     return () => window.removeEventListener("beforeunload", ask);
   }, [takeRunning]);
   const mediaState = useRef<MediaState | null>(null);
+  const videoState = useRef<VideoState | null>(null);
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
   const mediaFile = useRef<File | null>(null);
   const services = useOptionalServices();
@@ -732,6 +738,7 @@ function RunningFrame({
     setSamplesFailed(false);
     setContentHeight(lastHeight());
     setVideo(null);
+    videoState.current = null;
     setVideoCommands([]);
     setMediaOffer(null);
     setMediaCommands([]);
@@ -1135,6 +1142,7 @@ function RunningFrame({
         }
         if (event.kind === "video") {
           setVideo(event.video);
+          if (!event.video) videoState.current = null;
           setVideoLoad(Boolean(event.load));
           if (!event.video) setPlaying("video", false);
           return;
@@ -1297,12 +1305,22 @@ function RunningFrame({
       tone: "danger",
     });
     if (!ok) return;
-    await progress.clear(storageKey ?? tool.manifest.id);
-    // What the tools merged into this one saved is part of it now (lab.carried): without this, a reset
-    // would bring their old scores straight back.
-    if (!storageKey)
-      for (const id of retiredInto(tool.manifest.id)) await progress.clear(id);
-    setGeneration((value) => value + 1);
+    await resetTool({
+      stop: () => controller.current?.dispose({ lastSave: false }),
+      forget: async () => {
+        await progress.clear(storageKey ?? tool.manifest.id);
+        // What the tools merged into this one saved is part of it now (lab.carried): without this, a reset
+        // would bring their old scores straight back.
+        if (!storageKey)
+          for (const id of retiredInto(tool.manifest.id))
+            await progress.clear(id);
+      },
+      restart: () => setGeneration((value) => value + 1),
+      failed: (error) =>
+        showNotice(
+          explainActionError(t("The tool couldn't be reset."), error),
+        ),
+    });
   };
 
   // The phone and the sound (phone app plan M7; services/sound/phone-sound.ts, the app only).
@@ -1629,9 +1647,14 @@ function RunningFrame({
                 sendVideo({ action: "play" });
             }
             setPlaying("video", state.playing);
+            videoState.current = state;
             controller.current?.sendVideoState(state);
           }}
           onClose={() => {
+            // Without this the tool goes on as if the video were still there.
+            const closed = closedVideoState(videoState.current);
+            if (closed) controller.current?.sendVideoState(closed);
+            videoState.current = null;
             setVideo(null);
             setPlaying("video", false);
           }}

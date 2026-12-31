@@ -229,7 +229,10 @@ export class DeferredAuthService implements AuthService {
       .then((auth) => {
         const update = (user: AppUser) => {
           rememberSignedIn(user);
-          const changed = user.id !== this.#user.id;
+          // A name can come after the account (Apple's, at the first sign-in).
+          const changed = (["id", "name", "email", "photoUrl"] as const).some(
+            (key) => user[key] !== this.#user[key],
+          );
           this.#user = user;
           if (changed) for (const listener of this.#listeners) listener(user);
         };

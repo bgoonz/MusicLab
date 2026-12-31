@@ -7,7 +7,10 @@ vi.mock("../../services/account/keep-data", () => ({
 }));
 import { MAKEUP_TARGET } from "../../services/recordings/makeup-gain";
 import { TAKES_LIMITS, type TakesState } from "@practice-lab/protocol";
-import { memoryTakeStore, type StoredTake } from "../../services/recordings/tool-takes";
+import {
+  memoryTakeStore,
+  type StoredTake,
+} from "../../services/recordings/tool-takes";
 import {
   TakeHost,
   trimPeaks,
@@ -272,6 +275,25 @@ describe("the app's take recorder", () => {
     });
     // Asks the browser to keep the take (D-5: Safari clears it after seven days otherwise).
     expect(vi.mocked(keepDataOnDevice)).toHaveBeenCalled();
+  });
+
+  it("says the microphone went away when a take ends by itself, and nothing about an ordinary Stop", async () => {
+    const { host, advance, recorders, states } = setup();
+    await host.handle({ action: "record" }, true);
+    recorders[0]!.chunk(500);
+    advance(3_000);
+    // The browser stops the recorder: the track it records ended.
+    recorders[0]!.stop();
+    await vi.waitFor(() => expect(states.at(-1)!.finished).toBeTruthy());
+    expect(states.at(-1)!.stopped).toMatch(/microphone went away.*is kept/);
+
+    advance(2_000);
+    await host.handle({ action: "record" }, true);
+    recorders[1]!.chunk(500);
+    advance(3_000);
+    await host.stop();
+    expect(states.at(-1)!.finished).toBeTruthy();
+    expect(states.at(-1)!.stopped).toBeUndefined();
   });
 
   it("moves a take played along with something back by the headphones' delay, and leaves a free take", async () => {

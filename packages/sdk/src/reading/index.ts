@@ -1,5 +1,6 @@
 import type { Onset } from "../input/analysis";
 import type { Mic } from "../input/mic";
+import { fileText } from "../saving/text";
 import { musicXmlFromMxl, xmlText } from "../saving/zip";
 import { parseAbc } from "./abc";
 import { matchReading } from "./match";
@@ -49,7 +50,7 @@ export async function readMelody(
     return { ...melody, title: melody.title === "Untitled" ? name.replace(/\.[^.]+$/, "") : melody.title, kind };
   }
   if (kind === "abc") {
-    const melody = parseAbc(new TextDecoder().decode(bytes));
+    const melody = parseAbc(fileText(bytes));
     return { ...melody, title: melody.title === "Untitled" ? name.replace(/\.[^.]+$/, "") : melody.title, kind };
   }
   throw new Error("Choose a MusicXML (.musicxml, .mxl), MIDI (.mid) or ABC (.abc) file.");

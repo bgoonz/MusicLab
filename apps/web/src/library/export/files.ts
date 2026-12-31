@@ -216,12 +216,17 @@ export async function importToolFile(
     )
   ).record;
   if (before) {
+    // What an Undo that failed half way already wrote: pressed again, it goes on from there.
+    type Written = Awaited<ReturnType<ToolRepository["addVersion"]>>;
+    let under: Written | undefined;
+    let back: Written | undefined;
     showUndo({
       message: t("Replaced {title} with the file.", { title: existing.title }),
       onUndo: async () => {
         // Something saved to the tool since (an AI change finishing late) stays: yours comes back beside it.
         const now = await tools.current(kept.id);
-        if (now?.id !== version.id) {
+        const ours = [version, under?.version, back?.version];
+        if (!ours.some((written) => written && written.id === now?.id)) {
           await tools.addVersion({
             tool: asNewTool(before.tool),
             label: before.label,
@@ -239,8 +244,8 @@ export async function importToolFile(
             kind: old.kind,
             ...(replaces ? { replaces } : {}),
           });
-        const under = base && (await again(base));
-        const back = await again(before, under?.version.id);
+        if (base) under ??= await again(base);
+        back ??= await again(before, under?.version.id);
         await tools.keepOnly(back.record.id, back.version.id, [version.id]);
       },
     });

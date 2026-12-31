@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "../packages/protocol/src/index";
+import type { Mic } from "../packages/sdk/src/input/mic";
+import { createReading } from "../packages/sdk/src/reading/index";
 import { cutScript, runScript } from "./cut-script";
 
 /**
@@ -275,8 +277,9 @@ describe("starting, stopping and leaving", () => {
         rh: { beatSeconds: (bpm: number) => (60 / bpm) * 1.5 },
         sounds: () => {},
         lab: {
-          clock: { bpm: 60, now: () => 10 },
+          clock: { bpm: 60 },
           sound: {
+            pressTime: () => 10,
             notes: (_: number[], seconds: number, at: number) =>
               played.push([at, seconds]),
           },
@@ -416,5 +419,81 @@ describe("Wait for me: the score drawn again", () => {
     draw.rh!();
     draw.lh!();
     expect(reset).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("Wait for me: a note played again while the tool's left hand answers the last one", () => {
+  const perBeat = 60 / 70;
+  // Ode to Joy's third line from its second bar's end: the left hand's C3 + G3 answers the first C4.
+  const steps = [62, 60, 60, 62, 64].map((midi) => ({ pitches: [midi] }));
+  const LEFT_AT = 1; // the step the left hand comes in with
+
+  /** How many steps a player gets through, one try each, with speakers that sound `delay` seconds late. */
+  function played(delay: number, apart: number) {
+    let now = 10; // what the audio clock says; what is heard is `delay` behind it
+    let index = 0;
+    const hear = {
+      pitch: (_: object) => {},
+      onset: (_: object) => {},
+      any: () => {},
+    };
+    const reading = createReading({
+      onPitch: (cb: typeof hear.pitch) => ((hear.pitch = cb), () => {}),
+      onOnset: (cb: typeof hear.onset) => ((hear.onset = cb), () => {}),
+    } as unknown as Mic);
+    const tool = runScript(
+      `${block}
+       let sounding = [], clicks = [], micFrom = 0;
+       ${cutScript("sight-reading-listen.html", "const judged = new Set()")}
+       ${cutScript("sight-reading-listen.html", "const listener = lab.reading.listen(", "let micRefused")}
+       ${cutScript("sight-reading-listen.html", "function sounds(")}
+       ${cutScript("sight-reading-listen.html", "function playAccompaniment(")}
+       ${cutScript("sight-reading-listen.html", "const partShift =")}
+       ${cutScript("sight-reading-listen.html", "function heard(note) {")}
+       ${cutScript("sight-reading-listen.html", "lab.mic.onPitch(", "let micRefused")}
+       return { play: playAccompaniment };`,
+      {
+        struck: new Set(),
+        lab: {
+          reading,
+          excerpt: {},
+          clock: { bpm: 70, now: () => now + 0.1 }, // Tone's look-ahead
+          sound: { notes: () => {}, pressTime: () => now + 0.005 },
+          mic: { onPitch: (cb: () => void) => (hear.any = cb) },
+        },
+        rh: { beatSeconds: () => perBeat },
+        checks: { accompany: { checked: true } },
+        select: { passage: { value: "ode" } },
+        accompaniment: [{ beat: LEFT_AT, beats: 2, pitches: [48, 55] }],
+        micInput: () => true,
+        running: true,
+        listening: false,
+        steps,
+        got: new Set(),
+        get index() {
+          return Math.min(index, steps.length - 1);
+        },
+        advance() {
+          tool.play(index, index + 1);
+          index += 1;
+        },
+        wrongNote: () => {},
+      },
+    ) as { play(from: number, to: number): void };
+    for (const { pitches } of steps) {
+      const start = now;
+      hear.onset({ time: now - delay, level: 0.5 });
+      for (let i = 0; i < 8; i++, now += 0.025) {
+        hear.pitch({ midi: pitches[0], cents: 0, time: now - delay });
+        hear.any();
+      }
+      now = start + apart;
+    }
+    return index;
+  }
+
+  it("counts, whatever the speakers' delay", () => {
+    for (const delay of [0, 0.02, 0.04, 0.06])
+      expect(played(delay, 0.29), `${delay} s late`).toBe(steps.length);
   });
 });

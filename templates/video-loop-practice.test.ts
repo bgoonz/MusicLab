@@ -658,3 +658,218 @@ it("Loop a Passage: a guess that doesn't fit in the notes isn't added, and says 
   expect(items.notes.value).toHaveLength(3999);
   expect(items["guess-detail"].textContent).toMatch(/^Your notes are full/);
 });
+
+describe("Loop a Passage: the online video's state", () => {
+  const LINK = "function videoMode(";
+  /** The tool with a video playing from 0 to the end; `send` is the player speaking. */
+  function open(more: Record<string, unknown> = {}) {
+    let changed = (_: object) => {};
+    const items: Record<string, any> = {
+      start: { value: 0 },
+      end: { value: "" },
+      gap: { value: 1 },
+      message: {},
+    };
+    const scope: Record<string, any> = {
+      ...{ loaded: true, passes: 0, passesAtReset: 0, lastRange: "0|null|1" },
+      info: { name: "YouTube", loading: true, capabilities: { loop: true } },
+      $: (id: string) => (items[id] ??= standIn()),
+      round: (seconds: number) => seconds,
+      saveSoon: vi.fn(),
+      document: { hasFocus: () => false, activeElement: null },
+      lab: { video: { onChange: (then: typeof changed) => (changed = then) } },
+      ...more,
+    };
+    runScript(cutScript(FILE, "lab.video.onChange((state) =>", LINK), scope);
+    const state = { loaded: true, passes: 0, start: 0, end: null, gap: 1 };
+    return {
+      scope,
+      items,
+      send: (next: object) => changed({ ...state, ...next }),
+    };
+  }
+
+  it("says the video is closed, and the same link opens it again", () => {
+    const { scope, items, send } = open();
+    send({ loaded: false });
+    expect(scope.loaded).toBe(false);
+    expect(scope.info).toMatchObject({ name: "YouTube", loading: false });
+    expect(items.message.textContent).toMatch(/^The video is closed\./);
+  });
+
+  it("takes a passage set in the player, though a field was typed in before", () => {
+    const { scope, items, send } = open();
+    scope.document.activeElement = items.start;
+    send({ start: 4, end: 9 });
+    expect([items.start.value, items.end.value]).toEqual([4, "9"]);
+    expect(scope.saveSoon).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the fields alone while typing, and takes the passage afterwards", () => {
+    const { scope, items, send } = open();
+    scope.document = { hasFocus: () => true, activeElement: items.end };
+    send({ end: 9 });
+    expect(items.end.value).toBe("");
+    scope.document.hasFocus = () => false;
+    send({ end: 9 });
+    expect(items.end.value).toBe("9");
+  });
+
+  it("keeps the pause within the 0 to 10 seconds the player takes", () => {
+    const gap = (value: string) =>
+      runScript(
+        `${cutScript(FILE, "const pause = () =>")} ${cutScript(FILE, "function options(read) {")} return options(null).gap;`,
+        {
+          $: (id: string) => ({ value: id === "gap" ? value : "" }),
+          seconds: () => undefined,
+          canSpeed: () => false,
+        },
+      );
+    expect(["12", "-3", "", "2.5"].map(gap)).toEqual([10, 0, 0, 2.5]);
+  });
+});
+
+describe("Loop a Passage: a change made just before My recording is chosen", () => {
+  it("is saved first", () => {
+    const save = vi.fn();
+    const old: Record<string, any> = {
+      ...{ alive: true, offs: [], intervals: [], timeouts: [] },
+      ...{ observers: [], parts: [], leave: () => save(old.alive) },
+    };
+    runScript(`${cutScript(FILE, "function start(name) {")} start("rec");`, {
+      active: old,
+      realLab: standIn(),
+      quiet: () => {},
+      window: standIn({ MutationObserver: class {} }),
+      MODES: { rec: () => {} },
+      PANEL_SWITCH: [],
+      BAR_IN: {},
+      switchButtons: [],
+    });
+    expect(save).toHaveBeenCalledWith(true);
+    expect(old.alive).toBe(false);
+  });
+
+  it("Online video saves only what is waiting", () => {
+    const scope: Record<string, any> = {
+      ...{ __mode: {}, saveTimer: 0, saveNow: vi.fn() },
+    };
+    runScript(cutScript(FILE, "__mode.leave ="), scope);
+    scope.__mode.leave();
+    expect(scope.saveNow).not.toHaveBeenCalled();
+    scope.saveTimer = 5;
+    scope.__mode.leave();
+    expect(scope.saveNow).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Loop a Passage: clean reps taken back or started over", () => {
+  /** Undo, Reset count and the result, on a ladder from 0.5× to 1×. */
+  function reps(state: Record<string, unknown>) {
+    const press: Record<string, () => void> = {};
+    const results: Record<string, any>[] = [];
+    const scope: Record<string, any> = {
+      ...{ reps: 0, passes: 0, passesAtReset: 0, rung: 0, repsAtRung: 0 },
+      ...{ topSpeed: 0, canUndo: true, beforeRep: null, reported: false },
+      ladderOn: () => true,
+      currentSpeed: () => [0.5, 0.75, 1][scope.rung],
+      applySpeed: async () => {},
+      $: (id: string) =>
+        standIn({
+          value: "10",
+          addEventListener: (_: string, then: () => void) => (press[id] = then),
+        }),
+      lab: { result: (result: object) => results.push(result) },
+      ...state,
+    };
+    const report = runScript(
+      `${cutScript(FILE, "function report(", "function videoMode(")} ${['$("undo")', '$("reset")'].map((id) => cutScript(FILE, `${id}.addEventListener("click"`)).join("\n")} return report;`,
+      scope,
+    );
+    return { scope, press, results, report };
+  }
+
+  it("Undo takes the rep out of the result too", () => {
+    const { press, results, report } = reps({ reps: 1 });
+    report();
+    expect(results.at(-1)).toMatchObject({ attempts: 1, correct: 1 });
+    press.undo!();
+    expect(results.at(-1)).toMatchObject({ attempts: 0, correct: 0 });
+  });
+  it("nothing played is still nothing to report", () => {
+    const { results, report } = reps({});
+    report();
+    expect(results).toEqual([]);
+  });
+  it("Reset count starts the top speed over", () => {
+    const { scope, press, results, report } = reps({
+      ...{ reps: 9, rung: 2, topSpeed: 1 },
+    });
+    press.reset!();
+    scope.reps = 3;
+    report();
+    expect(results.at(-1)!.summary).toBe("3 clean of 3 passes, up to 0.5×");
+  });
+});
+
+it("Loop a Passage: a new target while speeding up goes on from the speed it is at", () => {
+  const change: Record<string, () => void> = {};
+  const setTrainer = vi.fn(async () => {});
+  const values: Record<string, string> = { to: "110", step: "5" };
+  const scope: Record<string, any> = {
+    ...{ state: { rate: 1, trainer: { from: 0.75 } }, startRate: 0.75 },
+    save: () => {},
+    $: (id: string) => ({
+      value: values[id],
+      addEventListener: (_: string, then: () => void) => (change[id] = then),
+    }),
+    lab: { media: { setTrainer } },
+  };
+  runScript(
+    `${cutScript(FILE, "function trainer() {")} ${cutScript(FILE, 'for (const id of ["to", "step"])')}`,
+    scope,
+  );
+  change.to!();
+  expect(setTrainer).toHaveBeenLastCalledWith({ from: 1, to: 1.1, step: 0.05 });
+  values.to = "90"; // below where it is
+  change.to!();
+  expect(setTrainer).toHaveBeenLastCalledWith({
+    ...{ from: 0.9, to: 0.9, step: 0.05 },
+  });
+});
+
+it("Loop a Passage: an earlier day's best speed isn't this session's result", () => {
+  const measured = (best: number) => {
+    let sent: any;
+    runScript(
+      `${cutScript(FILE, "function report(", "function recordingMode(")} report();`,
+      {
+        ...{ session: { passes: 2, best }, best: 100, files: {}, chart: [] },
+        state: { markers: [] },
+        lab: { result: (result: object) => (sent = result) },
+      },
+    );
+    return sent.measurements["best speed %"];
+  };
+  expect(measured(0)).toBeUndefined();
+  expect(measured(80)).toBe(80);
+});
+
+it("Loop a Passage: says how much of a long chart Chord Play-Along gets", () => {
+  const button = (bars: string[][]) => {
+    const item = { textContent: "" };
+    const sent = runScript(
+      `${cutScript(FILE, "function forPlayAlong() {")} ${cutScript(FILE, "function namePlayAlong() {")} namePlayAlong(); return forPlayAlong();`,
+      { chartBars: () => bars, $: () => item },
+    );
+    return [item.textContent, sent.progression.length];
+  };
+  const bars = Array.from({ length: 60 }, () => ["Am7"]);
+  // "Am7" and " | " are 6 characters a bar.
+  expect(button(bars)).toEqual([
+    "Open the first 33 bars in Chord Play-Along",
+    195,
+  ]);
+  expect(button(bars.slice(0, 8))[0]).toBe("Open in Chord Play-Along");
+  expect(button([["N.C."], []])).toEqual(["Open in Chord Play-Along", 0]);
+});

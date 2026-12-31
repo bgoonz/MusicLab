@@ -1,6 +1,7 @@
 import * as Tone from "tone";
 import { plainSymbol, splitSlash } from "../chords/chord-symbol";
 import type { BeatInfo, Clock } from "../timing/clock";
+import { passEdges } from "../timing/position";
 import { walkingBass } from "./bass";
 import { parseChart, type Chart } from "../chords/charts";
 import { COMPING, fitBar, GROOVES, STYLES, type Pattern } from "./patterns";
@@ -19,6 +20,7 @@ import { onSoundRenew } from "../sound/sound-renew";
 import { Chord, Note } from "tonal";
 import {
   arrangeBar,
+  clipBar,
   initialArrangeState,
   type ArrangeBarInput,
   type ArrangedEvent,
@@ -64,9 +66,12 @@ export function createParts(sound: Sound, clock: Clock) {
   // A fresh audio context (after a phone call, say) counts time from 0 again, so every mute and solo
   // made on the old one would lie in its future: each part starts it as it was last set.
   const settle: (() => void)[] = [];
-  onSoundRenew(sound, () => () => {
+  const settleAll = () => {
     for (const run of settle) run();
-  });
+  };
+  onSoundRenew(sound, () => settleAll);
+  // A change waiting for a downbeat that Stop took away counts from now, so the next run starts with it.
+  (clock as Partial<Clock>).on?.("stop", settleAll);
 
   /** When a change made now takes effect: the next downbeat while the clock runs, else now. */
   const changeTime = (now: boolean) =>
@@ -315,7 +320,7 @@ export interface BandStyle {
 }
 
 export interface BandOptions extends BandStyle {
-  /** Chord symbols, one per `barsPerChord` bars, looping. */
+  /** Chord symbols, one per `barsPerChord` bars, looping. One it can't read ("", "%") is a bar with no chord. */
   chords?: string[];
   barsPerChord?: number;
   /**
@@ -323,6 +328,11 @@ export interface BandOptions extends BandStyle {
    * chart. Bars can hold several chords; repeats and endings are written out. Loops at the end.
    */
   chart?: string | Chart | null;
+  /**
+   * The chart you will give the band at the next time through (a new key, say), so the bars before lead into
+   * it. Forgotten when the chart or the chords change; without it the same chords are expected again.
+   */
+  nextChart?: string | Chart | null;
   /**
    * Style changes per chart section, by the names in the chart's [A] marks:
    * { A: { style: "medium swing" }, B: { style: "bossa" } }. A section's settings apply from its
@@ -487,6 +497,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       room: undefined,
     };
     let arrangeState: ArrangeState = initialArrangeState();
+    /** The chart the tool has said it will set at the next time through (`nextChart`). */
+    let nextChart: Chart | null = null;
     /** Bars the arranger failed on: they play strictly (the per-beat bass included). */
     const strictBars = new Set<number>();
     let warned = false;
@@ -553,10 +565,15 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       if (free && next.style !== undefined) own.instrument ??= "piano";
       const chords = (next.chords ?? options.chords)
         .map(plainSymbol)
-        .filter((symbol) => !Chord.get(splitSlash(symbol)[0]).empty);
+        // One it can't read keeps its place, so the chords after it stay in their own bars.
+        .map((symbol) =>
+          Chord.get(splitSlash(symbol)[0]).empty ? "" : symbol,
+        );
       const chart =
         next.chart === undefined
-          ? options.chart
+          ? next.chords === undefined
+            ? options.chart
+            : null // a list of chords takes over from the chart
           : typeof next.chart === "string"
             ? parseChart(next.chart, { beatsPerBar: clock.meter.beats })
             : next.chart;
@@ -632,7 +649,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         ...(next.room !== undefined && Number.isFinite(next.room)
           ? { room: Math.min(1, Math.max(0, next.room)) }
           : {}),
-        chords: chords.length ? chords : ["C"],
+        chords: chords.some(Boolean) ? chords : ["C"],
         chart,
         sections: sections ?? null,
       };
@@ -686,9 +703,17 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       ]);
     }
     update(initial);
+    const expectNext = (chart: BandOptions["nextChart"]) => {
+      if (chart !== undefined)
+        nextChart =
+          typeof chart === "string"
+            ? parseChart(chart, { beatsPerBar: clock.meter.beats })
+            : chart;
+    };
+    expectNext(initial.nextChart);
 
-    const barIndex = (bar: number) => {
-      const length = options.chart ? options.chart.bars.length : 1;
+    const barIndex = (bar: number, chart = options.chart) => {
+      const length = chart ? chart.bars.length : 1;
       return ((Math.floor(Math.max(0, bar)) % length) + length) % length;
     };
     /** The chart section a bar is in, or undefined. */
@@ -715,29 +740,71 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           ]!;
     /** The beats a chart bar is written in: its own time signature's. */
     const writtenBeats = (chart: Chart, bar: number) =>
-      chart.meterAt(barIndex(bar)).beats;
+      chart.meterAt(barIndex(bar, chart)).beats;
     /** The chord segments of a bar, scaled to the bar's beats when the clock isn't in the bar's own meter. */
-    const segments = (bar: number, beats: number) => {
-      if (!options.chart) return [{ symbol: chordAt(bar), beat: 0, beats }];
-      const scale = beats / writtenBeats(options.chart, bar);
-      return options.chart.bars[barIndex(bar)]!.chords.map((c) => ({
+    const segments = (bar: number, beats: number, chart = options.chart) => {
+      if (!chart) return [{ symbol: chordAt(bar), beat: 0, beats }];
+      const scale = beats / writtenBeats(chart, bar);
+      return chart.bars[barIndex(bar, chart)]!.chords.map((c) => ({
         symbol: c.symbol,
         beat: c.beat * scale,
         beats: c.beats * scale,
       }));
     };
     /** The chord at a beat of a bar with `beats` beats (chart bars are written in their own meter). */
-    const chordAtBeat = (bar: number, beat: number, beats: number) =>
-      options.chart
-        ? options.chart.chordAt(
+    const chordAtBeat = (
+      bar: number,
+      beat: number,
+      beats: number,
+      chart = options.chart,
+    ) =>
+      chart
+        ? chart.chordAt(
             Math.max(0, bar),
-            (beat * writtenBeats(options.chart, bar)) / beats,
+            (beat * writtenBeats(chart, bar)) / beats,
           )
         : chordAt(bar, beat);
     const passBars = () =>
       options.chart
         ? options.chart.bars.length
         : options.chords.length * options.barsPerChord;
+    /** Where the clock's loop starts and ends, or null when it isn't looping. */
+    const loopEdges = () =>
+      passEdges(
+        (clock as Partial<Clock>).range,
+        (bar) => (clock as Partial<Clock>).meterAt?.(bar) ?? clock.meter,
+      );
+    /** The beat a loop ends before inside this bar, or Infinity when the bar is played to its end. */
+    const cutAt = (bar: number) => {
+      const to = loopEdges()?.to;
+      return to && to.bar === bar && to.beat > 0 ? to.beat : Infinity;
+    };
+    /**
+     * What is played after a bar, up to `count` bars on: the chart's next bars, or from the last bar of a loop
+     * its first one again; in the chart the tool has said comes next, once this time through is over. Fewer when
+     * the loop's last pass ends. `beat` is where in the bar play comes in.
+     */
+    function following(bar: number, pass: number, count: number) {
+      const loop = loopEdges();
+      const passes = Math.floor(clock.range?.repeat ?? Infinity);
+      const last = loop ? loop.to.bar - (loop.to.beat > 0 ? 0 : 1) : Infinity;
+      const out: { bar: number; beat: number; chart: Chart | null }[] = [];
+      let chart = options.chart;
+      for (let at = bar, time = pass; out.length < count; ) {
+        const wraps = at >= last;
+        if (wraps && (time += 1) >= passes) break;
+        at = wraps ? loop!.from.bar : at + 1;
+        if (wraps || (!loop && at % passBars() === 0))
+          chart = nextChart ?? options.chart;
+        out.push({ bar: at, beat: wraps ? loop!.from.beat : 0, chart });
+      }
+      return out;
+    }
+    /** The chord after a bar, as `following` finds it; "" when play ends there. */
+    const chordAfter = (bar: number, pass: number, beats: number) => {
+      const [next] = following(bar, pass, 1);
+      return next ? chordAtBeat(next.bar, next.beat, beats, next.chart) : "";
+    };
     /** The feel for a bar: the band's style when the bar plays its groove, else one from the groove. */
     const feelAt = (settings: Settings): Feel => {
       const style = options.style ? STYLES[options.style] : undefined;
@@ -766,6 +833,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       bpm: number,
       settings: Settings,
       feel: Feel,
+      pass = 0,
     ): ArrangeBarInput {
       const groove = resolve(settings.groove, GROOVES);
       const comping = resolve(settings.comping, COMPING);
@@ -776,6 +844,10 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         options.chart.bars[barIndex(bar)]!.section !== undefined &&
         sectionAt(bar) !== sectionAt(bar - 1),
       );
+      // Whole bars only: a recorded phrase can't come in or stop inside one.
+      const ahead = following(bar, pass, 4);
+      const cut = ahead.findIndex((a) => a.beat > 0 || cutAt(a.bar) < beats);
+      const whole = cut < 0 ? ahead : ahead.slice(0, cut);
       const clockSwing = (clock as { swing?: number }).swing;
       const bass =
         symbol || segments(bar, beats).some((s) => s.symbol)
@@ -787,7 +859,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         feel,
         // N.C. stays in, as a segment with no chord: the players rest through it.
         segments: segments(bar, beats),
-        next: chordAtBeat(bar + 1, 0, beats),
+        next: chordAfter(bar, pass, beats),
         swing:
           typeof clockSwing === "number" && clockSwing > 0
             ? clockSwing
@@ -809,7 +881,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           typeof settings.comping === "string" ? settings.comping : undefined,
         bass,
         bassPhrases: options.players !== "written" ? bassPhrases : undefined,
-        upcoming: [1, 2, 3].map((k) => segments(bar + k, beats)),
+        upcoming: whole.map((a) => segments(a.bar, beats, a.chart)),
+        upcomingBars: whole.map((a) => a.bar),
         crash: Boolean(
           options.crash && groove && (bar % passBars() === 0 || sectionStart),
         ),
@@ -938,6 +1011,8 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     let ownEffects = false;
     /** The overdrive the drive bus was last set to (it is built the first time a style asks). */
     let driveSet = 0;
+    /** And the room it was set in. */
+    let driveRoom = 0;
     /**
      * The bus a driven guitar plays through ("band-drive": overdrive, a speaker's top end rolled off,
      * and the band's room), or none: no drive in the feel, not an electric guitar, or the tool set the
@@ -949,13 +1024,15 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       try {
         const own = named.chords.effects();
         if (own.eq || own.reverb || own.delay || own.drive) return;
-        if (driveSet !== feel.drive) {
+        const room = options.room ?? feel.room;
+        if (driveSet !== feel.drive || driveRoom !== room) {
           sound.effects("band-drive", {
             drive: feel.drive,
             eq: { low: -9, mid: -4, high: -15 },
-            reverb: options.room ?? feel.room,
+            reverb: room,
           });
           driveSet = feel.drive;
+          driveRoom = room;
         }
         return "band-drive";
       } catch {
@@ -1017,8 +1094,26 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       }
     }
 
+    /** Forget what the last bar led to: the chord it pushed, its bass phrase. What plays next may not be it. */
+    const startAfresh = () => {
+      arrangeState = {
+        ...arrangeState,
+        pushed: "",
+        walkPlan: undefined,
+        lastChord: undefined,
+      };
+    };
+    // A pause drops what was queued, a pushed chord too.
+    const offStop = (clock as Partial<Clock>).on?.("stop", startAfresh);
+
     const handle = (info: BeatInfo) => {
-      const { time, bar, beat, isDownbeat } = info;
+      const { time, bar, beat, isDownbeat, pass } = info;
+      // Play pressed, or a jump.
+      if (info.passStart && !pass) startAfresh();
+      // A loop can start or end inside a bar: only that part of it is played.
+      const opens = isDownbeat || info.passStart;
+      const from = opens ? beat : 0;
+      const to = opens ? cutAt(bar) : Infinity;
       const { beats, unit } = info.meter ?? clock.meter;
       // The clock's tempo counts quarter notes; a bar's beats are the meter's own (eighths in 6/8).
       const bpm = info.bpm * (unit / 4);
@@ -1027,18 +1122,25 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       const comping = resolve(settings.comping, COMPING);
       const symbol = chordAtBeat(bar, beat, beats);
       const perBeat = 60 / bpm;
-      if (isDownbeat && options.feel === "human") {
+      if (opens && options.feel === "human") {
         strictBars.delete(bar - 2);
+        strictBars.delete(bar);
         try {
           const feel = feelAt(settings);
-          const input = arrangeInput(bar, beats, bpm, settings, feel);
+          const input = arrangeInput(bar, beats, bpm, settings, feel, pass);
           if (input.bass === "walking" && options.players !== "written")
             requestPhrases();
           const result = arrangeBar(input, arrangeState);
           arrangeState = result.state;
-          playArranged(result.events, time, perBeat, settings, feel);
+          let { events } = result;
+          if (from > 0 || to < beats) {
+            events = clipBar(events, from, to);
+            // The chord it would have pushed is after the cut.
+            if (to < beats) arrangeState = { ...arrangeState, pushed: "" };
+          }
+          playArranged(events, time - from * perBeat, perBeat, settings, feel);
           if (options.click)
-            named.click.click(time, { accent: true, volume: 0.5 });
+            named.click.click(time, { accent: beat === 0, volume: 0.5 });
           return;
         } catch (error) {
           // The arranger is a nice-to-have: if it fails, this bar plays the plain way.
@@ -1057,20 +1159,28 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           named.click.click(time, { accent: beat === 0, volume: 0.5 });
         return;
       }
-      if (isDownbeat) {
-        if (groove) named.drums.play(fitBar(groove, beats), time, bpm);
+      if (opens) {
+        const end = Math.min(beats, to);
+        if (groove) {
+          const drums = fitBar(groove, beats);
+          named.drums.play(
+            from > 0 || end < beats ? drums.slice(from, end) : drums,
+            time,
+            bpm,
+          );
+        }
         if (comping) {
           const rhythm = fitBar(comping, beats);
           for (const segment of segments(bar, beats)) {
             if (!segment.symbol) continue;
-            const own = rhythm.slice(
-              segment.beat,
-              Math.min(beats, segment.beat + segment.beats),
-            );
+            const starts = Math.max(from, segment.beat);
+            const stops = Math.min(end, segment.beat + segment.beats);
+            if (stops <= starts + 1e-9) continue;
+            const own = rhythm.slice(starts, stops);
             named.chords.play(
               // A rhythm with nothing under this chord (one held for the bar) starts again for it.
-              own.events.length ? own : rhythm.slice(0, segment.beats),
-              time + segment.beat * perBeat,
+              own.events.length ? own : rhythm.slice(0, stops - starts),
+              time + (starts - from) * perBeat,
               bpm,
               { chord: segment.symbol, instrument: settings.instrument },
             );
@@ -1082,7 +1192,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           bar > 0 &&
           options.chart.bars[barIndex(bar)]!.section !== undefined &&
           sectionAt(bar) !== sectionAt(bar - 1);
-        if (options.crash && groove && (bar % passBars() === 0 || sectionStart))
+        if (
+          isDownbeat &&
+          options.crash &&
+          groove &&
+          (bar % passBars() === 0 || sectionStart)
+        )
           named.drums.drum("crash", time, { velocity: 0.5 });
       }
       if (settings.bass === "walking" && symbol) {
@@ -1095,7 +1210,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
           const after =
             segment.beat + segment.beats < beats - 1e-9
               ? chordAtBeat(bar, segment.beat + segment.beats, beats)
-              : chordAtBeat(bar + 1, 0, beats);
+              : chordAfter(bar, pass, beats);
           const line = walkingBass(segment.symbol, after || segment.symbol, {
             beats: Math.max(1, Math.round(segment.beats)),
             previous: lastBass,
@@ -1113,7 +1228,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       } else if (
         settings.bass &&
         symbol &&
-        (beat === 0 || (beats >= 4 && beat % 2 === 0))
+        (opens || (beats >= 4 && beat % 2 === 0))
       ) {
         const chord = Chord.get(splitSlash(symbol)[0]);
         const root = splitSlash(symbol)[1] ?? chord.tonic!;
@@ -1156,8 +1271,12 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
     return {
       parts: named,
       /** Change chords, chart, style, sections, groove, comping, bass, click, feel or sounds; takes effect from the next bar (the next beat with feel "strict"). */
-      set(next: BandOptions) {
-        update(next);
+      set({ nextChart: ahead, ...next }: BandOptions) {
+        // Only what comes next: nothing of what plays now to work out again.
+        if (Object.keys(next).length || ahead === undefined) update(next);
+        if (next.chart !== undefined || next.chords !== undefined)
+          nextChart = null;
+        expectNext(ahead);
         if (
           next.feel !== undefined ||
           next.room !== undefined ||
@@ -1195,6 +1314,7 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       },
       /** Stop the band for good (the clock keeps running). */
       remove() {
+        offStop?.();
         cancel?.();
         cancel = null;
       },

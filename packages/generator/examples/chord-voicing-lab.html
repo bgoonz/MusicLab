@@ -435,7 +435,7 @@
     "13m": "♭13",
     "13M": "13th",
   };
-  const pretty = (note) => note.replace(/#/g, "♯").replace(/(?<=[A-G])b/g, "♭");
+  const pretty = (note) => note.replace(/#/g, "♯").replace(/([A-G])b/g, "$1♭");
 
   // The chord tones and the shape in words, so they can be read as well as seen.
   function spell(symbol, voicing) {

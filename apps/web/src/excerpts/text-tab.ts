@@ -420,7 +420,8 @@ export function parseTextTab(
   const firstLine = systems[0]![0]!.line;
   const before = lines.slice(0, firstLine);
   // On one line: "No capo" above "120 bpm" isn't capo 12.
-  const capoMatch = /\bcapo[ \t]*(?:on|at|:|-)?[ \t]*(\d{1,2})/i.exec(source);
+  const capoMatch =
+    /\bcapo[ \t]*(?:(?:on|at|the|fret|is|:|=|-)[ \t]*)*(\d{1,2})/i.exec(source);
   const capo = capoMatch ? Math.min(24, Number(capoMatch[1])) : 0;
   const tempoMatch =
     /(?:\b(?:tempo|bpm|q)|♩)\s*[:=]?\s*(\d{2,3})\b|\b(\d{2,3})\s*bpm\b/i.exec(

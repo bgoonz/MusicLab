@@ -49,21 +49,28 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **Also changed with the setting off:** a page that reads nothing for 10 seconds (a phone asleep) no longer holds up its build's result; a build replaced in its last moment says so; a deleted account's build results go with it, and old ones are swept daily; the line about keeping the page open on your own key shows.
 - **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0027_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
 - **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
-- **Brought onto the grouped folders and bug hunt rounds 2, 3 and 4** (31 December), both sides' fixes kept. Worth knowing: the daily sweep and the account clean-up of build results are now one each,
+- **Merged with bug hunt rounds 2 to 5** (`main` `5039a3ef`, 31 December), both sides' fixes kept. Worth knowing: the daily sweep and the account clean-up of build results are now one each,
   main's, and leave a finished build that waits for an app alone; the collector names the versions it replaces, reads the list of unsaved builds, and starts afresh when a credits stop kept no draft.
-- **Checks, in the cloud:** `npm run checks` passed (7,126 unit and 566 Worker tests), and 33 browser tests of the AI builds with the hosted ones. One My files test (`sends a big take once Wi-Fi is back`) ran out of
-  its 5 seconds in one full run on this 4-core machine; it passed alone twice and in the next full run. The home page is 221.7 KiB of its 225 limit.
-  **Look at on the Mac:** Chord Play-Along started as in Safari measured 877 KiB here against its limit of 620, but `main` measures 876 here too (615 on the Mac), so this work adds about 1.
-- **GitHub's browser tests** on `23343104`: 975 of 976 passed, one of them (`staff-reading.spec.ts:59`) only when rerun alone. The failure is **main's own**: `wait-mode-mic.spec.ts:81` (Wait for me,
-  by microphone: the verdict stays empty after the last note) fails each time in the cloud on plain `main` `e545706d` too. Nobody has looked into why, or run it on the Mac. This branch changes nothing in the sandbox, the SDK or the templates.
+- **Checks, in the cloud, with round 5 in:** types, lint, 568 Worker and 7,443 of 7,444 unit tests passed. The other one, My files' `sends a big take once Wi-Fi is back`, runs out of its 5 seconds in a full run on this 4-core machine and passes alone.
+  56 browser tests passed: every AI spec, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`). The home page is 223.9 KiB of its 225 limit, `main` alone 223.2.
+  **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620). This machine can't measure it: before round 5 it said 876 for `main`, where the Mac said 615, and 877 with this work.
+- **GitHub's browser tests** with round 5 in: running when this was written; the commit after this one says how they went.
 - **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
-**Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. The branch is on the grouped folders, with bug hunt rounds 2, 3 and 4 merged in. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
-Then [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
+**Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
+Then the round 5 fixes that [wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) can go in, and [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
+
+## Latest — Bug hunt, round 5, the other shares (`claude/bug-hunt-round-5`, 31 December)
+
+About 180 fixes from round 5, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. The kinds of fault, why they were missed and
+what behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-5). No migration, rule, limit or stored data changes.
+If the page tips' "?" stays away on a page, look at `app/frame/PageTip.tsx`: its texts now load after the page works.
+
+**Next step:** land it, then round 6, a full pass with fresh eyes. The fixes in files the builds branch has open wait for that branch (listed in the plan).
 
 ## Recent
 
-- 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`), not submitted for App Review; My files is in it, iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone, the My files tab first ([C22](docs/test-later.md#c22)).
+- 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
 - 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.

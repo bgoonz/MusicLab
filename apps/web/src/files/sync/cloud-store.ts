@@ -302,6 +302,8 @@ export class CloudStore implements FileStore {
       moved = await this.local.move(moved, to.path);
     if (moved.name !== to.name) moved = await this.local.rename(moved, to.name);
     if (record) {
+      const changed =
+        before?.kind === "file" && !sameBytes(record.local!, before);
       const local: LocalCopy = {
         path: [...moved.path],
         name: moved.name,
@@ -315,11 +317,9 @@ export class CloudStore implements FileStore {
             ...record,
             local,
             want: record.cloud ? want : null,
-            edited:
-              record.edited ||
-              (Boolean(record.cloud) &&
-                before?.kind === "file" &&
-                !sameBytes(record.local!, before)),
+            edited: record.edited || (Boolean(record.cloud) && changed),
+            // An upload part way up has the bytes from before: carried on, the file would be half of each.
+            session: changed ? null : record.session,
           },
         ],
       });

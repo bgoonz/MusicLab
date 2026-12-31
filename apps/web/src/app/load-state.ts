@@ -66,6 +66,16 @@ const UNREACHABLE = msg(
 const NO_ACCESS = msg(
   "You don't have access to this. It may be private, or you may need to sign in.",
 );
+/** Codes of services/community/public-write.ts: a write refused though signed in. */
+const REFUSED: Record<string, string> = {
+  banned: msg("Your account can't publish to the community."),
+  "clock-wrong": msg(
+    "This device's clock is wrong. Set its date and time to automatic, then try again.",
+  ),
+  "not-accepted": msg(
+    "It wasn't accepted. Check that this device's date and time are right, then try again.",
+  ),
+};
 const BUSY = msg(
   "Practice Lab is busy right now. Wait a minute, then try again.",
 );
@@ -105,6 +115,7 @@ export function explainError(
     code === "unauthorized"
   )
     return t(NO_ACCESS);
+  if (REFUSED[code]) return t(REFUSED[code]);
   if (code === "resource-exhausted" || code === "quota-exceeded")
     return t(BUSY);
   // IndexedDB and storage failures arrive as DOMExceptions (QuotaExceededError, UnknownError, …).

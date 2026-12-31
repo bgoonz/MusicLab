@@ -144,6 +144,25 @@ describe("loading Firebase Auth only when needed", () => {
     expect(load).toHaveBeenCalledOnce();
   });
 
+  it("passes on a name that comes after the account, and nothing twice", async () => {
+    let tell = (_: AppUser) => {};
+    const auth = {
+      ...fakeAuth({ ...signedIn, name: "xk2j4f9" }),
+      onChange: (listener: (user: AppUser) => void) => {
+        tell = listener;
+        return () => {};
+      },
+    };
+    const service = new DeferredAuthService(async () => auth, true);
+    await service.ready;
+    const seen: string[] = [];
+    service.onChange((user) => seen.push(user.name));
+    tell({ ...signedIn });
+    tell({ ...signedIn });
+    expect(seen).toEqual(["Ada"]);
+    expect(service.currentUser().name).toBe("Ada");
+  });
+
   it("tries again after Auth fails to load", async () => {
     const load = vi
       .fn()

@@ -349,4 +349,66 @@ describe("MusicXML", () => {
       expect(score.title).toBe("Little Tune & Friends");
     }
   });
+
+  it("reads an older file in the encoding it names", async () => {
+    const xml = fixture("melody.musicxml")
+      .toString("utf8")
+      .replace(/encoding="UTF-8"/i, 'encoding="ISO-8859-1"')
+      .replace("Little Tune", "Petite Mélodie");
+    const bytes = Uint8Array.from(Buffer.from(xml, "latin1"));
+    const score = await readScoreFile({
+      name: "melody.musicxml",
+      arrayBuffer: async () => bytes.buffer,
+    });
+    expect(score.title).toContain("Petite Mélodie");
+  });
+
+  describe("what a tool can't be sent", () => {
+    const score = (measures: string) =>
+      parseMusicXml(`<score-partwise><part-list>
+        <score-part id="P1"><part-name>Voice</part-name></score-part></part-list>
+        <part id="P1">${measures}</part></score-partwise>`).parts[0]!;
+    const bar = (number: number, quarters: number, inside = "") =>
+      `<measure number="${number}"><attributes><divisions>1</divisions></attributes>${inside}
+        <note><pitch><step>C</step><octave>4</octave></pitch><duration>${quarters}</duration></note></measure>`;
+    const tempo = (bpm: number) => `<sound tempo="${bpm}"/>`;
+
+    it("leaves out a tempo no one plays at, also in a passage kept before", () => {
+      const part = score(
+        bar(1, 4, tempo(5000)) + bar(2, 4, tempo(90)) + bar(3, 4, tempo(2)),
+      );
+      expect(part.tempoMarks).toEqual([{ start: 4, bpm: 90 }]);
+      const kept = {
+        ...part,
+        tempoMarks: [
+          { start: 0, bpm: 5000 },
+          { start: 4, bpm: 90 },
+          { start: 8, bpm: 2 },
+        ],
+      };
+      expect(ExcerptSchema.parse(excerptFrom(kept, "Kept"))).toMatchObject({
+        tempo: 90,
+        tempoMarks: [{ start: 4, bpm: 90 }],
+      });
+    });
+
+    it("keeps the first 200 tempo marks", () => {
+      const part = score(
+        Array.from({ length: 250 }, (_, i) =>
+          bar(i + 1, 4, tempo(60 + i)),
+        ).join(""),
+      );
+      expect(
+        ExcerptSchema.parse(excerptFrom(part, "Rubato")).tempoMarks,
+      ).toHaveLength(200);
+    });
+
+    it("says which bar is too long", () => {
+      const part = score(bar(1, 4) + bar(2, 80) + bar(3, 4));
+      expect(() => excerptFrom(part, "Chant")).toThrow(
+        "Bar 2 is too long to use as a passage.",
+      );
+      ExcerptSchema.parse(excerptFrom(part, "Chant", 2, 2));
+    });
+  });
 });

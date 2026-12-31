@@ -72,7 +72,12 @@ export function RecentlyDeleted({
     setListError(null);
     void remainingDeleted(tools, savedByTool(services)).then(
       (list) => {
-        if (live) setDeleted(list);
+        if (!live) return;
+        setDeleted(list);
+        // Deleted again since it was restored: it is in the list, so the line above no longer says it's back.
+        setRestored((back) =>
+          back && list.some((t) => t.id === back.id) ? null : back,
+        );
       },
       (e: unknown) => {
         if (!live) return;
@@ -115,9 +120,10 @@ export function RecentlyDeleted({
         title: t('Delete "{title}" for good?', { title: record.title }),
         body: (
           <p>
-            {t(
+            {tn(
+              daysLeft(record.deletedAt!),
+              "It and what it saved are deleted now, not in {count} day. This can't be undone.",
               "It and what it saved are deleted now, not in {count} days. This can't be undone.",
-              { count: daysLeft(record.deletedAt!) },
             )}
           </p>
         ),

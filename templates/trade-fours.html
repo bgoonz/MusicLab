@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "trade-fours",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Trade Fours",
     "description": "Trade phrases with a virtual bandmate over a band. It plays, then it's your turn: echo its rhythm, echo its notes, or answer with your own. Each trade is scored.",
@@ -818,7 +818,7 @@
         missMs: Math.min(150, secondsPerBeat * 1000 * 0.2),
       });
       score = result.score;
-      text = `${result.matched} of ${result.notes} notes${result.extra ? `, ${result.extra} extra` : ""}${onTime(result)}`;
+      text = `${result.matched} of ${result.notes} note${result.notes === 1 ? "" : "s"}${result.extra ? `, ${result.extra} extra` : ""}${onTime(result)}`;
     } else {
       // Answering: any notes count; how close each is to the nearest place it could land.
       result = lab.score.match(placesPlayed(mine, takes), takes, {

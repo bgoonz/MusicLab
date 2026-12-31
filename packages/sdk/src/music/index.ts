@@ -21,7 +21,7 @@ export type { Phrase, PhraseNote, PhraseOptions } from "./phrase";
 export { drumBar } from "./drummer";
 
 export interface ArrangeOptions {
-  /** Chord symbols, one per `barsPerChord` bars. */
+  /** Chord symbols, one per `barsPerChord` bars; one it can't read ("" or "N.C.") is a bar with no chord. */
   chords: string[];
   /** A lab.patterns style name (default "pop"). */
   style?: string;
@@ -51,8 +51,8 @@ export function arrange(options: ArrangeOptions): ArrangedBarEvent[] {
     throw new RangeError(
       `arrange: unknown style "${styleName}". Use one of: ${Object.keys(STYLES).join(", ")}`,
     );
-  const chords = options.chords.filter(Boolean);
-  if (!chords.length) return [];
+  const { chords } = options;
+  if (!chords.some(Boolean)) return [];
   const per = Math.max(1, Math.floor(options.barsPerChord ?? 1));
   const bars = Math.max(1, Math.floor(options.bars ?? chords.length * per));
   const beats = options.beats ?? style.beats;

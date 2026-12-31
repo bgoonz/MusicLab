@@ -1,4 +1,5 @@
 import { intlLocale, t } from "../../i18n";
+import { HELP_NEEDS_CREDITS } from "@practice-lab/protocol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FREE_API } from "../../services/ai/generation";
 import { workerFetch } from "../../services/worker-request";
@@ -425,7 +426,10 @@ export function BillingPanel() {
             <p className={c("muted small")}>
               {balance > 0
                 ? balance < REQUEST_HOLD_MICRO
-                  ? T.credits.tooFew(count(inCredits(REQUEST_HOLD_MICRO)))
+                  ? T.credits.tooFew(
+                      count(inCredits(REQUEST_HOLD_MICRO)),
+                      inCredits(balance) >= HELP_NEEDS_CREDITS,
+                    )
                   : builds(balance) === 1
                     ? T.credits.one
                     : T.credits.balance(builds(balance))

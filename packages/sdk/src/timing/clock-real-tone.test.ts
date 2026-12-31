@@ -543,4 +543,32 @@ describe("lab.clock on the real Tone: every beat still comes, once", () => {
     const order = heard.map(({ bar, beat }) => bar * 4 + beat);
     expect(order).toEqual(order.map((_, i) => i));
   });
+
+  it("a map of time signatures alone leaves the tempo to the player", async () => {
+    const { clock, play } = setUp();
+    clock.bpm = 100;
+    clock.setTempoMap([
+      { bar: 0, meter: [4, 4] },
+      { bar: 2, meter: [3, 4] },
+    ]);
+    await clock.start();
+    play(1);
+    clock.bpm = 140;
+    play(6); // over the change of meter
+    expect(clock.bpm).toBeCloseTo(140, 3);
+    clock.stop();
+    expect(clock.bpm).toBeCloseTo(140, 3);
+  });
+
+  it("a tempo map set while playing gives the tempo back on Stop", async () => {
+    const { clock, play } = setUp();
+    clock.bpm = 100;
+    await clock.start();
+    play(1);
+    clock.setTempoMap([{ bar: 1, bpm: 60 }]);
+    play(4);
+    expect(clock.bpm).toBeCloseTo(60, 3);
+    clock.stop();
+    expect(clock.bpm).toBeCloseTo(100, 3);
+  });
 });
