@@ -26,6 +26,8 @@ export function availability(account: {
    * key pays when it says no (services/ai/free-then-key.ts).
    */
   unread?: boolean;
+  /** What the month's shared pool would pay for (build-pool.ts), signed in or not; null when not asked. */
+  pool?: { open: boolean; fixes: boolean } | null;
 }): Availability {
   const free = account.guest ? null : account.free;
   // The allowance: accounts only (Bryan, 8 December), while it isn't paused and the shared budget lasts.
@@ -37,15 +39,21 @@ export function availability(account: {
       ? free.assists.remaining
       : 0;
   // Credits are the musician's own money: a paused or used-up free allowance doesn't touch them.
-  const pay = (left: number): PayerAvailability => ({
+  const credits = Boolean(free?.credits?.ready);
+  // Somebody with credits stays on them: the Worker asks the pool first and charges nothing when it pays.
+  const pool = credits ? null : account.pool;
+  const pay = (left: number, pooled = false): PayerAvailability => ({
     key: account.key,
-    free: left > 0 || Boolean(account.unread && account.key && !account.guest),
-    credits: Boolean(free?.credits?.ready),
+    free:
+      left > 0 ||
+      pooled ||
+      Boolean(account.unread && account.key && !account.guest),
+    credits,
   });
   // Fixing a tool the free AI didn't make counts as a build, so a free build can pay for a fix too.
   return {
-    build: pay(builds),
-    fix: pay(builds + fixes),
+    build: pay(builds, pool?.open),
+    fix: pay(builds + fixes, pool?.open || pool?.fixes),
     assist: pay(assists),
   };
 }
@@ -147,4 +155,25 @@ export function payWithFor(
   if (kind === "fix" && !can.build.free && can.fix.credits && !can.fix.key)
     return undefined;
   return "free";
+}
+
+/**
+ * Who to ask about a request whose stream broke before a reload: Practice Lab's Worker ("hosted") or this
+ * computer's own server. A visitor's build from the month's pool is collected like an account's; one that
+ * doesn't say where it went is taken for the server's, where there is one.
+ */
+export function lookupAt(run: {
+  sentTo?: "browser" | "server" | "free" | undefined;
+  guest: boolean;
+  /** The Worker is set up in this build of the app. */
+  hosted: boolean;
+  server: boolean;
+}): "hosted" | "server" | null {
+  if (
+    run.hosted &&
+    run.sentTo !== "server" &&
+    (!run.guest || run.sentTo === "free" || !run.server)
+  )
+    return "hosted";
+  return run.server ? "server" : null;
 }

@@ -280,11 +280,11 @@ the browser having cleared its private files. Until then nothing about stems sho
 a song, [plan](../archive/plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
 UTC day at a time, nothing charged:
 
-| Who | Songs a day (UTC) | Then |
-| --- | --- | --- |
-| Signed out | 2 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56): clearing the id on the same network doesn't start over | "Sign in for 10 a day, or try again tomorrow" |
-| Account | 10 | "Try again tomorrow" |
-| Everyone together | 50, signed in and out, failed songs too: what bounds the Modal bill | "Free separations are used up for today. Try again tomorrow." |
+| Who               | Songs a day (UTC)                                                                                                                              | Then                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Signed out        | 2 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56): clearing the id on the same network doesn't start over | "Sign in for 10 a day, or try again tomorrow"                 |
+| Account           | 10                                                                                                                                             | "Try again tomorrow"                                          |
+| Everyone together | 50, signed in and out, failed songs too: what bounds the Modal bill                                                                            | "Free separations are used up for today. Try again tomorrow." |
 
 - `POST /free/stems/status` says whether the next song can go (`free` with how many are left today, or `none` with
   the sentence why); the player shows it beside the button and passes it to the tool as `lab.media.stems.message`.
@@ -363,7 +363,7 @@ Studio's offer to separate say so. Clear this device (signed in) deletes them to
   under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs
   both times (`modal app logs practice-lab-stems`).
 - A development build can separate on the Mac instead of the service: `localStorage["practice-lab:local-stems"] =
-  "1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/local-stems.ts`).
+"1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/local-stems.ts`).
 - Roll back: [docs/rollback.md](../rollback.md) (the 21 December stems row).
 
 **The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). BS-RoFormer-SW (above; Demucs
@@ -420,7 +420,10 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
 - **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
   (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 15 per account or signed-out browser
   (`NOTES_PER_DAY`) and 30 per network signed out (`NOTES_NETWORK_DAILY`). Each ticket is a row in D1 `notes_uses`
-  (hashes only, nothing about the song); the service reports how it ended to `POST /notes/settle`.
+  (hashes only, nothing about the song); the service reports how it ended to `POST /notes/settle`. A song that gave no
+  notes doesn't count against the person, up to as many again as their limit; it does count for everyone's month and day.
+- **Fetching the notes again:** the service deletes the recording when it is written and keeps the notes about 10
+  minutes, for an app whose connection dropped ([how](../../services/transcription/README.md#how-it-runs)).
 - **Asked as a song opens:** "What's playing in this song?" lists the instruments; **Write it down** has MuScriptor
   write them, **Not sure: the usual way** (or Escape) doesn't. The beat and chords are found meanwhile; the notes
   wait for the answer. Asked once a song (kept with it); Settings' **Instruments in the song** changes it after.

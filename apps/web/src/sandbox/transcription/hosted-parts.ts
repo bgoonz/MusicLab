@@ -9,7 +9,8 @@ import {
   type HeardParts,
   type PartsRange,
 } from "./local-parts";
-import { SENDS_SONGS, stemsDevice } from "../media/stems";
+import { stemsDevice } from "../../services/device-id";
+import { SENDS_SONGS } from "../media/stems";
 
 /**
  * Song Studio's notes, written by MuScriptor on the app's GPU service (services/transcription/app.py; Kyutai's

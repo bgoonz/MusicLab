@@ -274,6 +274,10 @@ and cost and make a decision."
 
 ## Free AI is accounts only (8 December 2026)
 
+_One exception, built 30 December, on once it lands: the [monthly pool](../plans/monthly-build-pool.md) pays for a few tool builds a day for
+anyone. The page-help facts, the About FAQ and the build guide no longer say that every free build needs an account; Pricing and
+"How free AI works" change only while it is on._
+
 Bryan: "you need to log in to get the two free uses." The signed-out visitor trial build is removed
 (Worker: no `visitor:` uids, no `VISITOR_TIER` / `VISITOR_DAILY_BUILDS`; app: no "one free build to
 try"). Signed-in accounts keep their 2 free builds (Opus 5.5 high) and the DeepSeek lesson/planner

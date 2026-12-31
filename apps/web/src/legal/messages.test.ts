@@ -134,6 +134,13 @@ describe("legal wording matches the app", () => {
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 
+  it("says where the month's free builds go and what is kept to share them (A36)", () => {
+    const ai = section(PRIVACY, "AI requests");
+    expect(ai).toContain("straight to Anthropic");
+    expect(ai).toContain("for up to 35 days");
+    expect(section(PRIVACY, "Who else sees it")).toContain("**Anthropic:**");
+  });
+
   it("says what connecting Google Drive keeps, as Bryan accepted it on 29 December (A34)", () => {
     const stores = section(PRIVACY, "What Practice Lab stores");
     expect(stores).toContain("**Google Drive (only if you connect it):**");

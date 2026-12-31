@@ -47,6 +47,8 @@ To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same 
 
 <a id="dropbox-off"></a>**Dropbox, off for everyone, once it has users.** Set `CLOUD_SYNC_DROPBOX = ""` in `apps/worker/wrangler.toml`, take Dropbox's two addresses out of
 `connect-src` in `firebase.json` (a test asks for both together) and land parts worker and app. In a hurry the dashboard variable alone is enough. People see what is said above for Drive.
+Take `"dropbox"` out of `FOR_EVERY_ACCOUNT` (`apps/web/src/files/connect/cloud-name.ts`) in the same landing: it is what a visitor is told, and a test compares them.
+Back to staff only: `CLOUD_SYNC_DROPBOX_EVERYONE = "false"` and that same line; leave `firebase.json` as it is.
 **Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
 or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
 
@@ -55,7 +57,7 @@ or deleting an account it would send a Dropbox key to Google's cancel address, a
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
 
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
-with the models is v3 (31 December, 17:12 UTC, `e6db4d70`); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
+with the models is v3 (31 December, 17:12 UTC, `e6db4d70`), also the one to go back to from the version that keeps finished notes 10 minutes (the app then can't fetch them again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
 
 ```bash
 git worktree add --detach .claude/worktrees/notes-rollback f171c4d

@@ -26,6 +26,7 @@ import { recentAdminLog, type AdminLogEntry } from "./audit-log";
 import {
   attentionItems,
   daysUntil,
+  DROPBOX_PEOPLE,
   unreadText,
   usd,
   type AdminOverview,
@@ -316,6 +317,13 @@ export function HomeView({
               value={usd(reports.outstandingMicro)}
             />
           )}
+          {reports?.dropbox && (
+            <Tile
+              label="Dropbox connected now"
+              value={reports.dropbox.connected}
+              note={`Approval needed at ${DROPBOX_PEOPLE.limit}`}
+            />
+          )}
         </div>
       </Card>
 
@@ -571,7 +579,7 @@ export function LimitsCard({
   );
 }
 
-function Meter({
+export function Meter({
   label,
   value,
   max,

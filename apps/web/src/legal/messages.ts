@@ -191,11 +191,13 @@ export const PRIVACY: LegalDocument = {
           ul: [
             "If you add your own OpenRouter key, your browser sends requests straight to OpenRouter. The key is encrypted in your browser and is sent only to OpenRouter.",
             "If the server has a shared key, requests pass through the Practice Lab server, which forwards them to OpenRouter.",
+            "Some free tool builds go from the Practice Lab server straight to Anthropic, which makes the Claude models, instead of through OpenRouter.",
           ],
         },
+        "When free tool builds are offered without an account, you can use some without signing in. To share them fairly, we keep scrambled codes made from your browser's random ID (or your account) and your network address for up to 35 days. We don't keep the address itself.",
         "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.",
         "When you are signed in and build or publish a tool, or ask for a new picture of it, its title, category and description are sent to OpenRouter, which returns a drawing for the tool's card. Turning on **No AI** stops this.",
-        "How OpenRouter and the model providers keep or use data is governed by their own policies. Please check them before sending anything sensitive.",
+        "How OpenRouter, Anthropic and the other model providers keep or use data is governed by their own policies. Please check them before sending anything sensitive.",
       ],
     },
     {
@@ -215,6 +217,7 @@ export const PRIVACY: LegalDocument = {
             "**Stripe:** payments for credit packs. Stripe collects your card details and billing address directly; we never see your card number.",
             "**Cloudflare:** runs the server that handles free AI, credits, payments and the key for a Google Drive or Dropbox you connect, the relay for live-lesson calls, and cookie-free page counts on the website (Cloudflare Web Analytics). It also emails us the pictures you add to feedback.",
             "**OpenRouter** and the AI model providers it routes to: AI requests, as described above.",
+            "**Anthropic:** some free tool builds, as described above.",
             "**Modal:** runs the processing service that separates a song's instruments and writes each instrument apart in Song Studio, on the recording you ask it to work on, as described above.",
             "**Formspree:** feedback messages.",
             "**Resend:** sends the one welcome email to a new account's address.",
