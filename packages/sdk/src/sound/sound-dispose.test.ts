@@ -1,6 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import { createCancelable } from "../timing/cancelable";
-import { createStopGate, disposeLive, playSynth, releaseSynth } from "./sound";
+import {
+  createStopGate,
+  disposeLive,
+  holdSynth,
+  playSynth,
+  releaseSynth,
+} from "./sound";
 
 // The audible side, in a real browser: tests/e2e/tool-page/sandbox.spec.ts, "keeps sounds that end early".
 describe("disposeLive", () => {
@@ -18,6 +24,36 @@ describe("disposeLive", () => {
 });
 
 describe("a synth's notes and Stop", () => {
+  it("a held note isn't ended by the same pitch played meanwhile", () => {
+    const voices: {
+      midi: number;
+      released: boolean;
+      voice: { triggerRelease: Mock<(at: number) => void> };
+    }[] = [];
+    // As PolySynth: a release ends the first note of its pitch that isn't released.
+    const synth = {
+      _activeVoices: voices,
+      triggerAttack: (midi: number) =>
+        voices.push({
+          midi,
+          released: false,
+          voice: { triggerRelease: vi.fn() },
+        }),
+      triggerRelease: (midi: number, at: number) => {
+        const one = voices.find((v) => v.midi === midi && !v.released);
+        one?.voice.triggerRelease(at);
+        if (one) one.released = true;
+      },
+    };
+    const release = holdSynth(synth as never, 60, 0, 1);
+    synth.triggerAttack(60);
+    synth.triggerRelease(60, 2);
+    expect(voices.map((v) => v.released)).toEqual([false, true]);
+    release(3);
+    release(4);
+    expect(voices[0]!.voice.triggerRelease.mock.calls).toEqual([[3]]);
+  });
+
   it("leaves the next run's note of the same pitch to its own end", () => {
     let now = 0;
     let nextId = 0;
