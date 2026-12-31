@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { CommunityRepository } from "../services/community/community";
 import {
@@ -39,5 +40,25 @@ describe("publishedIds (S-9)", () => {
     await expect(publishedIds(failing.repo, "u3", 0)).rejects.toThrow();
     await expect(publishedIds(failing.repo, "u3", 1)).rejects.toThrow();
     expect(failing.listBy).toHaveBeenCalledTimes(2);
+  });
+
+  it("is asked again after every Unpublish button", () => {
+    for (const page of [
+      "community/CommunityPage.tsx",
+      "community/CommunityToolPage.tsx",
+      "community/PublishPanel.tsx",
+      "tool/useDeleteTool.tsx",
+    ]) {
+      const source = readFileSync(
+        new URL(`../${page}`, import.meta.url),
+        "utf8",
+      );
+      const presses = source.split(
+        /await (?:community\.unpublish|unpublishTool)\([^)]*\);/,
+      );
+      expect(presses.length, page).toBeGreaterThan(1);
+      for (const after of presses.slice(1))
+        expect(after.trimStart(), page).toMatch(/^forgetPublishedIds\(/);
+    }
   });
 });

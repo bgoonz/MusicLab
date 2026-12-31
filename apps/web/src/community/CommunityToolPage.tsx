@@ -30,6 +30,7 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
 import type { ToolCommand } from "../tool/commands";
 import { downloadTool } from "../library/export/files";
+import { forgetPublishedIds } from "../library/published-ids";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
@@ -246,6 +247,7 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
       return;
     try {
       await community.unpublish(entry.id);
+      forgetPublishedIds(community, user.id);
       navigate("/community");
     } catch (e) {
       setMessage(explainActionError(t("Couldn't unpublish it."), e));
@@ -256,6 +258,7 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
     if (!entry) return;
     try {
       await community.unpublish(entry.id);
+      forgetPublishedIds(community, user.id);
       setEntry(null);
     } catch (e) {
       setMessage(explainActionError(t("Couldn't unpublish it."), e));
