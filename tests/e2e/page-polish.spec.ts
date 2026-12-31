@@ -132,6 +132,32 @@ test("the tuner's note stands over the middle of its needle", async ({
   ).toBeLessThan(2);
 });
 
+test("on a narrow phone a long reading leaves the tuner's note over its needle", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/templates/chromatic-tuner");
+  const tool = page.frameLocator('iframe[data-testid="tool-iframe"]');
+  await expect(tool.locator(".lab-tuner-note")).toBeVisible();
+  // A note far from the chosen string, the widest the tuner shows.
+  const off = await tool.locator("lab-tuner").evaluate((tuner) => {
+    tuner.querySelector(".lab-tuner-note strong")!.textContent = "C♯4";
+    tuner.querySelector(".lab-tuner-cents")!.textContent = "−1200¢";
+    const middle = (selector: string) => {
+      const box = tuner.querySelector(selector)!.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    return {
+      note: middle(".lab-tuner-note strong") - middle(".lab-tuner-scale"),
+      sideways:
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    };
+  });
+  expect(Math.abs(off.note)).toBeLessThan(2);
+  expect(off.sideways).toBeLessThanOrEqual(0);
+});
+
 test("Groove Pads keeps Tap tempo inside the editor's narrower frame", async ({
   page,
 }) => {
