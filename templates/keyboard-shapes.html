@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -534,7 +534,6 @@
     topChallenge = 0;
   const missed = new Map(),
     rightItems = new Set();
-  let configured = false;
   // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
   let touched = false;
   for (const type of ["pointerdown", "keydown"])
@@ -561,19 +560,31 @@
   const bestKey = () => `${mode}-${mode === "scales" ? "name" : direction}`;
 
   let kept = null; // what the musician had saved
+  const options = () => ({
+    mode,
+    direction,
+    intervalSet: setValue("intervals"),
+    scaleSet: setValue("scales"),
+    chordSet: setValue("chords"),
+    inversions: $("inversions").checked,
+    askRoot: $("askRoot").checked,
+    autoplay: $("autoplay").checked,
+    range: $("range").value,
+    labels: $("labels").value,
+    names: $("names").value,
+  });
+  // The settings the page opened with, before the saved ones came: what has been changed since is told from them.
+  let opened = {};
+  const changes = () =>
+    Object.fromEntries(
+      Object.entries(options()).filter(([key, now]) => now !== opened[key]),
+    );
+  // Saved settings that came in the middle of a question and aren't on screen: they are saved again as they were.
+  let unshown = null;
   function preferences() {
     const now = {
-      mode,
-      direction,
-      intervalSet: setValue("intervals"),
-      scaleSet: setValue("scales"),
-      chordSet: setValue("chords"),
-      inversions: $("inversions").checked,
-      askRoot: $("askRoot").checked,
-      autoplay: $("autoplay").checked,
-      range: $("range").value,
-      labels: $("labels").value,
-      names: $("names").value,
+      ...options(),
+      ...(unshown && { ...unshown, ...changes() }),
       custom,
       bests,
       tally: tally.toJSON(),
@@ -586,6 +597,8 @@
   const chosenSets = { intervals: "all", scales: "majmin", chords: "triads" };
   const setValue = (kind) =>
     kind === mode ? $("set").value : chosenSets[kind];
+  let arrived = false; // what was saved last time is here
+  let owed = false; // a save asked for before it was, which would have replaced all of it
   let saveTimer = 0;
   const saveNow = () => {
     window.clearTimeout(saveTimer);
@@ -593,6 +606,8 @@
     lab.save(preferences()).catch(() => {});
   };
   const persist = () => {
+    owed = !arrived;
+    if (owed) return;
     window.clearTimeout(saveTimer);
     saveTimer = window.setTimeout(saveNow, 400);
   };
@@ -1173,11 +1188,13 @@
 
   // ---------- Scoring ----------
   let autoNext = 0;
+  const early = []; // answers given before the saved accuracy came: added to it then
   function settle(right, message) {
     answered = true;
     const label = current.item.label;
     attempts += 1;
     tally.add(label, right);
+    if (!arrived) early.push([label, right]);
     if (right) {
       correct += 1;
       streak += 1;
@@ -1311,18 +1328,15 @@
 
   for (const button of document.querySelectorAll("[data-mode]"))
     button.addEventListener("click", () => {
-      configured = true;
       setMode(button.dataset.mode);
       persist();
     });
   for (const button of document.querySelectorAll("[data-direction]"))
     button.addEventListener("click", () => {
-      configured = true;
       setDirection(button.dataset.direction);
       persist();
     });
   $("set").addEventListener("change", () => {
-    configured = true;
     chosenSets[mode] = $("set").value;
     buildPicker();
     showAllowed();
@@ -1332,19 +1346,16 @@
   });
   for (const id of ["inversions", "askRoot", "autoplay"])
     $(id).addEventListener("change", () => {
-      configured = true;
       persist();
       if (id !== "autoplay" && !answered) next();
     });
   for (const id of ["range", "labels"])
     $(id).addEventListener("change", () => {
-      configured = true;
       persist();
       buildKeyboard();
       next();
     });
   $("names").addEventListener("change", () => {
-    configured = true;
     persist();
     buildKeyboard();
     buildRoots();
@@ -1357,7 +1368,11 @@
       showStep("root");
     }
   });
-  $("play").addEventListener("click", () => play());
+  let listened = false; // Play was pressed: the question on screen is being worked on
+  $("play").addEventListener("click", () => {
+    listened = true;
+    play();
+  });
   $("next").addEventListener("click", next);
   $("check").addEventListener("click", () => checkChord());
   $("clear").addEventListener("click", () => {
@@ -1424,10 +1439,15 @@
 
   // A routine opens it with its own settings; otherwise the player's last ones.
   apply(lab.settings.values);
+  opened = options();
+  const openedCustom = { ...custom };
   lab.load().then((saved) => {
     kept = saved;
     tally = lab.tally(saved?.tally);
-    if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
+    for (const [label, right] of early) tally.add(label, right);
+    if (saved?.bests && typeof saved.bests === "object")
+      for (const [key, best] of Object.entries(saved.bests))
+        bests[key] = Math.max(best, bests[key] ?? 0);
     if (saved?.custom && typeof saved.custom === "object") {
       for (const kind of Object.keys(custom)) {
         const list = Array.isArray(saved.custom[kind])
@@ -1435,19 +1455,38 @@
               ITEMS[kind].some((i) => i.id === id),
             )
           : [];
-        if (list.length >= 2) custom[kind] = list;
+        // Ticked before the saved choice came: that one stays.
+        if (list.length >= 2 && custom[kind] === openedCustom[kind])
+          custom[kind] = list;
       }
     }
-    // Changed something or started answering before the saved settings arrived: keep what's on screen.
-    if (configured || touched) {
+    arrived = true;
+    const settings = {
+      ...lab.settings.values,
+      ...(lab.settings.preset ? {} : saved),
+    };
+    // In the middle of a question or a challenge: that stays on screen, and the saved settings stay saved.
+    if (
+      challenge ||
+      attempts ||
+      listened ||
+      pickedRoot !== null ||
+      selected.size
+    ) {
+      if (saved && !lab.settings.preset)
+        unshown = Object.fromEntries(
+          Object.keys(opened).map((key) => [key, settings[key]]),
+        );
+      buildPicker();
       showProgress();
       $("best").textContent = bests[bestKey()] ?? 0;
-      return;
+    } else {
+      // Otherwise the saved settings, with whatever was changed meanwhile. No sound of its own accord.
+      const pressed = touched;
+      touched = false;
+      apply({ ...settings, ...changes() });
+      touched = pressed;
     }
-    apply(
-      lab.settings.preset
-        ? lab.settings.values
-        : { ...lab.settings.values, ...saved },
-    );
+    if (owed) persist();
   });
 </script>

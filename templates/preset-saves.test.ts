@@ -447,7 +447,7 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
     "keyboard-shapes.html",
     "",
     "function preferences() {",
-    "lab.save(preferences())",
+    `${cutScript("keyboard-shapes.html", "const options = () =>")} lab.save(preferences())`,
     {
       mode: "scales",
       direction: "build",
@@ -455,7 +455,11 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
       range: "three",
       labels: "all",
     },
-    { custom: { scales: ["major", "blues"] }, bests: { "chords-name": 9 } },
+    {
+      custom: { scales: ["major", "blues"] },
+      bests: { "chords-name": 9 },
+      unshown: null,
+    },
     { custom: { scales: ["major", "blues"] }, bests: { "chords-name": 9 } },
   ],
   [
@@ -763,9 +767,9 @@ describe.each<
     "trade-fours.html",
     "",
     "function persist() {",
-    "persist()",
+    `${cutScript("trade-fours.html", "const options =")} persist()`,
     { mode: "notes", bars: "4", level: "3", bpm: 84 },
-    { tempo: field() },
+    { tempo: field(), early: null },
     null,
   ],
 ])("%s", (_, file, after, head, save, mine, page, still) => {
