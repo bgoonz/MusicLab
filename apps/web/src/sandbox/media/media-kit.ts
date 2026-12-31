@@ -23,6 +23,7 @@ export {
 } from "../transcription/hosted-parts";
 export { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
 export { keepRecording } from "./keep-recording";
+export { DEFAULT_TOOLS } from "../../files/opening/open-in";
 
 // Whether the app's MuScriptor service is offered, asked as soon as such a tool can open: the tool learns it
 // when its page has loaded (partsMedia in ToolFrame), and by then the answer is in.

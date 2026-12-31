@@ -61,6 +61,16 @@ Built on `claude/dettato-notes` (the Auto mix, behind a switch of its own), so i
 **If** a song is written twice or Song Studio opens an old song, look at `apps/web/src/sandbox/media/song-work/song-work.ts`. A separation is lost if Practice Lab is closed
 meanwhile (the notice says so); keeping it would need the service to hold results, which is Bryan's decision. **Next:** land it, then Bryan tries it with a real song.
 
+## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+
+- **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
+  (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
+- **A payment refunded while a bank's inquiry on it is open** no longer comes back as credit too when the inquiry closes (Bryan's yes, 31 December).
+  `routes/stripe-webhook.ts`, `credits/ledger.ts`, `credits/payments.ts`; tried with simulated payments, not in Stripe. No migration.
+
+Parts **worker, app**, independent of each other: either can go back alone. Not live until `land` writes its rollback row.
+**Next:** land it before free builds, background builds and Song Studio's models, which each add to the start-up code. The bug hunt's deciding broad pass (twelve readers) follows.
+
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 
 On a separated song, Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor the voice and the drums; what fails, MuScriptor writes. Bryan's go-ahead to put it live, the paid
@@ -76,7 +86,7 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
 
 ## Recent
 
-- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 - 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
 - 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
 - 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).

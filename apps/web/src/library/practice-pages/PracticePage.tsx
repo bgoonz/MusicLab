@@ -43,7 +43,7 @@ import { classes } from "../../app/interaction/classes";
 import { ToolPageLayout } from "../../tool/ToolPageLayout";
 import type { ToolCommand } from "../../tool/commands";
 import { addTemplateToTools } from "../../tool/add-template";
-import { downloadTool } from "../export/files";
+import { exportTool } from "../export/export-tool";
 import { ActionError, useAction } from "../../app/interaction/action";
 import { AccuracyLink } from "../../accuracy/AccuracyLink";
 import foldStyles from "../../tool/PermissionBadges.module.css";
@@ -191,7 +191,7 @@ export function PracticePage() {
     Boolean(tool) && {
       slot: "export",
       label: t("Export"),
-      onSelect: () => tool && downloadTool(tool),
+      onSelect: () => tool && void exportTool(tool),
       testId: "export-tool",
     },
   ];

@@ -1,5 +1,5 @@
 import { msg, t } from "../i18n";
-import { DEFAULT_TOOLS, takeHanded } from "../files/opening/open-in";
+import { takeHanded } from "../files/opening/handed";
 import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
 import { openHanded } from "./media/open-handed";
 import { useFilesState } from "../files/useFiles";
@@ -1079,11 +1079,11 @@ function RunningFrame({
             });
           const handed = takeHanded(latest.current.opensFilesOf);
           if (handed) open(handed);
-          const songStudio = DEFAULT_TOOLS.find((one) =>
+          const kit = mediaKit;
+          const songStudio = kit?.DEFAULT_TOOLS.find((one) =>
             finishesSongs(one.file),
           );
-          if (mediaKit && songFrame.current && songStudio) {
-            const kit = mediaKit;
+          if (kit && songFrame.current && songStudio) {
             const openSong = async (pressed: boolean) => {
               const file = await kit.songToShow(
                 // By itself only while nothing else is open: they may have chosen another song by now.
