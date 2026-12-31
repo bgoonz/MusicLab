@@ -1,5 +1,6 @@
 export * from "./manifest";
 export * from "./messages";
+export * from "./json-size";
 export * from "./tool-file";
 export * from "./lint";
 export * from "./ai/generate";

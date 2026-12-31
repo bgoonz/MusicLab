@@ -51,7 +51,7 @@ export const LISTS = {
   },
   "apps/web/src/files": {
     groups: {
-      "top": "MyFilesPage MyFilesRow FileList store layout flags useFiles useMyFilesHere empty-folders",
+      "top": "MyFilesPage MyFilesRow FileList size-text store layout flags useFiles useMyFilesHere empty-folders",
       "storage": "location browser-storage directory-store native-store remembered ChooseFolder usePick fake-directory fake-library",
       "connect": "ConnectDrive ConnectPage DriveBar FilesSync cloud-name drive-return just-signed-in account-files",
       "saving": "save offer announce SavedToast",
@@ -197,7 +197,7 @@ export const LISTS = {
   },
   "packages/protocol/src": {
     groups: {
-      "top": "index manifest tool-file messages settings user-settings lint retry secrets zod-config protocol app-1.0 issues enter-key",
+      "top": "index manifest tool-file messages json-size settings user-settings lint retry secrets zod-config protocol app-1.0 issues enter-key",
       "ai": "generate lesson planner help",
       "media": "audio media video youtube open-link markers stems transcribe takes looper excerpt",
       "storage": "memory export file-pick",

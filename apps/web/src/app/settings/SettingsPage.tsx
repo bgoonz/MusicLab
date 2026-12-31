@@ -1,4 +1,4 @@
-import { sizeText } from "../../files/FileList";
+import { sizeText } from "../../files/size-text";
 import { t } from "../../i18n";
 import { showNotice } from "../interaction/undo";
 import {
