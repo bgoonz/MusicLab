@@ -3,6 +3,10 @@
  * so the AI can be told exactly what to change. Shared by the generator and the template tests.
  * No lookbehinds: this is in the app's own code, which has to run on iOS 16.0 (scripts/old-safari.test.ts).
  */
+
+// The browser's sound engine by any of its names, from the page or on its own: `window.AudioContext`.
+const ENGINE = String.raw`(?:[\w$]+\s*\.\s*)?(?:webkit)?(?:Offline)?AudioContext\b`;
+
 export const LINT_RULES = [
   {
     id: "network",
@@ -36,7 +40,11 @@ export const LINT_RULES = [
   },
   {
     id: "audio-context",
-    pattern: /new\s+(AudioContext|webkitAudioContext|OfflineAudioContext)\b/,
+    // Made on the spot, `new (window.AudioContext || window.webkitAudioContext)()` too, or under a name given to it
+    // first (`const Ctx = window.AudioContext; … new Ctx()`). Only asking whether there is one is fine.
+    pattern: new RegExp(
+      String.raw`\bnew(?:\s+|\s*\(\s*)${ENGINE}|(?:^|[^\w$])([\w$]+)\s*=\s*\(?\s*${ENGINE}(?!\s*\()[\s\S]*?\bnew\s+(?:this\s*\.\s*)?\1(?![\w$])`,
+    ),
     message:
       "Don't create an AudioContext: use lab.sound and lab.clock, which share one audio engine.",
   },

@@ -189,6 +189,9 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "O Auto não conseguiu escolher desta vez, então {model} será usado.",
   "Auto chose {model}: {reason}": "O Auto escolheu {model}: {reason}",
 
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Não foi possível verificar seu navegador, então ele não pode ter uma criação grátis sem conta. Recarregue a página, tente outro navegador ou entre para ter suas próprias criações grátis.",
+
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "Não foi possível verificar sua IA gratuita. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "A IA grátis está pausada na sua conta porque vários dos seus pedidos grátis terminaram sem resultado. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter para continuar. Se algo estiver errado, envie feedback.",
@@ -776,12 +779,14 @@ const catalog: Catalog = {
   "Imported {list} ({skipped} already here, skipped).": "Importado: {list} ({skipped} já existiam e foram ignorados).",
   "Imported {list}.": "Importado: {list}.",
   "Clear this device": "Limpar este dispositivo",
-  "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "Remove o que este navegador guardou de antes de você entrar (depois de mover para a sua conta, você não vai precisar).",
+  "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it), and the songs you separated in Song Studio.": "Remove o que este navegador guardou antes de você entrar (depois de passar para a sua conta, você não vai precisar disso) e as músicas que você separou no Song Studio.",
   "Clear device data": "Limpar dados do dispositivo",
-  "Clear this device's guest data?": "Limpar os dados de visitante deste dispositivo?",
+  "Clear this device?": "Limpar este dispositivo?",
   "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "Isso remove o que este navegador guardou antes de você entrar: {list}. O histórico de prática, o calendário, as partituras salvas e as configurações e o progresso das suas ferramentas dessa época também são apagados. Não é possível desfazer.",
+  "{count} separated songs ({size}) go too, whenever you separated them. To hear their parts again, they have to be separated again.": { one: "{count} música separada ({size}) também é apagada, não importa quando você a separou. Para ouvir as partes de novo, será preciso separá-la outra vez.", other: "{count} músicas separadas ({size}) também são apagadas, não importa quando você as separou. Para ouvir as partes de novo, será preciso separá-las outra vez." },
+  "{count} separated songs stay: their results are waiting for you.": { one: "{count} música separada fica: o resultado está esperando por você.", other: "{count} músicas separadas ficam: os resultados estão esperando por você." },
   "Clearing…": "Limpando…",
-  "Cleared this device's guest data.": "Os dados de visitante deste dispositivo foram limpos.",
+  "Cleared this device.": "Este dispositivo foi limpo.",
   "These can't be undone. Each one asks first and says exactly what goes.": "Não é possível desfazer. Cada opção pergunta antes e diz exatamente o que será apagado.",
   "Delete in bulk": "Apagar em massa",
   "Clear one area and keep the rest.": "Limpe uma área e mantenha o resto.",
@@ -815,6 +820,7 @@ const catalog: Catalog = {
   "Any unused credits you bought are refunded to the card you paid with.": "Os créditos comprados e não usados são reembolsados no cartão usado no pagamento.",
   "You'll be asked to sign in again first. Nothing is deleted until you do.": "Primeiro você vai precisar entrar de novo. Nada é apagado até você fazer isso.",
   "It can't be undone.": "Não é possível desfazer.",
+  "The songs you separated in Song Studio stay on this device. To delete them, use Separated songs in Settings, before or after.": "As músicas que você separou no Song Studio ficam neste dispositivo. Para apagá-las, use “Músicas separadas” nas Configurações, antes ou depois.",
   "Delete my account": "Apagar minha conta",
   "DELETE": "APAGAR",
   "Deleting your account…": "Apagando sua conta…",
@@ -828,18 +834,28 @@ const catalog: Catalog = {
   "Someone": "Alguém",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecte seu próprio armazenamento na nuvem, como o {cloud}, e tudo o que você salvar vai para lá, organizado em pastas.",
 
+  // app/settings/StoredSongs.tsx
+  "Deleted \"{title}\" from this device.": "“{title}” foi apagada deste dispositivo.",
+  "\"{title}\" was kept: its result is waiting for you.": "“{title}” foi mantida: o resultado está esperando por você.",
+  "Couldn't delete \"{title}\".": "Não foi possível excluir “{title}”.",
+  "Separated songs": "Músicas separadas",
+  "Songs you separated into instruments in Song Studio, kept on this device so they open at once. Deleted, a song has to be separated again to hear its parts.": "Músicas que você separou em instrumentos no Song Studio, guardadas neste dispositivo para abrir na hora. Se apagar uma, será preciso separá-la de novo para ouvir as partes.",
+  "Nothing yet.": "Nada ainda.",
+  "{count} songs, {size}": { one: "{count} música, {size}", other: "{count} músicas, {size}" },
+  "These songs take a lot of room on this device. Delete the ones you are done with.": "Estas músicas ocupam muito espaço neste dispositivo. Apague as que você já não usa.",
+  "Its result is waiting for you: open or save it first.": "O resultado está esperando por você: abra ou salve primeiro.",
+  "Delete \"{title}\"": "Apagar “{title}”",
+
   // app/settings/ToolMemory.tsx
   "{count} items": { one: "{count} item", other: "{count} itens" },
   "{size} of files on this device": "{size} de arquivos neste dispositivo",
   "A community tool": "Uma ferramenta da comunidade",
   "Delete what {name} keeps?": "Apagar o que {name} guarda?",
   "{summary}. This can't be undone.": "{summary}. Não é possível desfazer.",
-  "Couldn't delete \"{title}\".": "Não foi possível excluir “{title}”.",
   "Kept by tools": "Guardado pelas ferramentas",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "O que as ferramentas guardam para você entre as visitas, como riffs salvos e partituras que você abriu.",
   "They're on this device; sign in to keep the names and notes with your account.": "Fica neste dispositivo; entre para manter os nomes e as notas na sua conta.",
   "Names and notes follow your account; files stay on the device you added them on.": "Nomes e notas acompanham sua conta; os arquivos ficam no dispositivo em que você os adicionou.",
-  "Nothing yet.": "Nada ainda.",
   "Delete what {name} keeps": "Apagar o que {name} guarda",
 
   // calendar/AddToCalendar.tsx
@@ -1882,6 +1898,7 @@ const catalog: Catalog = {
   "All at full": "Tudo no máximo",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "Separando a música. Leva cerca de um minuto, até dois para uma música longa; mantenha esta página aberta.",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days. The parts are kept on this device.": "Separe esta música em voz, bateria, baixo e os outros instrumentos para ouvir ou silenciar cada um. Para isso, a música é enviada ao serviço de separação do Practice Lab, que a apaga quando a tarefa termina. A Modal, empresa em cujos computadores ele roda, pode manter uma cópia da música e do resultado por até 7 dias. As partes ficam guardadas neste dispositivo.",
+  "See them in Settings": "Ver nas Configurações",
   "Separate the instruments": "Separar os instrumentos",
   "Marker {number}": "Marcador {number}",
   "Removed the marker \"{name}\".": "O marcador \"{name}\" foi removido.",
@@ -1914,8 +1931,22 @@ const catalog: Catalog = {
   // sandbox/media/open-handed.ts
   "{tool} didn't open {name}. Press “{button}” there and choose it.": "O {tool} não abriu {name}. Toque em “{button}” lá e escolha o arquivo.",
 
+  // sandbox/media/song-work/song-notice.tsx
+  "{name} couldn't be saved.": "Não foi possível salvar {name}.",
+  "Your song is ready": "Sua música está pronta",
+  "Your song couldn't be finished": "Não foi possível terminar sua música",
+  "Save to My files": "Salvar em Meus arquivos",
+  "Download": "Baixar",
+
+  // sandbox/media/song-work/song-work.ts
+  "No clear notes or chords were heard.": "Não foram ouvidas notas nem acordes claros.",
+  "Practice Lab was closed before it was finished.": "O Practice Lab foi fechado antes de terminar.",
+
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "O serviço de separação está muito ocupado agora, então sua música não foi separada. Isso não contou como uma das músicas de hoje. Tente de novo em alguns minutos.",
+
+  // sandbox/media/stored-songs.ts
+  "{count} separated songs take {size} on this device.": { one: "{count} música separada ocupa {size} neste dispositivo.", other: "{count} músicas separadas ocupam {size} neste dispositivo." },
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name} (não conectado)",
@@ -2021,9 +2052,6 @@ const catalog: Catalog = {
   "This post was deleted, so nothing was saved.": "Esta publicação foi apagada, então nada foi salvo.",
   "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "Esta publicação foi alterada em outra aba ou em outro dispositivo desde que você a abriu. Copie o que escreveu aqui e recarregue a página.",
 
-  // services/files/download.ts
-  "{name} couldn't be saved.": "Não foi possível salvar {name}.",
-
   // services/sign-in/sign-in-handoff.ts
   "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Você entrou aqui como {name}. Mudar para a conta que você usa no app Practice Lab?",
 
@@ -2068,6 +2096,8 @@ const catalog: Catalog = {
   "Save setup": "Salvar configuração",
   "Open the tool without it": "Abrir a ferramenta sem ela",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "Essa configuração não está mais na sua biblioteca, então a ferramenta abriu como você a deixou.",
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Você salvou essa configuração antes de entrar, então ela ainda não está na sua conta. Nada foi perdido: pressione Mover para minha conta.",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "Essa configuração não está neste dispositivo, então a ferramenta abriu como você a deixou. Se você a salvou na sua conta, entre para abri-la.",
   "Couldn't rename the setup: {why}": "Não foi possível renomear a configuração: {why}",
   "Setup": "Configuração",
   "Setup name": "Nome da configuração",
@@ -2418,7 +2448,7 @@ const catalog: Catalog = {
   "Song Studio – Chords, Key, Tempo and a Score from a Recording": "Song Studio – acordes, tom, andamento e partitura a partir de uma gravação",
   "Open a song you have or record one. Get its key, tempo, sections and chord progression, loop any section, and write the melody and bass as a score.": "Abra uma música que você tem ou grave uma. Veja o tom, o andamento, as seções e a progressão de acordes, repita qualquer seção e escreva a melodia e o baixo em partitura.",
   "Learning a song from a recording: hearing its form, playing the chords in time, and working out the tune and the bass line.": "Aprender uma música a partir de uma gravação: ouvir a forma, tocar os acordes no tempo e tirar a melodia e a linha de baixo.",
-  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "Abra uma música que você está aprendendo. Toque em “Chorus” para repeti-lo e reduza a velocidade do player para 75%. Toque os acordes junto com o loop, depois toque em “Lead sheet” e compare a melodia com o que você ouve.",
+  "Open a song you are learning. Under Loop choose This section, then press Chorus, and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "Abra uma música que você está aprendendo. Em “Loop”, escolha “This section”, depois toque em “Chorus” e reduza a velocidade do player para 75%. Toque os acordes junto com o loop, depois toque em “Lead sheet” e compare a melodia com o que você ouve.",
   "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.": "Selecione “Open a song”, escolha um arquivo do seu aparelho e aguarde alguns segundos enquanto ele ouve.",
   "Song Chords, Key and Tempo Finder": "Localizador de acordes, tom e andamento de músicas",
   "Random Chord Progression and Rhythm": "Progressão de acordes e ritmo aleatórios",
@@ -2544,7 +2574,7 @@ const catalog: Catalog = {
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "Abra uma partitura MusicXML do MuseScore, Sibelius, Finale ou Dorico e toque junto: as notas acendem quando soam, e você pode desacelerar, repetir os compassos em que tocar na tela e silenciar uma parte ou uma mão para tocá-la você mesmo.",
-  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "Pressione “Open a score” e escolha um arquivo .musicxml ou .mxl (no MuseScore: File, Export, MusicXML), ou pressione “Try a sample” e escolha uma peça. “Play”, “Stop” e a velocidade ficam abaixo da música; arraste o controle para começar em outro compasso, ou pressione “Pick start bar” e toque nesse compasso na partitura. Pressione “Loop bars” e toque no primeiro e no último compasso do trecho; “Play once” toca o trecho uma única vez. Role a partitura para olhar adiante enquanto ela toca e pressione “Back to playing” para voltar a acompanhá-la. Em “Hear”, desligue a parte ou a mão que você quer tocar. Toque em uma pauta para vê-la sozinha enquanto tudo continua soando. “Settings” tem a contagem inicial, o clique, um pouco mais rápido a cada volta, o tamanho das notas e “Wait for me”, que espera você tocar cada nota em um teclado MIDI; depois de uma passagem com notas erradas, oferece repetir os compassos em que você errou. Cada partitura aberta fica em “Your scores” com sua própria velocidade e seu loop.",
+  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press that bar on the music, also while it plays. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Press a stave's clef to see it on its own while everything still plays, and press it again to see them all. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "Pressione “Open a score” e escolha um arquivo .musicxml ou .mxl (no MuseScore: File, Export, MusicXML), ou pressione “Try a sample” e escolha uma peça. “Play”, “Stop” e a velocidade ficam abaixo da música; arraste o controle para começar em outro compasso, ou toque nesse compasso na partitura, mesmo enquanto ela toca. Pressione “Loop bars” e toque no primeiro e no último compasso do trecho; “Play once” toca o trecho uma única vez. Role a partitura para olhar adiante enquanto ela toca e pressione “Back to playing” para voltar a acompanhá-la. Em “Hear”, desligue a parte ou a mão que você quer tocar. Toque na clave de uma pauta para vê-la sozinha enquanto tudo continua soando, e de novo para ver todas. “Settings” tem a contagem inicial, o clique, um pouco mais rápido a cada volta, o tamanho das notas e “Wait for me”, que espera você tocar cada nota em um teclado MIDI; depois de uma passagem com notas erradas, oferece repetir os compassos em que você errou. Cada partitura aberta fica em “Your scores” com sua própria velocidade e seu loop.",
 
   // templates/sight-reading-listen.html
   "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.": "Toque a partitura no seu instrumento ou com a voz. Tunes: uma melodia curta com metrônomo, e cada nota fica verde quando você a toca certo. Wait for me: a música espera até você tocar a nota certa, com uma mão ou as duas.",
@@ -2556,7 +2586,7 @@ const catalog: Catalog = {
 
   // templates/song-studio.html
   "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.": "Abra uma música que você tem, ou grave uma, e receba a música escrita: os acordes compasso a compasso, uma partitura de melodia e cifra e uma partitura completa, com a tonalidade, o andamento e as seções. Separe os instrumentos para ouvir qualquer parte sozinha. Deixe mais lenta, repita em loop os compassos que quiser, mude a tonalidade e salve como PDF, MusicXML ou MIDI.",
-  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "Aperte “Open a song” e escolha um arquivo, aperte “Record yourself” ou escolha uma gravação salva. O Song Studio escuta e escreve a música: primeiro os acordes, depois as notas, e a partitura completa abre quando fica pronta. “Chords” acompanha a música compasso a compasso: toque num compasso para ir até ele, ou role para ler adiante. “Lead sheet” é a melodia com os acordes em cima. Para uma partitura completa com cada instrumento na sua própria pauta, a bateria também, aperte “Separate the instruments”; em “Stems” cada instrumento tem a sua própria faixa para “Solo”, “Mute” ou “Save”. “Speed” deixa a música mais lenta sem mudar a altura, “Key” passa para outra tonalidade e “Loop” repete os compassos a partir do que você tocar. Um computador nem sempre distingue 60 batidas por minuto de 120, ou onde começa um compasso: “Fix timing” corrige isso num toque, e a correção fica guardada para essa música. “Save” gera um PDF, MusicXML ou MIDI. “Settings” tem o título, nomes de acordes mais simples, um capotraste, o tamanho do papel e todos os controles do player. Acordes e notas são estimativas: confira de ouvido.",
+  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; on the score, press a clef to see and hear its staff alone, or a bar to go there. In Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. If the beat or a bar line is wrong, Fix timing corrects it in one press, for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "Aperte “Open a song” e escolha um arquivo, aperte “Record yourself” ou escolha uma gravação salva. O Song Studio escuta e escreve a música: primeiro os acordes, depois as notas, e a partitura completa abre quando fica pronta. “Chords” acompanha a música compasso a compasso: toque num compasso para ir até ele, ou role para ler adiante. “Lead sheet” é a melodia com os acordes em cima. Para uma partitura completa com cada instrumento na sua própria pauta, a bateria também, aperte “Separate the instruments”; na partitura, toque numa clave para ver e ouvir só a pauta dela, ou num compasso para ir até ele. Em “Stems” cada instrumento tem a sua própria faixa para “Solo”, “Mute” ou “Save”. “Speed” deixa a música mais lenta sem mudar a altura, “Key” passa para outra tonalidade e “Loop” repete os compassos a partir do que você tocar. Se a batida ou uma barra de compasso estiver errada, “Fix timing” corrige num toque e guarda para essa música. “Save” gera um PDF, MusicXML ou MIDI. “Settings” tem o título, nomes de acordes mais simples, um capotraste, o tamanho do papel e todos os controles do player. Acordes e notas são estimativas: confira de ouvido.",
 
   // templates/staff-paper.html
   "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "Crie papel pautado para imprimir e salve como PDF: pautas simples ou com clave, sistemas de piano, pauta de violão com tablatura, só tablatura, ou pautas de bateria e percussão, no tamanho de página, tamanho de pauta e espaçamento que você quiser.",

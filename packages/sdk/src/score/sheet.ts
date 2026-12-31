@@ -14,15 +14,17 @@ import {
   type TimedStep,
 } from "./sheet-timing";
 import {
+  barStep,
   checkIsolation,
+  clefBoxes,
+  pressedClef,
   sameIsolation,
-  staveAt,
+  shortName,
   staveList,
   staveShown,
   stopFor,
   type SheetIsolation,
   type SheetStave,
-  type StaveBand,
 } from "./sheet-staves";
 import { noteKey, noteLoudness } from "./sheet-loudness";
 import { partSounds, type SheetPartSound } from "./sheet-sounds";
@@ -70,6 +72,8 @@ export interface SheetVoice {
   click(time: number, accent: boolean): void;
   /** Called when playback stops, to cut notes still sounding. */
   silence?(): void;
+  /** Called when playing jumps to another bar (`seek`), to cut what sounds and what is on its way. */
+  jump?(): void;
 }
 
 export interface SheetPlayOptions {
@@ -148,6 +152,11 @@ export interface SheetOptions {
     box: { top: number; bottom: number; left: number; right: number },
   ): void;
   onStop?(): void;
+  /**
+   * With several staves, each one's clef (and the name before it) is a button: this is what pressing it asks
+   * to show, that stave alone or, on the one shown alone, every stave again (null). Without it, no buttons.
+   */
+  onClef?(target: SheetIsolation | null): void;
 }
 
 const MAX_STEPS = 50_000;
@@ -191,6 +200,11 @@ export interface Sheet {
   readonly playing: boolean;
   play(options?: SheetPlayOptions): Promise<void>;
   /**
+   * While it plays, go on from bar `bar` (from 1) at once, with the same loop, speed and click and no count-in.
+   * False when it isn't playing, or the bar is outside the bars that play.
+   */
+  seek(bar: number): boolean;
+  /**
    * While it plays, change the click, loop, speed trainer or speed without starting again: the click
    * and speed change from the next bar line, the loop and speed trainer at the end of the pass, and
    * the count-in at the next play().
@@ -215,11 +229,6 @@ export interface Sheet {
   readonly isolated: SheetIsolation | null;
   /** How many staves the first line of music has as drawn (all of them, or just the isolated ones). */
   readonly drawnStaves: number;
-  /** The stave drawn at a point on the screen (client pixels), or null off the staves. */
-  staveAt(
-    clientX: number,
-    clientY: number,
-  ): { part: number; staff: number } | null;
   /** Quarter notes a minute written where bar `bar` (from 1) starts. */
   bpmAt(bar: number): number;
   /** Where every bar is drawn, in order. */
@@ -288,6 +297,10 @@ export function createSheet(
     staff === undefined ? String(part) : `${part}.${staff}`;
   let marked: { from: number; to: number } | null = null;
   let marks: HTMLElement | null = null;
+  let clefs: HTMLElement | null = null;
+  /** The parts' names, as `info.parts` has them. */
+  let names: string[] = [];
+  let shorts: string[] = [];
   let isolated: SheetIsolation | null = null;
   /** The score's own visibility as loaded (a part or voice the file hides stays hidden). */
   let shownAsLoaded: { voices: boolean[]; staves: boolean[] }[] = [];
@@ -379,9 +392,11 @@ export function createSheet(
     if (!osmd || !info) return;
     drawnWidth = container.clientWidth;
     osmd.zoom = zoom * sheetScale(layout, drawnWidth);
+    nameStaves(osmd);
     osmd.render();
     relight();
     drawMarks();
+    drawClefs();
     if (playing || waitState) {
       try {
         osmd.cursor.update();
@@ -557,63 +572,158 @@ export function createSheet(
   const hasNote = (keys: Set<string>, note: StepNote) =>
     keys.has(muteKey(note.part)) || keys.has(muteKey(note.part, note.staff));
 
-  /** Every bar drawn, in container pixels. Measured each time: it's asked for on a tap and once a line. */
-  function drawnBars(): SheetBar[] {
-    if (!osmd || !info) return [];
-    const unit = 10 * osmd.zoom;
+  /** Every line of music drawn, with where its page starts in container pixels. */
+  function drawnLines() {
     const outer = container.getBoundingClientRect();
-    const list: SheetBar[] = [];
-    let line = 0;
-    (osmd.GraphicSheet?.MusicPages ?? []).forEach((page, p) => {
+    return (osmd?.GraphicSheet?.MusicPages ?? []).flatMap((page, p) => {
       const svg = (
         osmd!.Drawer?.Backends?.[p] as
           | { getSvgElement?(): SVGElement }
           | undefined
       )?.getSvgElement?.();
-      if (!svg) return;
+      if (!svg) return [];
       const box = svg.getBoundingClientRect();
       const x =
         box.left - outer.left - container.clientLeft + container.scrollLeft;
       const y = box.top - outer.top - container.clientTop + container.scrollTop;
-      for (const system of page.MusicSystems) {
-        const tops = system.StaffLines.map(
-          (staff) => staff.PositionAndShape.AbsolutePosition.y,
-        );
-        if (!tops.length) continue;
-        const shape = system.PositionAndShape;
-        const top = Math.min(...tops);
-        const bottom = Math.max(
-          ...system.StaffLines.map((staff, i) => tops[i]! + staff.StaffHeight),
-        );
-        for (const staves of system.GraphicalMeasures) {
-          const measure = staves.find((one) => one?.isVisible?.() ?? !!one);
-          const source = measure?.parentSourceMeasure;
-          // A change of key or time drawn at the end of a line has no bar of its own.
-          if (!measure || !source || measure.IsExtraGraphicalMeasure) continue;
-          const width = measure.PositionAndShape.Size.width;
-          if (!(width > 0)) continue;
-          const from = source.measureListIndex + 1;
-          const rest = measure.isMultiRestMeasure()
-            ? source.multipleRestMeasures
-            : 1;
-          const left = measure.PositionAndShape.AbsolutePosition.x;
-          list.push({
-            from,
-            to: from + Math.max(1, rest || 1) - 1,
-            line,
-            left: x + left * unit,
-            right: x + (left + width) * unit,
-            top: y + (top - 1.5) * unit,
-            bottom: y + (bottom + 1.5) * unit,
-            lineTop: y + (shape.AbsolutePosition.y + shape.BorderTop) * unit,
-            lineBottom:
-              y + (shape.AbsolutePosition.y + shape.BorderBottom) * unit,
-          });
-        }
-        line++;
+      return page.MusicSystems.map((system) => ({ system, x, y }));
+    });
+  }
+
+  /** Every bar drawn, in container pixels. Measured each time: it's asked for on a tap and once a line. */
+  function drawnBars(): SheetBar[] {
+    if (!osmd || !info) return [];
+    const unit = 10 * osmd.zoom;
+    const list: SheetBar[] = [];
+    drawnLines().forEach(({ system, x, y }, line) => {
+      const tops = system.StaffLines.map(
+        (staff) => staff.PositionAndShape.AbsolutePosition.y,
+      );
+      if (!tops.length) return;
+      const shape = system.PositionAndShape;
+      const top = Math.min(...tops);
+      const bottom = Math.max(
+        ...system.StaffLines.map((staff, i) => tops[i]! + staff.StaffHeight),
+      );
+      for (const staves of system.GraphicalMeasures) {
+        const measure = staves.find((one) => one?.isVisible?.() ?? !!one);
+        const source = measure?.parentSourceMeasure;
+        // A change of key or time drawn at the end of a line has no bar of its own.
+        if (!measure || !source || measure.IsExtraGraphicalMeasure) continue;
+        const width = measure.PositionAndShape.Size.width;
+        if (!(width > 0)) continue;
+        const from = source.measureListIndex + 1;
+        const rest = measure.isMultiRestMeasure()
+          ? source.multipleRestMeasures
+          : 1;
+        const left = measure.PositionAndShape.AbsolutePosition.x;
+        list.push({
+          from,
+          to: from + Math.max(1, rest || 1) - 1,
+          line,
+          left: x + left * unit,
+          right: x + (left + width) * unit,
+          top: y + (top - 1.5) * unit,
+          bottom: y + (bottom + 1.5) * unit,
+          lineTop: y + (shape.AbsolutePosition.y + shape.BorderTop) * unit,
+          lineBottom:
+            y + (shape.AbsolutePosition.y + shape.BorderBottom) * unit,
+        });
       }
     });
     return list;
+  }
+
+  /**
+   * Each part's name at the head of every line of the page: whole on the first, short after it, and short on
+   * every line of a narrow page when it is long (its lines are for the music). A score of one part needs none.
+   */
+  function nameStaves(view: OpenSheetMusicDisplay) {
+    const rules = view.EngravingRules;
+    const several = names.length > 1;
+    rules.RenderPartNames = several;
+    rules.RenderPartAbbreviations = several;
+    rules.RenderPartAbbreviationsForSingleStaff = several;
+    if (!several) return;
+    // About 13 px whatever the scale the music is drawn at.
+    rules.InstrumentLabelTextHeight = Math.min(
+      2.4,
+      Math.max(1.4, 1.3 / view.zoom),
+    );
+    const narrow = container.clientWidth < 520;
+    view.Sheet.Instruments.forEach((instrument, i) => {
+      const name = names[i]!;
+      const short = shorts[i]!;
+      instrument.NameLabel.text = narrow && name.length > 14 ? short : name;
+      instrument.NameLabel.print = true;
+      instrument.PartAbbreviation = short;
+      instrument.PartAbbreviationPrintObject = true;
+    });
+  }
+
+  /** The buttons over the clefs (SheetOptions.onClef), one a stave on every line. */
+  function drawClefs() {
+    const active = document.activeElement as HTMLElement | null;
+    const held =
+      clefs && active && clefs.contains(active) ? active.dataset.stave : null;
+    clefs?.remove();
+    clefs = null;
+    if (!osmd || !info || !options.onClef || info.staves.length < 2) return;
+    const unit = 10 * osmd.zoom;
+    if (getComputedStyle(container).position === "static")
+      container.style.position = "relative";
+    clefs = document.createElement("div");
+    clefs.className = "lab-sheet-clefs";
+    drawnLines().forEach(({ system, x, y }, line) => {
+      const staves = system.StaffLines.map((drawn) => {
+        const staff = drawn.ParentStaff;
+        const at = drawn.PositionAndShape.AbsolutePosition;
+        return {
+          part: osmd!.Sheet.Instruments.indexOf(staff.ParentInstrument),
+          staff: Math.max(0, staff.ParentInstrument.Staves.indexOf(staff)),
+          left: x + at.x * unit,
+          top: y + at.y * unit,
+          bottom: y + (at.y + drawn.StaffHeight) * unit,
+        };
+      }).sort((a, b) => a.top - b.top);
+      const start = x + system.PositionAndShape.AbsolutePosition.x * unit;
+      clefBoxes(staves, start, unit).forEach((box, i) => {
+        const { part, staff } = staves[i]!;
+        const stave = info!.staves.find(
+          (one) => one.part === part && one.staff === staff,
+        );
+        if (!stave) return;
+        const target = pressedClef(isolated, stave);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.stave = `${part}.${staff}`;
+        button.title = target
+          ? `Show only ${stave.name}`
+          : "Show all staves again";
+        button.style.left = `${box.left}px`;
+        button.style.top = `${box.top}px`;
+        button.style.width = `${box.width}px`;
+        button.style.height = `${box.height}px`;
+        if (line) {
+          // The same buttons again for a finger or a mouse: with keys and a screen reader, the first line's do.
+          button.tabIndex = -1;
+          button.setAttribute("aria-hidden", "true");
+        } else {
+          button.setAttribute("aria-label", `Show only ${stave.name}`);
+          button.setAttribute("aria-pressed", String(!target));
+        }
+        button.addEventListener("click", (event) => {
+          event.stopPropagation(); // not a press on the music
+          options.onClef!(target);
+        });
+        clefs!.append(button);
+      });
+    });
+    container.append(clefs);
+    if (held)
+      clefs
+        .querySelector<HTMLElement>(`[data-stave="${held}"]`)
+        ?.focus({ preventScroll: true });
   }
 
   /** The shading of markBars: one box a line, over the drawing. */
@@ -1004,6 +1114,8 @@ export function createSheet(
     marked = null;
     marks?.remove();
     marks = null;
+    clefs?.remove();
+    clefs = null;
     const xml = await sheetText(input);
     const view = await ensure();
     await view.load(xml);
@@ -1020,14 +1132,20 @@ export function createSheet(
     }));
     drawnWidth = container.clientWidth;
     view.zoom = zoom * sheetScale(layout, drawnWidth);
+    names = view.Sheet.Instruments.map(
+      (instrument, i) => instrument.Name || `Part ${i + 1}`,
+    );
+    shorts = view.Sheet.Instruments.map(
+      (instrument, i) =>
+        instrument.PartAbbreviation?.trim() || shortName(names[i]!),
+    );
+    nameStaves(view);
     view.render();
     litNotes = [];
     lit = -1;
     const sheet = view.Sheet;
     steps = timeSteps(collect(view, noteLoudness(xml)), swingOf(xml));
-    const parts = sheet.Instruments.map(
-      (instrument, i) => instrument.Name || `Part ${i + 1}`,
-    );
+    const parts = names;
     const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
     info = {
       title: sheet.TitleString ?? "",
@@ -1039,6 +1157,7 @@ export function createSheet(
       ),
       bpm: Math.round(firstBpm),
     };
+    drawClefs();
     return info;
   }
 
@@ -1068,6 +1187,21 @@ export function createSheet(
       return playing;
     },
     play,
+    seek(bar) {
+      if (!playing || !range || !osmd) return false;
+      const place = barStep(steps, range, bar - 1, cursorIndex);
+      if (place < 0) return false;
+      voice.jump?.();
+      const rate = pendingRate ?? segments.at(-1)?.rate ?? 1;
+      pendingRate = null;
+      segments = [
+        { ctx: voice.now() + 0.06, p: steps[place]!.time, pass, rate },
+      ];
+      next = place;
+      moveCursor(place);
+      schedule();
+      return true;
+    },
     adjust(request) {
       if (!current) return;
       if (request.loop !== undefined) current.loop = request.loop;
@@ -1119,9 +1253,11 @@ export function createSheet(
       applyVisibility(osmd);
       drawnWidth = container.clientWidth;
       osmd.zoom = zoom * sheetScale(layout, drawnWidth);
+      nameStaves(osmd);
       osmd.render();
       relight();
       drawMarks();
+      drawClefs();
       const showing = playing || waitState !== null;
       const at = cursorIndex;
       walkStops(osmd);
@@ -1131,41 +1267,6 @@ export function createSheet(
         moveCursor(waitState ? waitState.index : at);
       } else osmd.cursor.hide();
       return isolated ? { ...isolated } : null;
-    },
-    staveAt(clientX, clientY) {
-      if (!osmd || !info) return null;
-      const unit = 10 * osmd.zoom;
-      const pages = osmd.GraphicSheet?.MusicPages ?? [];
-      const backends = osmd.Drawer?.Backends ?? [];
-      for (let p = 0; p < pages.length; p++) {
-        // The "svg" backend draws each page into its own <svg>.
-        const svg = (
-          backends[p] as { getSvgElement?(): SVGElement } | undefined
-        )?.getSvgElement?.();
-        if (!svg) continue;
-        const box = svg.getBoundingClientRect();
-        if (clientY < box.top || clientY > box.bottom) continue;
-        if (clientX < box.left || clientX > box.right) continue;
-        const y = clientY - box.top;
-        const bands: StaveBand[] = [];
-        for (const system of pages[p]!.MusicSystems) {
-          for (const line of system.StaffLines) {
-            const staff = line.ParentStaff;
-            const instrument = staff.ParentInstrument;
-            const part = osmd.Sheet.Instruments.indexOf(instrument);
-            if (part < 0) continue;
-            const top = line.PositionAndShape.AbsolutePosition.y * unit;
-            bands.push({
-              part,
-              staff: Math.max(0, instrument.Staves.indexOf(staff)),
-              top,
-              bottom: top + line.StaffHeight * unit,
-            });
-          }
-        }
-        return staveAt(bands, y, 2.5 * unit);
-      }
-      return null;
     },
     bpmAt: (bar) =>
       steps.find((step) => step.measure === bar - 1)?.bpm ?? info?.bpm ?? 0,

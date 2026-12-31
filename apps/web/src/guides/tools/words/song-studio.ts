@@ -49,7 +49,7 @@ export default {
         },
         {
           name: "Full score",
-          text: "All the lines that were written down. From a whole song that is usually a melody and a bass line. If you named the instruments, or separated them, each gets its own staff. Tap a staff to see it alone, and again to bring the others back.",
+          text: "All the lines that were written down. From a whole song that is usually a melody and a bass line. If you named the instruments, each gets a staff with its name, even when nothing was heard for it. Instruments the tool can't tell apart share one staff, named after all of them. Press a clef to see and hear that staff alone, and again to bring the others back. Press anywhere else on a staff to go to that bar.",
         },
         {
           name: "Play plays",
@@ -101,7 +101,7 @@ export default {
       items: [
         {
           name: "Separate the instruments",
-          text: "Splits the recording into vocals, drums, bass, guitar, piano and the rest. It takes about a minute, up to two for a long song. It works on audio of up to six and a half minutes, free for a few songs a day. The song is sent to a service for this. Afterward the score is written again from the separate parts, which is usually much closer.",
+          text: "Splits the recording into vocals, drums, bass, guitar, piano and the rest. It takes about a minute, up to two for a long song, and you can go to another page of Practice Lab meanwhile. It works on audio of up to six and a half minutes, free for a few songs a day. The song is sent to a service for this. Afterward the score is written again from the separate parts, which is usually much closer.",
         },
         {
           name: "Solo",
@@ -221,6 +221,14 @@ export default {
     {
       q: "Is my song uploaded?",
       a: "Not when you just open it. The usual way works on your device. The song is sent only when you press a button to separate it, or name two or more instruments to have each written apart. What the service keeps, and for how long, is in the [privacy policy](/privacy).",
+    },
+    {
+      q: "Can I leave the page while it works?",
+      a: "Yes, once the song is being separated or its notes are being written, as long as Practice Lab stays open. When it is done, a message says **Your song is ready**. You can open it in Song Studio or save it from there.",
+    },
+    {
+      q: "Where are my separated songs kept?",
+      a: "On this device, so they open at once next time. The app's Settings page lists them with their size, and you can delete the ones you are done with. A deleted song has to be separated again before you can hear its parts.",
     },
     {
       q: "Why is the tempo double or half what I expect?",

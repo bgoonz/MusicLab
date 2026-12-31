@@ -101,4 +101,17 @@ describe("<lab-note-highway> shown again with the same ids", () => {
     expect([first.dataset.string, first.textContent]).toEqual(["4", "5"]);
     expect(el.attrs.get("aria-label")).toContain("string 4 fret 5");
   });
+
+  it("takes where a banjo's strings start from the fretboard", () => {
+    Object.assign(board.attrs, {
+      tuning: "G4 D3 G3 B3 D4",
+      starts: "5 0 0 0 0",
+    });
+    const el = new LabHighway();
+    el.connectedCallback();
+    el.show([{ id: 0, time: 1, string: 0, fret: 7 }]);
+    expect(el.attrs.get("aria-label")).toContain("A4, string 5 fret 7");
+    delete board.attrs.tuning;
+    delete board.attrs.starts;
+  });
 });

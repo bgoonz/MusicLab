@@ -1,5 +1,6 @@
 import { describePitch, type MidiNoteEvent } from "./analysis";
 import { unreportedDelay, type InputHost } from "./mic";
+import { clockShift } from "./output-time";
 import { wallClockToAudioTime } from "./time";
 import { tell } from "../listeners";
 
@@ -15,34 +16,49 @@ export function createMidi(host: InputHost) {
   let active = false;
   let generation = 0;
   let inputs: string[] = [];
-  const held = new Set<number>();
+  /** The keys held down, with where each came from. */
+  const held = new Map<number, Pick<TimedMidiNote, "channel" | "input">>();
   const listeners = new Set<(note: TimedMidiNote) => void>();
   const stateListeners = new Set<() => void>();
   const changed = () => {
     tell(stateListeners);
   };
 
+  /** Tell the listeners of a key press or release at wall-clock time `at`. */
+  const play = (
+    note: Pick<
+      TimedMidiNote,
+      "type" | "midi" | "velocity" | "channel" | "input"
+    >,
+    at: number,
+  ) =>
+    tell(listeners, {
+      ...note,
+      note: describePitch(440 * 2 ** ((note.midi - 69) / 12)).note,
+      time: wallClockToAudioTime(at) - unreportedDelay(host),
+    });
+  /** Nothing more arrives: the keys still held are let go, as nobody would hear of it when they are. */
+  const off = () => {
+    active = false;
+    const at = performance.timeOrigin + performance.now() + clockShift();
+    for (const [midi, from] of [...held]) {
+      held.delete(midi);
+      play({ type: "note-off", midi, velocity: 0, ...from }, at);
+    }
+    changed();
+  };
+
   host.onInput((event) => {
     if (event.kind === "midi") {
-      if (event.type === "note-on") held.add(event.midi);
-      else held.delete(event.midi);
-      const note: TimedMidiNote = {
-        type: event.type,
-        midi: event.midi,
-        note: describePitch(440 * 2 ** ((event.midi - 69) / 12)).note,
-        velocity: event.velocity,
-        channel: event.channel,
-        input: event.input,
-        time: wallClockToAudioTime(event.at) - unreportedDelay(host),
-      };
-      tell(listeners, note);
+      const { type, midi, velocity, channel, input, at } = event;
+      if (type === "note-on") held.set(midi, { channel, input });
+      else held.delete(midi);
+      play({ type, midi, velocity, channel, input }, at);
     } else if (event.kind === "midi-inputs") {
       inputs = event.inputs;
       changed();
     } else if (event.kind === "stopped" && event.source === "midi") {
-      active = false;
-      held.clear();
-      changed();
+      off();
     }
   });
 
@@ -73,9 +89,7 @@ export function createMidi(host: InputHost) {
       if (!host.permissions.includes("midi")) return;
       generation++;
       await host.request("input.stop", { source: "midi" });
-      active = false;
-      held.clear();
-      changed();
+      off();
     },
 
     get active() {
@@ -89,7 +103,7 @@ export function createMidi(host: InputHost) {
 
     /** MIDI numbers of the keys held down right now, low to high. */
     get held(): number[] {
-      return [...held].sort((a, b) => a - b);
+      return [...held.keys()].sort((a, b) => a - b);
     },
 
     /** Called on every key press and release. Returns an unsubscribe function. */

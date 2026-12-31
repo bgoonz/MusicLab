@@ -7,7 +7,13 @@ import {
   type HighwayNote,
   type ShowNote,
 } from "../highway-layout";
-import { LabElement, numberAttr, toMidi, type Deps } from "./shared";
+import {
+  LabElement,
+  numberAttr,
+  readStarts,
+  toMidi,
+  type Deps,
+} from "./shared";
 
 type Rating = "good" | "ok" | "bad";
 
@@ -80,7 +86,7 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
       const target = this.#keyboard();
       return target?.localName === "lab-fretboard" ? target : null;
     }
-    /** The fretboard's open strings (lowest first) and frets, read as <lab-fretboard> reads them. */
+    /** The fretboard's open strings (lowest first), frets and where each string starts, read as <lab-fretboard> reads them. */
     #neck() {
       const board = this.#fretboard();
       if (!board) return undefined;
@@ -88,12 +94,14 @@ export function noteHighway({ clock }: Pick<Deps, "clock">) {
         .split(/\s+/)
         .map((n) => toMidi(n))
         .filter((m): m is number => m !== null);
+      const frets = Math.max(
+        1,
+        Math.min(24, Math.floor(numberAttr(board, "frets", 12))),
+      );
       return {
         tuning,
-        frets: Math.max(
-          1,
-          Math.min(24, Math.floor(numberAttr(board, "frets", 12))),
-        ),
+        frets,
+        starts: readStarts(board, tuning.length, frets),
       };
     }
 

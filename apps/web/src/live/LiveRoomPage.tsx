@@ -204,8 +204,14 @@ export function savedHere(key: string): string | null {
   }
 }
 
-export function rememberSaved(key: string, lessonId: string) {
+/** Beside it: that lesson was found already saved ("Edit first", another device), so its words may be the musician's. */
+const foundKey = (key: string) => `${key}:found`;
+
+export function rememberSaved(key: string, lessonId: string, found = false) {
   try {
+    // The mark first: with room for only one, the lesson is looked up again and found again.
+    if (found) localStorage.setItem(foundKey(key), "1");
+    else localStorage.removeItem(foundKey(key));
     localStorage.setItem(key, lessonId);
   } catch {
     // Storage full or blocked: the lesson is saved all the same.
@@ -599,7 +605,8 @@ function Room({
   const [saveError, setSaveError] = useState("");
   /** One lesson per room, whichever device saves it. Set when it was already there, saved somewhere else. */
   const roomLessonId = lessonIdForRoom(roomId);
-  const foundSaved = useRef(false);
+  const [foundBefore] = useState(() => savedHere(foundKey(savedKey)) !== null);
+  const foundSaved = useRef(foundBefore);
   const [joined] = useState(() => joinedHere(roomId, user.id));
   // Worked out once per change, not on every render (the call re-renders often while it runs).
   const { hostId, hostName, guestName = null } = room ?? {};
@@ -632,7 +639,7 @@ function Room({
         const there = await lessons.get(roomLessonId).catch(() => undefined);
         if (there) {
           foundSaved.current = true;
-          rememberSaved(savedKey, roomLessonId);
+          rememberSaved(savedKey, roomLessonId, true);
           setLessonId(roomLessonId);
           return;
         }
@@ -857,6 +864,7 @@ function Room({
           }
           volume={volume}
           recording={recorder.recording}
+          recordingError={recorder.error}
           otherRecording={othersNotice}
           metronome={
             metronome.running

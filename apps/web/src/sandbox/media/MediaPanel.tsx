@@ -28,6 +28,7 @@ import {
   useState,
   type DragEvent,
 } from "react";
+import { Link, useNavigate } from "react-router";
 import {
   clampLoop,
   formatTime,
@@ -61,6 +62,7 @@ import {
   updateMarkers,
 } from "./markerStore";
 import { showUndo } from "../../app/interaction/undo";
+import { aLotStored, aLotWords, holdSong } from "./stored-songs";
 import { msg, t, tn } from "../../i18n";
 import {
   fadeVolume,
@@ -190,6 +192,7 @@ export function MediaPanel({
   /** Where saved recordings are listed from (tests); the device's by default. */
   savedSources?: () => Promise<SavedSources>;
 }) {
+  const navigate = useNavigate();
   const media = useRef<HTMLVideoElement>(null);
   const ownPause = useRef(onOwnPause);
   ownPause.current = onOwnPause;
@@ -254,6 +257,8 @@ export function MediaPanel({
   const [stems, setStems] = useState<StemSet | null>(null);
   const [stemStatus, setStemStatus] = useState<MediaStems["status"]>("off");
   const [stemMessage, setStemMessage] = useState("");
+  /** The separated songs on this device, once they take a lot of room (stored-songs.ts). */
+  const [stored, setStored] = useState<MediaStems["stored"] | null>(null);
   const [quote, setQuote] = useState<StemsQuote | null>(null);
   // What the musician reads before pressing (and the tool as lab.media.stems.message): what went
   // wrong, else what the next song costs, else nothing.
@@ -309,6 +314,7 @@ export function MediaPanel({
     linkSeconds,
     stems,
     pictures,
+    stored,
   });
   latest.current = {
     file,
@@ -332,6 +338,7 @@ export function MediaPanel({
     linkSeconds,
     stems,
     pictures,
+    stored,
   };
   const kind = mode === "audio" ? "audio" : (offer.kind ?? "any");
 
@@ -373,6 +380,7 @@ export function MediaPanel({
             stems: {
               status: l.stemStatus,
               ...(l.stemMessage ? { message: l.stemMessage } : {}),
+              ...(l.stored ? { stored: l.stored } : {}),
               levels: l.levels,
               // The parts this song has, each with its level once known (and with them: save-stem
               // and stemPeaks are answered here).
@@ -520,8 +528,10 @@ export function MediaPanel({
       setError(t("This tool plays audio files. Try an MP3, M4A, WAV or OGG."));
       return;
     }
-    // The last song's gap: it would start this one by itself.
+    // The last song's gap: it would start this one by itself. Its player goes while it plays, so its own
+    // pause is never heard, and the button would still say Pause.
     passGap.current.cancel();
+    pauseSong();
     onFile?.(chosen);
     opened.current = chosen;
     setStems(null);
@@ -669,9 +679,19 @@ export function MediaPanel({
       setStemMessage(t("Songs up to six and a half minutes can be separated."));
       return;
     }
+    // With the offer, not after it: the page doesn't move when it is said.
+    const room = await aLotStored();
+    if (opened.current !== blob) return;
+    setStored(room);
     setStemStatus("ready-to-ask");
     void refreshQuote();
   }
+
+  // Its parts are read from their files as it plays: deleted in Settings meanwhile, they go once it is closed.
+  useEffect(() => {
+    const f = latest.current.file;
+    if (stems && f) return holdSong(mediaMarkerKey(f, latest.current.duration));
+  }, [stems]);
 
   // The app learns whether it can separate songs when a tool first offers it, which can be after this
   // song opened (a quick open, a slow connection): the song is looked at again then. It used to stay
@@ -1109,7 +1129,12 @@ export function MediaPanel({
           // (ToolFrame passes `pressed` only for those) separates at once when the musician can (a
           // free song, or credit with the price already shown). Any other tool, a tool asking by
           // itself, or a song that can't go yet opens the player's Instruments to show why or ask.
-          if (latest.current.stemStatus !== "ready-to-ask") break;
+          // Once it asks, a press in the tool still sends the song: the one before may not have counted.
+          if (
+            latest.current.stemStatus !== "ready-to-ask" &&
+            latest.current.stemStatus !== "asking"
+          )
+            break;
           if (pressed && canSeparate(latest.current.quote)) void separateNow();
           else setStemStatus("asking");
           break;
@@ -1130,6 +1155,9 @@ export function MediaPanel({
             );
           break;
         }
+        case "stored-songs":
+          void navigate("/settings#songs");
+          break;
         case "marker-add":
         case "marker-remove":
         case "marker-rename":
@@ -1825,6 +1853,14 @@ export function MediaPanel({
                           "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days. The parts are kept on this device.",
                         )}
                       </p>
+                      {stored && (
+                        <p className={c("muted")}>
+                          {aLotWords(stored)}{" "}
+                          <Link to="/settings#songs">
+                            {t("See them in Settings")}
+                          </Link>
+                        </p>
+                      )}
                       {canSeparate(quote) && (
                         <button
                           type="button"

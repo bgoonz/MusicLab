@@ -305,11 +305,11 @@ export const SETTINGS = {
       ),
     clearTitle: msg("Clear this device"),
     clearBody: msg(
-      "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).",
+      "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it), and the songs you separated in Song Studio.",
     ),
     clearButton: msg("Clear device data"),
     clearConfirm: {
-      title: msg("Clear this device's guest data?"),
+      title: msg("Clear this device?"),
       body: (n: {
         tools: number;
         lessons: number;
@@ -333,8 +333,30 @@ export const SETTINGS = {
         ),
       action: msg("Clear device data"),
     },
+    /** Beside it: the separated songs that go, and those whose result still waits, which stay. */
+    clearSongs: (going: number, waiting: number, size: string) => [
+      ...(going
+        ? [
+            tn(
+              going,
+              "{count} separated song ({size}) goes too, whenever you separated it. To hear its parts again, it has to be separated again.",
+              "{count} separated songs ({size}) go too, whenever you separated them. To hear their parts again, they have to be separated again.",
+              { size },
+            ),
+          ]
+        : []),
+      ...(waiting
+        ? [
+            tn(
+              waiting,
+              "{count} separated song stays: its result is waiting for you.",
+              "{count} separated songs stay: their results are waiting for you.",
+            ),
+          ]
+        : []),
+    ],
     clearing: msg("Clearing…"),
-    cleared: msg("Cleared this device's guest data."),
+    cleared: msg("Cleared this device."),
   },
 
   danger: {
@@ -445,6 +467,10 @@ export const SETTINGS = {
         ),
         msg("It can't be undone."),
       ],
+      /** Only when there are some. */
+      songsStay: msg(
+        "The songs you separated in Song Studio stay on this device. To delete them, use Separated songs in Settings, before or after.",
+      ),
       action: msg("Delete my account"),
       typeToConfirm: msg("DELETE"),
     },

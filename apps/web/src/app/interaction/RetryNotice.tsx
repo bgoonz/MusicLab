@@ -112,14 +112,16 @@ export function RetryNoticeHost() {
             )}
           </p>
           <div className={c("actions")}>
-            <Button
-              size="sm"
-              variant="primary"
-              data-testid="load-retry"
-              onClick={() => notes.forEach((note) => note.retry())}
-            >
-              {t("Try again")}
-            </Button>
+            {first.label !== "" && (
+              <Button
+                size="sm"
+                variant="primary"
+                data-testid="load-retry"
+                onClick={() => notes.forEach((note) => note.retry())}
+              >
+                {first.label ?? t("Try again")}
+              </Button>
+            )}
             {!several && first.extra}
           </div>
           <button

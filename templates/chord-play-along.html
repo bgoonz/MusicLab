@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 23,
+    "version": 24,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1247,6 +1247,7 @@ C G Am F</textarea
   let runsFrom = { round: 0, at: 0 };
   function countAfresh() {
     round = 0;
+    beatAt = { bar: 0, pass: 0 }; // the last run's says nothing about a count-in
     keysFrom = runsFrom = { round: 0, at: 0 };
     randomShifts = [0];
   }
@@ -2058,6 +2059,17 @@ C G Am F</textarea
     [...$("grid").children].forEach((cell, i) =>
       cell.classList.toggle("in-loop", on && i >= from - 1 && i <= to - 1),
     );
+  }
+
+  /** Choose a step for the climb. A routine's own one joins the steps on offer. */
+  function showRampStep(step) {
+    const steps = [...$("rampStep").options];
+    if (!steps.some((o) => Number(o.value) === step))
+      $("rampStep").insertBefore(
+        new Option(`+${step} BPM each time`, String(step)),
+        steps.find((o) => Number(o.value) > step) ?? null,
+      );
+    $("rampStep").value = String(step);
   }
 
   let startTempo = 70; // the tempo a loop starts from (while one plays, the clock's tempo climbs)
@@ -3021,13 +3033,7 @@ C G Am F</textarea
     loopAt.from = Number(start.loopFrom) || 1;
     loopAt.to = Number(start.loopTo) || 2;
     $("loopRepeat").value = String(start.loopRepeat);
-    // The steps on offer; a routine's own value is rounded to the nearest one.
-    const steps = [...$("rampStep").options].map((o) => Number(o.value));
-    $("rampStep").value = String(
-      steps.reduce((a, b) =>
-        Math.abs(b - start.rampStep) < Math.abs(a - start.rampStep) ? b : a,
-      ),
-    );
+    showRampStep(Number(start.rampStep) || 0);
     $("rampTo").value = Number(start.rampTo);
     $("keys").value = [...$("keys").options].some(
       (o) => o.value === String(start.keys),

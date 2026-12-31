@@ -54,6 +54,13 @@ stacked under anything else.
     out and A band take the separated parts again. Work it out also tells one instrument playing chords from a
     band by whether anything sounds under a guitar's lowest note (D2); the score's `layout` ("line", "piano",
     "chords" or "band") says what was written, and the staff names follow it. The staves chosen in Settings are kept for the song too.
+  - **A staff for every instrument named** (Bryan, 31 December: "if I selected seven instruments, I should see seven
+    staffs"), with its name on every line, also when nothing was heard for it: it keeps its rests, and the line under the
+    score says so. Until then an instrument with fewer than 8 notes was left out. **Instruments a model can't tell
+    apart share one staff**, named for all of them (`with`): in Auto the keys, the guitars, and the tune instruments, each
+    group among itself, when only one of them has the notes. Voice, bass and drums always have their own; MuScriptor
+    names every instrument. A clef pressed shows and plays its staff alone, again brings all back; a bar pressed moves the
+    playing (the page's or the recording's) there, or sets where Play starts.
   - **Chords written** sits beside it when the page is one instrument playing chords: **Each strum** (the
     default: the chord written again each time it is struck, its rests too; `songScore`'s `strums`) or **Held**
     (each chord once, held as long as it lasts). Kept for the song; a change writes the page again at once and
@@ -86,7 +93,8 @@ stacked under anything else.
   that to get confused with the existing functionality"). Before a song is separated: what the screen is ("Split
   the recording into its instruments: vocals, drums, bass, guitar, piano and the rest ..."), the one-press offer
   with its price and what leaves the device, every reason it can't (a video, over six and a half minutes, the free
-  songs used up), and where the app can't separate at all, "Separating isn't available here." Under it, **Bring
+  songs used up), and where the app can't separate at all (the iPhone and Android apps too:
+  [why](../plans/app-store-listing.md#app-privacy)), "Separating isn't available here." Under it, **Bring
   out** (bass, middle or treble of the whole song, no separating needed). While it works, the same sentence as
   above the score. After: **a track per part**, Vocals, Drums, Bass, Guitar, Piano and Other instruments (a song
   separated before 20 December, or by a rolled-back service: Vocals, Drums, Bass and Other instruments, "guitars,
@@ -142,11 +150,35 @@ stacked under anything else.
   the bar its last new sound starts in (a last chord ringing on is not a bar).
 - **Separating is one press, never by itself.** The app sends a song only on a press in the tool
   (`controller.ts` `#pressedInTool`; a file chooser ends the press), with what leaves the device and what it
-  costs beside the button ([rule 9](../interaction-standard.md#every-page)). A song separated before is found on
+  costs beside the button ([rule 9](../interaction-standard.md#every-page)). When a press can't be counted (the tool
+  hadn't the focus, or a script pressed), the player asks; the next press in the tool still sends the song. A song separated before is found on
   the device and written from its parts with nothing pressed.
 - **Not yet:** lyrics; correcting one chord by pressing it; a marker that follows the song on the pages.
 
 Any failure leaves the player working: the tool shows the app's sentence and nothing else stops.
+
+## The work goes on after the page is left (31 December 2026)
+
+Bryan asked for it: send a song to be separated and written down, go to another page, and be told there when it is done.
+
+- **What the musician sees.** The opening page, the waits and the offer to separate say that they can go to another page
+  and that Practice Lab must stay open. Elsewhere in the app a notice says "Your song is ready", with **Save to My files**
+  (one press; **Download**, one zip, when no folder or cloud is chosen) and **Open in Song Studio**, or why it couldn't be
+  finished. It never comes over somebody who plays or records or over a full page: it waits for three quiet seconds. Closed
+  or missed, nothing is lost: Song Studio opens the song by itself on the next visit.
+- **What is saved.** Each separated part (recordings/Song Studio) and the full score as MusicXML (sheet-music/Song Studio).
+- **How.** The tool tells the app what is still to come (`lab.media.carryOn`; null when done). `sandbox/media/song-work/`:
+  `song-work.ts` keeps every answer by what was asked for, finishes a song whose page was left, and gives the same answers
+  to the tool when the song is opened again, so nothing is sent, paid for or counted twice; `hear-song.ts` asks for the same
+  things as the tool's own `listen()` (**change both together**); `kept-songs.ts` keeps up to three songs with their sound on
+  the device, 30 days; `song-notice.tsx` is the app's one floating notice. Nothing new is stored on a server.
+- **Closing or reloading Practice Lab.** Notes the service was already writing are asked after again, with no new ticket.
+  When their answer, or the answer to sending the song, was lost on the way, the app gets a pass to the same song from the
+  Worker (`/free/notes/again`, `hosted-parts.ts`) and fetches the notes with it, up to about 10 minutes after they were
+  finished. A Worker whose ticket names no `song` doesn't do this yet; the app then works as before.
+  A separation can't be: its answer comes on the connection that was closed. The notice then says that it wasn't finished.
+  While a song is being finished, the app doesn't load a newer version of itself on a page change (`holdPage`).
+- **Only on Song Studio's own page**, signed out too. Not as a routine's step, in a changed copy, or for a link's sound.
 
 ## How chords are named
 
@@ -171,6 +203,9 @@ is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine
 were tuned on different recordings. A tool writes a chord in another key with `lab.theory.chordSymbol(root,
 quality, { key, bass, transpose })` instead of a table of its own (the Looper, Loop a Passage and the Transcribe
 Helper example each had one).
+- **Struck together or a run** (`ring.ts` `gather`): notes within 0.14 s share a place on the page, but never more than
+  0.6 of a sixteenth at the song's speed (31 December), or a fast run on guitar or keys is written as pairs. On 336
+  GuitarSet clips the fast neighbours joined wrongly went from 62 % to 8 %, and split strums from 2.3 % to 1.3 %.
 
 Simple chords (Settings) takes every seventh, sixth and ninth off again. An app from before 19 December sends
 no middle, and its chords keep their plain names. The tempo is settled by how well it holds over two bars, so a
@@ -222,7 +257,8 @@ press on a track's waveform), four tracks from a kept four-part set and from a f
 on `/edit`), six tracks on a phone, a recorded take's offer, the sentence where separating isn't available, a song of a length the note
 model couldn't take and one over three minutes, and the page as chosen: each strum or held, kept for the next
 visit, no staff from the separated parts on one instrument's page, both MIDI files' meter, and nothing sent); `apps/web/src/sandbox/transcription/model-pieces.test.ts` (the same rows in
-stretches as in one go). Playing is checked in Chromium only: the test
+stretches as in one go). Leaving the page: `song-studio-leave.spec.ts` (the notice, My files, a reload, opened again),
+one test in `song-studio.spec.ts` (a separation), and the unit tests in `sandbox/media/song-work/`. Playing is checked in Chromium only: the test
 browser's WebKit ends an MP3 in a hidden `<video>` at once ([C26](../human-tasks.md#c26) for a real iPhone).
 
 ## Stems (live 17 December 2026)
@@ -317,6 +353,14 @@ are there. A set kept in a browser from before 21 December has four files and op
 why the app still reads four. Kept sets store all seven. Song Studio's score still comes from the four (the melody
 from `vocals`, the other instruments from `other`). The seven AAC files are encoded side by side (the GPU container
 has 4 CPUs for it).
+
+**The list in Settings** (Bryan, 31 December): Settings → Your data → Separated songs shows every set kept, with its name, date and
+size, the total, and a Delete with Undo. `apps/web/src/sandbox/media/stored-songs.ts` reads the same folders; nothing is deleted by
+itself. A set's folder has a `song.json` with its name since then (a set from before gets one when it is next opened; until then
+the name is read off the folder). Deleting marks the folder, so it is out of the list and not opened again, and its files go once no
+page has them open (a Web Lock). A song whose result waits in the "ready" notice can't be deleted until it is opened, saved or closed.
+From **500 MB** (about twenty songs of four minutes, at 6 MB a minute) or with under 100 MB left for the site, Settings and Song
+Studio's offer to separate say so. Clear this device (signed in) deletes them too, but one whose result waits. Delete account leaves them, and says so.
 
 - Measured 20 December on the T4: a 6.5-minute song 105 s from cold, 88 s warm (57 s separating, 22 s encoding),
   under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs

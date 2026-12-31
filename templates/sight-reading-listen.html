@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 23,
+    "version": 24,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -751,12 +751,15 @@
     // What the musician reads. A transposing file shows how its own part reads, for as long as it is open.
     let ownReads = setting.reads.value;
 
+    // The tune kept for the next visit: the last one chosen, not a passage or file of the musician's own.
+    let ownTune = "ode-to-joy";
+
     // A routine sets everything kept here, and its settings never replace the musician's own.
     const save = () => {
       if (!lab.settings.preset) lab.save(preferences());
     };
     const preferences = () => ({
-      tune: $("tune").value === "mine" ? "ode-to-joy" : $("tune").value,
+      tune: ownTune,
       ...Object.fromEntries(
         Object.entries(setting).map(([key, el]) => [key, el.value]),
       ),
@@ -803,11 +806,12 @@
       const wanted = lab.excerpt ? "excerpt" : start.tune;
       $("tune").value =
         TUNES.some((t) => t.id === wanted) ||
-        wanted === "excerpt" ||
+        (wanted === "excerpt" && lab.excerpt) ||
         library.some((e) => `lib:${e.id}` === wanted) // the library can arrive first
           ? wanted
           : "ode-to-joy";
       if (String(wanted).startsWith("lib:")) wantedLibrary = wanted;
+      if (start.tune && start.tune !== "excerpt") ownTune = start.tune;
       showInput();
       choose();
     });
@@ -843,6 +847,8 @@
       $(id).addEventListener("change", save);
     $("tune").addEventListener("change", () => {
       wantedLibrary = null; // the library arriving late leaves this choice alone
+      if (!["mine", "excerpt"].includes($("tune").value))
+        ownTune = $("tune").value;
       choose();
       save();
     });

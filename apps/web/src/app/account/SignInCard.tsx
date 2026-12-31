@@ -3,6 +3,7 @@ import { classes } from "../interaction/classes";
 import { Modal } from "../interaction/Modal";
 import { Button, IconButton } from "../../ui";
 import { useServices } from "../services";
+import { uncheckedBrowser } from "../ai/build-pool";
 import { explainSignInError } from "./sign-in-error";
 import styles from "../ai/KeySettings.module.css";
 import { t, tn } from "../../i18n";
@@ -17,12 +18,15 @@ const c = classes(styles);
 export function SignInCard({
   builds,
   pool,
+  unchecked = false,
   onClose,
   onUseKey,
 }: {
   builds: number;
   /** Some builds are free without an account (the monthly pool), so the card doesn't say that none are. */
   pool: boolean;
+  /** Google's check turned this browser away, so the free build they pressed for can't start: said first. */
+  unchecked?: boolean;
   onClose: () => void;
   onUseKey: () => void;
 }) {
@@ -54,6 +58,7 @@ export function SignInCard({
           ×
         </IconButton>
       </div>
+      {unchecked && <p>{uncheckedBrowser()}</p>}
       <p>
         {pool
           ? tn(

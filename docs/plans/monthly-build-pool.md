@@ -32,7 +32,9 @@ supported countries apply.
 
 `POST /free/generate` asks the pool first (`apps/worker/src/build-pool/`), then today's rules.
 
-1. **Who may ask.** Anyone whose request carries a valid App Check token. Signed out, the browser also sends its random id (the one Song
+1. **Who may ask.** Anyone whose request carries a valid App Check token. A browser Google's check turns away is
+   answered `unchecked` by `/free/pool` and `app_check` by `/free/generate`; the page says to reload, try another browser or sign in.
+   Signed out, the browser also sends its random id (the one Song
    Studio uses). People on their own OpenRouter key never reach the Worker, so nothing changes for them. People on credits get the
    pool only when they chose nothing it can't do (another model, more effort, the gear's choices); otherwise their credits pay as before.
    A fix that names no purse is the pool's when the pool made the tool; of any other tool, on a model they chose, it is their credits'.

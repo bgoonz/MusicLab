@@ -32,9 +32,14 @@ const PREVIEW_COUNT = 5;
 /**
  * The iOS and Android app's home. The app has no builder and its tab bar has no Your tools, so home lists
  * what you've used and made: Continue, Start practicing, My files, routines, setups and your newest tools.
- * The website keeps these on /tools (YourToolsPage). `attempt` goes up to read the tools again.
+ * The website keeps these on /tools (YourToolsPage). `attempt` goes up when what was on this device moved into
+ * the account, so everything here is read again.
  */
 export function AppHome({ attempt }: { attempt: number }) {
+  return <Home key={attempt} />;
+}
+
+function Home() {
   const services = useServices();
   const { tools, user } = services;
   const [mine, setMine] = useState<ToolRecord[] | null>(null);
@@ -79,7 +84,7 @@ export function AppHome({ attempt }: { attempt: number }) {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with the ones listed
-  }, [tools, attempt, retry]);
+  }, [tools, retry]);
 
   const preview = [...(mine ?? [])].sort(byNewest).slice(0, PREVIEW_COUNT);
 

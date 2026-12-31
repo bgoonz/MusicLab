@@ -147,6 +147,20 @@ export function onTap(
   };
 }
 
+/**
+ * The fret each string of a fretboard starts at, from its starts="5 0 0 0 0" (a banjo's short fifth string
+ * starts at 5): one for each string, 0 when it says nothing.
+ */
+export function readStarts(element: Element, strings: number, frets: number) {
+  const starts = (element.getAttribute("starts") ?? "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(Number);
+  return Array.from({ length: strings }, (_, s) =>
+    Math.max(0, Math.min(frets - 1, Math.floor(starts[s] ?? 0) || 0)),
+  );
+}
+
 export function scrollCue(host: HTMLElement): () => void {
   const update = () => {
     const max = host.scrollWidth - host.clientWidth;
