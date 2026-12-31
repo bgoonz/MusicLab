@@ -12,9 +12,9 @@ const WORDS: Record<string, string> = {
   "three-against-two": "3944a992",
   "solo-over-your-own-chords": "2415a256",
   "slow-down-and-loop-a-song": "9e60fe24",
-  "save-and-share": "8a3c4685",
-  "lessons-to-routines": "ded265de",
-  "your-data": "64f49c57",
+  "save-and-share": "14fa937e",
+  "lessons-to-routines": "84828f27",
+  "your-data": "43571a9e",
   developers: "16308263",
 };
 

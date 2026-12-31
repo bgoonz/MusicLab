@@ -10,7 +10,8 @@ import type { ToolHelpInfo } from "./context";
  * is on the page right now — headings, buttons, links, fields, messages — so the help can name the
  * controls the musician sees. Read when a question is sent, never before.
  *
- * Never read: what's typed in fields (only whether a field is empty and how long its text is),
+ * Never read: text typed in fields and their dates and times (only whether a field is empty and how long its
+ * text is; a number, a slider or a menu's choice is read),
  * password fields, anything inside [data-help-private], the help panel and page tip themselves,
  * and hidden elements. Keys, email addresses and long numbers are masked in whatever is left.
  */
@@ -226,7 +227,10 @@ class Outline {
         return `${this.ref(element)} password field "${label}" (not read)`;
       if (element.type === "checkbox" || element.type === "radio")
         return `${this.ref(element)} ${element.type} "${label}": ${element.checked ? "on" : "off"}${disabled}`;
-      if (["number", "range", "date", "time", "color"].includes(element.type))
+      // A setting of the page (a tempo, a volume). A date or a time is the musician's own, like typed text.
+      if (["date", "time"].includes(element.type))
+        return `${this.ref(element)} ${element.type} "${label}": ${element.value ? "filled in" : "empty"}${disabled}`;
+      if (["number", "range", "color"].includes(element.type))
         return `${this.ref(element)} ${element.type} "${label}": ${element.value || "empty"}${disabled}`;
       if (["button", "submit", "reset"].includes(element.type))
         return `${this.ref(element)} button "${line(element.value || label)}"${disabled}`;

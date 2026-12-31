@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -403,16 +403,30 @@
       while (pitch > high) pitch -= 12;
       return lab.theory.noteName(pitch);
     };
+    // Bar by bar, as toTab() writes one: a note lasts until the next (voices overlap) or the end of its bar,
+    // and every bar is filled, an empty one with a rest.
     const words = [];
-    let beat = 0;
-    let bar = 0;
-    for (const note of passage.notes) {
-      const rest = note.start - beat;
-      if (rest > 0.01) words.push(`z:${rest}`);
-      for (; bar < note.measure; bar++) words.push("|");
-      const names = new Set(note.pitches.map((p) => onNeck(sounding(p))));
-      words.push(`${[...names].join("+")}:${note.length}`);
-      beat = note.start + note.length;
+    const write = (what, from, to) => {
+      if (to - from > 0.001)
+        words.push(`${what}:${Math.round((to - from) * 1e6) / 1e6}`);
+    };
+    for (const [bar, { start, length }] of passage.measures.entries()) {
+      if (bar) words.push("|");
+      const inBar = passage.notes.filter((n) => n.measure === bar);
+      const end = start + length;
+      let beat = start;
+      inBar.forEach((note, i) => {
+        write("z", beat, note.start);
+        const until = Math.min(
+          note.start + note.length,
+          inBar[i + 1]?.start ?? end,
+          end,
+        );
+        const names = new Set(note.pitches.map((p) => onNeck(sounding(p))));
+        write([...names].join("+"), note.start, until);
+        beat = until;
+      });
+      write("z", beat, end);
     }
     return { tab: words.join(" "), tuning: bass ? "bass" : "guitar" };
   }
@@ -499,6 +513,27 @@
     voice.effects(bass ? { drive: 0, reverb: 0, delay: 0 } : fx);
   }
 
+  // Where a natural harmonic sounds, in semitones above its open string: not at its fret, except at 12.
+  const HARMONICS = {
+    12: 12,
+    7: 19,
+    19: 19,
+    5: 24,
+    24: 24,
+    4: 28,
+    9: 28,
+    16: 28,
+    3: 31,
+  };
+  /** The pitch a position sounds. */
+  function sounds(p) {
+    const above = p.harmonic && HARMONICS[p.fret];
+    if (!above) return p.midi;
+    const strings = tuningOf(current()).split(" ");
+    const open = lab.theory.Note.midi(strings[strings.length - p.string]);
+    return open + capo() + above;
+  }
+
   // ---------- The riff as notes ----------
   // Each note: start beat, pitches, strings and frets, bar, and how long it rings (to the next note).
   let notes = [],
@@ -512,13 +547,16 @@
     tab.setAttribute("tuning", tuningOf(riff));
     tab.setAttribute("capo", String(capo()));
     tab.show(riff.tab);
+    // Triplets add up to a hair off the beat: bars start, and the riff ends, exactly on it.
+    const tidy = (at) => Math.round(at * 1000) / 1000;
     let beat = 0;
     barStarts = [0];
     notes = tab.notes.map((note, index) => {
-      if (note.bar >= barStarts.length) barStarts[note.bar] = beat;
+      if (note.bar >= barStarts.length) barStarts[note.bar] = beat = tidy(beat);
       const start = beat;
       beat += note.beats;
-      return { ...note, beat: start, index };
+      const positions = note.positions.map((p) => ({ ...p, midi: sounds(p) }));
+      return { ...note, positions, beat: start, index };
     });
     if (own()) {
       // Bars are counted, not written, so a tab that stops mid-bar loops in time.
@@ -526,13 +564,17 @@
       barStarts = barStarts.map((_, i) => i * bar);
       beat = Math.max(1, Math.ceil(beat / bar - 0.001)) * bar;
     }
-    barStarts.push(beat);
-    beats = Math.max(1, Math.round(beat * 1000) / 1000);
+    barStarts.push(tidy(beat));
+    beats = Math.max(1, tidy(beat));
     // A note rings until the next one (rests after it are where it sustains).
     notes.forEach((note, i) => {
       note.ring = note.beats;
       for (let k = i + 1; notes[k]?.rest; k++) note.ring += notes[k].beats;
     });
+    if (practised !== riffKey()) {
+      practised = riffKey();
+      loops = sessionBest = 0; // the results are this riff's
+    }
     drawNeck();
     highway.clear();
     setTone();
@@ -571,6 +613,7 @@
   let mode = "practice";
   function setMode(next) {
     lab.clock.stop();
+    showStart(false); // a start still loading its sound is called off
     if (next === "write" && !own()) openOwn();
     if (next === "practice" && own() && !playable()) {
       // Nothing was written: back to a riff there is something to play in.
@@ -978,15 +1021,15 @@
   /** What the line under the tab says while nothing plays. */
   function showIdle() {
     if (mode === "write") return showWriting();
-    const best = loops
-      ? ` ${loops} loop${loops === 1 ? "" : "s"}, best ${bestBpm} BPM.`
+    const done = loops
+      ? ` ${loops} loop${loops === 1 ? "" : "s"}, best ${best()} BPM.`
       : "";
     $("status").textContent =
       (!loop
         ? "Tap a bar to loop it."
         : loop.from === loop.to
           ? `Looping bar ${loop.from + 1}. Tap another to loop the bars between.`
-          : `Looping bars ${loop.from + 1}–${loop.to + 1}.`) + best;
+          : `Looping bars ${loop.from + 1}–${loop.to + 1}.`) + done;
   }
   function tapBar(bar) {
     if (loop && loop.from === loop.to && bar !== loop.from)
@@ -997,7 +1040,7 @@
   function setLoop(bars) {
     loop = bars;
     showLoop();
-    if (lab.clock.running) {
+    if (lab.clock.running || wanted()) {
       lab.clock.stop();
       start();
     } else showIdle();
@@ -1012,8 +1055,12 @@
 
   // ---------- Practice ----------
   let loops = 0,
-    bestBpm = 0,
-    sessionBest = 0;
+    bests = {}, // the fastest loop of each riff
+    sessionBest = 0,
+    practised = null; // the riff the loops above are of
+  const riffKey = () =>
+    $("riff").value === "score" ? `score:${scoreKey}` : $("riff").value;
+  const best = () => bests[riffKey()] ?? 0;
   function report() {
     lab.result({
       summary: `${loops} loop${loops === 1 ? "" : "s"} of ${current().name}, up to ${sessionBest} BPM`,
@@ -1021,20 +1068,27 @@
       measurements: { "fastest BPM": sessionBest, loops },
     });
   }
-  const persist = () =>
-    lab.save({
+  let kept = null; // what the musician had saved
+  function persist() {
+    const now = {
       riff: $("riff").value,
-      mine: mine.filter((r) => r.tab),
-      counted: true, // its bars are counted from the lengths (since version 11)
       bpm: Number($("tempo").value),
       sound: audible(),
       tone: $("tone").value,
+      loop,
+      scoreKey,
+    };
+    // A routine's riff, tempo and sound never replace the musician's own.
+    const counted = { counted: true }; // My tabs' bars are counted from the lengths (since version 11)
+    lab.save({
+      ...(lab.settings.preset ? (kept ?? counted) : { ...now, ...counted }),
+      ...(audible() && { tone: now.tone }),
+      mine: mine.filter((r) => r.tab),
       click: clicks(),
       speedup: $("speedup").value,
-      loop,
-      bestBpm,
-      scoreKey,
+      bests,
     });
+  }
   const clicks = () => $("click").getAttribute("aria-pressed") === "true";
   /** A song's own tempo, from its file, or 0. */
   const songTempo = () =>
@@ -1107,8 +1161,8 @@
         if (pass > 0) {
           loops += 1;
           sessionBest = Math.max(sessionBest, effective);
-          if (effective > bestBpm) {
-            bestBpm = effective;
+          if (effective > best()) {
+            bests[riffKey()] = effective;
             persist();
           }
           report();
@@ -1116,7 +1170,7 @@
         $("tempo").value = effective;
         showShare();
         $("status").textContent =
-          `Loop ${pass + 1} at ${effective} BPM${bestBpm ? ` · best ${bestBpm}` : ""}`;
+          `Loop ${pass + 1} at ${effective} BPM${best() ? ` · best ${best()}` : ""}`;
       });
     },
     { duringCountIn: true },
@@ -1221,8 +1275,10 @@
     $("start").setAttribute("aria-pressed", String(on));
     $("start").disabled = !on && !playable();
   }
+  let starts = 0;
   async function start() {
     if (lab.clock.running || !playable()) return;
+    const turn = ++starts;
     showStart(true);
     tab.cursor(null);
     const { from, to } = span();
@@ -1238,8 +1294,8 @@
     if (audible() && !lab.sound.isLoaded(voice.instrument)) {
       $("status").textContent = "Loading the sound…";
       await lab.sound.load(voice.instrument);
-      // Stop pressed while the sound was loading.
-      if (!wanted()) return;
+      // Stop pressed, or another riff or loop chosen, while the sound was loading.
+      if (turn !== starts || !wanted()) return;
     }
     shown = [];
     passes = [];
@@ -1346,7 +1402,16 @@
         tuning: "guitar",
         tab: values.custom,
       };
-    bestBpm = saved?.bestBpm ?? 0;
+    kept = saved;
+    // Until version 13 there was one best, whatever the riff: it goes to the riff saved with it.
+    bests =
+      saved?.bests ??
+      (saved?.bestBpm
+        ? {
+            [saved.riff === "score" ? `score:${saved.scoreKey}` : saved.riff]:
+              saved.bestBpm,
+          }
+        : {});
     // A score passage chosen for the tool comes first, unless a link or routine set the riff.
     const riff = RIFFS.score && !preset ? "score" : from.riff;
     fillRiffs(riff);

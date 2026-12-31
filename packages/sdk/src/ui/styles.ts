@@ -651,6 +651,7 @@ lab-staff { display: block; color: var(--lab-ink); min-height: 60px; }
 /* lab-keyboard on narrow screens: a window of keys at a playable width, moved by octave. */
 lab-keyboard .lab-keys-view { overflow: hidden; border-radius: 0 0 8px 8px; }
 lab-keyboard .lab-keys { transition: transform 0.2s ease; }
+@media (prefers-reduced-motion: reduce) { lab-keyboard .lab-keys { transition: none; } }
 lab-keyboard .lab-keys-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
 lab-keyboard .lab-keys-nav[hidden] { display: none; }
 lab-keyboard .lab-keys-nav span { font-size: 0.85rem; color: var(--lab-muted); font-variant-numeric: tabular-nums; }
@@ -937,9 +938,13 @@ select {
   button:is([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"]), .lab-chips > label:has(> input:checked) { outline: 2px solid Highlight; outline-offset: -2px; }
   button.lab-primary { border-color: ButtonText; }
   button.lab-correct, button.lab-wrong { outline: 2px solid Highlight; outline-offset: -2px; }
-  lab-beats .lab-beat.on, lab-pads .lab-pad:is(.v1, .v2), lab-keyboard .lab-key:is(.active, .pressed), lab-fretboard .lab-fret:is(.active, .pressed) span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
+  lab-beats .lab-beat.on, lab-pads .lab-pad:is(.v1, .v2), lab-keyboard .lab-key:is(.active, .pressed, .good), lab-fretboard .lab-fret:is(.active, .pressed) span { forced-color-adjust: none; background: Highlight; border-color: Highlight; color: HighlightText; }
   lab-tuner .lab-tuner-needle { forced-color-adjust: none; background: CanvasText; }
   lab-tuner.in-tune .lab-tuner-needle { background: Highlight; }
+  lab-keyboard .lab-key.bad { outline: 3px dashed CanvasText; outline-offset: -4px; }
+  lab-note-highway .lab-highway-note { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  lab-note-highway .lab-highway-note.bad { background: Canvas !important; color: CanvasText !important; outline: 2px dashed CanvasText; outline-offset: -2px; }
+  lab-note-highway .lab-highway-line { forced-color-adjust: none; background: CanvasText; }
   .lab-progress { border: 1px solid CanvasText; }
   .lab-progress > * { forced-color-adjust: none; background: Highlight; }
 }

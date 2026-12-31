@@ -90,12 +90,43 @@ export const PromptImagesSchema = z
 /** JPEG pictures of a tool, sketch, or screen, for the model to look at. */
 const images = PromptImagesSchema.optional();
 
+/** The most characters in a request and in the lesson notes sent with it. */
+export const REQUEST_LIMITS = { prompt: 4_000, lesson: 30_000 } as const;
+
+const upTo = (what: string, max: number) =>
+  `${what} can have up to ${max.toLocaleString("en-US")} characters.`;
+
+const promptTooLong = upTo("Your request", REQUEST_LIMITS.prompt);
+const promptText = z
+  .string()
+  .trim()
+  .min(1)
+  .max(REQUEST_LIMITS.prompt, promptTooLong);
+
+/** What is too long to send, in plain words with its length, or null. */
+export function tooLongToSend(request: {
+  prompt?: string;
+  lesson?: string;
+}): string | null {
+  const over = (what: string, text: string | undefined, max: number) =>
+    text && text.length > max
+      ? `${upTo(what, max)} This has ${text.length.toLocaleString("en-US")}: shorten it and try again.`
+      : null;
+  return (
+    over("Your request", request.prompt?.trim(), REQUEST_LIMITS.prompt) ??
+    over("Lesson notes", request.lesson, REQUEST_LIMITS.lesson)
+  );
+}
+
 export const GenerateRequestSchema = z.discriminatedUnion("mode", [
   z.object({
     mode: z.literal("create"),
-    prompt: z.string().trim().min(1).max(4_000),
+    prompt: promptText,
     /** Lesson notes or a transcript to build from. */
-    lesson: z.string().max(30_000).optional(),
+    lesson: z
+      .string()
+      .max(REQUEST_LIMITS.lesson, upTo("Lesson notes", REQUEST_LIMITS.lesson))
+      .optional(),
     images,
     /** Who writes the plan before a new tool (brief.ts). Left out ("Auto"): Practice Lab's own choice. */
     planModel: ModelIdSchema.optional(),
@@ -107,7 +138,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     effort: z.enum(EFFORTS).optional(),
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
-    /** Free allowance or paid credits. Omitted, free is used first. */
+    /** "credits": only paid credits. "free", or omitted: free AI first, then credits when it can't pay. */
     payWith: z.enum(["free", "credits"]).optional(),
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
@@ -117,7 +148,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
   }),
   z.object({
     mode: z.literal("refine"),
-    prompt: z.string().trim().min(1).max(4_000),
+    prompt: promptText,
     base: ToolSchema,
     images,
     promptSize,
@@ -137,7 +168,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     base: ToolSchema,
     errors: z.array(z.string().max(4_000)).min(1).max(20),
     /** What the user originally asked for, so the fix keeps the intent. */
-    prompt: z.string().max(4_000).optional(),
+    prompt: z.string().max(REQUEST_LIMITS.prompt, promptTooLong).optional(),
     images,
     promptSize,
     model: ModelIdSchema.optional(),

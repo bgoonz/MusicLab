@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { timeAgo } from "../library/files";
 import { FREE_API } from "../services/generation";
 import {
+  RewardFeedbackError,
   myRewardFeedback,
   sendRewardFeedback,
   type RewardFeedback,
@@ -9,6 +10,7 @@ import {
 } from "../services/reward-feedback";
 import { classes } from "./classes";
 import { FEEDBACK_FORM } from "./feedback-form";
+import { explainError } from "./load-state";
 import { deliverFeedback } from "./public-feedback";
 import { useServices } from "./services";
 import { explainSignInError } from "./sign-in-error";
@@ -109,7 +111,7 @@ export function RewardFeedbackForm({
     setState({ kind: "sending" });
     try {
       const token = await auth.idToken();
-      if (!token) throw new Error(t("Sign in again, then send."));
+      if (!token) throw new RewardFeedbackError(t("Sign in again, then send."));
       const saved = await sendRewardFeedback(token, {
         topic,
         message,
@@ -132,7 +134,13 @@ export function RewardFeedbackForm({
         }).catch(() => {});
       }
     } catch (error) {
-      setState({ kind: "error", message: (error as Error).message });
+      setState({
+        kind: "error",
+        message:
+          error instanceof RewardFeedbackError
+            ? error.message
+            : explainError(error),
+      });
     }
   }
 

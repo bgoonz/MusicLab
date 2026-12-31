@@ -63,7 +63,7 @@ describe("free builds", () => {
     );
   });
 
-  it("keeps a free 402's own message (no paid_limit offer for free AI)", async () => {
+  it("says a free 402 is a problem on our side, not the musician's account (no paid_limit offer for free AI)", async () => {
     const broke: ChatModel = {
       complete: async () => {
         throw new OpenRouterError(
@@ -82,7 +82,8 @@ describe("free builds", () => {
       | { code?: string; message?: string }
       | undefined;
     expect(last?.code).toBeUndefined();
-    expect(last?.message).toContain("out of credits");
+    expect(last?.message).toContain("a problem on our side");
+    expect(last?.message).not.toMatch(/your openrouter account|api key/i);
   });
 
   it("gives a signed-out visitor no free build: sign in, or use your own key (Bryan, 8 December)", async () => {

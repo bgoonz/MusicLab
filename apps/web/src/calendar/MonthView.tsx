@@ -16,7 +16,7 @@ import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { Button, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
-import { label, monthFocus } from "./shared";
+import { TOUCH, label, monthFocus } from "./shared";
 import { RoutineTray } from "./RoutineTray";
 
 const c = classes(styles);
@@ -49,7 +49,8 @@ export function MonthView({
   routines?: RoutineRecord[];
   saveState?: string;
   onDropRoutine?: (date: string, routineId: string) => void;
-  onRefused?: () => void;
+  /** Something was dragged over a day that can't take it. */
+  onRefused?: (why: "past" | "rest") => void;
   dragging?: boolean;
 }) {
   const [over, setOver] = useState<string | null>(null);
@@ -208,7 +209,11 @@ export function MonthView({
           routines={routines}
           daysLeft={7}
           onNextWeek={() => {}}
-          hint="Your routines. Drag one onto a day"
+          hint={
+            TOUCH
+              ? "Your routines. Pick a day below to plan one"
+              : "Your routines. Drag one onto a day"
+          }
         />
       )}
       <div className={c("month-scroll")}>
@@ -258,7 +263,7 @@ export function MonthView({
                   )
                     return;
                   if (date < today || d.rest) {
-                    onRefused?.();
+                    onRefused?.(date < today ? "past" : "rest");
                     return;
                   }
                   event.preventDefault();
@@ -329,7 +334,10 @@ export function MonthView({
       </div>
       <p className={c("muted small")}>
         Pick a day to open its week
-        {onDropRoutine ? ", or drag a routine onto a day to plan it" : ""}.
+        {onDropRoutine && !TOUCH
+          ? ", or drag a routine onto a day to plan it"
+          : ""}
+        .
       </p>
     </Card>
   );

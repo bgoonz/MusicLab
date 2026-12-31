@@ -20,6 +20,14 @@ export function lanes({
   media,
   video,
 }: Pick<Deps, "clock" | "media" | "video">) {
+  // When the clock's run began, for lanes that are added while it plays; null while it's stopped.
+  let clockStart: number | null = null;
+  clock.on("start", () => {
+    clockStart = clock.inputTime();
+  });
+  clock.on("stop", () => {
+    clockStart = null;
+  });
   // ---------- <lab-lanes source="media" seconds="8" editable> ----------
   class Lanes extends LabElement {
     static observedAttributes = ["seconds", "source", "editable"];
@@ -27,6 +35,8 @@ export function lanes({
     #state = { time: 0, playing: false, rate: 1 };
     #reportedAt = 0;
     #clockStart = 0;
+    /** The time last drawn: when it changes the strips slide, and a scroll left by the keyboard goes. */
+    #drawnAt = -1;
     #frame = 0;
     #current: number[] = [];
     /** The word lit in each lane's current line (-1 for none), so #draw only touches what changed. */
@@ -65,12 +75,14 @@ export function lanes({
         update(player.state);
         this.cleanups.push(player.onChange(update));
       } else if (source === "clock") {
+        const begin = (at: number) => {
+          this.#clockStart = at;
+          this.#state = { time: 0, playing: true, rate: 1 };
+          this.#loop();
+        };
+        if (clockStart !== null) begin(clockStart);
         this.cleanups.push(
-          clock.on("start", () => {
-            this.#clockStart = clock.inputTime();
-            this.#state = { time: 0, playing: true, rate: 1 };
-            this.#loop();
-          }),
+          clock.on("start", () => begin(clock.inputTime())),
           clock.on("stop", () => {
             this.#state = { time: this.time, playing: false, rate: 1 };
             this.#draw();
@@ -176,8 +188,14 @@ export function lanes({
       if (!lane || !item) return;
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
-        lane.items.splice(lane.items.indexOf(item), 1);
-        this.#changed(`${item.text} removed`);
+        const at = lane.items.indexOf(item);
+        lane.items.splice(at, 1);
+        // The focus goes to the item that took its place, or the one before it.
+        this.#changed(
+          `${item.text} removed`,
+          laneIndex,
+          Math.min(at, lane.items.length - 1),
+        );
       } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
         const step =
@@ -270,8 +288,16 @@ export function lanes({
       const time = this.time;
       const perSecond = track.clientWidth / this.seconds;
       const shift = track.clientWidth * 0.25 - time * perSecond;
-      for (const strip of this.querySelectorAll<HTMLElement>(".lab-lane-strip"))
+      const moved = time !== this.#drawnAt;
+      this.#drawnAt = time;
+      for (const strip of this.querySelectorAll<HTMLElement>(
+        ".lab-lane-strip",
+      )) {
         strip.style.transform = `translateX(${shift}px)`;
+        // Tabbing to an item out of view scrolls its track; once the time moves, the lanes line up again.
+        if (moved && strip.parentElement?.scrollLeft)
+          strip.parentElement.scrollLeft = 0;
+      }
       this.#lanes.forEach((lane, l) => {
         const index = currentIndex(lane.items, time);
         if (this.#current[l] !== index) {

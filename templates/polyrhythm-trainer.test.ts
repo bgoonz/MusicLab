@@ -223,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(13);
+    expect(manifest.version).toBe(14);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -528,7 +528,7 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
       listening: false,
       current: null,
       pendingRatio: null,
-      fasterBpm: null,
+      nextBpm: null,
       speedUp: { checked: false },
       guide: { checked: false },
       count: (voice: Voice) => (voice === "a" ? 3 : 2),
@@ -571,5 +571,106 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
   });
   it("doesn't score a cycle that was only listened to", () => {
     expect(scored([], ["a"]).scores).toEqual([]);
+  });
+});
+
+describe("Polyrhythm Trainer: a cycle keeps the tempo and the taps it was laid out with", () => {
+  const cut = (head: string) => cutScript("polyrhythm-trainer.html", head);
+  /** Plays cycles of 2 beats at 60 BPM; `during(bar, beat, scope)` runs after each beat is laid out. */
+  function play(
+    bars: number,
+    during: (bar: number, beat: number, scope: Record<string, any>) => void,
+    first: Record<string, any> = {},
+  ) {
+    let onBeat: (event: Record<string, unknown>) => void = () => {};
+    let changed: (event: unknown) => void = () => {};
+    const asked: [number, number][] = [];
+    const clock = {
+      ...{ bpm: 60, speed: 1, running: true },
+      onBeat: (then: typeof onBeat) => (onBeat = then),
+      setBpm: (bpm: number, time: number) => {
+        asked.push([bpm, time]);
+        clock.bpm = bpm;
+      },
+    };
+    const scope: Record<string, any> = {
+      ...{ a: 3, b: 2, ratio: "3:2", listening: false, current: null },
+      ...{ pendingRatio: null, nextBpm: null, hits: [], sounds: [] },
+      expected: { a: [], b: [] },
+      played: { a: [], b: [] },
+      starts: new Map(),
+      credited: new Map(),
+      guide: { checked: false },
+      count: (voice: Voice) => (voice === "a" ? 3 : 2),
+      yours: () => ["a"],
+      missMs: () => 100,
+      scoreCycle: () => {},
+      tempo: {
+        addEventListener: (_: string, then: typeof changed) => (changed = then),
+      },
+      lab: standIn({ clock }),
+      ...first,
+    };
+    scope.ask = (bpm: number) => changed({ detail: { bpm } });
+    runScript(
+      [
+        cut("lab.clock.onBeat("),
+        cut('tempo.addEventListener("change"'),
+        cut("function forget(pass) {"),
+        "scope.forget = forget;",
+      ].join("\n"),
+      Object.assign(scope, { scope }),
+    );
+    let time = 10;
+    for (let bar = 0; bar < bars; bar++)
+      for (let beat = 0; beat < 2; beat++) {
+        const { bpm } = clock;
+        onBeat({
+          ...{ time, bar, beat, bpm, countingIn: false },
+          ui: (draw: () => void) => draw(),
+        });
+        during(bar, beat, scope);
+        time += 60 / clock.bpm;
+      }
+    return { scope, asked };
+  }
+
+  it("takes a tempo changed while it plays on the next downbeat", () => {
+    const { scope, asked } = play(3, (bar, beat, { ask }) => {
+      if (bar === 0 && beat === 0) ask(120);
+    });
+    expect(asked).toEqual([[120, 12]]);
+    expect(
+      [...scope.starts.values()].map(({ start, length, bpm }) => [
+        start,
+        length,
+        bpm,
+      ]),
+    ).toEqual([
+      [10, 2, 60],
+      [12, 1, 120],
+      [13, 1, 120],
+    ]);
+  });
+
+  it("doesn't count taps from the count-in, but keeps an early first one", () => {
+    const { scope } = play(1, () => {}, {
+      played: { a: [8, 9, 9.95], b: [] },
+    });
+    expect(scope.played.a).toEqual([9.95]);
+  });
+
+  it("lets go of notes and taps from cycles long past", () => {
+    const { scope } = play(6, (bar, beat, { played }) => {
+      if (beat === 0) played.a.push(10 + bar * 2);
+    });
+    expect(scope.expected.a).toHaveLength(18);
+    scope.forget(4);
+    expect(scope.expected.a.map((note: { pass: number }) => note.pass)).toEqual(
+      [4, 4, 4, 5, 5, 5],
+    );
+    expect(scope.played.a).toEqual([18, 20]);
+    scope.forget(-1); // the first cycles have nothing before them
+    expect(scope.expected.a).toHaveLength(6);
   });
 });

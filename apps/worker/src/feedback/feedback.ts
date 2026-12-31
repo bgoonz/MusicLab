@@ -206,7 +206,7 @@ export function createFeedbackApp(deps: FeedbackDeps) {
       return c.json(
         {
           error:
-            "Lots of feedback has come in just now. Your message was still emailed; it'll be filed later.",
+            "Lots of feedback has come in just now, so it wasn't posted publicly.",
         },
         429,
       );

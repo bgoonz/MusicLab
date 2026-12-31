@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cutScript, runScript } from "./cut-script";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 
 /**
@@ -1121,5 +1122,113 @@ describe("where the notes go", () => {
         (p) => p.string === undefined,
       ),
     ).toBe(true);
+  });
+});
+
+describe("where Find it puts an interval", () => {
+  const FILE = "theory-calculator.html";
+  const functions = [
+    "const { Note, Interval, Key } =",
+    "function withOctave(",
+    "function findInterval(",
+    "const INSTRUMENTS =",
+    "const FRETS =",
+    "const STAFF_LOWEST =",
+    "const strings = () =>",
+    "const fretted = () =>",
+    "function stack(",
+    "function moved(",
+    "function fitted(",
+    "function onStrings(",
+    "function alongNeck(",
+    "function placed(",
+    "function spaced(",
+    "function show(",
+  ].map((head) => cutScript(FILE, head));
+  type Place = { midi: number; name: string; string?: number };
+  /** An interval looked up on an instrument: its notes there, what is ringed, and the line beside Play. */
+  const look = (
+    instrument: string,
+    from: string,
+    interval: string,
+    { down = false, clef = "treble" } = {},
+  ) => {
+    let ringed: string[] = [];
+    let line = "";
+    const places = runScript(
+      `${functions.join("\n")}
+       const result = findInterval(from, interval, down);
+       return show(result.names, result.chord, result.size);`,
+      {
+        ...{ instrument, from, interval, down, shape: 0 },
+        lab: { theory: fullTheory() },
+        $: () => ({ value: clef }),
+        showBoard: () => {},
+        light: (_: unknown, __: unknown, rest: string[]) => (ringed = rest),
+        legend: (text: string) => (line = text),
+        ...{ capital: String, a: String, intervalWords: String, say: String },
+      },
+    ) as Place[];
+    return { places, ringed, line };
+  };
+  const names = (places: Place[]) => places.map((n) => n.name);
+  // Half steps, by hand: an octave is 12, so a 10th is an octave and a 3rd.
+  const SIZES: Record<string, number> = {
+    "2m": 1,
+    "3M": 4,
+    "5P": 7,
+    "7M": 11,
+    "8P": 12,
+    "9m": 13,
+    "9M": 14,
+    "10m": 15,
+    "10M": 16,
+    "11P": 17,
+    "11A": 18,
+    "12P": 19,
+    "13m": 20,
+    "13M": 21,
+    "15P": 24,
+    "1A": 1,
+    "7d": 9,
+    "5A": 8,
+  };
+  const ROOTS = "C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B".split(" ");
+
+  it("plays a major 10th as a 10th, not a 3rd", () => {
+    expect(names(look("keyboard", "C", "10M").places)).toEqual(["C4", "E5"]);
+    expect(names(look("keyboard", "C", "3M").places)).toEqual(["C4", "E4"]);
+    expect(names(look("staff", "C", "9m").places)).toEqual(["C4", "Db5"]);
+    expect(names(look("staff", "Eb", "12P").places)).toEqual(["Eb4", "Bb5"]);
+    // Down from E, a major 10th: C.
+    expect(names(look("keyboard", "E", "10M", { down: true }).places)).toEqual([
+      "C4",
+      "E5",
+    ]);
+    // Two octaves from B would leave the three octaves on screen: an octave lower.
+    expect(names(look("keyboard", "B", "15P").places)).toEqual(["B3", "B5"]);
+  });
+  it("has the right distance from every note, up and down, everywhere it can be shown", () => {
+    for (const from of ROOTS)
+      for (const [interval, size] of Object.entries(SIZES))
+        for (const down of [false, true])
+          for (const instrument of ["keyboard", "guitar", "bass", "staff"]) {
+            const { places, ringed, line } = look(instrument, from, interval, {
+              down,
+            });
+            const [low, high] = places.map((n) => n.midi) as [number, number];
+            const which = `${instrument}: ${interval} ${down ? "down" : "up"} from ${from}`;
+            expect(high - low, which).toBe(size);
+            if (instrument === "keyboard") {
+              expect(low, which).toBeGreaterThanOrEqual(48);
+              expect(high, which).toBeLessThanOrEqual(83);
+            } else if (instrument !== "staff") {
+              const lost = places.some((n) => n.string === undefined);
+              if (instrument === "guitar") expect(lost, which).toBe(false);
+              // Too wide for a bass from here: both notes are ringed, and the line says so.
+              expect(ringed.length, which).toBe(lost ? 2 : 0);
+              expect(line !== "", which).toBe(lost);
+            }
+          }
   });
 });

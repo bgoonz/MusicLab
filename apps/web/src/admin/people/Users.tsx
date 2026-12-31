@@ -29,8 +29,11 @@ export function Users({ db }: { db: Firestore }) {
   const [more, setMore] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
 
   async function load(after: QueryDocumentSnapshot | null) {
+    setLoading(true);
+    setError("");
     try {
       const base = query(
         collection(db, "users"),
@@ -48,6 +51,8 @@ export function Users({ db }: { db: Firestore }) {
       setMore(snapshot.docs.length === PAGE);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setLoading(false);
     }
   }
   useEffect(() => {
@@ -74,13 +79,17 @@ export function Users({ db }: { db: Firestore }) {
       {openProfile && (
         <UserDetail key={openProfile.uid} db={db} profile={openProfile} />
       )}
-      {rows.length === 0 && !error && (
+      {rows.length === 0 && !error && !loading && (
         <p className={c("muted small")}>
           No accounts have signed in since profiles were added.
         </p>
       )}
       {more && rows.length > 0 && (
-        <button type="button" onClick={() => void load(cursor)}>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void load(cursor)}
+        >
           Load more
         </button>
       )}
@@ -94,6 +103,7 @@ function UserDetail({ db, profile }: { db: Firestore; profile: Profile }) {
     counts: Record<string, number>;
     tools: string[];
   } | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     const sub = (name: string) => collection(db, "users", profile.uid, name);
     void Promise.all([
@@ -113,7 +123,7 @@ function UserDetail({ db, profile }: { db: Firestore; profile: Profile }) {
           ),
         });
       })
-      .catch(() => setDetail({ counts: {}, tools: [] }));
+      .catch(() => setFailed(true));
   }, [db, profile.uid]);
 
   return (
@@ -127,7 +137,12 @@ function UserDetail({ db, profile }: { db: Firestore; profile: Profile }) {
         {profile.name} <code className={c("muted")}>{profile.uid}</code>{" "}
         <Link to={`/admin/people/${profile.uid}`}>Account page</Link>
       </strong>
-      {!detail ? (
+      {failed ? (
+        <span className={c("error small")}>
+          Couldn't read this account's counts. Close it and open it again to
+          retry.
+        </span>
+      ) : !detail ? (
         <span className={c("muted")}>Loading…</span>
       ) : (
         <>

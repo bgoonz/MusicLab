@@ -26,7 +26,22 @@ vi.mock("tone", () => ({
       this.notes.push(note);
       return this;
     }
+    // Tone forgets a note as soon as its release is scheduled.
+    _activeSources = new Map<number, { stop(time: number): void }[]>();
+    toSeconds(time?: number) {
+      return time ?? 10;
+    }
+    triggerRelease(note: number, time: number) {
+      for (const source of this._activeSources.get(note) ?? [])
+        source.stop(time);
+      this._activeSources.set(note, []);
+      return this;
+    }
+    releaseAll() {
+      return this;
+    }
   },
+  Frequency: (note: number) => ({ toMidi: () => note }),
   ToneAudioBuffers: class {
     map = new Map<string, unknown>();
     add(note: number, buffer: unknown) {
@@ -39,6 +54,7 @@ vi.mock("tone", () => ({
 }));
 
 const {
+  LayeredSampler,
   createSampleLibrary,
   nearestSample,
   onSampleFailure,
@@ -65,6 +81,27 @@ async function fetchedSamples() {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("Stop on notes whose end is already set", () => {
+  it("ends the ones still held and leaves a fading one to fade, which stopping again would bring back to full", () => {
+    const sampler = new LayeredSampler({ urls: {} });
+    const active = (
+      sampler as unknown as { _activeSources: Map<number, object[]> }
+    )._activeSources;
+    const note = (midi: number, release: number) => {
+      const source = { stop: vi.fn(), onended: () => {} };
+      active.set(midi, [source]);
+      sampler.triggerRelease(midi, release);
+      source.stop.mockClear();
+      return source.stop;
+    };
+    const fading = note(60, 9.7);
+    const held = note(64, 14);
+    sampler.releaseAll(); // now: 10
+    expect(fading).not.toHaveBeenCalled();
+    expect(held.mock.calls).toEqual([[10]]);
+  });
+});
 
 describe("drum velocity layers", () => {
   it("picks the nearest layer and scales it so loudness follows velocity", async () => {

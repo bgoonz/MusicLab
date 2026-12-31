@@ -20,6 +20,8 @@ import { SIGN_IN_LABEL } from "../services/sign-in-method";
 import styles from "./Live.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
 import { liveScene } from "../art/pages";
+import { LoadingStatus } from "../ui/LoadingStatus";
+import { loadPageAgain, needsPageLoad, pageLoadSettled } from "./camera-page";
 
 const c = classes(styles);
 
@@ -31,6 +33,17 @@ export function LiveGate({
 }) {
   const { db, user, auth } = useServices();
   const [error, setError] = useState("");
+  const [loadAgain] = useState(needsPageLoad);
+  useEffect(() => {
+    if (loadAgain) loadPageAgain();
+    else pageLoadSettled();
+  }, [loadAgain]);
+  if (loadAgain)
+    return (
+      <main className={c("page narrow")}>
+        <LoadingStatus>Opening live lessons…</LoadingStatus>
+      </main>
+    );
   if (!auth.canSignIn || !db) {
     return (
       <main className={c("page narrow")}>
@@ -215,6 +228,9 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             placeholder="Paste the lesson link"
             aria-label="Lesson link"
             onChange={(event) => setLink(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && joinId) navigate(`/live/${joinId}`);
+            }}
           />
           <Button
             disabled={!joinId}

@@ -53,6 +53,28 @@ describe("spacedReview", () => {
     expect(step.due).toBe(new Date(2026, 11, 1 + step.days).getTime());
   });
 
+  it("is due at the start of a day when the clocks change on the way", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      for (const seen of [new Date(2026, 10, 1, 9), new Date(2026, 2, 8, 0)]) {
+        const step = spacedReview(null, true, seen.getTime());
+        const due = new Date(step.due);
+        expect([due.getDate(), due.getHours()]).toEqual([
+          new Date(
+            seen.getFullYear(),
+            seen.getMonth(),
+            seen.getDate() + step.days,
+          ).getDate(),
+          0,
+        ]);
+      }
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
+    }
+  });
+
   it("never waits longer than the maximum", () => {
     expect(Math.max(...waits(20))).toBeLessThanOrEqual(MAXIMUM_DAYS);
   });

@@ -33,6 +33,31 @@ test("Chord Play-Along: thirty quick tempo steps save the last tempo with no err
   ).toHaveValue(last);
 });
 
+test("the last of several quick changes is kept when the page is reloaded at once", async ({
+  page,
+}) => {
+  const frame = await open(page, "chord-play-along");
+  const number = frame.locator("lab-tempo .lab-tempo-number");
+  await expect(number).toHaveValue("70");
+  // Quick presses, each saved, until the next has to wait its turn (up to 0.2 s): the reload comes while the last waits.
+  await frame
+    .getByRole("button", { name: "Faster" })
+    .evaluate(async (button) => {
+      for (let i = 0; i < 8; i++) {
+        (button as HTMLElement).click();
+        await new Promise((done) => setTimeout(done, 30));
+      }
+      (button as HTMLElement).click();
+    });
+  const last = await number.inputValue();
+  expect(Number(last)).toBeGreaterThan(70);
+  await page.reload();
+  await expect(status(page)).toHaveText("running");
+  await expect(
+    toolFrame(page).locator("lab-tempo .lab-tempo-number"),
+  ).toHaveValue(last);
+});
+
 test("Chromatic Tuner: the last reference pitch is kept when the tool is closed soon after the slider moves", async ({
   page,
 }) => {

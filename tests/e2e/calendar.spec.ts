@@ -518,7 +518,7 @@ test("Add to my calendar downloads the planned days as practice-lab.ics", async 
   expect(unfolded.match(/BEGIN:VEVENT/g)).toHaveLength(2);
   expect(unfolded).toMatch(
     new RegExp(
-      `UID:practice-lab-${day}-[^@\\r]+@practicelabmusic\\.com\\r\\nDTSTAMP:\\d{8}T\\d{6}Z\\r\\nDTSTART:${compact(day)}T073000\\r\\nDURATION:PT10M\\r\\nSUMMARY:10-minute warm-up\\r\\nDESCRIPTION:Slow\\\\, then fast\\r\\nEND:VEVENT`,
+      `UID:practice-lab-${day}@practicelabmusic\\.com\\r\\nDTSTAMP:\\d{8}T\\d{6}Z\\r\\nDTSTART:${compact(day)}T073000\\r\\nDURATION:PT10M\\r\\nSUMMARY:10-minute warm-up\\r\\nDESCRIPTION:Slow\\\\, then fast\\r\\nEND:VEVENT`,
     ),
   );
   expect(unfolded).toContain(
@@ -546,4 +546,73 @@ test("the month view fits all seven days beside the planner on a desktop screen"
     (e) => e.parentElement!.scrollWidth - e.parentElement!.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+/** Makes the browser's own storage refuse to read or write the calendar, as a full or broken disk does. */
+async function breakCalendar(page: Page, method: "get" | "put") {
+  await page.evaluate((name) => {
+    const proto = IDBObjectStore.prototype;
+    const real = proto[name] as (...args: unknown[]) => IDBRequest;
+    (proto as unknown as Record<string, unknown>)[name] = function (
+      this: IDBObjectStore,
+      ...args: unknown[]
+    ) {
+      if (this.name === "calendar")
+        throw new DOMException("The disk is full.", "QuotaExceededError");
+      return real.apply(this, args);
+    };
+  }, method);
+}
+
+test("a plan that couldn't be saved says so, and the message stays", async ({
+  page,
+}) => {
+  await withStarterRoutine(page);
+  const day = today();
+  await page.getByTestId(`add-${day}`).waitFor();
+  await breakCalendar(page, "put");
+  await page.getByTestId(`add-${day}`).click();
+  await page
+    .getByRole("menuitem", { name: "10-minute warm-up · 10 min" })
+    .click();
+  const error = page.getByTestId("calendar-error");
+  await expect(error).toContainText("Couldn't save");
+  // The week is read again, which used to wipe the message at once.
+  await expect(page.getByTestId(`day-${day}`).getByTestId("slot")).toHaveCount(
+    0,
+  );
+  await expect(error).toContainText("Couldn't save");
+});
+
+test("another week never shows this week's plan under its dates", async ({
+  page,
+}) => {
+  await withStarterRoutine(page);
+  const day = today();
+  await page.getByTestId(`add-${day}`).click();
+  await page
+    .getByRole("menuitem", { name: "10-minute warm-up · 10 min" })
+    .click();
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+  // The next week can't be read, so what is on screen is all the page knows about it.
+  await breakCalendar(page, "get");
+  await page.getByRole("button", { name: "Next week", exact: true }).click();
+  await expect(page.getByTestId(`day-${addDays(day, 7)}`)).toBeVisible();
+  await expect(page.getByTestId("calendar-error")).toBeVisible();
+  await expect(page.getByTestId("week").getByTestId("slot")).toHaveCount(0);
+});
+
+test("Edit note puts the keyboard in a day's note", async ({ page }) => {
+  await page.goto("/calendar");
+  const card = page.getByTestId(`day-${today()}`);
+  const options = card.getByRole("button", { name: /^Options for/ });
+  await options.click();
+  await page.getByRole("menuitem", { name: "Add a note" }).click();
+  await expect(card.getByTestId("day-note")).toBeFocused();
+  await card.getByTestId("day-note").fill("Slow practice");
+  await page.getByRole("heading", { name: "Calendar", level: 1 }).click();
+  await expect(page.getByTestId("calendar-save")).toHaveText("Saved");
+  await options.click();
+  await page.getByRole("menuitem", { name: "Edit note" }).click();
+  await expect(card.getByTestId("day-note")).toBeFocused();
 });

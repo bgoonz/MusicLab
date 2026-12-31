@@ -26,6 +26,16 @@ const FILTERS: Record<
   high: { type: "highpass", frequency: 2500, Q: 0.7 },
 };
 
+/** The pitch shifter's voices start this long (s) after it is built. */
+const SHIFTER_LEAD = 0.02;
+/** How long (s) a change of key or focus takes to fade across. */
+const FADE = 0.025;
+
+interface Path {
+  level: AudioParam;
+  teardown(): void;
+}
+
 /**
  * A two-voice delay-line pitch shifter (the classic "Jungle" design): each voice reads a delay
  * line whose length ramps steadily, which shifts the pitch, and the two voices cross-fade so the
@@ -53,7 +63,7 @@ function pitchShifter(
   }
   // One pass through each buffer takes windowSeconds / |1 - ratio| seconds.
   const rate = Math.abs(1 - ratio) / windowSeconds;
-  const start = context.currentTime + 0.02;
+  const start = context.currentTime + SHIFTER_LEAD;
   const nodes: AudioNode[] = [];
   const sources: AudioBufferSourceNode[] = [];
   for (const offset of [0, 0.5]) {
@@ -98,13 +108,26 @@ export function createMediaGraph(element: HTMLMediaElement): MediaGraph {
   preferPlayback();
   const context = new AudioContext();
   const source = context.createMediaElementSource(element);
-  let teardown: (() => void) | null = null;
+  /** The way through now, and the ones fading out behind it. */
+  let current: Path | null = null;
+  const leaving = new Map<Path, ReturnType<typeof setTimeout>>();
 
-  function set({ transpose, focus }: { transpose: number; focus: MediaFocus }) {
-    teardown?.();
-    source.disconnect();
-    const parts: (() => void)[] = [];
-    let tail: AudioNode = source;
+  /** One way from the file to the speakers, with its own level so it can fade in and out. */
+  function build({
+    transpose,
+    focus,
+  }: {
+    transpose: number;
+    focus: MediaFocus;
+  }): Path {
+    const input = context.createGain();
+    const level = context.createGain();
+    const parts: (() => void)[] = [
+      () => source.disconnect(input),
+      () => input.disconnect(),
+      () => level.disconnect(),
+    ];
+    let tail: AudioNode = input;
     if (focus !== "full") {
       const filter = context.createBiquadFilter();
       filter.type = FILTERS[focus].type;
@@ -114,18 +137,40 @@ export function createMediaGraph(element: HTMLMediaElement): MediaGraph {
       tail = filter;
       parts.push(() => filter.disconnect());
     }
-    if (transpose !== 0) {
-      const output = context.createGain();
-      parts.push(pitchShifter(context, tail, output, transpose), () =>
-        output.disconnect(),
-      );
-      output.connect(context.destination);
-    } else {
-      tail.connect(context.destination);
-    }
-    teardown = () => {
-      for (const part of parts) part();
+    if (transpose !== 0)
+      parts.push(pitchShifter(context, tail, level, transpose));
+    else tail.connect(level);
+    source.connect(input);
+    level.connect(context.destination);
+    return {
+      level: level.gain,
+      teardown() {
+        for (const part of parts) part();
+      },
     };
+  }
+
+  // A change while the song plays: the old way fades out as the new one fades in, so it doesn't tick.
+  function set(options: { transpose: number; focus: MediaFocus }) {
+    const old = current;
+    const path = build(options);
+    current = path;
+    if (!old) return;
+    // The pitch shifter's voices start this much later (pitchShifter).
+    const at = context.currentTime + SHIFTER_LEAD;
+    path.level.setValueAtTime(0, context.currentTime);
+    path.level.setTargetAtTime(1, at, FADE / 4);
+    old.level.setTargetAtTime(0, at, FADE / 4);
+    leaving.set(
+      old,
+      setTimeout(
+        () => {
+          leaving.delete(old);
+          old.teardown();
+        },
+        (SHIFTER_LEAD + FADE * 2) * 1000,
+      ),
+    );
   }
 
   return {
@@ -138,7 +183,13 @@ export function createMediaGraph(element: HTMLMediaElement): MediaGraph {
       return context.state === "suspended";
     },
     close() {
-      teardown?.();
+      for (const [path, timer] of leaving) {
+        clearTimeout(timer);
+        path.teardown();
+      }
+      leaving.clear();
+      current?.teardown();
+      current = null;
       source.disconnect();
       void context.close();
     },

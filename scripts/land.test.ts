@@ -19,17 +19,30 @@ const sources = new Map([
     "apps/web/src/main.tsx",
     'import { styles } from "@practice-lab/sdk/styles";',
   ],
-  ["apps/sandbox/src/run.ts", 'import { clock } from "@practice-lab/sdk";'],
+  [
+    "apps/sandbox/src/run.ts",
+    'import { clock } from "@practice-lab/sdk";\nimport("@practice-lab/sdk/lean");',
+  ],
   [
     "packages/sdk/package.json",
     JSON.stringify({
       name: "@practice-lab/sdk",
-      exports: { ".": "./src/index.ts", "./styles": "./src/styles.ts" },
+      exports: {
+        ".": "./src/index.ts",
+        "./styles": "./src/styles.ts",
+        "./lean": "./src/lean.ts",
+      },
     }),
   ],
   ["packages/sdk/src/index.ts", 'export * from "./clock";'],
   ["packages/sdk/src/clock.ts", "export const clock = 1;"],
   ["packages/sdk/src/styles.ts", "export const styles = 1;"],
+  ["packages/sdk/src/lean.ts", "export const lean = 1;"],
+  [
+    "packages/sdk/src/standalone.ts",
+    'import { installLab } from "./index";\nimport { player } from "./player";',
+  ],
+  ["packages/sdk/src/player.ts", "export const player = 1;"],
 ]);
 
 describe("partsFor", () => {
@@ -54,11 +67,28 @@ describe("partsFor", () => {
   });
 
   it("ships package code to whichever bundles hold it, and the builder's sources to the Worker", () => {
-    expect(parts(["packages/sdk/src/clock.ts"])).toEqual(["sandbox"]);
+    expect(parts(["packages/sdk/src/lean.ts"])).toEqual(["sandbox"]);
     expect(parts(["packages/sdk/src/styles.ts"])).toEqual(["app"]);
     expect(parts(["packages/sdk/REFERENCE.md"])).toEqual(["worker"]);
     expect(parts(["packages/generator/src/prompt.ts"])).toEqual(["worker"]);
     expect(parts(["packages/protocol/src/messages.ts"])).toContain("worker");
+  });
+
+  it("ships the app with what a downloaded tool's player holds, which only the app build puts on the site", () => {
+    expect(parts(["packages/sdk/src/standalone.ts"])).toEqual(["app"]);
+    expect(parts(["packages/sdk/src/player.ts"])).toEqual(["app"]);
+    expect(parts(["packages/sdk/src/score/sheet-standalone-stub.ts"])).toEqual([
+      "app",
+    ]);
+    expect(parts(["packages/sdk/src/clock.ts"])).toEqual(["sandbox", "app"]);
+  });
+
+  it("ships the sandbox when the addresses it is built with change, and Ask AI's services list to the Worker", () => {
+    expect(parts(["deploy.json"])).toEqual(["sandbox", "app"]);
+    expect(parts(["apps/web/src/admin/system/services.ts"])).toEqual([
+      "worker",
+      "app",
+    ]);
   });
 
   it("ships nothing for notes, tests and tooling", () => {
@@ -156,6 +186,26 @@ describe("passedRelease", () => {
         key,
       ),
     ).toBe(false);
+    // Both ran on this commit: the later one says.
+    const both = (full: boolean, affected: boolean) =>
+      passedRelease(
+        {
+          ...standard,
+          [BROWSER.name]: {
+            ...pass(BROWSER.name),
+            ok: full,
+            at: "2026-12-30T10:00:00Z",
+          },
+          "browser-affected": {
+            ...pass("browser-affected", "k:browser"),
+            ok: affected,
+            at: "2026-12-30T09:00:00Z",
+          },
+        },
+        key,
+      );
+    expect(both(false, true)).toBe(false);
+    expect(both(true, false)).toBe(true);
     const { lint: _lint, ...noLint } = standard;
     expect(
       passedRelease({ ...noLint, [BROWSER.name]: pass(BROWSER.name) }, key),

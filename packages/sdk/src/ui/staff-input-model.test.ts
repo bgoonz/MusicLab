@@ -89,6 +89,21 @@ describe("staff input model", () => {
   });
 });
 
+describe("triplets on the staff", () => {
+  it("are written as ABC tuplets, on one staff, on two and in rhythm mode", () => {
+    const tokens = parseStaffValue("C4:1/3 F#4:1/3 z:1/3 | G4:2/3 A4:1/3 B4");
+    const last = (options: Parameters<typeof staffInputAbc>[1]) =>
+      staffInputAbc(tokens, options).split("\n");
+    expect(last({}).at(-1)).toBe("(3:2:3 C/2 ^F/2 z/2 | (3:2:2 G A/2 B x2");
+    expect(last({ rhythm: true }).at(-1)).toBe(
+      "(3:2:3 B/2 B/2 z/2 | (3:2:2 B B/2 B x2",
+    );
+    const grand = last({ clef: "grand" });
+    expect(grand.at(-3)).toBe("(3:2:3 C/2 ^F/2 z/2 | (3:2:2 G A/2 B x2");
+    expect(grand.at(-1)).toBe("(3:2:3 x/2 x/2 z/2 | (3:2:2 x x/2 x x2");
+  });
+});
+
 describe("key-signature mode", () => {
   it("reads signs in the order written, once per letter", () => {
     expect(parseSignatureValue("F# c# x G# F# Bb2")).toEqual([

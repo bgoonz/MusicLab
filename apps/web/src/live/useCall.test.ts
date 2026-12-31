@@ -8,11 +8,13 @@ vi.mock("react", async (original) => ({
 
 import { useCall } from "./useCall";
 
-const track = (kind: "audio" | "video") => ({
+const track = (kind: "audio" | "video", deviceId = "built-in") => ({
   kind,
   enabled: true,
+  readyState: "live",
   stop: () => {},
   addEventListener: () => {},
+  getSettings: () => ({ deviceId }),
 });
 type Track = ReturnType<typeof track>;
 
@@ -41,16 +43,32 @@ class FakeStream {
 /** Each getUserMedia call, answered by the test. */
 let asked: { open: (stream: FakeStream) => void; fail: (e: Error) => void }[];
 let active: boolean;
+let music: boolean;
+/** The microphones plugged in, and what the page does when that changes. */
+let mics: string[];
+let devicesChanged: () => unknown;
 
 beforeEach(() => {
   asked = [];
   active = true;
+  music = true;
+  mics = ["built-in"];
   vi.stubGlobal("MediaStream", FakeStream);
   vi.stubGlobal("navigator", {
     mediaDevices: {
       getUserMedia: () =>
         new Promise((open, fail) => asked.push({ open, fail })),
-      enumerateDevices: async () => [],
+      getDisplayMedia: async () => new FakeStream([track("video", "screen")]),
+      enumerateDevices: async () =>
+        mics.map((deviceId) => ({
+          kind: "audioinput",
+          deviceId,
+          label: "Mic",
+        })),
+      addEventListener: (_: string, changed: () => unknown) => {
+        devicesChanged = changed;
+      },
+      removeEventListener: () => {},
     },
   });
   vi.stubGlobal("window", {
@@ -67,7 +85,7 @@ const join = () =>
       role: null,
       uid: "u1",
       session: "s1",
-      music: true,
+      music,
       active,
     }),
   );
@@ -131,4 +149,64 @@ it("a microphone error goes away once another one opens", async () => {
   asked[3]!.open(new FakeStream([track("audio")]));
   await call.settle();
   expect(call.result.mediaError).toBe("");
+});
+
+it("music mode switched while the microphone is opening still switches it", async () => {
+  const call = join();
+  music = false;
+  call.render();
+  asked[0]!.open(stream());
+  await call.settle();
+  expect(asked).toHaveLength(2);
+});
+
+it("a camera turned off while the screen is shared leaves the screen on", async () => {
+  const call = join();
+  const opened = stream();
+  const camera = opened.getVideoTracks()[0]!;
+  asked[0]!.open(opened);
+  await call.settle();
+  await call.result.toggleShare();
+  await call.settle();
+  call.result.toggleCamera();
+  await call.settle();
+  const shown = call.result.local!.getVideoTracks()[0]!;
+  expect(shown.getSettings().deviceId).toBe("screen");
+  expect(shown.enabled).toBe(true);
+  expect(camera.enabled).toBe(false);
+});
+
+it("Camera on opens a camera when the lesson started without one", async () => {
+  const call = join();
+  asked[0]!.open(new FakeStream([track("audio")]));
+  await call.settle();
+  call.result.toggleCamera();
+  expect(asked).toHaveLength(2);
+  asked[1]!.open(new FakeStream([track("video")]));
+  await call.settle();
+  expect(call.result.cameraOn).toBe(true);
+  expect(call.result.local!.getVideoTracks()[0]!.enabled).toBe(true);
+});
+
+it("goes back to the chosen microphone when it is plugged in again", async () => {
+  mics = ["built-in", "interface"];
+  const call = join();
+  asked[0]!.open(stream());
+  await call.settle();
+  call.result.setAudioInput("interface");
+  asked[1]!.open(new FakeStream([track("audio", "built-in")]));
+  await call.settle();
+  mics = ["built-in"];
+  await devicesChanged();
+  expect(asked).toHaveLength(2);
+  mics = ["built-in", "interface"];
+  const changed = devicesChanged();
+  await call.settle();
+  expect(asked).toHaveLength(3);
+  asked[2]!.open(new FakeStream([track("audio", "interface")]));
+  await changed;
+  await call.settle();
+  expect(call.result.local!.getAudioTracks()[0]!.getSettings().deviceId).toBe(
+    "interface",
+  );
 });

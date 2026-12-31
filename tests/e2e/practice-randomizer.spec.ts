@@ -62,7 +62,9 @@ test("the chord randomizer opens on Play with four settings and the rest under A
     "current.progression.chords[0].numeral",
   )) as string;
   await frame.locator("#roll").click();
-  await expect(frame.locator("#status")).toHaveText("Roll 2");
+  // With a chord kept, no roll number alone gives this one.
+  await expect(frame.locator("#status")).toHaveText("Your own mix");
+  await expect(frame.locator("#passage")).toHaveValue("2");
   expect(await sandbox.evaluate("current.progression.chords[0].numeral")).toBe(
     numeral,
   );
@@ -71,7 +73,7 @@ test("the chord randomizer opens on Play with four settings and the rest under A
   ).toHaveText("Locked");
   // New chords and New rhythm sit by what they change.
   await frame.locator("#roll-rhythm").click();
-  await expect(frame.locator("#status")).toHaveText("Roll 3");
+  await expect(frame.locator("#passage")).toHaveValue("3");
   await frame.locator("#play").click();
   await expect(frame.locator("#play")).toHaveText("Stop");
   await frame.locator("#play").click();

@@ -166,6 +166,89 @@ describe('a request survives its stream breaking (9 December: "Load failed" on i
     expect((await ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
+  /** A paid and free app with $5 of credits for "a"; `during` happens inside the model call. */
+  const cancellable = async (during: () => Promise<unknown>) => {
+    const ledger = new CreditLedger(d1());
+    const chat: ChatModel = {
+      complete: async (request) => {
+        await during();
+        return {
+          text: TOOL_REPLY,
+          finishReason: "stop",
+          usage: {
+            model: request.model,
+            promptTokens: 10,
+            completionTokens: 20,
+            cachedTokens: 0,
+            cost: 0.1,
+          },
+        };
+      },
+    };
+    const t = setup({
+      ledger,
+      chat,
+      paidChat: chat,
+      config: {
+        billing: {
+          ...readConfig({ FIREBASE_PROJECT_ID: "p" }).billing,
+          live: true,
+          holdUsd: 1,
+          paidModels: ["openai/gpt-6.2-sol"],
+          paidMaxTokens: 32_000,
+        },
+      },
+    });
+    await ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 5_000_000,
+      now: 1,
+    });
+    const build = async (payWith: "free" | "credits") => {
+      const response = await t.request("/free/generate", {
+        user: "a",
+        body: { mode: "create", prompt: "a drone", payWith, runId },
+      });
+      const text = await response.text();
+      const run = await (
+        await t.request(`/free/run/${runId}`, { user: "a" })
+      ).json();
+      return { text, run };
+    };
+    return { t, ledger, build };
+  };
+
+  it("a cancel in a build's last moment isn't charged or counted as a build (10-9)", async () => {
+    for (const payWith of ["credits", "free"] as const) {
+      const app = await cancellable(() =>
+        app.t.store.cancelRunResult("a", runId),
+      );
+      const { text, run } = await app.build(payWith);
+      expect(text, payWith).not.toContain('"type":"tool"');
+      expect(run).toMatchObject({ status: "failed", code: "cancelled" });
+      expect((await app.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+      expect((await app.t.store.usage("a")).builds).toBe(0);
+    }
+  });
+
+  it("a cancel that arrives before the run starts stops it (10-9)", async () => {
+    const app = await cancellable(
+      () => new Promise((resolve) => setTimeout(resolve, 50)),
+    );
+    expect(
+      await (
+        await app.t.request(`/free/run/${runId}/cancel`, {
+          user: "a",
+          body: {},
+        })
+      ).json(),
+    ).toEqual({ cancelled: true });
+    const { run } = await app.build("credits");
+    expect(run).toMatchObject({ status: "failed", code: "cancelled" });
+    expect((await app.ledger.balance("a")).balanceMicro).toBe(5_000_000);
+  });
+
   // Build reliability, "find where builds stop" (17 December): a run stranded by a Worker that was
   // stopped mid-run (a deploy, or the runtime ending the request) never reaches its settling code.
   it("reports a run the Worker never finished as failed, and frees the slot for the next build", async () => {

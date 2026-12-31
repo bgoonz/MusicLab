@@ -190,7 +190,19 @@ export function newLesson(input: {
   };
 }
 
-/** Replace a lesson's notes and plan with a fresh digest, keeping plan items that already have tools or are done. */
+/** Whether AI notes would replace something the musician wrote: other notes than what was pasted, or plan items. */
+export function replacesOwnWork(lesson: LessonRecord): boolean {
+  return (
+    lesson.cleaned ||
+    lesson.notes.trim() !== rawNotes(lesson.transcript).trim() ||
+    lesson.plan.some((item) => !item.toolId && !item.done)
+  );
+}
+
+/** The title a lesson gets when nobody named it: only that one gives way to the AI's. */
+const UNNAMED = /^Lesson on \d{4}-\d{2}-\d{2}$/;
+
+/** Replace a lesson's notes and plan with a fresh digest, keeping its name and the plan items that already have tools or are done. */
 export function applyDigest(
   lesson: LessonRecord,
   digest: LessonDigest,
@@ -200,7 +212,7 @@ export function applyDigest(
   const keptTitles = new Set(kept.map((item) => item.title.toLowerCase()));
   return {
     ...lesson,
-    title: lesson.cleaned ? lesson.title : digest.title,
+    title: UNNAMED.test(lesson.title) ? digest.title : lesson.title,
     summary: digest.summary,
     topics: digest.topics,
     notes: digest.notes,

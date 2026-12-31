@@ -23,14 +23,20 @@ export { RatingBadge } from "./RatingBadge";
 
 const c = classes(styles);
 
-/** Choose a rating from 1 to 10: a row of numbered buttons (keyboard: arrow keys). */
-function ScoreInput({
+/** Choose a rating from 1 to 10: a row of numbered buttons (keyboard: arrow keys, which take the focus along). */
+export function ScoreInput({
   value,
   onChange,
 }: {
   value: number;
   onChange: (value: number) => void;
 }) {
+  const move = (from: HTMLElement, next: number) => {
+    onChange(next);
+    (
+      from.parentElement?.children[next - 1] as HTMLElement | undefined
+    )?.focus();
+  };
   return (
     <div
       className={c("score-input")}
@@ -59,11 +65,14 @@ function ScoreInput({
             onKeyDown={(event) => {
               if (event.key === "ArrowRight" || event.key === "ArrowUp") {
                 event.preventDefault();
-                onChange(Math.min(RATING_MAX, (value || 0) + 1));
+                move(
+                  event.currentTarget,
+                  Math.min(RATING_MAX, (value || 0) + 1),
+                );
               }
               if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
                 event.preventDefault();
-                onChange(Math.max(1, (value || 2) - 1));
+                move(event.currentTarget, Math.max(1, (value || 2) - 1));
               }
             }}
           >
@@ -162,7 +171,10 @@ export function Ratings({
       await refresh();
       setState({ kind: "saved" });
     } catch (error) {
-      setState({ kind: "error", message: (error as Error).message });
+      setState({
+        kind: "error",
+        message: explainActionError(t("Couldn't save your review."), error),
+      });
     }
   }
 
