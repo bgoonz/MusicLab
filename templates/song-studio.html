@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -1846,7 +1846,7 @@
       return chosenOne()
         ? !whole
         : (!stemLines && !single) ||
-            (!!namedHeard && !!band && namedKey(band) !== namedHeard);
+            (!!namedHeard && (!band || namedKey(band) !== namedHeard));
     if (!notes) return false;
     if (chosenOne()) return !whole;
     if (!band) return !!namedHeard;

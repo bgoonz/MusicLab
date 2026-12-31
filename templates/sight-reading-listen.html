@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 22,
+    "version": 23,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -3022,7 +3022,8 @@
       carried: { value: async () => ({}) },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });

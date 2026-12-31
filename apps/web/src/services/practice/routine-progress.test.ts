@@ -3,6 +3,7 @@ import {
   PROGRESS_MAX_AGE_MS,
   clearRoutineProgress,
   loadRoutineProgress,
+  moveRoutineProgress,
   proofTokenOf,
   saveRoutineProgress,
   type RoutineProgress,
@@ -195,4 +196,17 @@ describe("routine progress (D-3: an interrupted routine picks up again)", () => 
     clearRoutineProgress("me", "r1", store);
     expect(loadRoutineProgress("me", routine, NOW, store)).toBeNull();
   });
+});
+
+it("a routine left halfway before signing in goes on in the account, not over the account's own", () => {
+  const store = new MemoryStorage();
+  const at = (owner: string) => loadRoutineProgress(owner, routine, NOW, store);
+  saveRoutineProgress("guest", progress(), store);
+  moveRoutineProgress("guest", "me", "r1", store);
+  expect(at("me")?.seconds).toEqual([300, 42, 0]);
+  expect(at("guest")).toBeNull();
+  // Left halfway on this device again, signed out; the account's stays as it is.
+  saveRoutineProgress("guest", progress({ seconds: [5, 0, 0] }), store);
+  moveRoutineProgress("guest", "me", "r1", store);
+  expect(at("me")?.seconds).toEqual([300, 42, 0]);
 });

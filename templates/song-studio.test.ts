@@ -811,6 +811,24 @@ describe("Song Studio: a song that isn't separated, its instruments named", () =
     expect(scope.stemLines).toBeNull();
     expect(asked).toHaveLength(2);
   });
+  it("separated too, is written again once nothing is ticked any more", () => {
+    const { scope } = page();
+    Object.assign(scope, {
+      layout: "auto",
+      stemLines: {},
+      namedHeard: "voice,electric_bass|parts",
+      ticked: [],
+    });
+    scope.lab.media.stems.status = "ready";
+    const again = () =>
+      runScript(
+        `${["const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain ="].map(cut).join("\n")} return hearAgain();`,
+        scope,
+      );
+    expect(again()).toBe(true);
+    scope.namedHeard = ""; // heard the usual way since
+    expect(again()).toBe(false);
+  });
   it("isn't sent again by itself when that failed", async () => {
     const { asked, go } = page(false);
     await go("auto");

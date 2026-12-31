@@ -1,5 +1,5 @@
 import { Interval, Note } from "tonal";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /** Keyboard Shapes: pieces of its script, run with stand-ins for the page. */
@@ -351,4 +351,36 @@ it("Build it shows every key the shape needs on a phone, wherever it starts", ()
         expect(at + WIDTH).toBeLessThanOrEqual(left + clientWidth);
       }
     }
+});
+
+it("an interval answered on a phone leaves the keys where they are, both notes in view", () => {
+  const revealed = vi.fn();
+  const marks: unknown[][] = [];
+  runScript(
+    `${cutScript(FILE, "function light(")} ${cutScript(FILE, "function onKey(")}
+     try { onKey({ detail: { midi: 77, source: "touch" } }); } catch (done) { if (done !== stop) throw done; }`,
+    {
+      answered: false,
+      direction: "build",
+      mode: "intervals",
+      current: { start: 65, midis: [65, 77] },
+      keys: {
+        clear: () => {},
+        highlight: (...mark: unknown[]) => marks.push(mark),
+      },
+      reveal: revealed,
+      // Up to the marks: the words come after.
+      stop: "marked",
+      Note: {
+        fromMidi: () => {
+          throw "marked";
+        },
+      },
+    },
+  );
+  expect(marks).toEqual([
+    [65, "hint"],
+    [77, "good"],
+  ]);
+  expect(revealed).not.toHaveBeenCalled();
 });

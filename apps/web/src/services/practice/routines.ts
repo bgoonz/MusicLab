@@ -449,43 +449,5 @@ export function suggestPickUp(outcomes: DrillOutcome[]): string {
     .join(" ");
 }
 
-/**
- * A drill's result when its tool started again (a reload, Back to the drills, Reset): the tool counts from nothing,
- * so what it says now goes with `before`, the result from before that start.
- */
-export function joinResults(
-  before: SessionResult | undefined,
-  now: SessionResult,
-): SessionResult {
-  if (!before) return now;
-  const sum = (key: "attempts" | "correct" | "reps") =>
-    before[key] === undefined && now[key] === undefined
-      ? {}
-      : { [key]: Math.min(1_000_000, (before[key] ?? 0) + (now[key] ?? 0)) };
-  const items = (key: "missed" | "correctItems", most: number) => {
-    // The newest are kept when there are too many.
-    const all = [...new Set([...(now[key] ?? []), ...(before[key] ?? [])])];
-    return all.length ? { [key]: all.slice(0, most) } : {};
-  };
-  const measurements = Object.entries({
-    ...now.measurements,
-    ...before.measurements,
-    ...now.measurements,
-  }).slice(0, 10);
-  const both = [before.summary, now.summary].filter(Boolean).join("; ");
-  const summary = both.length <= 200 ? both : (now.summary ?? before.summary);
-  return {
-    ...(summary ? { summary } : {}),
-    ...sum("attempts"),
-    ...sum("correct"),
-    ...sum("reps"),
-    ...(measurements.length
-      ? { measurements: Object.fromEntries(measurements) }
-      : {}),
-    ...items("missed", 30),
-    ...items("correctItems", 60),
-  };
-}
-
 export const formatSeconds = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
