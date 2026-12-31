@@ -220,7 +220,7 @@ export default {
     },
     {
       q: "Is my song uploaded?",
-      a: "Not when you just open it. The usual way works on your device. The song is sent only when you press a button to separate it, or name two or more instruments to have each written apart. Our service deletes the song when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days. The [privacy policy](/privacy) has the details.",
+      a: "Not when you just open it. The usual way works on your device. The song is sent only when you press a button to separate it, or name two or more instruments to have each written apart. What the service keeps, and for how long, is in the [privacy policy](/privacy).",
     },
     {
       q: "Can I leave the page while it works?",
