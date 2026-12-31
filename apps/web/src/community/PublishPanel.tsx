@@ -1,5 +1,5 @@
 import { forgetPublishedIds } from "../library/published-ids";
-import { scrollBehavior } from "../app/interaction/motion";
+import { focusIfLost, scrollBehavior } from "../app/interaction/motion";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useWarmAppCheck } from "../app/account/useWarmAppCheck";
 import { useServices } from "../app/services";
@@ -7,7 +7,10 @@ import { useAiOff } from "../app/settings/settings";
 import { checkBeforePublish } from "../services/community/publish-check";
 import { drawTool } from "../services/tools/drawings";
 import { FREE_API } from "../services/ai/generation";
-import { myModeration, type ModerationRecord } from "../services/community/moderation";
+import {
+  myModeration,
+  type ModerationRecord,
+} from "../services/community/moderation";
 import { CATEGORIES, type Category } from "@practice-lab/protocol";
 import {
   INSTRUMENTS,
@@ -138,6 +141,20 @@ export function PublishPanel({
     };
   }, [db, user]);
 
+  /** The button pressed has gone: the one in its place, or the form itself (a field would open a phone's keyboard). */
+  const keepPlace = () =>
+    focusIfLost(
+      () =>
+        box.current?.querySelector<HTMLElement>(
+          'form, [data-testid="publish"], [data-testid="view-published"]',
+        ),
+      { preventScroll: true },
+    );
+  const show = (form: boolean) => {
+    setOpen(form);
+    keepPlace();
+  };
+
   if (!drawn) return null;
 
   // On a tool's page the panel is a small card; in the workshop it sits on its own line.
@@ -222,6 +239,7 @@ export function PublishPanel({
             },
           ),
         });
+        keepPlace();
         return;
       }
       const entry = await publishVersion(
@@ -270,6 +288,7 @@ export function PublishPanel({
             : explainActionError(t("Couldn't publish it."), error),
       });
     }
+    keepPlace();
   }
 
   async function unpublish() {
@@ -291,10 +310,12 @@ export function PublishPanel({
         kind: "error",
         message: explainActionError(t("Couldn't unpublish it."), error),
       });
+      keepPlace();
       return;
     }
     setPublished(null);
     setState({ kind: "idle" });
+    keepPlace();
     onChange?.();
   }
 
@@ -356,6 +377,7 @@ export function PublishPanel({
       ) : open ? (
         <form
           className={c("publish-form")}
+          tabIndex={-1}
           onSubmit={(event) => {
             event.preventDefault();
             void publish();
@@ -434,11 +456,11 @@ export function PublishPanel({
             >
               {t("Publish")}
             </Button>
-            <Button onClick={() => setOpen(false)}>{t("Cancel")}</Button>
+            <Button onClick={() => show(false)}>{t("Cancel")}</Button>
           </div>
         </form>
       ) : inline ? (
-        <Button data-testid="publish" onClick={() => setOpen(true)}>
+        <Button data-testid="publish" onClick={() => show(true)}>
           {t("Publish to community")}
         </Button>
       ) : (
@@ -448,7 +470,7 @@ export function PublishPanel({
               "Not published. Share it in the Community so other musicians can use it.",
             )}
           </span>
-          <Button data-testid="publish" onClick={() => setOpen(true)}>
+          <Button data-testid="publish" onClick={() => show(true)}>
             {t("Publish to community")}
           </Button>
         </div>

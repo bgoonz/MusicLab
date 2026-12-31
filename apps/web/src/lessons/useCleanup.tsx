@@ -15,6 +15,7 @@ import {
   withRecovery,
 } from "../services/ai/run-recovery";
 import { heldRuns, holdRun } from "../services/ai/build-history";
+import { afterCancel, noteCancel } from "../services/ai/after-cancel";
 import type { ToolGenerator } from "../services/ai/generation";
 import {
   forgetRequest,
@@ -65,7 +66,9 @@ export function useLessonCleanup() {
   const cancel = () => {
     abort.current?.abort();
     const run = running.current;
-    if (run?.cancel) void run.cancel(run.runId);
+    if (!run?.cancel) return;
+    noteCancel();
+    void run.cancel(run.runId);
   };
   // Leaving the page: nobody would get the notes.
   useEffect(() => () => cancel(), []);
@@ -125,22 +128,24 @@ export function useLessonCleanup() {
       }
       const result = await withRecovery(
         (signal) =>
-          generator.digestLesson(
-            {
-              transcript,
-              ...modelFields(ai.model, DEFAULT_MODEL),
-              effort: ai.effort,
-              ...(ai.about ? { about: ai.about } : {}),
-            },
-            (event) => setState((s) => progressAfter(s, event, Date.now())),
-            signal,
-            {
-              ...(replace ? { replace: true } : {}),
-              ...(runId ? { runId } : {}),
-              onOwnKey: () => {
-                if (runId) forgetRequest(user.id, runId);
+          afterCancel(signal, () =>
+            generator.digestLesson(
+              {
+                transcript,
+                ...modelFields(ai.model, DEFAULT_MODEL),
+                effort: ai.effort,
+                ...(ai.about ? { about: ai.about } : {}),
               },
-            },
+              (event) => setState((s) => progressAfter(s, event, Date.now())),
+              signal,
+              {
+                ...(replace ? { replace: true } : {}),
+                ...(runId ? { runId } : {}),
+                onOwnKey: () => {
+                  if (runId) forgetRequest(user.id, runId);
+                },
+              },
+            ),
           ),
         {
           runId,

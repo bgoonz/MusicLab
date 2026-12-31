@@ -6,14 +6,14 @@
 }
 /* The iPad app with the sidebar (phone app M15): the page, its banners and its ← start below the status bar,
    which a strip of the page's colour covers (global.css). Share and ? keep their place (global.css). */
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   :global(html.native-app) .app-main {
     padding-top: var(--safe-top);
   }
 }
 /* The rail's colour runs the full height of long pages, below the sticky sidebar. Beside it stays clear, so
    the body's colour and the page shimmer (PageShimmer, z-index -1) show through. */
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   .app {
     background: linear-gradient(
       to right,
@@ -45,7 +45,9 @@
   display: flex;
   flex-direction: column;
 }
-@media (max-width: 960px), (max-height: 500px) {
+/* Phones and small tablets. A phone held sideways is told by its height, but only up to 1020px wide: an iPad
+   held sideways is as low while its keyboard is up in the app, and keeps its sidebar. The same in every file. */
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   /* The bar on top, then the page filling the rest of the screen: a short page ends at the bottom edge
      instead of scrolling by the bar's height. */
   .app {
@@ -70,7 +72,7 @@
 }
 /* Landscape phones: the top bar isn't sticky, so Back, Share and ? are placed in its row against the whole
    app (global.css, PageBack.module.css) and scroll away with it. */
-@media (max-height: 500px) {
+@media (max-width: 1020px) and (max-height: 500px) {
   .app {
     position: relative;
   }

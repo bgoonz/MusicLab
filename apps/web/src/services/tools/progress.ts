@@ -19,7 +19,13 @@ export interface ProgressRepository {
   loadWithSource?(toolId: string): Promise<{ data: unknown; cached: boolean }>;
   /** From the server only: what it has and when that was saved (ms), or null when it has nothing. */
   loadDated?(toolId: string): Promise<{ data: unknown; at: number } | null>;
+  /** What the tool open on this page has saved or loaded, for a copy of it; the tool hasn't seen anything by it. */
+  peek?(toolId: string): Promise<unknown | null>;
 }
+
+/** What to copy of a tool that may be open: a `load` would count as the tool having seen what another device saved. */
+export const peekProgress = (progress: ProgressRepository, toolId: string) =>
+  progress.peek ? progress.peek(toolId) : progress.load(toolId);
 
 const PREFIX = "practice-lab:progress:";
 

@@ -1088,6 +1088,9 @@ export class SyncEngine {
     // A repeat may find the first try's file, so what that one carried is kept.
     const sent = ready.sent ?? { size: copy.size, modified: copy.modified };
     await this.#edit(key, (record) => ({ ...record, token, sent }));
+    // Deleted while the service was asked: it isn't sent, or the next look would bring it back everywhere.
+    const still = await this.#get(key);
+    if (!still || still.trash) return;
     const { file, existed } = await service
       .create(token, {
         path: copy.path,

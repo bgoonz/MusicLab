@@ -3,6 +3,8 @@ import { t } from "../i18n";
 import type { Tool } from "@practice-lab/protocol";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { pageItself } from "../app/interaction/keep-place";
+import { focusIfLost } from "../app/interaction/motion";
 import { useServices } from "../app/services";
 import { loadTemplate } from "../library/templates/templates";
 import {
@@ -13,6 +15,16 @@ import {
 } from "../library/templates/template-update";
 import type { ToolRecord } from "../services/tools/tools";
 import { Button, Notice } from "../ui";
+
+/** The button pressed has gone: the bar's first one now, or the page once the bar has gone too. */
+const keepPlace = () =>
+  focusIfLost(
+    () =>
+      document.querySelector<HTMLElement>(
+        '[data-testid="template-update-bar"] button, [data-testid="template-updated"] a',
+      ) ?? pageItself(),
+    { preventScroll: true },
+  );
 
 /**
  * On a saved copy of a template that has improved since: "Update to the latest version". Updating
@@ -79,11 +91,13 @@ export function TemplateUpdateBar({
     } catch {
       setStep("failed");
     }
+    keepPlace();
   }
 
   function notNow() {
     if (offer) dismiss(record.id, offer.latest);
     setHidden(true);
+    keepPlace();
   }
 
   if (step === "confirm" || step === "busy")
@@ -119,7 +133,10 @@ export function TemplateUpdateBar({
             variant="ghost"
             size="sm"
             disabled={step === "busy"}
-            onClick={() => setStep("offer")}
+            onClick={() => {
+              setStep("offer");
+              keepPlace();
+            }}
           >
             {t("Cancel")}
           </Button>
@@ -137,7 +154,10 @@ export function TemplateUpdateBar({
             variant="primary"
             size="sm"
             data-testid="template-update"
-            onClick={() => setStep("confirm")}
+            onClick={() => {
+              setStep("confirm");
+              keepPlace();
+            }}
           >
             {t("Update to the latest version")}
           </Button>

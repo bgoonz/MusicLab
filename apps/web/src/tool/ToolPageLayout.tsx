@@ -85,7 +85,9 @@ export function ToolPageLayout({
     (direction: ToolDirection) => {
       if (
         !neighbors ||
-        !matchMedia("(max-width: 720px), (max-height: 500px)").matches
+        !matchMedia(
+          "(max-width: 720px), (max-width: 1020px) and (max-height: 500px)",
+        ).matches
       )
         return;
       if (

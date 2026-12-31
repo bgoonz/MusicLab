@@ -257,6 +257,20 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     }
   }
 
+  async peek(toolId: string): Promise<unknown | null> {
+    if (this.#view.has(toolId)) return this.#view.get(toolId) ?? null;
+    const local = this.#read(toolId);
+    if (local?.pending) return local.pending === "clear" ? null : local.data;
+    const remote = this.#loadRemote(toolId);
+    if (!local) return (await remote).data;
+    try {
+      const { data, cached } = await withTimeout(remote, this.#loadTimeoutMs);
+      return cached && local.data !== null ? local.data : data;
+    } catch {
+      return local.data;
+    }
+  }
+
   async #loadRemote(toolId: string) {
     return this.#remote.loadWithSource
       ? this.#remote.loadWithSource(toolId)

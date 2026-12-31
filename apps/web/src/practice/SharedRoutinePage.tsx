@@ -151,9 +151,15 @@ export function SharedRoutinePage() {
   if (!shared)
     return (
       <NotFoundPage
-        detail={t(
-          "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
-        )}
+        detail={
+          copy
+            ? t(
+                "This routine isn't shared any more. Your own copy stays in your routines.",
+              )
+            : t(
+                "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
+              )
+        }
         back={back}
       />
     );

@@ -184,7 +184,7 @@
 }
 
 /* Phones and landscape phones: a slim bar; the menu opens as a drawer from the left. */
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   .sidebar {
     position: relative;
     height: auto;
@@ -314,7 +314,7 @@
 /* The iOS and Android app on phones: the tab bar is the navigation (TabBar.tsx), so there is no menu button
    or drawer; what the drawer alone held (theme, account, feedback, beta pages) is on the Settings tab. The
    bar keeps the height the 44px button gave it. */
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   :global(html.native-app) .menu-button,
   :global(html.native-app) .menu,
   :global(html.native-app) .scrim {

@@ -9,8 +9,11 @@ const fake = vi.hoisted(() => ({
   /** What reading the credits answers, in turn (the last one stays); null: it fails. */
   reads: [] as unknown[],
   refund: vi.fn(),
+  refreshFree: vi.fn(),
 }));
-vi.mock("../../services/ai/generation", () => ({ FREE_API: "https://worker.test" }));
+vi.mock("../../services/ai/generation", () => ({
+  FREE_API: "https://worker.test",
+}));
 vi.mock("../../services/worker-request", () => ({
   workerFetch: async () => {
     const read = fake.reads.length > 1 ? fake.reads.shift() : fake.reads.at(0);
@@ -28,7 +31,12 @@ vi.mock("../../services/analytics/funnel", () => ({
 }));
 vi.mock("./checkout-measurement-deps", () => ({}));
 vi.mock("../ai/ai", () => ({
-  useAi: () => ({ free: null, keySource: "none", payer: "credits" }),
+  useAi: () => ({
+    free: null,
+    keySource: "none",
+    payer: "credits",
+    refreshFree: fake.refreshFree,
+  }),
   useFreeOffer: () => null,
 }));
 vi.mock("../interaction/ConfirmDialog", () => ({
@@ -85,6 +93,7 @@ beforeEach(() => {
   vi.stubGlobal("location", { search: "", pathname: "/settings", hash: "" });
   vi.stubGlobal("window", globalThis);
   fake.refund.mockReset();
+  fake.refreshFree.mockReset();
 });
 
 const byId = (root: unknown, id: string) =>
@@ -120,6 +129,39 @@ it("says a refund went through when only its answer was lost", async () => {
     "Refunded to your card",
   );
   expect(byId(card, "refund-request")).toBeNull();
+  // The builder no longer offers to pay with them.
+  expect(fake.refreshFree).toHaveBeenCalledTimes(1);
+});
+
+it("shows credits just bought once Stripe has confirmed them, without a reload", async () => {
+  vi.stubGlobal("location", {
+    search: "?credits=bought",
+    pathname: "/settings",
+    hash: "",
+  });
+  const none = { ...before, availableMicro: 0, history: [] };
+  fake.reads = [none, none, before];
+  const later: (() => void)[] = [];
+  const realTimeout = globalThis.setTimeout;
+  const timer = vi
+    .spyOn(globalThis, "setTimeout")
+    .mockImplementation(((run: () => void, ms?: number) =>
+      ms && ms >= 2_000
+        ? later.push(run)
+        : realTimeout(run, ms)) as typeof setTimeout);
+  const panel = await billing();
+  const balance = () =>
+    byId(panel.result, "credits-balance")!.props.children as string;
+  expect(balance()).toBe("0");
+  for (const run of later) {
+    run();
+    await panel.settle();
+    // The balance stays on screen while it is read again.
+    expect(balance()).toMatch(/^\d/);
+  }
+  timer.mockRestore();
+  expect(balance()).toBe("500");
+  expect(fake.refreshFree).toHaveBeenCalled();
 });
 
 it("doesn't say there is no activity when it couldn't be loaded", async () => {

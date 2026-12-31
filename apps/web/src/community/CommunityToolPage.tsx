@@ -30,10 +30,13 @@ import { ToolIntro } from "../tool/ToolIntro";
 import { ToolPageLayout } from "../tool/ToolPageLayout";
 import type { ToolCommand } from "../tool/commands";
 import { downloadTool } from "../library/export/files";
+import { forgetPublishedIds } from "../library/published-ids";
 import { PermissionBadges } from "../tool/PermissionBadges";
 import { useCountOpened } from "../tool/useCountOpened";
 import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
+import { pageItself } from "../app/interaction/keep-place";
+import { focusIfLost } from "../app/interaction/motion";
 import { canBlock, useBlockPerson, useBlocking } from "./blocking";
 import { SignInButton } from "../app/account/SignInButton";
 import type { ToolRecord } from "../services/tools/tools";
@@ -246,6 +249,7 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
       return;
     try {
       await community.unpublish(entry.id);
+      forgetPublishedIds(community, user.id);
       navigate("/community");
     } catch (e) {
       setMessage(explainActionError(t("Couldn't unpublish it."), e));
@@ -256,6 +260,7 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
     if (!entry) return;
     try {
       await community.unpublish(entry.id);
+      forgetPublishedIds(community, user.id);
       setEntry(null);
     } catch (e) {
       setMessage(explainActionError(t("Couldn't unpublish it."), e));
@@ -328,6 +333,12 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
     }, t("Couldn't add it to your library."));
   }
 
+  /** The form goes with what was pressed in it: the keyboard goes on from the page. */
+  function closeReport() {
+    setReporting(false);
+    focusIfLost(pageItself, { preventScroll: true });
+  }
+
   async function report(reason: string) {
     if (!entry) return;
     await community.report({
@@ -342,7 +353,7 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
           requestReportAlert(() => auth.idToken(), entry.id, reason),
       );
     setReviewing(true);
-    setReporting(false);
+    closeReport();
     setMessage(
       t(
         "Thanks. The report went to the people who run Practice Lab; they'll review the tool.",
@@ -462,9 +473,7 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
       }
       before={
         <>
-          {reporting && (
-            <ReportForm onSend={report} onCancel={() => setReporting(false)} />
-          )}
+          {reporting && <ReportForm onSend={report} onCancel={closeReport} />}
           {guestReport && (
             <>
               <Notice role="status" data-testid="report-sign-in">

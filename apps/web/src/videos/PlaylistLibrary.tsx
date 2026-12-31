@@ -2,6 +2,7 @@ import { RetryNotice } from "../app/interaction/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useId, useState } from "react";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { leaveRow } from "../app/interaction/keep-place";
 import { useServices } from "../app/services";
 import {
   appendVideo,
@@ -90,7 +91,7 @@ export function PlaylistLibrary({
     return run(async () => show(await playlists.update(playlist.id, change)));
   }
 
-  async function remove(playlist: VideoPlaylist) {
+  async function remove(playlist: VideoPlaylist, leave: () => void) {
     if (
       !(await confirm({
         title: t("Delete this playlist?"),
@@ -113,6 +114,7 @@ export function PlaylistLibrary({
       setItems((list) => list?.filter(({ id }) => id !== playlist.id) ?? []);
       setEditing((id) => (id === playlist.id ? null : id));
     });
+    leave();
   }
 
   return (
@@ -200,7 +202,9 @@ export function PlaylistLibrary({
                       <Button
                         variant="danger"
                         disabled={busy}
-                        onClick={() => void remove(playlist)}
+                        onClick={(event) =>
+                          void remove(playlist, leaveRow(event.currentTarget))
+                        }
                       >
                         {t("Delete playlist")}
                       </Button>
@@ -393,14 +397,15 @@ function PlaylistEditor({
                       })}
                       data-help-name={t("Remove")}
                       disabled={busy}
-                      onClick={() =>
+                      onClick={(event) => {
+                        const leave = leaveRow(event.currentTarget);
                         void onChange((current) => ({
                           ...current,
                           videos: current.videos.filter(
                             ({ videoId }) => videoId !== entry.videoId,
                           ),
-                        }))
-                      }
+                        })).then(leave);
+                      }}
                     >
                       {t("Remove")}
                     </button>
