@@ -123,6 +123,7 @@ numbered findings are in the main checkout's `scratch/page-polish/` (`findings.m
 
 **Next step:** when the main chat says the Mac is free, `scripts/heavy.sh npm run e2e:changed`, then land with `app`. The second batch is on
 `claude/page-polish-batch-2`. Everything needed is in the main checkout's `scratch/page-polish/HANDOVER.md`.
+
 ### 31 December 2026 — The push check no longer takes main's own lines for private ones, corrected (Claude Opus, cloud session)
 
 Branch `claude/focused-goldberg-ju54dn`, built on `5526863d`, part `none`. A push of `main` was stopped because a `private/` branch repeated
