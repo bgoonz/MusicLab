@@ -1,0 +1,60 @@
+{
+  "about": "The right edge of the page is missing",
+  "reading": {
+    "title": "Set list ideas",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [97, 44, 463, 60],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Set list ideas"
+      },
+      {
+        "picture": 1,
+        "at": [97, 131, 903, 59],
+        "sure": false,
+        "doubt": {
+          "what": "The line goes on past the edge",
+          "others": []
+        },
+        "kind": "chords",
+        "bars": [
+          "Fmaj7",
+          "Dm7",
+          "Gm7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [97, 216, 903, 46],
+        "sure": false,
+        "doubt": {
+          "what": "The line goes on past the edge",
+          "others": []
+        },
+        "kind": "text",
+        "text": "Ballad first, then the fast one"
+      },
+      {
+        "picture": 1,
+        "at": [97, 289, 350, 197],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Gm7",
+        "frets": [
+          3,
+          null,
+          3,
+          3,
+          3,
+          null
+        ]
+      }
+    ]
+  },
+  "mustNot": []
+}

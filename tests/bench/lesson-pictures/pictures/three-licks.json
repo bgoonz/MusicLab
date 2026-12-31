@@ -1,0 +1,59 @@
+{
+  "about": "Tab with hammer-ons, pull-offs, bends and two notes at once",
+  "reading": {
+    "title": "Licks",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 93, 49],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Licks"
+      },
+      {
+        "picture": 1,
+        "at": [58, 119, 614, 167],
+        "sure": true,
+        "doubt": null,
+        "kind": "tab",
+        "label": "Warm-up",
+        "notes": "5@6 6@6 7@6 8@6 | 5@5 6@5 7@5 8@5",
+        "rhythm": false
+      },
+      {
+        "picture": 1,
+        "at": [58, 312, 614, 166],
+        "sure": true,
+        "doubt": null,
+        "kind": "tab",
+        "label": "Blues",
+        "notes": "8@2p 5@2 7@3b 5@3 | 5@4h 7@4 5@3 7@4v",
+        "rhythm": false
+      },
+      {
+        "picture": 1,
+        "at": [58, 504, 367, 167],
+        "sure": true,
+        "doubt": null,
+        "kind": "tab",
+        "label": "Double stops",
+        "notes": "5@3+5@2 7@3+8@2 | 9@3+10@2 7@3+8@2",
+        "rhythm": false
+      },
+      {
+        "picture": 1,
+        "at": [58, 697, 398, 75],
+        "sure": true,
+        "doubt": null,
+        "kind": "list",
+        "items": [
+          "Slow: 50 bpm",
+          "Same fingers every time"
+        ]
+      }
+    ]
+  },
+  "mustNot": []
+}
