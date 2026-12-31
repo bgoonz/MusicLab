@@ -1,3 +1,4 @@
+import { forgetPublishedIds } from "../library/published-ids";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
@@ -342,6 +343,7 @@ export function CommunityPage() {
     setUnpublishError("");
     try {
       await community.unpublish(tool.id);
+      forgetPublishedIds(community, user.id);
       setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
     } catch (e) {
       setUnpublishError(
@@ -794,6 +796,9 @@ function YourPublished({
   const { community, user, auth, tools, progress } = useServices();
   const { theme } = useTheme();
   const [records, setRecords] = useState<ToolRecord[] | null>(null);
+  /** The list, or the tool picked from it, couldn't be read. */
+  const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [picked, setPicked] = useState("");
   const [version, setVersion] = useState<ToolVersionRecord | null>(null);
   const [copied, setCopied] = useState("");
@@ -802,14 +807,15 @@ function YourPublished({
 
   useEffect(() => {
     let live = true;
+    setUnread(false);
     void tools
       .list()
       .then((list) => live && setRecords(list))
-      .catch(() => live && setRecords([]));
+      .catch(() => live && setUnread(true));
     return () => {
       live = false;
     };
-  }, [tools]);
+  }, [tools, attempt]);
 
   const publishedIds = new Set(mine.map((tool) => tool.toolId));
   const unpublished = (records ?? []).filter(
@@ -822,11 +828,14 @@ function YourPublished({
     setVersion(null);
     if (!picked) return;
     let live = true;
-    void tools.current(picked).then((v) => live && setVersion(v ?? null));
+    void tools
+      .current(picked)
+      .then((v) => live && setVersion(v ?? null))
+      .catch(() => live && setUnread(true));
     return () => {
       live = false;
     };
-  }, [tools, picked]);
+  }, [tools, picked, attempt]);
 
   async function copyLink(tool: CardData) {
     try {
@@ -939,7 +948,14 @@ function YourPublished({
 
           <div className={c("publish-new")}>
             <h3>{t("Publish a tool")}</h3>
-            {records === null ? (
+            {unread ? (
+              <p className={c("small error")} role="alert">
+                {t("Your tools couldn't be read.")}{" "}
+                <Button variant="link" onClick={() => setAttempt((n) => n + 1)}>
+                  {t("Try again")}
+                </Button>
+              </p>
+            ) : records === null ? (
               <LoadingStatus>{t("Loading your tools…")}</LoadingStatus>
             ) : unpublished.length === 0 ? (
               <p className={c("muted small")}>

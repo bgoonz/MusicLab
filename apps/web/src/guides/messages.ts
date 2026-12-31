@@ -392,7 +392,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("In your account") },
       msg(
-        "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.",
+        "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.",
       ),
       { h2: msg("In your Google Drive, if you connect it") },
       msg(

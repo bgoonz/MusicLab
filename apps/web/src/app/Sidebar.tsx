@@ -32,7 +32,8 @@ export function Sidebar() {
   const menu = useRef<HTMLDivElement>(null);
   /** The drawer was opened with a key: the focus goes into it. */
   const byKey = useRef(false);
-  useEffect(() => setMenuOpen(false), [location.pathname]);
+  // Any link followed closes it, also one to the page it lies over.
+  useEffect(() => setMenuOpen(false), [location]);
   useEffect(() => {
     if (!menuOpen) return;
     if (byKey.current) menu.current?.querySelector("a")?.focus();

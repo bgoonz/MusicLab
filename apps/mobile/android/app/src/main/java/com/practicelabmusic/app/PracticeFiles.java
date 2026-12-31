@@ -39,9 +39,9 @@ final class PracticeFiles {
 
     static String name(Object value) {
         if (!(value instanceof String)) throw new IllegalArgumentException();
-        String raw = (String) value;
-        String name = raw.trim();
-        if (name.isEmpty() || name.startsWith(".") || raw.codePoints().anyMatch(Character::isISOControl)
+        // As it is: a file put here by another app may have a space at either end. The app trims the names it makes.
+        String name = (String) value;
+        if (name.trim().isEmpty() || name.startsWith(".") || name.codePoints().anyMatch(Character::isISOControl)
                 || name.contains("/") || name.contains("\\") || name.contains(":")
                 || name.getBytes(StandardCharsets.UTF_8).length > 255) throw new IllegalArgumentException();
         return name;

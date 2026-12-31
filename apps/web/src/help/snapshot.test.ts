@@ -61,8 +61,8 @@ describe("describeTool", () => {
     expect(text).toContain('"Gap Click Ramp" (Timing)');
     expect(text).toContain("How to use it (from the tool): Press play.");
     expect(text).toContain("It uses: microphone.");
-    expect(text).toContain("Tempo: 100 BPM (preset by the routine)");
-    expect(text).toContain("Click sound: beep (options: beep, Wood block)");
+    expect(text).toContain("Tempo: starts at 100 BPM (set when it was opened)");
+    expect(text).toContain("Click sound: starts at beep (options: beep, Wood block)");
     expect(text).toContain("Listening now: microphone.");
     expect(text).toContain("Oops [key]");
   });

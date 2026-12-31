@@ -100,6 +100,8 @@ export function setup(
     upstream?: () => Promise<UpstreamCredit>;
     /** How long ago everyone signed in (just now, unless said). */
     signedInAgoMs?: number;
+    /** How everyone signed in (with Google, unless said). */
+    signInProvider?: string;
   } = {},
 ) {
   const config: FreeConfig = {
@@ -142,6 +144,7 @@ export function setup(
         ? {
             uid: token.slice(5),
             authTimeMs: clock.getTime() - (options.signedInAgoMs ?? 0),
+            signInProvider: options.signInProvider ?? "google.com",
           }
         : null,
     verifyAppCheck: async (token) => token === "visitor-check",

@@ -229,6 +229,12 @@
 .published {
   scroll-margin-top: var(--space-6);
 }
+/* Below the top bar, which stays on screen here. */
+@media (max-width: 960px) and (min-height: 501px) {
+  .published {
+    scroll-margin-top: 80px;
+  }
+}
 .published-head {
   display: grid;
   gap: var(--space-1h);

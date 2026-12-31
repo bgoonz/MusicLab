@@ -140,6 +140,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     about: z.string().max(600).optional(),
     /** "credits": only paid credits. "free", or omitted: free AI first, then credits when it can't pay. */
     payWith: z.enum(["free", "credits"]).optional(),
+    /** They have an OpenRouter key of their own in the app: when free AI can't pay, say so instead of using credits. */
+    ownKey: z.boolean().optional(),
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
@@ -157,6 +159,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
     payWith: z.enum(["free", "credits"]).optional(),
+    /** They have an OpenRouter key of their own in the app: when free AI can't pay, say so instead of using credits. */
+    ownKey: z.boolean().optional(),
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
@@ -176,6 +180,8 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** About the musician (instrument, level, preferences), from their settings. */
     about: z.string().max(600).optional(),
     payWith: z.enum(["free", "credits"]).optional(),
+    /** They have an OpenRouter key of their own in the app: when free AI can't pay, say so instead of using credits. */
+    ownKey: z.boolean().optional(),
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),

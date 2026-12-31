@@ -171,6 +171,10 @@ export function useLanguage(): Language {
   return useSyncExternalStore(subscribe, currentLanguage, currentLanguage);
 }
 
+/** Whether the app has this browser's language ("pt-PT", "ko"). */
+export const matchesApp = (tag: string) =>
+  Object.hasOwn(LANGUAGE_TAGS, tag.toLowerCase().split(/[-_]/)[0]!);
+
 /**
  * The locale for dates, numbers and lists: the browser's own tag when it is in the app's language
  * ("en-GB", "es-MX"), else the language's ("pt-BR"), so a date reads like the words around it.

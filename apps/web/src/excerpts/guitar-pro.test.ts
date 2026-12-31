@@ -1,9 +1,26 @@
 import { readFileSync } from "node:fs";
 import { ExcerptSchema } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
-import { hasGuitarProHeader, parseGuitarPro } from "./guitar-pro";
-import { excerptFrom, type ParsedPart } from "./musicxml";
+import {
+  hasGuitarProHeader,
+  parseGuitarPro as readGuitarPro,
+} from "./guitar-pro";
+import { excerptFrom, type ParsedPart, type ParsedScore } from "./musicxml";
 import { readScoreFile, scoreFormatOf } from "./read-score";
+
+/** A read tab with its notes as they sound, which is how these tests spell them (they are written an octave up). */
+const asHeard = (score: ParsedScore): ParsedScore => ({
+  ...score,
+  parts: score.parts.map(({ transpose, ...part }) => ({
+    ...part,
+    notes: part.notes.map((note) => ({
+      ...note,
+      pitches: note.pitches.map((pitch) => pitch + (transpose ?? 0)),
+    })),
+  })),
+});
+const parseGuitarPro = async (...args: Parameters<typeof readGuitarPro>) =>
+  asHeard(await readGuitarPro(...args));
 
 // Fixtures: riff.gp3/.gp4/.gp5 are written by make-gp-fixtures.py (pyguitarpro), drop-d.gp by
 // make-gp7-fixture.mjs (alphaTab's own Guitar Pro 7 writer). See those files for the music.

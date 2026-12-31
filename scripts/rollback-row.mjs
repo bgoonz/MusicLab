@@ -123,7 +123,23 @@ export async function writeRollbackRow(argv, root, config) {
   const live = {};
   for (const part of parsed.parts) {
     const url = part === "rules" ? null : markerUrl(part, config);
-    live[part] = url ? (await fetchLive(url)).commit : null;
+    if (!url) {
+      live[part] = null;
+      continue;
+    }
+    // The row is for good, so one dropped connection mustn't leave it with nothing to roll back to.
+    let marker = await fetchLive(url);
+    for (let again = 0; again < 2 && !marker.commit; again++) {
+      await new Promise((done) => setTimeout(done, 3000));
+      marker = await fetchLive(url);
+    }
+    if (!marker.commit) {
+      console.error(
+        `No rollback row written: what is live for ${part} couldn't be read (${marker.error}). Try again in a minute.`,
+      );
+      return 1;
+    }
+    live[part] = marker.commit;
   }
   const row = buildRow({
     when: new Date(),

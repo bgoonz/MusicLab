@@ -431,6 +431,54 @@ describe("lab.media.offer after a press (Song Studio 2)", () => {
   });
 });
 
+describe("the output timing a tool measured", () => {
+  afterEach(cleanUp);
+  const KEY = "practice-lab:output-offsets";
+  const measured = {
+    type: "output-offset",
+    offsetMs: 180,
+    spreadMs: 8,
+    taps: 8,
+    kind: "wired",
+  };
+  const setup = () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    });
+    const fake = fakeController(() => 0);
+    const press = (isActive: boolean) => {
+      vi.stubGlobal("navigator", { userActivation: { isActive } });
+      (
+        globalThis.document as unknown as { activeElement: unknown }
+      ).activeElement = fake.iframe;
+    };
+    return { ...fake, kept, press };
+  };
+
+  it("is kept for every tool when the musician just tapped in it", () => {
+    const { send, kept, press } = setup();
+    press(true);
+    send(measured);
+    expect(kept.get(KEY)).toContain('"offsetMs":180');
+  });
+
+  it("isn't when nobody pressed in the tool, or too few taps came", () => {
+    const { send, kept, press } = setup();
+    // The app itself was pressed (opening the tool), not the tool.
+    vi.stubGlobal("navigator", { userActivation: { isActive: true } });
+    send(measured);
+    press(false);
+    send(measured);
+    press(true);
+    send({ ...measured, taps: 0 });
+    send({ ...measured, taps: 4 });
+    expect(kept.get(KEY)).toBeUndefined();
+  });
+});
+
 describe("a file from My files, for one of our own tools", () => {
   afterEach(cleanUp);
   const settle = () => new Promise((resolve) => setTimeout(resolve, 0));

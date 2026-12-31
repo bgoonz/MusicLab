@@ -40,6 +40,7 @@ type Cell = ICellRendererParams<ChangeRow>;
  */
 export function Changelog({ open: startOpen = false }: { open?: boolean }) {
   const [entries, setEntries] = useState<ChangeEntry[] | null>(null);
+  const [unread, setUnread] = useState(false);
   // What you had seen, read once: the highlights stay while you're on the page.
   const [lastSeen] = useState(() =>
     readSeenChanges(localStorage.getItem(SEEN_KEY)),
@@ -53,7 +54,7 @@ export function Changelog({ open: startOpen = false }: { open?: boolean }) {
     // Its own chunk, loaded only on the admin page.
     import("virtual:practice-lab-changelog")
       .then((module) => live && setEntries(module.default))
-      .catch(() => live && setEntries([]));
+      .catch(() => live && setUnread(true));
     return () => {
       live = false;
     };
@@ -193,7 +194,11 @@ export function Changelog({ open: startOpen = false }: { open?: boolean }) {
           in this browser; the last 7 days are highlighted. A change about one
           page links to it.
         </p>
-        {entries === null ? (
+        {unread ? (
+          <p className={c("error small")} role="alert">
+            Couldn't load the change log. Reload the page to try again.
+          </p>
+        ) : entries === null ? (
           <p className={c("muted")}>…</p>
         ) : entries.length === 0 ? (
           <p className={c("muted small")}>

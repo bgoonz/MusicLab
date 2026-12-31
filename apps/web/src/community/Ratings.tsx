@@ -107,7 +107,10 @@ export function Ratings({
   const [state, setState] = useState<
     { kind: "idle" | "saving" | "saved" } | { kind: "error"; message: string }
   >({ kind: "idle" });
-  const mine = reviews.find((r) => r.uid === user.id);
+  const [mine, setMine] = useState<Review | null>(null);
+  /** The ratings couldn't be read: not the same as having none. */
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const canWrite = community.canWrite(user);
   const isOwner = ownerId !== undefined && ownerId === user.id;
   // Reviews by people you blocked are hidden from you (blocking.tsx); the average still counts them.
@@ -116,38 +119,43 @@ export function Ratings({
   const written = reviews.filter((r) => r.text && !isBlocked(r.uid));
 
   async function refresh() {
-    const [nextSummary, list] = await Promise.all([
+    // Mine by itself: the list has only the newest.
+    const [nextSummary, list, own] = await Promise.all([
       community.summary(toolKey),
       community.reviews(toolKey, 50),
+      canWrite ? community.review(toolKey, user.id) : null,
     ]);
     setSummary(nextSummary);
     setReviews(list);
+    setMine(own);
+    setFailed(false);
     onChange?.(nextSummary);
-    return list;
+    return own;
   }
 
   useEffect(() => {
     let live = true;
     setSummary(null);
+    setMine(null);
+    setFailed(false);
     const cancel = afterFirstTool(() => {
       void refresh()
-        .then((list) => {
+        .then((own) => {
           if (!live) return;
           // A rating picked before signing in stays until there's a saved one to show instead.
-          const own = list.find((r) => r.uid === user.id);
           if (own) {
             setRating(own.rating);
             setText(own.text);
           }
         })
-        .catch(() => live && setSummary({ average: null, count: 0 }));
+        .catch(() => live && setFailed(true));
     });
     return () => {
       cancel();
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is rebuilt each render; reload for another tool or account only
-  }, [toolKey, community, user.id]);
+  }, [toolKey, community, user.id, tries]);
 
   async function save() {
     if (!rating) return;
@@ -161,21 +169,25 @@ export function Ratings({
     }
     setState({ kind: "saving" });
     try {
-      await community.saveReview({
+      const saved = await community.saveReview({
         toolKey,
         uid: user.id,
         name: publicName(user),
         rating,
         text,
       });
-      await refresh();
+      setMine(saved);
+      setReviews((list) => [saved, ...list.filter((r) => r.uid !== user.id)]);
       setState({ kind: "saved" });
     } catch (error) {
       setState({
         kind: "error",
         message: explainActionError(t("Couldn't save your review."), error),
       });
+      return;
     }
+    // Saved, even if the average can't be read again.
+    await refresh().catch(() => {});
   }
 
   async function remove() {
@@ -195,6 +207,7 @@ export function Ratings({
     setState({ kind: "idle" });
     // It is gone even if the list can't be read again: take it off the page here.
     setReviews((list) => list.filter((r) => r.uid !== user.id));
+    setMine(null);
     await refresh().catch(() => {});
     // The review goes at once; Undo posts the same rating and words again.
     if (removed)
@@ -208,8 +221,7 @@ export function Ratings({
             rating: removed.rating,
             text: removed.text,
           });
-          const list = await refresh();
-          const own = list.find((r) => r.uid === user.id);
+          const own = await refresh();
           if (own) {
             setRating(own.rating);
             setText(own.text);
@@ -241,7 +253,16 @@ export function Ratings({
         )}
       </div>
 
-      {isOwner ? (
+      {failed ? (
+        <div className={c("row")} role="alert">
+          <span className={c("muted small")}>
+            {t("The ratings couldn't be loaded.")}
+          </span>
+          <Button size="sm" onClick={() => setTries((n) => n + 1)}>
+            {t("Try again")}
+          </Button>
+        </div>
+      ) : isOwner ? (
         <p className={c("muted small")}>
           {subject === "post"
             ? t("You wrote this post, so you can't rate it.")

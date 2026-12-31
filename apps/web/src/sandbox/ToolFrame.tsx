@@ -97,6 +97,7 @@ import {
   stemSavePrompt,
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
+import { isAndroid, isAppleMobile } from "./midi-support";
 import type { LooperHost } from "./looper";
 import { offerLooperUndo } from "./looper-undo";
 import { loadLatency } from "../services/latency";
@@ -614,6 +615,17 @@ function RunningFrame({
   const [recordKit, setRecordKit] = useState<RecordKit | null>(null);
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
+  // Closing or reloading the tab loses the take being recorded (leaving inside the app keeps it), so the browser asks.
+  const takeRunning = takesState.status === "recording" && !!takesState.take;
+  useEffect(() => {
+    if (!takeRunning) return;
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [takeRunning]);
   const mediaState = useRef<MediaState | null>(null);
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
   const mediaFile = useRef<File | null>(null);
@@ -1291,6 +1303,11 @@ function RunningFrame({
    * when the phone gives the sound back. True when something was playing or listening.
    */
   const stopForPhone = useRef<() => boolean>(() => false);
+  /** "Record yourself" in the media panel, which only it knows of: it ends and keeps what it has. */
+  const stopOwnRecording = useRef(() => {});
+  stopOwnRecording.current = () => {
+    if (mediaOffer) sendMedia({ action: "stop-recording" });
+  };
   stopForPhone.current = () => {
     // The looper is asked itself, not by the state it last sent: a first layer still opening its
     // microphone says "empty" until it opens, and went on to record by itself (TestFlight 1.0.2 (42)).
@@ -1307,6 +1324,7 @@ function RunningFrame({
     if (listening.microphone) controller.current?.stopInput("microphone");
     if (takeHost && takesState.status !== "idle") void takeHost.stop();
     if (playing.current.media) sendMedia({ action: "pause" });
+    stopOwnRecording.current();
     if (playing.current.video) sendVideo({ action: "pause" });
     return busy;
   };
@@ -1353,6 +1371,18 @@ function RunningFrame({
     !["empty", "stopped"].includes(looperState.status) ||
     takesState.status !== "idle";
   useEffect(() => watchTool(() => busy.current()), []);
+  // A take or a loop keeps the screen on too, also with the clock stopped: a phone that locks ends both. A
+  // holder of its own, as setPlaying also counts practice.
+  const recordingOrLooping =
+    takesState.status === "waiting" ||
+    takesState.status === "recording" ||
+    !["empty", "stopped"].includes(looperState.status);
+  useEffect(() => {
+    if (!recordingOrLooping) return;
+    const screen = createScreenAwake();
+    screen.set(true);
+    return () => screen.dispose();
+  }, [recordingOrLooping]);
   /**
    * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
    * in the background): a tool that listens while it plays, or a take on its way, would go on with a
@@ -1382,6 +1412,31 @@ function RunningFrame({
     document.addEventListener("visibilitychange", changed);
     return () => document.removeEventListener("visibilitychange", changed);
   }, []);
+
+  // The same for a recording made in the media panel.
+  useEffect(() => {
+    if (!(isAppleMobile() || isAndroid())) return;
+    const changed = () => {
+      if (document.visibilityState === "hidden") stopOwnRecording.current();
+    };
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, []);
+
+  // The website on a phone or tablet, and the Android app: nothing is heard with the screen off or in another app,
+  // so a take ends there instead of running on as silence. A computer goes on recording behind another tab.
+  useEffect(() => {
+    const taking =
+      takesState.status === "waiting" || takesState.status === "recording";
+    if (!takeHost || !taking || !(isAppleMobile() || isAndroid())) return;
+    const changed = () => {
+      if (document.visibilityState !== "hidden") return;
+      void takeHost.stop();
+      setInterrupted(LEFT_SCREEN_NOTE);
+    };
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, [takeHost, takesState.status]);
 
   const showBar = toolbar && (!failure || Boolean(bar));
   // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.

@@ -248,6 +248,18 @@ export class PaymentRecords {
     return row?.total ?? 0;
   }
 
+  /** Whether a dispute on this payment has closed for us (one lost is processed with a note, "Not handled."). */
+  async disputeEndedForUs(paymentIntent: string): Promise<boolean> {
+    return Boolean(
+      await this.db
+        .prepare(
+          "SELECT 1 FROM stripe_events WHERE payment_intent = ? AND type = 'charge.dispute.closed' AND note IS NULL",
+        )
+        .bind(paymentIntent)
+        .first(),
+    );
+  }
+
   /** A dispute decided for us: what it couldn't take back is no longer owed. */
   async clearDisputeShortfall(paymentIntent: string, now: number) {
     await this.db

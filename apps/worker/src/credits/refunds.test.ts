@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { AdminReports } from "../admin/admin-reports";
 import { createFreeApp } from "../app";
 import { readConfig } from "../config";
 import { CreditLedger, HOLD_TIMEOUT_MS } from "./ledger";
@@ -131,7 +132,7 @@ function world(options: { paidChat?: ChatModel } = {}) {
       type,
       data: { object },
     });
-    const t = Math.floor(NOW.getTime() / 1000);
+    const t = Math.floor(clock.getTime() / 1000);
     const response = await app.request("/stripe/webhook", {
       method: "POST",
       headers: {
@@ -146,6 +147,9 @@ function world(options: { paidChat?: ChatModel } = {}) {
   return {
     ledger,
     payments,
+    /** What the admin page's Mark refunded does. */
+    markRefunded: (id: string) =>
+      new AdminReports(db).markRefundDone(id, clock.getTime()),
     stripe,
     webhook,
     request,
@@ -309,6 +313,35 @@ describe("a refund whose answer never came", () => {
     expect((await w.requests()).map((r) => r.status)).toEqual(["done"]);
     expect(await w.balance()).toBe(0);
     quiet.mockRestore();
+  });
+});
+
+describe("a refund set aside and marked refunded by hand", () => {
+  const setAside = async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const w = world();
+    await w.buy();
+    w.stripe.answers.push("refused");
+    await w.refund();
+    quiet.mockRestore();
+    expect(await w.markRefunded((await w.requests())[0]!.id)).toBe(true);
+    return w;
+  };
+
+  it("is taken once when Stripe tells of it a day late", async () => {
+    const w = await setAside();
+    w.later(24 * 3_600_000);
+    await w.buy();
+    await w.refundedInStripe("pi_1", 500);
+    expect(await w.balance()).toBe(PACK);
+  });
+
+  it("paid back outside Stripe, doesn't cover a later payment's refund", async () => {
+    const w = await setAside();
+    w.later(30 * 24 * 3_600_000);
+    await w.buy();
+    await w.refundedInStripe("pi_2", 500);
+    expect(await w.balance()).toBe(0);
   });
 });
 
@@ -479,6 +512,37 @@ describe("what Stripe says later", () => {
     });
     expect(await w.requests()).toHaveLength(1);
     quiet.mockRestore();
+  });
+
+  it.each(["won", "warning_closed"])(
+    "takes nothing when the notice that it closed (%s) came first",
+    async (status) => {
+      const w = world();
+      await w.buy();
+      await w.webhook("charge.dispute.closed", {
+        payment_intent: "pi_1",
+        status,
+      });
+      await w.webhook("charge.dispute.created", {
+        payment_intent: "pi_1",
+        amount: 500,
+      });
+      expect(await w.balance()).toBe(PACK);
+    },
+  );
+
+  it("still takes the credit when the notice that came first says it was lost", async () => {
+    const w = world();
+    await w.buy();
+    await w.webhook("charge.dispute.closed", {
+      payment_intent: "pi_1",
+      status: "lost",
+    });
+    await w.webhook("charge.dispute.created", {
+      payment_intent: "pi_1",
+      amount: 500,
+    });
+    expect(await w.balance()).toBe(0);
   });
 
   it("a won dispute clears what it couldn't take back", async () => {

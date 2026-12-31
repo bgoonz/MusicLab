@@ -151,6 +151,12 @@ describe("lean-v1: what a request gets", () => {
     expect(typed.has("lab.band")).toBe(false);
   });
 
+  it("reads a request with a word that every JavaScript object has: Spanish for builder", () => {
+    expect([
+      ...requestCapabilities("Constructor de acordes para guitarra"),
+    ]).toEqual([...requestCapabilities("de acordes para guitarra")]);
+  });
+
   it("lean-v2 drops the contributor catalogue and caches only the shared core; lean-v1 is as it was", () => {
     const system = buildSystemPrompt(sources, "lean-v2");
     expect(system).toContain("## Conventions");

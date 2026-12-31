@@ -206,6 +206,11 @@ export function collectableBuilds(
   );
 }
 
+/** The Worker never has this one after all (the musician's own key makes it): nothing to collect there. */
+export function forgetBuildRun(owner: string, id: string) {
+  write(owner, update(read(owner), id, { run: undefined }));
+}
+
 export function finishBuild(
   owner: string,
   id: string,

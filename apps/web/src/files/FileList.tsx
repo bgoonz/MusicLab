@@ -8,8 +8,9 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
+import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
-import { t, tn } from "../i18n";
+import { t, tn, intlLocale } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
 import { templatePath } from "../library/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates";
@@ -40,6 +41,9 @@ import { useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
+
+/** How big a deleted file may be to wait in memory for Undo. */
+const UNDO_BYTES = 50 * 1024 * 1024;
 
 const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
 
@@ -84,7 +88,12 @@ export function sizeText(bytes: number) {
   if (bytes < 1_000) return tn(bytes, "{count} byte", "{count} bytes");
   if (bytes < 1_000_000)
     return t("{count} KB", { count: Math.max(1, Math.round(bytes / 1_000)) });
-  return t("{count} MB", { count: (bytes / 1_000_000).toFixed(1) });
+  return t("{count} MB", {
+    count: (bytes / 1_000_000).toLocaleString(intlLocale(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }),
+  });
 }
 
 interface ListProps {
@@ -188,9 +197,13 @@ function FileRow({
           <Icon name={iconFor(file)} size={20} />
         </span>
         <span className={c("file-text")}>
-          <strong className={c("file-name")}>{file.name}</strong>
+          <strong className={c("file-name")} data-help-private>
+            {file.name}
+          </strong>
           <span className={c("muted")}>
-            {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
+            {showPlace && file.path.length > 0 && (
+              <span data-help-private>{placeText(file.path)} · </span>
+            )}
             {sizeText(file.size)} ·{" "}
             {/* In place of its age, so the line stays one line. */}
             {uploading === null
@@ -266,7 +279,11 @@ function Preview({ file, store }: { file: FileEntry; store: FileStore }) {
   }, [same, store, kind, tries]);
   if (!opened)
     return failed || (comes && kind !== "tool" && kind !== "other") ? (
-      <p className={c("preview-wait", "muted")} role="status">
+      <p
+        className={c("preview-wait", "muted")}
+        role="status"
+        data-help-private={failed ? true : undefined}
+      >
         {failed ? failed.why : t("Opening…")}
       </p>
     ) : null;
@@ -394,9 +411,20 @@ function FileDetails({
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     });
 
-  const remove = () =>
+  const remove = () => {
+    // The question whether it should go everywhere is behind us, and Undo brings it back.
+    if (file.kept && file.size <= UNDO_BYTES && store.removeKept)
+      return void run(async () => {
+        const putBack = await store.removeKept!(file);
+        onChange();
+        showUndo({
+          message: t("Deleted {what}.", { what: file.name }),
+          onUndo: () => putBack().then(() => onChange()),
+        });
+      });
     void confirm({
       title: t("Delete {name}?", { name: file.name }),
+      privateTitle: true,
       body:
         store.synced && store.cloud
           ? t(
@@ -424,6 +452,7 @@ function FileDetails({
           onChange();
         });
     });
+  };
 
   return (
     <div id={id} className={c("file-details")}>
@@ -546,7 +575,7 @@ function FileDetails({
         </div>
       )}
       {problem && (
-        <Notice tone="bad" role="alert">
+        <Notice tone="bad" role="alert" data-help-private>
           {problem}
         </Notice>
       )}
@@ -554,6 +583,7 @@ function FileDetails({
         <MoveDialog
           file={file}
           files={files}
+          store={store}
           onClose={() => setMode("actions")}
           onMove={(to) =>
             void run(async () => {
@@ -620,8 +650,29 @@ function RenameForm({
   );
 }
 
-/** The folders a file can move to: every top folder, and every folder that already holds files. */
-function destinations(files: readonly FileEntry[]): string[][] {
+/** The musician's own folders that hold nothing yet, which `files` can't name. The app's own come from TOP_FOLDERS. */
+export async function emptyFolders(
+  store: FileStore,
+  path: readonly string[] = [],
+): Promise<string[][]> {
+  const entries = await store.list(path);
+  const inside = entries.filter((entry) => entry.kind === "folder");
+  const found = await Promise.all(
+    inside.map(async ({ name }) => {
+      const at = [...path, name];
+      // Deep enough for anyone's folders, and never lost in a linked one.
+      const below = at.length < 6 ? await emptyFolders(store, at) : [];
+      return isKnownFolder(name) && path.length === 0 ? below : [at, ...below];
+    }),
+  );
+  return found.flat();
+}
+
+/** The folders a file can move to: every top folder, every folder that already holds files, and the `empty` ones. */
+function destinations(
+  files: readonly FileEntry[],
+  empty: readonly string[][],
+): string[][] {
   const seen = new Map<string, string[]>();
   const add = (path: string[]) => {
     const key = path.join("/").toLowerCase();
@@ -631,6 +682,7 @@ function destinations(files: readonly FileEntry[]): string[][] {
   for (const file of files)
     for (let depth = 1; depth <= file.path.length; depth++)
       add(file.path.slice(0, depth));
+  for (const path of empty) add(path);
   const order = (path: string[]) => {
     const top = TOP_FOLDERS.findIndex(
       (id) => FOLDERS[id].name.toLowerCase() === path[0]?.toLowerCase(),
@@ -645,15 +697,27 @@ function destinations(files: readonly FileEntry[]): string[][] {
 function MoveDialog({
   file,
   files,
+  store,
   onClose,
   onMove,
 }: {
   file: FileEntry;
   files: readonly FileEntry[];
+  store: FileStore;
   onClose: () => void;
   onMove: (to: string[]) => void;
 }) {
-  const places = destinations(files).filter(
+  const [empty, setEmpty] = useState<string[][]>([]);
+  useEffect(() => {
+    let live = true;
+    // Unread, the list is still the folders with files.
+    emptyFolders(store).then(
+      (found) => live && setEmpty(found),
+      () => {},
+    );
+    return () => void (live = false);
+  }, [store]);
+  const places = destinations(files, empty).filter(
     (path) => !samePath(path, file.path),
   );
   return (
@@ -662,7 +726,9 @@ function MoveDialog({
       aria-labelledby="move-title"
       onClose={onClose}
     >
-      <h2 id="move-title">{t("Move {name}", { name: file.name })}</h2>
+      <h2 id="move-title" data-help-private>
+        {t("Move {name}", { name: file.name })}
+      </h2>
       <ul className={c("move-list")}>
         {places.map((path) => (
           <li key={path.join("/")}>
@@ -672,7 +738,11 @@ function MoveDialog({
               onClick={() => onMove(path)}
             >
               <Icon name="folder" size={18} />
-              <span>
+              <span
+                data-help-private={
+                  path.length > 1 || !isKnownFolder(path[0]!) || undefined
+                }
+              >
                 {path.length > 1
                   ? path[path.length - 1]
                   : isKnownFolder(path[0]!)

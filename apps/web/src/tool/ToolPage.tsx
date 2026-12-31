@@ -269,6 +269,7 @@ export function ToolPage() {
         id={id}
         find={deviceTool}
         detail={t("This tool may have been deleted.")}
+        onMoved={retry}
       />
     );
 

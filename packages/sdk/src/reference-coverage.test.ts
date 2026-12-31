@@ -138,6 +138,7 @@ async function installForTest() {
       notes: [{ start: 0, length: 1, measure: 0, pitches: [67] }],
       tuning: [40, 45, 50, 55, 59, 64],
       capo: 0,
+      transpose: 0,
     },
   }) as any;
 }

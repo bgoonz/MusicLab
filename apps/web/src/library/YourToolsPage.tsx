@@ -7,6 +7,7 @@ import { ToolFileError, type Tool } from "@practice-lab/protocol";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
 import { usePageMeta } from "../app/page-meta";
+import { MoveBanner } from "../app/move-to-account";
 import { useServices } from "../app/services";
 import { IS_NATIVE } from "../platform";
 import { lastOpened } from "../services/recent";
@@ -75,6 +76,8 @@ export function YourToolsPage() {
   const continueItems = useContinueItems(mine);
   // Bumped when a tool is deleted here, so Recently deleted lists it.
   const [deletedVersion, setDeletedVersion] = useState(0);
+  // Bumped when what was on this device moved into the account, so every list here is read again.
+  const [moved, setMoved] = useState(0);
 
   // Undo on a deleted tool's message puts it back: read the list again (and Recently deleted).
   useEffect(
@@ -180,9 +183,19 @@ export function YourToolsPage() {
         title={t("Your tools")}
       />
 
+      <MoveBanner
+        onMoved={() => {
+          setMineAttempt((n) => n + 1);
+          setDeletedVersion((n) => n + 1);
+          setMoved((n) => n + 1);
+        }}
+      />
+
       {/* The app's home has these two already. */}
       {!IS_NATIVE && <HomeContinue items={continueItems} />}
-      {!IS_NATIVE && <HomeRoutines myTools={mine ?? []} />}
+      {!IS_NATIVE && (
+        <HomeRoutines key={`routines-${moved}`} myTools={mine ?? []} />
+      )}
 
       <Section
         title={t("Tools")}
@@ -345,7 +358,7 @@ export function YourToolsPage() {
         )}
       </Section>
 
-      {!IS_NATIVE && <YourSetups myTools={mine} />}
+      {!IS_NATIVE && <YourSetups key={`setups-${moved}`} myTools={mine} />}
 
       <RecentlyDeleted
         version={deletedVersion}

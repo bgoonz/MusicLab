@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { mount } from "../testing/mini-react";
+import { find as findElement, mount } from "../testing/mini-react";
 
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
@@ -12,12 +12,20 @@ const services = vi.hoisted(() => ({
   },
 }));
 vi.mock("./services", () => ({ useServices: () => services }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock("react-router", async (original) => ({
+  ...(await original<typeof import("react-router")>()),
+  useNavigate: () => navigate,
+  useLocation: () => ({ pathname: "/t/mine/edit" }),
+}));
 
 import { MissingItem, deviceTool } from "./MissingItem";
 import { NotFoundPage } from "./load";
+import { MoveButton } from "./move-to-account";
 
+const onMoved = vi.fn();
 const show = async (id: string, find: typeof deviceTool = deviceTool) => {
-  const page = mount(() => MissingItem({ id, find, detail: "Gone." }));
+  const page = mount(() => MissingItem({ id, find, detail: "Gone.", onMoved }));
   await page.settle();
   return page.result as {
     type: unknown;
@@ -40,4 +48,15 @@ it("says not found for anything else, a guest's own missing tool, or a device th
   const guest = await show("mine");
   expect(guest.type).toBe(NotFoundPage);
   expect(guest.props.detail).toBe("Gone.");
+});
+
+it("moves it from here: the page is read again, or opened at its new address if it had to get one", async () => {
+  const button = findElement(await show("mine"), (e) => e.type === MoveButton);
+  const moved = button!.props.onMoved as (r: Map<string, string>) => void;
+  moved(new Map());
+  expect(onMoved).toHaveBeenCalledOnce();
+  expect(navigate).not.toHaveBeenCalled();
+  moved(new Map([["mine", "mine-2"]]));
+  expect(navigate).toHaveBeenCalledWith("/t/mine-2/edit", { replace: true });
+  expect(onMoved).toHaveBeenCalledOnce();
 });

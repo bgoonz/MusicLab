@@ -6,6 +6,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  getDocsFromServer,
   query,
   setDoc,
   where,
@@ -14,7 +15,7 @@ import {
 import type { AppUser } from "./auth";
 import { deleteInBatches } from "./batch-writes";
 import { publishedId, type CommunityRepository } from "./community";
-import { sentOrQueued } from "./queued-write";
+import { needConnection, sendNow, sentOrQueued } from "./queued-write";
 import {
   newDrill,
   newRoutine,
@@ -122,7 +123,8 @@ export async function toSharedDrills(
       continue;
     }
     const id = publishedId(ownerId, drill.source.id);
-    const entry = await community.get(id).catch(() => null);
+    // A lookup that fails throws: it isn't "unpublished".
+    const entry = await community.get(id);
     if (entry)
       shared.push({ ...base, source: { kind: "community", publishedId: id } });
     else unpublished.push(drill.title);
@@ -148,6 +150,8 @@ export async function shareRoutine(
   note: string | undefined,
   drillId?: string,
 ): Promise<SharedRoutine> {
+  // Offline the link this routine already has may not be known here, and a second one would be made.
+  needConnection();
   const drill = routine.drills.find((d) => d.id === drillId);
   const key = shareKey(routine.id, drill?.id);
   const drills = await toSharedDrills(
@@ -170,7 +174,7 @@ export async function shareRoutine(
     createdAt: previous?.createdAt ?? now,
     updatedAt: now,
   };
-  await setDoc(doc(shares(db), shared.id), shared);
+  await sendNow(() => setDoc(doc(shares(db), shared.id), shared));
   return shared;
 }
 
@@ -325,8 +329,9 @@ export interface ShareStore {
 
 export function firestoreShares(db: Firestore): ShareStore {
   return {
+    // From the server, never this device's copy: offline that may know of no share, and one would outlive its routine.
     async sharesOf(ownerId) {
-      const snapshot = await getDocs(
+      const snapshot = await getDocsFromServer(
         query(shares(db), where("ownerId", "==", ownerId)),
       );
       return snapshot.docs.map((d) => ({
@@ -359,6 +364,7 @@ export async function stopSharing(
   db: Firestore | ShareStore,
   shareId: string,
 ): Promise<number> {
+  needConnection();
   const store = storeOf(db);
   let left = 0;
   const recaps = await store.recapIds(shareId).catch((error: unknown) => {
@@ -383,6 +389,7 @@ export async function unshareRoutine(
   ownerId: string,
   routineId: string,
 ): Promise<void> {
+  needConnection();
   const store = storeOf(db);
   for (const share of await store.sharesOf(ownerId)) {
     if (madeFrom(share.routineId, routineId))
@@ -400,6 +407,40 @@ export async function unshareAll(
     await stopSharing(store, share.id);
 }
 
+const recapText = (value: unknown, max: number) =>
+  typeof value === "string" ? value.slice(0, max) : "";
+const recapNumber = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+
+/** A stored recap as the page draws it: every part of the kind it should be, whatever wrote it. */
+export function toRecap(
+  id: string,
+  data: Record<string, unknown>,
+): SharedRecap {
+  return {
+    id,
+    uid: recapText(data.uid, 128),
+    name: recapText(data.name, SHARE_LIMITS.name) || "Student",
+    routineTitle: recapText(data.routineTitle, 200),
+    endedAt: recapNumber(data.endedAt),
+    seconds: recapNumber(data.seconds),
+    drills: (Array.isArray(data.drills) ? (data.drills as unknown[]) : [])
+      .filter(
+        (drill): drill is Record<string, unknown> =>
+          typeof drill === "object" && drill !== null && !Array.isArray(drill),
+      )
+      .slice(0, 30)
+      .map((drill) => ({
+        title: recapText(drill.title, 200),
+        seconds: recapNumber(drill.seconds),
+        skipped: drill.skipped === true,
+        summary: recapText(drill.summary, 300),
+      })),
+    pickUp: recapText(data.pickUp, 2000),
+    ...(typeof data.proof === "string" ? { proof: data.proof } : {}),
+  };
+}
+
 /** Recaps students sent for one shared routine, newest first (for its teacher). */
 export async function listRecaps(
   db: Firestore,
@@ -409,6 +450,6 @@ export async function listRecaps(
     collection(db, "sharedRoutines", shareId, "recaps"),
   );
   return snapshot.docs
-    .map((d) => d.data() as SharedRecap)
+    .map((d) => toRecap(d.id, d.data()))
     .sort((a, b) => b.endedAt - a.endedAt);
 }

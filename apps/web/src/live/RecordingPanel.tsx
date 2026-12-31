@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useCallback, useEffect, useState } from "react";
 import { classes } from "../app/classes";
@@ -137,7 +138,7 @@ export function RecordingPanel({
           {stored.map((info) => (
             <li key={info.id}>
               <span className={c("small")}>
-                {new Date(info.startedAt).toLocaleTimeString(undefined, {
+                {new Date(info.startedAt).toLocaleTimeString(intlLocale(), {
                   timeStyle: "short",
                 })}{" "}
                 · {formatBytes(info.bytes)}

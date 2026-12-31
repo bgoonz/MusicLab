@@ -972,8 +972,12 @@
       .filter((pc) => !want.has(pc) && !spelling.has(pc))
       .map(spell);
     const { bass } = chord; // none in C6/9: that 9 is a note of the chord
+    // A ukulele's shapes have no bass to choose (drawShape): the slash note is just one of the notes.
     const wrongBass =
-      bass && midi.length && lab.theory.Note.chroma(bass) !== midi[0] % 12;
+      bass &&
+      select.instrument.value !== "ukulele" &&
+      midi.length &&
+      lab.theory.Note.chroma(bass) !== midi[0] % 12;
     const sounded = present.map(spell).join(" ");
     if (!missing.length && !extra.length && !wrongBass)
       return feedback(`That's ${target}. Heard ${sounded}.`, true);

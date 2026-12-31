@@ -576,6 +576,49 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     expect((await v.quote({ body: { device: DEVICE } })).pay).toBe("free");
   });
 
+  it("stops one person taking tickets over and over, so everyone's day is left for the others", async () => {
+    const t = stems({ now: new Date("2026-12-05T08:00:00Z") });
+    /** Takes every ticket the account or browser is given, none of them used, coming back as each lot is given back. */
+    const takeAll = async (who: Parameters<typeof t.ticket>[0]) => {
+      let given = 0;
+      for (let round = 0; round < 5; round++) {
+        while ((await t.ticket(who)).status === 200) given++;
+        t.setClock(new Date(t.now() + 11 * 60 * 1000));
+      }
+      return given;
+    };
+    expect(await takeAll({ user: "ann" })).toBe(20);
+    const browser = { body: { device: DEVICE } };
+    expect(await takeAll(browser)).toBe(4);
+    for (const who of [
+      { user: "ann" },
+      browser,
+      // The same browser on another network, and another browser on the same one.
+      { ...browser, ip: "198.51.100.9" },
+      { body: { device: "device-another-browser-1" } },
+    ]) {
+      const asked = await t.ticket(who);
+      expect(asked.status).toBe(429);
+      expect(asked.json).toEqual({
+        code: "stems_tries",
+        error: "Too many tries at separating a song today. Try again tomorrow.",
+      });
+      expect(await t.quote(who)).toMatchObject({
+        pay: "none",
+        code: "stems_tries",
+      });
+    }
+    // Failed songs count the same, and the last tries say how many are left.
+    for (let i = 0; i < 19; i++) {
+      const { json } = await t.ticket({ user: "cy" });
+      await t.report(nonceOf(String(json.token)), false);
+    }
+    expect(await t.quote({ user: "cy" })).toMatchObject({ left: 1, of: 10 });
+    expect((await t.ticket({ user: "bob" })).status).toBe(200);
+    t.setClock(new Date("2026-12-06T00:00:01Z"));
+    expect((await t.ticket({ user: "ann" })).status).toBe(200);
+  });
+
   it("refuses a report that isn't signed with the secret, or is old", async () => {
     const t = stems({ stems: { accountDaily: 1 } });
     const first = await t.ticket({ user: "ann" });

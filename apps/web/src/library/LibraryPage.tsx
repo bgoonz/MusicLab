@@ -3,8 +3,7 @@ import { AppHome } from "./home/AppHome";
 import { DailyFive } from "./home/HomeSections";
 import { Art } from "../art/Art";
 import { buildScene } from "../art/scenes";
-import type { SetupRecord } from "../services/setups";
-import { t, tn } from "../i18n";
+import { t } from "../i18n";
 import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
@@ -14,20 +13,10 @@ import { showNotice } from "../app/undo";
 import { useAi } from "../app/ai";
 import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
-import { explainError } from "../app/load-state";
+import { MoveBanner } from "../app/move-to-account";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useAiOff, useBetaShown, useUserSettings } from "../app/settings";
-import {
-  moveDeviceLessons,
-  moveDeviceProgress,
-  moveDeviceTools,
-  otherProgressCount,
-} from "../services/move";
-import { moveCalendarWeeks } from "../services/calendar";
-import { moveRecords } from "../services/records";
-import { moveDeviceMemory } from "../services/memory";
-import type { DrillSource } from "../services/routines";
 import {
   suggestPublished,
   sweepOrphansOnce,
@@ -79,11 +68,7 @@ export function LibraryPage() {
   const aiOff = useAiOff();
   const lessons = useBetaShown("lessons");
   const services = useServices();
-  const { tools, user, device } = services;
-  const [deviceCount, setDeviceCount] = useState(0);
-  const [moving, setMoving] = useState<string | null>(null);
-  // Not told from the message, which is in the musician's language.
-  const [moveFailed, setMoveFailed] = useState(false);
+  const { tools, user } = services;
   const ai = useAi();
   const navigate = useNavigate();
   // Goes up when guest items moved into the account, so the app's home reads its tools again.
@@ -100,135 +85,10 @@ export function LibraryPage() {
   );
 
   useEffect(() => {
-    let active = true;
     // Your community entries whose tool is gone leave the community (once per app load).
     void sweepOrphansOnce(services.community, user, tools).catch(() => {});
-    // Signed in: tools still on this device from guest use can be moved into the account.
-    if (!user.isGuest) {
-      void Promise.all([
-        device.tools.list(),
-        device.lessons.list(),
-        device.routines.list(),
-        device.sessions.list(),
-        device.calendar.list(),
-        device.excerpts.list(),
-        device.videos.list(),
-        device.playlists.list(),
-        device.scores.list(),
-        device.memory.list(),
-      ]).then(async (lists) => {
-        // Progress saved by templates and community tools counts too (a guest's own tools' progress moves with them).
-        const progress = await otherProgressCount(
-          device.progress,
-          lists[0].map((tool) => tool.id),
-        );
-        if (active)
-          setDeviceCount(
-            lists.reduce((count, list) => count + list.length, progress),
-          );
-      });
-    } else setDeviceCount(0);
-    return () => {
-      active = false;
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the other services are rebuilt together with the ones listed
-  }, [tools, user.isGuest, device]);
-
-  async function moveToAccount() {
-    setMoveFailed(false);
-    setMoving(t("Moving…"));
-    try {
-      // Remember renamed tools across attempts, so a retry after a failure still links lessons and
-      // routines to the right copies.
-      const key = `practice-lab:move-renames:${user.id}`;
-      const renamed = new Map<string, string>(
-        Object.entries(
-          JSON.parse(localStorage.getItem(key) ?? "{}") as Record<
-            string,
-            string
-          >,
-        ),
-      );
-      const remember = () =>
-        localStorage.setItem(key, JSON.stringify(Object.fromEntries(renamed)));
-      await moveDeviceTools(
-        device,
-        { tools, progress: services.progress },
-        (done, total) => {
-          remember();
-          setMoving(t("Moving tool {done} of {total}…", { done, total }));
-        },
-        renamed,
-      );
-      remember();
-      for (const playlist of await device.playlists.list()) {
-        if (!(await services.playlists.get(playlist.id)))
-          await services.playlists.save(playlist);
-        await device.playlists.remove(playlist.id);
-      }
-      // What templates and community tools saved (the guest's own tools' progress moved with them).
-      await moveDeviceProgress(device.progress, services.progress);
-      await moveDeviceLessons(device.lessons, services.lessons, renamed);
-      // Lesson scores stay on this device; the account takes them over (lessons keep their ids).
-      await moveRecords(device.scores, services.scores);
-      const follow = (source: DrillSource): DrillSource =>
-        source.kind === "tool" && renamed.has(source.id)
-          ? { kind: "tool", id: renamed.get(source.id)! }
-          : source;
-      // Free play names its tool by its progress key ("tool:<id>").
-      const followKey = (toolKey: string) => {
-        const id = toolKey.replace(/^tool:/, "");
-        return renamed.has(id) ? `tool:${renamed.get(id)!}` : toolKey;
-      };
-      await moveRecords(device.routines, services.routines, (r) => ({
-        ...r,
-        drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })),
-      }));
-      await moveRecords(device.sessions, services.sessions, (s) => ({
-        ...s,
-        drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })),
-        ...(s.freePlay && {
-          freePlay: { ...s.freePlay, tool: followKey(s.freePlay.tool) },
-        }),
-      }));
-      await moveCalendarWeeks(device.calendar, services.calendar);
-      await moveRecords(device.excerpts, services.excerpts);
-      // Setups (their state moved with the rest of the progress, under setup:<id>).
-      await moveRecords(
-        device.setups,
-        services.setups,
-        (setup): SetupRecord =>
-          setup.tool.kind === "saved" && renamed.has(setup.tool.id)
-            ? {
-                ...setup,
-                tool: { kind: "saved", id: renamed.get(setup.tool.id)! },
-              }
-            : setup,
-      );
-      // What tools kept with lab.memory: items into the account, files handed to it on this device.
-      await moveDeviceMemory(
-        { records: device.memory, files: device.memoryFiles },
-        { records: services.memory, files: services.memoryFiles },
-        renamed,
-      );
-      for (const video of await device.videos.list()) {
-        if (!(await services.videos.get(video.id)))
-          await services.videos.save(video);
-        await device.videos.remove(video.id);
-      }
-      localStorage.removeItem(key);
-      setDeviceCount(0);
-      setMovedCount((n) => n + 1);
-      setMoving(null);
-    } catch (error) {
-      setMoveFailed(true);
-      setMoving(
-        t("Couldn't move everything: {error}", {
-          error: explainError(error),
-        }),
-      );
-    }
-  }
+  }, [tools, user.isGuest]);
 
   function build(text = prompt) {
     const request = promptWithPictures(text, pictures.images.length);
@@ -358,29 +218,7 @@ export function LibraryPage() {
         </Suspense>
       )}
 
-      {deviceCount > 0 && (
-        <Notice
-          data-testid="move-banner"
-          action={
-            <>
-              <Button
-                variant="primary"
-                disabled={moving !== null && !moveFailed}
-                onClick={() => void moveToAccount()}
-              >
-                {t("Move to my account")}
-              </Button>
-              {moving && <span className={c("muted small")}>{moving}</span>}
-            </>
-          }
-        >
-          {tn(
-            deviceCount,
-            "{count} item is saved only on this device from before you signed in.",
-            "{count} items are saved only on this device from before you signed in.",
-          )}
-        </Notice>
-      )}
+      <MoveBanner onMoved={() => setMovedCount((n) => n + 1)} />
     </main>
   );
 }

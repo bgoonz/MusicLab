@@ -39,6 +39,9 @@ import styles from "./HelpPanel.module.css";
 
 const c = classes(styles);
 
+/** Why a request is let go when its conversation is gone: its answer belongs to nobody on screen. */
+const FORGET = "forget";
+
 export { useHelpOffered } from "./offered";
 
 /**
@@ -48,7 +51,7 @@ export { useHelpOffered } from "./offered";
  */
 export function HelpPanel() {
   const offered = useHelpOffered();
-  const { open, messages } = useHelp();
+  const { open, messages, pending } = useHelp();
   const { pathname } = useLocation();
   const { auth, user } = useServices();
   // Page help is paid with credits, so each question needs an App Check token.
@@ -67,7 +70,7 @@ export function HelpPanel() {
   const input = useRef<HTMLTextAreaElement>(null);
   // Before anything is sent: another account signed in on this tab starts a fresh conversation.
   useEffect(() => {
-    helpForUser(user.id);
+    if (helpForUser(user.id)) abort.current?.abort(FORGET);
   }, [user.id]);
 
   const refreshCredits = useCallback(async () => {
@@ -149,7 +152,6 @@ export function HelpPanel() {
       }
 
       const page = outline();
-      refs.current = page.refs;
       const turns = before
         .filter(
           (m): m is HelpMessage & { role: "user" | "assistant" } =>
@@ -158,7 +160,10 @@ export function HelpPanel() {
         .slice(-(HELP_MAX_TURNS - 1))
         .map((m) => ({
           role: m.role,
-          text: m.text.slice(0, HELP_MAX_MESSAGE),
+          // Its "show" marks count the controls of the page as it was then.
+          text: m.text
+            .replace(/\[\[show:\d+\]\]/g, "")
+            .slice(0, HELP_MAX_MESSAGE),
         }));
       // The history must start with a question.
       while (turns[0]?.role === "assistant") turns.shift();
@@ -181,6 +186,8 @@ export function HelpPanel() {
             if (event.type === "status") setBusy(event.message);
           },
         );
+        if (controller.signal.reason === FORGET) return;
+        refs.current = page.refs;
         addMessage({
           role: "assistant",
           text: answer.text,
@@ -188,7 +195,9 @@ export function HelpPanel() {
           ...(answer.credits !== undefined ? { credits: answer.credits } : {}),
         });
       } catch (error) {
-        addMessage(failureCard(error, controller.signal.aborted));
+        // Cleared, or another person's conversation by now: nothing to say in it.
+        if (controller.signal.reason !== FORGET)
+          addMessage(failureCard(error, controller.signal.aborted));
       } finally {
         abort.current = null;
         setBusy(null);
@@ -203,13 +212,19 @@ export function HelpPanel() {
     if (!open || busy) return;
     const question = takePending();
     if (question) void send(question);
-  }, [open, busy, send]);
+  }, [open, busy, send, pending]);
 
   if (!offered || !open) return null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     void send(draft);
+  }
+
+  /** Closed from inside: the keyboard goes back to the "?" it came from. */
+  function leave() {
+    closeHelp();
+    document.querySelector<HTMLElement>(".page-tip-mark")?.focus();
   }
 
   /** The control an answer points at, while it's still on the page. */
@@ -243,20 +258,27 @@ export function HelpPanel() {
       data-help-panel
       data-testid="help-panel"
       onKeyDown={(event) => {
-        if (event.key === "Escape") closeHelp();
+        if (event.key === "Escape") leave();
       }}
     >
       <header className={c("head")}>
         <strong>Page help</strong>
         <span className={c("head-actions")}>
           {messages.length > 0 && (
-            <Button variant="link" onClick={clearHelp} data-testid="help-clear">
+            <Button
+              variant="link"
+              onClick={() => {
+                abort.current?.abort(FORGET);
+                clearHelp();
+              }}
+              data-testid="help-clear"
+            >
               Clear
             </Button>
           )}
           <IconButton
             label="Close page help"
-            onClick={closeHelp}
+            onClick={leave}
             data-testid="help-close"
           >
             ✕
