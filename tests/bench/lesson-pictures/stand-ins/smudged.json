@@ -1,0 +1,74 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 15,
+  "usd": 0,
+  "reading": {
+    "title": "Tuesday",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 149, 49],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Tuesday"
+      },
+      {
+        "picture": 1,
+        "at": [58, 119, 784, 50],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Em7",
+          "A7",
+          "Dmaj7",
+          "%"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 196, 784, 50],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Gm7",
+          "C7",
+          "Fmaj7",
+          "D7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 272, 212, 189],
+        "sure": false,
+        "doubt": {
+          "what": "The fourth string is fret 2 or open",
+          "others": [
+            "0 2 0 0 3 0"
+          ]
+        },
+        "kind": "grid",
+        "name": "Em7",
+        "frets": [0, 2, 2, 0, 3, 0]
+      },
+      {
+        "picture": 1,
+        "at": [58, 487, 305, 166],
+        "sure": false,
+        "doubt": {
+          "what": "The last fret is a 5 or a 3",
+          "others": [
+            "7@3 5@3 7@4 3@4"
+          ]
+        },
+        "kind": "tab",
+        "label": "Ending",
+        "notes": "7@3 5@3 7@4 5@4",
+        "rhythm": false
+      }
+    ]
+  }
+}

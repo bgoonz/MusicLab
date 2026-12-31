@@ -1,0 +1,23 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 8,
+  "usd": 0,
+  "reading": {
+    "title": null,
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [60, 140, 620, 40],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Am7",
+          "D7",
+          "G"
+        ]
+      }
+    ]
+  }
+}

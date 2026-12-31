@@ -38,6 +38,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
+
+Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
+
+- **The handwritten look and its switch are out.** Notes are plain typed text.
+- **Our own code draws every diagram** from what the AI read, staves of up to about 8 bars and boxes with arrows included. No picture or SVG model ([why](docs/investigations/lesson-notes-from-a-picture.md#why-no-other-model-draws)).
+- **Three notes free per account, once,** diagrams included (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
+- **The $5 trial** is all for reading handwritten notes.
+
+The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI
+([what there is](docs/investigations/lesson-notes-from-a-picture.md#step-1-what-is-built)). It doesn't have the new kinds yet (staff, keyboard, boxes). Main was merged in on 31 December. Lands with `none`.
+**Next:** what [somebody who built this before](docs/investigations/lesson-notes-from-a-picture.md#questions-for-somebody-who-has-built-this-before) says; then step 2, which waits for
+Bryan's notes, a key with a $5 limit, and their go.
+
 ## Latest — Opus 5.6 as a choice for Auto (`claude/great-shannon-0bkh0d`, 31 December)
 
 When someone builds a new tool on Auto, the plan (still Sonnet 5.5) may now name Opus 5.6 or Opus 5.5 for a hard one. If 5.6 is refused or its service fails, Opus 5.5 writes the tool at once,
