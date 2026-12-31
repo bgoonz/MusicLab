@@ -100,6 +100,53 @@ describe("chord-play-along", () => {
     expect(through("Cm7 | F7 | Bb", 0)).toBe("Cm7 F7 Bb");
     expect(through("N.C. | N.C.", 3)).toBe("");
   });
+
+  it("moves the key one step at the next time around when that is chosen while it plays", () => {
+    const file = "chord-play-along.html";
+    const { $, fire } = page({ keys: "off" });
+    const heard: number[] = [];
+    let beat: (info: object) => void = () => {};
+    runScript(
+      [
+        "let randomShifts =",
+        "function randomShift(",
+        "function keyShift(",
+        "const roundAt =",
+        "let round =",
+        "let keysFrom =",
+        "function keysChanged(",
+        "let shift =",
+        "lab.clock.onBeat(({ bar, pass })",
+        '$("keys").addEventListener("change"',
+      ]
+        .map((head) => cut(file, head))
+        .join("\n"),
+      {
+        $,
+        chart: { bars: Array(4).fill({}) },
+        chartFor: (shift: number) => shift,
+        band: { set: (next: { chart: number }) => heard.push(next.chart) },
+        lab: {
+          clock: {
+            range: null,
+            running: true,
+            onBeat: (fn: typeof beat) => (beat = fn),
+          },
+        },
+      },
+    );
+    beat({ bar: 13, pass: 0 }); // the fourth time around
+    $("keys").value = "5";
+    fire("keys");
+    beat({ bar: 14, pass: 0 });
+    expect(heard).toEqual([]);
+    beat({ bar: 16, pass: 0 });
+    $("keys").value = "off";
+    fire("keys");
+    beat({ bar: 17, pass: 0 });
+    beat({ bar: 20, pass: 0 });
+    expect(heard).toEqual([5, 0]);
+  });
 });
 
 describe("interval-ear", () => {

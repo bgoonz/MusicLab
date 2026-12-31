@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Type a chord progression or a full chord chart with sections, repeats and endings, and a band plays it with you: loop the hard bars, take it through the keys, or drop out the bass or chords to play that part yourself. Show the scale to improvise over, through all twelve keys.",
@@ -748,18 +748,30 @@ C G Am F</textarea>
   /** Each time around (or each pass of a loop), everything moves up by the chosen interval. */
   function keyShift(bar, pass) {
     const value = $("keys").value;
-    if (value === "off" || !chart) return 0;
-    const time = lab.clock.range?.bars
+    const since = roundAt(bar, pass) - keysFrom.round;
+    if (since <= 0) return keysFrom.at;
+    if (value === "off") return 0;
+    if (value === "random") return randomShift(since);
+    return (keysFrom.at + Number(value) * since) % 12;
+  }
+  const roundAt = (bar, pass) =>
+    lab.clock.range?.bars
       ? pass
       : Math.floor(Math.max(0, bar) / chart.bars.length);
-    if (value === "random") return randomShift(time);
-    return (Number(value) * time) % 12;
+  // Changed while the band plays, this time around keeps its key; the new way begins with the next one.
+  let round = 0; // the time around being played
+  let keysFrom = { round: 0, at: 0 };
+  function keysChanged() {
+    if (!lab.clock.running) return;
+    keysFrom = { round, at: shift };
+    randomShifts = [shift];
   }
 
   // The key changes on the downbeat of a new time around, before the band plays that beat.
   let shift = 0;
   lab.clock.onBeat(({ bar, pass }) => {
     if (!chart) return;
+    round = roundAt(bar, pass);
     const next = keyShift(bar, pass);
     if (next !== shift) {
       shift = next;
@@ -1214,6 +1226,8 @@ C G Am F</textarea>
     lastPassDone = false;
     // A random key order is new every time play starts; it begins in the written key.
     randomShifts = [0];
+    round = 0;
+    keysFrom = { round: 0, at: 0 };
   });
   lab.clock.onBeat(
     ({ bar, beat, bpm, meter, pass, passStart, countingIn, ui }) => {
@@ -1407,7 +1421,10 @@ C G Am F</textarea>
       persist();
     });
   }
-  $("keys").addEventListener("change", persist);
+  $("keys").addEventListener("change", () => {
+    keysChanged();
+    persist();
+  });
   $("scale").addEventListener("change", () => {
     drawScaleView();
     showScale(

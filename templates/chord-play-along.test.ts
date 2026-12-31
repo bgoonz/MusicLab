@@ -760,6 +760,104 @@ describe("Chord Play-Along: the band leads into the next key", () => {
   });
 });
 
+describe("Chord Play-Along: keys and progressions changed while the band plays", () => {
+  /** Plays a four-bar chart; `said` is each chart the band is given, `play(n)` the next n bars. */
+  const run = () => {
+    const said: string[] = [];
+    const values: Record<string, any> = {
+      keys: { value: "off" },
+      switch: { checked: false },
+      switchEvery: { value: "2" },
+    };
+    const change: Record<string, () => void> = {};
+    let beat: (info: object) => void = () => {};
+    const scope: Record<string, any> = {
+      $: (id: string) => ({
+        ...values[id],
+        addEventListener: (_: string, fn: () => void) => (change[id] = fn),
+      }),
+      chart: { bars: Array(4).fill({}) },
+      charts: new Map([["9:0", {}]]),
+      runProgressions: [],
+      chartFor: (version: string) => version,
+      band: {
+        set: (next: { chart?: string }) => next.chart && said.push(next.chart),
+      },
+      lab: {
+        random: { pickNew: (_: number[], last: number) => last + 1 },
+        clock: {
+          range: null,
+          running: true,
+          onBeat: (fn: typeof beat) => (beat = fn),
+        },
+      },
+    };
+    runScript(
+      [
+        "let randomShifts =",
+        "function randomShift(",
+        "function progressionAt(",
+        "const versionAt =",
+        "const roundAt =",
+        "let round =",
+        "let keysFrom =",
+        "let runsFrom =",
+        "function countAfresh(",
+        "function keysChanged(",
+        "function runsChanged(",
+        "function keyShift(",
+        "let shift =",
+        "let told =",
+        "function comingVersion(",
+        "lab.clock.onBeat(({ bar, beat, pass })",
+        '$("keys").addEventListener("change"',
+        '$("switch").addEventListener("change"',
+        '$("switchEvery").addEventListener("change"',
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n"),
+      scope,
+    );
+    let bar = 0;
+    const play = (bars: number) => {
+      for (const end = bar + bars; bar < end; bar++)
+        for (let b = 0; b < 4; b++) beat({ bar, pass: 0, beat: b });
+      return said.splice(0);
+    };
+    const set = (id: string, next: object) => {
+      values[id] = next;
+      change[id]!();
+    };
+    return { play, set, scope };
+  };
+
+  it("moves one step at the next time around, and home again when turned off", () => {
+    const { play, set } = run();
+    play(13); // into the fourth time around
+    set("keys", { value: "5" });
+    expect(play(3)).toEqual([]); // the rest of this one stays
+    expect(play(5)).toEqual(["0:5", "0:10"]);
+    set("keys", { value: "1" });
+    expect(play(4)).toEqual(["0:11"]);
+    set("keys", { value: "random" });
+    expect(play(4)).toEqual(["0:12"]);
+    set("keys", { value: "off" });
+    expect(play(2)).toEqual([]);
+    expect(play(5)).toEqual(["0:0"]);
+  });
+  it("plays the progression on before a new one", () => {
+    const { play, set, scope } = run();
+    play(17);
+    set("switch", { checked: true });
+    expect(scope.charts.size).toBe(0); // one made before isn't played again
+    expect(play(7)).toEqual([]);
+    expect(play(1)).toEqual(["1:0"]);
+    set("switch", { checked: false });
+    expect(play(3)).toEqual([]);
+    expect(play(1)).toEqual(["0:0"]);
+  });
+});
+
 it("Chord Play-Along: a loop set after a groove in another meter is in that meter", () => {
   const meters: number[] = [];
   const scope: Record<string, any> = {
