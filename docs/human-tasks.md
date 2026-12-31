@@ -421,6 +421,13 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e37"></a>
+
+- [ ] **E37. Translate the tools' guides? (one yes or no)** The 19 guides are in English; in another language the page says so. All of
+  them come to 1,487 pieces of text and about 27,200 words, so about 136,000 words over the five languages, and every later change to a tool's controls then means six texts. It needs a file per language that only the guide's
+  own page loads, so no page gets heavier, and pre-rendered pages in each language. The buttons inside the tools are still English (E29.1), so
+  their names would stay English in the text. **Suggested:** wait until Search Console shows which guides are found, then translate those first.
+
 <a id="e36"></a>
 
 - [ ] **E36. Pictures in feedback: one test message (3 minutes, once it is live).** The privacy page's words are **approved**

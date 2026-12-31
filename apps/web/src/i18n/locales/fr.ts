@@ -42,6 +42,7 @@ const catalog: Catalog = {
   "Sign out": "Se déconnecter",
 
   // app/account/MissingItem.tsx
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Ceci n'est pas sur cet appareil. Si vous l'avez enregistré dans votre compte, connectez-vous pour l'ouvrir.",
   "Still on this device": "Toujours sur cet appareil",
   "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Vous l'avez enregistré avant de vous connecter, il n'est donc pas encore dans votre compte. Rien n'est perdu : appuyez sur Transférer vers mon compte.",
 
@@ -557,6 +558,7 @@ const catalog: Catalog = {
   "It wasn't accepted. Check that this device's date and time are right, then try again.": "L'envoi n'a pas été accepté. Vérifiez que la date et l'heure de cet appareil sont justes, puis réessayez.",
   "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab est très sollicité en ce moment. Attendez une minute, puis réessayez.",
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "Le stockage de cet appareil n'a pas répondu. Réessayez ; si cela continue, rechargez la page.",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "Il n'y a plus de place pour Practice Lab sur cet appareil. Libérez de l'espace, puis réessayez.",
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "Un problème est survenu de notre côté. Réessayez ; si cela continue, rechargez la page.",
 
   // app/load.tsx
@@ -856,6 +858,7 @@ const catalog: Catalog = {
   "Routine no longer available": "Routine indisponible",
 
   // calendar/PlannerChat.tsx
+  "This answer couldn't be saved.": "Cette réponse n'a pas pu être enregistrée.",
   "Couldn't send your message.": "Impossible d'envoyer votre message.",
   "Couldn't save the conversation.": "Impossible d'enregistrer la conversation.",
 
@@ -1170,7 +1173,7 @@ const catalog: Catalog = {
   "Your audio": "Vos fichiers audio",
   "“{name}” can't be used as a name.": "«\u00a0{name}\u00a0» ne peut pas servir de nom.",
 
-  // files/opening/pick.tsx
+  // files/opening/pick-dialog.tsx
   "audio files": "fichiers audio",
   "video files": "fichiers vidéo",
   "image files": "fichiers d'image",
@@ -1257,6 +1260,7 @@ const catalog: Catalog = {
   "How Practice Lab fits together": "Comment Practice Lab s'articule",
   "Tools, then routines, then practice.": "Des outils, puis des routines, puis la pratique.",
   "How do I use the practice tools?": "Comment utiliser les outils d'exercice\u00a0?",
+  "Every tool, explained": "Chaque outil, expliqué",
   "Words we use": "Nos mots",
   "For developers": "Pour les développeurs",
   "More guides": "Autres guides",
@@ -1386,6 +1390,17 @@ const catalog: Catalog = {
   "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[Réglages → Vos données](/settings) exporte tout, supprime des outils, cours ou routines en masse, efface ce que ce navigateur avait gardé d'avant votre connexion et supprime votre compte avec tout son contenu\u00a0; les outils publiés dans la communauté et les commentaires sur les publications d'autres personnes restent en ligne, sans votre nom. La [politique de confidentialité](/privacy) donne les détails.",
   "Developer guide": "Guide du développeur",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "Comment s'articulent l'appli, le bac à sable, le SDK, le stockage, Firebase et OpenRouter.",
+
+  // guides/tools/ToolGuidePage.tsx
+  "That guide doesn't exist.": "Ce guide n'existe pas.",
+  "The tool didn't load.": "L'outil ne s'est pas chargé.",
+  "Open {tool} on its own page": "Ouvrir {tool} sur sa propre page",
+  "This guide is in English.": "Ce guide est en anglais.",
+  "The guide didn't load.": "Le guide ne s'est pas chargé.",
+  "Try it again": "Essayez encore",
+  "The tool is at the top of the page.": "L'outil est en haut de la page.",
+  "Go to the tool": "Aller à l'outil",
+  "How {tool} works": "Comment fonctionne {tool}",
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Votre outil {title} est prêt.",
@@ -1609,7 +1624,7 @@ const catalog: Catalog = {
   "Customize on the website": "Personnaliser sur le site web",
   "What it trains": "Ce qu'il travaille",
   "Related practice": "Exercices associés",
-  "The tool didn't load.": "L'outil ne s'est pas chargé.",
+  "Guide: every setting, and how it works": "Guide : tous les réglages et le fonctionnement",
 
   // library/practice-pages/RelatedPractice.tsx
   "Free tools for the same practice": "Outils gratuits pour le même entraînement",
@@ -1696,6 +1711,7 @@ const catalog: Catalog = {
   "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "Votre élève reçoit la version {published} de {title}\u00a0; la vôtre est la version {current}. [Publiez-le de nouveau](/t/{id}) pour envoyer la vôtre.",
 
   // practice/SharedRoutinePage.tsx
+  "This routine isn't shared any more. Your own copy stays in your routines.": "Cette routine n'est plus partagée. Votre copie reste dans vos routines.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Ce lien ne mène pas à une routine partagée. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
   "Left out, because its tool isn't published any more: {titles}": "Laissé de côté, car l'outil n'est plus publié : {titles}",
   "Couldn't add it.": "Impossible de l'ajouter.",
@@ -1886,6 +1902,10 @@ const catalog: Catalog = {
   "Full page": "Pleine page",
   "Dismiss video": "Fermer la vidéo",
 
+  // sandbox/media/keep-recording.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«\u00a0{name}\u00a0» n'est pas conservée\u00a0: le stockage de ce navigateur est plein ou bloqué. Enregistrez-la avant de fermer cette page.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Votre enregistrement est conservé sur cet appareil. Il se trouve dans «\u00a0Enregistrements sauvegardés\u00a0».",
+
   // sandbox/media/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "Le micro est bloqué ici. Autorisez-le dans les réglages du navigateur (ou du téléphone), ou ouvrez un enregistrement.",
   "No microphone found. Plug one in, or open a recording instead.": "Aucun micro trouvé. Branchez-en un ou ouvrez un enregistrement.",
@@ -1919,6 +1939,7 @@ const catalog: Catalog = {
   // sandbox/recording/SavedRecordingsDialog.tsx
   "Some of your recordings couldn't be read, so they aren't listed.": "Certains de vos enregistrements n'ont pas pu être lus et ne figurent donc pas dans la liste.",
   "Your saved recordings couldn't be read.": "Impossible de lire vos enregistrements sauvegardés.",
+  "Delete {name}": "Supprimer {name}",
 
   // sandbox/recording/TakesPanel.tsx
   "That didn't work.": "Ça n'a pas fonctionné.",
@@ -1928,13 +1949,9 @@ const catalog: Catalog = {
   "{bpm} BPM": "{bpm} BPM",
   "Play {name}": "Écouter {name}",
   "Save {name}": "Enregistrer {name}",
-  "Delete {name}": "Supprimer {name}",
   "Recording starts in a moment": "L'enregistrement commence dans un instant",
   "Listening (not kept)": "Écoute (non conservée)",
   "Recording a take": "Enregistrement d'une prise",
-
-  // sandbox/recording/takes.ts
-  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«\u00a0{name}\u00a0» n'est pas conservée\u00a0: le stockage de ce navigateur est plein ou bloqué. Enregistrez-la avant de fermer cette page.",
 
   // sandbox/sound-check/MicBlocked.tsx
   "Open Settings": "Ouvrir les Réglages",
@@ -2572,11 +2589,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
-  "This routine isn't shared any more. Your own copy stays in your routines.": "Cette routine n'est plus partagée. Votre copie reste dans vos routines.",
-  "Your recording is kept on this device. It's in Saved recordings.": "Votre enregistrement est conservé sur cet appareil. Il se trouve dans «\u00a0Enregistrements sauvegardés\u00a0».",
-  "This device is out of space for Practice Lab. Free some space, then try again.": "Il n'y a plus de place pour Practice Lab sur cet appareil. Libérez de l'espace, puis réessayez.",
-  "This isn't on this device. If you saved it in your account, sign in to open it.": "Ceci n'est pas sur cet appareil. Si vous l'avez enregistré dans votre compte, connectez-vous pour l'ouvrir.",
-  "This answer couldn't be saved.": "Cette réponse n'a pas pu être enregistrée.",
 };
 
 export default catalog;

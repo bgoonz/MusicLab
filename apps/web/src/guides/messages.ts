@@ -27,6 +27,9 @@ export const GUIDES_PAGE = {
   musicians: {
     title: msg("How do I use the practice tools?"),
   },
+  tools: {
+    title: msg("Every tool, explained"),
+  },
   glossaryTitle: msg("Words we use"),
   developersTitle: msg("For developers"),
   moreGuides: msg("More guides"),
