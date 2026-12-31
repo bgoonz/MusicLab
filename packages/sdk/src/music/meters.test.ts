@@ -57,7 +57,7 @@ function band(style: string, beats: number) {
 }
 
 describe("3/4 and 4/4 bars", () => {
-  // The numbers stand for every note in these bars (30 December 2026). Changed a style on purpose? Put
+  // The numbers stand for every note in these bars (31 December 2026). Changed a style on purpose? Put
   // the new ones in; a change to 5/4 or 6/8 alone must leave them as they are.
   it("are what they were before longer bars were filled", () => {
     const print = (beats: number) =>
@@ -79,7 +79,7 @@ describe("3/4 and 4/4 bars", () => {
         ),
       );
     expect([print(3), print(4), lines(2), lines(3), lines(4)]).toEqual([
-      2883627336, 2161892674, 3622900734, 2614847047, 2823107061,
+      2883627336, 205729062, 4085071792, 1672408935, 4117988071,
     ]);
   });
 });

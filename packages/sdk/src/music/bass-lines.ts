@@ -27,7 +27,7 @@ const EPS = 1e-6;
 
 /**
  * A degree in a rhythm cell: R root, 5 fifth, 8 octave, 3 third, 7 seventh, 6 sixth, b7 flat seventh
- * whatever the chord, A an approach into the next chord (or the fifth when the chord doesn't change).
+ * (over a major 7th chord its own, as the keys hold it), A an approach into the next chord (or the fifth when the chord doesn't change).
  */
 export type Degree = "R" | "5" | "8" | "3" | "7" | "6" | "b7" | "A" | "-8";
 export type BassCell = [
@@ -427,7 +427,7 @@ export function bassLine(
       case "7":
         return up(seventh);
       case "b7":
-        return up(10);
+        return up(seventh);
       case "A": {
         if (!changes)
           return bar % 2
