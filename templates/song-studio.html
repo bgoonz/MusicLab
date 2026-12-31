@@ -276,6 +276,10 @@
   .side .lab-row {
     align-items: end;
   }
+  /* Room for As heard's Undo, so nothing under it moves. */
+  #fix-status {
+    min-height: 2.5rem;
+  }
   .offer {
     display: flex;
     flex-wrap: wrap;
@@ -1168,7 +1172,8 @@
           <label><input id="numerals" type="checkbox" /> Roman numerals</label>
         </div>
         <p class="lab-muted">
-          With a capo the chords are named as the shapes you play.
+          With a capo the chords are named as the shapes you play. The full
+          score and MusicXML name them as they sound.
         </p>
       </section>
       <section class="set" aria-labelledby="set-staves">
@@ -2373,12 +2378,12 @@
     );
     lab.result({
       summary:
-        `${title()}: ${score.key ? score.key.name + ", " : ""}${score.tempo} BPM, ${score.bars} bars`.slice(
+        `${title()}: ${score.key ? score.key.name + ", " : ""}${pulse()} BPM, ${score.bars} bars`.slice(
           0,
           200,
         ),
       measurements: {
-        BPM: score.tempo,
+        BPM: pulse(),
         bars: score.bars,
         ...(map ? { sections: map.sections.length } : {}),
       },
@@ -2528,6 +2533,9 @@
     }
   }
 
+  /** Beats a minute as the page prints them and the musician taps them: score.tempo counts quarters, 6/8 is felt in dotted ones. */
+  const pulse = () =>
+    Math.round(score.tempo / (score.meter.beatType === 8 ? 1.5 : 1));
   /** The song on screen again: its chords named as chosen, its facts, and the view that is on. */
   function refresh() {
     version++;
@@ -2540,7 +2548,7 @@
       $("key").textContent =
         (score.key ? pretty(score.key.name) : "Key not clear") +
         (capo ? `, capo ${capo}` : "");
-      $("tempo").textContent = `${score.tempo} BPM`;
+      $("tempo").textContent = `${pulse()} BPM`;
       $("meter").textContent = `${score.meter.beats}/${score.meter.beatType}`;
       $("bars").textContent =
         `${score.bars} ${score.bars === 1 ? "bar" : "bars"}`;
@@ -2659,6 +2667,14 @@
     }
     shown = { ...score, chords };
   }
+  /**
+   * The song with its chords named as they sound, for the full score and MusicXML: their notes are written
+   * where they sound, so a capo's shapes over them would be other chords.
+   */
+  const asSounds = () => ({
+    ...shown,
+    chords: shown.chords.map((c) => ({ ...c, text: c.heard })),
+  });
 
   /** The bar lines' times in the recording, and the sections as groups of bars. */
   function times() {
@@ -2836,7 +2852,7 @@
   async function loadScore() {
     const at = version;
     if (drawn.score === at) return;
-    const xml = lab.notation.toMusicXML(shown);
+    const xml = lab.notation.toMusicXML(asSounds());
     const names = shown.parts.map((p) => p.name);
     loading = loading
       .catch(quiet)
@@ -3588,12 +3604,12 @@
       let now;
       if (tapped) {
         // The beats are the musician's: say so, and that the rest of the song follows them.
-        now = `${tapped.used} beats tapped, ${Math.round(score.tempo)} beats a minute. The rest of the song follows from your taps.`;
+        now = `${tapped.used} beats tapped, ${pulse()} beats a minute. The rest of the song follows from your taps.`;
         $("fix-status").textContent = lead ? `${lead} ${now}` : now;
       } else {
         // A chord a beat from a bar line is written on it, so a one-beat move shows in the notes alone.
         const same = moved && chordsWere === JSON.stringify(score.chords);
-        now = `${score.tempo} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.${
+        now = `${pulse()} beats a minute, ${score.meter.beats}/${score.meter.beatType}, ${score.bars} bars.${
           same
             ? " The notes moved a beat; the chords still start their bars."
             : ""
@@ -3626,9 +3642,22 @@
     refit({ shift: fix.shift - 1 }),
   );
   $("bar-on").addEventListener("click", () => refit({ shift: fix.shift + 1 }));
-  $("as-heard").addEventListener("click", () => {
+  $("as-heard").addEventListener("click", async () => {
     run = null;
-    refit({ ...NO_FIX });
+    const before = fix;
+    const written = refit({ ...NO_FIX });
+    const cleared = fix;
+    if (JSON.stringify(before) === JSON.stringify(cleared)) return;
+    await written;
+    // Taps through a whole song are work: Undo stays in the status line until the next fix (or song).
+    if (fix !== cleared) return;
+    const undo = document.createElement("button");
+    undo.type = "button";
+    undo.textContent = "Undo";
+    undo.addEventListener("click", () => {
+      if (fix === cleared) refit({ ...before });
+    });
+    $("fix-status").append(" ", undo);
   });
 
   /** The output's delay in seconds, as the SDK knows it (measured, else what the browser reports). */
@@ -3900,7 +3929,7 @@
     }),
   );
   $("save-xml").addEventListener("click", () =>
-    save("musicxml", title(), () => lab.notation.toMusicXML(shown)),
+    save("musicxml", title(), () => lab.notation.toMusicXML(asSounds())),
   );
   /**
    * The score as a MIDI file, from what the MusicXML is made of: as written (every note where the page has
