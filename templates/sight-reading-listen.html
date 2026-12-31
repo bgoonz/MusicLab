@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 19,
+    "version": 20,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -581,6 +581,8 @@
       missedTunes = [];
     let listening = false;
     let asking = null; // the press of Start waiting for the microphone or MIDI, until it's called off
+    let opening = null; // the Library piece on its way, until it's here or another is chosen
+    let scoring = 0; // a take's score, due once its last note has rung
     let heard = []; // MIDI and on-screen keys
     let firstBeat = 0,
       playedBpm = 0,
@@ -868,7 +870,11 @@
 
     // ---- Choosing a passage --------------------------------------------------------------------
 
+    /** Nothing to play yet: a Library piece still on its way, or none here at all. */
+    const waiting = () => Boolean(opening) || !passage;
     function choose() {
+      opening = null;
+      $("hear").disabled = false;
       stopListening();
       stopReplay();
       drill = whole = null;
@@ -905,13 +911,22 @@
 
     async function chooseLibrary(id) {
       const entry = library.find((e) => `lib:${e.id}` === id);
+      const mine = (opening = {});
+      // Not the piece still on screen: the new one would take its place under the take.
+      startButton().disabled = $("hear").disabled = true;
       say("Opening…");
       try {
         const opened = await lab.reading.open(await lab.library.open(entry));
-        if ($("tune").value !== id) return; // chose another meanwhile
+        if (opening !== mine) return; // chose another meanwhile
+        opening = null;
+        startButton().disabled = $("hear").disabled = false;
+        drill = whole = null;
         passage = opened;
         ready();
       } catch (error) {
+        if (opening !== mine) return;
+        opening = null;
+        startButton().disabled = $("hear").disabled = !passage;
         say(`Couldn't open ${entry?.title ?? "that piece"}. Choose another.`);
       }
     }
@@ -936,11 +951,15 @@
       drill = whole = null;
       const a = Math.max(
         1,
-        Math.min(passage.bars, Number($("from").value) || 1),
+        Math.min(passage.bars, Number($("from").value) || from + 1),
       );
       const b = Math.max(
         a,
-        Math.min(passage.bars, a + MAX_BARS - 1, Number($("to").value) || a),
+        Math.min(
+          passage.bars,
+          a + MAX_BARS - 1,
+          Number($("to").value) || to + 1,
+        ),
       );
       $("from").value = String(a);
       $("to").value = String(b);
@@ -1061,6 +1080,7 @@
     let replayTimers = [];
     let replaySoon = 0; // the replay due after a missed take, cancelled by Try again or another tune
     function hear() {
+      if (waiting()) return;
       stopListening();
       stopReplay();
       const bpm = lab.clock.bpm * lab.clock.speed;
@@ -1141,6 +1161,7 @@
     /** The shared Start button's own <button>, for focus and for holding it while a take is scored. */
     const startButton = () => $("start").querySelector("button");
     async function start() {
+      if (waiting()) return void ($("start").playing = false);
       // While listening the button is Done (own pace: score what was played) or Stop (with the beat:
       // not scored, as a passage stopped halfway says little).
       if (listening)
@@ -1317,7 +1338,17 @@
       }
       // Let the last note ring a moment, then score.
       startButton().disabled = true;
-      setTimeout(finish, 600);
+      scoring = setTimeout(finish, 600);
+    });
+    // Unplugged, or stopped from the app: what follows would all count as missed, so the take ends
+    // unscored. Not once the music is over and only the score is to come.
+    lab.mic.onChange((on) => {
+      if (on || !listening || setting.input.value !== "mic") return;
+      if (setting.timing.value === "beat" && !lab.clock.running) return;
+      stopListening();
+      say(
+        "The microphone went off, so this take isn't scored. Press Start to listen again.",
+      );
     });
 
     // In your own time it ends when every note has had its turn and you've stopped, or with Done. Notes
@@ -1392,6 +1423,7 @@
     function stopListening() {
       clearInterval(freeTimer);
       clearInterval(liveTimer);
+      clearTimeout(scoring); // that take's, not the next one's
       const was = listening;
       listening = false;
       asking = null;
@@ -1399,7 +1431,7 @@
       $("locked").hidden = true;
       if (lab.clock.running) lab.clock.stop();
       if (was) lab.sound.cancelScheduled(); // a click already on its way
-      startButton().disabled = false;
+      startButton().disabled = Boolean(opening);
       $("start").playing = false;
       $("start").removeAttribute("play-label");
       return was;
@@ -1657,7 +1689,7 @@
         finish();
     };
     __mode.stop = () => {
-      asking = null;
+      asking = opening = null;
       listener.stop();
       lab.clock.speed = 1; // the other mode plays at the tempo it shows
     };
@@ -2151,6 +2183,20 @@
         if (judged.has(note.time) || note.time < micFrom) continue;
         judged.add(note.time);
         heard({ ...note, struck: struck.has(note.time) });
+      }
+    });
+
+    // Unplugged, or stopped from the app: the run ends rather than wait for notes nobody can hear.
+    lab.mic.onChange((on) => {
+      if (on || !micInput()) return;
+      if (running) {
+        stop(); // keeps the place: Resume opens the microphone again
+        $("last").textContent = "The microphone went off.";
+      } else if (lab.clock.running) {
+        reachedEnd = false; // its last notes may be lost, so it isn't scored
+        stopAll();
+        $("phase").textContent =
+          "The microphone went off, so this run isn't scored.";
       }
     });
 

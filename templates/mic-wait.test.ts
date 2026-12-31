@@ -116,6 +116,7 @@ describe("Stop while the browser asks for the microphone", () => {
       $: page(),
       listening: false,
       asking: null,
+      waiting: () => false,
       tries: 0,
       setting: { timing: { value: "beat" }, input: { value: "mic" } },
       setInterval: () => 1,
