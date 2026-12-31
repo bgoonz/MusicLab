@@ -76,8 +76,9 @@ another by ear (0.666, 0.764 and 0.893 on the same songs):
 - **The recommended setup was put together after seeing the results.** The fair test, where each song's models are chosen on the
   other songs only, gives +0.13 on the real songs (+0.08 to +0.20), +0.14 on GuitarSet, +0.01 on rendered, +0.16 on the scores.
 - **At a looser 100 ms the gain on the real songs is smaller**, +0.08 (+0.02 to +0.15) for the fair pick: part of the gain is closer timing.
-- **Tsumugi may have heard the real songs.** Its authors don't state its training data. MuScriptor's paper uses RWC Popular for testing.
-  Nothing found says Dettato trained on it.
+- **Tsumugi learned from RWC, where all 11 real songs come from** ([its author, May 2026](https://github.com/anime-song/tsumugi/issues/1); found 31 December). RWC had the largest weight in
+  its training, so its scores on the real songs flatter it and don't show it is better. MuScriptor's paper uses RWC Popular for testing. Dettato's author
+  says no benchmark recording was used.
 - **The octave of ten RWC singers was corrected** in the reference (written an octave above what is sung; measured on the voice part).
 - The written page rests on four pieces, none with a singer. Nobody has listened to any of it.
 
@@ -112,22 +113,22 @@ A song splits on the first press that needs it, on Stems or on notes, and never 
 3. A timed run on Modal, with Bryan's yes to the amount.
 4. Songs with an electric piano or organ: keep today's keys when the piano part is nearly empty, tested on songs not used here.
 
-Not worth it: Tsumugi (a little better, but unknown training data), swapping the drums, Kong, GAPS, Basic Pitch.
+Not worth it: Tsumugi (a little better, but on songs it was trained on, and trained on non-commercial sets too), swapping the drums, Kong, GAPS, Basic Pitch.
 
 ## What was compared
 
-| Model                       | Parts                 | Code       | Weights                                                                   | Size               |
-| --------------------------- | --------------------- | ---------- | ------------------------------------------------------------------------- | ------------------ |
-| MuScriptor medium (live)    | all                   | MIT        | CC BY-NC 4.0; its authors allowed our free use on 20 December             | 1.1 GB             |
-| Dettato v2                  | all                   | Apache-2.0 | Apache-2.0; its authors say some training sets carry non-commercial terms | 28M params, 107 MB |
-| Tsumugi                     | one checkpoint a part | MIT        | card says MIT; training data not stated                                   | 55 MB each         |
-| Basic Pitch                 | all but drums         | Apache-2.0 | Apache-2.0                                                                |                    |
-| GAPS guitar, guitar-fl      | guitar                | MIT        | card says MIT; authors say further use "may require express permission"   |                    |
-| FiloBass (reference only)   | bass                  | MIT        | the same; dropped for shipping ([E31](../../../docs/human-tasks.md#e31))  |                    |
-| Kong (ByteDance)            | piano                 |            | CC BY 4.0                                                                 |                    |
-| Transkun 2.0                | piano                 | MIT        | not stated                                                                | 54 MB              |
-| ADTOF (PyTorch port)        | drums                 | not stated | not stated; the original is CC BY-NC-SA 4.0                               | 3.5 MB             |
-| The app's own drum detector | drums                 | ours       | none                                                                      |                    |
+| Model                       | Parts                 | Code       | Weights                                                                                                      | Size               |
+| --------------------------- | --------------------- | ---------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
+| MuScriptor medium (live)    | all                   | MIT        | CC BY-NC 4.0; its authors allowed our free use on 20 December                                                | 1.1 GB             |
+| Dettato v2                  | all                   | Apache-2.0 | Apache-2.0; its authors say some training sets carry non-commercial terms                                    | 28M params, 107 MB |
+| Tsumugi                     | one checkpoint a part | MIT        | card says MIT; trained on non-commercial sets too ([author](https://github.com/anime-song/tsumugi/issues/1)) | 55 MB each         |
+| Basic Pitch                 | all but drums         | Apache-2.0 | Apache-2.0                                                                                                   |                    |
+| GAPS guitar, guitar-fl      | guitar                | MIT        | card says MIT; authors say further use "may require express permission"                                      |                    |
+| FiloBass (reference only)   | bass                  | MIT        | the same; dropped for shipping ([E31](../../../docs/human-tasks.md#e31))                                     |                    |
+| Kong (ByteDance)            | piano                 |            | CC BY 4.0                                                                                                    |                    |
+| Transkun 2.0                | piano                 | MIT        | not stated                                                                                                   | 54 MB              |
+| ADTOF (PyTorch port)        | drums                 | not stated | not stated; the original is CC BY-NC-SA 4.0                                                                  | 3.5 MB             |
+| The app's own drum detector | drums                 | ours       | none                                                                                                         |                    |
 
 Found and not run: Aria-AMT, hFT-Transformer, LarsNet, GAME, ADT_STR (non-commercial or share-alike terms), ROSVOT and
 SOME (weights' terms not stated). No specialist for electric piano or organ was found.

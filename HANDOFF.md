@@ -132,7 +132,10 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Unfinished:** the bar lines (above); the browser tests since the voice commit; a listen with the notes' loudness; the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
-**Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
+- **For release, prepared 31 December** (Bryan: "Yes, prepare it"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)): Tsumugi can't go live until its author answers. [They say](https://github.com/anime-song/tsumugi/issues/1)
+  it learned from non-commercial sets, and from RWC, where our 11 real songs come from, so its scores on them flatter it. Proposed: Dettato for keys, guitar and tune, MuScriptor for the rest. No build, message or spending yet.
+
+**Next step:** Bryan hears the proposed version on 8790 and says yes or no; then the messages and up to $2 for a timed Modal run, each with his yes. Then build it.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

@@ -313,6 +313,60 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
   song limits initially. Label the covered range and truncation explicitly. Longer excerpts require a
   bounded decoder or a safe refusal. Test exact window boundaries, trailing silence and sustained endings.
 
+## Release: a model for each part
+
+**31 December 2026. Bryan: "Yes, prepare it."** Nothing here is live, bought or sent. Each step marked Bryan needs his yes.
+
+### Which models
+
+| Model | What its maker allows | What it learned from | For a release |
+| --- | --- | --- | --- |
+| MuScriptor | CC BY-NC 4.0, and Kyutai's permission of 20 December | not the question: permission given | Yes, live now |
+| Dettato | Apache-2.0; its page says ["commercial use is fine"](https://github.com/kobimusic/dettato) | Notes: synthetic sound and Creative Commons recordings. Naming the instruments (its grouper): also MUSDB18 and IRMAS, which are non-commercial | Yes on its maker's word. Ask about the grouper |
+| Tsumugi | MIT | [Its author](https://github.com/anime-song/tsumugi/issues/1): RWC, MAESTRO, PianoVAM, GAPS, FiloBass and more, some non-commercial, and real bass, guitar and vocal recordings | **No, until its author answers.** Someone [asked about a paid app](https://github.com/anime-song/tsumugi/issues/46) on 12 November and has no answer |
+
+This is what the makers say, not legal advice: whether a training set's terms reach the model isn't settled.
+
+**Proposed for the release: Dettato for keys, guitar and tune; MuScriptor for voice, bass and drums; Dettato for the voice when MuScriptor hears
+no singer.** Bryan's Auto by ear has Tsumugi for keys, tune, bass and drums, so this is a different sound, and his ear decides. Mean note F1 of the parts, from the kept answers:
+
+| Songs | Bryan's Auto | Proposed | Proposed, with Tsumugi's bass |
+| --- | --- | --- | --- |
+| Real (11; Tsumugi learned from this collection) | 0.666 | 0.654 | 0.662 |
+| Rendered and scores (12) | 0.764 | 0.760 | 0.771 |
+| GuitarSet (24) | 0.893 | 0.925 | 0.930 |
+
+It also keeps the drums that set the bar lines today. To hear it on the listening page, **Change one part yourself**: it isn't among either song's ten.
+
+### Cost
+
+- **One timed run: at most $2** (Bryan). Both songs on the page, today's way and the proposed way, on a T4 and an L4, twice each: about 40 minutes
+  of each at most. At [Modal's prices](https://modal.com/pricing) on 31 December (T4 $0.54 an hour, L4 $0.74, memory about $0.06) that is about $1. Stop at $2.
+- **A song afterwards: about 2 to 3 cents, against 1 to 2 today.** An estimate from the Mac, where all of Auto takes 1.9 to 2.7 times today's time; the run replaces it.
+- **The monthly budget:** `NOTES_MONTHLY_MAX` is 2000 songs. At 3 cents that is $60, above the $20 limit on the account, so the number of songs is set again after the run.
+
+### Steps
+
+1. Bryan hears the proposed version on both songs, and says yes or no.
+2. Bryan sends the two messages below, or says to send them. Dettato's needn't hold the release; Tsumugi's decides only whether it may join later.
+3. Build: Dettato in the service's image (`services/transcription/app.py`; Python 3.12 and torch 2.6 meet its stated needs, not tried), its weights on the
+   Modal volume, a channel for each part in `takes`, and the rules in `part_models.py` for a failed model and an empty voice. An older app must still work with the new service, and the other way round.
+4. The timed run, then the bench again on the graphics card's own answers.
+5. Browser tests, `npm run checks`, credit for Dettato beside MuScriptor's, a rollback row. Then Bryan's yes to going live.
+
+### Messages, not sent
+
+**To Dettato's author** (an issue on their repository):
+
+> Hello, and thank you for Dettato. We'd like to use it in Practice Lab, a commercial music practice app, to write down the guitar, keys and melody of a
+> song a musician opens. That step is free for them, and we'd credit you. Your README says commercial use is fine, and that some of the grouper's training sets carry
+> non-commercial terms. Are you happy for us to use the grouper this way too, or would you rather we ran the pipeline without it?
+
+**To Tsumugi's author** (an issue on their repository):
+
+> Hello, and thank you for Tsumugi. We'd like to use bass_v2, other_v1_5 and drums_v1_5 in Practice Lab, a commercial music practice app, to write down a song
+> a musician opens. That step is free for them, and we'd credit you. Does the MIT licence on the weights cover this, given the training sets you listed in issue #1? If you'd rather we didn't, we won't.
+
 ## Money and privacy
 
 **Default policy for the proposed work.** Zero new owner-funded remote transcriptions, including trials,

@@ -159,7 +159,8 @@ services/transcription/trial.sh
 - **Known:** when the splitter leaves an electric piano or organ out of the piano part, Dettato may write the keys
   worse than today. Not solved.
 
-**For a release, only what its licence allows.** MuScriptor: yes, Kyutai's permission. Dettato (Apache-2.0), Transkun and
-Tsumugi (MIT): each has an open question about its training music, to settle first. Guitar-FL: its authors say further use may
+**For a release, only what its licence allows.** MuScriptor: yes, Kyutai's permission. Dettato (Apache-2.0): its author says
+commercial use is fine. Tsumugi (MIT): not until its author answers. Transkun (MIT): an open question about its training music. The version for a
+release and what it needs: [the plan](../../docs/plans/song-studio-transcription.md#release-a-model-for-each-part). Guitar-FL: its authors say further use may
 need permission, asked on 20 December. ADTOF: no, CC BY-NC-SA 4.0. The research is
 `docs/investigations/instrument-transcription-models.md` on `claude/awesome-goldberg-lc10sw`.
