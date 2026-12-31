@@ -122,14 +122,14 @@ wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](d
 - **Next:** land parts **sandbox,worker,app**. Then round 3, a full broad pass.
 ### 30 December 2026 — My files: an empty folder goes with its last kept file (`claude/dropbox-empty-folder`, Claude Opus)
 
-Part **app**. **Not landed:** it waits for Bryan's second try of the real Dropbox and then goes out with page polish 1.
+**Live** since 31 December, 01:08 (merge `9c37d1a5`, app `7528e178`). Part **app** only; Dropbox is still staff only.
 
 - A folder deleted in Dropbox stayed in My files as an empty one after its kept files were deleted here. It now goes with the last of them, unless anything
   else is in it, and Undo brings both back (`remove` in `cloud-store.ts`). No file was ever at risk.
 - [Bryan's try](docs/human-tasks.md#a35-try): step 13 now looks at a second browser, and step 15 says to look in the folder before deleting it.
-- **Checked:** the unit tests of My files, types and lint. Not yet: `npm run checks` and the My files browser tests.
+- **Checked:** `npm run checks` (6,546 unit tests) and the My files browser tests (34 of 34). Not yet: the real Dropbox.
 
-**Next step:** what Bryan's try turns up goes in here too; then the checks, and land.
+**Next step:** Bryan's second try of the real Dropbox. What it turns up gets a branch of its own.
 
 ### 31 December 2026 — The push check no longer takes main's own lines for private ones, corrected (Claude Opus, cloud session)
 
