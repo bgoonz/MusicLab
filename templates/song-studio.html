@@ -1400,6 +1400,7 @@
   let whole = null; // the whole recording's notes { notes, lines }, once heard: what one instrument is written from
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
+  let namedFailed = ""; // the instruments MuScriptor couldn't write this time, not sent again by themselves
   let namedHeard = ""; // the instruments MuScriptor wrote stemLines for (their names joined), or ""
   let partsTrouble = ""; // why MuScriptor didn't write the instruments named, said beside the page written instead
 
@@ -1836,16 +1837,21 @@
     single && $("layout").value === "auto" ? "chords" : $("layout").value;
   /**
    * The notes must be heard again for the page chosen: the whole recording for one instrument, each part for a
-   * band, and a band MuScriptor wrote from the whole song again from its parts.
+   * band, and a band MuScriptor wrote from the whole song again from its parts. A song that isn't separated has
+   * other notes only where its instruments are named: the band's, or the whole recording's for one of them.
    */
-  const hearAgain = () =>
-    lab.media.stems.status === "ready" &&
-    (chosenOne()
-      ? !whole
-      : (!stemLines && !single) ||
-        (!!namedHeard &&
-          !!namedBand() &&
-          namedKey(namedBand()) !== namedHeard));
+  const hearAgain = () => {
+    const band = namedBand();
+    if (lab.media.stems.status === "ready")
+      return chosenOne()
+        ? !whole
+        : (!stemLines && !single) ||
+            (!!namedHeard && !!band && namedKey(band) !== namedHeard);
+    if (!notes) return false;
+    if (chosenOne()) return !whole;
+    if (!band) return !!namedHeard;
+    return namedKey(band) !== namedHeard && namedKey(band) !== namedFailed;
+  };
 
   // ---------- What is kept: the page as this musician likes it, and each song's own fixes ----------
   const KEPT = ["chord-style", "paper-size"];
@@ -2100,7 +2106,7 @@
   function reset(place = true) {
     analysis = map = notes = lines = stemLines = whole = score = shown = null;
     single = false;
-    namedHeard = "";
+    namedHeard = namedFailed = "";
     partLevels = {};
     analysed = false;
     version++;
@@ -2304,7 +2310,10 @@
       band = chosenOne() ? null : namedBand();
     }
     if (band && (await hearNamed(band, to, late, at, troubles))) return;
-    namedHeard = "";
+    if (band) namedFailed = namedKey(band);
+    // One instrument's page: what MuScriptor wrote stays for the band's, so going back doesn't send the song again.
+    const keepBand = chosenOne() && !!namedHeard && !!stemLines;
+    if (!keepBand) namedHeard = "";
     // Not separated, or the musician chose one instrument's page: the whole recording at once. (A separated
     // song's parts are kept for a band page; listening to them is untouched.)
     const separated = lab.media.stems.status === "ready";
@@ -2312,7 +2321,7 @@
       // Heard already (the instruments named were unticked): the same notes, written again.
       notes = whole.notes;
       lines = whole.lines;
-      if (!separated) stemLines = null;
+      if (!separated && !keepBand) stemLines = null;
       return;
     }
     if (!separated || chosenOne()) {
@@ -2327,7 +2336,7 @@
       notes = heard.notes;
       lines = heard.lines || null;
       whole = { notes, lines };
-      if (!separated) stemLines = null;
+      if (!separated && !keepBand) stemLines = null;
       return;
     }
     // A separated song. First who is there: the voice and the drums each say how much of the recording

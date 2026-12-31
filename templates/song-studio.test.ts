@@ -712,6 +712,87 @@ describe("Song Studio: staves in the score", () => {
   });
 });
 
+describe("Song Studio: a song that isn't separated, its instruments named", () => {
+  /** What is asked of the app as the musician goes from page to page. */
+  function page(muScriptor = true) {
+    const asked: string[] = [];
+    const scope: Record<string, any> = {
+      layout: "auto",
+      ticked: ["voice", "acoustic_guitar", "electric_bass"],
+      notes: null,
+      lines: null,
+      whole: null,
+      stemLines: null,
+      namedHeard: "",
+      namedFailed: "",
+      single: false,
+      maySend: true,
+      $: (id: string) =>
+        id === "layout" ? { value: scope.layout } : standIn(),
+      namedBand: () => (scope.ticked.length > 1 ? scope.ticked : null),
+      progress: () => {},
+      namedLines: () => ({
+        melody: [{ midi: 60 }],
+        bass: [{ midi: 40 }],
+        other: [{ midi: 50 }],
+      }),
+      lab: {
+        media: {
+          stems: { status: "off" },
+          transcribe: async (ask: { instruments?: string[] }) => {
+            asked.push(ask.instruments ? "band" : "whole");
+            if (ask.instruments && !muScriptor) throw new Error("No room.");
+            return { notes: [{ midi: 60 }, { midi: 50 }], parts: [] };
+          },
+        },
+      },
+    };
+    const { hearAgain, hearNotes } = runScript(
+      `${["const chosenOne =", "const BASSES =", "const namedKey =", "const hearAgain =", "const message =", "async function hearNamed(", "async function hearNotes("].map(cut).join("\n")}
+       return { hearAgain, hearNotes };`,
+      scope,
+    );
+    /** As relayout() does, and listen() after the notes. */
+    const go = async (layout: string) => {
+      scope.layout = layout;
+      for (let i = 0; i < 3 && (!scope.notes || hearAgain()); i++)
+        await hearNotes(60, () => false, 0, []);
+    };
+    return { scope, asked, go };
+  }
+  it("is heard whole for one instrument's page, and sent once however often the page changes", async () => {
+    const { scope, asked, go } = page();
+    await go("auto");
+    expect(asked).toEqual(["band"]);
+    await go("piano");
+    expect(asked).toEqual(["band", "whole"]);
+    expect(scope.whole.notes).toHaveLength(2);
+    await go("auto");
+    await go("piano");
+    expect(asked).toEqual(["band", "whole"]);
+    expect(scope.stemLines.other).toHaveLength(1);
+  });
+  it("is written apart once a band's page is chosen for it", async () => {
+    const { scope, asked, go } = page();
+    await go("piano");
+    await go("auto");
+    expect(asked).toEqual(["whole", "band"]);
+    expect(scope.stemLines.bass).toHaveLength(1);
+    // Nothing ticked any more: the usual way, from the notes in hand.
+    scope.ticked = [];
+    await go("auto");
+    expect(scope.stemLines).toBeNull();
+    expect(asked).toHaveLength(2);
+  });
+  it("isn't sent again by itself when that failed", async () => {
+    const { asked, go } = page(false);
+    await go("auto");
+    await go("piano");
+    await go("auto");
+    expect(asked).toEqual(["band", "whole"]);
+  });
+});
+
 describe("Song Studio: the second listening, for the separated parts", () => {
   function stopWith(notes: unknown[] | null) {
     let press = () => {};
