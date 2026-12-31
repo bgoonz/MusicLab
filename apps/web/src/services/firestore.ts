@@ -303,6 +303,23 @@ export class FirestoreProgressRepository implements ProgressRepository {
     }
   }
 
+  async loadDated(toolId: string) {
+    const snapshot = await getDocFromServer(this.#ref(toolId));
+    if (!snapshot.exists()) return null;
+    const { json, updatedAt } = snapshot.data() as {
+      json: string;
+      updatedAt?: { toMillis?(): number };
+    };
+    try {
+      return {
+        data: JSON.parse(json) as unknown,
+        at: updatedAt?.toMillis?.() ?? 0,
+      };
+    } catch {
+      return null;
+    }
+  }
+
   async save(toolId: string, data: unknown) {
     // Stored as JSON text: Firestore can't hold nested arrays (like a drum pattern).
     await setDoc(this.#ref(toolId), {

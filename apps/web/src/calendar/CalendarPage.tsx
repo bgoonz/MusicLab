@@ -17,6 +17,7 @@ import {
   toDateKey,
   weekDates,
   weekId,
+  readWeek,
   weekStart,
   weekdayOf,
   withDay,
@@ -129,14 +130,20 @@ export function CalendarPage() {
       );
       void saveQueue.current.then(reload);
     };
+    // A week that couldn't be read offline shows as empty until the connection is back.
+    const online = () => void saveQueue.current.then(reload);
     document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
+    window.addEventListener("online", online);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", online);
+    };
   }, [reload]);
 
   useEffect(() => {
     let live = true;
     setError("");
-    Promise.all([calendar.get(id), routines.list(), sessions.list()])
+    Promise.all([readWeek(calendar, id), routines.list(), sessions.list()])
       .then(([found, allRoutines, allSessions]) => {
         if (!live) return;
         setWeek(found ?? emptyWeek(id, user.id));
@@ -165,7 +172,7 @@ export function CalendarPage() {
       d = addDays(d, 7)
     )
       ids.add(weekId(d));
-    void Promise.all([...ids].map((wid) => calendar.get(wid)))
+    void Promise.all([...ids].map((wid) => readWeek(calendar, wid)))
       .then(
         (weeks) =>
           live &&

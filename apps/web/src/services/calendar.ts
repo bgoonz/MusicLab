@@ -190,6 +190,23 @@ export function withDay(
 }
 
 /**
+ * A week to show. Offline, Firestore refuses to read one this device has no copy of, also one nobody ever
+ * planned: null then, so the routines and the practice history beside it still show.
+ */
+export async function readWeek(
+  calendar: Pick<EditableRecords<CalendarWeek>, "get">,
+  id: string,
+): Promise<CalendarWeek | null> {
+  try {
+    return await calendar.get(id);
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code !== "unavailable")
+      throw error;
+    return null;
+  }
+}
+
+/**
  * Change a week on top of the stored copy, in one step, so a change made meanwhile (on screen, in another
  * tab, by the planner) stays. A week nobody has planned yet starts empty. Offline, as changeLesson: only what
  * changed is sent, once connected; a week that was never read here can't be changed until then.

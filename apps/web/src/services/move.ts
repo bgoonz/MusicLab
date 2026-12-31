@@ -144,7 +144,7 @@ function betterRecord(a: unknown, b: unknown): unknown {
 }
 
 /** `{ item: "1101…" }` (lab.tally): both histories, the account's first, each item kept to 100 answers. */
-function mergeTally(account: Plain, device: Plain): Plain {
+function mergeTally(account: Plain, device: Plain, shared: boolean): Plain {
   const out: Plain = { ...account };
   for (const [item, answers] of Object.entries(device)) {
     const before = out[item];
@@ -153,10 +153,19 @@ function mergeTally(account: Plain, device: Plain): Plain {
       typeof answers === "string" &&
       /^[01]*$/.test(before) &&
       /^[01]*$/.test(answers)
-        ? (before + answers).slice(-100)
+        ? (
+            before + answers.slice(shared ? sameStart(before, answers) : 0)
+          ).slice(-100)
         : answers;
   }
   return out;
+}
+
+/** How many letters two texts begin with in common. */
+function sameStart(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  return n;
 }
 
 /**
@@ -172,6 +181,8 @@ export function bestOfBoth(
   account: unknown,
   device: unknown,
   toolId = "",
+  /** Both went on from the same saved progress: the answers they begin with in common count once. */
+  shared = false,
 ): unknown {
   if (account === null || account === undefined) return device;
   if (device === null || device === undefined) return account;
@@ -190,12 +201,26 @@ export function bestOfBoth(
         merged[entry] = betterRecord(a[entry], d[entry]);
       out[key] = merged;
     } else if (key === "tally" && isPlain(a) && isPlain(d))
-      out[key] = mergeTally(a, d);
+      out[key] = mergeTally(a, d, shared);
     else if (/^best/.test(key) && isNumber(a) && isNumber(d))
       out[key] = LOWER_IS_BETTER.has(toolId) ? Math.min(a, d) : Math.max(a, d);
-    else if (isPlain(a) && isPlain(d)) out[key] = bestOfBoth(a, d, toolId);
+    else if (isPlain(a) && isPlain(d))
+      out[key] = bestOfBoth(a, d, toolId, shared);
   }
   return out;
+}
+
+/**
+ * Progress that waited on a device while another one saved newer: the best of both (C-1's rule), with the
+ * settings of the newer. A saved setup (setup:<id>) is one thing, so the newer replaces it whole.
+ */
+export function withLateSave(
+  late: unknown,
+  newer: unknown,
+  toolId: string,
+): unknown {
+  if (toolId.startsWith("setup:")) return newer;
+  return bestOfBoth(late, newer, toolId, true);
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   addDays,
   addSlot,
   changeWeek,
+  readWeek,
   emptyWeek,
   moveCalendarWeeks,
   plannedLeft,
@@ -362,6 +363,24 @@ describe("planner proposals", () => {
       }),
     ) as { recentSessions: { routine: string }[] };
     expect(json.recentSessions.map((s) => s.routine)).toEqual(["Morning"]);
+  });
+});
+
+describe("a week to show (bug hunt, 30 December)", () => {
+  const failing = (code: string) => ({
+    get: async (): Promise<CalendarWeek | null> => {
+      throw Object.assign(new Error("client is offline"), { code });
+    },
+  });
+
+  it("is empty when this device has no copy and there is no connection", async () => {
+    expect(await readWeek(failing("unavailable"), "2026-W49")).toBeNull();
+  });
+
+  it("still says when reading fails for another reason", async () => {
+    await expect(
+      readWeek(failing("permission-denied"), "2026-W49"),
+    ).rejects.toThrow("client is offline");
   });
 });
 
