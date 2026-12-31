@@ -517,7 +517,8 @@ const catalog: Catalog = {
   "The report couldn't be copied. Try again.": "Não foi possível copiar o relatório. Tente de novo.",
   "My files": "Meus arquivos",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "Tudo o que você salva, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups. Eles também ficam no app Arquivos.",
-  "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Escolha uma pasta neste computador e tudo o que você salvar vai para ela, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups.",
+  "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "Escolha uma pasta neste dispositivo e tudo o que você salvar vai para ela, organizado em pastas: takes, arquivos de ferramentas, arquivos MIDI e de partituras, e backups.",
+  "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "Conecte seu próprio armazenamento na nuvem, como o {cloud}, e tudo o que você salvar vai para lá, organizado em pastas.",
   "Open My files": "Abrir Meus arquivos",
   "Export everything": "Exportar tudo",
   "One JSON file with every tool and version, saved progress, lessons and their scores, YouTube videos and playlists, routines, practice history and settings.": "Um arquivo JSON com cada ferramenta e versão, o progresso salvo, as aulas e suas partituras, os vídeos e playlists do YouTube, as rotinas, o histórico de prática e as configurações.",
@@ -777,6 +778,7 @@ const catalog: Catalog = {
   "{count} items are saved only on this device from before you signed in.": { one: "{count} item está salvo só neste dispositivo, de antes de você entrar.", other: "{count} itens estão salvos só neste dispositivo, de antes de você entrar." },
 
   // app/nav.ts
+  "tab\u0004My files": "Arquivos",
   "Library": "Biblioteca",
   "Community": "Comunidade",
   "Your tools": "Suas ferramentas",
@@ -961,7 +963,7 @@ const catalog: Catalog = {
 
   // files/ChooseFolder.tsx
   "Choose {folder} again": "Escolher {folder} de novo",
-  "Use a folder on this computer": "Usar uma pasta deste computador",
+  "Use a folder on this device": "Usar uma pasta deste dispositivo",
 
   // files/ConnectDrive.tsx
   "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "Seu navegador bloqueou a nova aba, e esta página continua como está. Permita pop-ups do Practice Lab e tente de novo, ou conecte o {cloud} em Meus arquivos.",
@@ -1059,6 +1061,9 @@ const catalog: Catalog = {
   "Choose another folder": "Escolher outra pasta",
   "The browser didn't allow it. Try again, or choose another folder.": "O navegador não permitiu. Tente de novo ou escolha outra pasta.",
   "This browser saves each file to Downloads": "Este navegador salva cada arquivo em Downloads",
+  "Sign in to connect {cloud}": "Entrar para conectar o {cloud}",
+  "Until then, each file you save is a download.": "Até lá, cada arquivo que você salvar será baixado.",
+  "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.": "Para conectar o {cloud}, atualize seu navegador. É preciso ter o Safari 26 (no iPhone ou iPad, iOS 26), o Chrome ou Edge 109, o Firefox 111 ou uma versão mais recente.",
   "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.": "Para manter tudo organizado em uma pasta que você escolher, abra o Practice Lab no Chrome ou no Edge em um computador. Todo o resto funciona igual aqui.",
   "My files is coming to this app": "Meus arquivos chega em breve a este app",
   "For now, files you save open in the share sheet, as before.": "Por enquanto, os arquivos que você salva abrem no menu de compartilhamento, como antes.",

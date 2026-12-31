@@ -35,9 +35,14 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
+import { cloudName, FOR_EVERY_ACCOUNT } from "../files/cloud-name";
+import {
+  canPickFolder,
+  driveHere,
+  myFilesHere,
+  savesToMyFiles as savesToFolder,
+} from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";
-import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import {
@@ -105,8 +110,8 @@ export function SettingsPage() {
   const { settings, update } = useUserSettings();
   // The app only: "Practice Lab Music <version> (<build>)" in About.
   const appVersion = useAppVersion();
-  // My files' row and wording only where it can work (the app with FileLibraryPlugin, Chrome and Edge).
-  const filesHere = useMyFilesHere();
+  // Everywhere but an app build without the file library.
+  const filesHere = myFilesHere();
   /** Whether a save goes into My files (the app's folder, or a folder picked on the website), for the wording. */
   const savesToMyFiles = () => filesHere && (IS_NATIVE || savesToFolder());
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
@@ -833,7 +838,14 @@ export function SettingsPage() {
                     <div>
                       <strong>{T.data.myFilesTitle}</strong>
                       <p className={c("muted small")}>
-                        {IS_NATIVE ? T.data.myFilesBodyApp : T.data.myFilesBody}
+                        {IS_NATIVE
+                          ? T.data.myFilesBodyApp
+                          : canPickFolder()
+                            ? T.data.myFilesBody
+                            : t(
+                                "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.",
+                                { cloud: cloudName(FOR_EVERY_ACCOUNT[0]!) },
+                              )}
                       </p>
                       <ButtonLink to="/files" data-testid="settings-my-files">
                         {T.data.myFilesButton}
