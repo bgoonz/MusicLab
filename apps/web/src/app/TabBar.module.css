@@ -46,6 +46,12 @@
   .tab[aria-current] {
     color: var(--accent);
   }
+  @media (forced-colors: active) {
+    .tab[aria-current] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
   .tab:active svg {
     transform: scale(0.9);
   }

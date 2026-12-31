@@ -1468,6 +1468,8 @@
       ({ time, bar, beat, countingIn, ui }) => {
         if (take && countingIn)
           return ui(() => {
+            // Said once as it starts: a screen reader would talk over the count.
+            phase.setAttribute("aria-live", "off");
             phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`;
           });
         if (!take || countingIn) return;
@@ -1500,6 +1502,7 @@
       if (!take || awaitingRating) return;
       awaitingRating = true;
       lab.clock.stop();
+      phase.setAttribute("aria-live", "polite");
       phase.textContent = `How was ${take.bpm} BPM?`;
       cue.textContent = "Rate the take for timing and accuracy.";
       render();

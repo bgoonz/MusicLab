@@ -1,3 +1,4 @@
+import { backToRow } from "../app/motion";
 import type { TakeSummary, TakesState } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { classes } from "../app/classes";
@@ -81,6 +82,8 @@ export function TakesPanel({
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => rename(take)}
                   onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === "Escape")
+                      backToRow(event.currentTarget);
                     if (event.key === "Enter") rename(take);
                     if (event.key === "Escape") setEditing(null);
                   }}

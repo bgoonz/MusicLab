@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Firestore } from "firebase/firestore";
@@ -267,7 +268,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                     <span data-help-private>{room.title}</span>
                   </Link>
                   <span className={c("muted small")}>
-                    {new Date(room.createdAt).toLocaleString(undefined, {
+                    {new Date(room.createdAt).toLocaleString(intlLocale(), {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}
@@ -282,7 +283,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
                     {room.status === "open" ? " · open" : ""}
                     {` · deleted ${new Date(
                       liveExpiry(room.createdAt),
-                    ).toLocaleDateString(undefined, {
+                    ).toLocaleDateString(intlLocale(), {
                       month: "short",
                       day: "numeric",
                     })}`}

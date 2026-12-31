@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import {
   collection,
@@ -65,7 +66,7 @@ const DAY = 24 * 60 * 60 * 1000;
 /** When a name taken at `at` may change again, as a date ("January 15, 2027"). */
 function cooldownEnd(at: number): string {
   return new Date(at + USERNAME_COOLDOWN_DAYS * DAY).toLocaleDateString(
-    undefined,
+    intlLocale(),
     { month: "long", day: "numeric", year: "numeric" },
   );
 }

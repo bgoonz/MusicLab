@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../app/icons";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { IS_NATIVE } from "../platform";
 import { appendSpoken, recognizer, type Recognition } from "../services/speech";
 
@@ -70,7 +70,7 @@ export function MicButton({
     heardTexts.current = [before];
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = navigator.language || "en-US";
+    recognition.lang = intlLocale();
     recognition.onresult = (event) => {
       if (current.current !== recognition) return;
       // In one continuous session `results` holds every phrase so far, finished or not.

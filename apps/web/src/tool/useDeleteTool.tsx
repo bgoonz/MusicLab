@@ -1,3 +1,4 @@
+import { forgetPublishedIds } from "../library/published-ids";
 import { Text } from "../app/RichText";
 import { t } from "../i18n";
 import { explainError } from "../app/load-state";
@@ -72,7 +73,10 @@ export function useDeleteTool() {
         return false;
       // Unpublished first: if that fails, nothing is deleted, so Community never lists a deleted tool.
       try {
-        if (published) await unpublishTool(community, user.id, record.id);
+        if (published) {
+          await unpublishTool(community, user.id, record.id);
+          forgetPublishedIds(community, user.id);
+        }
         await tools.trash(record.id);
       } catch (error) {
         return failed(error);

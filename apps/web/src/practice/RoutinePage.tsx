@@ -418,7 +418,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 <div className={c("row")}>
                   <button
                     type="button"
-                    aria-label="Move up"
+                    aria-label={`Move ${drill.title} up`}
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                   >
@@ -426,7 +426,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   </button>
                   <button
                     type="button"
-                    aria-label="Move down"
+                    aria-label={`Move ${drill.title} down`}
                     disabled={index === routine.drills.length - 1}
                     onClick={() => move(index, 1)}
                   >

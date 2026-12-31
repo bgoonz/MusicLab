@@ -978,23 +978,18 @@ export function PlayRoutinePage() {
             </p>
           )}
           <div className={c("row")}>
-            {timer.started ? (
-              <button
-                type="button"
-                data-testid="pause-drill"
-                onClick={() => musicianTimer(counting ? "pause" : "resume")}
-              >
-                {counting ? "Pause" : "Resume"}
-              </button>
-            ) : (
-              <Button
-                variant="primary"
-                data-testid="start-drill"
-                onClick={() => musicianTimer("start")}
-              >
-                Start drill
-              </Button>
-            )}
+            {/* One button with other words, so the keyboard stays on it. */}
+            <Button
+              variant={timer.started ? undefined : "primary"}
+              data-testid={timer.started ? "pause-drill" : "start-drill"}
+              onClick={() =>
+                musicianTimer(
+                  !timer.started ? "start" : counting ? "pause" : "resume",
+                )
+              }
+            >
+              {!timer.started ? "Start drill" : counting ? "Pause" : "Resume"}
+            </Button>
             <button type="button" onClick={() => advance(true)}>
               Skip
             </button>

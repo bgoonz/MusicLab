@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import {
   WEEKDAYS,
   addDays,
@@ -72,7 +72,7 @@ export function MonthView({
   const dayOf = (date: string) =>
     weeks.find((w) => w.id === weekId(date))?.days[weekdayOf(date)];
   const month = first.getMonth();
-  const monthName = first.toLocaleDateString(undefined, {
+  const monthName = first.toLocaleDateString(intlLocale(), {
     month: "long",
     year: "numeric",
   });
@@ -91,8 +91,16 @@ export function MonthView({
       note: Boolean(day?.note),
     };
   };
+  /** The routines shown in the cell, which its label would hide from a screen reader. */
+  const names = (d: ReturnType<typeof describe>) => {
+    const all = [
+      ...d.sessionsThen.map((s) => `${s.routineTitle}, practiced`),
+      ...d.planned.map((r) => r?.title ?? t("Routine no longer available")),
+    ];
+    return all.length ? `. ${all.join("; ")}` : "";
+  };
   const aria = (date: string, d: ReturnType<typeof describe>) =>
-    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}`;
+    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}${names(d)}`;
 
   if (compact) {
     return (

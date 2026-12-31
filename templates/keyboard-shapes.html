@@ -644,7 +644,9 @@
     const middle = (at(Math.min(...midis)) + at(Math.max(...midis))) / 2;
     host.scrollTo({
       left: Math.max(0, middle - host.clientWidth / 2),
-      behavior: "smooth",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
     });
   }
 

@@ -100,12 +100,14 @@ export function clearHelp() {
 /**
  * Called with the signed-in user's id (or the guest's): when someone else is now signed in on this
  * tab, the earlier conversation is dropped, so it is neither shown to them nor sent with their questions.
+ * True when it was.
  */
-export function helpForUser(id: string) {
-  if (state.owner === id) return;
+export function helpForUser(id: string): boolean {
+  if (state.owner === id) return false;
   // The same person carries on: nobody owned it yet, or a guest has just signed in.
   const samePerson =
     state.owner === undefined ||
     (state.owner.startsWith("guest-") && !id.startsWith("guest-"));
   set(samePerson ? { owner: id } : { owner: id, messages: [] });
+  return !samePerson;
 }

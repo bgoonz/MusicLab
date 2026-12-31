@@ -1,3 +1,4 @@
+import { sizeText } from "../files/FileList";
 import { t } from "../i18n";
 import { showNotice } from "./undo";
 import {
@@ -84,6 +85,14 @@ type Status =
   | { kind: "busy"; message: string }
   | { kind: "done"; message: string }
   | { kind: "error"; message: string };
+
+let languageChosenAt = 0;
+/** A new language draws the page again, with a new list in place of the one in use: the keyboard stays on it. */
+const languageSelect = (select: HTMLSelectElement | null) => {
+  if (!select || Date.now() - languageChosenAt > 10_000) return;
+  languageChosenAt = 0;
+  select.focus({ preventScroll: true });
+};
 
 /** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
 export function SettingsPage() {
@@ -568,10 +577,12 @@ export function SettingsPage() {
                   <Field label={T.appearance.language}>
                     <select
                       value={settings.language}
+                      ref={languageSelect}
                       data-testid="pref-language"
-                      onChange={(event) =>
-                        set("language")(event.target.value as LanguageChoice)
-                      }
+                      onChange={(event) => {
+                        languageChosenAt = Date.now();
+                        set("language")(event.target.value as LanguageChoice);
+                      }}
                     >
                       <option value="auto">
                         {T.appearance.languageAuto(
@@ -850,12 +861,7 @@ export function SettingsPage() {
                     <div>
                       <strong>{T.data.filesTitle}</strong>
                       <p className={c("muted small")}>
-                        {T.data.filesBody(
-                          files.count,
-                          files.bytes < 1_000_000
-                            ? `${Math.max(1, Math.round(files.bytes / 1_000))} KB`
-                            : `${Math.round(files.bytes / 100_000) / 10} MB`,
-                        )}
+                        {T.data.filesBody(files.count, sizeText(files.bytes))}
                       </p>
                       <Button
                         data-testid="download-files"

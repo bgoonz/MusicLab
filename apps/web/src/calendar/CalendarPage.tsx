@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../app/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
@@ -38,7 +39,7 @@ import { TodayStart } from "./TodayStart";
 import { RoutineTray } from "./RoutineTray";
 import { DayCard } from "./DayCard";
 import { showUndo } from "../app/undo";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { MonthView } from "./MonthView";
 import { AgendaView } from "./AgendaView";
 import { calendarScene } from "../art/pages";
@@ -313,7 +314,7 @@ export function CalendarPage() {
     anchor.getFullYear(),
     anchor.getMonth(),
     1,
-  ).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  ).toLocaleDateString(intlLocale(), { month: "long", year: "numeric" });
   const range = `${label(dates[0]!, { month: "short", day: "numeric" })} – ${label(dates[6]!, { month: "short", day: "numeric", year: "numeric" })}`;
 
   return (
@@ -596,9 +597,10 @@ export function CalendarPage() {
                 // After the week renders, bring today into view.
                 setTimeout(
                   () =>
-                    document
-                      .getElementById(`agenda-${today}`)
-                      ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+                    document.getElementById(`agenda-${today}`)?.scrollIntoView({
+                      block: "start",
+                      behavior: scrollBehavior(),
+                    }),
                   50,
                 );
               }}

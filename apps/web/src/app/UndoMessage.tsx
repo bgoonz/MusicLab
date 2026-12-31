@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../ui";
 import { classes } from "./classes";
@@ -19,6 +19,11 @@ import styles from "./UndoMessage.module.css";
 
 const c = classes(styles);
 
+/** Whether the last thing pressed was a key: only then does the focus follow a message (it holds it open). */
+let byKeyboard = false;
+const nowhere = () =>
+  !document.activeElement || document.activeElement === document.body;
+
 /**
  * The one Undo message, at the bottom of the screen: what was removed and an Undo button. It stays about
  * 8 seconds, stays while the pointer or focus is on it or Undo is at work, and is read out by screen readers (a polite live
@@ -29,6 +34,16 @@ const c = classes(styles);
 export function UndoMessage() {
   const note = useSyncExternalStore(subscribeUndo, currentUndo, currentUndo);
   const cover = useSyncExternalStore(subscribeCover, currentCover, () => null);
+  useEffect(() => {
+    const key = () => void (byKeyboard = true);
+    const pointer = () => void (byKeyboard = false);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", pointer, true);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", pointer, true);
+    };
+  }, []);
   const region = (
     <div className={c("undo-region", cover && "over-cover")}>
       <RetryNoticeHost />
@@ -50,6 +65,26 @@ function Message({ note }: { note: UndoNote }) {
     return () => window.clearTimeout(timer);
   }, [held, busy, note.id]);
 
+  // What was removed took the keyboard's place on the page with it: Undo is next, and then the page again.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const message = box.current;
+    const timer = window.setTimeout(() => {
+      if (byKeyboard && nowhere())
+        message?.querySelector<HTMLElement>("button")?.focus();
+    }, 50);
+    return () => {
+      window.clearTimeout(timer);
+      if (!byKeyboard || !message?.contains(document.activeElement)) return;
+      window.setTimeout(() => {
+        const main = document.querySelector<HTMLElement>("main");
+        if (!main || !nowhere()) return;
+        if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      }, 50);
+    };
+  }, []);
+
   async function undo() {
     setBusy(true);
     try {
@@ -66,6 +101,7 @@ function Message({ note }: { note: UndoNote }) {
 
   return (
     <div
+      ref={box}
       className={c("undo-message", note.tone === "notice" && "notice")}
       data-testid="undo-message"
       onPointerEnter={() => setHeld(true)}

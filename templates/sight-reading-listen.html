@@ -2169,6 +2169,10 @@
 
     function transport(on) {
       $("go").playing = on;
+      // A screen reader would talk over the playing, beat by beat.
+      const quiet = on && select.mode.value === "time" ? "off" : "polite";
+      $("phase").setAttribute("aria-live", quiet);
+      $("last").setAttribute("aria-live", quiet);
       if (on) $("restart").hidden = true;
     }
 

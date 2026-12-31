@@ -1138,7 +1138,11 @@
       event.altKey ||
       event.target.closest?.(
         "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
-      )
+      ) ||
+      // Nothing to tap to yet: Space presses the button it is on, as everywhere.
+      (!lab.clock.running &&
+        event.code === "Space" &&
+        event.target.closest?.("button, summary, input"))
     )
       return;
     event.preventDefault();

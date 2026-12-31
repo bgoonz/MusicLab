@@ -10,7 +10,7 @@ import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
 import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
-import { t, tn } from "../i18n";
+import { t, tn, intlLocale } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
 import { templatePath } from "../library/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates";
@@ -88,7 +88,12 @@ export function sizeText(bytes: number) {
   if (bytes < 1_000) return tn(bytes, "{count} byte", "{count} bytes");
   if (bytes < 1_000_000)
     return t("{count} KB", { count: Math.max(1, Math.round(bytes / 1_000)) });
-  return t("{count} MB", { count: (bytes / 1_000_000).toFixed(1) });
+  return t("{count} MB", {
+    count: (bytes / 1_000_000).toLocaleString(intlLocale(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }),
+  });
 }
 
 interface ListProps {

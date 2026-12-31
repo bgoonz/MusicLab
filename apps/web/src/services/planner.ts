@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import {
   PLANNER_CONTEXT_MAX_CHARS,
   resolveSettings,
@@ -213,7 +214,7 @@ export function mondayOfWeekId(id: string): string | null {
 // ---------- describing proposals ----------
 
 const dayName = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+  new Date(`${date}T12:00:00`).toLocaleDateString(intlLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",

@@ -2256,7 +2256,12 @@
           left < row.scrollLeft ||
           left + now.offsetWidth > row.scrollLeft + row.clientWidth
         )
-          row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
+          row.scrollTo({
+            left: Math.max(0, left - 8),
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "auto"
+              : "smooth",
+          });
       }
     }
     function showFinding(on) {

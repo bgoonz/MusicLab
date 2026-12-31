@@ -97,11 +97,11 @@ const FACTS = `- **Without an account** every ready-made tool works, and what yo
 - **Tool defaults**: Settings › Practice sets the default tempo, sound, clef and the routine timer (count down or up) for every tool.
 - **Your instrument** and extra instructions in Settings › AI are used by everything AI makes.
 - **Page tips** can be turned off in Settings › Appearance, or hidden per page from the tip.
-- **Microphone tools** (tuner, pitch match, timing with the mic) ask the browser for the microphone the first time you start them. If the browser blocked it, allow the microphone for this site in the browser's address bar or settings, then reload. Headphones stop the tool hearing its own clicks.
+- **Microphone tools** (tuner, sight reading, timing with the mic) ask the browser for the microphone the first time you start them. If the browser blocked it, allow the microphone for this site in the browser's address bar or settings, then reload. Headphones stop the tool hearing its own clicks.
 - **Sound**: tools play through the browser; if there's no sound, check the volume, the device's silent switch, and that the tab isn't muted. The first sound needs a click or tap on the page.
 - **Your data**: Settings › Your data exports everything as one file, imports an export, and deletes tools, routines, lessons or the whole account.
 - **Publishing**: a tool's page has Publish (needs an account); published tools appear in Community, where anyone can try them, add them to their library and rate them from 1 to 10.
-- **Sharing a routine**: a routine's page has a share link; the person who opens it copies the routine into their own calendar.`;
+- **Sharing a routine**: a routine's page has a share link; the person who opens it copies it to their own routines.`;
 
 function link(p: { to: string; label: string }): string {
   return `[${p.label}](${p.to})`;
