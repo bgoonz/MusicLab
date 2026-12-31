@@ -339,6 +339,8 @@ export function PlannerChat({
         outcomes.set(index, { status: "skipped" });
         continue;
       }
+      // Building a tool opens another page, one at a time: the next idea waits here for its own Accept.
+      if (goTo && proposal.action.type === "build_tool") continue;
       try {
         const result = await applyPlannerAction(
           proposal.action,

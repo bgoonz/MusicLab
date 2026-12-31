@@ -35,7 +35,7 @@ import { PlannerChat } from "./PlannerChat";
 import { classes } from "../app/classes";
 import { Button, Card, IconButton, Notice, PageHeader } from "../ui";
 import styles from "./CalendarPage.module.css";
-import { label, monthFocus } from "./shared";
+import { label, monthFocus, monthWeek } from "./shared";
 import { TodayStart } from "./TodayStart";
 import { RoutineTray } from "./RoutineTray";
 import { DayCard } from "./DayCard";
@@ -163,7 +163,7 @@ export function CalendarPage() {
   // The month view (and the small month beside the week) needs every week that overlaps the month.
   useEffect(() => {
     let live = true;
-    const focus = monthFocus(start);
+    const focus = monthFocus(start, today);
     const first = new Date(focus.getFullYear(), focus.getMonth(), 1);
     const ids = new Set<string>();
     for (
@@ -183,7 +183,7 @@ export function CalendarPage() {
     return () => {
       live = false;
     };
-  }, [start, calendar, refresh]);
+  }, [start, today, calendar, refresh]);
 
   const byDate = useMemo(() => sessionsByDate(sessionList), [sessionList]);
 
@@ -316,7 +316,7 @@ export function CalendarPage() {
   ).map((date) => ({ date, practiced: (byDate.get(date)?.length ?? 0) > 0 }));
   // Planned routines still to do this week (today or later, not yet practiced).
   const left = plannedLeft(thisWeek, today, byDate, routineById);
-  const anchor = monthFocus(start);
+  const anchor = monthFocus(start, today);
   const monthName = new Date(
     anchor.getFullYear(),
     anchor.getMonth(),
@@ -339,17 +339,7 @@ export function CalendarPage() {
               label={view !== "month" ? "Previous week" : "Previous month"}
               onClick={() =>
                 setStart(
-                  view !== "month"
-                    ? addDays(start, -7)
-                    : weekStart(
-                        toDateKey(
-                          new Date(
-                            anchor.getFullYear(),
-                            anchor.getMonth() - 1,
-                            4,
-                          ),
-                        ),
-                      ),
+                  view !== "month" ? addDays(start, -7) : monthWeek(anchor, -1),
                 )
               }
             >
@@ -375,17 +365,7 @@ export function CalendarPage() {
               label={view !== "month" ? "Next week" : "Next month"}
               onClick={() =>
                 setStart(
-                  view !== "month"
-                    ? addDays(start, 7)
-                    : weekStart(
-                        toDateKey(
-                          new Date(
-                            anchor.getFullYear(),
-                            anchor.getMonth() + 1,
-                            4,
-                          ),
-                        ),
-                      ),
+                  view !== "month" ? addDays(start, 7) : monthWeek(anchor, 1),
                 )
               }
             >
@@ -488,6 +468,8 @@ export function CalendarPage() {
           setNotice("");
         }}
         onDragEndCapture={() => setDragging(false)}
+        // A routine that moved to another day is gone from the page before its own dragend.
+        onDropCapture={() => setDragging(false)}
       >
         <div className={c("calendar-main")}>
           {view === "week" ? (

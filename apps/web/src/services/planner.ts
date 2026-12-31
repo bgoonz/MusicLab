@@ -426,19 +426,21 @@ export async function applyPlannerAction(
               ...action.settings,
             })
           : null;
-      await stores.routines.save({
-        ...routine,
-        drills: routine.drills.map((d) =>
-          d.id === drill.id
-            ? {
-                ...d,
-                minutes: action.minutes ?? d.minutes,
-                goal: action.goal ?? d.goal,
-                ...(settings && withDrillSettings(d.source, settings)),
-              }
-            : d,
-        ),
-      });
+      await sentOrQueued(
+        stores.routines.save({
+          ...routine,
+          drills: routine.drills.map((d) =>
+            d.id === drill.id
+              ? {
+                  ...d,
+                  minutes: action.minutes ?? d.minutes,
+                  goal: action.goal ?? d.goal,
+                  ...(settings && withDrillSettings(d.source, settings)),
+                }
+              : d,
+          ),
+        }),
+      );
       return { ok: true };
     }
     case "build_tool":

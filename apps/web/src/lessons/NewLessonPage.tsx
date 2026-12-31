@@ -194,7 +194,11 @@ export function NewLessonPage() {
       <div className={c("field lesson-paste")}>
         <span className={c("row spread field-label")}>
           <label htmlFor="lesson-transcript">Transcript or notes</label>
-          <Button variant="link" onClick={() => fileInput.current?.click()}>
+          <Button
+            variant="link"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+          >
             Open a text or caption file
           </Button>
         </span>

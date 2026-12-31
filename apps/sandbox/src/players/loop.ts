@@ -326,8 +326,9 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     /** The video reached its own end. */
     ended() {
       playing = false;
-      if (active.end === undefined || (player && player.time() < active.end))
-        finishPass();
+      // It can end at the passage's own end before the check above comes round (once a second in a hidden tab):
+      // that is the end of a pass too, unless this pass was already counted.
+      if (performance.now() >= waitingForSeek) finishPass();
       else report(true);
     },
     rateChanged(rate: number) {

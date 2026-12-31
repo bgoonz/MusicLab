@@ -56,6 +56,7 @@ import { useCall, type CallStatus } from "./useCall";
 import { closeLiveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
+import { spokenLanguage } from "../services/speech";
 import { useTranscriber } from "./useTranscriber";
 import { CopyButton } from "../app/CopyButton";
 import { useIceServers } from "./useIceServers";
@@ -370,6 +371,7 @@ function Room({
   const transcriber = useTranscriber(
     active && transcribe && call.micOn,
     onPhrase,
+    spokenLanguage(),
   );
   const recorder = useRecorder({
     local: call.local,
@@ -495,9 +497,10 @@ function Room({
   const [joined] = useState(() => joinedHere(roomId, user.id));
   // Worked out once per change, not on every render (the call re-renders often while it runs).
   const text = useMemo(() => transcriptText(segments), [segments]);
-  const lessonDate = room
-    ? toDateKey(new Date(room.createdAt))
-    : toDateKey(new Date());
+  // The day it took place: a link can be made days before. Until someone speaks, the day the link was made.
+  const lessonDate = toDateKey(
+    new Date(segments[0]?.at ?? room?.createdAt ?? Date.now()),
+  );
   const lessonTitle = room?.title ?? "Live lesson";
 
   /** The AI's notes, kept until they are saved: a save that failed doesn't cost a second request. */
@@ -534,9 +537,9 @@ function Room({
           digest: result?.digest,
           usage: result?.usage,
         });
-        const lesson = await lessons.save(
-          there === null ? { ...fresh, id: roomLessonId } : fresh,
-        );
+        const lesson = there === null ? { ...fresh, id: roomLessonId } : fresh;
+        // Offline it is on this device at once, and goes to the account when it can.
+        await sentOrQueued(lessons.save(lesson));
         localStorage.setItem(savedKey, lesson.id);
         setLessonId(lesson.id);
       } catch (e) {

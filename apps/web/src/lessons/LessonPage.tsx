@@ -303,7 +303,16 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       lessonDate: draft.lessonDate,
       notes: draft.notes,
       plan: draft.plan
-        .filter((item) => item.title.trim())
+        .filter((item) => item.title.trim() || item.details.trim())
+        // Written without a name: its first words stand in for one.
+        .map((item) =>
+          item.title.trim()
+            ? item
+            : {
+                ...item,
+                title: item.details.trim().split("\n")[0]!.slice(0, 120),
+              },
+        )
         .slice(0, LESSON_LIMITS.planItems),
     };
     const from = opened.current ?? lesson!;

@@ -32,6 +32,14 @@ describe("tidyTranscript", () => {
       ),
     ).toBe("Keep the wrist loose.");
   });
+
+  it("keeps a number someone said", () => {
+    expect(
+      tidyTranscript(
+        "1\n00:00:01,000 --> 00:00:02,000\nSet the click to\n120\n\n2\n00:00:02,000 --> 00:00:03,000\n90\n",
+      ),
+    ).toBe("Set the click to 120 90");
+  });
 });
 
 describe("parseNotes", () => {

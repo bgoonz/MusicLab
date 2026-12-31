@@ -308,6 +308,11 @@ export function FloatingCall({
           onDismiss={echo.dismiss}
         />
       )}
+      {call.mediaError && !ended && (
+        <p className={c("small float-note")} role="alert">
+          {call.mediaError}
+        </p>
+      )}
       {otherRecording && !ended && (
         <p className={c("small float-note")} role="status">
           <span className={c("rec-dot")} aria-hidden="true" />{" "}
