@@ -34,11 +34,16 @@ import {
 } from "./layout";
 import { sizeText } from "./size-text";
 import { useStatus } from "./connect/DriveBar";
-import { defaultToolFor, handToTool, type DefaultTool } from "./opening/open-in";
+import {
+  defaultToolFor,
+  handToTool,
+  type DefaultTool,
+} from "./opening/open-in";
 import { cloudProblem, readEntry } from "./opening/read-entry";
 import { placeText } from "./saving/SavedToast";
 import { showInTab } from "./opening/show-in-tab";
 import {
+  partKey,
   samePath,
   type FileEntry,
   type FileStore,
@@ -304,7 +309,7 @@ function Preview({ file, store }: { file: FileEntry; store: FileStore }) {
   // A lesson recording is a video; a take saved as .webm is sound, which <audio> plays without a black box.
   const asVideo =
     kind === "video" &&
-    (file.path.some((part) => part.toLowerCase() === LESSONS.toLowerCase()) ||
+    (file.path.some((part) => partKey(part) === partKey(LESSONS)) ||
       ["mp4", "m4v", "mov"].includes(extensionOf(file.name)));
   if (kind === "image")
     return (
@@ -685,13 +690,13 @@ export async function emptyFolders(
 }
 
 /** The folders a file can move to: every top folder, every folder that already holds files, and the `empty` ones. */
-function destinations(
+export function destinations(
   files: readonly FileEntry[],
   empty: readonly string[][],
 ): string[][] {
   const seen = new Map<string, string[]>();
   const add = (path: string[]) => {
-    const key = path.join("/").toLowerCase();
+    const key = partKey(path.join("/"));
     if (!seen.has(key)) seen.set(key, path);
   };
   for (const id of TOP_FOLDERS) add([FOLDERS[id].name]);
@@ -701,7 +706,7 @@ function destinations(
   for (const path of empty) add(path);
   const order = (path: string[]) => {
     const top = TOP_FOLDERS.findIndex(
-      (id) => FOLDERS[id].name.toLowerCase() === path[0]?.toLowerCase(),
+      (id) => partKey(FOLDERS[id].name) === partKey(path[0]!),
     );
     return top < 0 ? TOP_FOLDERS.length : top;
   };
