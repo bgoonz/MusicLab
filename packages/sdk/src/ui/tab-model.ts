@@ -89,7 +89,8 @@ function techniques(text: string): Techniques | null {
 
 export type TabToken =
   | { kind: "note"; positions: TabPosition[]; beats: number }
-  | { kind: "rest"; beats: number }
+  /** `held`: the note before goes on (tied), so nothing new is played but it isn't silent. */
+  | { kind: "rest"; beats: number; held?: true }
   | { kind: "bar" };
 
 export interface TabOptions {
@@ -152,7 +153,7 @@ function place(
   return placed;
 }
 
-/** Read <lab-tab> text; a word that can't be played on these strings is skipped. */
+/** Read <lab-tab> text; a word that can't be played on these strings is skipped (a chord keeps the notes that fit). */
 export function parseTab(
   text: string | null | undefined,
   options: TabOptions = {},
@@ -172,6 +173,10 @@ export function parseTab(
     if (beats === null) continue;
     if (body === "z") {
       tokens.push({ kind: "rest", beats });
+      continue;
+    }
+    if (body === "-") {
+      tokens.push({ kind: "rest", beats, held: true });
       continue;
     }
     const parts = body.split("+");
@@ -253,10 +258,11 @@ export function parseTab(
     loose.forEach((l, i) => {
       positions[l.index] = placed[i] ?? null;
     });
-    if (positions.some((p) => p === null)) continue;
-    const sorted = (positions as TabPosition[]).sort(
-      (a, b) => a.string - b.string,
-    );
+    // A chord with more notes than fit keeps the ones that do.
+    const sorted = positions
+      .filter((p) => p !== null)
+      .sort((a, b) => a.string - b.string);
+    if (!sorted.length) continue;
     if (new Set(sorted.map((p) => p.string)).size !== sorted.length) continue; // two notes on one string
     tokens.push({ kind: "note", positions: sorted, beats });
   }
@@ -280,7 +286,9 @@ export function formatTab(tokens: readonly TabToken[]) {
       const length = token.beats === 1 ? "" : `:${formatLength(token.beats)}`;
       return (
         (token.kind === "rest"
-          ? "z"
+          ? token.held
+            ? "-"
+            : "z"
           : token.positions.map(positionText).join("+")) + length
       );
     })
@@ -357,7 +365,7 @@ export function speakLength(beats: number) {
 
 /**
  * The next note on the same string after token `index`, for a hammer-on, pull-off or slide to land
- * on (bar lines are passed over; a rest ends the phrase). Null when there is none.
+ * on (bar lines and a tie are passed over; a rest ends the phrase). Null when there is none.
  */
 export function nextOnString(
   tokens: readonly TabToken[],
@@ -367,7 +375,10 @@ export function nextOnString(
   for (let i = index + 1; i < tokens.length; i++) {
     const token = tokens[i]!;
     if (token.kind === "bar") continue;
-    if (token.kind === "rest") return null;
+    if (token.kind === "rest") {
+      if (token.held) continue;
+      return null;
+    }
     const position = token.positions.find((p) => p.string === string);
     return position ? { index: i, position } : null;
   }
