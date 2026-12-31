@@ -761,14 +761,11 @@
     endedAt = performance.now();
     lab.clock.stop();
   }
-  /** When a run last ended by itself. A Space meant for its last note doesn't start another and clear the marks. */
+  /** When a run last ended by itself. A Space meant for its last note doesn't start another and clear the marks; Enter is no tap, so it does. */
   let endedAt = -Infinity;
   const LATE_KEY_MS = 1500;
   function ignoreLate(event) {
-    if (
-      ["Enter", " "].includes(event.key) &&
-      performance.now() - endedAt < LATE_KEY_MS
-    )
+    if (event.key === " " && performance.now() - endedAt < LATE_KEY_MS)
       event.preventDefault();
   }
   document.addEventListener("keydown", ignoreLate, true);

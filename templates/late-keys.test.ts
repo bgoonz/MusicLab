@@ -7,11 +7,12 @@ import { cutScript, runScript } from "./cut-script";
  */
 describe("a key pressed just as a round ends", () => {
   it.each([
-    "key-signature-reader",
-    "staff-writer",
-    "chord-change-minute",
-    "rhythm-reading",
-  ])("%s: does nothing for a moment, then works again", (tool) => {
+    ["key-signature-reader", "ignored"],
+    ["staff-writer", "ignored"],
+    ["chord-change-minute", "ignored"],
+    // Enter is no tap there: it starts the next run at once.
+    ["rhythm-reading", "pressed"],
+  ])("%s: does nothing for a moment, then works again", (tool, enter) => {
     let now = 10_000;
     const scope: Record<string, any> = {
       performance: { now: () => now },
@@ -32,7 +33,7 @@ describe("a key pressed just as a round ends", () => {
     now += 400;
     expect([press(" "), press("Enter"), press("a")]).toEqual([
       "ignored",
-      "ignored",
+      enter,
       "pressed",
     ]);
     now += 1200;

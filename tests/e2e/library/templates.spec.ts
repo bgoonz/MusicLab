@@ -136,7 +136,7 @@ test("rhythm reading renders the bar, plays it, and scores taps", async ({
     );
   }).toPass({ timeout: 8_000 });
   // After four tapping bars the run ends with a summary.
-  await expect(frame.locator("#phase")).toHaveText(/hits|Clean run/, {
+  await expect(frame.locator("#phase")).toHaveText(/\d hits?, |Clean run/, {
     timeout: 12_000,
   });
   await expect(frame.locator("lab-play-button button")).toHaveAttribute(
