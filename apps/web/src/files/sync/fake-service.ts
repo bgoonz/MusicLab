@@ -183,6 +183,13 @@ export class FakeService implements CloudService {
     });
   }
 
+  look(id: string, signal: AbortSignal) {
+    return this.#answer("look", signal, () => {
+      const stored = this.files.get(id);
+      return stored && !stored.trashed ? stored.file : null;
+    });
+  }
+
   read(file: CloudFile, signal: AbortSignal) {
     return this.#answer("read", signal, () => this.#live(file.id).blob);
   }

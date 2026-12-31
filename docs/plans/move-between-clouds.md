@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 31 December 2026: step 1 is built, switched off** ([as built](#as-built)); steps 2 to 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
+**Status, 31 December 2026: steps 1 and 2 are built, switched off** ([as built](#as-built)); steps 3 to 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -314,6 +314,20 @@ the Worker has 59 of the 60 settings we allow ourselves, and the fixed ones in t
 - **Disconnect** always names its service. Only deleting the account ends every key.
 - If another device connected a service first, connecting the second says: "Dropbox is connected too. My files goes on with Google Drive, and what you save still goes there."
 - **Going back:** the app and the Worker can go back separately, in any order. The column stays and does no harm: the Worker before it names its columns.
+
+**Step 2, the copier** (`sync/cloud-move.ts`, its records in `sync/move-records.ts`). Nothing opens it yet.
+
+- It goes round: ask the first service what changed, list the second, copy what is missing, until a round finds nothing to do. Each file is looked at once more just before it is read.
+- `CloudService` has one new question, `look(id)`: the file as it is now, or null when it is in the trash or out of reach.
+- **"Untouched"** means a copy this move made, that still has the checksum it was made with. New bytes and deletes go only to those; renames and deletes only while it is also where the move put it.
+- Renames and deletes are followed while it is copying, and not once **Copied** has been said. A delete is followed only when the first service says "in the trash". Three or more at once, if also over half
+  of what is copied, aren't followed, as in the sync.
+- A bad copy goes to the trash only if this move just made it. A service that gives no checksum is asked again after 1, 3 and 10 seconds; a file without one is never counted as copied, and is listed.
+- A free name is found among files and folders. A file that was given " (2)" is found again by its bytes when everything starts afresh, so there are no doubles.
+- A file that fails is tried once more in the next round, then listed. Offline and "too many requests" are waited out, as long as the service says (at most 15 minutes at a time). Full, a lost permission and
+  three unexpected errors in a row stop it, with everything noted.
+- After **Use Dropbox** only late files are copied. One with the same place, size and time as a file in Dropbox isn't offered.
+- After signing out the names go, and with them how far the first list was read and any upload cut off half way: that file is sent again from its beginning.
 
 ## Bryan's answers
 
