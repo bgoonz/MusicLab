@@ -2379,3 +2379,47 @@ describe("SongScore.tickAt", () => {
     }
   });
 });
+
+describe("a stretch with no chord (a drum break)", () => {
+  const analysis = analysisOf(["C", "C", "C", "C", "C", "G"]);
+  const heard = songMap(analysis)!;
+  const silent = (from: number, to: number) => ({
+    ...heard,
+    bars: heard.bars.map((bar, b) =>
+      b >= from && b < to
+        ? { ...bar, chords: [{ text: "N.C.", alternative: null }] }
+        : bar,
+    ),
+  });
+  const map = silent(2, 4);
+  const drums = Array.from({ length: 24 }, (_, i) => ({
+    drum: "kick" as DrumName,
+    time: 0.5 + i * 0.5,
+  }));
+  const written = [
+    { start: 0, text: "C" },
+    { start: 96, text: "N.C." },
+    { start: 192, text: "C" },
+    { start: 240, text: "G" },
+  ];
+
+  it("ends the chord before it, and the same chord comes back after it", () => {
+    expect(songScore([], analysis, map).chords).toEqual(written);
+    expect(songScore([], analysis, map, { drums }).chords).toEqual(written);
+  });
+
+  it("isn't written before the first chord", () => {
+    expect(songScore([], analysis, silent(0, 2)).chords[0]).toEqual({
+      start: 96,
+      text: "C",
+    });
+  });
+
+  it("is a harmony of its own in MusicXML, with no root to read", () => {
+    const xml = toMusicXML(songScore([], analysis, map, { drums }));
+    expect(xml.match(/<harmony>/g)).toHaveLength(4);
+    expect(xml).toContain(
+      '<harmony><root><root-step text="">C</root-step></root><kind text="N.C.">none</kind></harmony>',
+    );
+  });
+});

@@ -534,3 +534,32 @@ describe("songChart with a lead", () => {
     expect(withLead).toBe(asPart);
   });
 });
+
+it("a lead sheet's bar with no melody spreads its chords over the bar", () => {
+  const base = saints();
+  const last = base.bars;
+  const places = (tick: number) => {
+    const svg = songChart(
+      {
+        ...base,
+        bars: last + 1,
+        sections: [],
+        chords: [
+          { start: last * 48, text: "Dm7" },
+          { start: last * 48 + tick, text: "G7" },
+        ],
+      },
+      { view: "lead" },
+    ).svg(0);
+    return [...svg.matchAll(/matrix\(([^)]*)\)/g)].map((m) =>
+      Number(m[1]!.split(" ")[4]!),
+    );
+  };
+  // Placed by its beat: G7 is further right on beat 4 than on beat 3.
+  const three = places(24);
+  const moved = places(36)
+    .map((x, i) => x - three[i]!)
+    .filter((d) => Math.abs(d) > 1);
+  expect(moved.length).toBeGreaterThan(0);
+  expect(Math.min(...moved)).toBeGreaterThan(5);
+});

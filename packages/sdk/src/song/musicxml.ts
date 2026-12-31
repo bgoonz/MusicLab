@@ -42,6 +42,9 @@ const KINDS: [RegExp, string, string, number?][] = [
 ];
 
 function harmony(text: string, offset = 0): string {
+  // No chord: the format wants a root all the same, shown as nothing.
+  if (text === "N.C.")
+    return `<harmony><root><root-step text="">C</root-step></root><kind text="N.C.">none</kind>${offset ? `<offset>${offset}</offset>` : ""}</harmony>`;
   const m = /^([A-G])([b#]?)([^/]*)(?:\/([A-G])([b#]?))?$/.exec(text);
   if (!m) return "";
   const alter = (a: string | undefined) =>
