@@ -16,9 +16,10 @@ import {
   UNDO_MS,
   currentUndo,
   dismissUndo,
+  pressUndo,
   showUndo,
   subscribeUndo,
-  undoInTime,
+  undoWork,
   type UndoNote,
 } from "./undo";
 import styles from "./UndoMessage.module.css";
@@ -63,8 +64,9 @@ export function UndoMessage() {
 
 function Message({ note }: { note: UndoNote }) {
   const [held, setHeld] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const work = useSyncExternalStore(subscribeUndo, undoWork, undoWork);
+  const busy = work === "busy";
+  const failed = work === "failed";
   useEffect(() => {
     if (held || busy) return;
     const timer = window.setTimeout(() => dismissUndo(note.id), UNDO_MS);
@@ -92,25 +94,16 @@ function Message({ note }: { note: UndoNote }) {
     };
   }, []);
 
-  async function undo() {
-    setBusy(true);
-    setFailed(false);
-    try {
-      const late = () => {
-        // The message has gone; a newer one isn't replaced.
-        if (!currentUndo() && note.onUndo)
-          showUndo({
-            message: t("Couldn't bring it back."),
-            onUndo: note.onUndo,
-            undoLabel: t("Try again"),
-          });
-      };
-      if (await undoInTime(note, late)) dismissUndo(note.id);
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  }
+  const undo = () =>
+    pressUndo(note, () => {
+      // The message has gone; a newer one isn't replaced.
+      if (!currentUndo() && note.onUndo)
+        showUndo({
+          message: t("Couldn't bring it back."),
+          onUndo: note.onUndo,
+          undoLabel: t("Try again"),
+        });
+    });
 
   return (
     <div

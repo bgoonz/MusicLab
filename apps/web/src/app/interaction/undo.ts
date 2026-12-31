@@ -24,6 +24,8 @@ export const UNDO_MS = 8_000;
 
 let current: UndoNote | null = null;
 let counter = 0;
+/** How Undo is doing for the message that shows. Here, not in the component, which starts anew as a dialog opens or closes. */
+let work: "" | "busy" | "failed" = "";
 const listeners = new Set<() => void>();
 const emit = () => {
   for (const listener of listeners) listener();
@@ -35,6 +37,7 @@ export function showUndo(options: {
   undoLabel?: string;
 }): number {
   current = { id: ++counter, tone: "undo", ...options };
+  work = "";
   emit();
   return counter;
 }
@@ -60,6 +63,7 @@ export function showUndoFirst({
 /** A message with no Undo: what went wrong, where a browser alert used to be. */
 export function showNotice(message: string): number {
   current = { id: ++counter, tone: "notice", message };
+  work = "";
   emit();
   return counter;
 }
@@ -101,10 +105,35 @@ export async function undoInTime(
   return true;
 }
 
+/**
+ * What the message's button does: Undo, then the message goes, or says that it failed (`undoWork`). `failedLate` is told
+ * of a failure the message can't show, as it has gone.
+ */
+export async function pressUndo(
+  note: UndoNote,
+  failedLate: () => void,
+): Promise<void> {
+  const say = (now: typeof work) => {
+    if (current !== note) return;
+    work = now;
+    emit();
+  };
+  say("busy");
+  try {
+    if (await undoInTime(note, failedLate)) dismissUndo(note.id);
+  } catch {
+    if (current === note) say("failed");
+    else failedLate();
+  }
+}
+
+export const undoWork = () => work;
+
 /** Hide the message; with an id, only if that message is still the one showing. */
 export function dismissUndo(id?: number) {
   if (current && (id === undefined || current.id === id)) {
     current = null;
+    work = "";
     emit();
   }
 }

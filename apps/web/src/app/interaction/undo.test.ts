@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   currentUndo,
   dismissUndo,
+  pressUndo,
   runUndo,
   showNotice,
   showUndo,
   showUndoFirst,
   subscribeUndo,
   undoInTime,
+  undoWork,
 } from "./undo";
 
 afterEach(() => dismissUndo());
@@ -81,6 +83,29 @@ it("doesn't wait for ever for an undo the server hasn't answered, and says so if
   expect(late).not.toHaveBeenCalled();
   fail(new Error("denied"));
   await vi.waitFor(() => expect(late).toHaveBeenCalledOnce());
+});
+
+it("keeps how Undo is doing with the message, for whichever place it is drawn in", async () => {
+  let fail = (_: Error) => {};
+  const onUndo = () => new Promise<void>((_, reject) => (fail = reject));
+  showUndo({ message: "Removed A", onUndo });
+  const late = vi.fn();
+  const pressed = pressUndo(currentUndo()!, late);
+  expect(undoWork()).toBe("busy");
+  fail(new Error("denied"));
+  await pressed;
+  expect(undoWork()).toBe("failed");
+  expect(late).not.toHaveBeenCalled();
+  // Another message starts afresh.
+  showUndo({ message: "Removed B", onUndo });
+  expect(undoWork()).toBe("");
+  // Closed while at work: told apart from it.
+  const closed = pressUndo(currentUndo()!, late);
+  dismissUndo();
+  fail(new Error("denied"));
+  await closed;
+  expect(late).toHaveBeenCalledOnce();
+  expect(undoWork()).toBe("");
 });
 
 describe("a removal nothing can bring back", () => {
