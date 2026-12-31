@@ -30,7 +30,7 @@ import { Popover } from "./Popover";
 import { Icon } from "./icons";
 import { classes } from "./classes";
 import styles from "./AiOptions.module.css";
-import { msg, t } from "../i18n";
+import { msg, t, tn } from "../i18n";
 
 const c = classes(styles);
 
@@ -163,14 +163,18 @@ export function AiOptions({
   const freeLeft =
     kind === "build"
       ? ai.free
-        ? t("{count} builds left, once. It does not reset.", {
-            count: ai.free.remaining,
-          })
+        ? tn(
+            ai.free.remaining,
+            "{count} build left, once. It does not reset.",
+            "{count} builds left, once. It does not reset.",
+          )
         : t("Once per account. It does not reset.")
       : ai.free
-        ? t("{count} requests left, once. It does not reset.", {
-            count: ai.free.assists.remaining,
-          })
+        ? tn(
+            ai.free.assists.remaining,
+            "{count} request left, once. It does not reset.",
+            "{count} requests left, once. It does not reset.",
+          )
         : t("Once per account. It does not reset.");
   const assigned = ai.free
     ? kind === "build"
