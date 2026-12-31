@@ -5,8 +5,9 @@
 BS-RoFormer in seven parts and free with daily limits (21 December), and a separated song is written part by part. **Left:**
 the Beat This! measurement ([E30](../human-tasks.md#e30)), the one-guitar experiment ([E31](../human-tasks.md#e31)), fixing a
 single chord by hand, and a marker that follows the song on the lead sheet and full score. **Measured 30 December:** a
-different note model for each separated part beats today's way ([results](../../tests/bench/specialists/README.md)); next is
-Dettato on the guitar, keys and tune parts, not built.
+different note model for each separated part beats today's way ([results](../../tests/bench/specialists/README.md)); **Decided the
+same day (Bryan):** Auto uses one model for each part, chosen by ear, and Song Studio's settings may choose another; only
+models whose licence allows it go live. It runs on Bryan's Mac only, for him to compare by ear ([how](../../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
 
 *As written on 19 December:* proposed, no implementation or spending approved. Start with a local comparison and a
 playable eight-bar passage. Decide on each model only after listening to the resulting written parts.
@@ -311,6 +312,68 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 - **Limits:** retain the 150 MiB local file check, 90 s / 3,000-note ordinary request and 360 s / 12,000-note
   song limits initially. Label the covered range and truncation explicitly. Longer excerpts require a
   bounded decoder or a safe refusal. Test exact window boundaries, trailing silence and sustained endings.
+
+## Release: a model for each part
+
+**31 December 2026.** Bryan first prepared this without Tsumugi, then decided on the full Auto mix, Tsumugi included (typed to another chat, about 00:56): built on
+`claude/dettato-notes`, switched off for everyone until he has tried it. **He is asked before the Modal service is deployed and before it is turned on.** Run on Modal once, as a test, on 31 December.
+
+### Which models, and why each may be used
+
+Auto as Bryan chose it by ear (`AUTO` in `services/transcription/part_models.py`): Tsumugi for keys, tune, bass and drums, Dettato for the guitar, MuScriptor on the whole song for the
+voice, with Dettato's voice when MuScriptor hears no singer. If a model fails, is late (4 minutes) or doesn't start, MuScriptor writes its parts.
+
+| Model | Terms | Conditions we keep |
+| --- | --- | --- |
+| MuScriptor | CC BY-NC 4.0, and Kyutai's permission of 20 December | The credit beside the notes |
+| Dettato | Apache-2.0; its author said yes to free features (Bryan, 31 December) | **These notes stay free.** A credit and a link on the site. Its instrument-naming stage, trained partly on non-commercial sets, isn't used |
+| Tsumugi | MIT; Bryan accepts it without asking its maker, who names [some non-commercial sets](https://github.com/anime-song/tsumugi/issues/1) among what it learned from | Its copyright and licence notice, in `apps/web/public/licences.txt` |
+
+The credits (About, Sound credits, and beside "Notes by") show once the Worker says `NOTES_PARTS`.
+
+### What was checked first
+
+1. **Tsumugi's drums on a written page: worse than today's.** On the four short band scores, notes written exactly right are 60 % with MuScriptor's drums and 44 % with Tsumugi's, and right bar
+   lines 99 % and 73 %. On 11 real songs the real drum hits sit on the page's grid at 0.87 and 0.81. As hits alone they are about equal or better (real songs 0.79 against 0.77, the four
+   scores 0.69 against 0.84). Bryan chose Tsumugi's by ear before he had these numbers together: **his call before it goes live** (one line of `AUTO`).
+2. **Dettato without its naming stage: nothing lost on a guitar or a voice** by the saved answers: the stage only names the notes, and drops one written twice (47 of 22,252). Without it, notes
+   can't be filed from the leftover sound, which Auto does only for a song with no "other instruments" ticked. On songs that do have a tune, those notes took the keys from
+   0.53 to 0.61 (7 real) and 0.48 to 0.65 (5 rendered, one song's doing); no bench song shows the real case. The service leaves them out.
+   Run on Modal on the 5-minute song, it wrote the guitar and the voice as the whole Dettato did on the Mac (note F1 between them 1.00).
+   On the Mac, on seven 75-second clips of real songs: the three voices are the same note for note, the four guitars 0.99 to 1.00, and against the true notes the guitars score the same or up to 0.004 better.
+3. **MuScriptor's beat: 2.5 s**, on either song. Its voice from the whole 5-minute song is what takes long: 118 s, and it heard no singer there.
+
+### The timed run (31 December, `bench --six`, T4)
+
+| Song | Work | With a cold start | Notes against the Mac's |
+| --- | --- | --- | --- |
+| 2 minutes: keys, bass, drums | 37.5 s | 141.5 s | 1.00 on every part |
+| 5 minutes, every part | about 122 s, at once: MuScriptor 121, Dettato's guitar 79 and voice 72, Tsumugi's four 42 | 230.7 s | 1.00 on every part |
+| 2 minutes, Tsumugi left out | 35.8 s | 137.3 s | MuScriptor wrote all three parts, and `fellBack` says so |
+
+The cold start was about 100 s, against 14 s for MuScriptor alone on 20 December; it was each image's first day, so it may shorten. Not tried on Modal: stopping Dettato's voice
+when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts included.
+
+### Cost and wait
+
+- **A 5-minute song with every part: 7.2 cents, billed. A 2-minute one with keys, bass and drums: 2.2 cents**, against 0.9 with MuScriptor alone. Live, about 0.5 comes on top: MuScriptor's machine
+  waits 30 s for the next song. Bryan approved 3 to 4 cents, which was Dettato's and Tsumugi's work alone: **he is asked whether to go on at this cost.**
+- The 5-minute song had no singer that MuScriptor heard, so Dettato's voice ran to its end: the dear case. With one it is stopped early, up to about 1.2 cents less.
+- All machines start together, so the wait is the longest of them, about 2 minutes instead of 5. Bryan asked for Dettato's voice to run beside its guitar; it is stopped as soon as MuScriptor hears a
+  singer, which saves up to a cent. Starting it only when no singer is heard would save it always and make those songs about 90 s slower.
+- **The monthly budget isn't raised.** With `NOTES_PARTS` on, every song counts as `NOTES_PARTS_COST` (10, in `apps/worker/src/settings.ts`): **200 songs a month and 20 a day for everyone**, instead of
+  2,000 and 200. The longest song allowed (6.5 minutes, every part, no singer) is about 9.3 cents, worked out from the bill, so 200 of them are $18.60, under Modal's $20 limit, which separation shares.
+  Chosen because it needs no new data: it also counts a cheap song as a dear one. Counting by length and parts would allow more songs, but the ticket is given before the Worker
+  knows either, so the app would have to say and the service check it. Worth building if 200 a month turns out too few.
+- **Tests on Modal: $1.73 left** of Bryan's $2 (16.3 cents billed on 30 December, 10.3 on 31 December). Temporary `modal run` only.
+- Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
+
+### Steps
+
+1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
+2. ~~The timed run and the budget count.~~ Done. Bryan: whether to go on at 7.2 cents, then whose drums.
+3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, with main merged in); a rollback row.
+4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy
 

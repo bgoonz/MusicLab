@@ -5,7 +5,10 @@ The app posts one recording (a WAV the app decoded, at most MAX_SECONDS long) an
 named, with a ticket the Worker signed (apps/worker/src/notes.ts). A separated song comes as takes, a channel per
 part with the instruments each holds (`takes=electric_bass|electric_piano,organ|drums`, notes.py): still one song
 and one ticket, about a quarter more GPU time than the whole song. A service from before takes mixes the channels
-back into the song and writes the instruments named, as for any song. Two parts, as the separation service has
+back into the song and writes the instruments named, as for any song. It can also come as its six parts
+(`parts=bass|vocals|guitar|piano|rest|drums`), for a model for each part (part_models.py, AUTO: Dettato and Tsumugi beside
+MuScriptor, each on a GPU of its own, `Dettato` and `Tsumugi` below); the app sends those only once the Worker says so
+(NOTES_PARTS). Two parts, as the separation service has
 (services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
 
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
@@ -49,10 +52,14 @@ import wave
 import modal
 
 import notes
+import model_workers
+import part_models
 
 MAX_SECONDS = notes.MAX_SECONDS
-# 6.5 minutes of 44.1 kHz stereo 16-bit PCM is 69 MB; the app sends 22.05 kHz mono (17 MB).
+# 6.5 minutes of 44.1 kHz stereo 16-bit PCM is 69 MB; the app sends 22.05 kHz: 17 MB mono, 103 MB as six parts.
 MAX_BYTES = 72 * 1024 * 1024
+PARTS_MAX_BYTES = 110 * 1024 * 1024
+PARTS = "|".join(part_models.STEMS)
 # The most a job may take on the GPU: a 6.5-minute song is about 2 minutes of work.
 JOB_SECONDS = 600
 # T4 with half-precision weights: the fastest and the cheapest of those measured (20 December 2026: a 2-minute
@@ -60,6 +67,9 @@ JOB_SECONDS = 600
 GPU = "T4"
 DTYPE = "float16"
 HUB = "/weights/hub"
+# Dettato and Tsumugi start with the song, while MuScriptor hears it: one not back by then is given up, and MuScriptor writes its part.
+# Measured 30 December 2026 on a 5-minute song: Dettato 81 s a part, Tsumugi 42 s for its four, about 25 s to start.
+OTHERS_SECONDS = 240
 INSTRUMENT = re.compile(r"^[a-z_]{2,32}$")
 
 weights = modal.Volume.from_name("practice-lab-notes-weights")
@@ -74,12 +84,49 @@ gpu_image = (
     # The MuScriptor code (MIT) at the commit measured on the Mac (README.md).
     .pip_install("git+https://github.com/muscriptor/muscriptor@2d8f3289cd65b743fb2aee9ce78131214a744ca4")
     .env({"HF_HUB_CACHE": HUB, "HF_HUB_OFFLINE": "1"})
-    .add_local_python_source("notes")
+    .add_local_python_source("notes", "part_models", "model_workers")
+)
+
+
+def with_weights(image, repo: str, revision: str, *files: str):
+    """The image with a model's public weights in it, at the revision measured on the Mac."""
+    return image.run_commands(f"hf download {repo} {' '.join(files)} --revision {revision} --cache-dir /models/hub")
+
+
+# The two models beside MuScriptor, as timed on 30 December 2026. Their licences: apps/web/public/licences.txt.
+others_image = modal.Image.debian_slim(python_version="3.12").apt_install("git", "libsndfile1")
+# Dettato (Apache-2.0) without the weights of its instrument-naming and drum stages (model_workers.load_dettato_notes).
+dettato_image = others_image.pip_install("torch==2.8.0", "dettato==2.0.1", "soxr==1.2.0", "soundfile", "numpy<3", "huggingface_hub[cli]")
+for repo, revision in (("kobimusic/dettato", "a0d1e354d282c4ed458b83b287065587979b053e"),
+                       ("kobimusic/dettato-evidence", "5633f28ee330a48bc31bdd3f9f98bb1a71206141")):
+    dettato_image = with_weights(dettato_image, repo, revision, "config.json", "model.safetensors")
+dettato_image = (
+    # Asked for by name, not by revision, so the cache is told which one "main" is.
+    dettato_image.run_commands(
+        "for m in /models/hub/models--*; do mkdir -p $m/refs && ls $m/snapshots | tr -d '\\n' > $m/refs/main; done")
+    .env({"HF_HUB_CACHE": "/models/hub", "HF_HUB_OFFLINE": "1"})
+    .add_local_python_source("notes", "part_models", "model_workers")
+)
+# Tsumugi (MIT): its code at the commit measured, with its licence file, and the three checkpoints Auto uses, checked by their sums.
+TSUMUGI = {"bass_v2": "807eedb409c77a710357d57c9e47d17821c4518db3b09c78d8dabd205a2b604a",
+           "other_v1_5": "e836d5b30a29ad2301726aedb9ae348db927fbb4813359cdfb2e304ba3084501",
+           "drums_v1_5": "65138ad1dd919f33fb0ce56e54c0c23c87deaad6511132d69137cf4901ee9319"}
+tsumugi_image = (
+    others_image.pip_install("torch==2.8.0", "torchaudio==2.8.0", "librosa==0.11.0", "einops==0.8.2", "pretty-midi==0.2.11.post0",
+                             "mido==1.3.3", "soxr==1.2.0", "soundfile", "scipy", "numpy<3", "huggingface_hub[cli]")
+    .run_commands(
+        "git clone https://github.com/anime-song/tsumugi /split/dl/tsumugi-code",
+        "cd /split/dl/tsumugi-code && git checkout f97690a37ee22d6bad0074bd0723cf6587758002",
+        *(f"hf download anime-song/instrument_agnostic_amt best_model_{name}.pth --revision c6ee8a22626cd7185031ee71ce7cea27ec862781 "
+          f"--local-dir /split/dl/tsumugi-weights && echo '{total}  /split/dl/tsumugi-weights/best_model_{name}.pth' | sha256sum -c"
+          for name, total in TSUMUGI.items()))
+    .env({"SPECIALISTS": "/split"})
+    .add_local_python_source("notes", "part_models", "model_workers")
 )
 door_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("fastapi[standard]")
-    .add_local_python_source("notes")
+    .add_local_python_source("notes", "part_models", "model_workers")
 )
 app = modal.App("practice-lab-notes")
 
@@ -161,6 +208,94 @@ PENDING = "pending"
 answers = modal.Dict.from_name("practice-lab-notes-answers", create_if_missing=True)
 
 
+# A machine for each of the two: gone as soon as nothing waits for it, since its idle time is paid too.
+OTHERS = dict(gpu=GPU, memory=8192, timeout=OTHERS_SECONDS, startup_timeout=180, scaledown_window=2, retries=0)
+
+
+def written(run, jobs: list, rate: int) -> dict:
+    """{part: its notes, or {"error"}} for `jobs`, [(part, 16-bit samples)]: a part that fails doesn't take the others with it."""
+    import numpy as np
+
+    out = {}
+    for part, data in jobs:
+        t0 = time.time()
+        try:
+            out[part] = run(np.frombuffer(data, "<i2").astype("float32") / 32767, rate, part)
+        except Exception as e:  # noqa: BLE001
+            out[part] = {"error": repr(e)}
+        print(f"notes: {part} in {time.time() - t0:.1f} s")
+    return out
+
+
+@app.cls(image=dettato_image, max_containers=6, **OTHERS)
+class Dettato:
+    """A part of a song to notes. Its guitar and its voice are two calls, so two of these run at once."""
+
+    model = None
+
+    @modal.method()
+    def write(self, jobs: list, rate: int) -> dict:
+        self.model = self.model or model_workers.load_dettato_notes("cuda")  # here, so that failing to load is an answer at once
+        return written(self.model, jobs, rate)
+
+
+@app.cls(image=tsumugi_image, max_containers=3, **OTHERS)
+class Tsumugi:
+    """A song's keys, tune, bass and drums to notes, one after another."""
+
+    model = None
+
+    @modal.method()
+    def write(self, jobs: list, rate: int) -> dict:
+        self.model = self.model or model_workers.load_tsumugi("cuda")
+        return written(self.model, jobs, rate)
+
+
+class Others:
+    """The parts Dettato and Tsumugi write, asked for as soon as the song is here (part_models.Song's `run` is `hear`)."""
+
+    def __init__(self, asked: list, rate: int, without: str = ""):
+        import numpy as np
+
+        self.until = time.time() + OTHERS_SECONDS
+        self.calls, together = {}, {}
+        for model, part, samples in asked:
+            data = (np.clip(samples, -1, 1) * 32767).round().astype("<i2").tobytes()
+            # Tsumugi is quick: its parts go together. Each of Dettato's takes a machine of its own.
+            together.setdefault((model, "" if model == "tsumugi" else part), []).append((part, data))
+        for (model, _), jobs in together.items():
+            try:
+                if model == without:
+                    raise RuntimeError("left out, to test the fallback")
+                call = (Tsumugi if model == "tsumugi" else Dettato)().write.spawn(jobs, rate)
+            except Exception as e:  # noqa: BLE001
+                call = e
+            for part, _ in jobs:
+                self.calls[model, part] = call
+
+    def hear(self, model: str, part: str, samples, rate: int) -> list:
+        """The part's notes. Raises when they failed or are late: MuScriptor writes the part then."""
+        call = self.calls[model, part]
+        if isinstance(call, Exception):
+            raise call
+        t0 = time.time()
+        got = call.get(timeout=max(1, self.until - time.time()))[part]
+        print(f"notes: waited {time.time() - t0:.1f} s for {model}'s {part}")
+        if isinstance(got, dict):
+            raise RuntimeError(got["error"])
+        return got
+
+    def stop(self, *which) -> None:
+        """No more paid work on these parts, or on any."""
+        for one in which or list(self.calls):
+            call = self.calls.get(one)
+            if call is not None and not isinstance(call, Exception):
+                try:
+                    call.cancel()
+                except Exception as e:  # noqa: BLE001
+                    print(f"notes: {one} not stopped: {e!r}")
+
+
 @app.cls(
     image=gpu_image,
     gpu=GPU,
@@ -182,13 +317,32 @@ class Notes:
         self.model = notes.load(notes.SIZE, "cuda", self.dtype or None)
         self.known = set(notes.group_names())
 
+    def write_parts(self, data: bytes, instruments: list, without: str = "") -> dict:
+        """A separated song sent as its six parts: a model for each (part_models.AUTO)."""
+        sound, rate = notes.read_audio(data)
+        if sound.shape[1] != len(part_models.STEMS):
+            raise ValueError("The separated parts didn't arrive as they were sent.")
+        song = part_models.Song(notes, self.model, notes.SIZE, None, sound, rate, instruments, keep=False, names=False)
+        others = Others(song.others(), rate, without)
+        song.run = others.hear
+        # Dettato's voice is wanted only when MuScriptor hears no singer: once it does, that machine stops.
+        song.on_voice = lambda: others.stop((part_models.SILENT["voice"], "voice"))
+        try:
+            song.meanwhile()
+            return song.write()
+        finally:
+            others.stop()
+
     @modal.method()
-    def run(self, data: bytes, instruments: list, takes: list | None = None):
-        """(200, the answer) or (status, sentence to show)."""
+    def run(self, data: bytes, instruments: list, takes: list | None = None, parts: bool = False,
+            without: str = ""):
+        """(200, the answer) or (status, sentence to show). `without`: a model that isn't started (bench, to test its fallback)."""
         unknown = [n for n in [*instruments, *(n for t in takes or [] for n in t)] if n not in self.known]
         if unknown:
             return 400, f"Unknown instruments: {', '.join(unknown)}"
         try:
+            if parts:
+                return 200, self.write_parts(data, instruments, without)
             return 200, notes.transcribe(self.model, data, instruments, takes=takes or None)
         except ValueError as e:
             return 415, str(e)
@@ -196,11 +350,12 @@ class Notes:
             del data
 
     @modal.method()
-    async def job(self, data: bytes, instruments: list, nonce: str, job: str, takes: list | None = None):
+    async def job(self, data: bytes, instruments: list, nonce: str, job: str, takes: list | None = None,
+                  parts: bool = False):
         """A song for the front door: its answer left in `answers`, and the Worker told how it ended."""
         status, body = 500, "The notes couldn't be written down. Try again in a minute."
         try:
-            status, body = await asyncio.to_thread(self.run.local, data, instruments, takes)
+            status, body = await asyncio.to_thread(self.run.local, data, instruments, takes, parts)
         except Exception as e:  # noqa: BLE001
             print(f"notes: job failed: {e!r}")
         finally:
@@ -251,13 +406,15 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
             raise HTTPException(401, "This ticket is not valid any more.")
         instruments = instrument_list(request.query_params.get("instruments", ""))
         takes = notes.parse_takes(request.query_params.get("takes", ""))
-        if instruments is None or takes is None:
+        named = request.query_params.get("parts", "")
+        if instruments is None or takes is None or (named and (named != PARTS or takes or not instruments)):
             raise HTTPException(400, "Those aren't instruments this can write.")
         try:
             declared = int(request.headers.get("content-length", "0"))
         except ValueError:
             declared = 0
-        if declared > MAX_BYTES:
+        most = PARTS_MAX_BYTES if named else MAX_BYTES
+        if declared > most:
             raise HTTPException(413, "The song is too large.")
         # Spent before the upload is read: a ticket starts one upload, whatever happens next.
         if not await spent.put.aio(nonce, int(time.time()), skip_if_exists=True):
@@ -266,7 +423,7 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
         started = False
         try:
             data = await request.body()
-            if not data or len(data) > MAX_BYTES:
+            if not data or len(data) > most:
                 raise HTTPException(413, "The song is too large.")
             seconds = wav_seconds(data)
             if seconds is None:
@@ -275,7 +432,7 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
                 raise HTTPException(413, "Songs up to six and a half minutes can be written down this way.")
             job = secrets.token_urlsafe(18)
             await answers.put.aio(job, PENDING)
-            await Notes().job.spawn.aio(data, instruments, nonce, job, takes)
+            await Notes().job.spawn.aio(data, instruments, nonce, job, takes, bool(named))
             started = True
             del data
         finally:
@@ -303,23 +460,30 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
 
 
 @app.local_entrypoint()
-def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = ""):
+def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = "",
+          six: bool = False, without: str = "", out: str = ""):
     """One recording through the GPU, timed (for the cost per song; no ticket, no front door). `--takes
-    electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song."""
+    electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song. `--six` with a WAV of the six
+    parts (part_models.STEMS): a model for each; `--without tsumugi` leaves that one out, for MuScriptor to write its parts.
+    `--out answer.json` keeps the answer."""
     data = open(path, "rb").read()
     names = [n for n in instruments.split(",") if n]
     parts = notes.parse_takes(takes)
     if parts is None:
         raise SystemExit("--takes: 2 or 3 channels' instruments, like electric_bass|electric_piano|drums")
     t0 = time.time()
-    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None)
+    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None, six, without)
     wall = time.time() - t0
     if status != 200:
         print(status, answer)
         return
+    if out:
+        with open(out, "w") as f:
+            json.dump({**answer, "wall": round(wall, 1)}, f)
     counts = {}
     for n in answer["notes"]:
         counts[n["instrument"]] = counts.get(n["instrument"], 0) + 1
     print(f"{gpu} {dtype or 'default'}: {answer['seconds']:.0f} s of audio, model {answer['secs']:.1f} s, call {wall:.1f} s (cold start "
           f"included), {counts}, {len(answer['drums'])} drum hits, meter {answer['meter']}, bpm {answer['bpm']}"
-          f"{', takes ' + str(answer['takes']) if answer.get('takes') else ''}")
+          f"{', takes ' + str(answer['takes']) if answer.get('takes') else ''}{', ' + str(answer['models']) if six else ''}"
+          f"{', fell back: ' + str(answer['fellBack']) if answer.get('fellBack') else ''}")

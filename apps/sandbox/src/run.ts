@@ -16,6 +16,7 @@ import {
   type SettingValues,
   type Theme,
   type Tool,
+  type MediaPartModels,
 } from "@practice-lab/protocol";
 import { installPanel, prepareLab } from "@practice-lab/sdk/lean";
 import "./fonts.css";
@@ -296,6 +297,7 @@ function runTool(
   mediaLink?: boolean,
   mediaLines?: boolean,
   mediaParts?: boolean,
+  mediaModels?: MediaPartModels[],
   pickPassage?: boolean,
   myFiles?: boolean,
   sounds?: Record<string, string>,
@@ -326,6 +328,7 @@ function runTool(
     mediaLink,
     mediaLines,
     mediaParts,
+    mediaModels,
     pickPassage,
     myFiles,
     sounds,
@@ -417,6 +420,7 @@ function start(init: Extract<HostMessage, { type: "init" }>, sdk: PreparedLab) {
     init.mediaLink,
     init.mediaLines,
     init.mediaParts,
+    init.mediaModels,
     init.pickPassage,
     init.myFiles,
     init.sounds,

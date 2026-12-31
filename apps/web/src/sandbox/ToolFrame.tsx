@@ -898,6 +898,7 @@ function RunningFrame({
             // runs, else on the app's service when the Worker offers it (asked as the tool starts).
             const local = kit.localPartsOrigin();
             if (!local) void kit.notesAreOffered();
+            else void kit.askLocalModels(local);
             const hearParts = local
               ? kit.createLocalParts(local)
               : kit.createHostedParts({
@@ -908,6 +909,9 @@ function RunningFrame({
             // service. Any other tool is told there are no parts, and its notes are written on the device.
             const mayHearParts = () =>
               local !== null || onePress() || latest.current.ownTemplate;
+            // Only where a model writes each part: a local server's --trial, or the service once it is offered.
+            const sixParts = () =>
+              local ? kit.localModels().length > 0 : kit.notesTakeSix();
             return {
               transcribeMedia: kit.createMediaTranscriber(
                 () => mediaFile.current,
@@ -918,10 +922,13 @@ function RunningFrame({
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
                   mayHearParts,
+                  sixParts,
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
+              mediaModels: () => (local ? kit.localModels() : []),
+              mediaNotesBy: () => (sixParts() ? kit.NOTES_BY : null),
               partsMedia: () =>
                 mayHearParts() &&
                 (local !== null || kit.notesOfferedNow() === true),

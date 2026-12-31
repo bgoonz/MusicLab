@@ -6,8 +6,10 @@ import {
   type InputEvent,
   type MediaControl,
   type MediaFocus,
+  type MediaModelChoice,
   type MediaOffer,
   type MediaPartInstrument,
+  type MediaPartModels,
   type MediaSettings,
   type MediaState,
   type MediaStems,
@@ -75,6 +77,10 @@ export function createMedia(
   hearsLines = false,
   /** The host's media.transcribe takes `instruments` (its init said mediaParts). */
   hearsParts = false,
+  /** The models a musician may choose for a separated song's parts (its init's mediaModels). */
+  partModels: readonly MediaPartModels[] = [],
+  /** Who writes the notes (its init's mediaNotesBy). */
+  notesBy = "MuScriptor (Kyutai, Mirelo)",
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -273,11 +279,13 @@ export function createMedia(
         lines?: boolean;
         /** The recording's instruments (MEDIA_PART_INSTRUMENTS), where canHearParts: each one's notes apart. */
         instruments?: readonly MediaPartInstrument[];
+        /** With `instruments` and a separated song: the parts not left on Auto, each with a model from partModels. */
+        models?: MediaModelChoice;
         onProgress?: (fraction: number) => void;
       } = {},
     ): Promise<Transcription> {
       check();
-      const { onProgress, lines, instruments, ...range } = options;
+      const { onProgress, lines, instruments, models, ...range } = options;
       if (instruments && hearsParts) {
         heard = onProgress ?? null;
         const listener = heard;
@@ -285,6 +293,7 @@ export function createMedia(
           return (await request("media.transcribe", {
             ...range,
             instruments: [...instruments],
+            ...(models && partModels.length ? { models } : {}),
           })) as Transcription;
         } finally {
           if (heard === listener) heard = null;
@@ -338,6 +347,17 @@ export function createMedia(
      */
     get canHearParts(): boolean {
       return allowed && hearsParts;
+    },
+    /**
+     * The models offered for each part of a separated song, [{ part, options: [{ id, name, about }] }], the one Auto
+     * uses first; empty where the app offers no choice. For transcribe's `models`.
+     */
+    get partModels(): readonly MediaPartModels[] {
+      return allowed && hearsParts ? partModels : [];
+    },
+    /** Who writes each instrument's notes, to show as their credit; empty where canHearParts is false. */
+    get notesBy(): string {
+      return allowed && hearsParts ? notesBy : "";
     },
     /**
      * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,

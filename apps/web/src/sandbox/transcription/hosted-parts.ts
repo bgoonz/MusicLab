@@ -22,6 +22,7 @@ import { stemsDevice } from "../media/stems";
 
 let offered: Promise<boolean> | null = null;
 let known: boolean | null = null;
+let six = false;
 
 /** Whether the service is set up and has budget this month (the Worker's public offer), asked until it answers. */
 export function notesAreOffered(): Promise<boolean> {
@@ -30,6 +31,7 @@ export function notesAreOffered(): Promise<boolean> {
     .then((offer) => {
       // No answer (offline, a passing error) isn't a no: ask again next time.
       if (!offer) offered = null;
+      six = Boolean(offer?.notes?.parts);
       return (known = Boolean(offer?.notes));
     });
   return offered;
@@ -37,6 +39,11 @@ export function notesAreOffered(): Promise<boolean> {
 
 /** What the offer said once it has: null before. A tool starting before it knows is told no. */
 export const notesOfferedNow = (): boolean | null => known;
+/** Whether the service takes a separated song's six parts, a model for each: the offer's word, no until it is in. */
+export const notesTakeSix = (): boolean => six;
+/** Who writes a song's notes when each part has its own model (services/transcription/part_models.py, AUTO). */
+export const NOTES_BY =
+  "MuScriptor (Kyutai, Mirelo), Dettato (kobimusic) and Tsumugi (anime-song)";
 
 /** How long the app waits for a song to be written: a 6.5-minute song is about 2 minutes on the GPU. */
 export const NOTES_WAIT_MS = 8 * 60 * 1000;
@@ -91,7 +98,7 @@ export function createHostedParts(env: NotesEnv) {
         typeof ticket?.error === "string" ? ticket.error : UNAVAILABLE,
       );
     const url = ticket.url;
-    const started = await send(`${url}${partsQuery(named, range.takes)}`, {
+    const started = await send(`${url}${partsQuery(named, range)}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${ticket.token}`,

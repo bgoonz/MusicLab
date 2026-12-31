@@ -107,6 +107,49 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Song Studio: a model for each part, on Bryan's Mac (`claude/dettato-notes`, Claude Opus)
+
+Bryan picked E31.4 (b), then asked for Auto to use the best model measured for each part, with others to choose in Song Studio's settings.
+`services/transcription/trial.sh` starts it with a page to hear them in step ([README](services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
+**Nothing is live and the branch is not landed**: it waits for Bryan's ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged, and
+the live site shows no such setting: only a server on this computer, with a development build, offers models (init's `mediaModels`).
+
+- **Auto, Bryan's choice by ear** (30 December, version 6 of the Hozier song): Tsumugi for keys, tune, bass and drums; Dettato for guitar. The voice, which Bryan left to
+  our tests: MuScriptor on the whole song (0.69 on real songs, Dettato 0.54), and Dettato when it hears no singer, as for Hozier. On the bench's real songs: 0.666, the Auto before it 0.662. One table: `AUTO` in `part_models.py`. The beat is MuScriptor's.
+- **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Dettato, 258 Tsumugi,
+  167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
+- **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
+
+- **Bryan's ear before that (neo-soul track):** Dettato for keys with Tsumugi for bass and drums.
+- **Bar lines on the written page, corrected** (30 December, late). The earlier note here ("neo-soul starts every bar two beats off, Tsumugi's drums move none") was wrong: the
+  test scripts left out the notes' `velocity`, which the app always sets (0.8, `local-parts.ts`). Measured again as the app writes it:
+  - Neo-soul: right with any drum model (0.98 to 0.99 against the tracker's bars).
+  - Hozier: Tsumugi's drums give 62 beats a minute, as the tracker hears it, MuScriptor's 124. From about 2:25 the page follows the band. From 1:00 to 2:25 it doesn't (drum hits on the
+    written grid 0.30, with the tracker's beats 0.81; 1 is always, 0 is anywhere).
+  - 11 real songs (`tests/bench/specialists/bar-lines.ts`, no model): the page's own beats follow the band in most: 0.87 with today's drums, 0.81 with Tsumugi's. The difference is mostly RWC_P034, which
+    Tsumugi's sparser drums (177 hits, MuScriptor 447) turn from 186 beats a minute into 124. RWC_P055 starts its bars two beats off, tipped by where the test clip was cut.
+  - So Tsumugi's drums can move the bar lines (also 99 % to 73 % on the four band scores). MuScriptor's drums setting the beat while Tsumugi's are written would put
+    RWC_P034 right, but give Hozier 124 again, not the tracker's 62: no clear gain, so not built. Measure the tracker's beats first.
+  - The tracker's beats on the page: not measured beyond the two songs; the 11 need a model run. Shipping them is Bryan's call (E30.2).
+
+- **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and the
+  page offers the ten likeliest (`best`; 864 were too many to hear; tested on 47 songs, [Picking ten](tests/bench/specialists/README.md#picking-ten)); any other mix is under Change one part yourself. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
+  Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
+- **Hozier's voice:** both MuScriptor ways wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
+
+- **Reviewed 30 December, one bug fixed:** Dettato chosen for the keys or the tune, where Auto has Tsumugi, and failing left that part empty; now Auto's model writes it (`test_part_models.py`).
+- **Checked:** `npm run checks` passes on `2bc0330b`, which has `claude/stem-loudness` up to `8dec9d0f` merged in.
+- **Unfinished:** the bar lines (above); the browser tests since the voice commit; a listen with the notes' loudness; the private DeFormer
+  trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
+
+- **For release: the full Auto mix, Tsumugi included** (Bryan, 31 December, about 00:56, replacing "without Tsumugi"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)). Built and
+  switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`. `npm run checks`
+  and the three service tests pass with main merged in (`d9315fd8`); so do the browser tests for Song Studio, About, songs and media, and usability (Song Studio
+  and About also with a Worker address). **Not run:** the many other specs `npm run e2e:changed` lists for `ToolFrame.tsx` (the landing runs the full suite), and none turns the full mix on in a browser. Nothing sent or deployed.
+- **For Bryan:** Modal billed 7.2 cents for a 5-minute song with every part and 2.2 for a 2-minute one, not 3 to 4: go on at that? Then whose drums: Tsumugi's make the written page worse (exactly right 44 %, with MuScriptor's 60 %).
+
+**Next step:** Bryan's two answers above (the Song-lab handoff chat is asking him). The files on main move folders first: then `sh scripts/group-folder-redo.sh branch claude/dettato-notes` brings this branch over, before it lands.
+
 ### 30 December 2026 — Every crowded folder is grouped by subject (`claude/group-services`, Claude Opus, two sessions)
 
 Bryan asked for all the folders, not only `services`. Moves, the paths that follow them, comments and docs; no code changed. Parts
