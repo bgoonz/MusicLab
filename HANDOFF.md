@@ -47,7 +47,7 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
   to 30 days, until an app saves it (`apps/web/src/workshop/collect-builds.ts`), always as the same version, so never twice. A run that dies half-way releases its hold and is never
   started again. The build bar says when the page may be closed, and, on the person's own key, that it must stay open.
 - **Also changed with the setting off:** a page that reads nothing for 10 seconds (a phone asleep) no longer holds up its build's result; a build replaced in its last moment says so; a deleted account's build results go with it, and old ones are swept daily; the line about keeping the page open on your own key shows.
-- **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0027_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
+- **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0028_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
 - **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
 - **Merged with bug hunt rounds 2 to 9** (`main` `d21a0785`, 31 December), both sides' fixes kept. Worth knowing: the daily sweep and the account clean-up of build results are now one each,
   main's, and leave a finished build that waits for an app alone; the collector names the versions it replaces, reads the list of unsaved builds, and starts afresh when a credits stop kept no draft.
@@ -57,8 +57,9 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **GitHub, on `dd5263b1` (round 9 in):** its checks passed, and so did all 981 browser tests, none needing a rerun. 38 skipped themselves; 16 WebKit specs and 78 tests are left for the Mac.
 - **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
-**Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
-Then the bug hunt fixes that [wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8) can go in, and [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
+**Next step:** wait for free builds for anyone (`claude/modest-brahmagupta-duldlf`, migration 0027) to be live; this branch's migration is 0028 for that reason. Then merge main here: a build is handed over before `routes/ai.ts` decides who pays, so the
+clean-up of a stopped build must also release what the monthly pool holds, and a signed-out visitor's builds share one uid, so they must never be listed (`GET /free/builds`). Test it whole, then land it switched off, knowing the Worker can't go back past that deploy.
+Bryan's yes to switching it on came by voice on 31 December, passed on by the Main Chat session; the [privacy sentence](docs/human-tasks.md#a36) is still to be approved. Switching on is a commit of its own. Then the bug hunt fixes that [wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8) can go in.
 
 ## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
