@@ -63,6 +63,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 31 Dec 00:36 UTC | My files is in the navigation on phones: the mobile website, and the phone app from its next build | app | `89ded24e` + this row | app `5869e739` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 30 Dec 23:07 UTC | Dropbox in My files, for staff accounts only | worker, app | `88f22ed9` + this row | worker `5c20b46a`, app `5c20b46a` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 18:08 UTC | Dropbox for My files is built in, switched off for everyone | worker, app | `22971268` + this row | worker `4e446d9a`, app `1c9eaeba` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 17:31 UTC | The home page is lighter: Firebase loads only when something needs it (undo this if signing in fails) | app | `64c9531d` + this row | app `4364e1cc` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
