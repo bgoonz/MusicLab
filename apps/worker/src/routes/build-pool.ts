@@ -2,7 +2,7 @@ import type { GenerateRequest } from "@practice-lab/protocol";
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { AppContext, Env } from "../app-context";
-import { poolWho } from "../build-pool/run";
+import { poolChecked, poolWho } from "../build-pool/run";
 import { poolPeriod } from "../build-pool/store";
 import { toMicro, type FreeConfig } from "../config";
 
@@ -45,6 +45,7 @@ export function buildPoolRoutes(app: Hono<Env>, ctx: AppContext) {
   const { deps, config, now, staffOnly } = ctx;
 
   // Whether this person's next build, or a fix of one the pool made them, would be free now. Never says how much is left.
+  // `unchecked`: there is room, but Google's check (App Check) turned this browser away, so no build would start.
   app.post("/free/pool", bodyLimit({ maxSize: 4 * 1024 }), async (c) => {
     c.header("Cache-Control", "no-store");
     const closed = { open: false, fixes: false };
@@ -54,13 +55,13 @@ export function buildPoolRoutes(app: Hono<Env>, ctx: AppContext) {
     } | null;
     const who = await poolWho(c, ctx, input?.device);
     const { period } = poolPeriod(config.pool.renewsDay, now());
-    return c.json(
-      who
-        ? await deps.pool.store
-            .open(who, period, now().getTime(), config.pool.limits)
-            .catch(() => closed)
-        : closed,
-    );
+    if (!who) return c.json(closed);
+    const room = await deps.pool.store
+      .open(who, period, now().getTime(), config.pool.limits)
+      .catch(() => closed);
+    if ((room.open || room.fixes) && !(await poolChecked(c, ctx)))
+      return c.json({ ...closed, unchecked: true });
+    return c.json(room);
   });
 
   app.get("/free/admin/pool", async (c) => {

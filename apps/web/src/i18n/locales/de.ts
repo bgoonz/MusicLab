@@ -189,6 +189,9 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "Auto konnte diesmal nicht wählen, deshalb wird {model} verwendet.",
   "Auto chose {model}: {reason}": "Auto hat {model} gewählt: {reason}",
 
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Dein Browser konnte nicht geprüft werden, deshalb gibt es hier ohne Konto keine kostenlose Erstellung. Lade die Seite neu, versuche es mit einem anderen Browser oder melde dich an, um eigene kostenlose Erstellungen zu bekommen.",
+
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "Dein kostenloses KI-Kontingent konnte nicht geprüft werden. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "Die kostenlose KI ist für dein Konto pausiert, weil mehrere deiner kostenlosen Anfragen ohne Ergebnis endeten. Kauf Credits unter Einstellungen › Tarif & Abrechnung oder füge deinen eigenen OpenRouter-Schlüssel hinzu, um weiterzumachen. Wenn etwas nicht stimmt, sende Feedback.",
