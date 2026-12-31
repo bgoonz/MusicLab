@@ -19,7 +19,13 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 import styles from "./ToolFrame.module.css";
 import { MarkerList } from "./MarkerList";
-import { loadMarkers, restoreMarker, saveMarkers } from "./markerStore";
+import {
+  loadMarkers,
+  restoreMarker,
+  sameMarkers,
+  updateMarkers,
+} from "./markerStore";
+import { coverPage } from "../app/cover";
 import { showUndo } from "../app/undo";
 import { t } from "../i18n";
 import { videoLayout } from "./video-layout";
@@ -100,6 +106,8 @@ export function VideoPanel({
   const section = useRef<HTMLElement>(null);
   const fullPageButton = useRef<HTMLButtonElement>(null);
   const exitButton = useRef<HTMLButtonElement>(null);
+  /** Full page: where the page's Undo message is drawn, over the video (app/cover.ts). */
+  const over = useRef<HTMLDivElement>(null);
   /** The tool frame's width and the window's size, for videoLayout. */
   const [space, setSpace] = useState({ frame: 0, width: 0, height: 0 });
   const frame = useRef<HTMLIFrameElement>(null);
@@ -133,9 +141,13 @@ export function VideoPanel({
   const tell = () =>
     latest.current?.({ ...playback.current, markers: [...marks.current] });
 
-  function changeMarkers(next: readonly Marker[]) {
+  function changeMarkers(
+    change: (current: readonly Marker[]) => readonly Marker[],
+  ) {
+    const next = updateMarkers(markerKey, change);
+    if (sameMarkers(next, marks.current)) return;
+    marks.current = next;
     setMarkers(next);
-    saveMarkers(markerKey, next);
   }
 
   // Before the musician loads it, the tool hears that it isn't loaded yet; and whenever markers change.
@@ -217,26 +229,29 @@ export function VideoPanel({
   // Commands from the tool. Markers are kept here (even before the player loads); player commands
   // sent before the player loaded are dropped.
   useEffect(() => {
-    let list = marks.current;
     for (const { id, command } of takeNewCommands(commands, applied.current)) {
       applied.current = id;
       switch (command.action) {
         case "marker-add":
         case "marker-remove":
         case "marker-rename":
-          list = applyMarkerControl(
-            list,
-            command,
-            playback.current.duration || Infinity,
+          changeMarkers((current) =>
+            applyMarkerControl(
+              current,
+              command,
+              playback.current.duration || Infinity,
+            ),
           );
           break;
         case "loop-between":
-          loopBetween(command.from, command.to, list, false);
+          loopBetween(command.from, command.to, marks.current, false);
           break;
         case "set": {
           const { markers: replace, ...settings } = command.settings;
           if (replace !== undefined)
-            list = tidyMarkers(replace, playback.current.duration || Infinity);
+            changeMarkers(() =>
+              tidyMarkers(replace, playback.current.duration || Infinity),
+            );
           if (player && Object.keys(settings).length)
             send({ action: "set", settings });
           break;
@@ -245,7 +260,6 @@ export function VideoPanel({
           if (player) send(command);
       }
     }
-    if (list !== marks.current) changeMarkers(list);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run each command once, when it arrives or the player loads
   }, [commands, player]);
 
@@ -276,15 +290,19 @@ export function VideoPanel({
     const html = document.documentElement;
     const before = html.style.overflow;
     html.style.overflow = "hidden";
+    const uncover = over.current ? coverPage(over.current) : null;
     exitButton.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      // The page's own Escape (a lab.view full page around the tool) waits for the next press.
+      // The page's own Escape (a lab.view full page around the tool, the dialog a saved video plays in)
+      // waits for the next press.
       event.stopImmediatePropagation();
+      event.preventDefault();
       setFullPage(false);
     };
     window.addEventListener("keydown", onKey, true);
     return () => {
+      uncover?.();
       html.style.overflow = before;
       window.removeEventListener("keydown", onKey, true);
       // eslint-disable-next-line react-hooks/exhaustive-deps -- read late on purpose: focus the button that is on screen after leaving full page
@@ -332,6 +350,8 @@ export function VideoPanel({
       role={fullPage ? "dialog" : undefined}
       aria-modal={fullPage || undefined}
     >
+      {/* First and without a box, so the panel's own layout doesn't see it. */}
+      {fullPage && <div ref={over} style={{ display: "contents" }} />}
       {fullPage && (
         <div className={styles["youtube-full-bar"]}>
           <span className={styles["youtube-full-title"]}>
@@ -417,16 +437,16 @@ export function VideoPanel({
           canJump={Boolean(player) && can.control}
           canLoop={Boolean(player) && can.loop}
           onAdd={() =>
-            changeMarkers(
+            changeMarkers((current) =>
               applyMarkerControl(
-                markers,
+                current,
                 {
                   action: "marker-add",
                   marker: {
                     id: newMarkerId(),
                     time: playback.current.time,
                     name: t("Marker {number}", {
-                      number: markers.length + 1,
+                      number: current.length + 1,
                     }),
                   },
                 },
@@ -437,8 +457,8 @@ export function VideoPanel({
           onJump={(m) => send({ action: "seek", time: m.time })}
           onLoop={(m) => loopBetween(m.id, null, markers, true)}
           onRename={(m, name) =>
-            changeMarkers(
-              applyMarkerControl(markers, {
+            changeMarkers((current) =>
+              applyMarkerControl(current, {
                 action: "marker-rename",
                 marker: m.id,
                 name,
@@ -446,8 +466,8 @@ export function VideoPanel({
             )
           }
           onRemove={(m) => {
-            changeMarkers(
-              applyMarkerControl(markers, {
+            changeMarkers((current) =>
+              applyMarkerControl(current, {
                 action: "marker-remove",
                 marker: m.id,
               }),

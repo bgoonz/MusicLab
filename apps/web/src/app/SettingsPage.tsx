@@ -34,9 +34,14 @@ import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../services/device-files";
 import { zipBlobs } from "../library/zip";
 import { downloadBlob } from "../services/download";
-import { driveHere, savesToMyFiles as savesToFolder } from "../files/flags";
+import { cloudName, FOR_EVERY_ACCOUNT } from "../files/cloud-name";
+import {
+  canPickFolder,
+  driveHere,
+  myFilesHere,
+  savesToMyFiles as savesToFolder,
+} from "../files/flags";
 import { endDriveKey, whyNotDelete } from "../files/account-files";
-import { useMyFilesHere } from "../files/useMyFilesHere";
 import { useConfirm } from "./ConfirmDialog";
 import { useServices } from "./services";
 import {
@@ -44,6 +49,8 @@ import {
   deletePublicProfile,
 } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
+import { noteAccountDeleted } from "./account-deleted";
+import { explainError } from "./load-state";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
@@ -93,8 +100,8 @@ export function SettingsPage() {
   const { settings, update } = useUserSettings();
   // The app only: "Practice Lab Music <version> (<build>)" in About.
   const appVersion = useAppVersion();
-  // My files' row and wording only where it can work (the app with FileLibraryPlugin, Chrome and Edge).
-  const filesHere = useMyFilesHere();
+  // Everywhere but an app build without the file library.
+  const filesHere = myFilesHere();
   /** Whether a save goes into My files (the app's folder, or a folder picked on the website), for the wording. */
   const savesToMyFiles = () => filesHere && (IS_NATIVE || savesToFolder());
   // The app's phone layout has no sidebar, so the beta pages that are on open from here. Not Live lessons,
@@ -173,6 +180,16 @@ export function SettingsPage() {
     }
   }
 
+  /** What a question is asked about: when it can't be read the press says so, and nothing is asked. */
+  async function orSay<T>(read: () => Promise<T>): Promise<T | null> {
+    try {
+      return await read();
+    } catch (error) {
+      setStatus({ kind: "error", message: explainError(error) });
+      return null;
+    }
+  }
+
   async function confirmDelete(
     what: string,
     action: string,
@@ -205,13 +222,15 @@ export function SettingsPage() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
     auth.preparePopup();
     // Files that are only in this browser, when Google Drive is or was connected.
-    const stop = await whyNotDelete();
-    if (stop) {
-      showNotice(stop.message);
-      if (stop.openFiles) navigate("/files");
+    const files = await orSay(async () => ({ stop: await whyNotDelete() }));
+    if (!files) return;
+    if (files.stop) {
+      showNotice(files.stop.message);
+      if (files.stop.openFiles) navigate("/files");
       return;
     }
-    const counts = await countAll(stores);
+    const counts = await orSay(() => countAll(stores));
+    if (!counts) return;
     const text = T.danger.accountConfirm;
     const ok = await confirm({
       title: text.title,
@@ -268,6 +287,7 @@ export function SettingsPage() {
         },
         deleteUser: () => auth.deleteAccount(),
       });
+      noteAccountDeleted();
       navigate("/");
       return T.danger.accountDeleted;
     });
@@ -275,7 +295,10 @@ export function SettingsPage() {
 
   async function clearDevice() {
     const { device } = services;
-    const counts = await countAll({ ...device, settings: device.settings });
+    const counts = await orSay(() =>
+      countAll({ ...device, settings: device.settings }),
+    );
+    if (!counts) return;
     const ok = await confirm({
       title: T.data.clearConfirm.title,
       body: <p>{T.data.clearConfirm.body(counts)}</p>,
@@ -802,7 +825,14 @@ export function SettingsPage() {
                     <div>
                       <strong>{T.data.myFilesTitle}</strong>
                       <p className={c("muted small")}>
-                        {IS_NATIVE ? T.data.myFilesBodyApp : T.data.myFilesBody}
+                        {IS_NATIVE
+                          ? T.data.myFilesBodyApp
+                          : canPickFolder()
+                            ? T.data.myFilesBody
+                            : t(
+                                "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.",
+                                { cloud: cloudName(FOR_EVERY_ACCOUNT[0]!) },
+                              )}
                       </p>
                       <ButtonLink to="/files" data-testid="settings-my-files">
                         {T.data.myFilesButton}

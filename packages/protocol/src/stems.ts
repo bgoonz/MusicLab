@@ -102,6 +102,8 @@ export const DrumHitSchema = z.object({
   drum: z.enum(["kick", "snare", "hat"]),
   time: z.number().min(0).max(86_400),
   strength: z.number().min(0).max(1000),
+  /** How loud the kit was as it was struck, as a note's `loudness`. Added 30 December 2026. */
+  loudness: z.number().min(0).max(16).optional(),
 });
 export type DrumHit = z.infer<typeof DrumHitSchema>;
 export const DRUM_HITS_MAX = 20_000;

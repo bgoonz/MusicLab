@@ -123,6 +123,16 @@ export function ignoredWork(path) {
   );
 }
 
+/**
+ * Removes a worktree and deletes its merged branch. From the main checkout: `git branch -d` compares with the
+ * branch checked out where it runs, so a worktree behind main refuses. False if git still kept the branch.
+ * @param {string} mainRoot the main checkout @param {{ path: string, branch: string | null }} w
+ */
+export function removeWorktree(mainRoot, w) {
+  git(mainRoot, ["worktree", "remove", w.path]);
+  return gitOk(mainRoot, ["branch", "-d", /** @type {string} */ (w.branch)]);
+}
+
 /** @param {number} ms */
 const ago = (ms) => {
   if (!ms) return "?";
@@ -379,10 +389,11 @@ async function main(argv, cwd) {
           continue;
         }
       } else git(root, ["tag", tag, w.head]);
-      git(root, ["worktree", "remove", w.path]);
-      git(root, ["branch", "-d", /** @type {string} */ (w.branch)]);
+      const mainRoot = worktrees.find((m) => m.isMain)?.path ?? root;
       console.log(
-        `    tagged ${tag}, worktree removed, branch deleted (restore: git branch ${w.branch} ${tag})`,
+        removeWorktree(mainRoot, w)
+          ? `    tagged ${tag}, worktree removed, branch deleted (restore: git branch ${w.branch} ${tag})`
+          : `    tagged ${tag}, worktree removed; git kept the branch (its pushed copy may be behind)`,
       );
     }
     if (candidates.length && !argv.includes("--yes"))

@@ -46,13 +46,21 @@ interface LiveDock {
   setSlot: (key: string, slot: HTMLElement | null) => void;
   leave: (key: string) => void;
   close: (key: string) => void;
+  /** The lesson broke: it's closed, and its page says so (useLessonStopped) until it's opened again. */
+  stopped: (key: string) => void;
 }
 
 const LiveDockContext = createContext<LiveDock | null>(null);
 const LiveDockStateContext = createContext<DockState | null>(null);
+const LessonStoppedContext = createContext<string | null>(null);
 
 export function useLiveDock() {
   return useContext(LiveDockContext);
+}
+
+/** Whether this lesson broke and closed since it was last opened. */
+export function useLessonStopped(key: string) {
+  return useContext(LessonStoppedContext) === key;
 }
 
 let callInProgress = false;
@@ -66,8 +74,10 @@ export function setLiveCallInProgress(on: boolean) {
 
 export function LiveDockProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<DockState | null>(null);
+  const [broken, setBroken] = useState<string | null>(null);
 
   const open = useCallback((entry: DockEntry) => {
+    setBroken(null);
     setState((current) =>
       current?.key === entry.key
         ? { ...current, render: entry.render, onPage: true }
@@ -89,15 +99,24 @@ export function LiveDockProvider({ children }: { children: ReactNode }) {
   const close = useCallback((key: string) => {
     setState((current) => (current?.key === key ? null : current));
   }, []);
+  const stopped = useCallback(
+    (key: string) => {
+      close(key);
+      setBroken(key);
+    },
+    [close],
+  );
   const api = useMemo(
-    () => ({ open, setSlot, leave, close }),
-    [open, setSlot, leave, close],
+    () => ({ open, setSlot, leave, close, stopped }),
+    [open, setSlot, leave, close, stopped],
   );
 
   return (
     <LiveDockContext.Provider value={api}>
       <LiveDockStateContext.Provider value={state}>
-        {children}
+        <LessonStoppedContext.Provider value={broken}>
+          {children}
+        </LessonStoppedContext.Provider>
       </LiveDockStateContext.Provider>
     </LiveDockContext.Provider>
   );
@@ -116,7 +135,7 @@ export function LiveDockHost() {
   if (!state || !dock || signedOut) return null;
   const close = () => dock.close(state.key);
   return (
-    <DockBoundary key={state.key} onError={close}>
+    <DockBoundary key={state.key} onError={() => dock.stopped(state.key)}>
       {state.render({ onPage: state.onPage, slot: state.slot, close })}
     </DockBoundary>
   );
@@ -124,7 +143,8 @@ export function LiveDockHost() {
 
 /**
  * The lesson is drawn outside the page's own error boundary (that one resets on every page change,
- * which would hang up). If the lesson breaks, it closes rather than taking the whole app with it.
+ * which would hang up). If the lesson breaks, it closes rather than taking the whole app with it, and
+ * the lesson's page offers to open it again.
  */
 class DockBoundary extends Component<
   { children: ReactNode; onError: () => void },

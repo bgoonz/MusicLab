@@ -149,6 +149,19 @@ export function safeFileName(name: string): string {
   return safeExt ? `${safeBase}.${safeExt}` : safeBase;
 }
 
+/**
+ * The name for a file the musician types a new one for, without its extension: safe on every disk, so that it is
+ * called the same on all their devices. Its own again when nothing is left of what they typed.
+ */
+export function typedName(was: string, typed: string): string {
+  const ext = extensionOf(was);
+  const base = ext ? was.slice(0, -(ext.length + 1)) : was;
+  if (typed.trim() === base) return was;
+  // As long as the box allows: a long name is only cut where a program needs it shorter.
+  const name = safeName(typed, base, 120);
+  return ext ? `${name}${was.slice(-(ext.length + 1))}` : name;
+}
+
 /** Where a file goes: its folder path from the top of My files, and its safe name. */
 export interface Placement {
   folder: string[];
@@ -181,17 +194,23 @@ export function placeAdded(
 }
 
 /**
- * The first name not in `taken` (compared ignoring case): "name.ext", then "name (2).ext", "name (3).ext"…
+ * One key for the names a disk may take for the same file, so that writing one would replace the other: upper and
+ * lower case, "ß" and "SS", and the two ways of writing é (Mac programs often write an e and an accent).
  */
+export function nameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase().toUpperCase();
+}
+
+/** The first name not in `taken` (`nameKey`): "name.ext", then "name (2).ext", "name (3).ext"… */
 export function uniqueName(name: string, taken: Iterable<string>): string {
-  const used = new Set([...taken].map((n) => n.toLowerCase()));
-  if (!used.has(name.toLowerCase())) return name;
+  const used = new Set([...taken].map(nameKey));
+  if (!used.has(nameKey(name))) return name;
   const ext = extensionOf(name);
   const base = ext ? name.slice(0, name.length - ext.length - 1) : name;
   const dot = ext ? `.${ext}` : "";
   for (let n = 2; ; n++) {
     const next = `${base} (${n})${dot}`;
-    if (!used.has(next.toLowerCase())) return next;
+    if (!used.has(nameKey(next))) return next;
   }
 }
 

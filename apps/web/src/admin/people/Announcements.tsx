@@ -52,9 +52,10 @@ export function Announcements({ db }: { db: Firestore }) {
         setText(next?.text ?? "");
         setTone(next?.tone ?? "info");
         setUntil(toLocalInput(next?.until ?? null));
-        if (next?.link && next.linkText) {
-          setLinkText(next.linkText);
-          setLink(next.link);
+        // One without a button shows as such: left at the default, the next save would add it.
+        if (next) {
+          setLinkText(next.linkText ?? "");
+          setLink(next.link ?? "");
         }
       }),
     [db],
@@ -63,6 +64,11 @@ export function Announcements({ db }: { db: Firestore }) {
   const linkOk = !link.trim() || ANNOUNCEMENT_LINK.test(link.trim());
 
   async function save(clear: boolean) {
+    const ends = until ? new Date(until).getTime() : null;
+    if (!clear && ends !== null && ends <= Date.now())
+      return setMessage(
+        "Not saved: the Hide after time has passed, so nobody would see it.",
+      );
     try {
       await setAnnouncement(
         db,
@@ -71,7 +77,7 @@ export function Announcements({ db }: { db: Firestore }) {
           : {
               text,
               tone,
-              until: until ? new Date(until).getTime() : null,
+              until: ends,
               updatedAt: Date.now(),
               linkText,
               link,

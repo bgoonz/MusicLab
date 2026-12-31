@@ -4,7 +4,6 @@ import {
   TRANSCRIBE_LIMITS,
   type ChordAnalysis,
   type DrumHit,
-  type FineStem,
   type MediaModelChoice,
   type MediaState,
   type StemSource,
@@ -18,23 +17,31 @@ import {
   type PartsRange,
   type Take,
 } from "./local-parts";
+import {
+  envelope,
+  heardLoudness,
+  hitsWithLoudness,
+  withLoudness,
+  type PartSource,
+} from "./part-loudness";
 
 /** Mono samples of a stem of the open song, or null when it isn't separated (stems.ts). */
 export type StemReader = () =>
-  | ((source: StemSource | FineStem) => Promise<Float32Array>)
+  | ((source: PartSource) => Promise<Float32Array>)
   | null;
 export const NO_STEMS_MESSAGE = "Separate the instruments first.";
+
+function power(samples: Float32Array): number {
+  let sum = 0;
+  for (let i = 0; i < samples.length; i++) sum += samples[i]! * samples[i]!;
+  return samples.length ? sum / samples.length : 0;
+}
 
 /**
  * How loud a separated part is against the whole recording: 1 as loud, 0.01 forty decibels under it.
  * A recording of one guitar comes back with its `vocals` and `drums` near 0.003.
  */
 export function partLevel(part: Float32Array, whole: Float32Array): number {
-  const power = (samples: Float32Array) => {
-    let sum = 0;
-    for (let i = 0; i < samples.length; i++) sum += samples[i]! * samples[i]!;
-    return samples.length ? sum / samples.length : 0;
-  };
   const all = power(whole);
   if (!all) return 0;
   return Math.min(16, Math.round(Math.sqrt(power(part) / all) * 1000) / 1000);
@@ -199,7 +206,12 @@ export function createMediaTranscriber(
       ...(onProgress ? { onProgress } : {}),
     };
     if (range.instruments) {
-      if (!env.parts || env.mayHearParts?.() === false)
+      // A video link's sound stays on this device: never sent to be written, as it's never sent to be separated.
+      if (
+        !env.parts ||
+        env.mayHearParts?.() === false ||
+        player.source === "link"
+      )
         throw new Error(NO_PARTS_MESSAGE);
       if (to - from > TRANSCRIBE_LIMITS.songSeconds)
         throw new Error(
@@ -227,16 +239,26 @@ export function createMediaTranscriber(
             ? { takes }
             : {}),
       });
+      // A separated song: how loud each note was in its own part, for playing them back.
+      const read = stems();
+      const { parts, drums } = read
+        ? await heardLoudness(
+            heard,
+            read,
+            env.rate ?? 22_050,
+            Math.sqrt(power(samples)),
+          )
+        : heard;
       onProgress?.(1);
-      const all = heard.parts
+      const all = parts
         .flatMap((part) => part.notes)
         .sort((a, b) => a.time - b.time || a.midi - b.midi);
       return {
         notes: all.slice(0, TRANSCRIBE_LIMITS.songNotes),
         seconds: heard.seconds,
         truncated: all.length > TRANSCRIBE_LIMITS.songNotes,
-        parts: heard.parts,
-        drums: heard.drums,
+        parts,
+        drums,
         ...(heard.fellBack?.length ? { fellBack: heard.fellBack } : {}),
         grid: {
           beats: heard.beats.slice(0, 4000),
@@ -268,7 +290,27 @@ export function createMediaTranscriber(
       const heard = await env.transcribe(part, options);
       // How much of the recording this part is: a part with nothing in it says so.
       const whole = await mix(open).catch(() => null);
-      return whole ? { ...heard, level: partLevel(part, whole) } : heard;
+      if (!whole) return heard;
+      const sound = [envelope(part, env.rate ?? 22_050)];
+      const usual = Math.sqrt(power(whole));
+      const loud = (notes: Transcription["notes"]) =>
+        withLoudness(notes, sound, usual);
+      const { lines } = heard;
+      return {
+        ...heard,
+        notes: loud(heard.notes),
+        ...(lines
+          ? {
+              lines: {
+                solo: loud(lines.solo),
+                melody: loud(lines.melody),
+                bass: loud(lines.bass),
+                ...(lines.struck ? { struck: loud(lines.struck) } : {}),
+              },
+            }
+          : {}),
+        level: partLevel(part, whole),
+      };
     }
     let samples: Float32Array;
     try {
@@ -377,10 +419,13 @@ export function createMediaAnalyser(
         Math.floor(from * rate),
         Math.ceil(to * rate),
       );
-      const drums = env
+      const hits = env
         .drums(part)
         .map((hit) => ({ ...hit, time: hit.time + from }))
         .slice(0, DRUM_HITS_MAX);
+      const drums = mix
+        ? hitsWithLoudness(hits, envelope(samples, rate), Math.sqrt(power(mix)))
+        : hits;
       const analysis = await env
         .analyse(samples, { from, to }, onProgress)
         .catch((error: unknown) => {

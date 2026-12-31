@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { clockShift } from "@practice-lab/sdk/output-time";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
 import { LooperRequestSchema } from "@practice-lab/protocol";
 import { memoryTakeStore } from "../services/tool-takes";
@@ -9,13 +10,17 @@ import {
   encodeWav,
   fitToLoop,
   layerPeaks,
+  browserLooperEnv,
+  renderMidiBlock,
   renderMidiVoices,
   resampleMono,
   soundThreshold,
   type BufferLike,
   type GainLike,
+  type LooperAside,
   type LooperContext,
   type LooperEnv,
+  type MidiChange,
   type MidiVoice,
   type SourceLike,
 } from "./looper";
@@ -305,6 +310,7 @@ function setup(
   const takes = memoryTakeStore();
   const states: LooperState[] = [];
   const files: ExportFile[] = [];
+  const asides: (LooperAside | null)[] = [];
   let takesChanged = 0;
   const host = new LooperHost({
     owner: "looper",
@@ -316,6 +322,7 @@ function setup(
       return options.save ?? true;
     },
     onState: (state) => states.push(state),
+    onAside: (aside) => asides.push(aside),
     onTakes: () => {
       takesChanged += 1;
     },
@@ -327,6 +334,7 @@ function setup(
     takes,
     states,
     files,
+    asides,
     takesChanged: () => takesChanged,
   };
 }
@@ -661,6 +669,17 @@ describe("the app's looper", () => {
     expect(host.state.status).not.toBe("overdubbing");
     expect(states.at(-1)?.stopped).toMatch(/went to the background/);
     expect(host.state.layers).toHaveLength(2);
+  });
+
+  it("goes on recording behind another tab on a computer", async () => {
+    const { host, env, advance, audio } = setup({ signal: () => 0.6 });
+    env.recordsHidden = true;
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(1_000);
+    audio.page!(false);
+    expect(host.state.status).toBe("recording");
+    advance(1_600);
+    expect(host.state.layers).toHaveLength(1);
   });
 
   it("records an overdub of `passes: null` until finish, past the 8-pass limit (bug hunt H)", async () => {
@@ -1798,6 +1817,175 @@ describe("the app's looper", () => {
     expect(host.state.layers).toEqual([]);
   });
 
+  it("offers a loop the tool cleared back as it was, until the message goes or the loop changes", async () => {
+    const { host, advance, sources, asides } = setup();
+    const record = async () => {
+      await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+      advance(2_600);
+    };
+    await record();
+    await host.handle({ action: "record" }, true);
+    advance(2_400);
+    const before = host.state.layers;
+    await host.handle({ action: "clear" }, false);
+    expect(host.state).toMatchObject({ status: "empty", length: 0, redo: 0 });
+    expect(host.restoreAside(asides.at(-1)!)).toBe(true);
+    expect(host.state).toMatchObject({
+      status: "playing",
+      length: 2,
+      bpm: 120,
+      layers: before,
+    });
+    expect(playing(sources)).toHaveLength(2);
+    // The message went: nothing is left to bring back.
+    await host.handle({ action: "clear" }, false);
+    const gone = asides.at(-1)!;
+    host.releaseAside(gone);
+    expect(host.restoreAside(gone)).toBe(false);
+    // A new recording: the app hears that the old loop can't come back.
+    await record();
+    await host.handle({ action: "clear" }, false);
+    const old = asides.at(-1)!;
+    expect(old).toEqual({ layer: null });
+    await record();
+    expect(asides.at(-1)).toBeNull();
+    expect(host.restoreAside(old)).toBe(false);
+    expect(host.state.layers).toHaveLength(1);
+  });
+
+  it("puts a layer the tool deleted back in its place", async () => {
+    const { host, advance, sources, asides } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    await host.handle({ action: "record" }, true);
+    advance(2_400);
+    const before = host.state.layers;
+    await host.handle({ action: "remove", id: before[0]!.id }, false);
+    expect(asides.at(-1)).toEqual({ layer: 1 });
+    expect(playing(sources)).toHaveLength(1);
+    expect(host.restoreAside(asides.at(-1)!)).toBe(true);
+    expect(host.state.layers).toEqual(before);
+    expect(playing(sources)).toHaveLength(2);
+    // The only layer too: the loop's length comes back with it.
+    host.undo();
+    await host.handle({ action: "remove", id: before[0]!.id }, false);
+    expect(host.restoreAside(asides.at(-1)!)).toBe(true);
+    expect(host.state).toMatchObject({ length: 2, layers: [before[0]] });
+  });
+
+  it("fades a layer out when it stops, rather than cutting it", async () => {
+    const { host, advance, sources, context } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    const [source] = playing(sources);
+    const gain = source!.output!;
+    const now = context.currentTime;
+    await host.handle({ action: "stop" }, false);
+    expect(gain.schedule.at(-1)).toEqual({ value: 0, time: now });
+    expect(source!.stoppedAt).toBeGreaterThan(now + 0.01);
+    // Played again at its own level, not through the faded one.
+    await host.handle({ action: "play" }, false);
+    expect(playing(sources)[0]!.output).not.toBe(gain);
+  });
+
+  it("Stop while the microphone is still opening records nothing", async () => {
+    const { host, env, mics, advance } = setup();
+    const { openMic } = env;
+    let allow = () => {};
+    env.openMic = async (...args) => {
+      await new Promise<void>((resolve) => (allow = resolve));
+      return openMic(...args);
+    };
+    const pending = host.handle({ action: "record" }, true);
+    const outcome = expect(pending).rejects.toThrow(/stopped/);
+    await flush();
+    await host.handle({ action: "finish" }, false);
+    expect(host.state.status).toBe("empty");
+    allow();
+    await outcome;
+    advance(1_000);
+    expect(host.state).toMatchObject({ status: "empty", layers: [] });
+    expect(mics.every((mic) => !mic.open)).toBe(true);
+  });
+
+  it("Stop while the sound is still waking records nothing", async () => {
+    const { host, env, mics } = setup();
+    const { context } = env;
+    let wake = () => {};
+    env.context = async () => {
+      await new Promise<void>((resolve) => (wake = resolve));
+      return context();
+    };
+    const pending = host.handle({ action: "record" }, true);
+    const outcome = expect(pending).rejects.toThrow(/stopped/);
+    await flush();
+    await host.handle({ action: "stop" }, false);
+    wake();
+    await outcome;
+    expect(mics).toHaveLength(0);
+    expect(host.state.status).toBe("empty");
+  });
+
+  it("won't add a file chosen while a recording began", async () => {
+    const { host, env, chosen, advance } = setup();
+    chosen.file = {
+      samples: new Float32Array(RATE).fill(0.4),
+      sampleRate: RATE,
+    };
+    const { pickFile } = env;
+    let choose = () => {};
+    env.pickFile = async () => {
+      await new Promise<void>((resolve) => (choose = resolve));
+      return pickFile();
+    };
+    const file = host.handle({ action: "file" }, true);
+    const outcome = expect(file).rejects.toThrow(/Finish the recording/);
+    await flush();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    choose();
+    await outcome;
+    advance(2_600);
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.state.length).toBe(2);
+  });
+
+  it("cleans a layer that was undone meanwhile, for when it is redone", async () => {
+    const { host, env, advance } = setup({ signal: () => 0.2 });
+    let done = () => {};
+    env.clean = (job) =>
+      new Promise((resolve) => {
+        done = () =>
+          resolve({ data: job.take.map(() => 0.01), trimmed: false });
+      });
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    await host.handle({ action: "record", passes: 1, cancelBleed: true }, true);
+    advance(4_600);
+    expect(host.state.layers).toHaveLength(2);
+    host.undo();
+    done();
+    await flush();
+    host.redo();
+    expect(host.state.layers[1]!.peak).toBeCloseTo(0.01, 5);
+  });
+
+  it("shows the takes it kept before the room ran out", async () => {
+    const { host, takes, advance, takesChanged } = setup();
+    await host.handle({ action: "record", bars: 1, bpm: 120 }, true);
+    advance(2_600);
+    const { put } = takes;
+    let kept = 0;
+    takes.put = async (take) => {
+      if (kept++) throw new Error("No room");
+      await put(take);
+    };
+    await expect(
+      host.handle({ action: "keep", layers: true }, true),
+    ).rejects.toThrow("No room");
+    expect(await takes.all()).toHaveLength(1);
+    expect(takesChanged()).toBe(1);
+  });
+
   it("plays at half speed and reversed, and won't overdub that way", async () => {
     const { host, advance, sources } = setup({
       signal: (frame) => (frame - 0) / 10_000,
@@ -2203,5 +2391,117 @@ describe("looper helpers", () => {
     expect(view.getInt16(44, true)).toBe(0);
     expect(view.getInt16(46, true)).toBe(32767);
     expect(view.getInt16(48, true)).toBe(-32768);
+  });
+});
+
+describe("a MIDI keyboard into the loop", () => {
+  it("starts and ends each note at its own frame, inside a block", () => {
+    const changes: MidiChange[] = [
+      { frame: 1_100, type: "note-on", midi: 69, velocity: 1 },
+      { frame: 1_300, type: "note-off", midi: 69, velocity: 0 },
+      { frame: 2_600, type: "note-on", midi: 69, velocity: 1 },
+    ];
+    const voices: MidiVoice[] = [];
+    const block = renderMidiBlock(voices, changes, 1_000, 1_024, 48_000);
+    expect(block).toHaveLength(1_024);
+    expect(block.slice(0, 100).every((x) => x === 0)).toBe(true);
+    expect(block.slice(101, 300).some((x) => x !== 0)).toBe(true);
+    // The next block's note waits for it.
+    expect(changes.map((change) => change.frame)).toEqual([2_600]);
+    // The same sound as the note played in one piece from its own frame.
+    const whole: MidiVoice[] = [];
+    applyMidi(whole, "note-on", 69, 1);
+    const alone = renderMidiVoices(whole, 48_000, 200);
+    expect(block[250]).toBeCloseTo(alone[150]!, 5);
+  });
+
+  it("dates a note by when the key moved, and says how late the loop is heard", async () => {
+    const key: { onmidimessage?: ((event: unknown) => void) | null } = {};
+    let tick = () => {};
+    vi.stubGlobal("navigator", {
+      requestMIDIAccess: async () => ({ inputs: new Map([["a", key]]) }),
+    });
+    vi.stubGlobal("window", {
+      setInterval: (fn: () => void) => {
+        tick = fn;
+        return 1;
+      },
+      clearInterval: () => {},
+    });
+    const context = {
+      currentTime: 1,
+      sampleRate: 48_000,
+      outputLatency: 0.03,
+      baseLatency: 0.01,
+    };
+    const heard: { frame: number; samples: Float32Array }[] = [];
+    const env = browserLooperEnv(
+      () => 0,
+      undefined,
+      async () => 0.12,
+    );
+    const input = await env.openMidi(
+      context as unknown as LooperContext,
+      (frame, samples) => heard.push({ frame, samples }),
+    );
+    expect(input.delay).toBeCloseTo(0.15, 6);
+    // The page hears of the key 10 ms after it moved, and the block is made 8 ms later still.
+    vi.spyOn(performance, "now").mockReturnValue(5_000);
+    context.currentTime = 1.012;
+    key.onmidimessage!({
+      data: new Uint8Array([0x90, 69, 127]),
+      timeStamp: 4_990,
+    });
+    context.currentTime = 1.02;
+    tick();
+    input.stop();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    const [block] = heard;
+    expect(block!.frame).toBe(48_000);
+    // 2 ms into the block: 96 frames.
+    const first = block!.samples.findIndex((x) => x !== 0);
+    expect(first).toBeGreaterThanOrEqual(96);
+    expect(first).toBeLessThan(100);
+  });
+});
+
+describe("after this page slept, its own clock behind the tool's", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clockShift();
+  });
+  /** The page's performance.now() stood still for a minute. Returns what clockShift() makes of it. */
+  function asleep() {
+    const behind = () => performance.timeOrigin + performance.now() + 60_000;
+    vi.spyOn(Date, "now").mockImplementation(behind);
+    const shift = clockShift();
+    expect(Math.round(shift / 100)).toBe(600);
+    return shift;
+  }
+
+  it("a layer asked for by the tool's time begins then, and the loop's times are the tool's", async () => {
+    const shift = asleep();
+    const { host, advance } = setup();
+    const started = (await host.handle(
+      {
+        action: "record",
+        startAt: BASE + 1_000 + shift,
+        bars: 1,
+        bpm: 120,
+        beatsPerBar: 4,
+        trim: false,
+      },
+      true,
+    )) as { startAt: number };
+    expect(started.startAt).toBeCloseTo(BASE + 1_000 + shift, 3);
+    advance(1_500);
+    expect(host.state.status).toBe("recording");
+    expect(host.state.recording!.endsAt! - shift).toBeCloseTo(BASE + 3_000, -1);
+    advance(2_000);
+    expect(host.state.status).toBe("playing");
+    // On the loop's own grid, two seconds a pass.
+    const start = (host.state.start! - shift - BASE - 1_000) / 2_000;
+    expect(start).toBeCloseTo(Math.round(start), 1);
   });
 });

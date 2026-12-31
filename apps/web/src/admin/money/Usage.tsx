@@ -8,6 +8,7 @@ import {
   type Query,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
+import { RetryNotice } from "../../app/RetryNotice";
 import { useServices } from "../../app/services";
 import { HelpGrid, type HelpPeriod } from "../AdminGrids";
 import { FREE_API } from "../../services/generation";
@@ -130,9 +131,10 @@ export function Usage({ db }: { db: Firestore }) {
 /** Page help (the ? chat): questions asked and credits used, from the Worker's ledger. Staff accounts only. */
 function PageHelpUsage() {
   const { auth } = useServices();
-  const [stats, setStats] = useState<HelpPeriod[] | null | "none" | "staff">(
-    null,
-  );
+  const [stats, setStats] = useState<
+    HelpPeriod[] | null | "none" | "staff" | "failed"
+  >(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!FREE_API) {
       setStats("none");
@@ -146,16 +148,15 @@ function PageHelpUsage() {
           appCheck: false,
         });
         if (response.status === 403) return setStats("staff");
-        const json = response.ok
-          ? ((await response.json()) as {
-              enabled: boolean;
-              periods: HelpPeriod[];
-            })
-          : null;
-        setStats(json?.enabled ? json.periods : "none");
+        if (!response.ok) return setStats("failed");
+        const json = (await response.json()) as {
+          enabled: boolean;
+          periods: HelpPeriod[];
+        };
+        setStats(json.enabled ? json.periods : "none");
       })
-      .catch(() => setStats("none"));
-  }, [auth]);
+      .catch(() => setStats("failed"));
+  }, [auth, attempt]);
   return (
     <div data-testid="help-stats">
       <h3>Page help</h3>
@@ -165,6 +166,17 @@ function PageHelpUsage() {
         <p className={c("muted small")}>
           Not available (no Worker or no credits ledger configured).
         </p>
+      ) : stats === "failed" ? (
+        <>
+          <p className={c("muted small")}>Page help counts couldn't be read.</p>
+          <RetryNotice
+            message="Couldn't read the page help counts."
+            onRetry={() => {
+              setStats(null);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        </>
       ) : stats === "staff" ? (
         <p className={c("muted small")}>
           Only staff accounts (STAFF_UIDS on the Worker) can see page help

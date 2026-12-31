@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  COLLECT_MS,
   MAX_ENTRIES,
   STALE_MS,
   normalize,
@@ -45,6 +46,16 @@ describe("build history", () => {
       status: "failed",
       error: "Interrupted (the page was closed).",
     });
+  });
+
+  it("keeps a run the Worker may have finished for as long as the Worker keeps it (10-3)", () => {
+    const hosted: BuildEntry = {
+      ...entry("hosted", 0, "running"),
+      run: { id: "r1", label: "Built: a drone", attempt: 0, review: false },
+    };
+    expect(normalize([hosted], STALE_MS * 4)[0]!.status).toBe("running");
+    expect(normalize([hosted], COLLECT_MS)[0]!.status).toBe("running");
+    expect(normalize([hosted], COLLECT_MS + 1)[0]!.status).toBe("failed");
   });
 
   it("changes only the named entry", () => {

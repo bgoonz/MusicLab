@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -193,6 +193,8 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: var(--lab-space-3);
+    /* --below: how much of it is under the window's edge while it plays, so its last bars can come up too. */
+    padding-bottom: calc(var(--lab-space-3) + var(--below, 0px));
     border: 1px solid var(--lab-line);
     border-radius: var(--lab-radius);
     background: var(--lab-bg);
@@ -200,7 +202,7 @@
   /* Reading ahead while the song plays: over the foot of the page, in no row of its own. */
   #resume {
     position: absolute;
-    inset-block-end: var(--lab-space-3);
+    inset-block-end: calc(var(--lab-space-3) + var(--below, 0px));
     left: 50%;
     z-index: 2;
     min-height: 44px;
@@ -442,6 +444,9 @@
   .ask-instruments p {
     margin: 0 0 var(--lab-space-4);
   }
+  .ask-instruments #ask-sends {
+    margin: var(--lab-space-4) 0 0;
+  }
   .ask-instruments .lab-row {
     margin-top: var(--lab-space-5);
     gap: var(--lab-space-2);
@@ -678,6 +683,7 @@
     .pane {
       height: 13.5rem;
       padding: var(--lab-space-2);
+      padding-bottom: calc(var(--lab-space-2) + var(--below, 0px));
     }
     .transport {
       gap: var(--lab-space-2);
@@ -787,7 +793,7 @@
     <p class="lab-muted" id="start-help">
       Song Studio listens and writes the song down: the chords first, then a
       lead sheet and a full score. The song stays on this device unless you ask
-      to separate its instruments.
+      to separate its instruments or to write each one apart.
     </p>
   </section>
 
@@ -1460,6 +1466,8 @@
       : [];
   /** A band to write apart: two pitched instruments, or one with drums. One instrument alone: the usual way. */
   const namedBand = () => {
+    // A recording made from a link never leaves the device: written the usual way.
+    if (state.source === "link") return null;
     const all = named();
     const pitched = all.filter((id) => id !== "drums");
     return pitched.length >= 2 ||
@@ -1503,12 +1511,15 @@
   if (canName) {
     // Made here, not in the page: where the app can't, there is no trace of it.
     const set = document.createElement("section");
+    set.id = "set-heard";
     set.className = "set";
     set.setAttribute("aria-labelledby", "set-heard-title");
     set.innerHTML =
       '<h3 id="set-heard-title">Instruments in the song</h3>' +
       '<p class="lab-muted">Each instrument you tick is written on its own staff. Tick none for the usual way. ' +
       "Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+      '<p class="lab-muted" id="heard-sends">With two or more ticked, each change here sends the song to ' +
+      "Practice Lab's notes service, which writes the notes and deletes the song straight after.</p>" +
       '<div class="checks" id="heard-instruments"></div>';
     document.querySelector(".set-actions").before(set);
     for (const [id, name] of INSTRUMENTS) {
@@ -1605,7 +1616,7 @@
   // send a recording to MuScriptor, so hearNotes() asks when there was none.
   let maySend = false;
   function askInstruments() {
-    if (!canName) return Promise.resolve();
+    if (!canName || state.source === "link") return Promise.resolve();
     // The song "opened" again while asked (an MP3's length settles a second later): the question stays.
     if (askOpen && $("ask-instruments")?.open) return askOpen;
     let dialog = $("ask-instruments");
@@ -1619,6 +1630,9 @@
         '<p class="lab-muted">Tick every instrument you hear. Each is written on its own staff, and ' +
         "knowing them makes the notes much more accurate. Notes by MuScriptor (Kyutai, Mirelo).</p>" +
         '<div class="checks" id="ask-list"></div>' +
+        '<p class="lab-muted" id="ask-sends">With two or more ticked, Write it down sends the song to Practice ' +
+        "Lab's notes service, which writes the notes and deletes the song straight after. The usual way keeps " +
+        "the song on this device.</p>" +
         '<div class="lab-row"><button type="button" class="lab-primary" id="ask-write">Write it down</button>' +
         '<button type="button" id="ask-skip">Not sure: the usual way</button></div>';
       document.body.append(dialog);
@@ -1761,9 +1775,10 @@
         : `Showing the ${part.name} alone. To hear it alone, play what is written, or separate the instruments.`,
     );
   }
-  $("sheet").addEventListener("isolate", (event) =>
-    hearIsolated(event.detail.isolated),
-  );
+  let printing = false; // every staff is drawn for the printed score: what is heard stays
+  $("sheet").addEventListener("isolate", (event) => {
+    if (!printing) hearIsolated(event.detail.isolated);
+  });
 
   const QUIET = 0.03; // a part under this holds nothing (about 30 dB under the recording)
   const hearWritten = { lead: true, score: true }; // on each written page: Play plays what is written (the default), or the recording
@@ -1913,8 +1928,16 @@
         layout: $("layout").value,
         strums: $("strums").value,
         staves: {
-          melody: $("want-melody").checked,
-          bass: $("want-bass").checked,
+          // On a routine its Score lines choose these two: the musician's own stay as they were.
+          ...(lab.settings.preset
+            ? {
+                melody: saved.songs[current]?.staves?.melody,
+                bass: saved.songs[current]?.staves?.bass,
+              }
+            : {
+                melody: $("want-melody").checked,
+                bass: $("want-bass").checked,
+              }),
           other: $("want-other").checked,
           drums: $("want-drums").checked,
         },
@@ -1976,7 +1999,10 @@
       $("strums").value = mine.strums;
     if (mine.staves && typeof mine.staves === "object")
       for (const [name, id] of Object.entries(STAVES))
-        if (typeof mine.staves[name] === "boolean")
+        if (
+          typeof mine.staves[name] === "boolean" &&
+          !(lab.settings.preset && ["melody", "bass"].includes(name))
+        )
           $(id).checked = mine.staves[name];
     if (canName && Array.isArray(mine.instruments))
       for (const [id] of INSTRUMENTS)
@@ -2090,6 +2116,7 @@
     if (recording)
       $("recording-time").textContent =
         `Recording ${clock(state.recording.seconds)}`;
+    if (canName) $("set-heard").hidden = state.source === "link";
     // A recording made from a link is never saved or exported.
     $("save-toggle").hidden = state.source === "link";
     if (state.source === "link" && screen === "save") show("");
@@ -2992,7 +3019,7 @@
     (view === "lead" || view === "score") &&
     pitched() &&
     hearWritten[view];
-  let chart = null; // the lead sheet playing: { timer }
+  let chart = null; // the lead sheet playing: { timer, place() } (the tick it has come to)
   const playingWritten = () => !!chart || !!$("sheet").playing;
   function drawSource() {
     const written = writtenHere();
@@ -3015,14 +3042,14 @@
   }
   /**
    * The lead sheet as a player reads it: just its chords, each struck on its bar (and again on every bar
-   * it lasts), at the written tempo and at the player's speed. The tune is not played.
+   * it lasts), at the written tempo and at the player's speed. The tune is not played. `first`: the tick to
+   * start from.
    */
-  async function playChart() {
+  async function playChart(first = 0) {
     const rate = state.rate > 0 ? state.rate : 1;
     const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
     const bar = perBar();
     const end = score.bars * bar;
-    const first = 0;
     // Seconds from the first sound to a tick, and between two ticks: swung eighths played swung.
     const swing = !!score.swing && score.meter.beatType === 4;
     const when = (at) =>
@@ -3030,7 +3057,8 @@
     const lasts = (at, length) => when(at + length) - when(at);
     const events = [];
     shown.chords.forEach((chord, i) => {
-      const name = /^[A-G]/.test(chord.text) ? chord.text.split("/")[0] : "";
+      // The chord as it sounds: with a capo the page has the shape's name.
+      const name = /^[A-G]/.test(chord.heard) ? chord.heard.split("/")[0] : "";
       if (!name) return;
       const until = Math.min(
         end,
@@ -3038,7 +3066,7 @@
       );
       // Struck where it is written, then on each bar line while it lasts.
       for (
-        let at = chord.start;
+        let at = Math.max(chord.start, first);
         at < until;
         at = (Math.floor(at / bar) + 1) * bar
       ) {
@@ -3058,12 +3086,18 @@
     if (!events.length) return;
     events.sort((x, y) => x.at - y.at);
     // It counts as playing while its sounds load, so Stop, another page or another song ends it there too.
-    const run = { timer: 0 };
+    const run = { timer: 0, place: () => first };
     chart = run;
     drawSource();
     await lab.sound.load("electric-piano").catch(quiet);
     if (chart !== run) return;
     const start = lab.clock.now() + 0.15;
+    run.place = () => {
+      const played = lab.clock.now() - start;
+      let at = first;
+      while (at < end && when(at) < played) at++;
+      return at;
+    };
     let next = 0;
     // A few seconds are handed to the sound at a time, so Stop is heard at once.
     const feed = () => {
@@ -3081,13 +3115,23 @@
     run.timer = setInterval(feed, 250);
     feed();
   }
+  /** The speed or the key changed while the lead sheet's chords play: on from where they are, with the new one. */
+  function replayChart() {
+    if (!chart) return;
+    const at = chart.place();
+    clearInterval(chart.timer);
+    chart = null;
+    lab.sound.cancelScheduled();
+    if (shown) playChart(at).catch(stopScore);
+    drawSource();
+  }
   /** Play, on a written page set to play what is written. */
   async function playWritten() {
     if (state.playing) await lab.media.pause().catch(quiet);
     try {
       if (view === "lead") await playChart();
       else {
-        const playing = $("sheet").play();
+        const playing = $("sheet").play({ rate: state.rate || 1 });
         drawSource();
         await playing;
       }
@@ -3097,7 +3141,17 @@
     }
     drawSource();
   }
-  $("sheet").addEventListener("stop", () => drawSource());
+  $("sheet").addEventListener("stop", () => {
+    drawSource();
+    if (view === "score") readAhead(false);
+  });
+  // The full score, played as written: the page keeps up with it, as the chords do with the recording.
+  let scoreBar = 0;
+  $("sheet").addEventListener("move", ({ detail }) => {
+    if (detail.bar === scoreBar) return;
+    scoreBar = detail.bar;
+    if (view === "score") showPlaying();
+  });
   $("source").addEventListener("click", (event) => {
     const button = event.target.closest("button");
     if (!button || (view !== "lead" && view !== "score")) return;
@@ -3216,18 +3270,22 @@
     const pressed = event.target.closest("[data-bar]");
     if (pressed) toBar(Number(pressed.dataset.bar));
   });
-  // Reading ahead: once the musician scrolls the chord chart while the song plays, it stays where they put it
+  // Reading ahead: once the musician scrolls the chords or the score while it plays, it stays where they put it
   // (the bar playing is still marked) until Back to playing, a jump in the song, or a stop.
   function readAhead(on) {
     if (!on) handled = -Infinity;
     ahead = on;
     $("resume").hidden = !on;
+    if (on) paneSeen(); // Back to playing comes up where it can be seen
   }
   // A wheel, a finger or a key counts once the page has moved, which its scroll event says: a busy browser may
   // have scrolled before it tells of the wheel, and the button, shown any sooner, could come up under the finger
   // before the browser has chosen what to scroll.
   const scrolled = () => (handled = performance.now());
-  const canReadAhead = () => state.playing && !screen && view === "chords";
+  const canReadAhead = () =>
+    !screen &&
+    ((view === "chords" && state.playing) ||
+      (view === "score" && !!$("sheet").playing));
   $("pane").addEventListener("scroll", () => {
     if (performance.now() - handled < 300 && canReadAhead()) readAhead(true);
   });
@@ -3360,21 +3418,54 @@
     cell.setAttribute("aria-current", "true");
     showPlaying();
   }
-  /** Keep the bar that is playing on the page, unless the musician is reading ahead or another screen is up. */
-  function showPlaying(always = false) {
-    const cell = cells[nowBar];
-    if (!cell || ahead || screen || view !== "chords") return;
-    const pane = $("pane");
-    const top = cell.offsetTop;
-    if (
-      always ||
-      top < pane.scrollTop + 4 ||
-      top + cell.offsetHeight > pane.scrollTop + pane.clientHeight - 4
-    )
-      pane.scrollTo({
-        top: Math.max(0, top - pane.clientHeight * 0.3),
-        behavior: calm.matches ? "auto" : "smooth",
+  /**
+   * The part of the page that is on the screen, { top, bottom }. The app makes this tool as tall as its content, so
+   * the window can end halfway down the page; only an IntersectionObserver can tell from in here, in every browser.
+   */
+  let looking = null;
+  const paneSeen = () =>
+    (looking ??= new Promise((resolve) => {
+      const observer = new IntersectionObserver(([{ intersectionRect }]) => {
+        observer.disconnect();
+        looking = null;
+        const pane = $("pane");
+        const whole = pane.getBoundingClientRect();
+        // Next to nothing of it showing: they are looking at something else. It keeps its place all the same.
+        const seen = intersectionRect.height < 60 ? whole : intersectionRect;
+        pane.parentElement.style.setProperty(
+          "--below",
+          `${Math.max(0, Math.round(whole.bottom - seen.bottom))}px`,
+        );
+        resolve({ top: seen.top, bottom: seen.bottom });
       });
+      observer.observe($("pane"));
+    }));
+  /** Where the bar playing is on the screen: its chords, or its line of the score played as written. */
+  const playingBox = () =>
+    view === "chords"
+      ? cells[nowBar]?.getBoundingClientRect()
+      : view === "score" && $("sheet").playing && $("sheet").lineBox(scoreBar);
+  /** Keep the bar that is playing in sight, unless the musician is reading ahead or another screen is up. */
+  async function showPlaying(always = false) {
+    if (ahead || screen || !playingBox()) return;
+    const { top, bottom } = await paneSeen();
+    const box = playingBox();
+    if (ahead || screen || !box) return;
+    // The page's own buttons stay over its top.
+    const tools = $("pane-tools").offsetHeight;
+    const room = bottom - top;
+    if (!always && box.top >= top + tools + 4 && box.bottom <= bottom - 4)
+      return;
+    // A third of the way down, so what comes next shows; a tall line of a score as high as it takes to fit.
+    const down = Math.max(
+      tools + 8,
+      Math.min(room * 0.3, room - (box.bottom - box.top) - 8),
+    );
+    const pane = $("pane");
+    pane.scrollTo({
+      top: Math.max(0, pane.scrollTop + box.top - top - down),
+      behavior: calm.matches ? "auto" : "smooth",
+    });
   }
   /** Shows a value the player holds in a select, adding it when it isn't one of the choices. */
   function choice(select, value, label) {
@@ -3947,21 +4038,32 @@
   $("save-midi-played").addEventListener("click", () =>
     save("midi", `${title()} as played`, () => midi(true)),
   );
-  /** The full score as it prints: drawn as pages for a moment, then back. */
+  /** The full score as it prints: every staff drawn as pages for a moment, then back. */
   function scorePdf() {
     const sheet = $("sheet");
     const before = sheet.layout;
-    sheet.layout = "pages";
-    const doc = lab.pdf({ size: $("paper-size").value, title: title() });
-    [...sheet.querySelectorAll(".lab-sheet-view svg")].forEach((svg, i) => {
-      if (i) doc.page();
-      // The pages are drawn in A4's shape: whole on either paper.
-      const box = svg.getBoundingClientRect();
-      const width = Math.min(doc.width, (doc.height * box.width) / box.height);
-      doc.svg(svg, { x: (doc.width - width) / 2, y: 0, width });
-    });
-    sheet.layout = before;
-    return doc.bytes();
+    const alone = sheet.isolated;
+    printing = true;
+    try {
+      sheet.isolate(null);
+      sheet.layout = "pages";
+      const doc = lab.pdf({ size: $("paper-size").value, title: title() });
+      [...sheet.querySelectorAll(".lab-sheet-view svg")].forEach((svg, i) => {
+        if (i) doc.page();
+        // The pages are drawn in A4's shape: whole on either paper.
+        const box = svg.getBoundingClientRect();
+        const width = Math.min(
+          doc.width,
+          (doc.height * box.width) / box.height,
+        );
+        doc.svg(svg, { x: (doc.width - width) / 2, y: 0, width });
+      });
+      return doc.bytes();
+    } finally {
+      sheet.layout = before;
+      sheet.isolate(alone);
+      printing = false;
+    }
   }
 
   // ---------- Stems: a separated song's parts, each a track to hear alone, leave out or save ----------
@@ -4380,7 +4482,10 @@
       if (current && before.transpose !== next.transpose) {
         if (analysis) readMap();
         write();
-      }
+        replayChart();
+      } else if (before.rate !== next.rate) replayChart();
+      if (before.rate !== next.rate)
+        $("sheet").adjust({ rate: next.rate || 1 });
     }
     if (next.playing && !before.playing) stopScore();
     $("play").playing = next.playing || playingWritten();

@@ -403,21 +403,21 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       title: "Adding a lesson",
       body: "Paste the transcript of a lesson, or your own notes. AI tidies them into notes and a practice plan, with a tool for each item.",
       bodyNoAi:
-        "Write or paste your notes from a lesson and keep them with your practice. A live lesson here saves its transcript automatically.",
+        "Write or paste your notes from a lesson and keep them with your practice. Turn on the transcript in a live lesson here and it's saved as a lesson when the call ends.",
       steps: [
         {
           text: "A rough transcript is fine; the cleanup keeps the original too.",
           ai: true,
         },
         {
-          text: "Had the lesson here as a live lesson? It's already saved in Lessons.",
+          text: "Had the lesson here as a live lesson, with the transcript on? It's already saved in Lessons.",
         },
       ],
       pairs: [
         {
           to: "/live",
           label: "Live lessons",
-          why: "video lessons that save their own transcript",
+          why: "video lessons that can save a transcript",
           account: true,
         },
         {
@@ -464,11 +464,11 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     {
       id: "lessons",
       title: "Lessons: keep what your teacher said, and practice it",
-      body: "Each lesson keeps its notes and a practice plan. Add one by pasting a transcript or notes, or have the lesson here as a live lesson and it's saved for you.",
+      body: "Each lesson keeps its notes and a practice plan. Add one by pasting a transcript or notes, or have the lesson here as a live lesson with the transcript on, and it's saved for you.",
       steps: [
         { text: "Add a lesson, then make a routine from its plan." },
         {
-          text: "Live lessons save their transcript straight into a lesson here.",
+          text: "Turn on the transcript in a live lesson and it's saved as a lesson here when the call ends.",
         },
       ],
       pairs: [
@@ -526,7 +526,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           text: "Use headphones to stop echo, and the shared metronome to play in time together.",
         },
         {
-          text: "When it ends, the transcript becomes a lesson you can make a routine from.",
+          text: "With the transcript on, it becomes a lesson when the call ends, and you can make a routine from it.",
         },
       ],
       pairs: [
@@ -548,7 +548,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
     {
       id: "live",
       title: "Live lessons: video lessons that remember themselves",
-      body: "Start a lesson and send the link to your teacher or student. Both of you need to be signed in. The transcript is saved as a lesson, and the video can be recorded to this device.",
+      body: "Start a lesson and send the link to your teacher or student. Both of you need to be signed in. Turn on the transcript and it's saved as a lesson when the call ends. The video can be recorded to this device.",
       steps: [
         {
           text: "Start a lesson, copy its link and send it. Or paste a link you were sent to join.",
@@ -812,7 +812,7 @@ const WORKFLOWS: Workflow[] = [
       {
         to: "/live",
         label: "Live lessons",
-        text: "Have the lesson here by video. The transcript is saved.",
+        text: "Have the lesson here by video. Turn on the transcript and it's saved as a lesson.",
         account: true,
         beta: "live",
       },

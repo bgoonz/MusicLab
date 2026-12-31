@@ -368,6 +368,8 @@ function build(
       ((p.degree === 4 && p.acc === 0) || secondary || p.acc !== 0)
     )
       size = "7m";
+    // V+7 is the augmented dominant 7th, in major as in minor, and of another chord (V+7/V) too.
+    else if (triad === "aug" && p.degree === 4 && p.acc === 0) size = "7m";
     else if (tones.every((t) => own.has(Note.chroma(t)!))) {
       // The key's own seventh. (Harmonic minor only raises the 7th degree, which is never the seventh
       // of V or vii°, so natural minor's scale serves for those too.)

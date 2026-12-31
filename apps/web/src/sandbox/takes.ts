@@ -10,6 +10,7 @@ import {
   type TakesState,
   type Transcription,
 } from "@practice-lab/protocol";
+import { clockShift } from "@practice-lab/sdk/output-time";
 import { makeupGain } from "../services/makeup-gain";
 import { bucketPeaks, roundPeak } from "../services/peaks";
 import {
@@ -143,6 +144,8 @@ interface Recording {
   startBar: number | null;
   bpm: number | null;
   reference: { time: number; rate: number } | null;
+  /** The reference is playing (or about to) for this take, so its end stops it. */
+  referenceOn: boolean;
   done: Promise<TakeSummary | null>;
   finish: (summary: TakeSummary | null) => void;
   reason?: string;
@@ -165,6 +168,27 @@ interface Playing {
   startAt: number;
   timer: number | null;
   reference: boolean;
+}
+
+/** A recorder the browser won't make or start mustn't leave the microphone open behind it. */
+function recorderFor(
+  env: TakeEnv,
+  input: { stream: MediaStream; stop(): void },
+): MediaRecorderLike {
+  try {
+    return env.createRecorder(input.stream);
+  } catch (error) {
+    input.stop();
+    throw error;
+  }
+}
+function startOrRelease(recorder: MediaRecorderLike, input: { stop(): void }) {
+  try {
+    recorder.start(1_000);
+  } catch (error) {
+    input.stop();
+    throw error;
+  }
 }
 
 const newTakeId = () =>
@@ -205,14 +229,21 @@ export class TakeHost {
     );
   }
 
+  /** A request's `startAt`, from the tool's frame, by this page's own clock. */
+  #ownTime<T extends { startAt?: number }>(request: T): T {
+    return request.startAt === undefined
+      ? request
+      : { ...request, startAt: request.startAt - clockShift() };
+  }
+
   /** Handle a validated request from the tool. `activated`: the musician pressed something just now. */
   async handle(request: TakesRequest, activated: boolean): Promise<unknown> {
     switch (request.action) {
       case "record": {
         if (!activated)
           throw new Error("Start a take from a button the musician presses.");
-        const { id, startAt } = await this.record(request);
-        return { id, startAt };
+        const { id, startAt } = await this.record(this.#ownTime(request));
+        return { id, startAt: startAt + clockShift() };
       }
       case "listen":
         if (!activated)
@@ -221,7 +252,10 @@ export class TakeHost {
       case "stop":
         return this.stop();
       case "play":
-        await this.play(await this.#visible(request.id), request);
+        await this.play(
+          await this.#visible(request.id),
+          this.#ownTime(request),
+        );
         return null;
       case "list":
         return this.list(request.all === true);
@@ -349,7 +383,7 @@ export class TakeHost {
       throw new Error(micProblem(error).text);
     }
     this.#refuseLate(input);
-    const recorder = env.createRecorder(input.stream);
+    const recorder = recorderFor(env, input);
     let finish: (summary: TakeSummary | null) => void = () => {};
     const done = new Promise<TakeSummary | null>((resolve) => {
       finish = resolve;
@@ -372,6 +406,7 @@ export class TakeHost {
       startBar: options.startBar ?? null,
       bpm: options.bpm ?? null,
       reference: null,
+      referenceOn: false,
       done,
       finish,
     };
@@ -386,10 +421,11 @@ export class TakeHost {
         void this.stop("The take got too large and stopped.");
     };
     recorder.onstop = () => void this.#save(recording);
-    recorder.start(1_000);
+    startOrRelease(recorder, input);
     this.#recording = recording;
     if (options.withReference && this.#o.reference)
       recording.reference = this.#o.reference.start(recording.startAt);
+    recording.referenceOn = recording.reference !== null;
     this.#tick();
     return { id: recording.id, startAt: recording.startAt };
   }
@@ -436,7 +472,7 @@ export class TakeHost {
       throw new Error(micProblem(error).text);
     }
     this.#refuseLate(input);
-    const recorder = env.createRecorder(input.stream);
+    const recorder = recorderFor(env, input);
     let resolve: (
       value: Transcription | PromiseLike<Transcription>,
     ) => void = () => {};
@@ -474,7 +510,7 @@ export class TakeHost {
       const offset = Math.max(0, env.latencyMs() / 1000);
       resolve(env.transcribe(blob, { from: offset, offset: -offset }));
     };
-    recorder.start(1_000);
+    startOrRelease(recorder, input);
     this.#listening = listening;
     listening.timer = env.setTimeout(() => {
       listening.timer = null;
@@ -496,7 +532,7 @@ export class TakeHost {
     if (recording) {
       if (reason) recording.reason = reason;
       if (recording.recorder.state !== "inactive") recording.recorder.stop();
-      if (recording.reference) this.#o.reference?.stop();
+      this.#stopReference(recording);
       return recording.done;
     }
     if (this.#starting) this.#stopAsked = true;
@@ -505,8 +541,17 @@ export class TakeHost {
     return null;
   }
 
+  /** The backing recording stops with its take, whichever ends it. */
+  #stopReference(recording: Recording) {
+    if (!recording.referenceOn) return;
+    recording.referenceOn = false;
+    this.#o.reference?.stop();
+  }
+
   async #save(recording: Recording) {
     const { env } = this.#o;
+    // It may have ended by itself (the microphone was unplugged).
+    this.#stopReference(recording);
     recording.input.stop();
     const stoppedAt = env.now();
     this.#recording = null;
@@ -708,7 +753,7 @@ export class TakeHost {
     // A take in progress is kept: it's the musician's playing.
     if (this.#recording?.recorder.state === "recording")
       this.#recording.recorder.stop();
-    if (this.#recording?.reference) this.#o.reference?.stop();
+    if (this.#recording) this.#stopReference(this.#recording);
     if (this.#listening?.recorder.state === "recording")
       this.#listening.recorder.stop();
     this.#stopPlaying();

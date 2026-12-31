@@ -25,6 +25,12 @@ export const TranscribedNoteSchema = z.object({
   duration: z.number().min(0).max(86_400),
   /** How loud, 0–1. */
   velocity: z.number().min(0).max(1),
+  /**
+   * How loud the note was in its own part of a separated song (lab.media only): 1 as loud as the whole
+   * recording usually is. For playing the notes back; the page is written from `velocity`. Added
+   * 30 December 2026; a song that isn't separated, and older apps, leave it out.
+   */
+  loudness: z.number().min(0).max(16).optional(),
 });
 export type TranscribedNote = z.infer<typeof TranscribedNoteSchema>;
 

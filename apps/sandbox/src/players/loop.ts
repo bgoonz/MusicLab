@@ -270,7 +270,9 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
     if (player) start.value = String(Number(player.time().toFixed(2)));
   });
   get("mark-end").addEventListener("click", () => {
-    if (player) end.value = String(Number(player.time().toFixed(2)));
+    // Rounded down: a hundredth past the song's end isn't a loop.
+    if (player)
+      end.value = String(Math.floor(player.time() * 100 + 1e-6) / 100);
   });
   repeat.addEventListener("change", () => report());
   gapInput.addEventListener("change", () => report());
@@ -302,11 +304,17 @@ export function createLoopPlayer(provider: VideoProvider, video: Video) {
       player = driver;
       controls.disabled = false;
       speedLabel.hidden = driver.rates().length < 2;
+      // A slow start said it took too long; it's here now.
+      error = "";
       setStatus("");
       report(true);
     },
     playingChanged(now: boolean) {
       playing = now;
+      if (now && error) {
+        error = "";
+        setStatus("");
+      }
       // Played again by hand after a pass stopped: watch the end again.
       if (now && waitingForSeek === Infinity && !gapTimer)
         waitingForSeek = performance.now() + 300;

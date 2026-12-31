@@ -193,7 +193,10 @@ const MUSIC_SIGNS: Record<string, string> = {
 /** Text as WinAnsiEncoding codes: music signs spelled out, anything else outside WinAnsi as "?". */
 function encodeText(text: string): number[] {
   const codes: number[] = [];
-  for (const char of String(text).replace(/[\t\r\n]+/g, " ")) {
+  // Joined first: a file name from a Mac has "é" as an e and an accent of its own.
+  for (const char of String(text)
+    .normalize("NFC")
+    .replace(/[\t\r\n]+/g, " ")) {
     const spelled = MUSIC_SIGNS[char];
     if (spelled) {
       for (const letter of spelled) codes.push(letter.charCodeAt(0));

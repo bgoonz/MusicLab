@@ -98,6 +98,7 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
 import type { LooperHost } from "./looper";
+import { offerLooperUndo } from "./looper-undo";
 import { loadLatency } from "../services/latency";
 import { watchTool } from "../services/tool-busy";
 import { offersTuner } from "./tuner-offer";
@@ -456,6 +457,16 @@ function RunningFrame({
     settings: boolean;
     open: boolean;
   } | null>(null);
+  // Opened or closed with a key, the panel leaves the focus on that button when it closes. Not after a touch or a click:
+  // the next Space (a foot pedal's too) is then the tool's, not the button's.
+  const panelButton = useRef<HTMLButtonElement>(null);
+  const panelByKey = useRef(false);
+  const panelOpen = Boolean(panel?.open);
+  useEffect(() => {
+    if (panelOpen) return;
+    if (panelByKey.current) panelButton.current?.focus();
+    panelByKey.current = false;
+  }, [panelOpen]);
   latest.current = {
     theme,
     fromCommunity,
@@ -721,8 +732,10 @@ function RunningFrame({
       setMediaCommands((list) => [...list.slice(-20), { id, command }]);
     };
     // Takes recorded or played "with the reference" start the media player at the same moment.
+    let referenceTimer: number | undefined;
     const reference: TakeReference = {
       start(at, time, rate) {
+        window.clearTimeout(referenceTimer);
         const media = mediaState.current;
         if (!media?.loaded) return null;
         const from = time ?? (media.loop ? media.start : media.time);
@@ -730,13 +743,17 @@ function RunningFrame({
         pushMedia({ action: "pause" });
         pushMedia({ action: "seek", time: from });
         if (rate !== undefined) pushMedia({ action: "rate", rate: speed });
-        window.setTimeout(
+        referenceTimer = window.setTimeout(
           () => pushMedia({ action: "play" }),
           Math.max(0, at - (performance.timeOrigin + performance.now())),
         );
         return { time: from, rate: speed };
       },
-      stop: () => pushMedia({ action: "pause" }),
+      stop() {
+        // Stopped during the count-in: it hasn't started yet, and mustn't.
+        window.clearTimeout(referenceTimer);
+        pushMedia({ action: "pause" });
+      },
     };
     setTakeHost(null);
     setLooper(null);
@@ -806,6 +823,8 @@ function RunningFrame({
           controller.current?.sendLooperState(state);
         },
         onTakes: () => setTakesVersion((v) => v + 1),
+        // The tool's own Clear and Delete go at once too, with the same Undo as Clear loop below.
+        onAside: offerLooperUndo(() => loop),
       });
       setRecordKit(kit);
       setTakeHost(takes);
@@ -1203,6 +1222,7 @@ function RunningFrame({
       forgetChooser.current = null;
       window.clearTimeout(shrinkTimer);
       takes?.dispose();
+      window.clearTimeout(referenceTimer);
       loop?.dispose();
       instance.dispose();
       controller.current = null;
@@ -1560,7 +1580,11 @@ function RunningFrame({
                 <Button
                   size="sm"
                   className={c("tool-bar-button")}
-                  onClick={() => controller.current?.sendPanel(!panel.open)}
+                  ref={panelButton}
+                  onClick={(event) => {
+                    panelByKey.current = event.detail === 0;
+                    controller.current?.sendPanel(!panel.open);
+                  }}
                   aria-haspopup="dialog"
                   aria-expanded={panel.open}
                   data-testid="tool-panel"
@@ -1624,7 +1648,7 @@ function RunningFrame({
                   </svg>
                 }
               >
-                <span className={c("tool-bar-label")}>Open tuner</span>
+                <span className={c("tool-bar-label")}>{t("Open tuner")}</span>
               </Button>
             )}
           </ToolBar>

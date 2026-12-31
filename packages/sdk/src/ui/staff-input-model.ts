@@ -8,9 +8,9 @@
 import { Note } from "tonal";
 import {
   abcClef,
-  abcLength,
   clefTopLine,
   formatLength as formatBeats,
+  joinAbc,
   keySignature,
   keySpeller,
   parseLength as parseBeats,
@@ -177,38 +177,42 @@ export function staffInputAbc(
     const split = Note.midi(options.split ?? "C4") ?? 60;
     const voice = (high: boolean) => {
       const speller = keySpeller(key);
-      const body = tokens.map((token) => {
+      const body = tokens.map((token): [string, number] | null => {
         if (token.kind === "bar") {
           speller.bar();
-          return "|";
+          return null;
         }
-        const length = abcLength(token.beats);
-        if (token.kind === "rest") return `z${length}`;
+        if (token.kind === "rest") return ["z", token.beats];
         const notes = token.pitches
           .filter((p) => (Note.midi(p) ?? 60) >= split === high)
           .map((p) => speller.note(p));
-        if (!notes.length) return `x${length}`;
-        return (notes.length === 1 ? notes[0] : `[${notes.join("")}]`) + length;
+        if (!notes.length) return ["x", token.beats];
+        return [
+          notes.length === 1 ? notes[0]! : `[${notes.join("")}]`,
+          token.beats,
+        ];
       });
-      return [...body, end].join(" ");
+      return [joinAbc(body), end].filter(Boolean).join(" ");
     };
     return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\n%%staves {RH LH}\nK:${key}\nV:RH clef=treble\n${voice(true)}\nV:LH clef=bass\n${voice(false)}`;
   }
   const speller = keySpeller(key);
   const spell = (pitch: string) => speller.note(pitch);
-  const body = tokens.map((token) => {
+  const body = tokens.map((token): [string, number] | null => {
     if (token.kind === "bar") {
       speller.bar();
-      return "|";
+      return null;
     }
-    const length = abcLength(token.beats);
-    if (token.kind === "rest") return `z${length}`;
-    if (options.rhythm) return `B${length}`;
+    if (token.kind === "rest") return ["z", token.beats];
+    if (options.rhythm) return ["B", token.beats];
     const notes = token.pitches.map(spell);
-    return (notes.length === 1 ? notes[0] : `[${notes.join("")}]`) + length;
+    return [
+      notes.length === 1 ? notes[0]! : `[${notes.join("")}]`,
+      token.beats,
+    ];
   });
   const clef = options.rhythm ? "perc stafflines=1" : abcClef(options.clef);
-  return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\nK:${options.rhythm ? "C" : key} clef=${clef}\n${[...body, end].join(" ")}`;
+  return `X:1\n%%stretchlast true\nM:${options.meter ?? "none"}\nL:1/4\nK:${options.rhythm ? "C" : key} clef=${clef}\n${[joinAbc(body), end].filter(Boolean).join(" ")}`;
 }
 
 // ---------- key-signature mode ----------

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../../app/services";
 import type { PublishedTool } from "../../services/community";
@@ -36,6 +36,13 @@ export function CommunityPictures({
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const stop = useRef(false);
+  // Leaving the page is a Stop too: the button is gone, and each picture costs money.
+  useEffect(
+    () => () => {
+      stop.current = true;
+    },
+    [],
+  );
   const missing = published.filter(
     (entry) => entry.drawing !== "" && !showableDrawing(entry.drawing),
   );

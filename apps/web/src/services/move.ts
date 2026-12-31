@@ -121,6 +121,12 @@ const RECORD_ORDER: readonly [string, 1 | -1][] = [
   ["score", 1],
 ];
 
+/** Tools whose own `best` is better the lower it is: Rhythm Reading keeps the average milliseconds off. */
+const LOWER_IS_BETTER: ReadonlySet<string> = new Set([
+  "template:rhythm-reading",
+  "rhythm-reading",
+]);
+
 /** The better of two saved records (a number, or an object compared by RECORD_ORDER); `b` on a tie. */
 function betterRecord(a: unknown, b: unknown): unknown {
   if (a === undefined || a === null) return b;
@@ -158,9 +164,14 @@ function mergeTally(account: Plain, device: Plain): Plain {
  * the names the templates use: a `best…` number keeps the higher (`best`, `bestBpm`, a held tone's
  * seconds), and a `best…` map (`bests`) the better record per key; a `tally` keeps both histories. Everything else
  * (settings, the last pair or level chosen) is the device's, since that is what was just played, and
- * per-mode slots (`{ slots: { tuner: … } }`) are merged the same way, one level at a time.
+ * per-mode slots (`{ slots: { tuner: … } }`) are merged the same way, one level at a time. `toolId` is whose
+ * progress it is: in a few tools the lower `best` is the better one.
  */
-export function bestOfBoth(account: unknown, device: unknown): unknown {
+export function bestOfBoth(
+  account: unknown,
+  device: unknown,
+  toolId = "",
+): unknown {
   if (account === null || account === undefined) return device;
   if (device === null || device === undefined) return account;
   if (isNumber(account) && isNumber(device)) return Math.max(account, device);
@@ -170,7 +181,9 @@ export function bestOfBoth(account: unknown, device: unknown): unknown {
     const a = account[key];
     const d = device[key];
     if (!(key in account) || !(key in device)) continue;
-    if (/^best/.test(key) && isPlain(a) && isPlain(d)) {
+    // Nothing beaten yet on this device: the account's best stays.
+    if (/^best/.test(key) && d === null) out[key] = a;
+    else if (/^best/.test(key) && isPlain(a) && isPlain(d)) {
       const merged: Plain = { ...a, ...d };
       for (const entry of Object.keys(merged))
         merged[entry] = betterRecord(a[entry], d[entry]);
@@ -178,8 +191,8 @@ export function bestOfBoth(account: unknown, device: unknown): unknown {
     } else if (key === "tally" && isPlain(a) && isPlain(d))
       out[key] = mergeTally(a, d);
     else if (/^best/.test(key) && isNumber(a) && isNumber(d))
-      out[key] = Math.max(a, d);
-    else if (isPlain(a) && isPlain(d)) out[key] = bestOfBoth(a, d);
+      out[key] = LOWER_IS_BETTER.has(toolId) ? Math.min(a, d) : Math.max(a, d);
+    else if (isPlain(a) && isPlain(d)) out[key] = bestOfBoth(a, d, toolId);
   }
   return out;
 }
@@ -207,7 +220,7 @@ export async function moveDeviceProgress(
       copied += 1;
     } else if (only && data !== null) {
       // The score they asked to keep: merged with the account's, never thrown away.
-      await to.save(toolId, bestOfBoth(existing, data));
+      await to.save(toolId, bestOfBoth(existing, data, toolId));
       copied += 1;
     }
     await from.clear(toolId);

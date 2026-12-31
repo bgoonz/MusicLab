@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "vocal-warm-ups",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Vocal Warm-Ups in Your Range",
     "description": "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.",
@@ -672,12 +672,17 @@
   }, 250);
 
   // ---------- Saving ----------
+  let kept = null; // what the singer had saved: a routine's settings never replace it
   function persist() {
     lab.save({
-      exercise: $("exercise").value,
-      mode: $("mode").value,
-      bpm: $("bpm").value,
-      voice: $("voice").value,
+      ...(lab.settings.preset
+        ? kept
+        : {
+            exercise: $("exercise").value,
+            mode: $("mode").value,
+            bpm: $("bpm").value,
+            voice: $("voice").value,
+          }),
       ...own, // low and high: the singer's own range, kept while another voice is chosen
     });
   }
@@ -686,6 +691,7 @@
 
   // A routine opens with its own exercise and tempo; the singer's own range always comes from what they saved.
   lab.load().then((saved) => {
+    kept = saved;
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };

@@ -35,3 +35,15 @@ describe("open counts", () => {
     expect(openCounts("cy").has("/t/scales")).toBe(false);
   });
 });
+
+it("forgetting a deleted tool never throws where storage is full or blocked", () => {
+  const blocked = () => {
+    throw new DOMException("Access is denied", "SecurityError");
+  };
+  vi.stubGlobal("localStorage", {
+    getItem: blocked,
+    setItem: blocked,
+    removeItem: blocked,
+  });
+  expect(() => forgetOpened("dee", "/t/scales")).not.toThrow();
+});

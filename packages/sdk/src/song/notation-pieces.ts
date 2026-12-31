@@ -73,6 +73,8 @@ export function pieces(at: number, length: number, meter: Meter): Piece[] {
     } else {
       for (const l of [48, 36, 24, 18, 12, 9, 6, 3]) {
         if (l > left || pos + l > bar) continue;
+        // What is left ends in a triplet: that triplet starts on its beat.
+        if ((pos + l) % beat !== 0 && (left - l) % 3 !== 0) continue;
         if (l === 48 && pos !== 0) continue;
         if (l === 36 && pos !== 0 && !(bar === 48 && pos === 12)) continue;
         if (l === 36 && bar === 48 && pos === 12) continue;

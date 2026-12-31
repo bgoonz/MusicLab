@@ -52,6 +52,8 @@ describe("daily alert", () => {
       now,
     });
     expect(lines[0]).toContain("1 refund request to refund");
+    // $5.00 of AI spend is more than that on the card, so the email names no figure to refund.
+    expect(lines[0]).not.toContain("$");
     expect(lines.join("\n")).toContain("2 card disputes");
     expect(lines.join("\n")).toContain("Free AI is 83% used");
     expect(lines.join("\n")).toContain("$4.50 left");
