@@ -107,15 +107,20 @@ the live site shows no such setting: only a server on this computer, with a deve
   167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
 - **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
 
-- **Bryan's ear before that (neo-soul track):** Dettato for keys with Tsumugi for bass and drums. Tsumugi's drums upset bar lines in the bench: now they
-  are Auto's, check them on a written page.
+- **Bryan's ear before that (neo-soul track):** Dettato for keys with Tsumugi for bass and drums.
+- **Bar lines on the written page** (30 December, both songs, the app's own beats and `songScore`): **Tsumugi's drums move none of them**; they are where MuScriptor's drums put them.
+  They are wrong for another reason, whichever model writes the drums. Neo-soul: every bar starts two beats off (the kick lands on written beat 3; the chord changes and Beat This! agree on
+  the other beat). Hozier: the page keeps one tempo, 118, but the band speeds up to about 128 near 2:25, and from there the bars drift: how steadily Tsumugi's drum hits sit on the
+  written grid falls to 0.11 and 0.07 (1 is always, 0 is anywhere). With the beats the service already sends (`grid`, which the page doesn't use) it is 0.91 and 0.87, and the neo-soul bars start on the kick.
+  Hozier has no downbeats from the tracker, so which beat starts a bar there is open. Using them is Bryan's call (E30.2: measure first, then he decides); the band bench hasn't been run with them.
+  In the first minute of Hozier the page's own beats fit better (0.92 against 0.30), so the tracker isn't better everywhere.
 
 - **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and the
   page offers the ten likeliest (`best`; 864 were too many to hear; tested on 47 songs, [Picking ten](tests/bench/specialists/README.md#picking-ten)); any other mix is under Change one part yourself. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
   Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
 - **Hozier's voice:** both MuScriptor ways wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
 
-- **Unfinished:** Tsumugi's drums aren't checked on the written page; the private DeFormer
+- **Unfinished:** the page's bar lines (above); `npm run checks` on the voice commit; the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 **Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
