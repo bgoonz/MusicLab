@@ -5,6 +5,7 @@ import { newDrill } from "./routines";
 import {
   recapFrom,
   stopSharing,
+  toRecap,
   toSharedDrills,
   unshareAll,
   unshareRoutine,
@@ -178,5 +179,41 @@ describe("recapFrom", () => {
       ],
       pickUp: "6ths shaky",
     });
+  });
+
+  it("reads a recap as it was sent, and any other shape without a gap", () => {
+    const sent = {
+      id: "student_s1",
+      uid: "student",
+      name: "Sam",
+      routineTitle: "Warm-up",
+      endedAt: 600_000,
+      seconds: 290,
+      drills: [
+        { title: "Intervals", seconds: 290, skipped: false, summary: "8/10" },
+      ],
+      pickUp: "6ths shaky",
+      proof: "signed",
+    };
+    expect(toRecap("student_s1", sent)).toEqual(sent);
+    expect(
+      toRecap("x", {
+        uid: "student",
+        name: "Sam",
+        drills: [null, "Scales", { title: "Scales", summary: {} }],
+        endedAt: "today",
+        pickUp: 5,
+      }),
+    ).toEqual({
+      id: "x",
+      uid: "student",
+      name: "Sam",
+      routineTitle: "",
+      endedAt: 0,
+      seconds: 0,
+      drills: [{ title: "Scales", seconds: 0, skipped: false, summary: "" }],
+      pickUp: "",
+    });
+    expect(toRecap("y", {}).drills).toEqual([]);
   });
 });

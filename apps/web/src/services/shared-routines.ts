@@ -400,6 +400,40 @@ export async function unshareAll(
     await stopSharing(store, share.id);
 }
 
+const recapText = (value: unknown, max: number) =>
+  typeof value === "string" ? value.slice(0, max) : "";
+const recapNumber = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? Math.max(0, value) : 0;
+
+/** A stored recap as the page draws it: every part of the kind it should be, whatever wrote it. */
+export function toRecap(
+  id: string,
+  data: Record<string, unknown>,
+): SharedRecap {
+  return {
+    id,
+    uid: recapText(data.uid, 128),
+    name: recapText(data.name, SHARE_LIMITS.name) || "Student",
+    routineTitle: recapText(data.routineTitle, 200),
+    endedAt: recapNumber(data.endedAt),
+    seconds: recapNumber(data.seconds),
+    drills: (Array.isArray(data.drills) ? (data.drills as unknown[]) : [])
+      .filter(
+        (drill): drill is Record<string, unknown> =>
+          typeof drill === "object" && drill !== null && !Array.isArray(drill),
+      )
+      .slice(0, 30)
+      .map((drill) => ({
+        title: recapText(drill.title, 200),
+        seconds: recapNumber(drill.seconds),
+        skipped: drill.skipped === true,
+        summary: recapText(drill.summary, 300),
+      })),
+    pickUp: recapText(data.pickUp, 2000),
+    ...(typeof data.proof === "string" ? { proof: data.proof } : {}),
+  };
+}
+
 /** Recaps students sent for one shared routine, newest first (for its teacher). */
 export async function listRecaps(
   db: Firestore,
@@ -409,6 +443,6 @@ export async function listRecaps(
     collection(db, "sharedRoutines", shareId, "recaps"),
   );
   return snapshot.docs
-    .map((d) => d.data() as SharedRecap)
+    .map((d) => toRecap(d.id, d.data()))
     .sort((a, b) => b.endedAt - a.endedAt);
 }
