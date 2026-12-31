@@ -50,6 +50,23 @@ To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same 
 **Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
 or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
 
+<a id="notes-models"></a>**Song Studio, a model for each part: off.** Take the line `NOTES_PARTS = "1"` out of `apps/worker/wrangler.toml` and land part worker; in a hurry, empty
+`NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
+31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
+
+**Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
+with the models is v3 (31 December, 17:12 UTC, `e6db4d70`); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
+
+```bash
+git worktree add --detach .claude/worktrees/notes-rollback f171c4d
+```
+
+```bash
+cd .claude/worktrees/notes-rollback && ~/.local/bin/modal deploy services/transcription/app.py
+```
+
+`~/.local/bin/modal app history practice-lab-notes` lists the versions and their commits.
+
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`

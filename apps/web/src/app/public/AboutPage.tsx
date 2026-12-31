@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { shareImage, usePageMeta } from "../page-meta";
 import { ContactForm } from "../feedback/ContactForm";
+import { NotesCredits } from "./NotesCredits";
 import { useServices } from "../services";
 import { useTheme } from "../settings/theme";
 import { ToolFrame } from "../../sandbox/ToolFrame";
@@ -557,6 +558,7 @@ export function AboutPage() {
             choose under Settings: MuseScore's MS Basic SoundFont, from FluidR3
             by Frank Wen (MIT).
           </li>
+          <NotesCredits />
         </ul>
         <p className={c("muted small")}>
           {t(
