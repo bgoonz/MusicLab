@@ -2,7 +2,18 @@
  * How loud each note of a MusicXML score is played: a note's own `dynamics`, MusicXML's percentage of a forte (a
  * MIDI velocity of 90). Song Studio writes it from the recording (song/musicxml.ts), so its score plays with the
  * recording's balance. OpenSheetMusicDisplay doesn't read it, so it is read here, by the note's place.
+ *
+ * Only a score this app wrote is played by it: notation programs write `dynamics` too, on some notes or on all, and
+ * their scores play as they always have, every note alike.
  */
+
+/** The program a score says it was written by (MusicXML's `software`), when it is this app. */
+export const WRITER = "Practice Lab";
+/** Written here and not saved again by another program, which names itself. */
+const ours = (xml: string) => {
+  const by = [...xml.matchAll(/<software>\s*([^<]*?)\s*<\/software>/g)];
+  return by.length === 1 && by[0]![1] === WRITER;
+};
 
 /** MusicXML's 100 % in the 0 to 1 the app plays with. */
 const FORTE = 90 / 127;
@@ -30,10 +41,10 @@ const STEPS: Record<string, number> = {
 const value = (body: string, name: string) =>
   new RegExp(`<${name}>\\s*([^<\\s]+)\\s*</${name}>`).exec(body)?.[1];
 
-/** Each note's loudness (0 to 1) by its `noteKey`; empty for a score whose notes say none. */
+/** Each note's loudness (0 to 1) by its `noteKey`; empty for another program's score, or when its notes say none. */
 export function noteLoudness(xml: string): Map<string, number> {
   const loud = new Map<string, number>();
-  if (!/<note\b[^>]*\sdynamics=/.test(xml)) return loud;
+  if (!ours(xml) || !/<note\b[^>]*\sdynamics=/.test(xml)) return loud;
   let part = -1;
   for (const [, inPart] of xml.matchAll(
     /<part\s[^>]*>([\s\S]*?)<\/part>/g,

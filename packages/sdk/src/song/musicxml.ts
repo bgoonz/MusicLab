@@ -1,5 +1,5 @@
 import type { ChordKey } from "../recordings/chord-beats";
-import { dynamicsOf } from "../score/sheet-loudness";
+import { dynamicsOf, WRITER } from "../score/sheet-loudness";
 import { speller } from "./chart-music";
 import { scoreInstrument } from "./instruments";
 import { pieces, type Piece } from "./notation-pieces";
@@ -507,7 +507,7 @@ export function toMusicXML(score: SongScore): string {
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
-    `<score-partwise version="4.0"><work><work-title>${esc(score.title)}</work-title></work><part-list>${partList}</part-list>${parts.join("")}</score-partwise>\n`
+    `<score-partwise version="4.0"><work><work-title>${esc(score.title)}</work-title></work><identification><encoding><software>${WRITER}</software></encoding></identification><part-list>${partList}</part-list>${parts.join("")}</score-partwise>\n`
   );
 }
 

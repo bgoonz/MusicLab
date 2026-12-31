@@ -390,7 +390,8 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   the app now measures each note's in its own part, over its first 0.3 s (`part-loudness.ts`; a chord's notes share its
   sound; an electric piano or organ missing from the piano part is read from the rest). `songScore` keeps the parts' balance
   and evens it a little (20 dB apart plays 14 apart, `balance`), `toMusicXML` writes it as each note's `dynamics`, and
-  `<lab-sheet>` plays by that (`sheet-loudness.ts`). It is never `velocity`, which the page is written from: the page is
+  `<lab-sheet>` plays by that (`sheet-loudness.ts`), only in a score that names Practice Lab as its writer
+  (`software`): an imported score plays as it always has, whatever `dynamics` it carries. It is never `velocity`, which the page is written from: the page is
   the same, note for note. The MIDI as played has it too. **Not separated:** every note plays alike, as before. The lead
   sheet's chords do too.
 - **On the wire** (all optional): `TranscribeRange.instruments` (MuScriptor's group names,
