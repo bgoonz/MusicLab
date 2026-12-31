@@ -1,5 +1,5 @@
 import { msg, t } from "../i18n";
-import { takeHanded } from "../files/opening/open-in";
+import { takeHanded } from "../files/opening/handed";
 import { canPickFromMyFiles, usePickFile } from "../files/opening/pick";
 import { openHanded } from "./media/open-handed";
 import { useFilesState } from "../files/useFiles";

@@ -4,12 +4,8 @@ import { describe, expect, it } from "vitest";
 import { UNLISTED_TEMPLATES } from "../../../../../templates/catalog-status";
 import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 import { TEMPLATES } from "../../library/templates/templates";
-import {
-  DEFAULT_TOOLS,
-  defaultToolFor,
-  handToTool,
-  takeHanded,
-} from "./open-in";
+import { handToTool, takeHanded } from "./handed";
+import { DEFAULT_TOOLS, defaultToolFor } from "./open-in";
 
 const source = (file: string) =>
   readFileSync(
