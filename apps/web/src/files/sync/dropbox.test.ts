@@ -75,6 +75,12 @@ beforeEach(() => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
+/** The path of the one file in Dropbox. */
+const theOnly = (cloud: FakeDropbox) => {
+  expect(cloud.files.size).toBe(1);
+  return [...cloud.files.values()][0]!.path;
+};
+
 describe("Dropbox, through the sync engine", () => {
   it("carries files, names and deletes between two devices", async () => {
     const { cloud, mac, pc, both } = await two();
@@ -248,7 +254,11 @@ describe("Dropbox, through the sync engine", () => {
       };
       await all.mac.store.remove(await find(all.mac, "A.txt"));
       await all.mac.engine.sync();
-      expect(all.cloud.tree()).toEqual(["Other/A (deleted in My files).txt=a"]);
+      expect(all.cloud.tree()).toEqual([
+        expect.stringMatching(
+          /^Other\/A \(deleted in My files \w{6}\)\.txt=a$/,
+        ),
+      ]);
       all.cloud.meanwhile = null;
       all.cloud.offline = false;
       await all.pc.engine.sync();
@@ -297,12 +307,102 @@ describe("Dropbox, through the sync engine", () => {
     cloud.meanwhile = (call) => {
       if (call !== "files/delete_v2") return;
       cloud.meanwhile = null;
-      cloud.editThere("/Other/A (deleted in My files).txt", "newer");
+      cloud.editThere(theOnly(cloud), "newer");
     };
     await expect(service.trash(file.id, rev, signal)).rejects.toMatchObject({
       reason: "changed",
     });
     expect(cloud.tree()).toEqual(["Other/A.txt=newer"]);
+  });
+
+  describe("a file that outlived a delete in My files, and is moved out later, stays here", () => {
+    /** On both devices, and in Dropbox. */
+    const start = async () => {
+      const all = await two();
+      await all.mac.store.save(["Other"], "A.txt", text("a"));
+      await all.both();
+      return all;
+    };
+    /** Before the delete's second step. */
+    const midway = (
+      { cloud }: Awaited<ReturnType<typeof two>>,
+      work: () => void,
+    ) => {
+      cloud.meanwhile = (call) => {
+        if (call !== "files/delete_v2") return;
+        cloud.meanwhile = null;
+        work();
+      };
+    };
+    const press = async ({ mac }: Awaited<ReturnType<typeof two>>) => {
+      const [file] = await mac.store.all();
+      await mac.store.remove(file!);
+      await mac.engine.sync();
+    };
+
+    it.each(["looks in between", "sees only the end"])(
+      "after it lost to an edit, when the other device %s",
+      async (when) => {
+        const all = await start();
+        midway(all, () => all.cloud.editThere(theOnly(all.cloud), "newer"));
+        await press(all);
+        expect(all.cloud.tree()).toEqual(["Other/A.txt=newer"]);
+        if (when === "looks in between") {
+          await all.both();
+          expect(await onDisk(all.pc)).toEqual(["Other/A.txt=newer"]);
+        }
+        all.cloud.moveOut("/Other/A.txt");
+        await all.both();
+        expect(await onDisk(all.pc)).toHaveLength(1);
+        expect(all.pc.engine.status.kept).toBe(1);
+      },
+    );
+
+    it("after it lost to an edit from just before the first step", async () => {
+      const all = await start();
+      all.cloud.meanwhile = (call) => {
+        if (call !== "files/move_v2") return;
+        all.cloud.meanwhile = null;
+        all.cloud.editThere("/Other/A.txt", "newer");
+      };
+      await press(all);
+      expect(all.cloud.tree()).toEqual(["Other/A.txt=newer"]);
+      all.cloud.moveOut("/Other/A.txt");
+      await all.both();
+      expect(await onDisk(all.pc)).toHaveLength(1);
+    });
+
+    it.each([true, false])(
+      "after it was restored in Dropbox (its name back: %s)",
+      async (named) => {
+        const all = await start();
+        await press(all);
+        await all.both();
+        expect(await onDisk(all.pc)).toEqual([]);
+        const gone = all.cloud.versions.at(-1)!.path;
+        all.cloud.restoreThere(gone);
+        if (named) all.cloud.moveThere(gone, "/Other/A.txt");
+        await all.both();
+        expect(await onDisk(all.pc)).toHaveLength(1);
+        all.cloud.moveOut(theOnly(all.cloud));
+        await all.both();
+        expect(await onDisk(all.pc)).toHaveLength(1);
+        expect(await onDisk(all.mac)).toHaveLength(1);
+      },
+    );
+
+    it("but a second delete, of the restored one, reaches the other device", async () => {
+      const all = await start();
+      await press(all);
+      await all.both();
+      all.cloud.restoreThere(all.cloud.versions.at(-1)!.path);
+      await all.both();
+      await press(all);
+      await all.both();
+      expect(all.cloud.tree()).toEqual([]);
+      expect(await onDisk(all.pc)).toEqual([]);
+      expect(await onDisk(all.mac)).toEqual([]);
+    });
   });
 
   it("keeps every copy here when the whole app folder goes, and makes it again for the next save", async () => {

@@ -443,6 +443,14 @@ export class FakeDropbox {
     this.#put({ ...item, version: { ...item.version, bytes, modified } });
   }
 
+  /** Back from Dropbox's deleted files, as the same file with a new version. */
+  restoreThere(path: string) {
+    const last = this.versions.findLast(
+      (version) => lower(version.path) === lower(path),
+    )!;
+    this.#put({ id: last.id, path: this.#settle(last.path), version: last });
+  }
+
   /** A file, or a folder with all that is in it. */
   moveThere(from: string, to: string) {
     const at = lower(from);

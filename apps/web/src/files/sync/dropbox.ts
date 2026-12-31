@@ -24,8 +24,9 @@ import { UploadSender, type SendOptions } from "./upload-sender";
  *   the versions at that path.
  * - A move gives a file a new `rev`, so the engine is given the checksum of the bytes instead.
  * - It calls a file moved out of our folder deleted, just like one that was (seen on 30 December 2026). So a delete in
- *   My files leaves a mark: the file gets a name that says so first (`MARK`), and Dropbox remembers that name. What
- *   went without the mark is kept on every device, also when it was deleted on purpose in Dropbox.
+ *   My files leaves a mark: the file gets a name that says so first (`markedPath`), and Dropbox remembers that name. What
+ *   went without the mark is kept on every device, also when it was deleted on purpose in Dropbox. Dropbox remembers
+ *   the name of a delete that was undone or came too late as well, so the mark is for one version only (`#deletedHere`).
  */
 
 const API = "https://api.dropboxapi.com/2/";
@@ -41,10 +42,12 @@ const PIECE = 8 * MB;
 /** Versions asked for at once: Dropbox's most. */
 const VERSIONS = 100;
 /**
- * In a file's last name before My files deletes it. The same in every language: the other devices look for it, and it is
- * what Dropbox lists under deleted files.
+ * In a file's last name before My files deletes it, as "Take (deleted in My files k3f09a).m4a". The same in every language:
+ * the other devices look for it, and it is what Dropbox lists under deleted files. The letters stand for the version
+ * that was deleted.
  */
-const MARK = " (deleted in My files)";
+const MARK = "deleted in My files";
+const MARKED = / \(deleted in my files [0-9a-z]{6}\)(?=(?:\.[^.]{0,19})?$)/i;
 /** So that a name with the mark is no longer than Dropbox allows (255). */
 const MARKED_BASE = 200;
 /** Questions about files that went, at the same time. */
@@ -114,8 +117,16 @@ function reasonFor(status: number, summary: string): CloudReason {
   return "failed";
 }
 
-/** Where a file at `path` goes just before My files deletes it. */
-function markedPath(path: string): string {
+/** Six letters for a version (`rev`). Two versions of one file that share them are not to be expected. */
+function lettersOf(rev: string): string {
+  let sum = 0x811c9dc5;
+  for (const char of rev)
+    sum = Math.imul(sum ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+  return sum.toString(36).padStart(6, "0").slice(-6);
+}
+
+/** Where this version of a file at `path` goes just before My files deletes it. */
+function markedPath(path: string, rev: string): string {
   const slash = path.lastIndexOf("/") + 1;
   const name = path.slice(slash);
   const dot = name.lastIndexOf(".");
@@ -125,10 +136,10 @@ function markedPath(path: string): string {
     name.length - end <= 20
       ? [name.slice(0, end), name.slice(end)]
       : [name, ""];
-  if (base.endsWith(MARK) || base.endsWith(MARK.toLowerCase())) return path;
-  return `${path.slice(0, slash)}${[...base].slice(0, MARKED_BASE).join("")}${MARK}${ext}`;
+  return `${path.slice(0, slash)}${[...base].slice(0, MARKED_BASE).join("")} (${MARK} ${lettersOf(rev)})${ext}`;
 }
-const isMarked = (path: string) => markedPath(path) === path;
+const isMarked = (path: string) => MARKED.test(path);
+const withoutMark = (path: string) => path.replace(MARKED, "");
 
 /** Dropbox keeps whole seconds. */
 const timeOf = (ms: number) =>
@@ -406,7 +417,9 @@ export class Dropbox implements CloudService {
     if (gone.length)
       await inTurns([...marked], async (path) => {
         const versions = await this.#versions(path, signal);
-        for (const { id } of versions?.entries ?? []) ours.add(id);
+        for (const id of new Set(versions?.entries.map((entry) => entry.id)))
+          if (await this.#deletedHere(id, withoutMark(path), signal))
+            ours.add(id);
       });
     await inTurns(gone, async ([id, path]) => {
       const trashed =
@@ -487,12 +500,39 @@ export class Dropbox implements CloudService {
   }
 
   /**
-   * Whether My files deleted the file that was last heard of at `path`: it had the name with the mark before it went.
-   * Dropbox can't say whether one without it was deleted or moved out of our folder, where it is theirs to keep.
+   * Whether My files deleted the file that was last heard of at `path`: its last version there went to the name with
+   * that version's mark, and stayed as it was until it went. Dropbox can't say whether one without a mark was deleted
+   * or moved out of our folder, where it is theirs to keep. A mark can also be left from a delete that lost to an
+   * edit, or that was undone in Dropbox: then the file had a version after it, here or under the marked name.
    */
   async #deletedHere(id: string, path: string, signal: AbortSignal) {
-    const versions = await this.#versions(markedPath(path), signal);
-    return Boolean(versions?.entries.some((entry) => entry.id === id));
+    if (await this.#marked(id, path, null, true, signal)) return true;
+    // Heard of between the two steps of a delete.
+    return (
+      isMarked(path) && this.#marked(id, withoutMark(path), path, true, signal)
+    );
+  }
+
+  /** Whether the last version of `id` at `from` got its mark, there (`at`) or anywhere, and is that name gone or not. */
+  async #marked(
+    id: string,
+    from: string,
+    at: string | null,
+    gone: boolean,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    const last = (await this.#versions(from, signal))?.entries.find(
+      (entry) => entry.id === id,
+    );
+    if (!last?.rev) return false;
+    const to = markedPath(from, last.rev);
+    if (at !== null && !sameText(at, to)) return false;
+    const there = await this.#versions(to, signal);
+    if (there?.is_deleted !== gone) return false;
+    // Newest first. Should Dropbox list the versions from before the move here too, they don't count.
+    const mine = there.entries.filter((entry) => entry.id === id);
+    const old = mine.findIndex((entry) => entry.rev === last.rev);
+    return (old < 0 ? mine.length : old) === 1;
   }
 
   // Sending.
@@ -694,8 +734,12 @@ export class Dropbox implements CloudService {
   async trash(id: string, rev: string, signal: AbortSignal): Promise<void> {
     let now = await this.#still(id, rev, signal);
     const from = now.path_display!;
-    const to = markedPath(from);
-    if (to !== from)
+    // Marked already: a delete that was cut off halfway goes on. One that was undone in Dropbox gets a mark of its own.
+    const begun =
+      isMarked(from) &&
+      (await this.#marked(id, withoutMark(from), from, false, signal));
+    const to = begun ? from : markedPath(from, now.rev!);
+    if (!begun)
       try {
         now = await this.#move(id, to, signal);
       } catch (error) {
@@ -712,7 +756,9 @@ export class Dropbox implements CloudService {
         reasonOf(error) === "changed" ||
         summaryOf(error).startsWith("path_write/conflict");
       if (!changed) throw error;
-      await this.#move(id, from.replace(MARK, ""), signal).catch(() => {});
+      await this.#move(id, begun ? withoutMark(from) : from, signal).catch(
+        () => {},
+      );
       throw new CloudError("changed");
     }
   }
