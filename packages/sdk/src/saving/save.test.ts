@@ -136,6 +136,24 @@ describe("lab.save, coalesced (C1, T-4)", () => {
     await expect(refused).rejects.toBe(error);
   });
 
+  it("goes on saving during a first load that comes after its own saves", async () => {
+    // A tool that saves as it goes and loads only when asked ("Load last session").
+    const sent: unknown[] = [];
+    const saver = createSaver(async (data) => void sent.push(data));
+    await saver.save({ takes: 1 });
+    let answer!: (saved: unknown) => void;
+    const loading = saver.load(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    const saved = saver.save({ takes: 2 });
+    answer({ takes: 1 });
+    expect(await loading).toEqual({ takes: 1 });
+    await vi.advanceTimersByTimeAsync(5_000);
+    await saved;
+    expect(sent).toEqual([{ takes: 1 }, { takes: 2 }]);
+  });
+
   describe("a save made while the first load is under way", () => {
     /** A saver whose storage answers when told, with a save already pressed meanwhile. */
     const early = () => {
