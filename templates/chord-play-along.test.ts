@@ -520,10 +520,22 @@ describe("Chord Play-Along: random progressions", () => {
   });
 });
 
-describe("Chord Play-Along: speeding up a loop", () => {
-  const range = (bpm: number, top: number) => {
+describe.each([
+  ["Chord Play-Along", "chord-play-along.html"],
+  ["its example", "../packages/generator/examples/chord-play-along.html"],
+])("%s: speeding up a loop", (_, file) => {
+  const cut = (head: string) => cutScript(file, head);
+  /** `then`: more of the tool's code, run once the loop is set. */
+  const range = (bpm: number, top: number, then = "") => {
     let set: Record<string, unknown> | null = null;
     const line = { textContent: "" };
+    const clock: Record<string, any> = {
+      bpm,
+      running: false,
+      range: null,
+      setRange: (next: typeof set) => (clock.range = set = next),
+      on: (_: string, fn: () => void) => (clock.stopped = fn),
+    };
     const values: Record<string, unknown> = {
       loop: { checked: true },
       loopRepeat: { value: "0" },
@@ -531,30 +543,36 @@ describe("Chord Play-Along: speeding up a loop", () => {
       rampTo: { value: String(top) },
       "loop-line": line,
     };
-    runScript(`${cut("function applyLoop(")} applyLoop();`, {
-      $: (id: string) => values[id],
-      chart: [{}],
-      markLoop: () => {},
-      loopBars: () => ({ from: 1, to: 2 }),
-      lab: {
-        clock: {
-          bpm,
-          running: false,
-          range: null,
-          setRange: (next: typeof set) => (set = next),
-        },
+    runScript(
+      `let byHand = null; ${cut("let startTempo =")} ${cut("function applyLoop(")}
+       ${cut('lab.clock.on("stop"')} applyLoop(); ${then}`,
+      {
+        $: (id: string) => values[id] ?? standIn(),
+        chart: [{}],
+        grooveMarks: [],
+        grooveWaiting: false,
+        lastPassDone: false,
+        markLoop: () => {},
+        loopBars: () => ({ from: 1, to: 2 }),
+        lab: { clock },
       },
-    });
+    );
     return { set, line: line.textContent };
   };
 
   it("climbs to Up to", () => {
     expect(range(70, 95).set).toMatchObject({ tempo: { step: 5, to: 95 } });
-    expect(range(70, 95).line).toContain("+5 BPM each time up to 95");
+    expect(range(70, 95).line).toMatch(/\+5 BPM (each time|a pass) up to 95/);
   });
   it("plays at the tempo chosen when that is already past Up to", () => {
     expect(range(120, 95).set).toEqual({ from: 0, bars: 2 });
     expect(range(120, 95).line).not.toContain("BPM");
+  });
+  it("climbs at the next Play from a tempo lowered while it played above Up to", () => {
+    // Lowered to 60 while it plays, then stopped.
+    const lowered = range(100, 95, "lab.clock.bpm = 60; lab.clock.stopped();");
+    expect(lowered.set).toMatchObject({ tempo: { step: 5, to: 95 } });
+    expect(lowered.line).toContain("+5 BPM");
   });
 });
 

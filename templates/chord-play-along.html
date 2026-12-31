@@ -2749,11 +2749,9 @@ C G Am F</textarea
     playingBar = 0; // an arrow key in the next count-in counts from there
     // A groove picked while it played starts the next run from its first bar.
     settleGroove();
-    if (byHand) {
-      lab.clock.bpm = byHand.bpm;
-      byHand = null;
-      applyLoop();
-    }
+    if (byHand) lab.clock.bpm = byHand.bpm;
+    byHand = null;
+    applyLoop(); // from this tempo there may be speeding up to do
     // Back to the written key.
     shift = "0:0";
     told = null;
