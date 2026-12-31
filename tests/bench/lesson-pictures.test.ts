@@ -172,7 +172,7 @@ describe("the saved stand-in answers", () => {
     expect(set.usd).toBe(0);
   });
 
-  it("score as they were made: our checks catch five of the seven wrong diagrams", () => {
+  it("score as they were made: our checks catch six of the seven wrong diagrams", () => {
     const silent = (result: typeof set.own) =>
       ["grid", "tab", "scale"].map((kind) => result.kinds[kind]!.wrongSilent);
     expect(silent(set.own)).toEqual([3, 3, 1]);
