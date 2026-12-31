@@ -9,6 +9,7 @@
     "deploy": "node ../../scripts/deploy.mjs worker"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@practice-lab/generator": "workspace:*",
     "@practice-lab/protocol": "workspace:*",
     "hono": "^4.13.24",

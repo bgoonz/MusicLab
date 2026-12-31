@@ -16,6 +16,7 @@ import { classes } from "../app/interaction/classes";
 import { Card, PageHeader } from "../ui";
 import { AdminHome, AdminLogList, LimitsCard, useOverview } from "./AdminHome";
 import { AdminMoneySection } from "./money/AdminMoney";
+import { BuildPoolSection } from "./money/BuildPool";
 import { SetupStatus } from "./system/SetupStatus";
 import { TemplatesAdmin } from "./pictures/TemplatesAdmin";
 import { AccountPage, AccountSearch } from "./people/AdminAccount";
@@ -94,6 +95,7 @@ export function AdminPage() {
       {group === "money" && (
         <>
           <MoneyLimits />
+          <BuildPoolSection />
           <AdminMoneySection />
           <FeedbackRewards db={db} />
         </>

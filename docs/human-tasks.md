@@ -251,6 +251,18 @@ first is one minute. The items about it below only point there. The Google Ads c
   5. On TestFlight 38 or later, signed in with Apple: Library › Build your own on the website. The sheet opens signed in. Then, in the sheet, sign in as another Google account and tap the link again: it asks before switching.
 
 
+<a id="a36"></a>
+
+- [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~5 min left; added 30 December). Built, and on
+  from the moment it lands. What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
+  - Done 30 December: the credits are claimed, in an organization with no payment method, so it can't be charged; the key from that organization's API keys
+    page is stored as the Worker secret `CLAUDE_API_KEY`. Keep auto-reload off and buy no credits there.
+  - **Your yes, 31 December,** by voice, passed on by the main chat, to going live with migration 0027 (two empty tables) and on for everyone: "Yes, it should,
+    but it shouldn't be 30 from any one network. It should be like 10 from any one network." So one network gets at most $10 a month. The
+    [privacy words](plans/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
+  1. **After it lands:** build one tool signed out on practicelabmusic.com. Admin › Money › "Free builds for anyone" and the Console's usage should show the same cost.
+  2. **On 6 January:** look in the Console that new credits came. If they come on another day, tell a session: it changes `POOL_RENEWS_DAY`.
+
 <a id="a31"></a>
 
 - [x] **A31. Give the raw-deploy deny rules their pnpm twins** (~2 min, free; added 17 December; **done 17 December**, `24f77b60`). The repo

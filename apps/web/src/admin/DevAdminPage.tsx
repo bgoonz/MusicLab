@@ -9,6 +9,7 @@ import {
 } from "./people/AdminAccount";
 import { HomeView } from "./AdminHome";
 import { MoneyView, type AdminMoney } from "./money/AdminMoney";
+import { BuildPoolView, type PoolFigures } from "./money/BuildPool";
 import { AdminNav, AdminShortcuts } from "./AdminNav";
 import { Services } from "./system/ServicesSection";
 import { SetupView } from "./system/SetupStatus";
@@ -109,6 +110,21 @@ const log: AdminLogEntry[] = [
     at: NOW - 3 * D,
   },
 ];
+
+const pool: PoolFigures = {
+  since: "2026-12-12",
+  resetsAt: "2027-01-12T00:00:00.000Z",
+  capMicro: 95_000_000,
+  dailyMicro: 8_000_000,
+  spentMicro: 38_400_000,
+  heldMicro: 2_000_000,
+  todayMicro: 4_100_000,
+  builds: 52,
+  visitorBuilds: 41,
+  fixes: 17,
+  failed: 3,
+  stop: null,
+};
 
 const money: AdminMoney = {
   creditsPerUsd: 100,
@@ -267,13 +283,15 @@ const devDocs: Record<string, string> = {
 };
 const devDocsSource: DocsSource = {
   list: async () => [
-    ...Object.entries(devDocs).map(([path, text]): DocEntry => ({
-      path,
-      title: /^# (.+)$/m.exec(text)![1]!,
-      kind: "markdown",
-      bytes: text.length,
-      links: linkTargets(text),
-    })),
+    ...Object.entries(devDocs).map(
+      ([path, text]): DocEntry => ({
+        path,
+        title: /^# (.+)$/m.exec(text)![1]!,
+        kind: "markdown",
+        bytes: text.length,
+        links: linkTargets(text),
+      }),
+    ),
     {
       path: "docs/pictures/library.png",
       title: "library.png",
@@ -297,7 +315,10 @@ const devDocsSource: DocsSource = {
 };
 
 /** The same docs from a Worker that sends no date. */
-const undatedDocsSource: DocsSource = { ...devDocsSource, asOf: async () => "" };
+const undatedDocsSource: DocsSource = {
+  ...devDocsSource,
+  asOf: async () => "",
+};
 
 /** Two Community cards with their old pictures, kept in this page only, to try PictureSwaps on. */
 function PictureSwapsSample() {
@@ -349,7 +370,9 @@ export default function DevAdminPage() {
   );
   useEffect(() => {
     if (realDocs)
-      void import("./docs/dev-docs").then((m) => setDocsSource(m.realDocsSource));
+      void import("./docs/dev-docs").then((m) =>
+        setDocsSource(m.realDocsSource),
+      );
   }, [realDocs]);
   const items = attentionItems({
     overview,
@@ -384,7 +407,10 @@ export default function DevAdminPage() {
         />
       )}
       {group === "money" && (
-        <MoneyView money={money} onMarkDone={() => undefined} />
+        <>
+          <BuildPoolView pool={pool} />
+          <MoneyView money={money} onMarkDone={() => undefined} />
+        </>
       )}
       {group === "people" && (
         <>
