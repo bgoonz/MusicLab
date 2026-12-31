@@ -150,7 +150,8 @@ stacked under anything else.
   the bar its last new sound starts in (a last chord ringing on is not a bar).
 - **Separating is one press, never by itself.** The app sends a song only on a press in the tool
   (`controller.ts` `#pressedInTool`; a file chooser ends the press), with what leaves the device and what it
-  costs beside the button ([rule 9](../interaction-standard.md#every-page)). A song separated before is found on
+  costs beside the button ([rule 9](../interaction-standard.md#every-page)). When a press can't be counted (the tool
+  hadn't the focus, or a script pressed), the player asks; the next press in the tool still sends the song. A song separated before is found on
   the device and written from its parts with nothing pressed.
 - **Not yet:** lyrics; correcting one chord by pressing it; a marker that follows the song on the pages.
 

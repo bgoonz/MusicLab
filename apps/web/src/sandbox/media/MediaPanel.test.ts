@@ -71,13 +71,13 @@ beforeEach(() => {
 function panel(
   options: {
     link?: boolean;
-    separator?: boolean;
+    separator?: boolean | (() => Promise<never>);
     record?: boolean;
     onLeftRecording?: (file: File, seconds: number) => void;
   } = {},
 ) {
   const states: MediaState[] = [];
-  let commands: { id: number; command: MediaControl }[] = [];
+  let commands: { id: number; command: MediaControl; pressed?: boolean }[] = [];
   const el = {
     currentTime: 0,
     duration: 0,
@@ -104,7 +104,11 @@ function panel(
       mode: "media",
       commands,
       onState: (state: MediaState) => states.push(state),
-      ...(options.separator ? { separator: vi.fn() } : {}),
+      ...(options.separator
+        ? {
+            separator: options.separator === true ? vi.fn() : options.separator,
+          }
+        : {}),
     } as unknown as Parameters<typeof MediaPanel>[0]),
   );
   const props = (matches: (props: Record<string, unknown>) => boolean) =>
@@ -138,6 +142,19 @@ function panel(
           id: commands.length + i + 1,
           command,
         })),
+      ];
+      page.render();
+      await page.settle();
+    },
+    /** "Separate the instruments" in the tool; `pressed` when the app saw the press (ToolFrame). */
+    async separate(pressed: boolean) {
+      commands = [
+        ...commands,
+        {
+          id: commands.length + 1,
+          command: { action: "separate" },
+          ...(pressed ? { pressed } : {}),
+        },
       ];
       page.render();
       await page.settle();
@@ -204,6 +221,24 @@ it("offers to separate a .webm with no picture, as the recording it is", async (
     kind: "audio",
     stems: { status: "ready-to-ask" },
   });
+});
+
+it("sends the song on a press in the tool, also after one that didn't count", async () => {
+  vi.stubGlobal("navigator", {
+    storage: { getDirectory: () => Promise.reject(new Error("none")) },
+  });
+  const send = vi.fn(() => new Promise<never>(() => {}));
+  const t = panel({ separator: send });
+  await t.open("song.mp3", "audio/mpeg", 60);
+  // Not counted as a press: the player asks, and nothing is sent, however often.
+  await t.separate(false);
+  await t.separate(false);
+  expect(t.states.at(-1)?.stems?.status).toBe("asking");
+  expect(send).not.toHaveBeenCalled();
+  await t.separate(true);
+  expect(t.states.at(-1)?.stems?.status).toBe("working");
+  await t.separate(true);
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 it("starts the next pass where the passage begins by then", async () => {

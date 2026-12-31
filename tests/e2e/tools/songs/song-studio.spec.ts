@@ -2484,6 +2484,28 @@ test("before another song is separated, Song Studio says when those kept take a 
   await expect(page.getByTestId("songs-row")).toContainText("Old song.mp3");
 });
 
+// On the live site a press that wasn't counted (31 December 2026) left the tool's button dead: only the player's sent.
+test("a press on Separate that didn't count is followed by one that does", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered, sent } = await standInStems(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter", { timeout: 60_000 });
+  const button = frame.getByRole("button", { name: "Separate the instruments" });
+  await expect(button).toBeVisible({ timeout: 60_000 });
+  // From a script, with the focus on the app and not in the tool: not the musician's press.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await button.evaluate((el: HTMLElement) => el.click());
+  await expect(frame.locator("#parts-status")).toContainText("in the player's Instruments");
+  expect(sent.uploads).toBe(0);
+  await button.press("Enter");
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
+});
+
 // A song is never sent to be separated twice (Bryan, 29 December 2026).
 test("a song opened again while it is being separated waits for the same parts, sent once", async ({ page }) => {
   test.setTimeout(240_000);

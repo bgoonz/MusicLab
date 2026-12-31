@@ -1127,7 +1127,12 @@ export function MediaPanel({
           // (ToolFrame passes `pressed` only for those) separates at once when the musician can (a
           // free song, or credit with the price already shown). Any other tool, a tool asking by
           // itself, or a song that can't go yet opens the player's Instruments to show why or ask.
-          if (latest.current.stemStatus !== "ready-to-ask") break;
+          // Once it asks, a press in the tool still sends the song: the one before may not have counted.
+          if (
+            latest.current.stemStatus !== "ready-to-ask" &&
+            latest.current.stemStatus !== "asking"
+          )
+            break;
           if (pressed && canSeparate(latest.current.quote)) void separateNow();
           else setStemStatus("asking");
           break;
