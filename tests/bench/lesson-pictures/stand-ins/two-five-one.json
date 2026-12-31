@@ -1,0 +1,101 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 14,
+  "usd": 0,
+  "reading": {
+    "title": "Lesson 4: ii V I in B♭",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 371, 49],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Lesson 4: ii V I in B♭"
+      },
+      {
+        "picture": 1,
+        "at": [58, 119, 784, 50],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Cm7",
+          "F7",
+          "B♭maj7",
+          "%"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 196, 272, 75],
+        "sure": true,
+        "doubt": null,
+        "kind": "list",
+        "items": [
+          "Guide tones only",
+          "60 bpm, then 80"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 297, 212, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Aø7",
+        "frets": [
+          5,
+          null,
+          5,
+          5,
+          4,
+          null
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [307, 297, 211, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "D7",
+        "frets": [
+          null,
+          5,
+          4,
+          5,
+          4,
+          null
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 512, 552, 166],
+        "sure": true,
+        "doubt": null,
+        "kind": "tab",
+        "label": "Lick",
+        "notes": "5@3h 7@3 8@2 7@3b | 7@3h 5@3 5@4",
+        "rhythm": false
+      },
+      {
+        "picture": 1,
+        "at": [58, 704, 667, 113],
+        "sure": true,
+        "doubt": null,
+        "kind": "crop",
+        "label": "Two bars of staff notation"
+      },
+      {
+        "picture": 1,
+        "at": [58, 843, 623, 38],
+        "sure": true,
+        "doubt": null,
+        "kind": "text",
+        "text": "Ask [name] for the Thursday slot, 555 0142"
+      }
+    ]
+  }
+}

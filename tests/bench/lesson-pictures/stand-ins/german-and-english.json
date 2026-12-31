@@ -1,0 +1,73 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 14,
+  "usd": 0,
+  "reading": {
+    "title": "Blues in E, dann in B",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 380, 49],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Blues in E, dann in B"
+      },
+      {
+        "picture": 1,
+        "at": [58, 119, 784, 50],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "E7",
+          "A7",
+          "E7",
+          "B7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 196, 784, 50],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "B7",
+          "Es7",
+          "B7",
+          "F7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 272, 212, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "B7",
+        "frets": [
+          null,
+          2,
+          1,
+          2,
+          0,
+          2
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 487, 437, 112],
+        "sure": true,
+        "doubt": null,
+        "kind": "list",
+        "items": [
+          "Langsam anfangen, 60 bpm",
+          "Play behind the beat",
+          "Zum Schluss über alle Töne"
+        ]
+      }
+    ]
+  }
+}

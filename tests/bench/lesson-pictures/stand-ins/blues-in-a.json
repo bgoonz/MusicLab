@@ -1,0 +1,67 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 12,
+  "usd": 0,
+  "reading": {
+    "title": "Blues in A",
+    "lessonDate": "2026-11-12",
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 217, 60],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Blues in A"
+      },
+      {
+        "picture": 1,
+        "at": [58, 131, 220, 46],
+        "sure": true,
+        "doubt": null,
+        "kind": "text",
+        "text": "2026-11-12"
+      },
+      {
+        "picture": 1,
+        "at": [58, 203, 784, 165],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "A7",
+          "D7",
+          "A7",
+          "%",
+          "D7",
+          "%",
+          "A7",
+          "F#m7",
+          "Bm",
+          "E7",
+          "A7 F#7",
+          "Bm7 E7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 394, 606, 140],
+        "sure": true,
+        "doubt": null,
+        "kind": "list",
+        "items": [
+          "Shuffle, not straight eighths",
+          "Solo one chorus, comp one chorus"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 560, 827, 46],
+        "sure": true,
+        "doubt": null,
+        "kind": "text",
+        "text": "Listen for the turnaround in the last two bars."
+      }
+    ]
+  }
+}

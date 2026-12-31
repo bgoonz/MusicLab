@@ -1,0 +1,71 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 13,
+  "usd": 0,
+  "reading": {
+    "title": "Canción lenta",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 301, 60],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Canción lenta"
+      },
+      {
+        "picture": 1,
+        "at": [58, 131, 784, 59],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Do",
+          "Lam",
+          "Rem7",
+          "Sol7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 216, 784, 59],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Fa",
+          "Sol7",
+          "Do",
+          "%"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 301, 212, 198],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Lam",
+        "frets": [
+          null,
+          0,
+          2,
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 525, 359, 93],
+        "sure": true,
+        "doubt": null,
+        "kind": "list",
+        "items": [
+          "Contar en voz alta"
+        ]
+      }
+    ]
+  }
+}
