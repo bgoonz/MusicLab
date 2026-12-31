@@ -38,6 +38,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
+
+The privacy page, the guide on your data, the FAQ, the search text and Song Studio's own offers said that a song sent to be separated or written down is deleted straight after. Our copy is; Modal, whose
+computers the service runs on, can hold what went in and came back for up to 7 days ([its security page](https://modal.com/docs/guide/security)). Bryan approved the privacy page's sentence word for word (31 December); the short
+texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
+**Next:** land it before the other Song Studio branches; then that service. App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
+
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 ## Latest — Community rules (`private/community-rules`, 31 December)
 
@@ -68,6 +75,7 @@ Parts **worker, app**, no migration. Back to staff only: [rollback](docs/rollbac
 
 - 31 Dec — Practice pages start lighter (the My files chooser and export code load later), and a payment refunded during a bank's inquiry no longer comes back as credit too. Parts sandbox, worker, app, live (`97d99260`). `claude/practice-page-lighter`.
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 
 On a separated song, Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor the voice and the drums; what fails, MuScriptor writes. Bryan's go-ahead to put it live, the paid
@@ -84,7 +92,6 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
   asked (`POST /free/notes/again`, then `GET /transcribe/again`; Song Studio's side is Song-lab's); a song that gave no notes no longer counts against the person; and MuScriptor no longer loops.
 - **The loop:** on the live service MuScriptor can repeat one note until the 10-minute limit: no notes, about 12 cents. Seen on 31 December, 11:58 EST. The cause is float16 on Modal's T4 together with the notes
   carried over from one five seconds to the next. Fixed by its own precision, with a stop for any other loop ([how it was found](services/transcription/README.md#cost-and-speed-measured-20-december-2026-the-2-minute-neo-soul-backing-track)).
-
 
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 - 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).

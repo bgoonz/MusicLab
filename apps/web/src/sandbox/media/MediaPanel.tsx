@@ -1822,7 +1822,7 @@ export function MediaPanel({
                     <>
                       <p className={c("muted")}>
                         {t(
-                          "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it as soon as the parts come back. The parts are kept on this device.",
+                          "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days. The parts are kept on this device.",
                         )}
                       </p>
                       {canSeparate(quote) && (
