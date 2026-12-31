@@ -239,7 +239,8 @@ async function run(command, folder, extra) {
   console.log(folder, moves.size, "to move", JSON.stringify(counts));
   if (problems.length) throw new Error(problems.join("\n"));
   for (const name of gone) console.log(`look: ${folder}: ${name} is listed, but its file is gone`);
-  if (command === "check") return;
+  // Nothing left here: grouped already.
+  if (command === "check" || !moves.size) return;
   const mention = mentions(folder, moves);
   const look = [];
   const next = new Map();
