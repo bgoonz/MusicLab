@@ -1,5 +1,5 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { templateManifest } from "../library/templates";
@@ -17,6 +17,7 @@ import { sentOrQueued } from "../services/queued-write";
 import { useLeaveWarning } from "../app/leave-warning";
 import { ActionError, useAction } from "../app/action";
 import { formatLessonDate } from "./LessonsPage";
+import { useLessonDraft, type LessonDraft } from "./lesson-draft";
 import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
 import { LessonScores } from "./LessonScores";
@@ -86,11 +87,24 @@ function blankItem(): PlanItem {
 export function LessonPage() {
   const { lessonId } = useParams();
   const { user } = useServices();
+  const kept = useRef<LessonDraft | null>(null);
   if (!lessonId) return null;
-  return <LessonDetail key={`${user.id}:${lessonId}`} lessonId={lessonId} />;
+  return (
+    <LessonDetail
+      key={`${user.id}:${lessonId}`}
+      lessonId={lessonId}
+      kept={kept}
+    />
+  );
 }
 
-function LessonDetail({ lessonId }: { lessonId: string }) {
+function LessonDetail({
+  lessonId,
+  kept,
+}: {
+  lessonId: string;
+  kept: RefObject<LessonDraft | null>;
+}) {
   const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", {
@@ -102,9 +116,11 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const [lesson, setLesson] = useState<LessonRecord | null | undefined>(
     undefined,
   );
-  const [draft, setDraft] = useState<LessonRecord | null>(null);
-  /** The lesson when Edit was pressed: what the draft is compared with when it's saved. */
-  const opened = useRef<LessonRecord | null>(null);
+  const { draft, setDraft, opened } = useLessonDraft(
+    kept,
+    lessonId,
+    user.isGuest,
+  );
   /** The musician's tools by id; null until they're read, or when they can't be. */
   const [toolTitles, setToolTitles] = useState<Map<string, string> | null>(
     null,
@@ -113,7 +129,10 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const [savingDraft, setSavingDraft] = useState(false);
   const routine = useAction();
   const { dialog: leaveDialog } = useLeaveWarning(
-    draft !== null && JSON.stringify(draft) !== JSON.stringify(opened.current),
+    // Not before the lesson is read (an edit kept through a sign-in): the question is part of the page.
+    lesson !== undefined &&
+      draft !== null &&
+      JSON.stringify(draft) !== JSON.stringify(opened.current),
   );
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -195,13 +214,16 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   if (lesson === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (lesson === null)
     return (
-      <MissingItem
-        id={lessonId}
-        find={deviceLesson}
-        detail={t("This lesson may have been deleted.")}
-        onMoved={retry}
-        back={back}
-      />
+      <>
+        {leaveDialog}
+        <MissingItem
+          id={lessonId}
+          find={deviceLesson}
+          detail={t("This lesson may have been deleted.")}
+          onMoved={retry}
+          back={back}
+        />
+      </>
     );
 
   const editing = draft !== null;

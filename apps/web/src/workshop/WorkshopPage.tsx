@@ -398,12 +398,15 @@ function Workshop() {
     return <PageLoadFailed error={subject.error} onRetry={retry} />;
   if (subject.kind === "missing")
     return (
-      <MissingItem
-        id={id}
-        find={deviceTool}
-        detail={t("This tool may have been deleted.")}
-        onMoved={retry}
-      />
+      <>
+        {leaveDialog}
+        <MissingItem
+          id={id}
+          find={deviceTool}
+          detail={t("This tool may have been deleted.")}
+          onMoved={retry}
+        />
+      </>
     );
 
   const crumbs: Crumb[] = [{ label: "Library", to: "/" }];

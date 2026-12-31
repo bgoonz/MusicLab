@@ -1,5 +1,57 @@
 import { describe, expect, it, vi } from "vitest";
-import { hasTypedCode, saveApart, versionToReview } from "./useToolVersions";
+import { mount } from "../testing/mini-react";
+
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  ...(await import("../testing/mini-react")).hooks,
+}));
+vi.mock("react-router", async (original) => ({
+  ...(await original<typeof import("react-router")>()),
+  useNavigate: () => () => {},
+}));
+const services = vi.hoisted(() => ({ tools: {} as unknown }));
+vi.mock("../app/services", () => ({ useServices: () => services }));
+
+import {
+  hasTypedCode,
+  saveApart,
+  useToolVersions,
+  versionToReview,
+} from "./useToolVersions";
+
+it("signing in on the page reads the tool again without emptying the editor", async () => {
+  const tool = { manifest: { id: "a" } };
+  const holding = () => ({
+    get: async () => ({ id: "a", currentVersionId: "v1" }),
+    versions: async () => [{ id: "v1", number: 1, tool }],
+  });
+  const show = vi.fn();
+  const showResult = vi.fn();
+  const route: { id?: string } = {};
+  services.tools = holding();
+  const page = mount(() => useToolVersions({ ...route, show, showResult }));
+  const go = async () => {
+    page.render();
+    await page.settle();
+  };
+  await go();
+  expect(show.mock.calls).toEqual([[null]]);
+  services.tools = holding();
+  await go();
+  expect(show).toHaveBeenCalledTimes(1);
+
+  // Another tool fills it; the same one again leaves what is typed alone.
+  route.id = "a";
+  await go();
+  expect(show).toHaveBeenLastCalledWith(tool);
+  services.tools = holding();
+  await go();
+  expect(show).toHaveBeenCalledTimes(2);
+  expect(showResult.mock.calls).toEqual([[tool]]);
+  delete route.id;
+  await go();
+  expect(show).toHaveBeenLastCalledWith(null);
+});
 
 describe("versionToReview", () => {
   const shown = { id: "shown", createdAt: 100 };

@@ -91,8 +91,8 @@ export async function saveApart(
 
 /**
  * The tool the route points at (/new, /t/:id/edit or /templates/:file/edit) and its versions.
- * `show` is called with the version to display (null for a new, empty tool); it must be stable. Undo calls
- * `showResult`, which leaves what is typed in the editor alone.
+ * `show` is called with the version to display (null for a new, empty tool); it must be stable. Undo, and reading
+ * the same tool again (someone signed in), call `showResult`, which leaves what is typed in the editor alone.
  * Saving a version keeps the page on the tool it belongs to, navigating if it's a new one.
  *
  * A tool keeps one version. An AI change to it (`review`) is saved beside the version it would
@@ -123,6 +123,8 @@ export function useToolVersions({
   subjectRef.current = subject;
   /** Set when we navigate to a tool we just saved, so the route change doesn't reload it. */
   const selfNavigated = useRef<string | null>(null);
+  /** What the editor was last filled for: signing in there reads it again, which mustn't empty the editor. */
+  const filledFor = useRef<string | null>(null);
   /** False once the Workshop is left: a build finishing later is saved, but doesn't pull you back. */
   const mounted = useRef(true);
   useEffect(() => {
@@ -133,10 +135,13 @@ export function useToolVersions({
   }, []);
 
   useEffect(() => {
+    const page = file ? `template:${file}` : id ? `tool:${id}` : "new";
     if (id && selfNavigated.current === id) {
       selfNavigated.current = null;
+      filledFor.current = page;
       return;
     }
+    const again = filledFor.current === page;
     let live = true;
     if (attempt > 0) setSubject({ kind: "loading" });
     void (async () => {
@@ -156,7 +161,8 @@ export function useToolVersions({
         setVersions([{ id: "template", number: 0, label: "Template", tool }]);
         setVersionRecords([]);
         setVersionId("template");
-        show(tool);
+        filledFor.current = page;
+        if (!again) show(tool);
         return;
       }
       if (id) {
@@ -172,7 +178,8 @@ export function useToolVersions({
         setVersions(list.map(toItem));
         setVersionRecords(list);
         setVersionId(record.currentVersionId);
-        show(
+        filledFor.current = page;
+        (again ? showResult : show)(
           (list.find((v) => v.id === record.currentVersionId) ?? list.at(-1)!)
             .tool,
         );
@@ -182,14 +189,15 @@ export function useToolVersions({
       setVersions([]);
       setVersionRecords([]);
       setVersionId(null);
-      show(null);
+      filledFor.current = page;
+      if (!again) show(null);
     })().catch((error: unknown) => {
       if (live) setSubject({ kind: "failed", error });
     });
     return () => {
       live = false;
     };
-  }, [id, file, tools, show, attempt]);
+  }, [id, file, tools, show, showResult, attempt]);
 
   const recordsRef = useRef<ToolVersionRecord[]>(versionRecords);
   recordsRef.current = versionRecords;
