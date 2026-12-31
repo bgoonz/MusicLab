@@ -404,6 +404,7 @@
     <button type="button" value="songs" aria-pressed="false">Songs</button>
     <button type="button" value="strings" aria-pressed="false">Strings</button>
   </div>
+  <p class="lab-bad" id="sampleProblem" role="alert" hidden></p>
   <ul id="sampleList"></ul>
 </section>
 
@@ -576,8 +577,14 @@
     show("reader");
     try {
       await sheet.load(await input, fileName);
-    } catch {
-      if (mine === opening) goHome(cantOpen(fileName));
+    } catch (error) {
+      if (mine !== opening) return false;
+      if (what.sample) sampleFailed(title);
+      // Its own words when it was the code that draws scores that didn't arrive, and not the file.
+      else
+        goHome(
+          /connection/.test(error.message) ? error.message : cantOpen(fileName),
+        );
       return false;
     }
     if (mine !== opening) return false;
@@ -708,14 +715,20 @@
     instrument: "piano",
     level: "easy",
   };
-  const library = lab.library
-    .list({ format: "musicxml" })
-    .then((entries) => [
-      ode,
-      ...entries.sort(
-        (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level),
-      ),
-    ]);
+  let samples = null; // the list, asked for again while only the tune in here has come
+  async function library() {
+    samples ??= lab.library
+      .list({ format: "musicxml" })
+      .then((entries) => [
+        ode,
+        ...entries.sort(
+          (a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level),
+        ),
+      ]);
+    const entries = await samples;
+    if (entries.length < 2) samples = null;
+    return entries;
+  }
   const baseName = (entry) =>
     entry.file?.split("/").pop() ?? `${entry.id}.musicxml`;
   const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -723,8 +736,14 @@
   async function listSamples(kind) {
     for (const button of $("kinds").children)
       button.setAttribute("aria-pressed", String(button.value === kind));
-    const entries = (await library).filter(
+    const all = await library();
+    const entries = all.filter(
       (entry) => !kind || (KINDS[entry.instrument] ?? "strings") === kind,
+    );
+    sampleProblem(
+      all.length < 2
+        ? "Most samples couldn't be loaded. Check your connection, then press All again."
+        : "",
     );
     $("sampleList").replaceChildren(
       ...entries.map((entry) => {
@@ -747,6 +766,18 @@
         row.append(button);
         return row;
       }),
+    );
+  }
+  function sampleProblem(problem) {
+    $("sampleProblem").textContent = problem;
+    $("sampleProblem").hidden = !problem;
+  }
+  /** Back at the samples, to press it again. */
+  function sampleFailed(title) {
+    goHome();
+    show("samples");
+    sampleProblem(
+      `“${title}” couldn't be opened. Check your connection and choose it again.`,
     );
   }
   $("trySample").addEventListener("click", () => {
@@ -1496,7 +1527,7 @@
    * Only an exact copy goes: one the musician changed and opened under the same name is their own score.
    */
   async function sortOutSamples() {
-    const entries = await library;
+    const entries = await library();
     if (saved.sorted || entries.length < 2) return;
     let all = true;
     for (const item of await shelf.list()) {

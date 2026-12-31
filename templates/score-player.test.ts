@@ -397,3 +397,84 @@ it("Score Player: a guitar's tab leaves the pianist's two hands to switch", () =
   ]);
   expect(switches(["Guitar"], list + guitar)).toEqual(["Guitar"]);
 });
+
+describe("Score Player: samples that don't arrive", () => {
+  const cut = (head: string) => cutScript("score-player.html", head);
+  /** The views as the tool leaves them: `parts` holds each element. */
+  const open = (scope: Record<string, any>) => {
+    const parts: Record<string, any> = {};
+    const views: string[] = [];
+    const run = (code: string) =>
+      runScript(
+        `const LEVELS = [], KINDS = { piano: "piano" };
+         let samples = null, opening = 0;
+         ${[
+           "async function library()",
+           "async function listSamples(",
+           "function sampleProblem(",
+           "function sampleFailed(",
+           "function cantOpen(",
+           "async function draw(",
+         ]
+           .map(cut)
+           .join("\n")} ${code}`,
+        {
+          $: (id: string) => (parts[id] ??= standIn({ children: [] })),
+          ode: { title: "Ode to Joy", instrument: "piano", level: "easy" },
+          show: (view: string) => views.push(view),
+          goHome: (problem = "") => views.push(`home: ${problem}`),
+          document: { createElement: () => standIn() },
+          ...scope,
+        },
+      );
+    return { parts, views, run };
+  };
+
+  it("the connection is named, not the file, and the samples stay on screen", async () => {
+    const { parts, views, run } = open({
+      input: Promise.reject(new Error("offline")),
+    });
+    await run(
+      'return draw(input, { sample: "bach", title: "Minuet", fileName: "bach.mxl" });',
+    );
+    expect(views.at(-1)).toBe("samples");
+    expect(parts.sampleProblem.textContent).toBe(
+      "“Minuet” couldn't be opened. Check your connection and choose it again.",
+    );
+    expect(parts.sampleProblem.hidden).toBe(false);
+  });
+
+  it("a file of your own isn't blamed when the drawing code is what's missing", async () => {
+    const own = async (message: string) => {
+      const { views, run } = open({
+        sheet: {
+          load: async () => {
+            throw new Error(message);
+          },
+        },
+      });
+      await run('return draw("", { fileName: "mine.mxl" });');
+      return views.at(-1);
+    };
+    expect(await own("Check your connection and try again.")).toBe(
+      "home: Check your connection and try again.",
+    );
+    expect(await own("Invalid file")).toContain("Export it again");
+  });
+
+  it("the list is asked for again, and says when most of it is missing", async () => {
+    const lists = [[], [], [{ title: "Minuet", instrument: "piano" }]];
+    let asked = 0;
+    const { parts, run } = open({
+      lab: { library: { list: async () => lists[asked++] } },
+    });
+    const listSamples = await run("return listSamples;");
+    await listSamples("");
+    expect(parts.sampleProblem.textContent).toContain("Check your connection");
+    await listSamples("songs");
+    await listSamples("");
+    expect(parts.sampleProblem.hidden).toBe(true);
+    await listSamples("piano");
+    expect(asked).toBe(3);
+  });
+});
