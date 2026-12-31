@@ -152,7 +152,7 @@ interface Options {
   /** False once the lesson has ended or the page has handed over to another tab. */
   active: boolean;
   /** The microphone and camera as the page opens, on or off (default: both on). */
-  startWith?: MediaOn;
+  startWith?: Pick<MediaOn, "mic" | "camera">;
   /** STUN plus any TURN relay servers (see useIceServers). */
   iceServers?: RTCIceServer[];
   /** The host is ending the lesson: send the last words, then resolve. */

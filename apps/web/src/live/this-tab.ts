@@ -7,10 +7,11 @@ const sessionKey = (roomId: string, userId: string) =>
 const mediaKey = (roomId: string, userId: string) =>
   `practice-lab:live-media:${roomId}:${userId}`;
 
-/** Whether someone has their microphone and their camera on (a camera that is only missing counts as on). */
+/** Whether someone has their microphone and their camera on (a camera that is only missing counts as on), and music mode. */
 export interface MediaOn {
   mic: boolean;
   camera: boolean;
+  music: boolean;
 }
 
 /** This tab's last session id for a room (kept across reloads), so a reload isn't mistaken for another device. */
@@ -44,15 +45,22 @@ export function forgetSession(roomId: string, userId: string) {
   }
 }
 
-/** With what a page that goes straight back into the call starts. Not known: both off, never on by surprise. */
+/**
+ * With what a page that goes straight back into the call starts. Not known: microphone and camera off, never on
+ * by surprise, and music mode on, as in a new lesson.
+ */
 export function lastMedia(roomId: string, userId: string): MediaOn {
   try {
     const kept = JSON.parse(
       sessionStorage.getItem(mediaKey(roomId, userId)) ?? "{}",
     ) as Partial<MediaOn> | null;
-    return { mic: kept?.mic === true, camera: kept?.camera === true };
+    return {
+      mic: kept?.mic === true,
+      camera: kept?.camera === true,
+      music: kept?.music !== false,
+    };
   } catch {
-    return { mic: false, camera: false };
+    return { mic: false, camera: false, music: true };
   }
 }
 
@@ -61,7 +69,7 @@ export function rememberMedia(roomId: string, userId: string, on: MediaOn) {
   try {
     sessionStorage.setItem(
       key,
-      JSON.stringify({ mic: on.mic, camera: on.camera }),
+      JSON.stringify({ mic: on.mic, camera: on.camera, music: on.music }),
     );
   } catch {
     try {

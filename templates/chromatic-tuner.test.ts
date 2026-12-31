@@ -546,3 +546,59 @@ describe("Drone: its result", () => {
     expect(last.textContent).toBe("Held 5.2 s. Hold it for 8 s to measure it.");
   });
 });
+
+describe.each([
+  ["Tuner", "chromatic-tuner.html"],
+  [
+    "the builder's example",
+    "../packages/generator/examples/chromatic-tuner.html",
+  ],
+])("%s: the hold timer with Any note", (_, file) => {
+  /** Plays [note or null for silence, milliseconds] in tune, a reading every 50 ms; the holds in seconds. */
+  function play(notes: [number | null, number][]) {
+    const holds: (number | { seconds: number })[] = [];
+    const tool = runScript(
+      `let holdStart = null, lastInTune = 0, holdNote = null, nextHold = null, holdTarget = "", best = 99;
+       ${["const graceMs =", "function inTuneOn(", "function endLapsedHold(", "function finishHold("].map((head) => cutScript(file, head)).join("\n")}
+       return { inTuneOn, endLapsedHold };`,
+      {
+        $: () => ({ value: "0.3" }),
+        target: () => "",
+        holds,
+        BEST_MIN_SECONDS: 1,
+      },
+    );
+    let now = 1000;
+    for (const [note, length] of [...notes, [null, 1000] as const])
+      for (let at = 0; at < length; at += 50, now += 50) {
+        if (note !== null) tool.inTuneOn(note, now);
+        if (now % 100 === 0) tool.endLapsedHold(now);
+      }
+    return holds.map((hold) =>
+      typeof hold === "number" ? hold : hold.seconds,
+    );
+  }
+  it("starts again on another note, counted from where that note began", () => {
+    expect(
+      play([
+        [60, 3000],
+        [62, 2500],
+        [64, 4000],
+      ]),
+    ).toEqual([2.95, 2.45, 3.95]);
+    expect(play([60, 62, 64, 65, 67].map((note) => [note, 1000]))).toEqual([]);
+  });
+  it("forgives a stray reading, a wobble and a breath inside the grace period", () => {
+    expect(
+      play([
+        [60, 1500],
+        [72, 50],
+        [60, 1000],
+        [61, 150],
+        [60, 1000],
+        [null, 200],
+        [60, 1100],
+      ]),
+    ).toEqual([4.95]);
+  });
+});

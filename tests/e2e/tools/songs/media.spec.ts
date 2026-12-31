@@ -78,8 +78,12 @@ test("Transcribe by Ear finds the chords in a progression, follows a seek, and s
   await expect(changes.nth(1)).toHaveAttribute("aria-current", "true");
   await toolRealm(page).evaluate("lab.media.setTranspose(2)");
   await expect(changes).toHaveText([/^D0:/, /^Bm0:/, /^G0:/, /^A0:/]);
+  // Another passage of the same recording keeps the chart: its times are the recording's.
   await toolRealm(page).evaluate("lab.media.setRange(4, 6)");
-  await expect(changes).toHaveCount(0);
+  await expect
+    .poll(() => toolRealm(page).evaluate("lab.media.state.start"))
+    .toBe(4);
+  await expect(changes).toHaveText([/^D0:/, /^Bm0:/, /^G0:/, /^A0:/]);
 });
 
 test("Song Chord Map's old address opens Loop a Passage, and its redirect opens My recording, with an old routine's settings", async ({

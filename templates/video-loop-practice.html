@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -1662,7 +1662,7 @@
     let selection = null; // { start, end } being dragged on the waveform
     let guessing = false;
     let guessText = ""; // the last guess, for Add to my notes
-    let chart = []; // the passage's chord changes: { time, end, root, quality, bass } from lab.theory.chordTimeline
+    let chart = []; // the chord changes found, at the recording's times: { time, end, root, quality, bass } from lab.theory.chordTimeline
     let analysis = null; // lab.media.analyze's beats and pitch classes for the chart, or null (older apps: notes only)
     let picks = {}; // chart spots where the musician picked the runner-up: { "bar.half": true }
     let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
@@ -1724,15 +1724,16 @@
     let kept = null; // what the musician had saved
     function save() {
       // Saved data is capped at 100 KB: keep the 25 most recent recordings.
-      const names = Object.keys(files);
-      if (names.length > 25)
-        for (const name of names.slice(0, names.length - 25))
-          delete files[name];
+      // The open one goes last first, so it is never the one dropped.
       if (current && files[openId]) {
         const mine = files[openId];
         delete files[openId];
         files[openId] = mine;
       }
+      const names = Object.keys(files);
+      if (names.length > 25)
+        for (const name of names.slice(0, names.length - 25))
+          delete files[name];
       const now = {
         files,
         speed: Math.round(startRate * 100),
@@ -2346,6 +2347,8 @@
         sheet.bars.forEach((b, i) => {
           if (b.time <= state.time) bar = i;
         });
+        // Past the chart's end (the loop can move on from it), none of its bars is sounding.
+        if (chart.length && state.time >= chart.at(-1).end) bar = -1;
         if (bar !== playingBar) {
           $("bars").children[playingBar]?.removeAttribute("aria-current");
           $("bars").children[bar]?.setAttribute("aria-current", "true");
@@ -2381,14 +2384,15 @@
       $("chord-progress").hidden = !on || !lab.media.canAnalyze;
       $("chord-progress").style.setProperty("--lab-progress", "0%");
     }
-    /** A new recording or passage clears the chart; a new key renames it; otherwise it follows the playhead. */
+    /**
+     * A new recording clears the chart; a new key renames it; otherwise it follows the playhead. A new passage
+     * keeps it, with the chords the musician picked: its times are the recording's.
+     */
     function chordsChanged(before, next) {
       const moved =
         next.loaded !== before.loaded ||
         next.name !== before.name ||
-        next.duration !== before.duration ||
-        next.start !== before.start ||
-        next.end !== before.end;
+        next.duration !== before.duration;
       if (moved && (chart.length || analysis || finding)) {
         if (finding && lab.media.canAnalyze)
           lab.media.cancelAnalysis().catch(() => {});

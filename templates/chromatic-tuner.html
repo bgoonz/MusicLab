@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -739,6 +739,8 @@
     let best = 0;
     let holdStart = null;
     let lastInTune = 0;
+    let holdNote = null; // the note the hold is on: another one, held past the grace period, starts its own
+    let nextHold = null; // that other note so far: { note, start, last }
     let holdTarget = ""; // the target while the hold ran: a new one ends it, and reads differently by then
     const holds = []; // this session's holds of at least two seconds: { seconds, target }
     const heardOn = new Set(); // the instruments and references played on, for the summary
@@ -947,16 +949,10 @@
         relabel($("play"), reference().label);
       }
       if (holding()) {
-        // The hold runs while the tuner says "in tune". A break shorter than the grace period is
-        // forgiven, whether it is silence or a stray reading (a bow change, a breath, one bad frame):
+        // The hold runs while the tuner says "in tune" on one note. A break shorter than the grace period
+        // is forgiven, whether it is silence or a stray reading (a bow change, a breath, one bad frame):
         // the timer below ends the hold once the break has lasted longer than that.
-        if (event.detail.inTune) {
-          if (holdStart === null || now - lastInTune > graceMs())
-            holdStart = now;
-          holdTarget = target();
-          lastInTune = now;
-          showHold((now - holdStart) / 1000);
-        }
+        if (event.detail.inTune) inTuneOn(sounding, now);
       }
       if (now - lastReport > 1000) {
         lastReport = now;
@@ -965,11 +961,39 @@
     });
 
     const graceMs = () => Number($("grace").value) * 1000;
+
+    /** An in-tune reading: more of this hold, or the start of the next one when the note is another. */
+    function inTuneOn(note, now) {
+      endLapsedHold(now);
+      if (holdStart === null) {
+        holdStart = now;
+        holdNote = note;
+      }
+      if (note === holdNote) {
+        lastInTune = now;
+        nextHold = null;
+        holdTarget = target();
+        showHold((now - holdStart) / 1000);
+      } else if (nextHold?.note === note) nextHold.last = now;
+      else nextHold = { note, start: now, last: now };
+    }
+
+    /** Ends a hold whose break outlasted the grace period. A new note played meanwhile counts from its start. */
+    function endLapsedHold(now) {
+      if (holdStart === null || now - lastInTune <= graceMs()) return;
+      const next = nextHold;
+      finishHold();
+      if (!next || now - next.last > graceMs()) return;
+      holdStart = next.start;
+      lastInTune = next.last;
+      holdNote = next.note;
+      showHold((lastInTune - holdStart) / 1000);
+    }
+
     const BEST_MIN_SECONDS = 1;
 
     setInterval(() => {
-      if (holdStart !== null && performance.now() - lastInTune > graceMs())
-        finishHold();
+      endLapsedHold(performance.now());
     }, 100);
 
     function showHold(seconds) {
@@ -984,6 +1008,7 @@
     function finishHold() {
       const held = (lastInTune - holdStart) / 1000;
       holdStart = null;
+      nextHold = null;
       showHold(0);
       if (held >= 2) {
         holds.push({ seconds: held, target: holdTarget });

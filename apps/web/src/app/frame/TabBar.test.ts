@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TAB_PATHS, labelFit, tabFor, tabTap } from "./TabBar";
 
@@ -58,7 +58,7 @@ describe("what floats above the tab bar", () => {
 
   it("clears it at every size that shows it", () => {
     expect(css("app/frame/TabBar.module.css")).toContain(
-      "@media (max-width: 960px), (max-height: 500px) {\n  .tab-bar {",
+      "@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {\n  .tab-bar {",
     );
     // Dropped to the bottom of the screen only where there is no tab bar.
     for (const [file, name] of [
@@ -66,12 +66,28 @@ describe("what floats above the tab bar", () => {
       ["files/saving/SavedToast.module.css", "saved-toast"],
     ])
       expect(css(file!), file).toContain(
-        `@media (min-width: 961px) and (min-height: 501px) {\n  :global(html.native-app) .${name} {`,
+        `@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {\n  :global(html.native-app) .${name} {`,
       );
     expect(css("app/settings/SettingsPage.module.css")).toMatch(
-      /@media \(max-width: 960px\), \(max-height: 500px\) \{\s*:global\(html\.native-app\) \.settings-status \{\s*bottom: calc\(\s*var\(--tab-bar-height\)/,
+      /@media \(max-width: 960px\), \(max-width: 1020px\) and \(max-height: 500px\) \{\s*:global\(html\.native-app\) \.settings-status \{\s*bottom: calc\(\s*var\(--tab-bar-height\)/,
     );
   });
+});
+
+it("an iPad held sideways keeps its layout while the keyboard is up, which leaves it as low as a phone", () => {
+  const src = new URL("../../", import.meta.url);
+  const byHeightAlone = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.(css|tsx?)$/.test(file) && !file.includes(".test."))
+    .flatMap((file) =>
+      [
+        ...readFileSync(new URL(file, src), "utf8").matchAll(
+          /[^,\n]*\((?:max-height: 500|min-height: 501)px\)[^,\n]*/g,
+        ),
+      ].map((match) => `${file}: ${match[0].trim()}`),
+    )
+    .filter((query) => !/\((?:max|min)-width: \d+px\)/.test(query));
+  // A dialog only has to fit the height there is.
+  expect(byHeightAlone).toEqual(["global.css: @media (max-height: 500px) {"]);
 });
 
 describe("tapping a tab", () => {

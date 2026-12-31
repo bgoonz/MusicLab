@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 20,
+    "version": 21,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -1284,6 +1284,20 @@ C G Am F</textarea
     }
   });
 
+  // A tempo set by hand while a loop climbs: { bpm, pass }. The passes after it climb from there, set
+  // before the band plays the pass's first beat. Stop keeps it.
+  let byHand = null;
+  function setByHand() {
+    if (lab.clock.running && lab.clock.range?.tempo)
+      byHand = { bpm: lab.clock.bpm, pass: lab.clock.position().pass };
+  }
+  lab.clock.onBeat(({ time, pass, passStart }) => {
+    if (!byHand || !passStart || pass <= byHand.pass) return;
+    const { step, to } = lab.clock.range.tempo;
+    const climbed = byHand.bpm + step * (pass - byHand.pass);
+    lab.clock.setBpm(Math.min(climbed, Math.max(to, byHand.bpm)), time);
+  });
+
   const band = lab.band({
     chords: ["C"],
     groove: "pop",
@@ -2009,8 +2023,11 @@ C G Am F</textarea
     // Only set the range when it really changes. While playing, a new range is a jump: the band moves
     // there at once, with no count-in (that belongs to pressing Play).
     const setRange = (range) => {
-      if (JSON.stringify(range) !== JSON.stringify(lab.clock.range))
-        lab.clock.setRange(range, { countIn: 0 });
+      if (JSON.stringify(range) === JSON.stringify(lab.clock.range)) return;
+      lab.clock.setRange(range, { countIn: 0 });
+      // The jump put back the tempo Play was pressed at: go on from the one set by hand since.
+      if (byHand) lab.clock.bpm = byHand.bpm;
+      byHand = null;
     };
     $("loop-line").hidden = !on;
     if (!on) {
@@ -2024,7 +2041,8 @@ C G Am F</textarea
     const repeat = Number($("loopRepeat").value);
     const step = Number($("rampStep").value);
     const target = Math.max(40, Math.min(280, Number($("rampTo").value) || 95));
-    if (!lab.clock.running || !lab.clock.range) startTempo = lab.clock.bpm;
+    if (!lab.clock.running || !lab.clock.range?.bars)
+      startTempo = lab.clock.bpm;
     // Already past "Up to": play at the tempo chosen, rather than drop to it.
     const climbs = step > 0 && target > startTempo;
     // Bars count from 0 in the SDK; people count from 1.
@@ -2701,6 +2719,11 @@ C G Am F</textarea
     playingBar = 0; // an arrow key in the next count-in counts from there
     // A groove picked while it played starts the next run from its first bar.
     settleGroove();
+    if (byHand) {
+      lab.clock.bpm = byHand.bpm;
+      byHand = null;
+      applyLoop();
+    }
     // Back to the written key.
     shift = "0:0";
     told = null;
@@ -2823,7 +2846,9 @@ C G Am F</textarea
     });
   }
   document.querySelector("lab-tempo").addEventListener("change", () => {
-    if (!lab.clock.running) applyLoop(); // whether there is any speeding up to do
+    setByHand();
+    if (lab.clock.running) startTempo = lab.clock.bpm;
+    else applyLoop(); // whether there is any speeding up to do
     persist();
   });
 

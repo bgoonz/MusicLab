@@ -344,7 +344,7 @@
   let selection = null; // { start, end } being dragged on the waveform
   let guessing = false;
   let guessText = ""; // the last guess, for Add to my notes
-  let chart = []; // the passage's chord changes: { time, end, root, quality, bass } from lab.theory.chordTimeline
+  let chart = []; // the chord changes found, at the recording's times: { time, end, root, quality, bass } from lab.theory.chordTimeline
   let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
   let playingChord = -1; // the change sounding now, highlighted
 
@@ -368,14 +368,15 @@
 
   function save() {
     // Saved data is capped at 100 KB: keep the 25 most recent recordings.
-    const names = Object.keys(files);
-    if (names.length > 25)
-      for (const name of names.slice(0, names.length - 25)) delete files[name];
+    // The open one goes last first, so it is never the one dropped.
     if (current && files[current]) {
       const mine = files[current];
       delete files[current];
       files[current] = mine;
     }
+    const names = Object.keys(files);
+    if (names.length > 25)
+      for (const name of names.slice(0, names.length - 25)) delete files[name];
     const now = {
       files,
       speed: Math.round(startRate * 100),
@@ -755,14 +756,12 @@
         row.scrollTo({ left: Math.max(0, left - 8), behavior: "smooth" });
     }
   }
-  /** A new recording or passage clears the chart; a new key renames it; otherwise it follows the playhead. */
+  /** A new recording clears the chart, a new passage keeps it; a new key renames it; otherwise it follows the playhead. */
   function chordsChanged(before, next) {
     const moved =
       next.loaded !== before.loaded ||
       next.name !== before.name ||
-      next.duration !== before.duration ||
-      next.start !== before.start ||
-      next.end !== before.end;
+      next.duration !== before.duration;
     if (moved && (chart.length || finding)) {
       chart = [];
       finding = 0;

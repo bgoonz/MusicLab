@@ -425,6 +425,24 @@ describe("the loop's own sound out of an overdub on a phone's speaker", () => {
     expect(removed).toBeGreaterThan(12);
   });
 
+  it("still takes the loop out after 256 passes of sound on sound (a 2 s loop for 9 minutes)", () => {
+    const rate = 8_000;
+    const reference = Float32Array.from(loop(rate, 2), (v) => v * 0.5);
+    const n = reference.length;
+    const late = Math.round(0.02 * rate);
+    const take = reference.map(
+      (_, i) => reference[(i - late + n) % n]! * 0.002 * 256,
+    );
+    const { bleed } = cleanTake({
+      take,
+      rate,
+      reference,
+      heard: { start: 0, length: 256 * n },
+      trim: false,
+    });
+    expect(bleed!.linearDb).toBeGreaterThan(10);
+  });
+
   it("leaves a take without the loop in it (headphones) as it was, and where it was", () => {
     for (const doubling of [false, true]) {
       const result = clean(phone({ over: 80, doubling }));

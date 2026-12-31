@@ -24,6 +24,10 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. While the loop plays: the ring goes round once per loop and is back at the top just as the loop starts again, also while you add a layer.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   - Result (C27), and on what (speaker, AirPods, wired): **step 2 works** on 1.0.2 (44), Bryan, 29 December: "The numbers changed perfectly in time with the clicks." **Step 4 works**, the same day: "The layer numbering is working correctly now." Steps 1 and 3 to do.
+- [ ] <a id="hunt-round-7"></a>**hunt-round-7. A call while you loop** · live after its landing · 3 min · the website on the iPhone, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal)
+  1. Record a first layer and let it loop. Record a second layer, press Finish, and have someone call you just after. Decline or end the call: both layers are still there, and the loop waits until you press Play.
+  2. The same, but let the call come while you are still playing the layer. Say whether that layer is kept or dropped; dropped is expected for now.
+  - Result (hunt-round-7):
 - [ ] <a id="hunt-round-2"></a>**hunt-round-2. Loops and recordings on the phone** · live after its landing · 6 min · the website on the iPhone, AirPods in
   1. [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal), Free: record a phrase, then two layers. The loop starts again in time, and nothing plays over a count-in.
   2. Record a take, lock the phone for ten seconds, unlock. The take ended when the phone locked, and what you played before is kept. Save it to Files: it opens there and in GarageBand.

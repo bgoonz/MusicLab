@@ -6,6 +6,7 @@ import {
   withRecovery,
 } from "../services/ai/run-recovery";
 import { heldRuns, holdRun } from "../services/ai/build-history";
+import { afterCancel, noteCancel } from "../services/ai/after-cancel";
 import type { ToolGenerator } from "../services/ai/generation";
 import {
   forgetRequest,
@@ -21,6 +22,7 @@ import {
   startProgress,
   type AiProgressState,
 } from "../app/ai/ai-progress";
+import { focusIfLost } from "../app/interaction/motion";
 import { Icon } from "../app/frame/icons";
 import {
   DEFAULT_PLANNER_EFFORT,
@@ -345,27 +347,29 @@ export function PlannerChat({
         }
         return withRecovery(
           (signal) =>
-            generator.plan(
-              {
-                messages: history
-                  .slice(-20)
-                  .map((m) => ({ role: m.role, text: m.text })),
-                context,
-                ...modelFields(model, DEFAULT_PLANNER_MODEL),
-                effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
-              },
-              (event) => {
-                if (event.type === "status") setBusy(event.message);
-                setProgress((p) => progressAfter(p, event, Date.now()));
-              },
-              signal,
-              {
-                ...(replace ? { replace: true } : {}),
-                ...(runId ? { runId } : {}),
-                onOwnKey: () => {
-                  if (runId) forgetRequest(user.id, runId);
+            afterCancel(signal, () =>
+              generator.plan(
+                {
+                  messages: history
+                    .slice(-20)
+                    .map((m) => ({ role: m.role, text: m.text })),
+                  context,
+                  ...modelFields(model, DEFAULT_PLANNER_MODEL),
+                  effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
                 },
-              },
+                (event) => {
+                  if (event.type === "status") setBusy(event.message);
+                  setProgress((p) => progressAfter(p, event, Date.now()));
+                },
+                signal,
+                {
+                  ...(replace ? { replace: true } : {}),
+                  ...(runId ? { runId } : {}),
+                  onOwnKey: () => {
+                    if (runId) forgetRequest(user.id, runId);
+                  },
+                },
+              ),
             ),
           {
             runId,
@@ -482,6 +486,14 @@ export function PlannerChat({
       setError(explainActionError(t("Couldn't save the conversation."), e));
     }
     setBusy(null);
+    // Accept and Skip have gone: the message's next suggestion, else the conversation.
+    focusIfLost(
+      () =>
+        list.current?.querySelector<HTMLElement>(
+          `[data-message="${messageAt}"] button`,
+        ) ?? list.current,
+      { preventScroll: true },
+    );
     if (accept) onDataChange();
     if (goTo) navigate(goTo.path, { state: goTo.state });
   }
@@ -501,7 +513,12 @@ export function PlannerChat({
         </h2>
         <AiOptions kind="assist" model="planner" />
       </div>
-      <ol className={c("planner-messages")} ref={list} aria-live="polite">
+      <ol
+        className={c("planner-messages")}
+        ref={list}
+        tabIndex={-1}
+        aria-live="polite"
+      >
         {chat.length === 0 && (
           <li className={c("muted small")}>
             Ask me to plan your week, work toward a recital, or fit practice
@@ -509,7 +526,11 @@ export function PlannerChat({
           </li>
         )}
         {chat.map((message) => (
-          <li key={message.at} className={c(`planner-message ${message.role}`)}>
+          <li
+            key={message.at}
+            className={c(`planner-message ${message.role}`)}
+            data-message={message.at}
+          >
             <p>{message.text}</p>
             {message.actions && (
               <div className={c("proposals")}>
@@ -661,7 +682,9 @@ export function PlannerChat({
                 onClick={() => {
                   abort.current?.abort();
                   const run = running.current;
-                  if (run?.cancel) void run.cancel(run.runId);
+                  if (!run?.cancel) return;
+                  noteCancel();
+                  void run.cancel(run.runId);
                 }}
               >
                 Cancel

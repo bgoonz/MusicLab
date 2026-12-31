@@ -108,6 +108,39 @@ test("a routine interrupted by a reload picks up at the same drill, and Start ov
   await expect(page.getByTestId("practice-restored")).toHaveCount(0);
 });
 
+test("Start over loads the drill's tool again, and the recap opens at its top", async ({
+  page,
+}) => {
+  // Low enough that the page is longer than the screen.
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  await page.getByTestId("start-drill").click();
+  await practiceOverASecond(page);
+  await page.reload();
+  await expect(page.getByTestId("practice-restored")).toBeVisible();
+  // A mark in the tool's own page: a tool that only carried on would still have it.
+  const tool = toolFrame(page).locator("body");
+  await tool.evaluate((body) => body.setAttribute("data-before", "yes"));
+  await expect(tool).toHaveAttribute("data-before", "yes");
+  await page.getByTestId("start-over").click();
+  await expect(tool).toBeVisible();
+  await expect(tool).not.toHaveAttribute("data-before", "yes");
+  await expect(page.getByTestId("practice-restored")).toHaveCount(0);
+
+  await page.getByTestId("start-drill").click();
+  await practiceOverASecond(page);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  // Pressed where it is: a click of Playwright's own would scroll to it first.
+  await page
+    .getByRole("button", { name: "End the session now" })
+    .evaluate((button: HTMLElement) => button.click());
+  await expect(page.getByTestId("recap")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator("h1")).toBeFocused();
+});
+
 test("a routine saved and finished isn't picked up again", async ({ page }) => {
   await page.goto("/calendar");
   await page.getByTestId("starter-routine").click();

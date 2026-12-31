@@ -7,6 +7,7 @@ import {
   clicksIn,
   countInBeats,
   startsBar,
+  timeInBar,
   timeSteps,
   type Step,
 } from "./sheet-timing";
@@ -115,6 +116,35 @@ describe("the click in a bar", () => {
   });
   it("ends a short last bar where the music ends", () => {
     expect(at(3, 4)).toEqual(["0!", "1", "2"]);
+  });
+});
+
+describe("the click's time in a bar", () => {
+  const clicks = (steps: Step[], first = 0) => {
+    const timed = timeSteps(steps);
+    return [0, 1, 2, 3].map((beat) =>
+      timeInBar(timed, first, timed[first]!.at + beat / 4),
+    );
+  };
+  it("is on each beat's note where the tempo changes inside the bar", () => {
+    const steps = quarters(2).map((step, i) => ({
+      ...step,
+      bpm: i === 2 ? 60 : i === 3 ? 40 : 120,
+    }));
+    const times = timeSteps(steps).map((step) => step.time);
+    expect(clicks(steps)).toEqual(times.slice(0, 4));
+    // The bar after it starts where the slow beats end, back at the first tempo.
+    expect(clicks(steps, 4)).toEqual(times.slice(4));
+  });
+  it("carries on at the last note's tempo under a held note", () => {
+    // Half notes: the second at 60, so beat 4 is a whole second after beat 3.
+    const steps = [0, 0.5].map((at, i) => ({
+      at,
+      bpm: i ? 60 : 120,
+      measure: 0,
+      notes: [note(60, 0.5)],
+    }));
+    expect(clicks(steps)).toEqual([0, 0.5, 1, 2]);
   });
 });
 

@@ -263,7 +263,9 @@ function Room({
   );
   /** Back in the call without that check: what was off stays off. */
   const [startWith] = useState(() =>
-    checked ? lastMedia(roomId, user.id) : { mic: true, camera: true },
+    checked
+      ? lastMedia(roomId, user.id)
+      : { mic: true, camera: true, music: true },
   );
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
@@ -274,7 +276,7 @@ function Room({
   const [takeOver, setTakeOver] = useState(false);
   const [left, setLeft] = useState(false);
   const leftNow = useRef(false);
-  const [music, setMusic] = useState(true);
+  const [music, setMusic] = useState(startWith.music);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
   const [transcribe, setTranscribe] = useState(false);
   const [written, setWritten] = useState<TranscriptSegment[]>([]);
@@ -413,8 +415,12 @@ function Room({
   const { micOn, cameraWanted } = call;
   useEffect(() => {
     if (active)
-      rememberMedia(roomId, user.id, { mic: micOn, camera: cameraWanted });
-  }, [active, roomId, user.id, micOn, cameraWanted]);
+      rememberMedia(roomId, user.id, {
+        mic: micOn,
+        camera: cameraWanted,
+        music,
+      });
+  }, [active, roomId, user.id, micOn, cameraWanted, music]);
   const metronome = useSharedMetronome(call.channel, role);
   const [metroBpm, setMetroBpm] = useState(80);
   /** How loud the other person is here (their video element's volume), to balance against your own instrument. */
@@ -463,7 +469,7 @@ function Room({
   const recorder = useRecorder({
     local: call.local,
     remote: call.remote,
-    title: room?.title ?? "Lesson",
+    title: room ? savedTitle(room, user.id) : "Lesson",
     roomId,
   });
   stopRecording.current = async () => {
@@ -835,7 +841,7 @@ function Room({
         {dialog}
         <FloatingCall
           roomId={roomId}
-          title={room.title}
+          title={lessonTitle}
           other={otherName}
           role={role}
           call={{ ...call, status }}
@@ -962,7 +968,7 @@ function Room({
               <p className={c("crumbs")}>
                 <Link to="/live">Live lessons</Link>
               </p>
-              <h1 data-help-private>{room.title}</h1>
+              <h1 data-help-private>{lessonTitle}</h1>
             </div>
             {/* The host can close a lesson before it starts (one made by mistake, or no longer needed). */}
             {role === "host" && (
@@ -1021,7 +1027,7 @@ function Room({
             <p className={c("crumbs")}>
               <Link to="/live">Live lessons</Link>
             </p>
-            <h1 data-help-private>{room.title}</h1>
+            <h1 data-help-private>{lessonTitle}</h1>
             <p className={c("muted small")} data-help-private>
               {other ? (
                 `With ${other}`

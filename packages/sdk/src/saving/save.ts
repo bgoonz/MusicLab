@@ -171,7 +171,8 @@ export function createSaver(
     async load(read) {
       // A save still waiting is sent first, so a load reads what the tool last saved.
       await saver.flush().catch(() => undefined);
-      if (loaded || held) return (await read()) ?? null;
+      // Nothing to hold back either once this page has saved: what is read then is its own.
+      if (loaded || held || started > 0) return (await read()) ?? null;
       held = { waiters: [] };
       let found: unknown;
       let failed = true;

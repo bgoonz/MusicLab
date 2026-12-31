@@ -20,11 +20,13 @@ describe("Song Studio: the lead sheet's chords", () => {
         ],
       },
       perBar: () => 48,
+      loopFrom: -1,
+      loopTo: -1,
       chart: null,
       drawSource: () => {},
       stopScore: () => {},
       quiet: () => {},
-      setInterval: () => 1,
+      setInterval: (run: () => void) => (scope.feed = run),
       clearInterval: () => {},
       lab: {
         clock: { now: () => now },
@@ -36,12 +38,14 @@ describe("Song Studio: the lead sheet's chords", () => {
         },
       },
     };
-    const { playChart, replayChart } = runScript(
-      `${cut("function writtenSeconds(")} ${cut("async function playChart(")} ${cut("function replayChart(")}
-       return { playChart, replayChart };`,
+    const { playChart, replayChart, reloop } = runScript(
+      `${cut("function writtenSeconds(")} ${cut("const pageLoop =")} ${cut("function reloop(")}
+       ${cut("async function playChart(")} ${cut("function replayChart(")}
+       return { playChart, replayChart, reloop };`,
       scope,
     );
     return {
+      reloop,
       scope,
       heard,
       playChart,
@@ -85,6 +89,52 @@ describe("Song Studio: the lead sheet's chords", () => {
     expect(scope.chart.place()).toBe(49);
   });
 
+  it("go round the bars Loop is set to, in time", async () => {
+    const { playChart, heard, scope, at } = sheet();
+    Object.assign(scope, { loopFrom: 1, loopTo: 2 });
+    await playChart();
+    for (let t = 0; t <= 6; t += 0.25) {
+      at(t);
+      scope.feed();
+    }
+    // Only the second bar's chord, every two seconds.
+    expect(heard.map((h) => h.name)).toEqual(["Eb", "Eb", "Eb", "Eb"]);
+    expect(heard.map((h) => h.at)).toEqual(
+      [0.15, 2.15, 4.15, 6.15].map((t) => expect.closeTo(t, 5)),
+    );
+    // Heard at 6 s: near the end of the third time round, though the fourth is handed over.
+    expect(scope.chart.place()).toBe(93);
+  });
+
+  it("take a loop set or dropped while they play", async () => {
+    const { playChart, heard, scope, at, reloop } = sheet();
+    const settle = async () => {
+      for (let i = 0; i < 4; i++) await Promise.resolve();
+    };
+    await playChart();
+    at(1.15);
+    Object.assign(scope, { loopFrom: 1, loopTo: 2 });
+    reloop();
+    await settle();
+    expect(heard.at(-1)).toEqual({ name: "Eb", at: expect.closeTo(1.3, 5) });
+    Object.assign(scope, { loopFrom: 0, loopTo: 1 });
+    reloop();
+    await settle();
+    expect(heard.at(-1)!.name).toBe("Bb");
+    at(2.45); // half way through the bar: on from there to the end
+    scope.loopFrom = scope.loopTo = -1;
+    reloop();
+    await settle();
+    expect(scope.chart.place()).toBe(28);
+    at(5);
+    scope.feed();
+    expect(heard.at(-1)!.name).toBe("Eb");
+    scope.stopScore = vi.fn();
+    at(7);
+    scope.feed();
+    expect(scope.stopScore).toHaveBeenCalled();
+  });
+
   it("nothing starts when nothing was playing", () => {
     const { replayChart, heard, scope } = sheet();
     replayChart();
@@ -93,17 +143,58 @@ describe("Song Studio: the lead sheet's chords", () => {
   });
 });
 
-it("Song Studio: the full score plays at the Speed chosen", async () => {
-  const play = vi.fn(async () => {});
-  await runScript(
-    `${cut("async function playWritten(")} return playWritten();`,
-    {
+describe("Song Studio: the full score, played as written", () => {
+  function score(over: Record<string, unknown> = {}) {
+    const play = vi.fn(async () => {});
+    const scope: Record<string, any> = {
       state: { playing: false, rate: 0.5 },
+      score: { bars: 8, pickup: 0 },
       view: "score",
-      $: () => ({ play }),
-    },
-  );
-  expect(play).toHaveBeenCalledWith({ rate: 0.5 });
+      chart: null,
+      scoreBar: 1,
+      nowBar: 3,
+      loopFrom: -1,
+      loopTo: -1,
+      $: () => ({ play, playing: true }),
+      ...over,
+    };
+    const tool = runScript(
+      `${["const pageLoop =", "const measureOf =", "const barHeard =", "function playScore(", "function reloop(", "async function playWritten("].map(cut).join("\n")}
+       return { playWritten, reloop, barHeard };`,
+      scope,
+    );
+    return { ...tool, play };
+  }
+  it("plays at the Speed chosen", async () => {
+    const { playWritten, play } = score();
+    await playWritten();
+    expect(play).toHaveBeenCalledWith({ rate: 0.5 });
+  });
+  it("plays the bars Loop is set to, counting a pickup's bar", async () => {
+    const loop = { loopFrom: 2, loopTo: 6 };
+    const plain = score(loop);
+    await plain.playWritten();
+    expect(plain.play).toHaveBeenCalledWith({
+      rate: 0.5,
+      from: 3,
+      to: 6,
+      loop: true,
+    });
+    const pickup = score({ ...loop, score: { bars: 8, pickup: 12 } });
+    await pickup.playWritten();
+    expect(pickup.play).toHaveBeenCalledWith({
+      rate: 0.5,
+      from: 4,
+      to: 7,
+      loop: true,
+    });
+  });
+  it("without the loop, goes on from the bar it is at", () => {
+    const { reloop, play, barHeard } = score({ scoreBar: 5 });
+    expect(barHeard()).toBe(4);
+    reloop();
+    expect(play).toHaveBeenCalledWith({ rate: 0.5, from: 5, countIn: 0 });
+  });
 });
 
 describe("Song Studio: the full score as a PDF", () => {

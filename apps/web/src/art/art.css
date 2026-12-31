@@ -99,7 +99,7 @@
 }
 /* Phones show no drawings and no tool pictures: the words and buttons get the room (Bryan, 19 December).
    .art-box is a tile that holds nothing but one. Art.tsx has the same query, to skip the engravings' files. */
-@media (max-width: 720px), (max-height: 500px) {
+@media (max-width: 720px), (max-width: 1020px) and (max-height: 500px) {
   .art,
   .art-box {
     display: none !important;

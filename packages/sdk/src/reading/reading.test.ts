@@ -772,6 +772,15 @@ describe("parseMusicXml", () => {
     expect(meter("3+2/8")).toEqual({ beats: 5, unit: 8 });
   });
 
+  it("counts the silence a <forward> writes at a bar's end", () => {
+    const note = (step: string) =>
+      `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration></note>`;
+    const tune = parseMusicXml(
+      `<score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list><part id="P1"><measure>${note("E")}${note("F")}<forward><duration>2</duration></forward></measure><measure>${note("G")}</measure></part></score-partwise>`,
+    );
+    expect(tune.notes.map((n) => n.start)).toEqual([0, 1, 4]);
+  });
+
   it("leaves out cue notes, but not the time they take", () => {
     const note = (step: string, extra = "") =>
       `<note>${extra}<pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration></note>`;

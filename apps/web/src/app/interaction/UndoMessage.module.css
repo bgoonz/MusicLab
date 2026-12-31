@@ -16,7 +16,7 @@
   );
 }
 /* No tab bar there (TabBar.module.css). */
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   :global(html.native-app) .undo-region {
     bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
   }
