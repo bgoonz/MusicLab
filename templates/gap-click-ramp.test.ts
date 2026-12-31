@@ -192,6 +192,101 @@ describe("Timing Trainer: the practice record", () => {
   });
 });
 
+describe("Timing Trainer: what a session reports as it plays", () => {
+  /** Plays one-bar cycles at each tempo of each run (a run of none stops in the count-in). */
+  function play(...runs: { from: number; bars: number[] }[]) {
+    const on: Record<string, () => void> = {};
+    let beat = (_: object) => {};
+    const said: { summary: string; reps: number }[] = [];
+    const clock = {
+      ...{ bpm: 0, speed: 1, running: true },
+      on: (type: string, then: () => void) => (on[type] = then),
+      onBeat: (then: typeof beat) => (beat = then),
+    };
+    const scope: Record<string, any> = {
+      ...{ startBpm: 0, reached: 0, best: 0, drift: () => null },
+      ...{ cycleBeats: [], gapCycle: null, pending: null, scored: [] },
+      ...{ on: { value: 1 }, off: { value: 0 }, step: { value: 0 } },
+      ...{ upTo: { value: 220 }, placement: { value: "0" } },
+      lab: standIn({ clock, result: (r: (typeof said)[0]) => said.push(r) }),
+      play() {
+        for (const { from, bars } of runs) {
+          clock.bpm = from;
+          on.start!();
+          bars.forEach((bpm, bar) =>
+            beat({
+              ...{ time: bar, bar, beat: 0, bpm, writtenBpm: bpm },
+              ui: (draw: () => void) => draw(),
+            }),
+          );
+          if (!bars.length) on.stop!();
+        }
+      },
+    };
+    const cut = (head: string) =>
+      cutScript("gap-click-ramp.html", head, "function gapsMode(");
+    runScript(
+      ["let cycles = 0", "let heardStart =", "const report = () =>"]
+        .concat('lab.clock.on("start"', "lab.clock.onBeat(")
+        .concat('lab.clock.on("stop"')
+        .map(cut)
+        .join("\n") + "\nplay();",
+      scope,
+    );
+    return said;
+  }
+  it("counts every cycle, not only once Stop is pressed", () => {
+    const said = play({ from: 70, bars: [70, 70, 70, 70] });
+    expect(said.map(({ reps }) => reps)).toEqual([0, 1, 2, 3]);
+  });
+  it("names the tempos played, not one only counted in", () => {
+    expect(
+      play({ from: 40, bars: [] }, { from: 100, bars: [100, 100] }).at(-1)!
+        .summary,
+    ).toBe("1 cycle at 100 BPM");
+    expect(play({ from: 70, bars: [70, 120, 80] }).at(-1)!.summary).toBe(
+      "2 cycles, from 70 up to 120 BPM",
+    );
+  });
+});
+
+/** Runs a merged tool's own start() over a mode that has something left to say. */
+describe("Timing Trainer: choosing another drill", () => {
+  it("saves and reports what the last one had waiting", () => {
+    const said: string[] = [];
+    let running = true;
+    let stopped = () => {};
+    const old: Record<string, any> = {
+      ...{ alive: true, offs: [() => (stopped = () => {})] },
+      ...{ intervals: [], timeouts: [], observers: [], parts: [] },
+      leave: () => old.alive && said.push("saved"),
+    };
+    stopped = () => old.alive && said.push("result");
+    const scope: Record<string, any> = {
+      active: old,
+      realLab: standIn({
+        clock: {
+          stop() {
+            if (running) stopped();
+            running = false;
+          },
+        },
+      }),
+      window: standIn({ MutationObserver: class {} }),
+      MODES: { switch: () => {} },
+      PANEL_SWITCH: [],
+      BAR_IN: {},
+      switchButtons: [],
+    };
+    runScript(
+      `${cutScript("gap-click-ramp.html", "function start(name) {")} start("switch");`,
+      scope,
+    );
+    expect(said).toEqual(["saved", "result"]);
+    expect(old.alive).toBe(false);
+  });
+});
+
 describe("Timing Trainer: Play with the microphone", () => {
   /** Presses Play once per entry, opening the microphone as told; what happened, in order. */
   async function press(value: string, open: () => Promise<void>, presses = 1) {

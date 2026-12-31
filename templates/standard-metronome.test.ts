@@ -503,6 +503,72 @@ it("Standard Metronome: the bar the practice timer ends on isn't counted", () =>
   expect(scope.sessionBars).toBe(15);
 });
 
+describe("Standard Metronome: the result", () => {
+  const FILE = "standard-metronome.html";
+  /** Plays runs of [bars, BPM, time signature], stopping after each; what was reported, in order. */
+  function play(...runs: [bars: number, bpm: number, signature?: string][]) {
+    let beat = (_: object) => {};
+    let start = () => {};
+    const said: { summary: string; reps: number; measurements: object }[] = [];
+    const clock = {
+      ...{ bpm: 0, speed: 1 },
+      onBeat: (then: typeof beat) => (beat = then),
+      on: (type: string, then: () => void) =>
+        type === "start" && (start = then),
+    };
+    const scope: Record<string, any> = {
+      ...{ held: null, timerEnd: null, timerSeconds: () => 0 },
+      ...{ byBeat: [], levels: [], steps: [], trainer: { checked: false } },
+      silentBar: () => false,
+      silentBeat: () => false,
+      barsWord: (n: number) => (n === 1 ? "bar" : "bars"),
+      lab: { clock, result: (result: (typeof said)[0]) => said.push(result) },
+    };
+    // The session's own lines, as they stand in the template, then what counts and reports.
+    scope.play = () => {
+      for (const [bars, bpm, signature = "4/4"] of runs) {
+        clock.bpm = bpm;
+        scope.plan = { signature, clockBeats: 1 };
+        start();
+        beat({ countingIn: true, beat: 0, bpm, ui: () => {} });
+        for (let bar = 0; bar < bars; bar++)
+          beat({
+            ...{ time: bar, bar, beat: 0, bpm, writtenBpm: bpm },
+            ...{ countingIn: false, ui: (draw: () => void) => draw() },
+          });
+      }
+    };
+    runScript(
+      [
+        ...[
+          "let sessionBars =",
+          "const sessionMeters =",
+          "function report() {",
+        ],
+        ...['lab.clock.on("start"', "lab.clock.onBeat("],
+      ]
+        .map((head) => cutScript(FILE, head))
+        .join("\n") + "\nplay();",
+      scope,
+    );
+    return said;
+  }
+  it("is reported at every bar, so moving on without a Stop keeps it", () => {
+    expect(play([5, 80]).map((result) => result.reps)).toEqual([1, 2, 3, 4, 5]);
+  });
+  it("adds up every run", () => {
+    const said = play([100, 80], [1, 120]).at(-1)!;
+    expect(said.summary).toBe("101 bars of 4/4, 80 up to 120 BPM");
+    expect(said.measurements).toEqual({ BPM: 80, "top BPM": 120, bars: 101 });
+    expect(play([1, 80]).at(-1)!.summary).toBe("1 bar of 4/4 at 80 BPM");
+  });
+  it("names no time signature when there were two, and no tempo only counted in", () => {
+    expect(play([4, 80], [2, 80, "3/4"], [0, 200]).at(-1)!.summary).toBe(
+      "6 bars at 80 BPM",
+    );
+  });
+});
+
 it("Standard Metronome: a pattern comes back with the swing chosen for it", async () => {
   const opened = async (saved: object, preset = false) => {
     const swing = { value: "0" };
