@@ -53,10 +53,16 @@ function measure(
     "tuning",
     "draw",
     "reportTones",
-    `${cut(drone, "function finish()")}; return finish;`,
+    `${cut(drone, "function finish(")}; return finish;`,
   )(
     { points: () => points },
-    { midi: 69, start: 1, last: 1 + 39 * 0.05 },
+    {
+      midi: 69,
+      start: 1,
+      last: 1 + 39 * 0.05,
+      tuning: droneTuning,
+      over: "A (just)",
+    },
     tones,
     element,
     {
@@ -92,6 +98,80 @@ describe("Drone: Measure my notes", () => {
       drone,
     )![1]!;
     expect(stop).toContain("trace.stop()");
+  });
+});
+
+/** A long tone held while Move through the keys (or a hand on Note) changes the drone under it. */
+describe.each([
+  ["the Drone", "chromatic-tuner.html", "function droneMode("],
+  [
+    "its example",
+    "../packages/generator/examples/intonation-drone.html",
+    "function retune()",
+  ],
+])("%s: a note held as the drone moves on", (_, file, after) => {
+  it("is measured against the drone it was held over, and the rest by itself", () => {
+    const fields: Record<string, any> = {
+      root: { value: "A" },
+      tuning: { value: "just" },
+      hold: { value: 2 },
+      name: { textContent: "A" },
+      last: { textContent: "" },
+    };
+    let hear: (reading: { hz: number; time: number }) => void = () => {};
+    let now = 0;
+    const third = 220 * 1.25; // a pure third over A
+    const tones: { midi: number; offset: number; over?: string }[] = [];
+    const scope: Record<string, any> = {
+      $: (id: string) => (fields[id] ??= standIn()),
+      measuring: () => true,
+      tones,
+      drones: [],
+      tuning: () => ({
+        reference: 440,
+        temperament: "just",
+        key: fields.root.value,
+      }),
+      label: () => (fields.name.textContent = fields.root.value),
+      trace: {
+        points: () =>
+          Array.from({ length: Math.round(now * 20) }, (_, i) => ({
+            time: i / 20,
+            pitch: exactPitch(third),
+            clarity: 0.95,
+          })),
+      },
+      lab: {
+        analysis: { stability },
+        mic: { onPitch: (fn: typeof hear) => (hear = fn) },
+        score: {
+          pitch: (hz: number) => ({ midi: Math.round(exactPitch(hz)) }),
+          cents: centsFromNote,
+        },
+        tuning: { current: null, name: () => "C♯" },
+        announce: () => {},
+      },
+    };
+    const { retune, finish } = runScript(
+      `let tone = null;
+       ${cutScript(file, "function retune()", after)}
+       ${cutScript(file, "function finish(", after)}
+       ${cutScript(file, "lab.mic.onPitch(", "const trace = lab.analysis")}
+       return { retune, finish };`,
+      scope,
+    );
+    const holdTo = (end: number) => {
+      for (; now < end; now += 0.05) hear({ hz: third, time: now });
+    };
+    holdTo(3);
+    fields.root.value = "Bb";
+    retune();
+    expect(tones).toHaveLength(1);
+    expect(Math.abs(tones[0]!.offset)).toBeLessThanOrEqual(1);
+    if (tones[0]!.over) expect(tones[0]!.over).toBe("A (just)");
+    holdTo(4); // the rest: too short to count
+    finish();
+    expect(tones).toHaveLength(1);
   });
 });
 
