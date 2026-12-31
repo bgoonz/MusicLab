@@ -58,10 +58,6 @@ export interface TimedPitch {
 }
 
 /**
- * Group pitches that start together into one event (a chord): pitches sorted ascending, the longest
- * length, and `frets` / `fingers` aligned to the pitches (left out when no pitch has one).
- */
-/**
  * A tab gives sounding pitches, but guitars and basses are read an octave up. Their notes as written, with what
  * brings them back to how they sound; other strings (a ukulele, a violin) are written where they sound.
  */
@@ -81,6 +77,10 @@ export function asWritten(
   };
 }
 
+/**
+ * Group pitches that start together into one event (a chord): pitches sorted ascending, the longest
+ * length, and `frets` / `fingers` aligned to the pitches (left out when no pitch has one).
+ */
 export function groupChords(pitches: TimedPitch[]): ParsedNote[] {
   const sorted = [...pitches].sort(
     (a, b) => a.start - b.start || a.midi - b.midi,
