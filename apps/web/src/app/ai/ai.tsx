@@ -4,11 +4,13 @@ import {
   availability,
   blockedBy,
   canRun,
+  lookupAt,
   payWithFor,
   payerFor,
   type Payer,
   type RequestKind,
 } from "./ai-payer";
+import { useBuildPool } from "./build-pool";
 import { AUTO_MODEL, isAuto } from "./ai-progress";
 import {
   EFFORTS,
@@ -46,6 +48,7 @@ import {
   serverGenerator,
   type ToolGenerator,
 } from "../../services/ai/generation";
+import type { PoolStatus } from "../../services/ai/build-pool";
 import { lazyChunk } from "../chunk-recovery";
 import { ChunkBoundary } from "../PageErrorBoundary";
 
@@ -59,7 +62,10 @@ const SignInCard = lazyChunk(
   (m) => m.SignInCard,
 );
 import { useServices } from "../services";
-import { readBuildChoices, saveBuildChoices } from "../../services/ai/build-choices";
+import {
+  readBuildChoices,
+  saveBuildChoices,
+} from "../../services/ai/build-choices";
 import { useUserSettings } from "../settings/settings";
 import { intlLocale, t, useLanguage } from "../../i18n";
 import { explainError } from "../load-state";
@@ -131,6 +137,10 @@ interface AiContextValue {
   freeOffer: FreeOffer | null;
   /** Fetch what every account gets, once (useFreeOffer calls this). */
   needFreeOffer: () => void;
+  /** The monthly pool of free builds, for this person; null until needPool's answer is in. */
+  pool: PoolStatus | null;
+  /** Ask whether the pool would pay for a build (useBuildPoolStatus calls this). */
+  needPool: () => void;
   /** How lesson notes and the planner run: like keySource, plus "free" while free requests are left. */
   assistSource: ToolSource;
   /** The generator for lesson notes and the planner, which can use free requests; null when nothing can. */
@@ -211,7 +221,9 @@ export function AiProvider({ children }: { children: ReactNode }) {
   // Until a signed-in user's free builds are known, the app doesn't decide they need a key.
   const freeLoaded = !hasAllowance || answer !== null;
   const [freeChecks, setFreeChecks] = useState(0);
-  const [freeOffer, setFreeOffer] = useState<FreeOffer | null>(null);
+  // undefined until it has been asked for and answered.
+  const [offer, setFreeOffer] = useState<FreeOffer | null>();
+  const freeOffer = offer ?? null;
   // Fetched when something that shows the offer appears, not on every visit.
   const offerAsked = useRef(false);
   const needFreeOffer = useCallback(() => {
@@ -235,6 +247,14 @@ export function AiProvider({ children }: { children: ReactNode }) {
       });
   }, []);
   const refreshFree = useCallback(() => setFreeChecks((n) => n + 1), []);
+
+  const { pool, needPool } = useBuildPool({
+    auth,
+    userId: user.id,
+    offer,
+    needOffer: needFreeOffer,
+    checks: freeChecks,
+  });
 
   // Free builds belong to the signed-in account; ask again whenever that changes.
   useEffect(() => {
@@ -315,6 +335,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     guest: user.isGuest,
     free,
     unread: settings.aiPayer === "free" && !free && Boolean(freeFailed),
+    pool,
   });
   // The lesson/planner requests don't cover building, and free fixes don't pay for a build.
   const canPay = { build: can.build, assist: can.assist };
@@ -407,10 +428,15 @@ export function AiProvider({ children }: { children: ReactNode }) {
           "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.",
           { count: free?.limit ?? builds },
         ),
-    t(
-      "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
-      { count: builds },
-    ),
+    freeOffer?.pool
+      ? t(
+          "Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
+          { count: builds },
+        )
+      : t(
+          "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
+          { count: builds },
+        ),
   );
   const assistMessage = blocked(
     "assist",
@@ -429,7 +455,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     ),
   );
 
-  const hosted = () => freeGenerator(() => auth.idToken());
+  const hosted = () => freeGenerator(() => auth.idToken(), user.isGuest);
   const forKind = (kind: RequestKind) => {
     const source = sourceFor(kind);
     if (source === "none") return null;
@@ -438,14 +464,17 @@ export function AiProvider({ children }: { children: ReactNode }) {
     const worker = paying(hosted(), payWithFor(kind, payers[kind], can));
     if (payers[kind] !== "free" || !can[kind].key) return worker;
     const key = apiKey ? browserGenerator(apiKey) : serverGenerator();
-    return freeThenKey(worker, key, refreshFree);
+    return freeThenKey(worker, key, refreshFree, user.isGuest);
   };
-  const runLookup = (sentTo?: ToolGenerator["kind"]) =>
-    sentTo !== "server" && !user.isGuest && FREE_API
-      ? hosted()
-      : server?.configured
-        ? serverGenerator()
-        : null;
+  const runLookup = (sentTo?: ToolGenerator["kind"]) => {
+    const at = lookupAt({
+      sentTo,
+      guest: user.isGuest,
+      hosted: Boolean(FREE_API),
+      server: Boolean(server?.configured),
+    });
+    return at && (at === "hosted" ? hosted() : serverGenerator());
+  };
 
   const value = useMemo<AiContextValue>(
     () => ({
@@ -496,6 +525,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
       needFreeOffer,
       freeMessage,
       refreshFree,
+      pool,
+      needPool,
       assistSource,
       assistGenerator: () => forKind("assist"),
       assistMessage,
@@ -517,6 +548,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
       assistSource,
       free,
       freeOffer,
+      pool,
+      needPool,
       freeMessage,
       assistMessage,
       model,
@@ -540,6 +573,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
           {keyOpen === "sign-in" && (
             <SignInCard
               builds={builds}
+              pool={Boolean(freeOffer?.pool)}
               onClose={() => setKeyOpen(false)}
               onUseKey={() => setKeyOpen("key")}
             />
@@ -567,6 +601,18 @@ export function useAi(): AiContextValue {
   const value = useContext(AiContext);
   if (!value) throw new Error("useAi must be used inside <AiProvider>.");
   return value;
+}
+
+/**
+ * Whether the monthly pool would pay for a build now, for something that builds: `needed` when nothing else can run one.
+ * Null until it's known.
+ */
+export function useBuildPoolStatus(needed: boolean): PoolStatus | null {
+  const { pool, needPool } = useAi();
+  useEffect(() => {
+    if (needed) needPool();
+  }, [needed, needPool]);
+  return pool;
 }
 
 /** The model list, for a model picker: asking for it here fetches it the first time. */

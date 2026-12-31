@@ -16,10 +16,13 @@ const c = classes(styles);
  */
 export function SignInCard({
   builds,
+  pool,
   onClose,
   onUseKey,
 }: {
   builds: number;
+  /** Some builds are free without an account (the monthly pool), so the card doesn't say that none are. */
+  pool: boolean;
   onClose: () => void;
   onUseKey: () => void;
 }) {
@@ -52,15 +55,21 @@ export function SignInCard({
         </IconButton>
       </div>
       <p>
-        {builds > 0
+        {pool
           ? tn(
               builds,
-              "Free AI needs an account. Sign in to get {count} free AI tool build. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
-              "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
+              "Sign in to get {count} free AI tool build of your own. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
+              "Sign in to get {count} free AI tool builds of your own. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
             )
-          : t(
-              "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
-            )}
+          : builds > 0
+            ? tn(
+                builds,
+                "Free AI needs an account. Sign in to get {count} free AI tool build. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
+                "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
+              )
+            : t(
+                "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
+              )}
       </p>
       <Button
         variant="primary"

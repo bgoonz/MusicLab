@@ -259,6 +259,127 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("a")).balanceMicro).toBe(before);
   });
 
+  describe("a payment refunded while its dispute or inquiry is open", () => {
+    const PACK = 2_500_000;
+    async function disputed({ spent = 0, disputedCents = 500 } = {}) {
+      const { ledger, payments } = books();
+      const t = live(ledger, checkoutFetch, payments);
+      await t.request("/free/checkout", { user: "a", body: { pack: "small" } });
+      await webhook(t.app, paid());
+      if (spent) {
+        await ledger.hold({ id: "h", uid: "a", amountMicro: spent, now: 1 });
+        await ledger.settle({ id: "h", costMicro: spent, ok: true, now: 2 });
+      }
+      let n = 0;
+      const send = async (type: string, object: object) => {
+        const event = {
+          id: `evt_x${++n}`,
+          type,
+          data: { object: { payment_intent: "pi_1", ...object } },
+        };
+        expect((await webhook(t.app, event)).status).toBe(200);
+      };
+      const open = () =>
+        send("charge.dispute.created", {
+          amount: disputedCents,
+          status: "warning_needs_response",
+        });
+      const refund = (cents: number) =>
+        send("charge.refunded", { amount: 500, amount_refunded: cents });
+      const close = (status = "warning_closed") =>
+        send("charge.dispute.closed", { amount: disputedCents, status });
+      const left = async () => (await ledger.balance("a")).balanceMicro;
+      const owed = async () =>
+        (await payments.openShortfalls()).reduce(
+          (sum, s) => sum + s.amountMicro,
+          0,
+        );
+      await open();
+      return { ledger, open, refund, close, left, owed };
+    }
+
+    it("a full refund isn't given back as credit when the inquiry closes", async () => {
+      const { ledger, open, refund, close, left, owed } = await disputed();
+      expect(await left()).toBe(0);
+      await refund(500);
+      await refund(500);
+      await open();
+      expect(await left()).toBe(0);
+      await close();
+      await close();
+      expect(await left()).toBe(0);
+      expect(await owed()).toBe(0);
+      expect(await ledger.refundedFor("pi_1")).toBe(PACK);
+      expect(await ledger.refundableMicro("a")).toBe(0);
+    });
+
+    it("part refunds leave the rest to come back", async () => {
+      const { ledger, refund, close, left } = await disputed();
+      await refund(100);
+      await refund(200);
+      expect(await left()).toBe(0);
+      await close("won");
+      expect(await left()).toBe((PACK * 3) / 5);
+      expect(await ledger.refundableMicro("a")).toBe((PACK * 3) / 5);
+      expect(await ledger.refundedFor("pi_1")).toBe((PACK * 2) / 5);
+    });
+
+    it("comes out the same when the inquiry closed first", async () => {
+      const { refund, close, left } = await disputed();
+      await close();
+      await refund(200);
+      expect(await left()).toBe((PACK * 3) / 5);
+    });
+
+    it("credit already spent stays owed for what was refunded, once", async () => {
+      const { refund, close, left, owed } = await disputed({
+        spent: 1_000_000,
+      });
+      expect(await owed()).toBe(1_000_000);
+      await refund(500);
+      expect(await owed()).toBe(1_000_000);
+      await close();
+      expect(await left()).toBe(0);
+      expect(await owed()).toBe(1_000_000);
+    });
+
+    it("a pack spent whole is owed once, before and after the inquiry closes", async () => {
+      const { refund, close, left, owed } = await disputed({ spent: PACK });
+      expect(await owed()).toBe(PACK);
+      await refund(200);
+      expect(await owed()).toBe(PACK);
+      await close();
+      expect(await left()).toBe(0);
+      expect(await owed()).toBe((PACK * 2) / 5);
+    });
+
+    it("a refund of the part nobody disputed is taken on top", async () => {
+      const { refund, close, left } = await disputed({ disputedCents: 200 });
+      expect(await left()).toBe((PACK * 3) / 5);
+      await refund(200);
+      expect(await left()).toBe(PACK / 5);
+      await close("won");
+      expect(await left()).toBe((PACK * 3) / 5);
+    });
+
+    it("gives granted credit back as granted, not as money to refund", async () => {
+      const { ledger, refund, close, left } = await disputed({
+        spent: 1_000_000,
+      });
+      await ledger.credit({
+        uid: "a",
+        kind: "grant",
+        amountMicro: 500_000,
+        ref: "gift",
+        now: 3,
+      });
+      await refund(100);
+      await close();
+      expect(await left()).toBe(1_500_000);
+      expect(await ledger.refundableMicro("a")).toBe(1_000_000);
+    });
+  });
+
   describe("refunds pay back only purchased credit; paid credit is spent first (bug hunt A, B)", () => {
     /** Stripe with any number of $5 checkouts (cs_N → pi_N) and refunds that succeed unless `refuse`. */
     const stripe = (refuse = false) => {

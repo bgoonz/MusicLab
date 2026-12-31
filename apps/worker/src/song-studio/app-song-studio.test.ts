@@ -107,7 +107,7 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
       return [notes.monthly, notes.daily, notes.perDay];
     };
     expect(songs()).toEqual([2000, 200, 15]);
-    expect(songs("1")).toEqual([200, 20, 15]);
+    expect(songs("1")).toEqual([181, 18, 15]);
     expect(songs("1", "3")).toEqual([666, 66, 15]);
     // It can only make the budget smaller.
     expect(songs("1", "0.5")).toEqual([2000, 200, 15]);
@@ -216,6 +216,112 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
       expect((await day.ticket({ user: `u${i}` })).status).toBe(200);
     expect((await day.ticket({ user: "zed" })).json.code).toBe(
       "notes_daily_all",
+    );
+  });
+
+  it("gives a song that brought no notes back to the person, not to the month, and not without end", async () => {
+    const t = notes({ monthly: 8, networkDaily: 10 });
+    const fail = async (nonce: string) =>
+      t.report({ nonce, ok: false, at: Math.floor(t.now() / 1000) });
+    const ask = () => t.ticket({ body: { device: DEVICE } });
+    for (let i = 0; i < 3; i++) await fail(String((await ask()).json.song));
+    expect(await t.status({ body: { device: DEVICE } })).toEqual({
+      offered: true,
+    });
+    for (let i = 0; i < 3; i++) expect((await ask()).status).toBe(200);
+    // Three that count now; and six in all is the most, whatever fails.
+    const seventh = await ask();
+    expect(seventh.json.code).toBe("notes_daily");
+    expect(await t.status({ body: { device: DEVICE } })).toMatchObject({
+      code: "notes_daily",
+    });
+    for (let i = 0; i < 2; i++)
+      expect((await t.ticket({ user: `u${i}` })).status).toBe(200);
+    expect((await t.ticket({ user: "zed" })).json.code).toBe("notes_monthly");
+  });
+
+  it("stops a person whose songs all fail at twice their songs for the day", async () => {
+    const t = notes({ monthly: 50, networkDaily: 50 });
+    for (let i = 0; i < 6; i++) {
+      const got = await t.ticket({ user: "ann" });
+      expect(got.status).toBe(200);
+      await t.report({
+        nonce: got.json.song,
+        ok: false,
+        at: Math.floor(t.now() / 1000),
+      });
+    }
+    expect((await t.ticket({ user: "ann" })).json.code).toBe("notes_daily");
+    expect(await t.status({ user: "ann" })).toMatchObject({
+      code: "notes_daily",
+    });
+  });
+
+  it("lets only the one who asked fetch a song's notes again, without counting a song", async () => {
+    const t = notes();
+    const claims = (token: unknown) =>
+      JSON.parse(
+        atob(
+          String(token).split(".")[0]!.replace(/-/g, "+").replace(/_/g, "/"),
+        ),
+      ) as Record<string, unknown>;
+    const again = async (init: {
+      user?: string;
+      ip?: string;
+      body: Record<string, unknown>;
+    }) => {
+      const response = await t.call("/free/notes/again", init);
+      return {
+        status: response.status,
+        json: (await response.json()) as Record<string, unknown>,
+      };
+    };
+    const { song, token } = (await t.ticket({ body: { device: DEVICE } })).json;
+    expect(claims(token).nonce).toBe(song);
+    expect(claims(token)).not.toHaveProperty("use");
+    // As often as it asks, from another network too (a phone that left the house): the same song, a ticket of its own.
+    for (const ip of ["203.0.113.7", "198.51.100.9", "198.51.100.9"]) {
+      const got = await again({ ip, body: { device: DEVICE, song } });
+      expect(got.status).toBe(200);
+      expect(got.json.url).toBe("https://notes.example/transcribe");
+      expect(got.json).not.toHaveProperty("song");
+      expect(claims(got.json.token)).toEqual({
+        v: 1,
+        exp: Math.floor(t.now() / 1000) + 900,
+        nonce: song,
+        use: "again",
+      });
+    }
+    for (let i = 0; i < 2; i++)
+      expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
+    // Another browser, an account, a song nobody asked for, and none at all.
+    const gone = { status: 404, json: { code: "notes_gone" } };
+    expect(
+      await again({ body: { device: "device-fedcba9876543210", song } }),
+    ).toMatchObject(gone);
+    expect(
+      await again({ user: "ann", body: { device: DEVICE, song } }),
+    ).toMatchObject(gone);
+    expect(
+      await again({ body: { device: DEVICE, song: "nobody-at-all" } }),
+    ).toMatchObject(gone);
+    expect(await again({ body: { device: DEVICE } })).toMatchObject(gone);
+    expect((await again({ body: { song } })).status).toBe(400);
+    const hers = (await t.ticket({ user: "ann" })).json.song;
+    expect((await again({ user: "ann", body: { song: hers } })).status).toBe(
+      200,
+    );
+    expect(await again({ user: "bob", body: { song: hers } })).toMatchObject(
+      gone,
+    );
+    // Half an hour after its ticket the service can't have them any more.
+    t.setClock(new Date(t.now() + 29 * 60_000));
+    expect((await again({ user: "ann", body: { song: hers } })).status).toBe(
+      200,
+    );
+    t.setClock(new Date(t.now() + 2 * 60_000));
+    expect(await again({ user: "ann", body: { song: hers } })).toMatchObject(
+      gone,
     );
   });
 
@@ -601,7 +707,8 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
       expect(asked.status).toBe(429);
       expect(asked.json).toEqual({
         code: "stems_tries",
-        error: "Too many tries at separating a song today; try again in 15 hours.",
+        error:
+          "Too many tries at separating a song today; try again in 15 hours.",
       });
       expect(await t.quote(who)).toMatchObject({
         pay: "none",

@@ -82,6 +82,22 @@ describe("AdminReports", () => {
       NOW - 2 * DAY,
     );
 
+    // Two accounts here with one Dropbox count once, and Google Drive doesn't count.
+    for (const [uid, service, tag] of [
+      ["u1", "dropbox", "a"],
+      ["u2", "dropbox", "a"],
+      ["u3", "dropbox", "b"],
+      ["u3", "google-drive", "c"],
+    ])
+      await run(
+        "INSERT INTO cloud_connections (uid, service, connection_id, account_tag, token, key_version, created_at, used_at) VALUES (?, ?, 'id', ?, 'x', 1, ?, ?)",
+        uid,
+        service,
+        tag,
+        NOW,
+        NOW,
+      );
+
     const reports = new AdminReports(db);
     expect(await reports.overview(NOW)).toEqual({
       refunds: { open: 1, openMicro: 2000000 },
@@ -92,6 +108,7 @@ describe("AdminReports", () => {
       lastStripeEventAt: NOW - 3 * DAY,
       relay7d: { holds: 1, chargedMicro: 80000 },
       disputes: { open: 1 },
+      dropbox: { connected: 2 },
     });
     const money = await reports.money();
     expect(money.refunds.map((r) => r.id)).toEqual(["r1", "r2"]);

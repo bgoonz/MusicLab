@@ -445,7 +445,8 @@ export function createMedia(
       check();
       const status = state.stems?.status ?? "off";
       if (status === "off") return false;
-      if (status !== "ready-to-ask") return true;
+      // "asking" too: the player asks because a press didn't count, and the next one may.
+      if (status !== "ready-to-ask" && status !== "asking") return true;
       try {
         await request("media.control", { action: "separate" });
         return true;

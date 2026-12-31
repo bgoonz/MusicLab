@@ -34,11 +34,8 @@ import {
 } from "./layout";
 import { sizeText } from "./size-text";
 import { useStatus } from "./connect/DriveBar";
-import {
-  defaultToolFor,
-  handToTool,
-  type DefaultTool,
-} from "./opening/open-in";
+import { handToTool } from "./opening/handed";
+import { defaultToolFor, type DefaultTool } from "./opening/open-in";
 import { cloudProblem, readEntry } from "./opening/read-entry";
 import { placeText } from "./saving/SavedToast";
 import { showInTab } from "./opening/show-in-tab";

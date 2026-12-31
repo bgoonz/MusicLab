@@ -156,7 +156,7 @@ const AREAS: [string, string, string][] = [
     "the name of the file just saved",
   ],
   [
-    "files/opening/pick.tsx",
+    "files/opening/pick-dialog.tsx",
     '<strong className={c("pick-name")} data-help-private>{file.name}',
     "a file's name in the chooser",
   ],

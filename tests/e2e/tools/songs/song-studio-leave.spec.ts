@@ -10,6 +10,7 @@ import { toolFrame } from "../../helpers";
 const NO_WORKER =
   "This app has no Worker address, so it writes no instruments apart: run with E2E_FREE_API=https://free.test.";
 const SONG = "01-strum-pop-c.mp3";
+const GUIDE = "/guides/song-chords-tempo-key-score-guide";
 const mp3 = () => ({
   name: SONG,
   mimeType: "audio/mpeg",
@@ -88,12 +89,16 @@ async function standInNotes(page: Page) {
 }
 
 /** Opens the song, names its band and leaves for another page while the service writes it. */
-async function sendAndLeave(page: Page, seen: { songs: number }) {
+async function sendAndLeave(
+  page: Page,
+  seen: { songs: number },
+  from = "/templates/song-studio",
+) {
   page.on("filechooser", () => {});
   const offered = page
     .waitForRequest("**/free/offer*", { timeout: 30_000 })
     .catch(() => null);
-  await page.goto("/templates/song-studio");
+  await page.goto(from);
   test.skip(!(await offered), NO_WORKER);
   const frame = toolFrame(page);
   await frame.getByRole("button", { name: "Open a song" }).press("Enter");
@@ -172,5 +177,20 @@ test("reloaded meanwhile, the same job is asked after, and the notice opens the 
   await notice.getByRole("link", { name: "Open in Song Studio" }).click();
   await writtenAgain(page);
   await expect(notice).toHaveCount(0);
+  expect(seen).toMatchObject({ tickets: 1, songs: 1 });
+});
+
+// The guide runs Song Studio itself, and says that its page can be left too.
+test("left from Song Studio's guide, the song is finished as well", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const seen = await standInNotes(page);
+  await sendAndLeave(page, seen, GUIDE);
+  seen.ready = true;
+  const notice = page.getByTestId("song-notice");
+  await expect(notice).toContainText("Your song is ready", { timeout: 60_000 });
+  await notice.getByRole("link", { name: "Open in Song Studio" }).click();
+  await writtenAgain(page);
   expect(seen).toMatchObject({ tickets: 1, songs: 1 });
 });

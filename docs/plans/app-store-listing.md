@@ -145,6 +145,16 @@ switched on. Apple counts as collected what is sent off the device in a way that
 - **Change the sentence** "recordings stay on the device" above to "recordings stay on the device, or go to the person's own Google Drive or
   Dropbox if they connect it".
 
+**Song Studio's separating and notes services: check the audio answer before submitting** (31 December 2026). "Not collected" for audio
+holds only while no song leaves the phone. Modal, whose computers both services run on, can hold what was sent and what came back for up
+to 7 days ([its security page](https://modal.com/docs/guide/security)), which is longer than the moment Apple allows.
+
+- **The apps offer neither** (`SENDS_SONGS` in `apps/web/src/sandbox/media/stems.ts`, 31 December 2026). They are built without the App Check
+  key (`scripts/build-prod.mjs native`), and the Worker gives no ticket without App Check, so a press could only be refused. Audio stays "not
+  collected". Tested in code, not looked at on a phone.
+- **If App Check is made to work in the app** and the offers come back: declare audio, in the label, the manifest and the sentence "recordings
+  stay on the device" above, before that build is submitted.
+
 If the app later adds analytics, crash reporting, purchases or AI, update all three: the label, the
 manifest and the policy.
 

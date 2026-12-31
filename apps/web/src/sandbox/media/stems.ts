@@ -16,8 +16,10 @@ import type { PartSource } from "../transcription/part-loudness";
 import { decodeAudio } from "../../services/recordings/decode-audio";
 import { waveformPeaks } from "../../services/recordings/takes";
 import { fetchFreeOffer } from "../../services/ai/generation";
+import { stemsDevice } from "../../services/device-id";
 import { msg, t } from "../../i18n";
 import { workerFetch } from "../../services/worker-request";
+import { IS_NATIVE } from "../../platform";
 
 /**
  * Stems for the media player (docs/plans/song-studio.md). The musician's song goes to the separation
@@ -105,9 +107,17 @@ export function stemsFromZip(bytes: ArrayBuffer): StemSet {
   return set;
 }
 
+/**
+ * Whether this build may send a song to the separation and notes services. Not the iPhone and Android apps: they carry
+ * no App Check key, and the Worker gives no ticket without one, so a press there could only be refused (31 December 2026).
+ * Making them work in the app also changes its App Store answer about audio (docs/plans/app-store-listing.md).
+ */
+export const SENDS_SONGS = !IS_NATIVE;
+
 let offered: Promise<boolean> | null = null;
 /** Whether the separation service is set up (the Worker's public offer), asked until it answers. */
 export function stemsAreOffered(): Promise<boolean> {
+  if (!SENDS_SONGS) return Promise.resolve(false);
   offered ??= fetchFreeOffer()
     .catch(() => null)
     .then((offer) => {
@@ -145,37 +155,6 @@ export class StemsRefusal extends Error {
     readonly code: string,
   ) {
     super(message);
-  }
-}
-
-const DEVICE_KEY = "practice-lab.stems-device";
-const DEVICE = /^[\w-]{16,64}$/;
-let pageDevice: string | null = null;
-
-function localStore(): Pick<Storage, "getItem" | "setItem"> | null {
-  try {
-    return globalThis.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * This browser's random id, sent only signed out: the Worker counts free songs by it and by the
- * network, so clearing it doesn't start the count again. Kept for the page when storage is blocked.
- */
-export function stemsDevice(
-  storage: Pick<Storage, "getItem" | "setItem"> | null = localStore(),
-): string {
-  try {
-    const kept = storage?.getItem(DEVICE_KEY);
-    if (kept && DEVICE.test(kept)) return kept;
-    if (!storage) throw new Error("no storage");
-    const made = crypto.randomUUID();
-    storage.setItem(DEVICE_KEY, made);
-    return made;
-  } catch {
-    return (pageDevice ??= crypto.randomUUID());
   }
 }
 

@@ -21,9 +21,9 @@ export const FIXED_SETTINGS = {
   INDEXNOW_KEY: "fa1fd02abd93888cd65b992868737663",
 
   // With a model for each part (NOTES_PARTS), how many of NOTES_MONTHLY_MAX's and NOTES_DAILY_MAX's songs each song counts as:
-  // 10 is 200 a month and 20 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is
-  // about 9.3 cents, so 200 of them stay under $20 (docs/plans/song-studio-transcription.md).
-  NOTES_PARTS_COST: "10",
+  // 11 is 181 a month and 18 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is
+  // about 10.7 cents, so 181 of them stay under $20 (docs/plans/song-studio-transcription.md).
+  NOTES_PARTS_COST: "11",
 
   // Held from the free budget while a build runs; the real cost is charged when it ends. A first Opus build
   // measured $0.66 on 2026-11-30, so this holds a little more than that.
@@ -40,6 +40,20 @@ export const FIXED_SETTINGS = {
   PAID_BUILD_HOLD_USD: "2",
   // Live-lesson TURN relay: credit per one-hour credential.
   TURN_HOUR_USD: "1",
+
+  // The monthly pool of free builds (docs/plans/monthly-build-pool.md; POOL_LIVE and POOL_RENEWS_DAY are in
+  // wrangler.toml). A little under the $100 of credits, then the brakes: a day's share, builds for one person (an
+  // account or a browser) and for one network, a day and a month.
+  POOL_CAP_USD: "95",
+  POOL_DAILY_USD: "8",
+  POOL_PERSON: "2:6",
+  POOL_NETWORK: "4:15",
+  // Dollars a month for one network, fixes included (Bryan, 31 December). A run starts only while the $2 it sets
+  // aside still fits, so about a dozen builds.
+  POOL_NETWORK_USD: "10",
+  // The most one build can cost, set aside while it runs: a cold Opus build is about $0.65, and a second try fits.
+  POOL_RESERVE_USD: "2",
+  POOL_MODEL: "anthropic/claude-opus-5.5:medium",
 
   // Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
   // question (credits are 140 per dollar of model cost, so $0.0714: at $0.0715 exactly 10 credits fell just short), and short answers. HELP_DAILY_MAX is in

@@ -35,6 +35,7 @@ import {
   practiceImageSrc,
   relatedPages,
 } from "./seo";
+import { toolGuideSlug } from "./practice-routes";
 import { TEMPLATES, templateSource } from "../templates/templates";
 import { useTemplateLoad } from "../templates/useTemplate";
 import { LoadFailed, NotFoundPage } from "../../app/load";
@@ -43,7 +44,7 @@ import { classes } from "../../app/interaction/classes";
 import { ToolPageLayout } from "../../tool/ToolPageLayout";
 import type { ToolCommand } from "../../tool/commands";
 import { addTemplateToTools } from "../../tool/add-template";
-import { downloadTool } from "../export/files";
+import { exportTool } from "../export/export-tool";
 import { ActionError, useAction } from "../../app/interaction/action";
 import { AccuracyLink } from "../../accuracy/AccuracyLink";
 import foldStyles from "../../tool/PermissionBadges.module.css";
@@ -191,7 +192,7 @@ export function PracticePage() {
     Boolean(tool) && {
       slot: "export",
       label: t("Export"),
-      onSelect: () => tool && downloadTool(tool),
+      onSelect: () => tool && void exportTool(tool),
       testId: "export-tool",
     },
   ];
@@ -324,6 +325,16 @@ export function PracticePage() {
           </p>
           {copy}
           <Ratings toolKey={templateKey(page.file)} />
+          {toolGuideSlug(page.file) && (
+            <p className={c("muted small")}>
+              <Link
+                to={`/guides/${toolGuideSlug(page.file)}`}
+                data-testid="tool-guide-link"
+              >
+                {t("Guide: every setting, and how it works")}
+              </Link>
+            </p>
+          )}
         </>
       }
     />

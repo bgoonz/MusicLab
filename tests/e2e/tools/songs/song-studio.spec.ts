@@ -833,12 +833,13 @@ test("every instrument chosen has a staff with its name, also when nothing was h
   await ask.getByRole("button", { name: "Write it down" }).press("Enter");
   await expect(frame.locator("#status")).toContainText("but for those it couldn't tell apart, which share one", { timeout: 120_000 });
   await expect(frame.locator("#staves")).toHaveText(
-    "Staves, top to bottom: Voice, Strings and Trumpet, Electric Guitar, Piano, Organ, Bass Guitar, Drums. Nothing was heard for: Electric Guitar. Press a clef to see and hear its staff alone, or a bar to go there.",
+    "Staves, top to bottom: Voice, Electric Guitar, Strings and Trumpet, Piano, Organ, Bass Guitar, Drums. Nothing was heard for: Electric Guitar. Press a clef to see and hear its staff alone, or a bar to go there.",
   );
   // Seven instruments' staves, the piano's and the organ's two each, every one with its name and its clef's button.
   const clefs = frame.locator("#sheet .lab-sheet-clefs button:not([aria-hidden])");
   await expect(clefs).toHaveCount(9);
-  for (const name of ["Voice", "Electric Guitar", "Organ", "Bass Guitar", "Drums"])
+  // The page beside the AI's box is narrow: a name over 14 letters is written short there, a shared staff's too.
+  for (const name of ["Voice", "E. Gtr.", "Str., Tpt.", "Piano", "Organ", "Bass Guitar", "Drums"])
     await expect(frame.locator("#sheet svg text").filter({ hasText: name }).first()).toBeAttached();
   // A clef big enough for a finger where the staves leave room, and never over the next.
   const boxes = await clefs.evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, bottom, width }) => ({ top, bottom, width })));
@@ -2379,7 +2380,7 @@ test("one press on Separate the instruments separates the song, signed out, with
     .getByRole("button", { name: "Stems", exact: true })
     .press("Enter");
   await expect(separateButton).toBeVisible();
-  await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
+  await expect(frame.locator("#parts-help")).toContainText("can hold a copy of the song and the result for up to 7 days");
   await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
   expect(sent.tickets).toEqual([]);
 
@@ -2481,6 +2482,30 @@ test("before another song is separated, Song Studio says when those kept take a 
   await frame.getByRole("button", { name: "See them in Settings" }).click();
   await expect(page).toHaveURL(/\/settings#songs$/);
   await expect(page.getByTestId("songs-row")).toContainText("Old song.mp3");
+});
+
+// On the live site a press that wasn't counted (31 December 2026) left the tool's button dead: only the player's sent.
+test("a press on Separate that didn't count is followed by one that does", async ({ page }) => {
+  test.setTimeout(240_000);
+  const { offered, sent } = await standInStems(page);
+  await page.goto("/templates/song-studio");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  test.skip(!(await offered), NO_WORKER);
+  await frame.getByRole("button", { name: "Stems", exact: true }).press("Enter", { timeout: 60_000 });
+  const button = frame.getByRole("button", { name: "Separate the instruments" });
+  await expect(button).toBeVisible({ timeout: 60_000 });
+  // From a script, with the focus on the app and not in the tool: not the musician's press.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await button.evaluate((el: HTMLElement) => el.click());
+  await expect(frame.locator("#parts-status")).toContainText("in the player's Instruments");
+  expect(sent.uploads).toBe(0);
+  // A real mouse press counts by itself: Chrome remembers an earlier one for 5 s, so wait until it can't help.
+  await page.waitForTimeout(6_000);
+  await button.click();
+  await expect(frame.locator("#hear")).toBeVisible({ timeout: 60_000 });
+  expect(sent.uploads).toBe(1);
 });
 
 // A song is never sent to be separated twice (Bryan, 29 December 2026).
@@ -2640,7 +2665,7 @@ test("Stems: one press splits the song into six tracks, each heard alone, left o
   await expect(frame.locator("#parts-help")).toContainText(
     "Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest.",
   );
-  await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
+  await expect(frame.locator("#parts-help")).toContainText("can hold a copy of the song and the result for up to 7 days");
   await expect(frame.locator("#parts-status")).toHaveText(
     "2 of 2 free separations left today without an account.",
     {

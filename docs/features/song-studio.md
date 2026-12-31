@@ -93,7 +93,8 @@ stacked under anything else.
   that to get confused with the existing functionality"). Before a song is separated: what the screen is ("Split
   the recording into its instruments: vocals, drums, bass, guitar, piano and the rest ..."), the one-press offer
   with its price and what leaves the device, every reason it can't (a video, over six and a half minutes, the free
-  songs used up), and where the app can't separate at all, "Separating isn't available here." Under it, **Bring
+  songs used up), and where the app can't separate at all (the iPhone and Android apps too:
+  [why](../plans/app-store-listing.md#app-privacy)), "Separating isn't available here." Under it, **Bring
   out** (bass, middle or treble of the whole song, no separating needed). While it works, the same sentence as
   above the score. After: **a track per part**, Vocals, Drums, Bass, Guitar, Piano and Other instruments (a song
   separated before 20 December, or by a rolled-back service: Vocals, Drums, Bass and Other instruments, "guitars,
@@ -149,7 +150,8 @@ stacked under anything else.
   the bar its last new sound starts in (a last chord ringing on is not a bar).
 - **Separating is one press, never by itself.** The app sends a song only on a press in the tool
   (`controller.ts` `#pressedInTool`; a file chooser ends the press), with what leaves the device and what it
-  costs beside the button ([rule 9](../interaction-standard.md#every-page)). A song separated before is found on
+  costs beside the button ([rule 9](../interaction-standard.md#every-page)). When a press can't be counted (the tool
+  hadn't the focus, or a script pressed), the player asks; the next press in the tool still sends the song. A song separated before is found on
   the device and written from its parts with nothing pressed.
 - **Not yet:** lyrics; correcting one chord by pressing it; a marker that follows the song on the pages.
 
@@ -281,11 +283,11 @@ the browser having cleared its private files. Until then nothing about stems sho
 a song, [plan](../archive/plans/song-studio.md#decided-stems-behind-credits-bryan-17-december-2026)). Free for everyone, a
 UTC day at a time, nothing charged:
 
-| Who | Songs a day (UTC) | Then |
-| --- | --- | --- |
-| Signed out | 2 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56): clearing the id on the same network doesn't start over | "Sign in for 10 a day, or try again tomorrow" |
-| Account | 10 | "Try again tomorrow" |
-| Everyone together | 50, signed in and out, failed songs too: what bounds the Modal bill | "Free separations are used up for today. Try again tomorrow." |
+| Who               | Songs a day (UTC)                                                                                                                              | Then                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Signed out        | 2 per browser (a random id in localStorage) and per network (IPv4 address or IPv6 /56): clearing the id on the same network doesn't start over | "Sign in for 10 a day, or try again tomorrow"                 |
+| Account           | 10                                                                                                                                             | "Try again tomorrow"                                          |
+| Everyone together | 50, signed in and out, failed songs too: what bounds the Modal bill                                                                            | "Free separations are used up for today. Try again tomorrow." |
 
 - `POST /free/stems/status` says whether the next song can go (`free` with how many are left today, or `none` with
   the sentence why); the player shows it beside the button and passes it to the tool as `lab.media.stems.message`.
@@ -364,7 +366,7 @@ Studio's offer to separate say so. Clear this device (signed in) deletes them to
   under the front door's 140 s; the zip 41 MB. A 2-minute song 43 s from cold on the live app. `Stems.run` logs
   both times (`modal app logs practice-lab-stems`).
 - A development build can separate on the Mac instead of the service: `localStorage["practice-lab:local-stems"] =
-  "1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/local-stems.ts`).
+"1"` with `services/stems/local_server.py` running (`apps/web/src/sandbox/media/local-stems.ts`).
 - Roll back: [docs/rollback.md](../rollback.md) (the 21 December stems row).
 
 **The service** ([E27](../human-tasks.md#e27), [log](../log/2026-12-17-e27-stems.md)). BS-RoFormer-SW (above; Demucs
@@ -372,7 +374,7 @@ htdemucs until 21 December) on one T4 GPU
 at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
 `https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
 and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
-GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing. A small CPU
+GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing of ours (Modal itself can keep a Function's inputs and outputs for up to 7 days, by its security page). A small CPU
 front door (`stems_web`) checks everything first: the ticket's signature and expiry, that it hasn't been spent (a
 shared `modal.Dict`, `practice-lab-stems-spent`), the size, that the file is audio and its length (ffprobe). Only then
 does it call the GPU (`Stems.run`), so a fake ticket, junk or a song too long never wakes a GPU (checked live: after
@@ -416,12 +418,15 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`), and there Settings has **Who writes each
   part**: Auto, or another model ([how](../../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
 - **A model for each part of a separated song** (31 December 2026, only while the Worker has `NOTES_PARTS = "1"`): Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor
-  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as ten: 200 a month, 20 a day.
+  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as eleven: 181 a month, 18 a day.
   [Why these, the licences and the cost](../plans/song-studio-transcription.md#release-a-model-for-each-part); [off again](../rollback.md#notes-models).
 - **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
   (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 15 per account or signed-out browser
   (`NOTES_PER_DAY`) and 30 per network signed out (`NOTES_NETWORK_DAILY`). Each ticket is a row in D1 `notes_uses`
-  (hashes only, nothing about the song); the service reports how it ended to `POST /notes/settle`.
+  (hashes only, nothing about the song); the service reports how it ended to `POST /notes/settle`. A song that gave no
+  notes doesn't count against the person, up to as many again as their limit; it does count for everyone's month and day.
+- **Fetching the notes again:** the service deletes the recording when it is written and keeps the notes about 10
+  minutes, for an app whose connection dropped ([how](../../services/transcription/README.md#how-it-runs)).
 - **Asked as a song opens:** "What's playing in this song?" lists the instruments; **Write it down** has MuScriptor
   write them, **Not sure: the usual way** (or Escape) doesn't. The beat and chords are found meanwhile; the notes
   wait for the answer. Asked once a song (kept with it); Settings' **Instruments in the song** changes it after.

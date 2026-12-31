@@ -264,18 +264,18 @@ describe("as shipped (wrangler.toml, settings.ts)", () => {
   };
   const both = { DROPBOX_APP_KEY: "key", DROPBOX_APP_SECRET: "secret" };
 
-  it("offers Dropbox to staff on the website, and to nobody else", async () => {
-    expect(await offered(both, "staff")).toEqual(["google-drive", "dropbox"]);
-    expect(await offered(both, "ana")).toEqual(["google-drive"]);
-    for (const who of ["staff", "ana"])
+  it("offers both services to every account on the website, and nothing in the iPhone app yet", async () => {
+    for (const who of ["staff", "ana"]) {
+      expect(await offered(both, who)).toEqual(["google-drive", "dropbox"]);
       expect(await offered(both, who, IOS)).toEqual([]);
+    }
   });
 
   it.each([
     ["the key", { ...both, DROPBOX_APP_KEY: "" }],
     ["the secret", { ...both, DROPBOX_APP_SECRET: undefined }],
-  ])("offers staff only Drive, as before, without %s", async (_, more) => {
-    expect(await offered(more, "staff")).toEqual(["google-drive"]);
+  ])("offers only Drive, as before, without %s", async (_, more) => {
+    expect(await offered(more, "ana")).toEqual(["google-drive"]);
   });
 });
 

@@ -55,3 +55,22 @@ it("sends no six parts to a service whose Worker doesn't mention them", async ()
   expect(await notesAreOffered()).toBe(true);
   expect(notesTakeSix()).toBe(false);
 });
+
+it("offers neither in the iPhone and Android apps, where the Worker would refuse the song", async () => {
+  vi.doMock("../../platform", async (original) => ({
+    ...(await original<typeof import("../../platform")>()),
+    IS_NATIVE: true,
+  }));
+  try {
+    offer.fetch.mockResolvedValue({ stems: { perDay: 10 }, notes: { perDay: 15, parts: true } });
+    const { stemsAreOffered } = await import("./stems");
+    const { notesAreOffered, notesOfferedNow, notesTakeSix } = await import("../transcription/hosted-parts");
+    expect(await stemsAreOffered()).toBe(false);
+    expect(await notesAreOffered()).toBe(false);
+    expect(notesOfferedNow()).toBe(false);
+    expect(notesTakeSix()).toBe(false);
+    expect(offer.fetch).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("../../platform");
+  }
+});

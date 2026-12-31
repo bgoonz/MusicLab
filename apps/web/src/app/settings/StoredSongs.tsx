@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { sizeText } from "../../files/size-text";
 import { intlLocale, t, tn } from "../../i18n";
 import {
@@ -33,15 +33,20 @@ export function StoredSongs() {
   const [aLot, setALot] = useState(false);
   const [error, setError] = useState("");
 
+  // The list is read again after each press, and a reading from before the delete can end last: only the newest counts.
+  const newest = useRef(0);
   const load = useCallback(async () => {
+    const mine = ++newest.current;
     try {
       const songs = await storedSongs();
       const shown = songs.filter((song) => !leaving.has(song.folder));
-      setALot(await takesALot(shown));
+      const much = await takesALot(shown);
+      if (mine !== newest.current) return;
+      setALot(much);
       setAll(shown);
       setError("");
     } catch (failure) {
-      setError(explainError(failure));
+      if (mine === newest.current) setError(explainError(failure));
     }
   }, []);
   useEffect(() => {

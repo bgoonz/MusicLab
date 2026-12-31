@@ -368,16 +368,17 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 
 ### Cost and wait
 
-- **A 5-minute song with every part: 7.2 cents, billed. A 2-minute one with keys, bass and drums: 2.2 cents**, against 0.9 with MuScriptor alone. Live, about 0.5 comes on top: MuScriptor's machine
+- **A 5-minute song with every part: 7.2 cents, billed (8.1 with MuScriptor's drums, as released). A 2-minute one with keys, bass and drums: 2.2 cents**, against 0.9 with MuScriptor alone. Live, about 0.5 comes on top: MuScriptor's machine
   waits 30 s for the next song. Bryan first approved 3 to 4 cents, which was Dettato's and Tsumugi's work alone, then this (31 December).
 - The 5-minute song had no singer that MuScriptor heard, so Dettato's voice ran to its end: the dear case. With one it is stopped early, up to about 1.2 cents less.
 - All machines start together, so the wait is the longest of them, about 2 minutes instead of 5. Bryan asked for Dettato's voice to run beside its guitar; it is stopped as soon as MuScriptor hears a
   singer, which saves up to a cent. Starting it only when no singer is heard would save it always and make those songs about 90 s slower.
-- **The monthly budget isn't raised.** With `NOTES_PARTS` on, every song counts as `NOTES_PARTS_COST` (10, in `apps/worker/src/settings.ts`): **200 songs a month and 20 a day for everyone**, instead of
-  2,000 and 200. The longest song allowed (6.5 minutes, every part, no singer) is about 9.3 cents, worked out from the bill, so 200 of them are $18.60, under Modal's $20 limit, which separation shares.
+- **The monthly budget isn't raised.** With `NOTES_PARTS` on, every song counts as `NOTES_PARTS_COST` (11, in `apps/worker/src/settings.ts`): **181 songs a month and 18 a day for everyone**, instead of
+  2,000 and 200. With MuScriptor's drums, as released, the 5-minute song was billed 8.1 cents (`ap-Um4YGH37psikKE4XHGQFwB`). The longest song allowed (6.5 minutes, every part, no singer) is then about
+  10.7 cents, worked out from that bill with MuScriptor's idle 30 s, so 181 of them are about $19.40, under Modal's $20 limit, which separation shares. It was 10, for 200 songs, by the first bill (7.2 cents).
   Chosen because it needs no new data: it also counts a cheap song as a dear one. Counting by length and parts would allow more songs, but the ticket is given before the Worker
-  knows either, so the app would have to say and the service check it. Worth building if 200 a month turns out too few.
-- **Tests on Modal: $1.73 left** of Bryan's $2 (16.3 cents billed on 30 December, 10.3 on 31 December). Temporary `modal run` only.
+  knows either, so the app would have to say and the service check it. Worth building if 181 a month turns out too few.
+- **Tests on Modal: $1.65 left** of Bryan's $2 (16.3 cents billed on 30 December, 18.4 on 31 December). Temporary `modal run` only.
 - Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
 
 ### Steps

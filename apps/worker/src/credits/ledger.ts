@@ -329,7 +329,8 @@ export class CreditLedger {
    *   first, then from granted;
    * - a positive refund (a cancelled automatic refund `…:undo`) puts paid credit back;
    * - a won dispute (`…:dispute-won`, an adjustment before 7 December) puts back what its `…:dispute`
-   *   took, into the pools it came from.
+   *   took, into the pools it came from; less what a refund had put back before it (`…:dispute-returned:…`), which
+   *   counts as paid credit first.
    */
   async paidCreditMicro(uid: string): Promise<number> {
     const { results } = await this.db
@@ -353,6 +354,12 @@ export class CreditLedger {
           amountMicro,
           disputedPaid.get(ref) ?? amountMicro,
         );
+        paid += toPaid;
+        granted += amountMicro - toPaid;
+      } else if (ref?.includes(":dispute-returned:")) {
+        const won = `${ref.slice(0, ref.indexOf(":dispute-returned:"))}:dispute-won`;
+        const toPaid = Math.min(amountMicro, disputedPaid.get(won) ?? 0);
+        disputedPaid.set(won, (disputedPaid.get(won) ?? 0) - toPaid);
         paid += toPaid;
         granted += amountMicro - toPaid;
       } else if (kind === "purchase" || kind === "refund") {
@@ -872,6 +879,24 @@ export class CreditLedger {
       )
       .first<{ total: number }>();
     return row?.total ?? 0;
+  }
+
+  /**
+   * What a payment's dispute still has of the account's credit: what it took, less what refunds of the same payment
+   * put back to take themselves (`…:dispute-returned:…`), and nothing once it was given back (`…:dispute-won`).
+   */
+  async disputeHeldMicro(paymentRef: string): Promise<number> {
+    const row = await this.db
+      .prepare(
+        "SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE ref IN (?1, ?2) OR ref LIKE ?3 ESCAPE '\\'",
+      )
+      .bind(
+        `${paymentRef}:dispute`,
+        `${paymentRef}:dispute-won`,
+        `${paymentRef.replace(/[\\%_]/g, (m) => `\\${m}`)}:dispute-returned:%`,
+      )
+      .first<{ total: number }>();
+    return Math.max(0, row?.total ?? 0);
   }
 
   async entry(id: string): Promise<CreditEntry | null> {

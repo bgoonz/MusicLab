@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GUIDE_DATES } from "./src/guides/dates.ts";
 import { GUIDE_SLUGS } from "./src/guides/slugs.ts";
+import { TOOL_GUIDES, toolGuidePath } from "./src/guides/tools/tool-guides.ts";
 import {
   PAGE_SOURCES,
   isoDay,
@@ -20,6 +21,7 @@ import {
   primaryImage,
   publicPages,
   sitemapEntry,
+  toolGuideJsonLd,
   type CommunityFacts,
 } from "./prerender.ts";
 import {
@@ -348,11 +350,40 @@ describe("sitemap images", () => {
         ),
       );
       expect(xml.match(/<image:image>/g)!.length).toBe(
-        7 + GUIDE_SLUGS.length + PRACTICE_PAGES.length,
+        7 + GUIDE_SLUGS.length + TOOL_GUIDES.length + PRACTICE_PAGES.length,
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("a tool's guide in search", () => {
+  const guide = TOOL_GUIDES[0]!;
+  const practice = PRACTICE_PAGES.find((page) => page.file === guide.file)!;
+
+  it("has the tool's own picture, and the day its words changed", () => {
+    expect(pageImagePath(toolGuidePath(guide))).toBe(
+      practiceImageSrc(practice),
+    );
+    expect(pageChanged(toolGuidePath(guide))).toBe(guide.updated);
+  });
+
+  it("is an article about the tool on its practice page, not a second page for the tool", () => {
+    const [article, crumbs] = toolGuideJsonLd(guide, SITE)["@graph"] as Record<
+      string,
+      unknown
+    >[];
+    expect(article).toMatchObject({
+      "@type": "TechArticle",
+      headline: guide.title,
+      url: `${SITE}/guides/${practice.slug}-guide`,
+      about: { "@id": `${SITE}/practice/${practice.slug}#app` },
+    });
+    expect(JSON.stringify(practiceJsonLd(practice, SITE))).toContain(
+      `"@id":"${SITE}/practice/${practice.slug}#app"`,
+    );
+    expect(crumbs).toMatchObject({ "@type": "BreadcrumbList" });
   });
 });
 
