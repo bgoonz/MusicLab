@@ -263,7 +263,9 @@ function Room({
   );
   /** Back in the call without that check: what was off stays off. */
   const [startWith] = useState(() =>
-    checked ? lastMedia(roomId, user.id) : { mic: true, camera: true },
+    checked
+      ? lastMedia(roomId, user.id)
+      : { mic: true, camera: true, music: true },
   );
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
@@ -274,7 +276,7 @@ function Room({
   const [takeOver, setTakeOver] = useState(false);
   const [left, setLeft] = useState(false);
   const leftNow = useRef(false);
-  const [music, setMusic] = useState(true);
+  const [music, setMusic] = useState(startWith.music);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
   const [transcribe, setTranscribe] = useState(false);
   const [written, setWritten] = useState<TranscriptSegment[]>([]);
@@ -413,8 +415,12 @@ function Room({
   const { micOn, cameraWanted } = call;
   useEffect(() => {
     if (active)
-      rememberMedia(roomId, user.id, { mic: micOn, camera: cameraWanted });
-  }, [active, roomId, user.id, micOn, cameraWanted]);
+      rememberMedia(roomId, user.id, {
+        mic: micOn,
+        camera: cameraWanted,
+        music,
+      });
+  }, [active, roomId, user.id, micOn, cameraWanted, music]);
   const metronome = useSharedMetronome(call.channel, role);
   const [metroBpm, setMetroBpm] = useState(80);
   /** How loud the other person is here (their video element's volume), to balance against your own instrument. */
