@@ -16,7 +16,7 @@ import {
   UNDO_MS,
   currentUndo,
   dismissUndo,
-  showNotice,
+  showUndo,
   subscribeUndo,
   undoInTime,
   type UndoNote,
@@ -94,10 +94,16 @@ function Message({ note }: { note: UndoNote }) {
 
   async function undo() {
     setBusy(true);
+    setFailed(false);
     try {
       const late = () => {
         // The message has gone; a newer one isn't replaced.
-        if (!currentUndo()) showNotice(t("Couldn't bring it back."));
+        if (!currentUndo() && note.onUndo)
+          showUndo({
+            message: t("Couldn't bring it back."),
+            onUndo: note.onUndo,
+            undoLabel: t("Try again"),
+          });
       };
       if (await undoInTime(note, late)) dismissUndo(note.id);
     } catch {
@@ -119,7 +125,7 @@ function Message({ note }: { note: UndoNote }) {
       <span className={c("text")} data-testid="undo-text">
         {failed ? t("Couldn't bring it back.") : note.message}
       </span>
-      {note.onUndo && !failed && (
+      {note.onUndo && (
         <Button
           size="sm"
           variant="primary"
@@ -127,7 +133,7 @@ function Message({ note }: { note: UndoNote }) {
           disabled={busy}
           onClick={() => void undo()}
         >
-          {note.undoLabel ?? t("Undo")}
+          {failed ? t("Try again") : (note.undoLabel ?? t("Undo"))}
         </Button>
       )}
       <button

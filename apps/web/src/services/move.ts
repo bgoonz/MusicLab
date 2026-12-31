@@ -134,7 +134,11 @@ const RECORD_ORDER: readonly [string, 1 | -1][] = [
   ["score", 1],
 ];
 
-/** Tools whose own `best` is better the lower it is: Rhythm Reading keeps the average milliseconds off. */
+/**
+ * Tools whose own `best` is better the lower it is: Rhythm Reading keeps the average milliseconds off. It says
+ * so itself now (`bestIs: "lowest"` beside the best), which a copy of it carries too; this is for what it saved
+ * before.
+ */
 const LOWER_IS_BETTER: ReadonlySet<string> = new Set([
   "template:rhythm-reading",
   "rhythm-reading",
@@ -173,6 +177,16 @@ function mergeTally(account: Plain, device: Plain, shared: boolean): Plain {
   return out;
 }
 
+/** Several tallies by name (Staff Writer's `{ note: …, interval: … }`): each keeps both histories. */
+function mergeTallies(account: Plain, device: Plain, shared: boolean): Plain {
+  const out: Plain = { ...account, ...device };
+  for (const name of Object.keys(out)) {
+    const [a, d] = [account[name], device[name]];
+    if (isPlain(a) && isPlain(d)) out[name] = mergeTally(a, d, shared);
+  }
+  return out;
+}
+
 /** A list of things that each have an id (My tabs in the Tab & Riff Trainer): made work, not a setting. */
 const isKeptList = (value: unknown): value is { id: string }[] =>
   Array.isArray(value) &&
@@ -196,7 +210,7 @@ function sameStart(a: string, b: string): number {
  * C-1 (Bryan, 16 December 2026): after "Sign in to keep your score", when the account already has
  * progress for that tool, keep the best of both. What a tool saves is its own JSON, so this goes by
  * the names the templates use: a `best…` number keeps the higher (`best`, `bestBpm`, a held tone's
- * seconds), and a `best…` map (`bests`) the better record per key; a `tally` keeps both histories, and a list of
+ * seconds; the lower one beside `bestIs: "lowest"`), and a `best…` map (`bests`) the better record per key; a `tally` (and each of `tallies`) keeps both histories, and a list of
  * things with ids (tabs someone wrote) every one of them. Everything else
  * (settings, the last pair or level chosen) is the device's, since that is what was just played, and
  * per-mode slots (`{ slots: { tuner: … } }`) are merged the same way, one level at a time. `toolId` is whose
@@ -214,6 +228,10 @@ export function bestOfBoth(
   if (isNumber(account) && isNumber(device)) return Math.max(account, device);
   if (!isPlain(account) || !isPlain(device)) return device;
   const out: Plain = { ...account, ...device };
+  const lowest =
+    LOWER_IS_BETTER.has(toolId) ||
+    account.bestIs === "lowest" ||
+    device.bestIs === "lowest";
   for (const key of Object.keys(out)) {
     const a = account[key];
     const d = device[key];
@@ -227,8 +245,10 @@ export function bestOfBoth(
       out[key] = merged;
     } else if (key === "tally" && isPlain(a) && isPlain(d))
       out[key] = mergeTally(a, d, shared);
+    else if (key === "tallies" && isPlain(a) && isPlain(d))
+      out[key] = mergeTallies(a, d, shared);
     else if (/^best/.test(key) && isNumber(a) && isNumber(d))
-      out[key] = LOWER_IS_BETTER.has(toolId) ? Math.min(a, d) : Math.max(a, d);
+      out[key] = lowest ? Math.min(a, d) : Math.max(a, d);
     else if (isKeptList(a) && isKeptList(d)) out[key] = mergeKept(a, d);
     else if (isPlain(a) && isPlain(d))
       out[key] = bestOfBoth(a, d, toolId, shared);

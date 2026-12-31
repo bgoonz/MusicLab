@@ -227,7 +227,7 @@ export function useGeneration(deps: GenerationDeps) {
       return;
     }
     // It's running again. A failure below puts it back.
-    if (carryOn) clearPausedBuild(user.id);
+    if (carryOn) clearPausedBuild(user.id, carryOn.path);
     abort.current?.abort();
     const previous = running.current;
     if (previous?.cancel) void previous.cancel(previous.runId);
@@ -588,8 +588,7 @@ export function useGeneration(deps: GenerationDeps) {
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
     // A paused build on the page this one was started from is replaced by it; one paused on another
     // page is still that page's to carry on.
-    if (run.startedOn !== undefined && loadPausedBuild(owner, run.startedOn))
-      clearPausedBuild(owner);
+    if (run.startedOn !== undefined) clearPausedBuild(owner, run.startedOn);
     const apart =
       elsewhere && location.pathname !== `/t/${saved.manifest.id}/edit`;
     setState((s) => ({
@@ -949,7 +948,7 @@ export function useGeneration(deps: GenerationDeps) {
     },
     /** Forget the paused build. */
     discardPaused: () => {
-      clearPausedBuild(user.id);
+      clearPausedBuild(user.id, location.pathname);
       setState({ busy: false });
     },
     /** Stop the free run that's already going and start the request that was just refused. */

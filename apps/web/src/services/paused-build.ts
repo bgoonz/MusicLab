@@ -39,22 +39,63 @@ export function isCreditsStop(code: string | undefined) {
   return code === CREDITS_SHORT_CODE || code === NO_CREDITS_CODE;
 }
 
-export function savePausedBuild(owner: string, paused: PausedBuild) {
+/** How many pages' builds are kept: the oldest makes room. */
+const PAUSED_KEPT = 5;
+
+/** Every paused build kept for this account, newest first; old and unreadable ones are left out. */
+function read(owner: string, now: number): PausedBuild[] {
   try {
-    localStorage.setItem(key(owner), JSON.stringify(paused));
-  } catch {
-    // Pictures can fill the quota: keep the words, which matter most.
-    try {
-      const { images: _images, ...request } = paused.request as {
-        images?: string[];
-      } & GenerateRequest;
-      localStorage.setItem(
-        key(owner),
-        JSON.stringify({ ...paused, request: request as GenerateRequest }),
+    const raw = localStorage.getItem(key(owner));
+    if (!raw) return [];
+    // Before 30 December 2026 only one was kept, not a list.
+    const parsed = JSON.parse(raw) as PausedBuild | PausedBuild[];
+    return [parsed]
+      .flat()
+      .filter(
+        (build) =>
+          build?.request &&
+          typeof build.path === "string" &&
+          now - build.pausedAt <= PAUSED_KEEP_MS,
       );
-    } catch {
-      // Storage unavailable: the bar still offers Continue until the page is left.
-    }
+  } catch {
+    return [];
+  }
+}
+
+/** False when this device has no room for them (or no storage at all). */
+function write(owner: string, builds: PausedBuild[]): boolean {
+  try {
+    if (builds.length) localStorage.setItem(key(owner), JSON.stringify(builds));
+    else localStorage.removeItem(key(owner));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function withoutPictures(build: PausedBuild): PausedBuild {
+  const { images: _images, ...request } = build.request as {
+    images?: string[];
+  } & GenerateRequest;
+  return { ...build, request: request as GenerateRequest };
+}
+
+/** Keep the build for the page it stopped on, beside the ones other pages wait to carry on with. */
+export function savePausedBuild(owner: string, paused: PausedBuild) {
+  const builds = [
+    paused,
+    ...read(owner, Date.now()).filter((build) => build.path !== paused.path),
+  ].slice(0, PAUSED_KEPT);
+  if (write(owner, builds)) return;
+  // Pictures can fill the quota: they go first, the oldest build's before the others', and the words stay.
+  for (let i = builds.length - 1; i >= 0; i--) {
+    builds[i] = withoutPictures(builds[i]!);
+    if (write(owner, builds)) return;
+  }
+  // Still no room: the oldest builds go. With no storage at all, Continue is offered until the page is left.
+  while (builds.length > 1) {
+    builds.pop();
+    if (write(owner, builds)) return;
   }
 }
 
@@ -64,30 +105,15 @@ export function loadPausedBuild(
   path: string,
   now = Date.now(),
 ): PausedBuild | null {
-  try {
-    const raw = localStorage.getItem(key(owner));
-    if (!raw) return null;
-    const paused = JSON.parse(raw) as PausedBuild;
-    if (
-      !paused?.request ||
-      typeof paused.path !== "string" ||
-      now - paused.pausedAt > PAUSED_KEEP_MS
-    ) {
-      clearPausedBuild(owner);
-      return null;
-    }
-    return paused.path === path ? paused : null;
-  } catch {
-    return null;
-  }
+  return read(owner, now).find((build) => build.path === path) ?? null;
 }
 
-export function clearPausedBuild(owner: string) {
-  try {
-    localStorage.removeItem(key(owner));
-  } catch {
-    // Nothing to clear.
-  }
+/** Forget the build this page waits to carry on with; other pages keep theirs. */
+export function clearPausedBuild(owner: string, path: string) {
+  write(
+    owner,
+    read(owner, Date.now()).filter((build) => build.path !== path),
+  );
 }
 
 const runningKey = (owner: string) => `practice-lab:running-build:${owner}`;
