@@ -1457,7 +1457,10 @@
   ];
   let canName = !!lab.media.canHearParts; // may turn true a moment later (namesArrived)
   /** Who writes the notes, to credit. */
-  const notesBy = () => lab.media.notesBy || "MuScriptor (Kyutai, Mirelo)";
+  const MUSCRIPTOR = "MuScriptor (Kyutai, Mirelo)";
+  const notesBy = () => lab.media.notesBy || MUSCRIPTOR;
+  /** Whether MuScriptor wrote the separated parts alone, rather than a model for each. */
+  const alone = () => notesBy() === MUSCRIPTOR;
   let namedTimer = 0;
   /** The instruments ticked, in the list's order. */
   const named = () =>
@@ -2329,7 +2332,7 @@
     progress(
       at(0),
       key.includes("|parts")
-        ? `Writing down each instrument from its separated part${lab.media.notesBy ? "" : " (MuScriptor)"}…`
+        ? `Writing down each instrument from its separated part${alone() ? " (MuScriptor)" : ""}…`
         : "Writing down each instrument (MuScriptor)…",
     );
     // Written already, from the whole song or by other models: if this fails, those notes stay and it isn't asked again.
@@ -2532,7 +2535,7 @@
           : single
             ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
             : namedHeard && stemLines && !chosenOne()
-              ? `Written down${lab.media.notesBy && namedHeard.includes("|parts") ? "" : " by MuScriptor"}, each instrument named on its own staff: check it by ear.`
+              ? `Written down${namedHeard.includes("|parts") && !alone() ? "" : " by MuScriptor"}, each instrument named on its own staff: check it by ear.`
               : stemLines && !chosenOne()
                 ? "Written down, each instrument from its own part: check it by ear."
                 : "Written down from listening: check it by ear.",

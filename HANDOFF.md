@@ -143,9 +143,10 @@ the live site shows no such setting: only a server on this computer, with a deve
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 - **For release: the full Auto mix, Tsumugi included** (Bryan, 31 December, about 00:56, replacing "without Tsumugi"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)). Built and
-  switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`. `npm run checks`
-  and the three service tests pass with main merged in (`d9315fd8`); so do the browser tests for Song Studio, About, songs and media, and usability (Song Studio
-  and About also with a Worker address). **Not run:** the many other specs `npm run e2e:changed` lists for `ToolFrame.tsx` (the landing runs the full suite), and none turns the full mix on in a browser. Nothing sent or deployed.
+  switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`.
+- **Tested switched on, from the song to the score** ([how](docs/plans/song-studio-transcription.md#from-the-song-to-the-score-31-december-on-this-mac-nothing-on-modal)): a browser test that stays, and once with the real models on this Mac. It
+  found that the credits never reached Song Studio; fixed, so the parts are now **service, then sandbox and app, the Worker last**. `npm run checks`, the three service tests and the Song Studio
+  and About browser tests (with a Worker address) pass on main's grouped folders. **Not run:** the rest of the browser suite (the landing runs it). Nothing sent or deployed.
 - **Cost, decided (Bryan, 31 December, about 03:48): "Go on"** at about 7 cents a full song, 200 songs a month and 20 a day. **Still his:** whose drums (Tsumugi's make the written page worse: exactly right 44 %, with MuScriptor's 60 %), deploying the Modal service, turning it on.
 
 **Next step:** Bryan's answer on the drums (the Song-lab handoff chat is asking him), then his yes to deploying. Nothing lands before that.

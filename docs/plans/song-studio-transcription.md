@@ -355,6 +355,15 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
 The cold start was about 100 s, against 14 s for MuScriptor alone on 20 December; it was each image's first day, so it may shorten. Not tried on Modal: stopping Dettato's voice
 when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts included.
 
+### From the song to the score (31 December, on this Mac, nothing on Modal)
+
+- **In the suite:** "A model for each part on the app's service" in `song-studio.spec.ts` (needs `E2E_FREE_API=https://free.test`): a song with its six parts, the offer with `parts`, a
+  stand-in service that reads which channel each part came in, and every staff's notes on the finished score. Then Tsumugi fails on two parts: MuScriptor's notes are there and the page says so.
+- **Once with the real models:** a minute of the Hozier song through the app, the service's own code (`app.py`, with a stand-in for Modal) and all three models. Voice 80 notes, guitar 236,
+  keys 111, bass 96, drums: each staff has as many notes as its model wrote. With Tsumugi left out, MuScriptor wrote keys, bass and drums. The files are in `scratch/split-specialists/real-door`.
+- **Faults it found, fixed:** the credit to Dettato and Tsumugi never reached Song Studio (the sandbox didn't pass it on; now also with a late offer), "Written down by MuScriptor" stood under a score it hadn't
+  written alone, and a failed model went unsaid on the live path. **So the sandbox goes out too.**
+
 ### Cost and wait
 
 - **A 5-minute song with every part: 7.2 cents, billed. A 2-minute one with keys, bass and drums: 2.2 cents**, against 0.9 with MuScriptor alone. Live, about 0.5 comes on top: MuScriptor's machine
@@ -373,7 +382,7 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
 2. ~~The timed run and the budget count.~~ Done, and Bryan goes on at that cost. Still open: whose drums.
-3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, with main merged in); a rollback row.
+3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, on main's grouped folders); a rollback row.
 4. Bryan's yes, then the service, the sandbox and the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy
