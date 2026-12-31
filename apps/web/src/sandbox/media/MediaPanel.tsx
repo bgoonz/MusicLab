@@ -28,8 +28,15 @@ import {
   useState,
   type DragEvent,
 } from "react";
-import { clampLoop, formatTime, waveformPeaks } from "../../services/recordings/takes";
-import { decodeAudio, roomToDecode } from "../../services/recordings/decode-audio";
+import {
+  clampLoop,
+  formatTime,
+  waveformPeaks,
+} from "../../services/recordings/takes";
+import {
+  decodeAudio,
+  roomToDecode,
+} from "../../services/recordings/decode-audio";
 import { classes } from "../../app/interaction/classes";
 import { createMediaGraph, type MediaGraph } from "./mediaGraph";
 import { CHOOSER_SHOWN_MS } from "./choose-now";

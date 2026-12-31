@@ -11,7 +11,9 @@ const { decodeAudio, gap } = vi.hoisted(() => ({
   gap: { next: null as (() => void) | null },
 }));
 vi.mock("../../services/recordings/decode-audio", async (original) => ({
-  ...(await original<typeof import("../../services/recordings/decode-audio")>()),
+  ...(await original<
+    typeof import("../../services/recordings/decode-audio")
+  >()),
   decodeAudio,
 }));
 // The passage's end and the quiet after it come when the test says so.
