@@ -42,6 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
+- 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
@@ -120,6 +121,23 @@ mobile versions too, above all because of Google Drive and Dropbox. **Not landed
 
 **Next step:** land with part `app`, then a new TestFlight build for the tab.
 ### 30 December 2026 — Bug hunt, round 1 (`claude/bug-hunt-2026-12-30-2ad61c`, Claude Opus, two sessions)
+### 30 December 2026 — The best note model for each instrument, researched (Claude Opus, cloud session)
+
+[The report](docs/investigations/instrument-transcription-models.md) extends the [bench](tests/bench/specialists/README.md): one table (best to use, best to try
+privately, today's, for each instrument), then scores, sizes and licences with links. Branch `claude/awesome-goldberg-lc10sw`, docs only, nothing to deploy.
+No model was downloaded or run.
+
+- **Keyboards:** Dettato stays the choice. The split looks like the limit, not the note model: five models tie on real keys. DeFormer (December, non-commercial) splits electric
+  piano, organ and synth into a part of their own. No specialist for electric piano or organ exists that could be found.
+- **Also new:** Harmonica has downloadable weights, rebuilt by a third party with no licence; SheetSage2 leads for the voice (non-commercial).
+- **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
+  Transkun the bench ran is already the hardened version.
+- **Bryan listened to the localhost version** (`claude/dettato-notes`, on his Mac only) on 30 December: Dettato sounds better than today's notes. What is left before a release is in
+  that branch's own entry: the licence question, then a timed Modal run with his OK to the amount.
+- **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
+
+**Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
+### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
 
 Every area of the website, its tools, the Worker and the iPhone app's web code read afresh, the beta features most deeply. 409 findings listed, 20 of
 them High; 382 fixed with tests ([the list, and what waits for Bryan](docs/plans/bug-hunt-2026-12-30.md)). Parts **sandbox,worker,app**; no

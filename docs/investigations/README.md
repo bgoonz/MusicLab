@@ -21,6 +21,9 @@ for a press in a tool.
 [Speakers that leak in a live lesson](lesson-echo.md) (30 December): how others handle echo, how surely the app notices it, and why it
 isn't removed live.
 
+[The best model for each instrument](instrument-transcription-models.md) (30 December): what turns a recording of one instrument into notes, which
+licences allow it here, and what the Mac should measure next.
+
 ## Archived research
 
 - [07 · Builder token spend](../archive/research/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).
