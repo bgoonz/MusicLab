@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -846,9 +846,13 @@
   // The parts to hear: one switch each, and one for each hand of a piano.
   function listParts(off) {
     const { parts, staves } = sheet.info;
-    const tab = /<sign>TAB</.test(sheet.xml); // the same notes written twice, not two hands
+    // A part with a tab staff has the same notes written twice, not two hands.
+    const tabs = sheet.xml
+      .split(/<part[\s>]/)
+      .slice(1)
+      .map((music) => /<sign>\s*TAB/.test(music));
     const hands = (part) =>
-      !tab && staves.filter((stave) => stave.part === part).length === 2;
+      !tabs[part] && staves.filter((stave) => stave.part === part).length === 2;
     const pianos = parts.filter((_, part) => hands(part)).length;
     const list = parts.flatMap((name, part) =>
       hands(part)

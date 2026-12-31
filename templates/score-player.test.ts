@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 // Score Player's adaptive practice (plan rank 2, 19 December 2026): after a Wait for me run with wrong
 // notes, the weakest bars loop in Wait for me until clean twice, then in time from 70% up to the
@@ -359,4 +359,41 @@ it("Score Player: Wait for me unticked while the browser asks for MIDI leaves th
   answer(true);
   await asked;
   expect(scope.running).toBe(false);
+});
+
+it("Score Player: a guitar's tab leaves the pianist's two hands to switch", () => {
+  const part = (id: string, ...signs: string[]) =>
+    `<part id="${id}"><measure number="1"><attributes>${signs
+      .map((sign, i) => `<clef number="${i + 1}"><sign>${sign}</sign></clef>`)
+      .join("")}</attributes></measure></part>`;
+  const switches = (parts: string[], xml: string) => {
+    const staves = parts.flatMap((name, i) =>
+      [0, 1].map((staff) => ({ part: i, staff, name })),
+    );
+    const names: string[] = [];
+    runScript(
+      `let silent = []; ${cutScript("score-player.html", "function listParts(")} listParts([]);`,
+      {
+        sheet: standIn({ info: { parts, staves }, xml }),
+        document: {
+          createElement: () =>
+            standIn({
+              append: (_: unknown, name: string) =>
+                name && names.push(name.trim()),
+            }),
+        },
+        Option: function () {},
+      },
+    );
+    return names;
+  };
+  const list = "<part-list><score-part/></part-list>";
+  const guitar = part("P1", "G", "TAB");
+  const piano = part("P2", "G", "F");
+  expect(switches(["Guitar", "Piano"], list + guitar + piano)).toEqual([
+    "Guitar",
+    "Right hand",
+    "Left hand",
+  ]);
+  expect(switches(["Guitar"], list + guitar)).toEqual(["Guitar"]);
 });
