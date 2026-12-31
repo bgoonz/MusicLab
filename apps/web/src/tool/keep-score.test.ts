@@ -18,6 +18,13 @@ describe("keep your score", () => {
   });
 });
 
+it("a chord looked up or a page printed is no score to keep", () => {
+  const looked = { reps: 1, measurements: { chords: 1 } };
+  expect(isScoredResult(looked, "theory-calculator")).toBe(false);
+  expect(isScoredResult(looked, "staff-paper")).toBe(false);
+  expect(isScoredResult(looked, "standard-metronome")).toBe(true);
+});
+
 describe("signing in to keep a score made in a saved setup", () => {
   const kept = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {

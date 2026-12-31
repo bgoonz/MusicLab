@@ -678,20 +678,57 @@ C G Am F</textarea>
   let chart = null; // lab.charts.parse of it
   let charts = new Map(); // the chart in each key, by semitones up
 
-  // Through the keys: the chart moved up by `shift` semitones (section names and marks stay).
-  const transposeText = (text, shift) =>
+  /**
+   * The key a chart's chords are in, so moved ones are spelled in the key they reach (C♯m7 F♯7 B, not
+   * D♭m7 G♭7 B): the one most chords belong to, the first and last counting twice; null when none fits.
+   */
+  function keyOf(shown) {
+    const { Chord, Key, Note } = lab.theory;
+    const triad = (symbol) => {
+      const { tonic, quality } = Chord.get(symbol);
+      return tonic ? `${Note.chroma(tonic)} ${quality}` : "";
+    };
+    const symbols = shown.bars
+      .flatMap((bar) => bar.chords.map((chord) => chord.symbol))
+      .filter(Boolean);
+    const heard = symbols.map(triad);
+    let best = null;
+    let top = 0;
+    for (const root of "C Db D Eb E F F# G Ab A Bb B".split(" ")) {
+      const minor = Key.minorKey(root);
+      for (const [mode, chords] of [
+        ["", Key.majorKey(root).triads],
+        ["m", [...minor.natural.triads, minor.harmonic.triads[4]]],
+      ]) {
+        const fits = chords.map(triad);
+        const score =
+          heard.filter((t) => fits.includes(t)).length +
+          (heard[0] === fits[0]) +
+          (heard.at(-1) === fits[0]);
+        if (score > top) [best, top] = [{ root, mode }, score];
+      }
+    }
+    if (!best || top < heard.length * 0.6) return null;
+    // Its tonic as the chart writes it (C♯ or D♭).
+    const same = (tonic) => Note.chroma(tonic) === Note.chroma(best.root);
+    const tonics = symbols.map((symbol) => Chord.get(symbol).tonic);
+    return (tonics.find((t) => t && same(t)) ?? best.root) + best.mode;
+  }
+
+  // Through the keys: the chart, written in `key`, moved up by `shift` semitones (section names and marks stay).
+  const transposeText = (text, shift, key) =>
     !shift
       ? text
       : text.replace(/\[[^\]]*\]|[^\s|:[\]]+/g, (token) =>
           token.startsWith("[")
             ? token
-            : lab.patterns.transposeChord(token, shift),
+            : lab.patterns.transposeChord(token, shift, key),
         );
   function chartFor(shift) {
     if (!charts.has(shift))
       charts.set(
         shift,
-        lab.charts.parse(transposeText(baseText, shift), {
+        lab.charts.parse(transposeText(baseText, shift, shift && keyOf(chart)), {
           beatsPerBar: playingBeats,
         }),
       );

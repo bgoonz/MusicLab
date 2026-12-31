@@ -4,8 +4,6 @@ import * as Tone from "tone";
 import {
   LIMITS,
   SDK_VERSION,
-  SessionResultSchema,
-  describeIssues,
   jsonByteLength,
   prepareExport,
   resolveSettings,
@@ -23,10 +21,18 @@ import {
 import { createActivityReporter } from "./activity";
 import { connectInterruptions } from "./sound/interruptions";
 import { connectLockScreen } from "./timing/lock-screen";
-import { connectRemote, type Remote, type RemoteHandlers } from "./timing/remote";
+import {
+  connectRemote,
+  type Remote,
+  type RemoteHandlers,
+} from "./timing/remote";
 import type { Drone, Sound } from "./sound/sound";
 import { browserOutputLatency, createClock } from "./timing/clock";
-import { createTiming, type OutputInfo, type TimingHost } from "./timing/timing";
+import {
+  createTiming,
+  type OutputInfo,
+  type TimingHost,
+} from "./timing/timing";
 import { drift } from "./input/drift";
 import { createTrace, range, stability, vibrato } from "./input/trace";
 import {
@@ -45,14 +51,11 @@ import {
   type TuningOptions,
 } from "./theory/tuning";
 import { centsFrom, describePitch, scoreTiming } from "./input/analysis";
-import {
-  matchPerformance,
-  timingWords,
-  DEFAULT_WINDOWS,
-} from "./input/match";
+import { matchPerformance, timingWords, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { random } from "./theory/random";
+import { sessionResult } from "./saving/result";
 import { createTally, type TallyOptions } from "./saving/tally";
 import { createRecoverableSound } from "./sound/sound-recovery";
 import { onSampleFailure, setSoundChoices } from "./sound/samples";
@@ -103,8 +106,19 @@ export {
 } from "./ui/parts/model";
 
 export type { BeatInfo, BeatCallback, Clock } from "./timing/clock";
-export type { Meter, Position, RangeOptions, TempoPlan } from "./timing/position";
-export type { Drum, Instrument, Pitch, Sound, SynthInstrument } from "./sound/sound";
+export type {
+  Meter,
+  Position,
+  RangeOptions,
+  TempoPlan,
+} from "./timing/position";
+export type {
+  Drum,
+  Instrument,
+  Pitch,
+  Sound,
+  SynthInstrument,
+} from "./sound/sound";
 export { SAMPLED_INSTRUMENTS, DRUM_KIT } from "./sound/sound-catalog";
 export { positionAt } from "./timing/position";
 export { installPanel, PANEL_SELECTOR, type PanelState } from "./ui/panel";
@@ -128,7 +142,11 @@ export type {
   RandomRhythm,
   RhythmCell,
 } from "./theory/randomizer";
-export type { GuitarOptions, GuitarShape, KeyboardOptions } from "./chords/voicings";
+export type {
+  GuitarOptions,
+  GuitarShape,
+  KeyboardOptions,
+} from "./chords/voicings";
 export type { Midi, TimedMidiNote } from "./input/midi";
 export type { Onset, PitchReading, TimingResult } from "./input/analysis";
 export type {
@@ -144,7 +162,11 @@ export type {
   ReadingResult,
   WrittenNote,
 } from "./reading";
-export type { LibraryEntry, LibraryFilter, LibraryFormat } from "./score/library";
+export type {
+  LibraryEntry,
+  LibraryFilter,
+  LibraryFormat,
+} from "./score/library";
 export type { YouTubeOptions } from "./recordings/youtube";
 export type { Chart, ChartBar, ChartChord } from "./chords/charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
@@ -162,7 +184,11 @@ export type { NamingSystem, NoteLabelOptions } from "./theory/note-names";
 export type { Numeral, NumeralKind } from "./theory/numerals";
 export type { ToneRow } from "./theory/tone-row";
 export type { TunerCourse, TunerInstrument } from "./theory/tuner-instruments";
-export type { VideoLinkInfo, VideoOptions, VideoShowOptions } from "./recordings/video";
+export type {
+  VideoLinkInfo,
+  VideoOptions,
+  VideoShowOptions,
+} from "./recordings/video";
 export type {
   MidiNotes,
   MidiOptions,
@@ -328,6 +354,16 @@ function createLab(host: LabHost, loaded: LoadedModules) {
     () => stopClock(),
   );
   const clock = createClock(sound, () => timing.offset);
+  /** What lets lab.takes and lab.looper drop the count-in clicks still to come. */
+  const countIns = {
+    timers: {
+      now: () => Tone.getContext().now(),
+      setTimeout: (callback: () => void, seconds: number) =>
+        Tone.getContext().setTimeout(callback, seconds),
+      clearTimeout: (id: number) => void Tone.getContext().clearTimeout(id),
+    },
+    onClockStop: (cancel: () => void) => void clock.on("stop", cancel),
+  };
   stopClock = () => clock.stop();
   if (host.activity) {
     const activity = createActivityReporter(host.activity);
@@ -540,6 +576,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
         countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
         click: (time, accent) => sound.click(time, { accent }),
+        ...countIns,
       },
     ),
     /**
@@ -560,12 +597,14 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         now: () => clock.now(),
         toWall: audioTimeToWallClock,
         fromWall: wallClockToAudioTime,
-        wallNow: () => performance.timeOrigin + performance.now() + clockShift(),
+        wallNow: () =>
+          performance.timeOrigin + performance.now() + clockShift(),
         // Tempo in the meter's own beats (a 6/8 bar is six eighths), as played.
         bpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
         beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
         nextDownbeat: () => clock.nextDownbeat(),
         click: (time, accent) => sound.click(time, { accent }),
+        ...countIns,
       },
     ),
     /**
@@ -697,15 +736,10 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * tally changes; each report replaces the previous one. All fields are optional:
      * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ],
      * correctItems: [ "item" ] }. Missed items go back to review box 1; correct ones move up a box.
+     * Only the first 30 missed items and the last 60 correct ones are kept.
      */
     result(result: SessionResult): void {
-      const parsed = SessionResultSchema.safeParse(result);
-      if (!parsed.success) {
-        throw new TypeError(
-          `lab.result: ${describeIssues(parsed.error, "result")}`,
-        );
-      }
-      host.report?.(parsed.data);
+      host.report?.(sessionResult(result));
     },
 
     /**

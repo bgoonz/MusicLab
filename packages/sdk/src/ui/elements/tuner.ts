@@ -22,6 +22,7 @@ import {
   historyStrokes,
   historySummary,
   type CentsPoint,
+  centsText,
 } from "../trace-layout";
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
 
@@ -359,7 +360,7 @@ export function tuner({
         announce(
           inTune
             ? `${spokenNote(note)}, in tune`
-            : `${spokenNote(note)}, ${Math.abs(Math.round(cents))} cents ${side}`,
+            : `${spokenNote(note)}, ${centsText(Math.abs(Math.round(cents)))} ${side}`,
         );
       }
       this.classList.add("heard");

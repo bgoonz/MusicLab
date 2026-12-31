@@ -671,6 +671,75 @@ describe("practice progress offline", () => {
       expect(server.data).toEqual({ a: 5, b: 3 });
     });
 
+    it("a Reset on another device isn't undone by a tool left open here", async () => {
+      const { server, open, elsewhere, later } = cached({
+        bpm: 60,
+        best: 20,
+        bests: { a: { right: 9 }, b: 5 },
+        tally: { C: "110", D: "1" },
+        tallies: { note: { C: "1" } },
+        mine: [tab("a", "a")],
+      });
+      const repo = open();
+      await repo.load("t");
+      elsewhere(null);
+      later(HOUR);
+      const played = {
+        bpm: 60,
+        best: 20,
+        bests: { a: { right: 9 }, b: 7 },
+        tally: { C: "1100", D: "1" },
+        tallies: { note: { C: "11" } },
+        mine: [tab("a", "a"), tab("n", "new")],
+      };
+      const left = {
+        bpm: 60,
+        best: 0,
+        bests: { b: 7 },
+        tally: { C: "0" },
+        tallies: { note: { C: "1" } },
+        mine: [tab("n", "new")],
+      };
+      await repo.save("t", played);
+      await repo.flush();
+      expect(server.data).toEqual(left);
+      // The tool still shows its old results and sends them each time.
+      await repo.save("t", { ...played, bpm: 70 });
+      await repo.flush();
+      expect(server.data).toEqual({ ...left, bpm: 70 });
+      await repo.save("t", { ...played, bpm: 70, best: 22 });
+      await repo.flush();
+      expect(server.data).toEqual({ ...left, bpm: 70, best: 22 });
+    });
+
+    it("the first save of a tool goes whole though the account has nothing", async () => {
+      const { server, open, later, net } = cached(null);
+      const repo = open();
+      await repo.load("t");
+      net.failNext = true;
+      await repo.save("t", { best: 4, tally: { C: "1" } });
+      later(HOUR);
+      await repo.flush();
+      expect(server.data).toEqual({ best: 4, tally: { C: "1" } });
+    });
+
+    it("a best reset here stays reset after another device's data was met", async () => {
+      const { server, open, elsewhere, later } = cached({ best: 20, ref: 440 });
+      const repo = open();
+      await repo.load("t");
+      elsewhere({ best: 20, ref: 442 });
+      later(HOUR);
+      await repo.save("t", { best: 0, ref: 440 });
+      await repo.flush();
+      expect(server.data).toEqual({ best: 0, ref: 442 });
+      // A new best made there meanwhile stays.
+      elsewhere({ best: 25, ref: 442 });
+      later(HOUR);
+      await repo.save("t", { best: 3, ref: 440 });
+      await repo.flush();
+      expect(server.data).toEqual({ best: 25, ref: 442 });
+    });
+
     it("keeps no second copy of what was sent", async () => {
       const { open, store } = cached({ best: 1 });
       const repo = open();

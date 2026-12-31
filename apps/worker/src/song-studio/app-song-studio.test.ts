@@ -1,5 +1,5 @@
 import { notesKey, type NotesLimits } from "./notes";
-import { stemsToken } from "./stems";
+import { stemsToken, untilNextDay } from "./stems";
 import { describe, expect, it } from "vitest";
 import type { FreeOffer } from "@practice-lab/protocol";
 import { readConfig } from "../config";
@@ -386,7 +386,7 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     ).toBe(true);
   });
 
-  it("gives a browser 2 free songs a day signed out, then asks it to sign in or come back tomorrow", async () => {
+  it("gives a browser 2 free songs a day signed out, then asks it to sign in or come back when the day is over", async () => {
     const t = stems();
     expect(await t.quote({ body: { device: DEVICE } })).toEqual({
       pay: "free",
@@ -400,7 +400,7 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     expect(third.status).toBe(429);
     expect(third.json.code).toBe("stems_sign_in");
     expect(third.json.error).toBe(
-      "You've used today's 2 free separations without an account. Sign in for 10 a day, or try again tomorrow.",
+      "You've used today's 2 free separations without an account. Sign in for 10 a day, or try again in 12 hours.",
     );
     expect(third.json.error).not.toMatch(/credit|cent|\$/);
     // Clearing the browser's storage (a new id) on the same network doesn't start over…
@@ -478,7 +478,7 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     expect(eleventh.status).toBe(429);
     expect(eleventh.json.code).toBe("stems_daily");
     expect(eleventh.json.error).toBe(
-      "You've used today's 10 free separations. Try again tomorrow.",
+      "You've used today's 10 free separations; try again in 12 hours.",
     );
     expect(await t.quote({ user: "ann" })).toMatchObject({
       pay: "none",
@@ -494,7 +494,7 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     expect((await t.quote({ user: "bob" })).pay).toBe("free");
   });
 
-  it("stops everyone at 50 songs a day together, signed in and out, and says to try tomorrow", async () => {
+  it("stops everyone at 50 songs a day together, signed in and out, and says when to try again", async () => {
     const t = stems({ stems: { allDaily: 3 } });
     expect((await t.ticket({ user: "ann" })).status).toBe(200);
     expect((await t.ticket({ body: { device: DEVICE } })).status).toBe(200);
@@ -511,7 +511,7 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
       expect(asked.status).toBe(429);
       expect(asked.json.code).toBe("stems_all");
       expect(asked.json.error).toBe(
-        "Free separations are used up for today. Try again tomorrow.",
+        "Free separations are used up for today; try again in 12 hours.",
       );
     }
     expect(await t.quote({ user: "cy" })).toMatchObject({
@@ -566,7 +566,7 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
       expect(asked.status).toBe(429);
       expect(asked.json).toEqual({
         code: "stems_tries",
-        error: "Too many tries at separating a song today. Try again tomorrow.",
+        error: "Too many tries at separating a song today; try again in 15 hours.",
       });
       expect(await t.quote(who)).toMatchObject({
         pay: "none",
@@ -643,4 +643,11 @@ describe("Song Studio stems: free a day at a time, no credits", () => {
     const offer = (await (await t.request("/free/offer")).json()) as FreeOffer;
     expect(offer.stems).toEqual({ perDay: 10, visitorPerDay: 2 });
   });
+});
+
+it("says how long until free separations come back, wherever the musician is", () => {
+  const at = (time: string) => untilNextDay(Date.parse(`2026-12-30T${time}Z`));
+  expect(at("00:00:00")).toBe("in 24 hours");
+  expect(at("20:30:00")).toBe("in 4 hours");
+  expect(at("23:40:00")).toBe("in an hour");
 });

@@ -43,6 +43,7 @@ export function parseBeatLevels(text: string | null): BeatLevel[] | null {
 export function beats({ clock }: Pick<Deps, "clock">) {
   // ---------- <lab-beats clock beats editable levels="X..."> ----------
   class Beats extends LabElement {
+    static observedAttributes = ["beats", "levels", "editable"];
     #levels: BeatLevel[] | null = null;
     protected build() {
       this.addEventListener("click", (event) => {
@@ -59,6 +60,11 @@ export function beats({ clock }: Pick<Deps, "clock">) {
         this.#paint(dot, index);
         emit(this, "change", { levels: this.levels, beat: index });
       });
+      this.#render();
+    }
+    attributeChangedCallback(name: string, old: string | null, now: string) {
+      if (!this.built || (name !== "levels" && old === now)) return;
+      if (name === "levels") this.#levels = null; // newer than what was tapped in
       this.#render();
     }
     protected subscribe() {

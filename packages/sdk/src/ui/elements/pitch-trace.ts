@@ -1,7 +1,13 @@
 import { Note } from "tonal";
 import type { TracePoint } from "../../input/trace";
 import { exactPitch } from "../../theory/tuning";
-import { centsOff, parseTargets, pitchRange, strokes } from "../trace-layout";
+import {
+  centsOff,
+  centsText,
+  parseTargets,
+  pitchRange,
+  strokes,
+} from "../trace-layout";
 import { LabElement, numberAttr, type Deps } from "./shared";
 
 const WIDTH = 600;
@@ -203,7 +209,7 @@ export function pitchTrace({ mic, tuning }: Pick<Deps, "mic" | "tuning">) {
       const off =
         cents === 0
           ? "in tune"
-          : `${Math.abs(cents)} cents ${cents > 0 ? "sharp" : "flat"}`;
+          : `${centsText(Math.abs(cents))} ${cents > 0 ? "sharp" : "flat"}`;
       const spoken = (midi: number) =>
         Note.fromMidiSharps(midi).replace("#", " sharp ");
       this.setAttribute(

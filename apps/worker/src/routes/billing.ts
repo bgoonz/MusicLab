@@ -36,7 +36,7 @@ export function refundCredit(
 
 /** Workshop pages Stripe Checkout may return to (POST /free/checkout `returnTo`). */
 export const WORKSHOP_RETURN =
-  /^\/(new|t\/[A-Za-z0-9_-]{1,100}\/edit|templates\/[A-Za-z0-9_-]{1,100}\.html\/edit)$/;
+  /^\/(new|t\/[A-Za-z0-9_-]{1,100}\/edit|templates\/[A-Za-z0-9_-]{1,100}(\.html)?\/edit)$/;
 
 export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
   const {

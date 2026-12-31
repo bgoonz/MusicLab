@@ -20,6 +20,7 @@ import {
   readMarkerList,
   type MarkerInput,
 } from "./markers";
+import { tell } from "../listeners";
 
 /**
  * lab.video.show options: the passage, repeat, speed and gap, and `load: true` to load the player
@@ -74,7 +75,7 @@ export function createVideo(
         ...event.state,
         markers: freezeMarkers(event.state.markers) as VideoState["markers"],
       });
-      for (const listener of listeners) listener(state);
+      tell(listeners, state);
     });
   }
 

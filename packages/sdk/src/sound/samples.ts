@@ -229,7 +229,46 @@ export class LayeredSampler extends Tone.Sampler {
     for (const [source, releasedAt] of this.ending)
       if (releasedAt > at) source.stop(at);
     this.ending.clear();
+    for (const source of this.holding) source.stop(at);
+    this.holding.clear();
     return super.releaseAll(time);
+  }
+
+  /** Notes held down like a key (hold), which only their own release or Stop ends. */
+  private holding = new Set<Tone.ToneBufferSource>();
+
+  /**
+   * Start a note that sounds until the returned function ends it. Tone ends every note of a pitch at once,
+   * so it is kept apart from the others: the same pitch played meanwhile ends without it.
+   */
+  hold(
+    note: Tone.Unit.Frequency,
+    time: number,
+    velocity: number,
+  ): (at: number) => void {
+    const active = (
+      this as unknown as {
+        _activeSources: Map<number, Tone.ToneBufferSource[]>;
+      }
+    )._activeSources;
+    const midi = Math.round(Tone.Frequency(note).toMidi());
+    const others = active.get(midi) ?? [];
+    active.set(midi, []);
+    this.triggerAttack(note, time, velocity);
+    const own = active.get(midi) ?? [];
+    active.set(midi, others);
+    for (const source of own) {
+      this.holding.add(source);
+      const ended = source.onended;
+      source.onended = (one) => {
+        this.holding.delete(source);
+        ended(one);
+      };
+    }
+    return (at) => {
+      for (const source of own)
+        if (this.holding.delete(source)) source.stop(at);
+    };
   }
 
   triggerAttack(

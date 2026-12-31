@@ -69,19 +69,26 @@ self.addEventListener("unhandledrejection", (event) => {
   });
   current = null;
   model = null;
-  // The failed job may never settle: the next one mustn't wait for it.
-  queue = Promise.resolve();
+  // The failed job may never settle, so the next one mustn't wait for it. A moment later: the same failure can
+  // reject several promises at once, and only the job they belong to fails.
+  setTimeout(hearNext, 0);
 });
 
-let queue: Promise<void> = Promise.resolve();
+const waiting: TranscribeJob[] = [];
 self.onmessage = (event: MessageEvent<TranscribeJob>) => {
-  queue = queue.then(() => hear(event.data));
+  waiting.push(event.data);
+  hearNext();
 };
+function hearNext() {
+  if (current !== null) return;
+  const next = waiting.shift();
+  if (next) void hear(next);
+}
 
 async function hear({ id, modelUrl, samples, lines }: TranscribeJob) {
   current = id;
   try {
-    model ??= new BasicPitch(modelUrl);
+    const listener = (model ??= new BasicPitch(modelUrl));
     // Rows go straight into flat arrays: a song's worth of nested arrays takes hundreds of megabytes.
     const frames = new Rows();
     const onsets = new Rows();
@@ -95,7 +102,7 @@ async function hear({ id, modelUrl, samples, lines }: TranscribeJob) {
     for (const piece of pieces) {
       let seen = 0;
       let kept = 0;
-      await model.evaluateModel(
+      await listener.evaluateModel(
         pieceSamples(samples, piece),
         (f, o) => {
           // Only the windows between the one before and the ones after, which give them their surroundings.
@@ -138,15 +145,19 @@ async function hear({ id, modelUrl, samples, lines }: TranscribeJob) {
       };
     if (current === id) answer({ id, ...result });
   } catch (error) {
+    // A job given up on already: the model is the next one's now.
+    if (current !== id) return;
     // A model that failed to load is loaded again next time.
     model = null;
-    if (current === id)
-      answer({
-        id,
-        error: error instanceof Error ? error.message : "The model failed.",
-      });
+    answer({
+      id,
+      error: error instanceof Error ? error.message : "The model failed.",
+    });
   } finally {
-    if (current === id) current = null;
+    if (current === id) {
+      current = null;
+      hearNext();
+    }
   }
 }
 

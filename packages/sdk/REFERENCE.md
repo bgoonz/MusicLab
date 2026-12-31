@@ -161,7 +161,7 @@ clip, suggest the musician use a file they're allowed to use with `lab.media` in
 | `lab.video.read(link)` | Check a link without showing anything: `{ ok: true, provider, name, capabilities, source }` or `{ ok: false, error }` (a sentence to show the musician). |
 | `await lab.video.show(link, { start?, end?, loop?, rate?, gap?, load? })` | Offer the video, optionally with a passage (seconds), repeat, starting speed (0.25–2) and a gap of 0–10 s before each repeat. Resolves to the same info as `read`, plus `loading` (true when the app is loading the player now); throws a `TypeError` with the reason for a bad link. `load: true` loads the player at once, with no "Load … video" press: use it when the musician has just pasted or typed the link (the app only allows it right after typing or a press in the tool; otherwise its Load button shows as usual). |
 | `await lab.video.hide()` | Remove it. |
-| `play()`, `pause()`, `seek(seconds)` | Control playback (needs `control`). `play()` starts from the passage start when outside it. Commands sent before the musician loads the player are ignored. |
+| `play()`, `pause()`, `seek(seconds)` | Control playback (needs `control`). `play()` starts from the passage start when outside it. Commands sent before the musician loads the player are ignored; between Load and `loaded`, the passage, loop, gap and rate are kept. |
 | `setRange(start, end \| null)`, `setLoop(on)`, `setGap(seconds)`, `setRate(0.25–2)` | The passage (null end = to the end of the video), repeat, the gap, and speed (YouTube only). |
 | `set({ start?, end?, loop?, rate?, gap?, markers? })` | Several of those in one request. Prefer it when changing more than one: a tool may make about ten requests a second. `markers` replaces every marker on the video. |
 | `markers`, `addMarker(…)`, `removeMarker(…)`, `renameMarker(…)`, `loopBetween(a, b?)` | Markers and named loops, the same as on `lab.media` below, saved per video (site and id). Kept even before the player loads; `loopBetween` needs `loop`. |
@@ -274,7 +274,12 @@ Sections from markers: list the musician's markers and loop the one they pick.
 
 ```js
 markButton.onclick = () => lab.media.addMarker(nameInput.value || undefined);
+let shown = "";
 lab.media.onChange((s) => {
+  // Called ten times a second while playing: redraw only a changed list, or a button goes mid-press.
+  const list = JSON.stringify(s.markers);
+  if (list === shown) return;
+  shown = list;
   sectionList.replaceChildren(...s.markers.map((m) => {
     const button = document.createElement("button");
     button.textContent = `${m.name} (${m.time.toFixed(1)} s)`;
@@ -312,7 +317,8 @@ await lab.takes.play(take, { at: t + 1.5 });
   at most 30 s ahead), `name`, `startBar`, `bpm` (kept with the take), `maxSeconds` (default 300, at most
   600), `withReference: true` (also starts `lab.media`'s recording from its loop start, so the take is
   lined up with it). The count-in is in the audio but skipped on replay; so is this device's measured
-  microphone delay. **Call it in a click or key handler**: use `at` to begin later.
+  microphone delay. The `at` it gives is later than asked when the microphone opened late: line up with that one.
+  **Call it in a click or key handler**: use `at` to begin later.
 - `stop()` stops recording (→ the new take) or playing (→ `null`).
 - `play(take, { from, at, withReference, volume })`: `from` is seconds into the take's music, `at` a clock
   time to start, `withReference` plays `lab.media`'s recording along from the same point at the speed
@@ -520,7 +526,7 @@ allowing for the output's delay (`lab.timing`), so a beat light lands on the cli
 |---|---|
 | `lab.clock.bpm` | Get/set the written tempo (20–400). The clock plays it times `speed`, and changing `speed` never changes it. |
 | `lab.clock.speed` | Practice speed 0.25–2 (default 1): `0.7` plays every written tempo (bpm, tempo map, a range's tempo plan) at 70%. Show the player the effective BPM. |
-| `lab.clock.setTempoMap([{ bar, beat?, bpm?, meter? }, …])` / `.tempoAt(bar, beat?)` / `.meterAt(bar)` | Written tempo and time-signature changes through a piece, landing exactly on their beat (bars from 0). `meter` (`[3, 4]` or `{ beats, unit }`) starts a bar. `null` removes it. Loops replay the marks in their range. Below. |
+| `lab.clock.setTempoMap([{ bar, beat?, bpm?, meter? }, …])` / `.tempoAt(bar, beat?)` / `.meterAt(bar)` | Written tempo and time-signature changes through a piece, landing exactly on their beat (bars from 0). `meter` (`[3, 4]` or `{ beats, unit }`) starts a bar. `null` removes it. Loops replay the marks in their range. Marks with only a `meter` leave the tempo to the player. Below. |
 | `lab.clock.setBpm(bpm, time?)` | Set tempo; with `time` the change lands exactly on that beat. |
 | `lab.clock.rampTo(bpm, seconds)` | Glide the tempo. |
 | `lab.clock.setMeter(beats, unit = 4)` / `.meter` | Time signature, e.g. `setMeter(3)`, `setMeter(6, 8)`; with meter marks in the tempo map, the meter before the first one. |
@@ -827,6 +833,10 @@ doesn't have throws a RangeError naming the ones it has; `set({ chart })` checks
 meter and fits a chart bar's chords to it; a chart with time signatures gives those changes as
 `chart.meterMap`: `lab.clock.setTempoMap([...chart.meterMap, { bar: 0, bpm: 120 }])`.
 
+At a loop's last bar the band leads into the loop's first. When the next time through will be another chart
+(a new key), say so a bar or two before with `band.set({ nextChart })`, then `set({ chart })` it at the start.
+`set({ chords })` takes over from a chart; `""` in `chords` is a bar with no chord.
+
 ## `lab.music`: the music engine (arrangements as data)
 
 What `lab.band` plays, as plain data, for tools that draw, export or play it themselves. Pure and
@@ -835,7 +845,7 @@ repeatable (`seed`).
 | Call | Returns |
 |---|---|
 | `arrange({ chords, style, barsPerChord, bars, beats, humanize, seed })` | Events `{ bar, beat, nudge, duration, velocity, role, drum? , notes?, chord?, muted?, strum? }`: `role` is `"drums"`, `"bass"` or `"comp"`; `beat` is swung, from the bar's start; `nudge` is seconds of feel; `duration` in beats; `notes` MIDI numbers. |
-| `toTracks(events, { bpm, beatsPerBar, instrument, bassInstrument })` | Three tracks for `lab.notation.toMidi({ bpm, tracks })`. |
+| `toTracks(events, { bpm, beatsPerBar, instrument, bassInstrument })` | Three tracks for `lab.notation.toMidi({ bpm, meter, tracks })`. In 3/4 (a waltz) pass `beatsPerBar: 3` here (it is 4 otherwise) and `meter: "3/4"` there. |
 | `voice("G7", { style, range, previous })` | One voicing as MIDI notes, nearest `previous`. `style`: `"rootless"`, `"shell"`, `"triads"`, `"close"`, `"open"` (drop-2), `"power"`, `"quartal"`. `range` `[low, high]` MIDI (default 48–79). |
 | `voiceProgression(["Dm7", "G7", "Cmaj7"], { style, range })` | A voice-led voicing per chord. |
 | `bassLine(style, chord, nextChord, { beats, bar, previous })` | `{ beat, midi, duration, velocity, muted? }` for one chord. |
@@ -884,7 +894,7 @@ All of [tonal](https://github.com/tonaljs/tonal) (`Note`, `Chord`, `Scale`, `Int
 - `chordTimeline(notes)` estimates the chords in Basic Pitch transcriptions: triads, 7, maj7, m7, m7b5, dim, dim7, aug, sus2, sus4, 7sus4, 6, m6 and add9, with the bass for slash chords (`C/E`, `C/B`), smoothed over time so a chord holds through a passing note. Returns `[{ time, end, text, root, quality, bass }]` (`root` and `bass` are pitch classes, `bass` is null when it's the root), ready for a media lane; `chordTimeline(notes, { key })` spells them in a `chordKey`, and `chordSymbol(item.root, item.quality, { bass: item.bass, transpose })` writes one in another key. Rests and uncertain harmony leave gaps.
 - `chordTimeline(analysis)` with `lab.media.analyze()`'s result instead (the dependable way for a song): one chord a beat, changes on beats, each item also has `beat`, `beats`, `confidence` (0–1) and `alternative` (the runner-up's symbol when it was close, else null). `quality` is `""`, `m`, `7`, `maj7`, `m7`, `m7b5`, `dim`, `sus4` or `sus2`, and, where a sixth, a ninth or a seventh rings through the chord with nothing else beside it, `6`, `m6`, `add9`, `m(add9)`, `9`, `m9`, `maj9`, `dim7`, `7sus4` or `aug` (these need the analysis's `middle`, which apps from before 19 December 2026 leave out). Roots are spelled as the key writes them (`F#dim7` in G minor, `C#m` in E major). `chordChart(analysis, { transpose })` → `{ key, tempo, beatsPerBar, bars: [{ time, chords: [{ text, alternative }] }], text }`: bars of four from the bar line, one chord a bar or two on the half bar, `text` four bars a line (`| C | G | Am | F G |`). `chordKey(analysis)` → `{ tonic, mode, name: "G major", confidence }` or null. `lab.media.analyze({ from, to, onProgress })` covers up to 6 minutes (the loop, or the whole file), rejects with a sentence to show (too short, too quiet, unreadable, out of memory, too long, cancelled), and `lab.media.cancelAnalysis()` stops it (and a `transcribe` with `lines`). Check `lab.media.canAnalyze` first: apps from before it can't, so use `transcribe` there. `lab.media.offer({ record: true })` adds "Record yourself" to the player (the app records; the state then has `recorded: true`).
 - `songMap(analysis, { transpose })` turns `lab.media.analyze()`'s result into the song's map: `{ key, tempo, beatsPerBar, bars, sections: [{ label, letter, start, end, bar, bars, loop, repeats, text, numerals }], form, progression: { loop, text, numerals, bars }, text }`. `sections` are the Intro, Verse, Chorus, Bridge and Outro it finds (seconds in the file; sections with the same `letter` have the same music), each with its repeating chord `loop` (one entry a bar), `text` (`| Am | F | C | G | ×2`) and Roman `numerals` (`vi | IV | I | V`); `form` is `"Intro Verse Chorus Verse Chorus Outro"`; `progression` is the loop heard in the most bars. Set the sections up as markers with `lab.media.set({ markers })`. `romanNumeral("Am", key)` names one chord in a `chordKey`.
-- `lab.notation.songScore(notes, analysis, map, options)` writes a score from `lab.media.transcribe({ lines: true })`'s notes; `analysis` and its `songMap` add chords and sections, or pass `null` for both (a hummed tune still gives a score). Options: `title`; `melody` and `bass` (which lines, default both); `layout` `"auto"`, `"line"` (one instrument alone), `"chords"` or `"piano"` (one instrument playing chords: everything heard on two staves, named "Upper staff" and "Lower staff" or "Right hand" and "Left hand"; `strums: true` with `"chords"` writes the chord again each time it is struck, with its rests, instead of once, held) or `"band"` (`"auto"` picks a line or a band: it can't tell one chord instrument from a band by its notes); `melodyNotes` and `bassNotes` (the transcription's `lines`: `solo` as `melodyNotes` with `"line"`, or each line heard in its own stem of a separated song); `otherNotes` (a separated song's other instruments, when the melody came from the voice: a line named "Instruments" between the melody and the bass); `drums` (a separated song's `lab.media.analyze({ stem: "drums" }).drums`: written as a drum part, and the kick and snare say where the bars are and how fast the beat is; `drumPart: false` leaves the part out and keeps that); and the musician's corrections, `meter: { beats, beatType }`, `tempo` and `shift` (bar lines that many beats later). Answers `{ title, key, tempo, meter, pickup, bars, parts: [{ name, clef, notes: [{ start, length, midi, time?, duration?, velocity?, loudness? }] }], chords: [{ start, text }], sections, swing?, timeOf(tick), tickAt(time) }` with positions in ticks from the first bar line, 12 to a quarter note (a triplet eighth is 4); `time`, `duration` (seconds) and `velocity` are how the note was played, `loudness` (0–1) is how loud it plays beside the others when the notes given have one (`toMusicXML` writes it as each note's `dynamics`, which `<lab-sheet>` plays by in a score written here; the page looks the same), `timeOf(tick)` the second a tick sounds and `tickAt(time)` the tick (a fraction) of a second. The tempo, meter and bar line are estimates (half or double tempo is the usual miss), so let the musician correct them. `lab.notation.toMusicXML(score)` gives MusicXML text for `<lab-sheet>.load()` or `lab.export({ type: "musicxml" })`, with the chord symbols over the melody, and, for a swung score, the "Swing" words and the standard `<sound><swing>` direction (eighths 2:1) that `<lab-sheet>` plays as swung eighths in x/4 meters (a beat of triplets or anything finer plays as written); `lab.notation.toMidiTracks(score)` gives `tracks` for `lab.notation.toMidi({ bpm: score.tempo, tracks })`; `lab.notation.toMidiSong(score, { performance? })` gives the whole `{ bpm, meter, title, tracks }` (with `tempos` in performance mode) for `lab.notation.toMidi(...)`: the notes where the page has them, the meter right (3/4, 6/8) and a bar of lead before a pickup, or with `performance: true` each note when it was played (a swung eighth late, a strum ahead of the beat), as long and as loud as it was, over a tempo that follows the player beat by beat. On a full band mix the notes are a draft to correct by ear.
+- `lab.notation.songScore(notes, analysis, map, options)` writes a score from `lab.media.transcribe({ lines: true })`'s notes; `analysis` and its `songMap` add chords and sections, or pass `null` for both (a hummed tune still gives a score). Options: `title`; `melody` and `bass` (which lines, default both); `layout` `"auto"`, `"line"` (one instrument alone), `"chords"` or `"piano"` (one instrument playing chords: everything heard on two staves, named "Upper staff" and "Lower staff" or "Right hand" and "Left hand"; `strums: true` with `"chords"` writes the chord again each time it is struck, with its rests, instead of once, held) or `"band"` (`"auto"` picks a line or a band: it can't tell one chord instrument from a band by its notes); `melodyNotes` and `bassNotes` (the transcription's `lines`: `solo` as `melodyNotes` with `"line"`, or each line heard in its own stem of a separated song); `otherNotes` (a separated song's other instruments, when the melody came from the voice: a line named "Instruments" between the melody and the bass); `drums` (a separated song's `lab.media.analyze({ stem: "drums" }).drums`: written as a drum part, and the kick and snare say where the bars are and how fast the beat is; `drumPart: false` leaves the part out and keeps that); and the musician's corrections, `meter: { beats, beatType }`, `tempo` and `shift` (bar lines that many beats later). Answers `{ title, key, tempo, meter, pickup, bars, parts: [{ name, clef, notes: [{ start, length, midi, time?, duration?, velocity?, loudness? }] }], chords: [{ start, text }] (`"N.C."` where they stop), sections, swing?, timeOf(tick), tickAt(time) }` with positions in ticks from the first bar line, 12 to a quarter note (a triplet eighth is 4); `time`, `duration` (seconds) and `velocity` are how the note was played, `loudness` (0–1) is how loud it plays beside the others when the notes given have one (`toMusicXML` writes it as each note's `dynamics`, which `<lab-sheet>` plays by in a score written here; the page looks the same), `timeOf(tick)` the second a tick sounds and `tickAt(time)` the tick (a fraction) of a second. The tempo, meter and bar line are estimates (half or double tempo is the usual miss), so let the musician correct them. `lab.notation.toMusicXML(score)` gives MusicXML text for `<lab-sheet>.load()` or `lab.export({ type: "musicxml" })`, with the chord symbols over the melody, and, for a swung score, the "Swing" words and the standard `<sound><swing>` direction (eighths 2:1) that `<lab-sheet>` plays as swung eighths in x/4 meters (a beat of triplets or anything finer plays as written); `lab.notation.toMidiTracks(score)` gives `tracks` for `lab.notation.toMidi({ bpm: score.tempo, tracks })`; `lab.notation.toMidiSong(score, { performance? })` gives the whole `{ bpm, meter, title, tracks }` (with `tempos` in performance mode) for `lab.notation.toMidi(...)`: the notes where the page has them, the meter right (3/4, 6/8) and a bar of lead before a pickup, or with `performance: true` each note when it was played (a swung eighth late, a strum ahead of the beat), as long and as loud as it was, over a tempo that follows the player beat by beat. On a full band mix the notes are a draft to correct by ear.
 - `lab.notation.beatsFromTaps(taps)` turns a musician's taps along with a recording (seconds of the recording, not the wall clock; at least four) into smoothed beats: `{ beats, period }`, one beat for every pulse from the first tap to the last, a missed tap filled and each beat read off a straight line through the taps around it, which takes out most of the jitter. It answers `null` for fewer than four taps or taps too ragged to read. Give them to `songScore` as `grid: { beats, loose: 0.045, downbeats? }`: the beats are then known, not guessed (no half or double tempo; `tempo` is not passed), each may move up to `loose` seconds (at most 0.08) toward the notes, they are carried on across the rest of the song by following the notes, and a `downbeats` time (seconds, nearest beat) says where a bar starts (one alone leaves the meter to be read; `meter` and `shift` still apply). Taps of several stretches of one song: give the beats of each stretch to `grid.beats` together.
 - `await lab.notation.songChart(score, { view, size?, composer?, style?, transpose?, barsPerLine?, chordStyle? })` draws that score as a printed jazz page: `view: "chart"` (chord symbols over slashes, four bars a line) or `"lead"` (the melody with chords above); `size` `"letter"` or `"a4"`; `chordStyle` `"jazz"` (C△7, C-7) or `"text"` (Cmaj7, Cm7). Answers `{ pages, width, height, svg(page), pdf() }`: show `svg(0)` as a preview (an SVG document as text) and save `pdf()` with `lab.export({ name, type: "pdf", data })`.
 - `chordsIn(notes, { window = 0.12, minVelocity = 0.25, key })` groups transcribed notes that start together
@@ -1015,7 +1025,7 @@ built-in quizzes can produce is tested; an input it can't read throws `RangeErro
 | `fretboard({ string, fret }, { string, fret }, { tuning, names })` | `2 frets higher: A is fret 5, G fret 3.` (`tuning`: open-string MIDI numbers; `names`: what to call each string) |
 | `spelling(["F#","A","C","D"], ["Gb","A","C","D"])` | `Same sound, spelled differently: F♯, not G♭.` |
 | `accidental("natural", "none", { note: "F", key: "G" })` (`"sharp"`, `"flat"`, `"natural"`, `"none"`) | `No sign gives F♯ from the key signature; you want F.` |
-| `noteInKey("E", "D", "C")` | `E is the 3rd of C major; D is the 2nd.` |
+| `noteInKey("E", "D", "C")` | `E is the 3rd of C major; D is the 2nd.` (`"F#", "F", "G"`: `…; F is a half step too low.`) |
 
 Put the line in a `<p class="lab-hint">` after the quiz's last control (the answers and the Start/Next row,
 or the keyboard or neck when that comes last), never between the feedback and a button: it appears and
@@ -1061,7 +1071,8 @@ with `<lab-keyboard>` (`highlight(notes)`); play them with `lab.sound.notes(voic
 ## `lab.random`
 
 `next()`, `int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
-`shuffle(list)`, `sample(list, n)`.
+`shuffle(list)`, `sample(list, n)`, and `pickOther(list, previous, same?)`: as `pickNew`, but undefined when
+there is no other.
 
 `lab.random.seeded(seed)` returns the same helpers driven by a seed (text or number), so an
 exercise can be repeated exactly: a benchmark, an assignment, a drill a teacher shares. Offer a
@@ -1456,8 +1467,8 @@ the start of the passage. Ties are already joined; notes that start together are
 | `notes` | `[{ start, length, measure, pitches, frets?, fingers? }]`: `measure` indexes `measures`; `pitches` are MIDI numbers, lowest first. `frets` (only when the file has tab data) has one entry per pitch, in the same order: `{ string, fret, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }` or `null` (`mute` is a dead note). `fingers` (only when fingering is marked): one number or `null` per pitch (see below) |
 | `tempoMarks` | Tempo changes inside the passage: `[{ start, bpm }]` |
 | `bars`, `length` | Number of measures; total length in quarters |
-| `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
-| `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
+| `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes; with `from` they start at 0, so take the first shown note's index off `expected`'s `id`s before `score.mark`. `rhythmOnly` puts every note on one line |
+| `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in the whole `notes`, `bar` counts from `from`, `pitch` = top note as written: add `transpose` for what is heard) |
 | `tempoMap()` | The marked tempos, and any time-signature changes, for `lab.clock.setTempoMap(...)` |
 | `hasTab`, `tuning`, `capo` | `true` when the file says which string and fret to play. `tuning`: open strings as MIDI numbers, lowest first (string 1, the highest, is last); `capo`: its fret. Both left out when the file doesn't say |
 | `transpose` | A transposing part (MusicXML `<transpose>`): semitones from the written `pitches` to the sound, e.g. `-2` for a B♭ clarinet, `-9` for an E♭ alto sax, `-12` for a guitar. `pitches` stay as written, what the player reads: play `pitch + transpose` for the sound. Left out at concert pitch |
@@ -1475,6 +1486,9 @@ them, have no `frets`, `fingers`, `tuning` or `capo`: check `lab.excerpt.hasTab`
 if (lab.excerpt) {
   lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
   if (lab.excerpt.tempo) lab.clock.bpm = lab.excerpt.tempo;
+  // Time-signature changes, so the clicks stay on the bar lines.
+  const changes = lab.excerpt.tempoMap().filter((mark) => mark.meter);
+  lab.clock.setTempoMap(changes.map(({ bar, meter }) => ({ bar, meter })));
   score.setAttribute("abc", lab.excerpt.toAbc());
   const tab = lab.excerpt.toTab(); // null without tab data
   if (tab) {
@@ -1485,13 +1499,16 @@ if (lab.excerpt) {
   }
 }
 lab.clock.onBeat(({ time, bar, beat, bpm }) => {
-  if (lab.excerpt && bar === 0 && beat === 0) expected = lab.excerpt.expected({ start: time, bpm });
+  if (!lab.excerpt || bar !== 0 || beat !== 0) return;
+  // As it sounds, which is what the microphone and MIDI give.
+  const up = lab.excerpt.transpose ?? 0;
+  expected = lab.excerpt.expected({ start: time, bpm }).map((n) => ({ ...n, pitch: n.pitch + up }));
 });
 lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
 ```
 
-The clock keeps one meter, so in passages that change time signature the clicks keep the first
-meter while the notes keep their real timing.
+`expected` counts at one tempo, so the example leaves the map's tempo changes out. To only play the
+passage, give the clock the whole `tempoMap()`.
 
 ## `lab.save(data)` / `lab.load()`
 
@@ -1596,34 +1613,6 @@ status.textContent = saved ? `Saved ${name}.` : "Not saved.";
   CSV and text in Notes & data), inside a folder named after the tool. Otherwise it is a download.
   `lab.files.save` is the same call.
 
-## `lab.files`: opening the musician's files
-
-A tool that reads a file the musician has (a MusicXML score, a Guitar Pro or text tab, a MIDI file, a
-CSV) asks for one with `lab.files.pick`, from a button they press. Say what it opens in `accept`, as an
-`<input type="file">` would: extensions (`.mxl`) and media types (`audio/*`, `text/plain`). The app shows
-its own chooser: **From My files**, listing only the files `accept` takes (a file of any other kind
-never shows), and **From this device**. The tool gets the one file picked, never the folder or the
-list. No permission needed.
-
-```js
-openButton.addEventListener("click", async () => {
-  const file = await lab.files.pick({ accept: ".musicxml,.mxl,.mid,.midi" });
-  if (!file) return; // they picked nothing
-  const opened = await lab.reading.open(file);
-});
-```
-
-- Resolves to a `File` (`name`, `type`, `size`, `text()`, `arrayBuffer()`), or `null`.
-- A plain `<input type="file" accept="…">` in the tool gets the same chooser by itself: clicking it (or
-  its label, or calling `input.click()` from a button) opens the app's chooser, and the file picked
-  arrives as the input's `files` with `input` and `change` events, as from the browser. So **always give a
-  file input an `accept`**, or every file shows. `data-lab-device-only` on an input keeps the browser's
-  own chooser.
-- `lab.files.available` is `true` while My files can be chosen from (Chrome or Edge on a computer, with
-  a folder picked). Elsewhere `pick` opens the browser's own chooser, with the same `accept`.
-- `"audio/*"` doesn't match MIDI files: MIDI is notes, not sound a player can play. Name `.mid` too.
-- To save, use `lab.export` (or `lab.files.save`, the same): the file goes into My files.
-
 ### `lab.notation.toMidi(notes, options)`
 
 `notes` is a pattern (`lab.patterns.*`), pattern events (`{ beat, duration?, pitch | drum | chord,
@@ -1703,6 +1692,35 @@ newest page; the first page already exists.
   with their colours. It skips images, `<use>`, gradients, clip paths, opacity and CSS classes.
 - `pageCount` says how many pages there are.
 
+## `lab.files`: opening the musician's files
+
+A tool that reads a file the musician has (a MusicXML score, a Guitar Pro or text tab, a MIDI file, a
+CSV) asks for one with `lab.files.pick`, from a button they press. Say what it opens in `accept`, as an
+`<input type="file">` would: extensions (`.mxl`) and media types (`audio/*`, `text/plain`). The app shows
+its own chooser: **From My files**, listing only the files `accept` takes (a file of any other kind
+never shows), and **From this device**. The tool gets the one file picked, never the folder or the
+list. No permission needed.
+
+```js
+openButton.addEventListener("click", async () => {
+  const file = await lab.files.pick({ accept: ".musicxml,.mxl,.mid,.midi" });
+  if (!file) return; // they picked nothing
+  const opened = await lab.reading.open(file);
+});
+```
+
+- Resolves to a `File` (`name`, `type`, `size`, `text()`, `arrayBuffer()`), or `null`. It can reject when it
+  wasn't called from a press.
+- A plain `<input type="file" accept="…">` in the tool gets the same chooser by itself: clicking it (or
+  its label, or calling `input.click()` from a button) opens the app's chooser, and the file picked
+  arrives as the input's `files` with `input` and `change` events, as from the browser. So **always give a
+  file input an `accept`**, or every file shows. `data-lab-device-only` on an input keeps the browser's
+  own chooser.
+- `lab.files.available` is `true` while My files can be chosen from (Chrome or Edge on a computer, with
+  a folder picked). Elsewhere `pick` opens the browser's own chooser, with the same `accept`.
+- `"audio/*"` doesn't match MIDI files: MIDI is notes, not sound a player can play. Name `.mid` too.
+- To save, use `lab.export` (or `lab.files.save`, the same): the file goes into My files.
+
 ## `lab.settings`: presets from a routine
 
 Musicians save drills in routines ("Today's Practice") with exact settings. Declare the settings a
@@ -1750,8 +1768,8 @@ lab.result({
   attempts: 20, correct: 18,                       // for accuracy
   reps: 6,                                         // clean reps, cycles or runs
   measurements: { "average ms off": 23, "top BPM": 112 }, // up to 10 named numbers
-  missed: ["minor 6th ascending", "F#"],          // items to review later (≤ 30)
-  correctItems: ["major 3rd ascending", "Bb"],    // items answered right (≤ 60): they move up a review box
+  missed: ["minor 6th ascending", "F#"],          // items to review later (the first 30 are kept)
+  correctItems: ["major 3rd ascending", "Bb"],    // answered right (the last 60 are kept): they move up a review box
 });
 ```
 
@@ -1800,7 +1818,9 @@ review. Ask those items more often, for example half the time:
 ```js
 const REVIEW = INTERVALS.filter((i) => lab.review.includes(i.name));
 function next() {
-  current = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pick(pool);
+  // Never the one just asked.
+  const due = lab.random.chance(0.5) ? lab.random.pickOther(REVIEW, current) : undefined;
+  current = due ?? lab.random.pickNew(pool, current);
 }
 ```
 
@@ -2016,22 +2036,27 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 `--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill. `--lab-key-lit`/`--lab-key-lit-ink`
 are the colour of a lit piano key (keys stay white and black in both themes), handy for a legend.
 
+`<lab-fretboard>` reads its attributes once, when it is added to the page: to change one later, replace the
+element with a new one. `<lab-beats>`, `<lab-pads>`, `<lab-slider>`, `<lab-tempo>` and `<lab-keyboard>` follow a
+changed attribute, with no `change` event.
+`<lab-beats clock>` without `beats` follows the clock's meter by itself.
+
 | Element | Attributes | API / events |
 |---|---|---|
 | `<lab-play-button clock kind="start" count-in="1" play-label="Start drone" stop-label="Stop drone" words escape-stops>` | `clock` controls `lab.clock`; otherwise emits `toggle` (a quiz sets `.playing = false` when its run ends). `kind` (`play`, `start` or `record`) shows the standard's words beside the icon: Play / Start / Record, then Stop; `words` shows the labels beside the icon without a kind. Without either it is the round icon button, as before. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4). `escape-stops`: Escape stops it while it runs (for a tool that taps with Space) | `.playing`; `toggle` → `{ playing }` |
-| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press, shows a tempo from the second tap, reads down to 20 BPM, leaves one stumbled tap out and follows a change of speed. |
+| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm`. `min` and `max` are 30 and 240 unless set, and a clock tempo outside them is moved inside | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press, shows a tempo from the second tap, reads down to 20 BPM, leaves one stumbled tap out and follows a change of speed. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi fill computer-keys="off">` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`, `.held` (MIDI numbers down now); `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" \| "keys" }`, `note-off` → the same when a key is let go. Plays from the computer keyboard (A–' and W E T Y U O P, Z/X octave; see Shortcut keys); `computer-keys="off"` for a keyboard that's only a picture. A keyboard wider than the screen shows whole octaves with Lower / Higher buttons; `fill` shows as many keys as fit instead (ten on a phone), so a chord across two octaves stays in view |
-| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one. `strings` names the open strings at the nut, without naming every fret | `.mark({ string, fret, label? } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
+| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. `strings` names the open strings at the nut, without naming every fret | `.mark({ string, fret, label? } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
-| `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
+| `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on; `names="german"` takes typed H as B natural and B as B flat | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
 | `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers rhythm open>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, held?, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-sheet controls picker wait scrolls look-ahead tap="bars" no-title instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, staves, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts, staves })`, `.expected`, `.adjust({ rate, click, loop, ramp })`, `.mute(part, on, staff)`, `.showBar(bar)`, `.lineBox(bar)` → `{ top, bottom }`, `.bpmAt(bar)`, `.following`, `.markBars({ from, to } | null)`, `.textOf(file)`, `.isolate({ part, staff } | null)`, `.isolated`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, bpm, notes }`, `follow` → `{ following }`, `played` → `{ midi, result }`, `isolate` → `{ isolated, name }`, `bar` → `{ bar, to }` with `tap="bars"`, `stop` → `{ right, wrong }` after wait mode |
-| `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
+| `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`, whose time is the seconds played since the count-in; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-shelf shelf="riffs" empty="Nothing kept yet" current="mem-…" no-rename no-delete no-size>` | One `lab.memory` shelf for the musician, last changed first: each item's name, date and file size (`no-size` leaves the size out; or "file on another device"), with Rename (Enter saves, Escape cancels) and Delete (at once, with Undo for 8 seconds; it asks first only when the file is on another device and couldn't come back). The open item (`current`) is highlighted. Updates itself when the tool changes the shelf | `open` → `{ item }`, `delete` → `{ item }`, `change` → `{ items }`; `.items`, `.current` (id), `.refresh()` |
@@ -2254,7 +2279,8 @@ endings play in order. Bars count from 1.
   controls, or call `await .wait({ from, to, loop, parts })` from a click. The cursor stops on each
   note until it's played; chords wait for every note. It waits for the parts unticked in the controls
   (or `parts`), or for all of them. `.expected` lists the notes still to play; `played` reports each
-  key as `"right"`, `"next"`, `"wrong"` or `"end"`; `stop` then carries `{ right, wrong }`.
+  key as `"right"`, `"next"`, `"wrong"` or `"end"`; `stop` then carries `{ right, wrong }`, also when
+  another score, `.play()` or `.wait()` ends the run.
 - `move` fires as the cursor moves: `{ bar, pass, rate, bpm, notes }`, where `notes` are the MIDI notes
   starting there, so `<lab-keyboard>.highlight(notes)` can light them. `bpm` is the tempo written there, so
   `bpm * rate` is the one heard (both 0 in wait mode); `.bpmAt(bar)` is the one written where a bar starts.

@@ -1,4 +1,4 @@
-import { intlLocale } from "../../i18n";
+import { intlLocale, t } from "../../i18n";
 import { isPublishedToolAvailable } from "../../../../../templates/feature-flags";
 import {
   collection,
@@ -14,9 +14,11 @@ import {
   where,
   writeBatch,
   type Firestore,
+  type Transaction,
 } from "firebase/firestore";
 import { youtubeVideoId } from "@practice-lab/protocol";
-import { needConnection, sendNow } from "../queued-write";
+import { known, needConnection } from "../queued-write";
+import { explainedWrite, sendPublic } from "./public-write";
 import { deleteInBatches, inBatches } from "../batch-writes";
 import {
   FORMER_OWNER_ID,
@@ -262,23 +264,58 @@ export async function getProfileByUsername(
   return getProfileByUid(db, (owner.data() as { uid: string }).uid);
 }
 
+type ProfileFields = Omit<PublicProfile, "createdAt" | "updatedAt">;
+
+/** The profile was deleted since the page read it: saving the form would make it again. */
+export class ProfileGoneError extends ProfileProblem {
+  constructor() {
+    super(
+      t(
+        "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.",
+      ),
+    );
+  }
+}
+
+/** What was changed since `opened`, over the profile as it is stored now. */
+function overStored(
+  stored: PublicProfile,
+  opened: ProfileFields,
+  edited: ProfileFields,
+): ProfileFields {
+  const was = cleanProfile(opened);
+  const now = cleanProfile(stored);
+  return Object.fromEntries(
+    Object.entries(edited).map(([key, value]) => {
+      const field = key as keyof ProfileFields;
+      const same = JSON.stringify(value) === JSON.stringify(was[field]);
+      return [key, same ? now[field] : value];
+    }),
+  ) as unknown as ProfileFields;
+}
+
 /**
  * Save the profile, claiming its username (and releasing the previous one) atomically, then put its names on
- * the musician's posts.
+ * the musician's posts. With `opened`, the profile the form was filled from, only what differs from it is changed.
  */
 export async function saveProfile(
   db: Firestore,
-  input: Omit<PublicProfile, "createdAt" | "updatedAt">,
+  input: ProfileFields,
+  opened?: ProfileFields | null,
 ): Promise<PublicProfile> {
-  const clean = cleanProfile(input);
-  const problem = usernameProblem(clean.username);
+  const typed = cleanProfile(input);
+  const problem = usernameProblem(typed.username);
   if (problem) throw new ProfileProblem(problem);
-  const saved = await runTransaction(db, async (tx) => {
-    const profileRef = doc(db, "publicProfiles", clean.uid);
+  const save = async (tx: Transaction) => {
+    const profileRef = doc(db, "publicProfiles", typed.uid);
+    const current = await tx.get(profileRef);
+    if (opened && !current.exists()) throw new ProfileGoneError();
+    const clean = opened
+      ? overStored(current.data() as PublicProfile, opened, typed)
+      : typed;
     const nameRef = doc(db, "usernames", clean.username);
     const stampRef = doc(db, "usernameStamps", clean.uid);
-    const [current, claimed, stamped] = await Promise.all([
-      tx.get(profileRef),
+    const [claimed, stamped] = await Promise.all([
       tx.get(nameRef),
       tx.get(stampRef),
     ]);
@@ -313,7 +350,10 @@ export async function saveProfile(
       tx.set(stampRef, { at: now, free: !previous && !stamp });
     tx.set(profileRef, profile);
     return profile;
-  });
+  };
+  const saved = await explainedWrite({ db, uid: typed.uid }, () =>
+    runTransaction(db, save),
+  );
   // The profile is saved either way: posts missed now are found again at its next save.
   await signPosts(db, saved).catch(() => {});
   return saved;
@@ -346,8 +386,8 @@ export async function publishedBy(
     query(collection(db, "community"), where("ownerId", "==", uid)),
   );
   return validPublished(
-    snapshot.docs
-      .filter((doc) => isPublishedToolAvailable(doc.id))
+    known(snapshot)
+      .docs.filter((doc) => isPublishedToolAvailable(doc.id))
       .map((doc) => ({ id: doc.id, data: doc.data() })),
   ).sort((a, b) => b.updatedAt - a.updatedAt);
 }
@@ -367,7 +407,7 @@ export async function recentProfiles(
       limit(count),
     ),
   );
-  return snapshot.docs.map((d) => d.data() as PublicProfile);
+  return known(snapshot).docs.map((d) => d.data() as PublicProfile);
 }
 
 /** Simple Discover filter: words matched against name, username, bio, instruments and city. */
@@ -462,8 +502,19 @@ async function writerProfile(db: Firestore, uid: string) {
   return profile;
 }
 
-/** Save a post under the names its writer's public profile has now, whatever names it came with. */
-export async function savePost(db: Firestore, post: Post): Promise<Post> {
+/** The parts of a post its writer decides. */
+const writtenIn = ({ title, body, youtube, toolIds, status }: Post) =>
+  JSON.stringify([title, body, youtube, toolIds, status]);
+
+/**
+ * Save a post under the names its writer's public profile has now, whatever names it came with. With `opened`, the
+ * saved post it was written over: one deleted since stays deleted, and one changed since isn't replaced.
+ */
+export async function savePost(
+  db: Firestore,
+  post: Post,
+  opened?: Post,
+): Promise<Post> {
   const writer = await writerProfile(db, post.uid);
   const clean: Post = {
     ...post,
@@ -475,7 +526,35 @@ export async function savePost(db: Firestore, post: Post): Promise<Post> {
     youtube: youtubeId(post.youtube) ? post.youtube.trim() : "",
     updatedAt: Date.now(),
   };
-  await sendNow(() => setDoc(doc(postsCol(db), clean.id), clean));
+  const ref = doc(postsCol(db), clean.id);
+  if (!opened)
+    await sendPublic({ db, uid: clean.uid }, () => setDoc(ref, clean));
+  else
+    await explainedWrite({ db, uid: clean.uid }, () =>
+      runTransaction(db, async (tx) => {
+        // The rules look at the post to say who may read it, so a deleted one is refused rather than missing.
+        const stored = await tx.get(ref).catch((error: unknown) => {
+          if ((error as { code?: unknown }).code === "permission-denied")
+            return null;
+          throw error;
+        });
+        if (!stored?.exists())
+          throw new ProfileProblem(
+            t("This post was deleted, so nothing was saved."),
+          );
+        const now = stored.data() as Post;
+        if (
+          now.updatedAt !== opened.updatedAt &&
+          writtenIn(now) !== writtenIn(clean)
+        )
+          throw new ProfileProblem(
+            t(
+              "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.",
+            ),
+          );
+        tx.set(ref, clean);
+      }),
+    );
   return clean;
 }
 
@@ -524,8 +603,8 @@ export async function postsBy(
         where("uid", "==", uid),
         where("status", "==", "published"),
       );
-  return (await getDocs(q)).docs
-    .map((d) => d.data() as Post)
+  return known(await getDocs(q))
+    .docs.map((d) => d.data() as Post)
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
@@ -538,16 +617,16 @@ export async function recentPosts(db: Firestore, count = 24): Promise<Post[]> {
       limit(count),
     ),
   );
-  return snapshot.docs.map((d) => d.data() as Post);
+  return known(snapshot).docs.map((d) => d.data() as Post);
 }
 
 export async function listComments(
   db: Firestore,
   postId: string,
 ): Promise<PostComment[]> {
-  return (await getDocs(collection(db, "posts", postId, "comments"))).docs.map(
-    (d) => d.data() as PostComment,
-  );
+  return known(
+    await getDocs(collection(db, "posts", postId, "comments")),
+  ).docs.map((d) => d.data() as PostComment);
 }
 
 /** Add a comment under the name on the writer's public profile. */
@@ -564,7 +643,7 @@ export async function addComment(
     id: crypto.randomUUID().slice(0, 12),
     createdAt: Date.now(),
   };
-  await sendNow(() =>
+  await sendPublic({ db, uid: full.uid }, () =>
     setDoc(doc(db, "posts", postId, "comments", full.id), full),
   );
   return full;

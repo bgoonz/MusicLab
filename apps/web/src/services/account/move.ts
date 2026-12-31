@@ -180,8 +180,12 @@ function mergeTally(
   for (const [item, answers] of Object.entries(device)) {
     const before = out[item];
     const added = isPlain(base) ? addedSince(base[item], answers) : null;
-    if (typeof before === "string" && added !== null) {
-      out[item] = (before + added).slice(-100);
+    if (added !== null) {
+      // Not there any more: a Reset took what was, so only the new answers count.
+      const all = ((typeof before === "string" ? before : "") + added).slice(
+        -100,
+      );
+      if (all) out[item] = all;
       continue;
     }
     out[item] =
@@ -206,9 +210,10 @@ function mergeTallies(
 ): Plain {
   const out: Plain = { ...account, ...device };
   for (const name of Object.keys(out)) {
-    const [a, d] = [account[name], device[name]];
-    if (isPlain(a) && isPlain(d))
-      out[name] = mergeTally(a, d, shared, isPlain(base) ? base[name] : null);
+    const was = isPlain(base) ? base[name] : null;
+    // One a Reset took is as an empty one.
+    const [a, d] = [account[name] ?? (was ? {} : undefined), device[name]];
+    if (isPlain(a) && isPlain(d)) out[name] = mergeTally(a, d, shared, was);
   }
   return out;
 }
@@ -220,6 +225,43 @@ export function sameData(a: unknown, b: unknown): boolean {
     return a.length === b.length && a.every((item, i) => sameData(item, b[i]));
   if (!isPlain(a) || !isPlain(b)) return false;
   return Object.keys({ ...a, ...b }).every((key) => sameData(a[key], b[key]));
+}
+
+/**
+ * Two results that began as `was`: the one that changed, also when it went down or away (a Reset). Changed on both,
+ * or not known what they began as: the better.
+ */
+function bestSince(
+  a: unknown,
+  d: unknown,
+  was: unknown,
+  better: (a: unknown, d: unknown) => unknown,
+) {
+  if (was !== undefined && was !== null) {
+    if (sameData(d, was)) return a;
+    if (sameData(a, was)) return d;
+  }
+  return better(a, d);
+}
+
+/** `data` as a Reset leaves it: its results and made things gone, its settings as they were. */
+export function withoutResults(data: unknown, toolId = ""): unknown {
+  if (!isPlain(data)) return data;
+  const lowest = LOWER_IS_BETTER.has(toolId) || data.bestIs === "lowest";
+  return Object.fromEntries(
+    Object.entries(data).map(([key, value]) => {
+      if (/^best/.test(key) && isNumber(value)) return [key, lowest ? null : 0];
+      if (/^best/.test(key) && isPlain(value))
+        // One record, or a map of them.
+        return [
+          key,
+          RECORD_ORDER.some(([field]) => field in value) ? null : {},
+        ];
+      if (key === "tally" || key === "tallies") return [key, {}];
+      if (isKeptList(value, key)) return [key, []];
+      return [key, withoutResults(value, toolId)];
+    }),
+  );
 }
 
 /** Lists of made things without ids (Loop a Passage): never edited, so one is told by what it holds. */
@@ -326,19 +368,32 @@ export function bestOfBoth(
       else out[key] = left;
       continue;
     }
-    // Nothing beaten yet on this device: the account's best stays.
-    if (/^best/.test(key) && d === null) out[key] = a;
-    else if (/^best/.test(key) && isPlain(a) && isPlain(d)) {
+    if (/^best/.test(key) && isPlain(a) && isPlain(d)) {
       const merged: Plain = { ...a, ...d };
-      for (const entry of Object.keys(merged))
-        merged[entry] = betterRecord(a[entry], d[entry]);
+      for (const entry of Object.keys(merged)) {
+        const kept = bestSince(
+          a[entry],
+          d[entry],
+          isPlain(b) ? b[entry] : undefined,
+          betterRecord,
+        );
+        if (kept === undefined) delete merged[entry];
+        else merged[entry] = kept;
+      }
       out[key] = merged;
     } else if (key === "tally" && isPlain(a) && isPlain(d))
       out[key] = mergeTally(a, d, shared, b);
     else if (key === "tallies" && isPlain(a) && isPlain(d))
       out[key] = mergeTallies(a, d, shared, b);
-    else if (/^best/.test(key) && isNumber(a) && isNumber(d))
-      out[key] = lowest ? Math.min(a, d) : Math.max(a, d);
+    else if (/^best/.test(key) && (isNumber(a) || a === null || d === null))
+      out[key] = bestSince(a, d, b, () =>
+        // Nothing beaten yet on this device: the account's best stays.
+        isNumber(a) && isNumber(d)
+          ? lowest
+            ? Math.min(a, d)
+            : Math.max(a, d)
+          : (d ?? a),
+      );
     else if (b !== undefined && sameData(a, b)) out[key] = d;
     else if (b !== undefined && sameData(d, b)) out[key] = a;
     else if (isKeptList(a, key) && isKeptList(d, key))

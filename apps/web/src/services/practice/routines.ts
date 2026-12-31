@@ -15,7 +15,7 @@ import {
 const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import { DRILL_PLANNED_MAX_MINUTES } from "./drill-timer";
 import type { LessonRecord } from "../lessons/lessons";
-import type { OwnedRecord } from "../records";
+import type { EditableRecords, OwnedRecord } from "../records";
 import type { ToolRepository } from "../tools/tools";
 import type { VideoResources } from "../tools/youtube-library";
 
@@ -184,6 +184,17 @@ export function applyRoutineEdit(
     );
     return [{ ...live, ...Object.fromEntries(changed) }];
   });
+  const order = (list: readonly Drill[]) => list.map((d) => d.id);
+  // Not moved here: the order is the one there now.
+  if (same(order(edited.drills), order(opened.drills))) {
+    const at = (drill: Drill) => order(current.drills).indexOf(drill.id);
+    const there = drills
+      .filter((d) => at(d) >= 0)
+      .sort((a, b) => at(a) - at(b));
+    drills.forEach((drill, i) => {
+      if (at(drill) >= 0) drills[i] = there.shift()!;
+    });
+  }
   // Added elsewhere: each goes after the drill it follows there.
   current.drills.forEach((drill, i) => {
     if (before.has(drill.id) || drills.some((d) => d.id === drill.id)) return;
@@ -196,6 +207,42 @@ export function applyRoutineEdit(
     drills: drills.slice(0, MAX_DRILLS),
   };
 }
+
+/** A place that keeps an edit until it can be laid over the routine as it is by then (routine-edits.ts). */
+export interface RoutineEdits {
+  edit(
+    id: string,
+    opened: RoutineEdit,
+    edited: RoutineEdit,
+  ): Promise<RoutineEdit>;
+}
+
+/** Save what an edit changed on top of the routine as it is stored by then; gives what is stored after it. */
+export async function editRoutine(
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>,
+  id: string,
+  opened: RoutineEdit,
+  edited: RoutineEdit,
+): Promise<RoutineEdit> {
+  if (routines.edit) return routines.edit(id, opened, edited);
+  return routines.update(id, (stored) => ({
+    ...stored,
+    ...applyRoutineEdit(stored, opened, edited),
+  }));
+}
+
+/** Whether a drill's tool said anything about how it went. */
+export const saidSomething = (result: SessionResult | null): boolean =>
+  Boolean(
+    result &&
+    (result.summary ||
+      result.attempts ||
+      result.correct ||
+      result.reps ||
+      result.missed?.length ||
+      result.correctItems?.length ||
+      Object.keys(result.measurements ?? {}).length),
+  );
 
 /** What a routine's player says when a drill's tool can't be opened. */
 export function missingDrillMessage(source: DrillSource): string {

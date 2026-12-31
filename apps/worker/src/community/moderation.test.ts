@@ -26,4 +26,12 @@ describe("moderationPrompt", () => {
     });
     expect((user!.content as string).length).toBeLessThan(9_000);
   });
+  it("sends no half of an emoji that a cut split", () => {
+    const [, user] = moderationPrompt({
+      title: "t",
+      description: `x${"🎸".repeat(5_000)}`,
+      text: "cut in the app \ud83d\nhttps://a.example",
+    });
+    expect(user!.content as string).not.toMatch(/[\uD800-\uDFFF]/u);
+  });
 });

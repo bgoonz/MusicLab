@@ -227,7 +227,7 @@ export function VideoPanel({
   }
 
   // Commands from the tool. Markers are kept here (even before the player loads); player commands
-  // sent before the player loaded are dropped.
+  // sent before the player's page is asked for are dropped.
   useEffect(() => {
     for (const { id, command } of takeNewCommands(commands, applied.current)) {
       applied.current = id;

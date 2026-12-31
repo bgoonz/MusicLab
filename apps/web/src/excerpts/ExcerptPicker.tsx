@@ -1,7 +1,7 @@
 import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { explainError, plainMessage } from "../app/load-state";
-import { sentOrQueued } from "../services/queued-write";
+import { sentOrQueued, stillThere } from "../services/queued-write";
 import { t } from "../i18n";
 import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
@@ -305,6 +305,12 @@ export function ExcerptPicker({
   /** Save the passage, choose it for the tool and close the form. */
   async function keep(passage: Editing) {
     const { from, to } = passage;
+    const stored =
+      passage.mode === "new"
+        ? null
+        : await stillThere(excerpts, passage.record);
+    if (passage.mode !== "new" && !stored)
+      throw new Error(t("This passage was deleted, so nothing was saved."));
     const record =
       passage.mode === "new"
         ? newExcerptRecord("", {
@@ -316,7 +322,7 @@ export function ExcerptPicker({
             to,
           })
         : {
-            ...passage.record,
+            ...(stored ?? passage.record),
             title:
               passage.title.trim().slice(0, 120) || passage.record.pieceTitle,
             from,
@@ -678,13 +684,16 @@ export function ExcerptPicker({
             />
           </Field>
           <span className={c("muted small")}>
-            {editingPart.measures.length} bars in all; {noteCount} notes chosen.
+            {editingPart.measures.length}{" "}
+            {editingPart.measures.length === 1 ? "bar" : "bars"} in all;{" "}
+            {noteCount} {noteCount === 1 ? "note" : "notes"} chosen.
           </span>
           {noteCount === 0 && (
             <p className={c("muted small")} data-testid="excerpt-empty">
-              Bars {editingPart.measures[editing.from]?.number}–
-              {editingPart.measures[editing.to]?.number} have no notes in this
-              part: choose other bars
+              {editing.from === editing.to
+                ? `Bar ${editingPart.measures[editing.from]?.number} has`
+                : `Bars ${editingPart.measures[editing.from]?.number}–${editingPart.measures[editing.to]?.number} have`}{" "}
+              no notes in this part: choose other bars
               {editing.mode === "new" && editing.score.parts.length > 1
                 ? " or another part"
                 : ""}
@@ -724,7 +733,7 @@ export function ExcerptPicker({
       {!current && !editing && !pasting && (
         <p className={c("muted small")} data-testid="excerpt-hint">
           {sample ? (
-            `${sample.part} · ${sample.measures.length} bars · ${sample.tempo} BPM. Choose Built-in to go back.`
+            `${sample.part} · ${sample.measures.length} bar${sample.measures.length === 1 ? "" : "s"} · ${sample.tempo} BPM. Choose Built-in to go back.`
           ) : (
             <>
               {examples && "Start with the music below or choose an example. "}

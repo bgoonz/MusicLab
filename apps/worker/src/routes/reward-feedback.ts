@@ -71,7 +71,7 @@ export function rewardFeedbackRoutes(app: Hono<Env>, ctx: AppContext) {
       if (!saved)
         return c.json(
           {
-            error: `You've sent ${REWARD_LIMITS.perAccountPerDay} messages today. Send more tomorrow.`,
+            error: `You've sent ${REWARD_LIMITS.perAccountPerDay} messages in the last 24 hours. Send more later.`,
             code: "limit",
           },
           429,

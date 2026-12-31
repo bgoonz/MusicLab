@@ -5,7 +5,11 @@ vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   ...(await import("../testing/mini-react")).hooks,
 }));
-const excerpts = vi.hoisted(() => ({ list: vi.fn() }));
+const excerpts = vi.hoisted(() => ({
+  list: vi.fn(),
+  get: vi.fn(),
+  save: vi.fn(),
+}));
 const services = vi.hoisted(() => ({ excerpts }));
 vi.mock("../app/services", () => ({ useServices: () => services }));
 vi.mock("../app/interaction/ConfirmDialog", () => ({
@@ -20,6 +24,8 @@ vi.mock("./score-library", async (original) => ({
 }));
 
 import { TryAgain } from "../ui";
+import { newExcerptRecord } from "../services/lessons/excerpts";
+import { parseTextTab } from "./text-tab";
 import { ExcerptPicker } from "./ExcerptPicker";
 
 beforeEach(() => {
@@ -89,4 +95,41 @@ it("chooses a passage even when the choice can't be remembered", async () => {
   const menu = find(page.result, (e) => e.type === "select")!;
   const choose = menu.props.onChange as (event: unknown) => void;
   expect(() => choose({ target: { value: "a" } })).not.toThrow();
+});
+
+it("changing the bars of a passage deleted elsewhere doesn't bring it back", async () => {
+  const strings = ["e", "B", "G", "D", "A", "E"];
+  const tab = strings.map((name) => `${name}|--0-2-3-|--0-2-3-|`).join("\n");
+  const part = parseTextTab(tab).parts[0]!;
+  const record = {
+    ...newExcerptRecord("me", {
+      title: "Bridge",
+      pieceTitle: "Tune",
+      fileName: "tune.xml",
+      part,
+      from: 0,
+      to: 1,
+    }),
+    id: "e1",
+  };
+  excerpts.list.mockResolvedValue([record]);
+  excerpts.get.mockResolvedValue(null);
+  const { page } = await open();
+  const press = async (is: (props: Record<string, unknown>) => boolean) => {
+    const button = find(page.result, (e) => is(e.props))!;
+    (button.props.onClick as () => void)();
+    await page.settle();
+  };
+  const menu = find(page.result, (e) => e.type === "select")!;
+  (menu.props.onChange as (event: unknown) => void)({
+    target: { value: "e1" },
+  });
+  await page.settle();
+  await press((props) => props.children === "Change bars");
+  await press((props) => props["data-testid"] === "excerpt-save");
+  expect(excerpts.get).toHaveBeenCalledWith("e1");
+  expect(excerpts.save).not.toHaveBeenCalled();
+  expect(
+    find(page.result, (e) => e.props.role === "alert")?.props.children,
+  ).toMatch(/was deleted/);
 });

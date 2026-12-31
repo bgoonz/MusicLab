@@ -15,7 +15,11 @@ import {
   type FxFactory,
 } from "./effects";
 import { fadeCopy, loopPlan, sampleFor } from "./drone-loop";
-import { createSampleLibrary, type SampleCarry } from "./samples";
+import {
+  createSampleLibrary,
+  LayeredSampler,
+  type SampleCarry,
+} from "./samples";
 import {
   DRUM_KIT,
   SAMPLED_INSTRUMENTS,
@@ -410,6 +414,36 @@ export function playSynth(
     () => synth.triggerRelease(notes, at + seconds),
     true,
   );
+}
+
+/**
+ * Start a note on a synth that sounds until the returned function ends it. PolySynth ends the first note of a
+ * pitch it finds, so this one is kept under no pitch: the same one played meanwhile ends itself, not this.
+ */
+export function holdSynth(
+  synth: Pick<Tone.PolySynth, "triggerAttack" | "triggerRelease">,
+  note: number,
+  at: number,
+  velocity: number,
+): (at: number) => void {
+  const { _activeVoices: active = [] } = synth as unknown as {
+    _activeVoices?: {
+      midi: number;
+      released: boolean;
+      voice: { triggerRelease(time: number): void };
+    }[];
+  };
+  const before = active.length;
+  synth.triggerAttack(note, at, velocity);
+  // No voice was left for it (or another Tone): as any other note.
+  const own = active.length > before ? active.at(-1) : undefined;
+  if (!own) return (end) => void synth.triggerRelease(note, end);
+  own.midi = NaN;
+  return (end) => {
+    if (own.released) return; // Stop ended it, and its voice may be playing another note by now
+    own.released = true;
+    own.voice.triggerRelease(end);
+  };
 }
 
 /**
@@ -1097,15 +1131,16 @@ export function createSound(
       wantNotes(options.instrument, [frequency]);
       const velocity = clamp01(options.velocity, 0.8);
       const at = Tone.immediate() + PRESS_LEAD;
-      play(at, () => instrument.triggerAttack(frequency, at, velocity));
-      let released = false;
+      let end: ((at: number) => void) | undefined;
+      play(at, () => {
+        end =
+          instrument instanceof LayeredSampler
+            ? instrument.hold(frequency, at, velocity)
+            : holdSynth(instrument as Tone.PolySynth, frequency, at, velocity);
+      });
       return () => {
-        if (released) return;
-        released = true;
-        instrument.triggerRelease(
-          frequency,
-          Math.max(at + 0.02, Tone.immediate() + PRESS_LEAD),
-        );
+        end?.(Math.max(at + 0.02, Tone.immediate() + PRESS_LEAD));
+        end = undefined;
       };
     },
 

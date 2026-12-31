@@ -1,4 +1,7 @@
-import { describeCode, verifyCode } from "../services/practice/completion-codes";
+import {
+  describeCode,
+  verifyCode,
+} from "../services/practice/completion-codes";
 import { FREE_API } from "../services/ai/generation";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -9,21 +12,33 @@ import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/interaction/action";
 import { showNotice } from "../app/interaction/undo";
 import { t, intlLocale } from "../i18n";
+import { readInTime } from "../services/queued-write";
 import { TEMPLATES } from "../library/templates/templates";
 import {
+  copyOf,
   getShared,
   importShared,
   listRecaps,
   type SharedRecap,
   type SharedRoutine,
 } from "../services/practice/shared-routines";
+import {
+  formatSeconds,
+  type RoutineRecord,
+} from "../services/practice/routines";
 import { classes } from "../app/interaction/classes";
-import { Button, EmptyState, Field, Notice, PageHeader, Section } from "../ui";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  Field,
+  Notice,
+  PageHeader,
+  Section,
+} from "../ui";
 import { routineScene } from "../art/pages";
 
 const c = classes();
-
-const minutesOf = (s: number) => `${Math.round(s / 60)} min`;
 
 type CodeReport = ReturnType<typeof describeCode>;
 
@@ -69,11 +84,20 @@ export function SharedRoutinePage() {
   const { db, user, auth, tools, community, routines } = useServices();
   const navigate = useNavigate();
   // A failed read says why and offers Retry; it used to leave an empty page for ever (pass 3, B1).
-  const sharedLoad = useLoad<SharedRoutine | null>(
-    () => (db ? getShared(db, shareId) : Promise.resolve(null)),
-    [db, shareId],
-  );
-  const shared = sharedLoad.value;
+  // The student's own copy comes with it, so the buttons don't change under a finger; not knowing it isn't a failure.
+  const sharedLoad = useLoad<{
+    shared: SharedRoutine | null;
+    copy?: RoutineRecord;
+  }>(async () => {
+    if (!db) return { shared: null };
+    const [found, own] = await Promise.all([
+      getShared(db, shareId),
+      readInTime(routines.list(), 2_000).answer,
+    ]);
+    return { shared: found, copy: copyOf(shareId, own ?? []) };
+  }, [db, shareId, routines]);
+  const shared = sharedLoad.value?.shared;
+  const copy = sharedLoad.value?.copy;
   const { signIn, error: signInError } = useSignIn();
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
   const [recapsError, setRecapsError] = useState<unknown>(null);
@@ -238,7 +262,7 @@ export function SharedRoutinePage() {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}{" "}
-                    · {minutesOf(recap.seconds)}
+                    · {formatSeconds(recap.seconds)}
                   </span>
                   <ul>
                     {recap.drills.map((d, i) => (
@@ -246,7 +270,7 @@ export function SharedRoutinePage() {
                         {d.title}:{" "}
                         {d.skipped
                           ? "skipped"
-                          : `${minutesOf(d.seconds)}${d.summary ? ` · ${d.summary}` : ""}`}
+                          : `${formatSeconds(d.seconds)}${d.summary ? ` · ${d.summary}` : ""}`}
                       </li>
                     ))}
                   </ul>
@@ -294,13 +318,34 @@ export function SharedRoutinePage() {
         </Section>
       ) : (
         <div className={c("row")}>
+          {copy && (
+            <>
+              <span>
+                {t("You already have {title}", { title: copy.title })}
+                {shared.updatedAt > copy.createdAt &&
+                  ` · ${t("Changed on {date}", {
+                    date: new Date(shared.updatedAt).toLocaleDateString(
+                      intlLocale(),
+                      { dateStyle: "medium" },
+                    ),
+                  })}`}
+              </span>
+              <ButtonLink variant="primary" to={`/routines/${copy.id}`}>
+                {t("Open your copy")}
+              </ButtonLink>
+            </>
+          )}
           <Button
-            variant="primary"
+            variant={copy ? undefined : "primary"}
             disabled={busy}
             data-testid="add-shared"
             onClick={() => void add()}
           >
-            {busy ? "Adding…" : "Add to my routines"}
+            {busy
+              ? "Adding…"
+              : copy
+                ? t("Add another copy")
+                : "Add to my routines"}
           </Button>
           {user.isGuest && auth.canSignIn && (
             <span className={c("muted small")}>

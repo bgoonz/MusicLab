@@ -133,11 +133,15 @@ export function checkPath(path: readonly string[]): string[] {
   return path.map(ownName);
 }
 
+/** A folder's name for finding it again: case and the two ways of writing é don't count, as for samePath. */
+export const partKey = (part: string): string =>
+  part.normalize("NFC").toLowerCase();
+
 /** Same folder path, ignoring case and the two ways of writing é (both disks the app writes to ignore them). */
 export function samePath(a: readonly string[], b: readonly string[]): boolean {
-  const key = (part: string) => part.normalize("NFC").toLowerCase();
   return (
-    a.length === b.length && a.every((part, i) => key(part) === key(b[i]!))
+    a.length === b.length &&
+    a.every((part, i) => partKey(part) === partKey(b[i]!))
   );
 }
 

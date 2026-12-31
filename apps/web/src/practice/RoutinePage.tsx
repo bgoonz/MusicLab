@@ -5,6 +5,7 @@ import { useServices } from "../app/services";
 import {
   MAX_DRILLS,
   applyRoutineEdit,
+  editRoutine,
   drillSettings,
   loadDrillTool,
   newDrill,
@@ -37,7 +38,7 @@ import { explainActionError, explainError } from "../app/load-state";
 import { RetryNotice } from "../app/interaction/RetryNotice";
 import { t } from "../i18n";
 import { showNotice, showUndo } from "../app/interaction/undo";
-import { readInTime, sentOrQueued } from "../services/queued-write";
+import { sentOrQueued } from "../services/queued-write";
 
 const c = classes(styles);
 
@@ -127,26 +128,26 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     }
   }, [routine, tools, loaded]);
 
-  const closing = useRef(false);
-  const stopReading = useRef(() => {});
   // Save shortly after the last change, and right away when leaving the page.
-  async function flush() {
+  async function flush(closing = false) {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
     if (!latest.current) return writes.current;
     const toSave = latest.current;
     latest.current = null;
-    const write = writes.current.then(async () => {
+    // A page that is closing has no time for the save before this one.
+    const before = closing ? Promise.resolve() : writes.current;
+    const write = before.then(async () => {
       try {
-        // Offline the write waits on this device: the next edit and Start don't wait for the server.
-        const opened = stored.current ?? toSave;
-        // On top of what another tab or device saved meanwhile; what can't be read in time isn't waited for.
-        const read = readInTime(routines.get(toSave.id));
-        stopReading.current = read.stop;
-        if (closing.current) read.stop();
-        const current = await read.answer;
-        const next = applyRoutineEdit(current ?? opened, opened, toSave);
-        await sentOrQueued(routines.patch(toSave.id, next));
+        // On top of what another tab or device saved meanwhile. Offline the edit waits on this device, and is laid
+        // over the routine as it is once there is a connection: the next edit and Start don't wait for it.
+        const { title, drills } = await editRoutine(
+          routines,
+          toSave.id,
+          stored.current ?? toSave,
+          toSave,
+        );
+        const next = { title, drills };
         stored.current = next;
         const merge = (r: RoutineRecord): RoutineRecord => ({
           ...r,
@@ -185,20 +186,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     },
     [],
   );
-  // Closing the tab: the edit goes now, without the read. Firestore keeps it on the device and sends it next time.
+  // Closing the tab: the edit is kept on the device now, and what doesn't get through goes next time.
   useEffect(() => {
-    const hide = () => {
-      closing.current = true;
-      stopReading.current();
-      void flushRef.current();
-    };
-    const show = () => (closing.current = false);
+    const hide = () => void flushRef.current(true);
     window.addEventListener("pagehide", hide);
-    window.addEventListener("pageshow", show);
-    return () => {
-      window.removeEventListener("pagehide", hide);
-      window.removeEventListener("pageshow", show);
-    };
+    return () => window.removeEventListener("pagehide", hide);
   }, []);
 
   function update(change: (r: RoutineRecord) => RoutineRecord) {

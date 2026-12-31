@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { matchPerformance } from "../packages/sdk/src/input/match";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /** Rhythm Reading: runs cut short, the reading time before a take, and an excerpt's notes at a new tempo. */
@@ -26,7 +27,10 @@ describe("Rhythm Reading: a run stopped early", () => {
       match: () => ({
         ...{ matched: 2, missed: 0, extra: 0, notes: 2, score: 100 },
         ...{ meanAbsOffsetMs: 5, meanOffsetMs: 5, tendency: "centered" },
-        results: [{ offsetMs: 5 }, { offsetMs: 5 }],
+        results: [
+          { index: 0, offsetMs: 5 },
+          { index: 1, offsetMs: 5 },
+        ],
         bars: [{ bar: 1, notes: 2, score: 100 }],
       }),
       document: { createElement: () => ({ textContent: "" }) },
@@ -293,4 +297,101 @@ it("Rhythm Reading saves that its best is the lowest one, in a routine too", () 
   };
   expect(saved(false)).toMatchObject({ best: 18, bestIs: "lowest" });
   expect(saved(true)).toEqual({ level: "2", best: 18, bestIs: "lowest" });
+});
+
+describe("Rhythm Reading: a passage of real music stopped early", () => {
+  /** A note a second from 10 s; played on time up to the stop at `now`. */
+  function stop(now: number, played: number[]) {
+    let stopped = () => {};
+    let result: any;
+    const phase = {
+      textContent: "",
+      replaceChildren: (counts: { textContent: string }, words: string) =>
+        (phase.textContent = counts.textContent + words),
+    };
+    const scope: Record<string, any> = {
+      ...{ completed: false, best: null, played, oneTake: () => true },
+      session: { runs: 0, clean: 0, notes: 0, hits: 0, offsets: [] },
+      expected: Array.from({ length: 16 }, (_, i) => ({ time: 10 + i })),
+      windows: () => ({ goodMs: 30, okMs: 60, missMs: 150 }),
+      document: { createElement: () => ({ textContent: "" }) },
+      $: (id: string) => (id === "phase" ? phase : standIn()),
+      lab: standIn({
+        excerpt: {},
+        clock: {
+          ...{ bpm: 60, inputTime: () => now },
+          on: (_: string, then: () => void) => (stopped = then),
+        },
+        score: { match: matchPerformance },
+        result: (what: unknown) => (result = what),
+      }),
+    };
+    runScript(
+      `${cut("function match(live) {")} ${cut("const idleWords =")} ${cut("const runNotes = () =>")} ${cut('lab.clock.on("stop"', "While a run's summary shows")}`,
+      scope,
+    );
+    stopped();
+    return { said: phase.textContent, result };
+  }
+  it("counts the notes it came to, not the rest as missed", () => {
+    const { said, result } = stop(12.5, [10, 12]);
+    expect(said).toBe(
+      "2 hits, 1 missed or extra. Stopped early: 2 of 16 notes.",
+    );
+    expect(result).toMatchObject({ attempts: 3, correct: 2 });
+  });
+  it("is no run when it hadn't come to any", () => {
+    const { said, result } = stop(10.05, []);
+    expect(said).toBe("Read it through, then press Start.");
+    expect(result).toBeUndefined();
+  });
+});
+
+it("Rhythm Reading: a first note played early counts as any later one would", () => {
+  let now = 0;
+  const scope: Record<string, any> = {
+    ...{ expected: [], played: [], early: [], drawTimeline: () => {} },
+    ...{ windows: () => ({ goodMs: 30, okMs: 60, missMs: 150 }) },
+    $: () => standIn(),
+    lab: standIn({
+      clock: { running: true, inputTime: () => now },
+      score: { match: matchPerformance, words: String },
+    }),
+  };
+  const { tap, takeEarly } = runScript(
+    `${["function match(live) {", "function tap(", "function takeEarly() {", "function showStats("].map((head) => cut(head)).join("\n")} return { tap, takeEarly };`,
+    scope,
+  );
+  for (now of [8, 9, 9.88]) tap(); // the warm-up bar, then a hair before bar 1
+  takeEarly(); // nothing to match yet
+  expect(scope.played).toEqual([]);
+  scope.expected.push({ time: 10 });
+  takeEarly();
+  expect(scope.played).toEqual([9.88]);
+  now = 11;
+  tap();
+  takeEarly();
+  expect(scope.played).toEqual([9.88, 11]);
+});
+
+it("Rhythm Reading: a new rhythm takes the last run's words away", () => {
+  const words = (running: boolean) => {
+    const phase = { textContent: "Clean run: right on time. Score 100." };
+    const remove = vi.fn();
+    runScript(
+      `${cut("const idleWords =")} ${cut("function resetStats() {")} resetStats();`,
+      {
+        oneTake: () => false,
+        $: (id: string) =>
+          id === "phase" ? phase : standIn({ classList: { remove } }),
+        lab: { clock: { running } },
+      },
+    );
+    return [phase.textContent, remove.mock.calls.flat()];
+  };
+  expect(words(false)).toEqual([
+    "Press play and tap along. The first bar is a warm-up.",
+    ["summed"],
+  ]);
+  expect(words(true)[0]).toContain("Clean run");
 });

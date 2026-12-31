@@ -285,7 +285,11 @@ export function AiUsage({
                 </button>
               }
             />{" "}
-            <BuyCreditsButton offer={freeOffer} placement="free_builds_used" />
+            <BuyCreditsButton
+              offer={freeOffer}
+              placement="free_builds_used"
+              returnTo={location.pathname}
+            />
           </>
         )
       ) : (
@@ -322,7 +326,11 @@ export function AiUsage({
         {outOfBuilds && (
           <>
             {" "}
-            <BuyCreditsButton offer={freeOffer} placement="free_builds_used" />
+            <BuyCreditsButton
+              offer={freeOffer}
+              placement="free_builds_used"
+              returnTo={location.pathname}
+            />
           </>
         )}
       </>

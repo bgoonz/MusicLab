@@ -1,5 +1,10 @@
 import { Chord, Interval, Key, Note, Scale } from "tonal";
-import { accidentalSymbol, asciiAccidentals, parseKey } from "./note-names";
+import {
+  accidentalSymbol,
+  asciiAccidentals,
+  keyScale,
+  parseKey,
+} from "./note-names";
 import { splitSlash } from "../chords/chord-symbol";
 import { numeral as spellNumeral } from "./numerals";
 
@@ -934,6 +939,7 @@ export function accidental(
 /**
  * Note names in the key: which degree each is.
  * noteInKey("E", "D", "C") → "E is the 3rd of C major; D is the 2nd."
+ * noteInKey("F#", "F", "G") → "F♯ is the 7th of G major; F is a half step too low."
  */
 export function noteInKey(right: string, pick: string, inKey: string): string {
   if (
@@ -947,7 +953,19 @@ export function noteInKey(right: string, pick: string, inKey: string): string {
       LETTERS.indexOf(asciiAccidentals(n)[0]!.toUpperCase()) - tonicLetter,
       7,
     ) + 1;
-  return `${prettyNote(right)} is the ${ordinal(num(right))} of ${keyLabel(inKey)}; ${prettyNote(pick)} is the ${ordinal(num(pick))}.`;
+  const answer = `${prettyNote(right)} is the ${ordinal(num(right))} of ${keyLabel(inKey)}`;
+  const r = Note.get(asciiAccidentals(right));
+  const p = Note.get(asciiAccidentals(pick));
+  // The same letter with another sign: the degree is right, the note isn't.
+  if (r.letter === p.letter)
+    return `${answer}; ${prettyNote(pick)} is ${stepSize(p.alt - r.alt)} too ${p.alt < r.alt ? "low" : "high"}.`;
+  const scale = keyScale(k);
+  // Minor's raised 6th and 7th belong to it too.
+  if (k.minor)
+    scale.push(Note.transpose(k.tonic, "6M"), Note.transpose(k.tonic, "7M"));
+  if (!scale.includes(p.pc))
+    return `${answer}; ${prettyNote(pick)} isn't in the key.`;
+  return `${answer}; ${prettyNote(pick)} is the ${ordinal(num(pick))}.`;
 }
 
 /** Everything above, for lab.theory.hint. */

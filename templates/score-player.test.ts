@@ -230,6 +230,47 @@ describe("Score Player: counting passes", () => {
   });
 });
 
+it("Score Player: a looped score is told at every bar, before any Stop", () => {
+  const FILE = "score-player.html";
+  let move = (_: object) => {};
+  const said: string[] = [];
+  const scope: Record<string, any> = {
+    ...{ loop: { from: 1, to: 4 }, drill: null, dragging: false },
+    keys: { hidden: true },
+    sheet: {
+      info: { bars: 8, bpm: 100 },
+      addEventListener: (_: string, then: typeof move) => (move = then),
+    },
+    shortTitle: () => "Minuet",
+    lab: { result: (r: { summary: string }) => said.push(r.summary) },
+  };
+  runScript(
+    [
+      "let passes =",
+      "let runPass =",
+      "const passesNow =",
+      'sheet.addEventListener("move"',
+      "function report(",
+    ]
+      .map((head) => cutScript(FILE, head))
+      .join("\n"),
+    scope,
+  );
+  const at = (bar: number, pass: number, rate = 0.8) =>
+    move({ detail: { bar, pass, rate, notes: [] } });
+  at(1, 0);
+  at(1, 0); // the next note of the same bar
+  at(4, 0);
+  at(1, 1);
+  expect(said).toEqual([
+    "Minuet: 1 pass, up to 80% speed",
+    "Minuet: 1 pass, up to 80% speed",
+    "Minuet: 2 passes, up to 80% speed",
+  ]);
+  at(2, 1, 0); // waiting for the musician: its notes are told when it stops
+  expect(said).toHaveLength(3);
+});
+
 it("Score Player: a very long title is cut to what can be kept and reported", () => {
   let summary = "";
   runScript(
@@ -246,4 +287,43 @@ it("Score Player: a very long title is cut to what can be kept and reported", ()
   expect(cutScript("score-player.html", "async function keep(")).toContain(
     "name: shortTitle()",
   );
+});
+
+describe("Score Player: Wait for me results", () => {
+  const player = () => {
+    const sent: Record<string, unknown>[] = [];
+    const run = runScript(
+      `let waited = { right: 0, wrong: 0 };
+      ${cutScript("score-player.html", "function countWaited(")}
+      ${cutScript("score-player.html", "function report(")}
+      return (detail) => { countWaited(detail); report(detail); };`,
+      {
+        played: true,
+        passes: 1,
+        bestSpeed: 100,
+        shortTitle: () => "Minuet",
+        lab: { result: (result: Record<string, unknown>) => sent.push(result) },
+      },
+    ) as (detail: object) => void;
+    return { run, sent };
+  };
+
+  it("adds up the runs, and one stopped before a note changes nothing", () => {
+    const { run, sent } = player();
+    run({ right: 50, wrong: 2 });
+    run({ right: 0, wrong: 0 });
+    expect(sent).toHaveLength(1);
+    run({ right: 3, wrong: 1 });
+    expect(sent.at(-1)).toEqual({
+      summary: "Minuet: 53 right notes, 3 wrong, waiting for you",
+      attempts: 56,
+      correct: 53,
+    });
+  });
+
+  it("says one note, not one notes", () => {
+    const { run, sent } = player();
+    run({ right: 1, wrong: 0 });
+    expect(sent[0]!.summary).toContain("1 right note, 0 wrong");
+  });
 });

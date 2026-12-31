@@ -216,9 +216,10 @@ export function rawEmail(
   return [
     ...head,
     "Content-Type: text/plain; charset=utf-8",
-    "Content-Transfer-Encoding: 8bit",
+    // Base64 keeps every line short, however long one of the text's is: mail servers may refuse one over 998 bytes.
+    "Content-Transfer-Encoding: base64",
     "",
-    text.replace(/\r?\n/g, "\r\n"),
+    base64Lines(base64Text(text.replace(/\r?\n/g, "\r\n"))),
   ].join("\r\n");
 }
 

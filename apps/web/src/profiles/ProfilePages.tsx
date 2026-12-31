@@ -6,6 +6,7 @@ import type { PublishedTool } from "../services/community/community";
 import {
   LEVELS,
   PROFILE_LIMITS,
+  ProfileGoneError,
   ProfileProblem,
   RECENT_PROFILES,
   getProfileByUid,
@@ -118,7 +119,10 @@ export function ProfilePage() {
           }
         />
         <p>
-          <Button data-testid="unblock" onClick={() => unblock(profile.uid)}>
+          <Button
+            data-testid="unblock"
+            onClick={() => void unblock(profile.uid)}
+          >
             Unblock {profile.displayName}
           </Button>
         </p>
@@ -236,10 +240,7 @@ export function EditProfilePage() {
       !busy &&
       JSON.stringify({ form, instruments, links }) !== baseline,
   );
-  const [original, setOriginal] = useState<{
-    username: string;
-    usernameChangedAt?: number;
-  } | null>(null);
+  const [original, setOriginal] = useState<PublicProfile | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
@@ -253,14 +254,7 @@ export function EditProfilePage() {
     pageRead(() => getProfileByUid(db, user.id)).then(
       (found) => {
         if (!live) return;
-        setOriginal(
-          found
-            ? {
-                username: found.username,
-                usernameChangedAt: found.usernameChangedAt,
-              }
-            : null,
-        );
+        setOriginal(found);
         const base = found ?? {
           uid: user.id,
           username: "",
@@ -345,10 +339,11 @@ export function EditProfilePage() {
     if (problems.instruments || problems.links) return;
     setBusy(true);
     try {
-      const saved = await saveProfile(db, { ...form, ...typed });
+      const saved = await saveProfile(db, { ...form, ...typed }, original);
       navigate(`/u/${saved.username}`);
     } catch (e) {
-      if (e instanceof ProfileProblem)
+      if (e instanceof ProfileGoneError) setError(e.message);
+      else if (e instanceof ProfileProblem)
         setRefused({ username: { name: form.username, why: e.message } });
       else setError(explainActionError(t("Couldn't save your profile."), e));
       setBusy(false);

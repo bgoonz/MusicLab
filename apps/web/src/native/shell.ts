@@ -30,6 +30,9 @@ import { Browser } from "@capacitor/browser";
 import { Keyboard, KeyboardStyle } from "@capacitor/keyboard";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { isVideoSite } from "@practice-lab/protocol";
+import { leavePage } from "../app/frame/leave-warning";
+import { currentCover } from "../app/interaction/cover";
+import { OPEN_POPOVER } from "../app/interaction/Popover";
 import { openVideoLink } from "./video-link";
 import { feelFailedActions, nativeHaptics } from "./haptics";
 import { listenForPhoneSound, nativeAudioSession } from "./audio-session";
@@ -163,35 +166,55 @@ export function followKeyboard(
 }
 
 /**
- * Closes the open dialog or drawer, the way Escape closes it on the website; false when there is none. A dialog
- * hears "cancel", as it does from a real Escape (a made-up key press sends none), so the code that opened it knows
- * it closed (app/interaction/Modal.tsx).
+ * Closes what lies over the page (a dialog, a menu, page help, a tool or video in full page, the drawer), the way
+ * Escape closes it on the website; false when there is nothing. A dialog hears "cancel", as it does from a real
+ * Escape (a made-up key press sends none), so the code that opened it knows it closed (app/interaction/Modal.tsx).
  */
 export function closeForBack(
   page: Pick<Document, "querySelector" | "querySelectorAll" | "dispatchEvent">,
+  cover: Pick<HTMLElement, "dispatchEvent"> | null = currentCover(),
 ): boolean {
+  const escape = (at: Pick<EventTarget, "dispatchEvent">) => {
+    at.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    return true;
+  };
   // The last one: a question asked over a dialog comes after it in the page.
   const dialog = [
     ...page.querySelectorAll<HTMLDialogElement>("dialog[open]"),
   ].at(-1);
-  if (dialog) {
+  // A video in full page inside the dialog goes first.
+  if (dialog && !(cover && dialog.contains(cover as HTMLElement))) {
     if (dialog.dispatchEvent(new Event("cancel", { cancelable: true })))
       dialog.close();
     return true;
   }
-  if (!page.querySelector("[aria-expanded='true'][aria-controls='main-menu']"))
-    return false;
-  page.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-  );
-  return true;
+  // Sent from inside it: some menus listen there, the others on the page, which hears it too.
+  const popover = page.querySelector<HTMLElement>(OPEN_POPOVER);
+  if (popover)
+    return escape(popover.querySelector("[aria-expanded]") ?? popover);
+  const help = page.querySelector("[data-help-panel]");
+  if (help) return escape(help);
+  if (
+    cover ||
+    page.querySelector("[aria-expanded='true'][aria-controls='main-menu']")
+  )
+    return escape(page);
+  return false;
 }
 
 function backButton() {
   void App.addListener("backButton", ({ canGoBack }) => {
     if (closeForBack(document)) return;
-    if (canGoBack && location.pathname !== "/") history.back();
-    else void App.exitApp();
+    leavePage(() => {
+      if (canGoBack && location.pathname !== "/") history.back();
+      else void App.exitApp();
+    });
   });
 }
 
@@ -319,8 +342,10 @@ function openSiteLinksInApp() {
     if (path === `${location.pathname}${location.search}${location.hash}`)
       return;
     // BrowserRouter follows popstate, so this is a client-side navigation, never a page load.
-    history.pushState(null, "", path);
-    window.dispatchEvent(new PopStateEvent("popstate"));
+    leavePage(() => {
+      history.pushState(null, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
   };
   void App.getLaunchUrl()
     .then((launch) =>

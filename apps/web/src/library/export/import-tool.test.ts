@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   parseToolFile,
   serializeToolFile,
@@ -165,6 +165,43 @@ describe("importing a tool file (D-1: never replace one of your tools unasked)",
     expect(all.map((v) => v.label)).toEqual(["mine", "AI"]);
     expect(now?.label).toBe("AI");
     expect(reviewBase(all, now)?.label).toBe("mine");
+  });
+
+  it("Undo of a Replace, pressed again after failing at any step, leaves one tool", async () => {
+    for (const step of ["addVersion", "second addVersion", "keepOnly"]) {
+      const tools = repo();
+      const add = (body: string, replaces?: string) =>
+        tools.addVersion({
+          tool: tool("groove-abc123", "Groove", body),
+          label: body,
+          kind: "changed",
+          ...(replaces ? { replaces } : {}),
+        });
+      const first = await add("mine");
+      await add("AI", first.version.id);
+      await importToolFile(
+        plainFile(tool("groove-abc123", "Groove", "file")),
+        tools,
+        NO_TEMPLATES,
+        answering("replace").choose,
+      );
+      const undo = currentUndo();
+      const refused = () => Promise.reject(new Error("refused"));
+      if (step === "keepOnly")
+        vi.spyOn(tools, "keepOnly").mockImplementationOnce(refused);
+      else {
+        const real = tools.addVersion.bind(tools);
+        const spy = vi.spyOn(tools, "addVersion");
+        if (step === "second addVersion") spy.mockImplementationOnce(real);
+        spy.mockImplementationOnce(refused);
+      }
+      await expect(undo?.onUndo?.()).rejects.toThrow("refused");
+      await undo?.onUndo?.();
+      dismissUndo();
+      expect(await tools.list(), step).toHaveLength(1);
+      const all = await tools.versions("groove-abc123");
+      expect(all.map((v) => v.label)).toEqual(["mine", "AI"]);
+    }
   });
 
   it("an AI change finishing after a Replace survives its Undo: yours comes back beside it", async () => {

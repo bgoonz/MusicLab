@@ -8,50 +8,29 @@ const catalog: Catalog = {
   // accuracy/AccuracyLink.tsx
   "How accurate is this?": "精度はどのくらい？",
 
-  // app/public/AboutPage.tsx
-  "About Practice Lab": "Practice Lab について",
-  "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.": "Practice Lab Music は、レッスンやアイデアをあなた専用の練習ツールに変えます。無料のイヤートレーニングを試し、データの扱いについても確認できます。",
-  "About {site}": "{site} について",
-  "Practice Lab Music is a set of free music practice tools: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music は、メトロノーム、イヤートレーニング、チューナー、リズム練習などの無料練習ツール集です。アカウントは不要です。",
-  "Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music は、ブラウザで動く無料の練習ツール集です。メトロノーム、イヤートレーニング、チューナー、リズム練習などがあり、アカウントは不要です。",
-  "Keep the ones you like, put them in a routine, and plan it on your calendar.": "気に入ったものを保存してルーティンにまとめ、カレンダーで計画しましょう。",
-  "When you need something more specific, describe it and AI builds a practice tool made for you.": "もっと具体的なものが必要なときは、内容を説明すれば AI があなた専用の練習ツールを作ります。",
-  "Try a two-minute drill": "2分間のドリルを試す",
-  "Browse {count} free tools": "{count} 個の無料ツールを見る",
-  "Build your own tool": "自分のツールを作る",
-  "Start practicing": "練習を始める",
-  "Each tool opens straight away, free and without signing in. Your progress is saved on this device.": "どのツールもすぐに開け、無料でログインも不要です。進み具合はこのデバイスに保存されます。",
-  "Each tool opens straight away, free and without signing in. Your progress is saved in this browser.": "どのツールもすぐに開け、無料でログインも不要です。進み具合はこのブラウザに保存されます。",
-  "Wondering how far to trust the tuner and the timing tools? See {accuracy}, with the measured figures and what they leave out.": "チューナーやタイミング系ツールをどこまで信頼できるか気になりますか？ 測定値とその限界をまとめた{accuracy}をご覧ください。",
-  "how accurate Practice Lab is": "Practice Lab の精度",
-  "Try one right here": "ここで試してみる",
-  "This is a real Practice Lab tool, running on this page: the Ear Trainer, on intervals. Press Start, listen, and pick the interval. No account needed.": "これはこのページ上で動いている本物の Practice Lab ツール、音程のイヤートレーニングです。「Start」を押して聴き、音程を選んでください。アカウントは不要です。",
-  "Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine on your calendar. [How it all fits together](/guides) · [Open it full size](/practice/interval-ear-training)": "どのツールもこのように使えます。気に入ったものを保存し、それぞれ数分ずつルーティンに入れて、カレンダーで計画しましょう。[全体のしくみ](/guides) · [大きく開く](/practice/interval-ear-training)",
-  "What you can do": "できること",
-  "**Practice with ready-made tools** from the [templates](/templates).": "[テンプレート](/templates)の**すぐに使えるツールで練習**できます。",
-  "**Find tools other musicians made** in the [community library](/community).": "[コミュニティライブラリ](/community)で**ほかの演奏者が作ったツールを探せます**。",
-  "**Make your own** on practicelabmusic.com: sign in with the same account and it shows up in your library here.": "practicelabmusic.com で**自分のツールを作れます**。同じアカウントでログインすれば、ここのライブラリに表示されます。",
-  "New here? The [guides](/guides) walk through [practicing with routines](/guides/practice-routines) and [saving and sharing](/guides/save-and-share).": "初めての方へ：[ガイド](/guides)で[ルーティンを使った練習](/guides/practice-routines)と[保存と共有](/guides/save-and-share)を説明しています。",
-  "**Build a tool** from a sentence, or start from one of the [ready-made templates](/templates).": "**一文からツールを作る**か、[すぐ使えるテンプレート](/templates)から始められます。",
-  "**Turn a lesson into a plan.** [Paste your notes or a transcript](/lessons/new) to get clean notes and drills.": "**レッスンを練習計画に。** [メモや書き起こしを貼り付ける](/lessons/new)と、整理されたメモとドリルができます。",
-  "**Practice on a schedule** with routines and the [practice calendar](/calendar).": "ルーティンと[練習カレンダー](/calendar)で**計画的に練習**できます。",
-  "**Share and find tools** in the [community library](/community).": "[コミュニティライブラリ](/community)で**ツールを共有したり探したり**できます。",
-  "New here? The [guides](/guides) walk through [building a tool](/guides/build-a-tool), [practicing with routines](/guides/practice-routines), [turning a lesson into a routine](/guides/lessons-to-routines) and [saving and sharing](/guides/save-and-share). Developers: see the [developer guide](/guides/developers).": "初めての方へ：[ガイド](/guides)で[ツールの作り方](/guides/build-a-tool)、[ルーティンを使った練習](/guides/practice-routines)、[レッスンをルーティンにする方法](/guides/lessons-to-routines)、[保存と共有](/guides/save-and-share)を説明しています。開発者の方は[開発者ガイド](/guides/developers)をご覧ください。",
-  "See pricing": "料金を見る",
-  "Browse the free practice tools": "無料の練習ツールを見る",
-  "Your data": "あなたのデータ",
-  "If you use your own OpenRouter key, it is encrypted in your browser.": "ご自身の OpenRouter キーを使う場合、キーはブラウザ内で暗号化されます。",
-  "Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.": "各ツールは別のサイト上の隔離された環境（サンドボックス）で動きます。キー、アカウント、ほかのツールを読み取ることはできません。マイクを使うツールも、アプリから受け取るのは音の高さとタイミングだけで、録音そのものは受け取りません。",
-  "You can export or delete everything from [Settings](/settings). [Where your data goes](/guides/your-data) explains each place it's kept, and the [privacy policy](/privacy) has the details.": "すべてのデータは[設定](/settings)からエクスポートまたは削除できます。[データの保存先](/guides/your-data)で保存場所を説明しており、詳細は[プライバシーポリシー](/privacy)にあります。",
-  "Sound credits": "音源のクレジット",
-  "All are recorded samples, trimmed and re-encoded to load quickly.": "いずれも録音されたサンプルで、すばやく読み込めるよう短くして再エンコードしています。",
-  "Score credits": "楽譜のクレジット",
-  "The scores and tabs in the library (Library… beside a tool's music, and in tools that open scores) are public domain or free to share with credit:": "ライブラリの楽譜とタブ譜（ツールの楽譜の横にある「ライブラリ…」や、楽譜を開くツールで使えるもの）は、パブリックドメインまたはクレジット表記で自由に共有できるものです：",
-  "Every file, with its source and licence: [the full list]({url}).": "各ファイルの出典とライセンス：[一覧]({url})。",
-  "Get in touch": "お問い合わせ",
-  "Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.": "質問、アイデア、不具合、欲しいツールなど、すべて Practice Lab の開発者に直接届きます。",
-  "This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.": "このフォームは、セキュリティの問題を非公開で報告する窓口でもあります。メールで送られ、GitHub には投稿されません。有効なキーやパスワードは書かないでください。",
-  "Thanks! Your message was sent. You can send another below.": "ありがとうございます。メッセージを送信しました。下から続けて送れます。",
+  // app/App.tsx
+  "On the website | Practice Lab": "ウェブサイトで | Practice Lab",
+  "On the website": "ウェブサイトで",
+  "Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. [Back to the library](/).": "ツールの作成と編集はアプリではできません。あなたのツールとテンプレートは、すべてここで練習に使えます。[ライブラリに戻る](/)。",
+  "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).": "ライブレッスンはウェブサイト（practicelabmusic.com）で利用できます。[ライブラリに戻る](/)。",
+  "About": "Practice Labについて",
+  "Guides": "ガイド",
+  "Templates": "テンプレート",
+  "Pricing": "料金",
+  "Terms of use": "利用規約",
+  "Privacy policy": "プライバシーポリシー",
+  "Send feedback": "フィードバックを送る",
+  "Not found | Practice Lab": "ページが見つかりません | Practice Lab",
+  "Skip to content": "コンテンツへ移動",
+  "Skip to the tool": "ツールへ移動",
+
+  // app/PageErrorBoundary.tsx
+  "Something went wrong": "問題が発生しました",
+  "This page couldn't be shown. {reload} or go [back to the library](/).": "このページを表示できませんでした。{reload}するか、[ライブラリに戻って](/)ください。",
+  "Reload": "再読み込み",
+  "Practice Lab was just updated": "Practice Lab が更新されました",
+  "Loading the new version…": "新しいバージョンを読み込んでいます…",
+  "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "このページには新しいバージョンが必要です。{reload}して取得してください。ツールを作成中の場合は、完成してからにしてください。",
 
   // app/account/Account.tsx
   "Sign in": "ログイン",
@@ -59,9 +38,44 @@ const catalog: Catalog = {
   "Account: {name}": "アカウント：{name}",
   "Your tools are saved to your account.": "ツールはアカウントに保存されます。",
   "Settings": "設定",
-  "Send feedback": "フィードバックを送る",
   "Admin": "管理",
   "Sign out": "ログアウト",
+
+  // app/account/MissingItem.tsx
+  "Still on this device": "まだこの端末にあります",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
+
+  // app/account/SignInCard.tsx
+  "Build your first tool": "最初のツールを作る",
+  "Close": "閉じる",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。このデバイスに保存済みのものは、ホームで「アカウントに移す」を押すと引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
+  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成を無料で使えます。このデバイスに保存済みのものは、ホームで「アカウントに移す」を押すと引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
+  "Use my own OpenRouter key": "自分の OpenRouter キーを使う",
+
+  // app/account/SignInChooser.tsx
+  "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.": "ツール、レッスン、ルーティンはほかのデバイスでも使えます。ウェブサイトで Practice Lab をお使いの場合は、そちらと同じ方法でログインしてください。",
+  "Sign in with Apple": "Apple でログイン",
+  "Sign in with Google": "Google でログイン",
+  "Not now": "今はしない",
+
+  // app/account/SignInNudge.tsx
+  "Keep this on all your devices:": "すべてのデバイスで使うには：",
+
+  // app/account/move-to-account.tsx
+  "Moving…": "移動中…",
+  "Moving tool {done} of {total}…": "ツールを移動中（{done}/{total}）…",
+  "Couldn't move everything: {error}": "すべては移動できませんでした：{error}",
+  "Move to my account": "アカウントに移す",
+  "{count} items are saved only on this device from before you signed in.": "ログイン前に保存した {count} 件が、このデバイスにだけ残っています。",
+
+  // app/account/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "ほかのアプリの中では Google でログインできません。このページを Safari か Chrome で開いて、そこでログインしてください。",
+  "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "ブラウザがログイン画面をブロックしました。このサイトのポップアップを許可してから、もう一度「ログイン」を押してください。",
+  "Couldn't reach Google to sign in. Check your connection and try again.": "ログインのために Google に接続できませんでした。接続を確認して、もう一度お試しください。",
+  "Google sign-in isn't enabled for this project yet.": "このプロジェクトでは、Google ログインがまだ有効になっていません。",
+  "Signing in isn't available in this version of the app yet.": "このバージョンのアプリでは、まだログインできません。",
+  "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
+  "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
   // app/ai/AiOptions.tsx
   "Your key": "自分のキー",
@@ -122,29 +136,157 @@ const catalog: Catalog = {
   "Working…": "処理中…",
   "Choose a model": "モデルを選ぶ",
 
+  // app/ai/KeySettings.tsx
+  "Checking with OpenRouter…": "OpenRouter で確認しています…",
+  "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "OpenRouter のキーではないようです。OpenRouter のキーは sk-or-v1- で始まります。",
+  "Couldn't save the key.": "キーを保存できませんでした。",
+  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "保存しました。AIリクエストには引き続き有料クレジットが使われます。自分のキーを使うには、オプションで選んでください。",
+  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "保存しました。まず無料のAI、次に自分のキーが使われます。自分のキーだけを使うには、オプションで選んでください。",
+  "Saved. Tools are now generated with your key.": "保存しました。これからはあなたのキーでツールを作成します。",
+  "Key removed from this browser.": "このブラウザからキーを削除しました。",
+  "Couldn't remove the key.": "キーを削除できませんでした。",
+  "Using your key": "使用中のキー",
+  "Test": "テスト",
+  "Remove": "削除",
+  "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.": "このサーバーには独自のキーがあるため、キーなしでも作成できます。自分の OpenRouter アカウントを使うには、自分のキーを追加してください。",
+  "Add a key to generate tools. You pay OpenRouter directly for what you use.": "ツールを作成するにはキーを追加してください。使った分を OpenRouter に直接支払います。",
+  "How to get a key": "キーの取得方法",
+  "Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay OpenRouter for what you use, and you decide the limit.": "Practice Lab は、1つのアカウントで多くの AI モデルを使える OpenRouter というサービスを使っています。使った分を OpenRouter に支払い、上限は自分で決められます。",
+  "**Create an account** at [openrouter.ai](https://openrouter.ai) with *Sign up*.": "[openrouter.ai](https://openrouter.ai) の *Sign up* から**アカウントを作成**します。",
+  "**Add credits** on the [Credits page](https://openrouter.ai/settings/credits). A few dollars is plenty to start. OpenRouter adds a small fee to each purchase.": "[Credits ページ](https://openrouter.ai/settings/credits)で**クレジットを追加**します。始めるには数ドルで十分です。OpenRouter は購入ごとに少額の手数料を加算します。",
+  "**Create a key** on the [Keys page](https://openrouter.ai/keys). Name it \"Practice Lab\" and set a **credit limit** (for example $5), so the key can never spend more than that.": "[Keys ページ](https://openrouter.ai/keys)で**キーを作成**します。名前を「Practice Lab」にし、**クレジット上限**（例：5 ドル）を設定すれば、それ以上使われることはありません。",
+  "**Copy the key** (it starts with `sk-or-v1-`), paste it below and press *Save*. Practice Lab checks it with OpenRouter before saving.": "**キーをコピー**し（`sk-or-v1-` で始まります）、下に貼り付けて *保存* を押します。Practice Lab は保存前に OpenRouter でキーを確認します。",
+  "Each build shows what it cost under the prompt box. Auto, the default, picks a model for each request; cheaper models in the model picker cost less per build.": "作成ごとの費用は入力欄の下に表示されます。既定の Auto はリクエストごとにモデルを選びます。モデル選択で安いモデルを選ぶと、作成1回あたりの費用が下がります。",
+  "Replace with a new key": "新しいキーに置き換える",
+  "Save": "保存",
+  "If a key leaks, delete it on the [Keys page](https://openrouter.ai/keys) and make a new one.": "キーが漏れた場合は、[Keys ページ](https://openrouter.ai/keys)で削除して新しいキーを作成してください。",
+  "The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.": "キーはエクスポートできない鍵でこのブラウザ内に暗号化され、openrouter.ai 以外には送信されません。",
+  "Tools can't read it: they run on a separate, sandboxed origin.": "ツールからは読み取れません。ツールは別の隔離された環境で動いています。",
+  "Anyone using this browser profile can still use it. Remove it on shared computers.": "このブラウザのプロファイルを使う人は誰でもキーを使えます。共有のコンピューターでは削除してください。",
+  "OpenRouter API key": "OpenRouter API キー",
+
+  // app/ai/RequestError.tsx
+  "Abort and start": "中止して開始",
+
+  // app/ai/ai-progress.ts
+  "Low": "低",
+  "Medium": "中",
+  "High": "高",
+  "Low effort": "低い推論レベル",
+  "Medium effort": "中程度の推論レベル",
+  "High effort": "高い推論レベル",
+  "{model} at low effort": "{model}（推論レベル：低）",
+  "{model} at medium effort": "{model}（推論レベル：中）",
+  "{model} at high effort": "{model}（推論レベル：高）",
+  "Starting…": "開始しています…",
+  "{count} seconds": "{count} 秒",
+  "{count} minutes": "{count} 分",
+  "{thousands}k characters written": "{thousands}k 文字を書きました",
+  "Thinking before writing": "書き始める前に考えています",
+  "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "{time}、AI から新しい応答がありません。長いリクエストでは、モデルが考えている間に応答が止まることがあります。このまま待つか、キャンセルしてやり直してください。",
+  "Auto couldn't choose this time, so {model} is used.": "今回は Auto が選べなかったため、{model} を使います。",
+  "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
+
+  // app/ai/ai.tsx
+  "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
+  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
+  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
+  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
+  "Add your OpenRouter key in Options.": "オプションで OpenRouter キーを追加してください。",
+  "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
+  "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
+  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
+  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、自分の OpenRouter キーを追加してください。",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
+  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
+  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、自分の OpenRouter キーを追加してください。",
+  "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると、レッスンメモとプランナー用の AI リクエストが {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
+
+  // app/ai/free-ai.tsx
+  "the first {count} on {model}": "最初の {count} 回は {model}",
+  "then {count} on {model}": "その後の {count} 回は {model}",
+  "{count} free AI tool builds on {model}": "{model} による AI ツール作成が {count} 回無料",
+  "{count} free AI tool builds: {models}": "AI によるツール作成が {count} 回無料：{models}",
+  "Every account gets {count} free AI tool builds on {model}. Building or changing a tool counts as one.": "どのアカウントでも {model} による AI ツール作成が {count} 回無料です。ツールの作成または変更1回で1回分になります。",
+  "Every account gets {count} free AI tool builds: {models}. Building or changing a tool counts as one.": "どのアカウントでも AI によるツール作成が {count} 回無料です：{models}。ツールの作成または変更1回で1回分になります。",
+  "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。Google でログインしてください。ログインしなくても、自分の OpenRouter キーで作成できます。",
+  "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.": "無料の AI が作ったツールのエラー修正は無料です。作成1回につき {count} 回まで、作成したモデルで修正します。ほかのツール（テンプレートや自分で編集したもの）の修正は作成1回分になります。",
+  "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.": "レッスンメモと練習プランナー用に、無料 AI リクエストも {count} 回使えます。モデルは毎回 AI が選びます。これはツール作成には使えません。無料の作成回数を使い切ったら、有料クレジット（5 ドルからのパック）か自分の OpenRouter キーで作成してください。",
+  "Requests that fail don't use up anything, but after several, free AI pauses for your account.": "失敗したリクエストは回数に数えませんが、何度も続くとこのアカウントの無料 AI は一時停止します。",
+  "Your free builds and requests are once per account. They do not come back next month, or ever.": "無料の作成とリクエストはアカウントごとに1回限りです。来月も、それ以降も戻りません。",
+  "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.": "無料の AI では、何を選んでもモデルは AI 側で決まります。費用は Practice Lab が全員共有の月間予算から支払います。共有予算は、自分の無料枠が残っている人向けに翌月また使えることがあります。モデルを自分で選ぶには、オプションで自分のキーか有料クレジットを選んでください。",
+  "You have {count} free AI tool builds left,": "AI によるツール作成は残り {count} 回、",
+  "and {count} free AI requests for lessons and the planner.": "レッスンとプランナー用の AI リクエストは残り {count} 回です。",
+  "How free AI works": "無料 AI のしくみ",
+  "Building tools": "ツールの作成",
+  "Lesson notes and the planner": "レッスンメモとプランナー",
+  "Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose.": "自分の OpenRouter キーを使います。リクエストごとに、選んだモデルの料金を OpenRouter に支払います。",
+  "Uses this server's OpenRouter key.": "このサーバーの OpenRouter キーを使います。",
+  "Uses your paid credits, at the model and effort in Options. [Plan & billing](/settings#billing) shows what's left.": "有料クレジットを、オプションで選んだモデルと推論レベルで使います。残りは[プランとお支払い](/settings#billing)で確認できます。",
+  "Your free AI is used up, so this uses your credits. [Plan & billing](/settings#billing) shows what's left.": "無料の AI を使い切ったため、クレジットを使います。残りは[プランとお支払い](/settings#billing)で確認できます。",
+  "Free build: {left} of {limit} left. Fixing a tool the free AI made is free ({fixes} per build).": "無料作成：残り {left}/{limit} 回。無料の AI が作ったツールの修正は無料です（作成1回につき {fixes} 回）。",
+  "Your {limit} free tool builds are used. Fixing errors in them stays free ({left} left); for a new build or a change, buy credits or {addKey}.": "無料の作成 {limit} 回を使い切りました。そのエラー修正は引き続き無料です（残り {left} 回）。新しく作成・変更するには、クレジットを購入するか{addKey}してください。",
+  "add your own key": "自分のキーを追加",
+  "Free AI request: {left} of {limit} left for lesson notes and the planner.": "無料 AI リクエスト：レッスンメモとプランナー用に残り {left}/{limit} 回。",
+  "{what} needs an OpenRouter API key.": "{what}には OpenRouter API キーが必要です。",
+  "Add a key": "キーを追加",
+  "Uses your paid credits": "有料クレジットを使用",
+  "{left} of {limit} free tool builds left": "無料作成 残り {left}/{limit} 回",
+  "Your {limit} free tool builds are used": "無料作成 {limit} 回を使い切りました",
+  "[Buy credits](/settings#billing) to keep building": "作成を続けるには[クレジットを購入](/settings#billing)",
+  "{left} of {limit} free AI requests left": "無料 AI リクエスト 残り {left}/{limit} 回",
+  "Your free AI is used up, so building uses your credits": "無料の AI を使い切ったため、作成にはクレジットを使います",
+  "{signIn} to get {count} free AI tool builds, or {addKey}.": "{signIn}すると AI によるツール作成が {count} 回無料になります。または{addKey}。",
+  "{signIn} to get free AI tool builds, or {addKey}.": "{signIn}すると AI によるツール作成を無料で使えます。または{addKey}。",
+  "Building tools needs an OpenRouter key.": "ツールの作成には OpenRouter キーが必要です。",
+  "You've used all your free AI. Buy credits in {billing}, or {addKey}.": "無料の AI をすべて使い切りました。{billing}でクレジットを購入するか、{addKey}してください。",
+  "You've used all your free AI. {addKey} to keep building.": "無料の AI をすべて使い切りました。作成を続けるには{addKey}してください。",
+  "Add your own key": "自分のキーを追加",
+
   // app/banners/AnnouncementBanner.tsx
   "Dismiss announcement": "お知らせを閉じる",
-
-  // app/App.tsx
-  "On the website | Practice Lab": "ウェブサイトで | Practice Lab",
-  "On the website": "ウェブサイトで",
-  "Building and editing tools isn't part of the app. Your tools and the templates are all here to practise with. [Back to the library](/).": "ツールの作成と編集はアプリではできません。あなたのツールとテンプレートは、すべてここで練習に使えます。[ライブラリに戻る](/)。",
-  "Live lessons are on the website, practicelabmusic.com. [Back to the library](/).": "ライブレッスンはウェブサイト（practicelabmusic.com）で利用できます。[ライブラリに戻る](/)。",
-  "About": "Practice Labについて",
-  "Guides": "ガイド",
-  "Templates": "テンプレート",
-  "Pricing": "料金",
-  "Terms of use": "利用規約",
-  "Privacy policy": "プライバシーポリシー",
-  "Not found | Practice Lab": "ページが見つかりません | Practice Lab",
-  "Skip to content": "コンテンツへ移動",
-  "Skip to the tool": "ツールへ移動",
 
   // app/banners/BannerText.tsx
   "Less": "閉じる",
 
   // app/banners/BuildingElsewhereNotice.tsx
-  "Your tool is still being built. A note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
+  "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。Practice Lab を開いたままにしてください。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
+
+  // app/banners/GetAppBanner.tsx
+  "Practice Lab for {device}": "{device} 版 Practice Lab",
+  "Get the app": "アプリを入手",
+  "Close the app banner": "アプリの案内を閉じる",
+
+  // app/banners/NativeVersionGate.tsx
+  "the App Store": "App Store",
+  "Google Play": "Google Play",
+  "Update Practice Lab": "Practice Lab をアップデート",
+  "This version of Practice Lab Music is too old to keep working. Update it to the newest version to carry on practicing. Your tools, routines and progress are kept.": "この Practice Lab Music のバージョンは古いため、これ以上使えません。練習を続けるには最新バージョンにアップデートしてください。ツール、ルーティン、進み具合はそのまま残ります。",
+  "Open {store}": "{store} を開く",
+  "Open {store} on this phone, find Practice Lab Music and tap Update.": "このスマートフォンで {store} を開き、Practice Lab Music を探して「アップデート」をタップしてください。",
+  "Practice Lab Music {version} is out. Update it from {store} when you can.": "Practice Lab Music {version} が公開されました。都合のよいときに {store} からアップデートしてください。",
+  "Update": "アップデート",
+  "Dismiss": "閉じる",
+
+  // app/banners/PromotionBanner.tsx
+  "Give feedback": "フィードバックする",
+  "Dismiss promotion": "キャンペーンを閉じる",
+
+  // app/banners/UpdateBanner.tsx
+  "Your account changed in another tab. Reload this page to carry on here.": "別のタブでアカウントが変わりました。ここで続けるには、このページを再読み込みしてください。",
+  "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。ツールを作成中の場合は、完成してから再読み込みしてください。",
+  "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
+
+  // app/banners/offline.ts
+  "Community": "コミュニティ",
+  "Live lessons": "ライブレッスン",
+  "Offline. Templates and your saved tools still work.": "オフラインです。テンプレートと保存したツールは引き続き使えます。",
+  "Offline. An open tool still works; opening another needs a connection.": "オフラインです。開いているツールはそのまま使えます。ほかのツールを開くにはインターネット接続が必要です。",
+  "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature}を使うにはインターネット接続が必要です。テンプレートと保存したツールはオフラインでも使えます。",
+  "{feature} needs a connection.": "{feature}を使うにはインターネット接続が必要です。",
+  "This page needs a connection. It opens by itself when you're back online.": "このページを開くにはインターネット接続が必要です。接続が戻ると自動で開きます。",
+  "This part needs a connection. Reload when you're back online to open it.": "この部分を開くにはインターネット接続が必要です。接続が戻ったら再読み込みしてください。",
+  "Signing in needs a connection. You can keep practising without an account.": "ログインにはインターネット接続が必要です。アカウントなしでも練習を続けられます。",
 
   // app/credits/BuyCredits.tsx
   "Buy credits": "クレジットを購入",
@@ -154,42 +296,9 @@ const catalog: Catalog = {
   "Buy {credits} credits, {price}": "{credits} クレジットを購入（{price}）",
   "About {count} more builds. [Other packs](/settings#billing)": "あと約 {count} 回作成できます。[ほかのパック](/settings#billing)",
 
-  // app/interaction/ConfirmDialog.tsx
-  "Type {word} to confirm": "確認のため {word} と入力してください",
-  "Cancel": "キャンセル",
-
-  // app/feedback/ContactForm.tsx
-  "Speak your message": "メッセージを話す",
-  "Message": "メッセージ",
-  "Send": "送信",
-  "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
-  "Also filed as public GitHub issue #{number}.": "GitHub の公開 Issue #{number} としても登録しました。",
-  "The public issue wasn't filed: {error} Your message was still delivered.": "公開 Issue は登録できませんでした：{error} メッセージは届いています。",
-  "Filed as public GitHub issue #{number}. The email didn't send: {error}": "GitHub の公開 Issue #{number} として登録しました。メールは送信できませんでした：{error}",
-  "Sending…": "送信中…",
-  "Send the pictures again": "画像をもう一度送信",
-  "Your message was sent, but not the pictures.": "メッセージは送信されましたが、画像は送信できませんでした。",
-  "The pictures were sent.": "画像を送信しました。",
-  "Picture {number}": "画像{number}",
-  "Reading picture…": "画像を読み込み中…",
-  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "スクリーンショットなどの画像を3枚まで追加できます。カメラを押すか、ここに貼り付けるかドロップしてください。",
-  "Your email": "メールアドレス",
-  "(optional, if you'd like a reply)": "（任意。返信をご希望の場合）",
-  "Couldn't send: {error}": "送信できませんでした：{error}",
-  "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "キーまたはトークンのようです。メールで非公開に送られ、GitHub には投稿されません。含めるつもりがなければ削除してください。",
-  "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Formspree で送信されます。メッセージとメールアドレス（入力した場合）は、読んで返信するためだけに使われます。",
-  "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "同じメッセージが、メールアドレスを除いて Practice Lab の公開 GitHub ページにも Issue として投稿されます。メールと Issue は別々に送られるため、片方が失敗してももう片方は届くことがあります。キーなどの個人的な情報は書かないでください。",
-  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
-
-  // app/interaction/CopyButton.tsx
-  "Copied": "コピーしました",
-  "Couldn't copy": "コピーできませんでした",
-  "Copy": "コピー",
-
   // app/credits/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "持っているもの、残り、購入できるもの。支払いについての質問は[お問い合わせ](/feedback)ください。",
   "Your plan and credits belong to your account.": "プランとクレジットはアカウントに紐づいています。",
-  "Sign in with Google": "Google でログイン",
   "Thanks for your purchase. Your credits appear below as soon as Stripe confirms the payment, usually within a few seconds. Reload if they don't.": "ご購入ありがとうございます。Stripe が支払いを確認すると、通常は数秒でクレジットが下に表示されます。表示されない場合は再読み込みしてください。",
   "Checkout was cancelled. You weren't charged.": "購入はキャンセルされました。請求はされていません。",
   "Your plan": "あなたのプラン",
@@ -202,6 +311,7 @@ const catalog: Catalog = {
   "About {builds} tool builds on Claude Opus 5.5 at medium effort. Credits never expire.": "Claude Opus 5.5（推論レベル：中）で約 {builds} 回のツール作成分です。クレジットに有効期限はありません。",
   "About 1 tool build on Claude Opus 5.5 at medium effort. Credits never expire.": "Claude Opus 5.5（推論レベル：中）で約 1 回のツール作成分です。クレジットに有効期限はありません。",
   "Too few to start a request: {needed} are set aside while one runs. They pay for page help, and never expire.": "リクエストを始めるには足りません。実行中は {needed} クレジットが確保されます。ページヘルプには使えます。有効期限はありません。",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "リクエストを始めるには足りません。実行中は {needed} クレジットが確保されます。クレジットに有効期限はありません。",
   "Credits pay for AI once your free allowance is used. They never expire.": "無料枠を使い切った後は、クレジットで AI の費用を支払います。有効期限はありません。",
   "You're out of credits.": "クレジットがなくなりました。",
   "Buy": "購入",
@@ -251,6 +361,76 @@ const catalog: Catalog = {
   "You don't have any unused purchased credits to refund.": "返金できる未使用の購入クレジットはありません。",
   "Only the credits you bought are refunded.": "返金されるのは購入したクレジットのみです。",
 
+  // app/credits/PaidLimitNotice.tsx
+  "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "今は返金できませんでした。設定 › プランとお支払いからもう一度お試しいただくか、下から報告してください。",
+  "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "{amount} をカードに返金しました。銀行での反映には通常 5〜10 営業日かかります。",
+  "We'll refund the rest by hand within 10 days.": "残りは10日以内に手作業で返金します。",
+  "Your refund is on its way; we'll finish it by hand within 10 days.": "返金を手続き中です。10日以内に手作業で完了します。",
+  "Paid AI reached a limit": "有料 AI が上限に達しました",
+  "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.": "**返金を受ける：** 未使用の購入クレジットは、税込みでそのままカードに返金されます。",
+  "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**または報告する：** そのとき何をしていたか教えてください。読み次第、**5 ドル分のクレジット**（500）をアカウントに追加します。",
+  "Report it, get $5 of credits": "報告して 5 ドル分のクレジットを受け取る",
+
+  // app/credits/PricingPage.tsx
+  "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Practice Lab Music での練習は無料です。アカウントがあれば AI によるツール作成を無料で使え、さらに必要ならクレジットパックを購入できます。自分の OpenRouter キーなら無料で無制限です。",
+  "{page} · Practice Lab Music": "{page} · Practice Lab Music",
+  "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "練習は無料です。アカウントの無料分を超えて AI でツールを作りたいときだけ、期限のないクレジットを1回払いで購入します。",
+  "Free, no account": "無料・アカウントなし",
+  "Every built-in practice tool and template": "内蔵のすべての練習ツールとテンプレート",
+  "The community library": "コミュニティライブラリ",
+  "Routines, the practice calendar and recaps": "ルーティン、練習カレンダー、振り返り",
+  "Saved in this browser": "このブラウザに保存",
+  "AI tool builds with your own OpenRouter key (free AI needs an account)": "自分の OpenRouter キーで AI ツール作成（無料の AI にはアカウントが必要）",
+  "Try a two-minute drill": "2分間のドリルを試す",
+  "Free account": "無料アカウント",
+  "Everything free, synced across your devices": "無料機能のすべてを、デバイス間で同期",
+  "Free AI tool builds": "AI によるツール作成が無料",
+  "{count} free AI requests for lesson notes and the practice planner": "レッスンメモと練習プランナー用の無料 AI リクエスト {count} 回",
+  "Free AI requests for lesson notes and the practice planner": "レッスンメモと練習プランナー用の無料 AI リクエスト",
+  "Free AI needs an account: once per account, while the shared free budget lasts": "無料の AI にはアカウントが必要です。アカウントごとに1回限りで、共有の無料予算がある間だけ使えます",
+  "Build a tool": "ツールを作る",
+  "From {price}": "{price} から",
+  "Pay once": "1回払い",
+  "**{price}**: {credits} credits, about {builds} tool builds on {model}": "**{price}**：{credits} クレジット、{model} で約 {builds} 回のツール作成",
+  "Buy a pack of credits when your free builds run out": "無料の作成を使い切ったらクレジットパックを購入",
+  "Any recommended model, at the effort you choose": "推奨モデルを好きな推論レベルで",
+  "Credits never expire": "クレジットに有効期限なし",
+  "Good to know": "知っておきたいこと",
+  "**Prices include sales tax** where it applies.": "**価格には該当する税金が含まれます。**",
+  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**無料 AI の次はクレジットを使います。** 無料 AI を使い切ったとき、または一時停止中は、AI へのリクエストに手持ちのクレジットを使います。自分の OpenRouter キーを追加している場合は、それが最優先です。",
+  "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**失敗した作成は無料です。** 自動修正も同じ作成に含まれます。途中でクレジットがなくなった場合は、そこまでの分が消費され、クレジットを追加すると続きから再開できます。",
+  "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
+  "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
+  "**No subscriptions.** Nothing renews.": "**サブスクリプションはありません。** 自動更新もありません。",
+  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**クレジットパックの販売は現在アメリカ国内のみです。** 無料の機能はどこでも使えます。",
+  "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "ご質問は[お問い合わせ](/about#contact)ください。[ツール作成のしくみ](/guides/build-a-tool)もご覧いただけます。",
+
+  // app/credits/credit-math.ts
+  "under 1": "1 未満",
+
+  // app/feedback/ContactForm.tsx
+  "Speak your message": "メッセージを話す",
+  "Message": "メッセージ",
+  "Send": "送信",
+  "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
+  "Also filed as public GitHub issue #{number}.": "GitHub の公開 Issue #{number} としても登録しました。",
+  "The public issue wasn't filed: {error} Your message was still delivered.": "公開 Issue は登録できませんでした：{error} メッセージは届いています。",
+  "Filed as public GitHub issue #{number}. The email didn't send: {error}": "GitHub の公開 Issue #{number} として登録しました。メールは送信できませんでした：{error}",
+  "Sending…": "送信中…",
+  "Send the pictures again": "画像をもう一度送信",
+  "Your message was sent, but not the pictures.": "メッセージは送信されましたが、画像は送信できませんでした。",
+  "The pictures were sent.": "画像を送信しました。",
+  "Picture {number}": "画像{number}",
+  "Reading picture…": "画像を読み込み中…",
+  "Add up to 3 pictures, such as screenshots: press the camera, or paste or drop them here.": "スクリーンショットなどの画像を3枚まで追加できます。カメラを押すか、ここに貼り付けるかドロップしてください。",
+  "Your email": "メールアドレス",
+  "(optional, if you'd like a reply)": "（任意。返信をご希望の場合）",
+  "Couldn't send: {error}": "送信できませんでした：{error}",
+  "This looks like a key or token. It will be emailed privately and will not be posted on GitHub. Take it out if you didn't mean to include it.": "キーまたはトークンのようです。メールで非公開に送られ、GitHub には投稿されません。含めるつもりがなければ削除してください。",
+  "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Formspree で送信されます。メッセージとメールアドレス（入力した場合）は、読んで返信するためだけに使われます。",
+  "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "同じメッセージが、メールアドレスを除いて Practice Lab の公開 GitHub ページにも Issue として投稿されます。メールと Issue は別々に送られるため、片方が失敗してももう片方は届くことがあります。キーなどの個人的な情報は書かないでください。",
+  "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
+
   // app/feedback/FeedbackPage.tsx
   "Feedback | Practice Lab": "フィードバック | Practice Lab",
   "Send feedback about Practice Lab.": "Practice Lab へのフィードバックを送る。",
@@ -268,70 +448,26 @@ const catalog: Catalog = {
   "Reporting a security problem? Use the [About page form](/about#contact) instead. That message is emailed privately and is not posted on GitHub.": "セキュリティの問題を報告する場合は、[概要ページのフォーム](/about#contact)をお使いください。そちらはメールで非公開に送られ、GitHub には投稿されません。",
   "Thanks! Your message was sent. Got another? Write it below.": "ありがとうございます。メッセージを送信しました。ほかにもあれば下に書いてください。",
 
-  // app/banners/GetAppBanner.tsx
-  "Practice Lab for {device}": "{device} 版 Practice Lab",
-  "Get the app": "アプリを入手",
-  "Close the app banner": "アプリの案内を閉じる",
+  // app/feedback/RewardFeedbackForm.tsx
+  "Waiting to be read": "未読",
+  "Used: credits added": "採用：クレジットを追加済み",
+  "Read, not used this time": "既読（今回は不採用）",
+  "Feedback rewards aren't set up on this copy of Practice Lab.": "この Practice Lab では、フィードバック特典が設定されていません。",
+  "Sign in first, so the credits reach your account.": "クレジットをアカウントに届けるため、先にログインしてください。",
+  "Sign in again, then send.": "もう一度ログインしてから送信してください。",
+  "Your feedback": "あなたのフィードバック",
+  "Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.": "クレジットを届けるため、アカウント情報が添えられます。読むのは Practice Lab の運営者だけで、どこにも公開されません。",
+  "Used: {count} credits added": "採用：{count} クレジットを追加済み",
+  "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "受け取ったクレジットは[設定 › プランとお支払い](/settings#billing)に表示されます。",
 
-  // app/settings/InstrumentSounds.tsx
-  "Couldn't play that sound.": "その音を再生できませんでした。",
-
-  // app/ai/KeySettings.tsx
-  "Checking with OpenRouter…": "OpenRouter で確認しています…",
-  "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "OpenRouter のキーではないようです。OpenRouter のキーは sk-or-v1- で始まります。",
-  "Couldn't save the key.": "キーを保存できませんでした。",
-  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "保存しました。AIリクエストには引き続き有料クレジットが使われます。自分のキーを使うには、オプションで選んでください。",
-  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "保存しました。まず無料のAI、次に自分のキーが使われます。自分のキーだけを使うには、オプションで選んでください。",
-  "Saved. Tools are now generated with your key.": "保存しました。これからはあなたのキーでツールを作成します。",
-  "Key removed from this browser.": "このブラウザからキーを削除しました。",
-  "Couldn't remove the key.": "キーを削除できませんでした。",
-  "Using your key": "使用中のキー",
-  "Test": "テスト",
-  "Remove": "削除",
-  "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.": "このサーバーには独自のキーがあるため、キーなしでも作成できます。自分の OpenRouter アカウントを使うには、自分のキーを追加してください。",
-  "Add a key to generate tools. You pay OpenRouter directly for what you use.": "ツールを作成するにはキーを追加してください。使った分を OpenRouter に直接支払います。",
-  "How to get a key": "キーの取得方法",
-  "Practice Lab uses OpenRouter, a service that gives one account access to many AI models. You pay OpenRouter for what you use, and you decide the limit.": "Practice Lab は、1つのアカウントで多くの AI モデルを使える OpenRouter というサービスを使っています。使った分を OpenRouter に支払い、上限は自分で決められます。",
-  "**Create an account** at [openrouter.ai](https://openrouter.ai) with *Sign up*.": "[openrouter.ai](https://openrouter.ai) の *Sign up* から**アカウントを作成**します。",
-  "**Add credits** on the [Credits page](https://openrouter.ai/settings/credits). A few dollars is plenty to start. OpenRouter adds a small fee to each purchase.": "[Credits ページ](https://openrouter.ai/settings/credits)で**クレジットを追加**します。始めるには数ドルで十分です。OpenRouter は購入ごとに少額の手数料を加算します。",
-  "**Create a key** on the [Keys page](https://openrouter.ai/keys). Name it \"Practice Lab\" and set a **credit limit** (for example $5), so the key can never spend more than that.": "[Keys ページ](https://openrouter.ai/keys)で**キーを作成**します。名前を「Practice Lab」にし、**クレジット上限**（例：5 ドル）を設定すれば、それ以上使われることはありません。",
-  "**Copy the key** (it starts with `sk-or-v1-`), paste it below and press *Save*. Practice Lab checks it with OpenRouter before saving.": "**キーをコピー**し（`sk-or-v1-` で始まります）、下に貼り付けて *保存* を押します。Practice Lab は保存前に OpenRouter でキーを確認します。",
-  "Each build shows what it cost under the prompt box. Auto, the default, picks a model for each request; cheaper models in the model picker cost less per build.": "作成ごとの費用は入力欄の下に表示されます。既定の Auto はリクエストごとにモデルを選びます。モデル選択で安いモデルを選ぶと、作成1回あたりの費用が下がります。",
-  "Replace with a new key": "新しいキーに置き換える",
-  "Save": "保存",
-  "If a key leaks, delete it on the [Keys page](https://openrouter.ai/keys) and make a new one.": "キーが漏れた場合は、[Keys ページ](https://openrouter.ai/keys)で削除して新しいキーを作成してください。",
-  "The key is encrypted in this browser with a key that can't be exported, and is only ever sent to openrouter.ai.": "キーはエクスポートできない鍵でこのブラウザ内に暗号化され、openrouter.ai 以外には送信されません。",
-  "Tools can't read it: they run on a separate, sandboxed origin.": "ツールからは読み取れません。ツールは別の隔離された環境で動いています。",
-  "Anyone using this browser profile can still use it. Remove it on shared computers.": "このブラウザのプロファイルを使う人は誰でもキーを使えます。共有のコンピューターでは削除してください。",
-  "OpenRouter API key": "OpenRouter API キー",
-  "Close": "閉じる",
-
-  // app/account/MissingItem.tsx
-  "Still on this device": "まだこの端末にあります",
-  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
-
-  // app/banners/NativeVersionGate.tsx
-  "the App Store": "App Store",
-  "Google Play": "Google Play",
-  "Update Practice Lab": "Practice Lab をアップデート",
-  "This version of Practice Lab Music is too old to keep working. Update it to the newest version to carry on practicing. Your tools, routines and progress are kept.": "この Practice Lab Music のバージョンは古いため、これ以上使えません。練習を続けるには最新バージョンにアップデートしてください。ツール、ルーティン、進み具合はそのまま残ります。",
-  "Open {store}": "{store} を開く",
-  "Open {store} on this phone, find Practice Lab Music and tap Update.": "このスマートフォンで {store} を開き、Practice Lab Music を探して「アップデート」をタップしてください。",
-  "Practice Lab Music {version} is out. Update it from {store} when you can.": "Practice Lab Music {version} が公開されました。都合のよいときに {store} からアップデートしてください。",
-  "Update": "アップデート",
-  "Dismiss": "閉じる",
+  // app/feedback/public-feedback.ts
+  "The form service answered {status}.": "フォームのサービスが {status} を返しました。",
+  "The email couldn't be sent.": "メールを送信できませんでした。",
+  "The public issue couldn't be filed.": "公開 Issue を登録できませんでした。",
 
   // app/frame/PageBack.tsx
   "Back": "戻る",
   "Back to the previous page": "前のページに戻る",
-
-  // app/PageErrorBoundary.tsx
-  "Something went wrong": "問題が発生しました",
-  "This page couldn't be shown. {reload} or go [back to the library](/).": "このページを表示できませんでした。{reload}するか、[ライブラリに戻って](/)ください。",
-  "Reload": "再読み込み",
-  "Practice Lab was just updated": "Practice Lab が更新されました",
-  "Loading the new version…": "新しいバージョンを読み込んでいます…",
-  "This page needs the new version. {reload} to get it; anything you were building carries on.": "このページには新しいバージョンが必要です。{reload}して取得してください。作成中のものはそのまま続きます。",
 
   // app/frame/PagePlaceholder.tsx
   "Loading page…": "ページを読み込んでいます…",
@@ -360,71 +496,152 @@ const catalog: Catalog = {
   "Hide on this page": "このページでは表示しない",
   "Turn tips off in [Settings](/settings#appearance).": "ヒントは[設定](/settings#appearance)でオフにできます。",
 
-  // app/credits/PaidLimitNotice.tsx
-  "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "今は返金できませんでした。設定 › プランとお支払いからもう一度お試しいただくか、下から報告してください。",
-  "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "{amount} をカードに返金しました。銀行での反映には通常 5〜10 営業日かかります。",
-  "We'll refund the rest by hand within 10 days.": "残りは10日以内に手作業で返金します。",
-  "Your refund is on its way; we'll finish it by hand within 10 days.": "返金を手続き中です。10日以内に手作業で完了します。",
-  "Paid AI reached a limit": "有料 AI が上限に達しました",
-  "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.": "**返金を受ける：** 未使用の購入クレジットは、税込みでそのままカードに返金されます。",
-  "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**または報告する：** そのとき何をしていたか教えてください。読み次第、**5 ドル分のクレジット**（500）をアカウントに追加します。",
-  "Report it, get $5 of credits": "報告して 5 ドル分のクレジットを受け取る",
+  // app/frame/Sidebar.tsx
+  "Close menu": "メニューを閉じる",
+  "Open menu": "メニューを開く",
+  "Main": "メイン",
+  "More beta features": "その他のベータ機能",
+  "Turn on Calendar, Lessons and more": "カレンダー、レッスンなどをオンにする",
+  "Feedback": "フィードバック",
+  "Switch between light, dark and your system's setting": "ライト、ダーク、システム設定を切り替える",
+  "Theme: Auto": "テーマ：自動",
+  "Theme: Dark": "テーマ：ダーク",
+  "Theme: Light": "テーマ：ライト",
 
-  // app/credits/PricingPage.tsx
-  "Practicing on Practice Lab Music is free. An account adds free AI tool builds, and optional credit packs pay for more. Your own OpenRouter key is free and unlimited.": "Practice Lab Music での練習は無料です。アカウントがあれば AI によるツール作成を無料で使え、さらに必要ならクレジットパックを購入できます。自分の OpenRouter キーなら無料で無制限です。",
-  "{page} · Practice Lab Music": "{page} · Practice Lab Music",
-  "Practicing is free. You only pay if you want more AI tool builds than your account's free ones, and you pay once, for credits that never expire.": "練習は無料です。アカウントの無料分を超えて AI でツールを作りたいときだけ、期限のないクレジットを1回払いで購入します。",
-  "Free, no account": "無料・アカウントなし",
-  "Every built-in practice tool and template": "内蔵のすべての練習ツールとテンプレート",
-  "The community library": "コミュニティライブラリ",
-  "Routines, the practice calendar and recaps": "ルーティン、練習カレンダー、振り返り",
-  "Saved in this browser": "このブラウザに保存",
-  "AI tool builds with your own OpenRouter key (free AI needs an account)": "自分の OpenRouter キーで AI ツール作成（無料の AI にはアカウントが必要）",
-  "Free account": "無料アカウント",
-  "Everything free, synced across your devices": "無料機能のすべてを、デバイス間で同期",
-  "Free AI tool builds": "AI によるツール作成が無料",
-  "{count} free AI requests for lesson notes and the practice planner": "レッスンメモと練習プランナー用の無料 AI リクエスト {count} 回",
-  "Free AI requests for lesson notes and the practice planner": "レッスンメモと練習プランナー用の無料 AI リクエスト",
-  "Free AI needs an account: once per account, while the shared free budget lasts": "無料の AI にはアカウントが必要です。アカウントごとに1回限りで、共有の無料予算がある間だけ使えます",
-  "Build a tool": "ツールを作る",
-  "From {price}": "{price} から",
-  "Pay once": "1回払い",
-  "**{price}**: {credits} credits, about {builds} tool builds on {model}": "**{price}**：{credits} クレジット、{model} で約 {builds} 回のツール作成",
-  "Buy a pack of credits when your free builds run out": "無料の作成を使い切ったらクレジットパックを購入",
-  "Any recommended model, at the effort you choose": "推奨モデルを好きな推論レベルで",
-  "Credits never expire": "クレジットに有効期限なし",
-  "Good to know": "知っておきたいこと",
-  "**Prices include sales tax** where it applies.": "**価格には該当する税金が含まれます。**",
-  "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**無料 AI の次はクレジットを使います。** 無料 AI を使い切ったとき、または一時停止中は、AI へのリクエストに手持ちのクレジットを使います。自分の OpenRouter キーを追加している場合は、それが最優先です。",
-  "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**失敗した作成は無料です。** 自動修正も同じ作成に含まれます。途中でクレジットがなくなった場合は、そこまでの分が消費され、クレジットを追加すると続きから再開できます。",
-  "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
-  "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
-  "**No subscriptions.** Nothing renews.": "**サブスクリプションはありません。** 自動更新もありません。",
-  "**Credit packs are sold in the United States only for now.** Everything free works everywhere.": "**クレジットパックの販売は現在アメリカ国内のみです。** 無料の機能はどこでも使えます。",
-  "Questions? [Get in touch](/about#contact), or read [how building a tool works](/guides/build-a-tool).": "ご質問は[お問い合わせ](/about#contact)ください。[ツール作成のしくみ](/guides/build-a-tool)もご覧いただけます。",
+  // app/frame/TabBar.tsx
+  "tab\u0004My files": "ファイル",
+  "Tabs": "タブ",
 
-  // app/banners/PromotionBanner.tsx
-  "Give feedback": "フィードバックする",
-  "Dismiss promotion": "キャンペーンを閉じる",
+  // app/frame/leave-warning.tsx
+  "Leave without saving?": "保存せずに離れますか？",
+  "You have changes that aren't saved. If you leave now, you'll lose them.": "保存していない変更があります。今離れると失われます。",
+  "Leave": "離れる",
 
-  // app/ai/RequestError.tsx
-  "Abort and start": "中止して開始",
+  // app/interaction/ConfirmDialog.tsx
+  "Type {word} to confirm": "確認のため {word} と入力してください",
+  "Cancel": "キャンセル",
+
+  // app/interaction/CopyButton.tsx
+  "Copied": "コピーしました",
+  "Couldn't copy": "コピーできませんでした",
+  "Copy": "コピー",
 
   // app/interaction/RetryNotice.tsx
   "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
   "Try again": "もう一度試す",
 
-  // app/feedback/RewardFeedbackForm.tsx
-  "Waiting to be read": "未読",
-  "Used: credits added": "採用：クレジットを追加済み",
-  "Read, not used this time": "既読（今回は不採用）",
-  "Feedback rewards aren't set up on this copy of Practice Lab.": "この Practice Lab では、フィードバック特典が設定されていません。",
-  "Sign in first, so the credits reach your account.": "クレジットをアカウントに届けるため、先にログインしてください。",
-  "Sign in again, then send.": "もう一度ログインしてから送信してください。",
-  "Your feedback": "あなたのフィードバック",
-  "Your account is attached so the credits reach you. Only the people who run Practice Lab read it; it isn't posted anywhere.": "クレジットを届けるため、アカウント情報が添えられます。読むのは Practice Lab の運営者だけで、どこにも公開されません。",
-  "Used: {count} credits added": "採用：{count} クレジットを追加済み",
-  "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "受け取ったクレジットは[設定 › プランとお支払い](/settings#billing)に表示されます。",
+  // app/interaction/UndoMessage.tsx
+  "Couldn't bring it back.": "元に戻せませんでした。",
+  "Undo": "元に戻す",
+
+  // app/interaction/action.tsx
+  "Couldn't sign out.": "ログアウトできませんでした。",
+
+  // app/load-state.ts
+  "You're offline. Connect to the internet, then try again.": "オフラインです。インターネットに接続してから、もう一度お試しください。",
+  "Practice Lab couldn't be reached. Check your connection, then try again.": "Practice Lab に接続できませんでした。接続を確認してから、もう一度お試しください。",
+  "You don't have access to this. It may be private, or you may need to sign in.": "これにはアクセスできません。非公開か、ログインが必要な可能性があります。",
+  "Your account can't publish to the community.": "このアカウントはコミュニティに公開できません。",
+  "This device's clock is wrong. Set its date and time to automatic, then try again.": "この端末の時計がずれています。日付と時刻を自動設定にして、もう一度お試しください。",
+  "It wasn't accepted. Check that this device's date and time are right, then try again.": "受け付けられませんでした。この端末の日付と時刻が正しいか確認して、もう一度お試しください。",
+  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab は現在混み合っています。1 分ほど待ってから、もう一度お試しください。",
+  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "この端末のストレージが応答しませんでした。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
+  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
+
+  // app/load.tsx
+  "This is taking longer than it should.": "通常より時間がかかっています。",
+  "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
+  "This page didn't load": "このページを読み込めませんでした",
+  "Back to the library": "ライブラリに戻る",
+  "Not found": "ページが見つかりません",
+  "That page doesn't exist.": "そのページは存在しません。",
+
+  // app/nav.ts
+  "Library": "ライブラリ",
+  "Your tools": "マイツール",
+  "My files": "マイファイル",
+  "Calendar": "カレンダー",
+  "Lessons": "レッスン",
+  "YouTube library": "YouTubeライブラリ",
+  "Discover": "見つける",
+
+  // app/public/AboutPage.tsx
+  "About Practice Lab": "Practice Lab について",
+  "Practice Lab Music turns lessons and ideas into custom music practice tools. Try a free ear trainer and learn how your data is handled.": "Practice Lab Music は、レッスンやアイデアをあなた専用の練習ツールに変えます。無料のイヤートレーニングを試し、データの扱いについても確認できます。",
+  "About {site}": "{site} について",
+  "Practice Lab Music is a set of free music practice tools: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music は、メトロノーム、イヤートレーニング、チューナー、リズム練習などの無料練習ツール集です。アカウントは不要です。",
+  "Practice Lab Music is a set of free music practice tools that run in your browser: metronomes, ear trainers, tuners and rhythm drills, with no account needed.": "Practice Lab Music は、ブラウザで動く無料の練習ツール集です。メトロノーム、イヤートレーニング、チューナー、リズム練習などがあり、アカウントは不要です。",
+  "Keep the ones you like, put them in a routine, and plan it on your calendar.": "気に入ったものを保存してルーティンにまとめ、カレンダーで計画しましょう。",
+  "When you need something more specific, describe it and AI builds a practice tool made for you.": "もっと具体的なものが必要なときは、内容を説明すれば AI があなた専用の練習ツールを作ります。",
+  "Browse {count} free tools": "{count} 個の無料ツールを見る",
+  "Build your own tool": "自分のツールを作る",
+  "Start practicing": "練習を始める",
+  "Each tool opens straight away, free and without signing in. Your progress is saved on this device.": "どのツールもすぐに開け、無料でログインも不要です。進み具合はこのデバイスに保存されます。",
+  "Each tool opens straight away, free and without signing in. Your progress is saved in this browser.": "どのツールもすぐに開け、無料でログインも不要です。進み具合はこのブラウザに保存されます。",
+  "Wondering how far to trust the tuner and the timing tools? See {accuracy}, with the measured figures and what they leave out.": "チューナーやタイミング系ツールをどこまで信頼できるか気になりますか？ 測定値とその限界をまとめた{accuracy}をご覧ください。",
+  "how accurate Practice Lab is": "Practice Lab の精度",
+  "Try one right here": "ここで試してみる",
+  "This is a real Practice Lab tool, running on this page: the Ear Trainer, on intervals. Press Start, listen, and pick the interval. No account needed.": "これはこのページ上で動いている本物の Practice Lab ツール、音程のイヤートレーニングです。「Start」を押して聴き、音程を選んでください。アカウントは不要です。",
+  "Every tool works like this. Keep the ones you like, put them in a routine with a few minutes each, and plan the routine on your calendar. [How it all fits together](/guides) · [Open it full size](/practice/interval-ear-training)": "どのツールもこのように使えます。気に入ったものを保存し、それぞれ数分ずつルーティンに入れて、カレンダーで計画しましょう。[全体のしくみ](/guides) · [大きく開く](/practice/interval-ear-training)",
+  "What you can do": "できること",
+  "**Practice with ready-made tools** from the [templates](/templates).": "[テンプレート](/templates)の**すぐに使えるツールで練習**できます。",
+  "**Find tools other musicians made** in the [community library](/community).": "[コミュニティライブラリ](/community)で**ほかの演奏者が作ったツールを探せます**。",
+  "**Make your own** on practicelabmusic.com: sign in with the same account and it shows up in your library here.": "practicelabmusic.com で**自分のツールを作れます**。同じアカウントでログインすれば、ここのライブラリに表示されます。",
+  "New here? The [guides](/guides) walk through [practicing with routines](/guides/practice-routines) and [saving and sharing](/guides/save-and-share).": "初めての方へ：[ガイド](/guides)で[ルーティンを使った練習](/guides/practice-routines)と[保存と共有](/guides/save-and-share)を説明しています。",
+  "**Build a tool** from a sentence, or start from one of the [ready-made templates](/templates).": "**一文からツールを作る**か、[すぐ使えるテンプレート](/templates)から始められます。",
+  "**Turn a lesson into a plan.** [Paste your notes or a transcript](/lessons/new) to get clean notes and drills.": "**レッスンを練習計画に。** [メモや書き起こしを貼り付ける](/lessons/new)と、整理されたメモとドリルができます。",
+  "**Practice on a schedule** with routines and the [practice calendar](/calendar).": "ルーティンと[練習カレンダー](/calendar)で**計画的に練習**できます。",
+  "**Share and find tools** in the [community library](/community).": "[コミュニティライブラリ](/community)で**ツールを共有したり探したり**できます。",
+  "New here? The [guides](/guides) walk through [building a tool](/guides/build-a-tool), [practicing with routines](/guides/practice-routines), [turning a lesson into a routine](/guides/lessons-to-routines) and [saving and sharing](/guides/save-and-share). Developers: see the [developer guide](/guides/developers).": "初めての方へ：[ガイド](/guides)で[ツールの作り方](/guides/build-a-tool)、[ルーティンを使った練習](/guides/practice-routines)、[レッスンをルーティンにする方法](/guides/lessons-to-routines)、[保存と共有](/guides/save-and-share)を説明しています。開発者の方は[開発者ガイド](/guides/developers)をご覧ください。",
+  "See pricing": "料金を見る",
+  "Browse the free practice tools": "無料の練習ツールを見る",
+  "Your data": "あなたのデータ",
+  "If you use your own OpenRouter key, it is encrypted in your browser.": "ご自身の OpenRouter キーを使う場合、キーはブラウザ内で暗号化されます。",
+  "Every tool runs in a locked-down sandbox on a separate site. It can't read your key, your account or your other tools. If a tool uses the microphone, it gets pitch and timing from the app, never the raw audio.": "各ツールは別のサイト上の隔離された環境（サンドボックス）で動きます。キー、アカウント、ほかのツールを読み取ることはできません。マイクを使うツールも、アプリから受け取るのは音の高さとタイミングだけで、録音そのものは受け取りません。",
+  "You can export or delete everything from [Settings](/settings). [Where your data goes](/guides/your-data) explains each place it's kept, and the [privacy policy](/privacy) has the details.": "すべてのデータは[設定](/settings)からエクスポートまたは削除できます。[データの保存先](/guides/your-data)で保存場所を説明しており、詳細は[プライバシーポリシー](/privacy)にあります。",
+  "Sound credits": "音源のクレジット",
+  "All are recorded samples, trimmed and re-encoded to load quickly.": "いずれも録音されたサンプルで、すばやく読み込めるよう短くして再エンコードしています。",
+  "Score credits": "楽譜のクレジット",
+  "The scores and tabs in the library (Library… beside a tool's music, and in tools that open scores) are public domain or free to share with credit:": "ライブラリの楽譜とタブ譜（ツールの楽譜の横にある「ライブラリ…」や、楽譜を開くツールで使えるもの）は、パブリックドメインまたはクレジット表記で自由に共有できるものです：",
+  "Every file, with its source and licence: [the full list]({url}).": "各ファイルの出典とライセンス：[一覧]({url})。",
+  "Get in touch": "お問い合わせ",
+  "Questions, ideas, bugs, or a tool you wish existed: it goes straight to the person who builds Practice Lab.": "質問、アイデア、不具合、欲しいツールなど、すべて Practice Lab の開発者に直接届きます。",
+  "This form is also the private place to report a security problem. It is emailed and is not posted on GitHub. Don't include a live key or password.": "このフォームは、セキュリティの問題を非公開で報告する窓口でもあります。メールで送られ、GitHub には投稿されません。有効なキーやパスワードは書かないでください。",
+  "Thanks! Your message was sent. You can send another below.": "ありがとうございます。メッセージを送信しました。下から続けて送れます。",
+
+  // app/public/StartPage.tsx
+  "Pick tools": "ツールを選ぶ",
+  "Ready to play": "すぐに使える",
+  "Make a routine": "ルーティンを作る",
+  "Minutes for each tool": "ツールごとに時間を決める",
+  "Plan your week": "1週間を計画する",
+  "Routines on your days": "ルーティンを日々に配置",
+  "Play": "練習する",
+  "Timed and logged": "タイマーと記録つき",
+  "Add more": "さらに追加する",
+  "From the community": "コミュニティから",
+  "Build your own": "自分で作る",
+  "Describe it, AI makes it": "説明するとAIが作成",
+  "With a timer": "タイマーつき",
+  "How it fits together": "全体のつながり",
+  "Beta features are on": "ベータ機能はオンです",
+  "There's more in beta": "ベータにはほかにもあります",
+  "Calendar, lessons and a YouTube library.": "カレンダー、レッスン、YouTubeライブラリ。",
+  "Calendar, lessons, live lessons and a YouTube library.": "カレンダー、レッスン、ライブレッスン、YouTubeライブラリ。",
+  "Change in Settings": "設定で変更",
+  "Test beta features": "ベータ機能を試す",
+  "Where should I start?": "どこから始めればいい？",
+  "Sign in to use this: it shares things with other people.": "ほかの人と共有する機能のため、ログインが必要です。",
+  "Needs an account.": "アカウントが必要です。",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "アカウントがない場合、すべてこのブラウザに保存されます。**ログイン**（メニューの中）すると、アカウントに保存してほかのデバイスで使えるほか、コミュニティへの公開やライブレッスンもできます。",
+  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、テーマを設定できます。",
+  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、AI に伝える楽器、テーマを設定できます。",
+  "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "AI はオフです。ここにあるものはすべて AI なしで使えます。[設定](/settings#ai)でいつでもオンに戻せます。",
+  "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.": "AI を使いたくない場合は、[AI なし](/settings#ai)をオンにすると、AI 機能なしでサイトを使えます。",
+  "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "各ページ右上の **?** で、そのページの目的と連携するページを確認できます。設定でオフにできます。",
+
+  // app/settings/InstrumentSounds.tsx
+  "Couldn't play that sound.": "その音を再生できませんでした。",
 
   // app/settings/SettingsPage.messages.ts
   "{count} tools": "{count} 個のツール",
@@ -458,13 +675,9 @@ const catalog: Catalog = {
   "Pages that are still being finished. Turn one on and it appears in the sidebar under More.": "まだ仕上げ中のページです。オンにすると、サイドバーの「その他」に表示されます。",
   "Pages that are still being finished. Turn one on, then open it from here.": "まだ仕上げ中のページです。オンにしてから、ここから開いてください。",
   "Open {page}": "{page}を開く",
-  "Lessons": "レッスン",
   "Notes and a practice plan from a lesson transcript.": "レッスンの書き起こしから、メモと練習計画を作ります。",
-  "Live lessons": "ライブレッスン",
   "Teach or take a lesson live, with video and a shared metronome.": "ビデオと共有メトロノームを使って、ライブでレッスンをしたり受けたりできます。",
-  "YouTube library": "YouTubeライブラリ",
   "Save YouTube videos to loop, slow down and attach to lessons.": "YouTube 動画を保存して、ループ再生やスロー再生をしたり、レッスンに添付したりできます。",
-  "Calendar": "カレンダー",
   "Plan practice by the day and see what's due.": "日ごとに練習を計画し、予定を確認できます。",
   "You're using Practice Lab without an account.": "アカウントなしで Practice Lab を使っています。",
   "to keep your tools, lessons, routines and settings in your account and publish to the community.": "すると、ツール、レッスン、ルーティン、設定をアカウントに保存し、コミュニティに公開できます。",
@@ -527,7 +740,6 @@ const catalog: Catalog = {
   "Copy the Looper sound report": "Looper のサウンドレポートをコピー",
   "Report copied. Paste it into a message.": "レポートをコピーしました。メッセージに貼り付けてください。",
   "The report couldn't be copied. Try again.": "レポートをコピーできませんでした。もう一度お試しください。",
-  "My files": "マイファイル",
   "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.": "保存したものはすべてフォルダに整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。「ファイル」App にもあります。",
   "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.": "このデバイスのフォルダを選ぶと、保存したものはすべてそこにフォルダ別に整理されます：テイク、ツールファイル、MIDI と楽譜のファイル、バックアップ。",
   "Open My files": "マイファイルを開く",
@@ -603,67 +815,6 @@ const catalog: Catalog = {
   "Someone": "名前なし",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "{cloud}などの自分のクラウドストレージを接続すると、保存したものがすべてフォルダに整理されてそこに入ります。",
 
-  // app/frame/Sidebar.tsx
-  "Close menu": "メニューを閉じる",
-  "Open menu": "メニューを開く",
-  "Main": "メイン",
-  "More beta features": "その他のベータ機能",
-  "Turn on Calendar, Lessons and more": "カレンダー、レッスンなどをオンにする",
-  "Feedback": "フィードバック",
-  "Switch between light, dark and your system's setting": "ライト、ダーク、システム設定を切り替える",
-  "Theme: Auto": "テーマ：自動",
-  "Theme: Dark": "テーマ：ダーク",
-  "Theme: Light": "テーマ：ライト",
-
-  // app/account/SignInCard.tsx
-  "Build your first tool": "最初のツールを作る",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。このデバイスに保存済みのものは、ホームで「アカウントに移す」を押すと引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
-  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成を無料で使えます。このデバイスに保存済みのものは、ホームで「アカウントに移す」を押すと引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
-  "Use my own OpenRouter key": "自分の OpenRouter キーを使う",
-
-  // app/account/SignInChooser.tsx
-  "Your tools, lessons and routines follow you to your other devices. Already use Practice Lab on the website? Sign in the same way you did there.": "ツール、レッスン、ルーティンはほかのデバイスでも使えます。ウェブサイトで Practice Lab をお使いの場合は、そちらと同じ方法でログインしてください。",
-  "Sign in with Apple": "Apple でログイン",
-  "Not now": "今はしない",
-
-  // app/account/SignInNudge.tsx
-  "Keep this on all your devices:": "すべてのデバイスで使うには：",
-
-  // app/public/StartPage.tsx
-  "Pick tools": "ツールを選ぶ",
-  "Ready to play": "すぐに使える",
-  "Make a routine": "ルーティンを作る",
-  "Minutes for each tool": "ツールごとに時間を決める",
-  "Plan your week": "1週間を計画する",
-  "Routines on your days": "ルーティンを日々に配置",
-  "Play": "練習する",
-  "Timed and logged": "タイマーと記録つき",
-  "Add more": "さらに追加する",
-  "From the community": "コミュニティから",
-  "Build your own": "自分で作る",
-  "Describe it, AI makes it": "説明するとAIが作成",
-  "With a timer": "タイマーつき",
-  "How it fits together": "全体のつながり",
-  "Beta features are on": "ベータ機能はオンです",
-  "There's more in beta": "ベータにはほかにもあります",
-  "Calendar, lessons and a YouTube library.": "カレンダー、レッスン、YouTubeライブラリ。",
-  "Calendar, lessons, live lessons and a YouTube library.": "カレンダー、レッスン、ライブレッスン、YouTubeライブラリ。",
-  "Change in Settings": "設定で変更",
-  "Test beta features": "ベータ機能を試す",
-  "Where should I start?": "どこから始めればいい？",
-  "Sign in to use this: it shares things with other people.": "ほかの人と共有する機能のため、ログインが必要です。",
-  "Needs an account.": "アカウントが必要です。",
-  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "アカウントがない場合、すべてこのブラウザに保存されます。**ログイン**（メニューの中）すると、アカウントに保存してほかのデバイスで使えるほか、コミュニティへの公開やライブレッスンもできます。",
-  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、テーマを設定できます。",
-  "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、AI に伝える楽器、テーマを設定できます。",
-  "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "AI はオフです。ここにあるものはすべて AI なしで使えます。[設定](/settings#ai)でいつでもオンに戻せます。",
-  "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.": "AI を使いたくない場合は、[AI なし](/settings#ai)をオンにすると、AI 機能なしでサイトを使えます。",
-  "The **?** in the top-right corner of each page says what it's for and what it works with. You can turn these off in Settings.": "各ページ右上の **?** で、そのページの目的と連携するページを確認できます。設定でオフにできます。",
-
-  // app/frame/TabBar.tsx
-  "tab\u0004My files": "ファイル",
-  "Tabs": "タブ",
-
   // app/settings/ToolMemory.tsx
   "{count} items": "{count} 件",
   "{size} of files on this device": "このデバイスのファイル {size}",
@@ -677,151 +828,6 @@ const catalog: Catalog = {
   "Names and notes follow your account; files stay on the device you added them on.": "名前とメモはアカウントに保存され、ファイルは追加したデバイスに残ります。",
   "Nothing yet.": "まだありません。",
   "Delete what {name} keeps": "{name} が保存しているデータを削除",
-
-  // app/interaction/UndoMessage.tsx
-  "Couldn't bring it back.": "元に戻せませんでした。",
-  "Undo": "元に戻す",
-
-  // app/banners/UpdateBanner.tsx
-  "Your account changed in another tab. Reload this page to carry on here.": "別のタブでアカウントが変わりました。ここで続けるには、このページを再読み込みしてください。",
-  "Practice Lab was just updated. Reload to get the new version; anything you were building carries on.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。作成中のものはそのまま続きます。",
-  "A new version of Practice Lab is available.": "Practice Lab の新しいバージョンがあります。",
-
-  // app/interaction/action.tsx
-  "Couldn't sign out.": "ログアウトできませんでした。",
-
-  // app/ai/ai-progress.ts
-  "Low": "低",
-  "Medium": "中",
-  "High": "高",
-  "Low effort": "低い推論レベル",
-  "Medium effort": "中程度の推論レベル",
-  "High effort": "高い推論レベル",
-  "{model} at low effort": "{model}（推論レベル：低）",
-  "{model} at medium effort": "{model}（推論レベル：中）",
-  "{model} at high effort": "{model}（推論レベル：高）",
-  "Starting…": "開始しています…",
-  "{count} seconds": "{count} 秒",
-  "{count} minutes": "{count} 分",
-  "{thousands}k characters written": "{thousands}k 文字を書きました",
-  "Thinking before writing": "書き始める前に考えています",
-  "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "{time}、AI から新しい応答がありません。長いリクエストでは、モデルが考えている間に応答が止まることがあります。このまま待つか、キャンセルしてやり直してください。",
-  "Auto couldn't choose this time, so {model} is used.": "今回は Auto が選べなかったため、{model} を使います。",
-  "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
-
-  // app/ai/ai.tsx
-  "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
-  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
-  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
-  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
-  "Add your OpenRouter key in Options.": "オプションで OpenRouter キーを追加してください。",
-  "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
-  "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
-  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
-  "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、自分の OpenRouter キーを追加してください。",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
-  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
-  "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、自分の OpenRouter キーを追加してください。",
-  "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると、レッスンメモとプランナー用の AI リクエストが {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
-
-  // app/credits/credit-math.ts
-  "under 1": "1 未満",
-
-  // app/ai/free-ai.tsx
-  "the first {count} on {model}": "最初の {count} 回は {model}",
-  "then {count} on {model}": "その後の {count} 回は {model}",
-  "{count} free AI tool builds on {model}": "{model} による AI ツール作成が {count} 回無料",
-  "{count} free AI tool builds: {models}": "AI によるツール作成が {count} 回無料：{models}",
-  "Every account gets {count} free AI tool builds on {model}. Building or changing a tool counts as one.": "どのアカウントでも {model} による AI ツール作成が {count} 回無料です。ツールの作成または変更1回で1回分になります。",
-  "Every account gets {count} free AI tool builds: {models}. Building or changing a tool counts as one.": "どのアカウントでも AI によるツール作成が {count} 回無料です：{models}。ツールの作成または変更1回で1回分になります。",
-  "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。Google でログインしてください。ログインしなくても、自分の OpenRouter キーで作成できます。",
-  "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.": "無料の AI が作ったツールのエラー修正は無料です。作成1回につき {count} 回まで、作成したモデルで修正します。ほかのツール（テンプレートや自分で編集したもの）の修正は作成1回分になります。",
-  "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.": "レッスンメモと練習プランナー用に、無料 AI リクエストも {count} 回使えます。モデルは毎回 AI が選びます。これはツール作成には使えません。無料の作成回数を使い切ったら、有料クレジット（5 ドルからのパック）か自分の OpenRouter キーで作成してください。",
-  "Requests that fail don't use up anything, but after several, free AI pauses for your account.": "失敗したリクエストは回数に数えませんが、何度も続くとこのアカウントの無料 AI は一時停止します。",
-  "Your free builds and requests are once per account. They do not come back next month, or ever.": "無料の作成とリクエストはアカウントごとに1回限りです。来月も、それ以降も戻りません。",
-  "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.": "無料の AI では、何を選んでもモデルは AI 側で決まります。費用は Practice Lab が全員共有の月間予算から支払います。共有予算は、自分の無料枠が残っている人向けに翌月また使えることがあります。モデルを自分で選ぶには、オプションで自分のキーか有料クレジットを選んでください。",
-  "You have {count} free AI tool builds left,": "AI によるツール作成は残り {count} 回、",
-  "and {count} free AI requests for lessons and the planner.": "レッスンとプランナー用の AI リクエストは残り {count} 回です。",
-  "How free AI works": "無料 AI のしくみ",
-  "Building tools": "ツールの作成",
-  "Lesson notes and the planner": "レッスンメモとプランナー",
-  "Uses your OpenRouter key: you pay OpenRouter for each request, at the model you choose.": "自分の OpenRouter キーを使います。リクエストごとに、選んだモデルの料金を OpenRouter に支払います。",
-  "Uses this server's OpenRouter key.": "このサーバーの OpenRouter キーを使います。",
-  "Uses your paid credits, at the model and effort in Options. [Plan & billing](/settings#billing) shows what's left.": "有料クレジットを、オプションで選んだモデルと推論レベルで使います。残りは[プランとお支払い](/settings#billing)で確認できます。",
-  "Your free AI is used up, so this uses your credits. [Plan & billing](/settings#billing) shows what's left.": "無料の AI を使い切ったため、クレジットを使います。残りは[プランとお支払い](/settings#billing)で確認できます。",
-  "Free build: {left} of {limit} left. Fixing a tool the free AI made is free ({fixes} per build).": "無料作成：残り {left}/{limit} 回。無料の AI が作ったツールの修正は無料です（作成1回につき {fixes} 回）。",
-  "Your {limit} free tool builds are used. Fixing errors in them stays free ({left} left); for a new build or a change, buy credits or {addKey}.": "無料の作成 {limit} 回を使い切りました。そのエラー修正は引き続き無料です（残り {left} 回）。新しく作成・変更するには、クレジットを購入するか{addKey}してください。",
-  "add your own key": "自分のキーを追加",
-  "Free AI request: {left} of {limit} left for lesson notes and the planner.": "無料 AI リクエスト：レッスンメモとプランナー用に残り {left}/{limit} 回。",
-  "{what} needs an OpenRouter API key.": "{what}には OpenRouter API キーが必要です。",
-  "Add a key": "キーを追加",
-  "Uses your paid credits": "有料クレジットを使用",
-  "{left} of {limit} free tool builds left": "無料作成 残り {left}/{limit} 回",
-  "Your {limit} free tool builds are used": "無料作成 {limit} 回を使い切りました",
-  "[Buy credits](/settings#billing) to keep building": "作成を続けるには[クレジットを購入](/settings#billing)",
-  "{left} of {limit} free AI requests left": "無料 AI リクエスト 残り {left}/{limit} 回",
-  "Your free AI is used up, so building uses your credits": "無料の AI を使い切ったため、作成にはクレジットを使います",
-  "{signIn} to get {count} free AI tool builds, or {addKey}.": "{signIn}すると AI によるツール作成が {count} 回無料になります。または{addKey}。",
-  "{signIn} to get free AI tool builds, or {addKey}.": "{signIn}すると AI によるツール作成を無料で使えます。または{addKey}。",
-  "Building tools needs an OpenRouter key.": "ツールの作成には OpenRouter キーが必要です。",
-  "You've used all your free AI. Buy credits in {billing}, or {addKey}.": "無料の AI をすべて使い切りました。{billing}でクレジットを購入するか、{addKey}してください。",
-  "You've used all your free AI. {addKey} to keep building.": "無料の AI をすべて使い切りました。作成を続けるには{addKey}してください。",
-  "Add your own key": "自分のキーを追加",
-
-  // app/frame/leave-warning.tsx
-  "Leave without saving?": "保存せずに離れますか？",
-  "You have changes that aren't saved. If you leave now, you'll lose them.": "保存していない変更があります。今離れると失われます。",
-  "Leave": "離れる",
-
-  // app/load-state.ts
-  "You're offline. Connect to the internet, then try again.": "オフラインです。インターネットに接続してから、もう一度お試しください。",
-  "Practice Lab couldn't be reached. Check your connection, then try again.": "Practice Lab に接続できませんでした。接続を確認してから、もう一度お試しください。",
-  "You don't have access to this. It may be private, or you may need to sign in.": "これにはアクセスできません。非公開か、ログインが必要な可能性があります。",
-  "Practice Lab is busy right now. Wait a minute, then try again.": "Practice Lab は現在混み合っています。1 分ほど待ってから、もう一度お試しください。",
-  "This device's storage didn't answer. Try again; if it keeps happening, reload the page.": "この端末のストレージが応答しませんでした。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
-  "Something went wrong on our side. Try again; if it keeps happening, reload the page.": "こちら側で問題が起きました。もう一度お試しください。繰り返し起きる場合は、ページを再読み込みしてください。",
-
-  // app/load.tsx
-  "This is taking longer than it should.": "通常より時間がかかっています。",
-  "Check your connection, then press Try again.": "接続を確認してから「もう一度試す」を押してください。",
-  "This page didn't load": "このページを読み込めませんでした",
-  "Back to the library": "ライブラリに戻る",
-  "Not found": "ページが見つかりません",
-  "That page doesn't exist.": "そのページは存在しません。",
-
-  // app/account/move-to-account.tsx
-  "Moving…": "移動中…",
-  "Moving tool {done} of {total}…": "ツールを移動中（{done}/{total}）…",
-  "Couldn't move everything: {error}": "すべては移動できませんでした：{error}",
-  "Move to my account": "アカウントに移す",
-  "{count} items are saved only on this device from before you signed in.": "ログイン前に保存した {count} 件が、このデバイスにだけ残っています。",
-
-  // app/nav.ts
-  "Library": "ライブラリ",
-  "Community": "コミュニティ",
-  "Your tools": "マイツール",
-  "Discover": "見つける",
-
-  // app/banners/offline.ts
-  "Offline. Templates and your saved tools still work.": "オフラインです。テンプレートと保存したツールは引き続き使えます。",
-  "{feature} needs a connection. Templates and your saved tools still work offline.": "{feature}を使うにはインターネット接続が必要です。テンプレートと保存したツールはオフラインでも使えます。",
-  "This page needs a connection. It opens by itself when you're back online.": "このページを開くにはインターネット接続が必要です。接続が戻ると自動で開きます。",
-  "This part needs a connection. Reload when you're back online to open it.": "この部分を開くにはインターネット接続が必要です。接続が戻ったら再読み込みしてください。",
-  "Signing in needs a connection. You can keep practising without an account.": "ログインにはインターネット接続が必要です。アカウントなしでも練習を続けられます。",
-
-  // app/feedback/public-feedback.ts
-  "The form service answered {status}.": "フォームのサービスが {status} を返しました。",
-  "The email couldn't be sent.": "メールを送信できませんでした。",
-  "The public issue couldn't be filed.": "公開 Issue を登録できませんでした。",
-
-  // app/account/sign-in-error.ts
-  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "ほかのアプリの中では Google でログインできません。このページを Safari か Chrome で開いて、そこでログインしてください。",
-  "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "ブラウザがログイン画面をブロックしました。このサイトのポップアップを許可してから、もう一度「ログイン」を押してください。",
-  "Couldn't reach Google to sign in. Check your connection and try again.": "ログインのために Google に接続できませんでした。接続を確認して、もう一度お試しください。",
-  "Google sign-in isn't enabled for this project yet.": "このプロジェクトでは、Google ログインがまだ有効になっていません。",
-  "Signing in isn't available in this version of the app yet.": "このバージョンのアプリでは、まだログインできません。",
-  "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
-  "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
   // calendar/AddToCalendar.tsx
   "Nothing is planned in these weeks yet. Add a routine to a day first.": "この期間にはまだ予定がありません。先にルーティンを日に追加してください。",
@@ -934,7 +940,6 @@ const catalog: Catalog = {
   "Loading the tool…": "ツールを読み込んでいます…",
 
   // community/PublishPanel.tsx
-  "Your account can't publish to the community.": "このアカウントはコミュニティに公開できません。",
   "{signIn} to share this tool with the community.": "このツールをコミュニティで共有するには{signIn}。",
   "Couldn't check whether this tool is published.": "このツールが公開中かどうかを確認できませんでした。",
   "The admins have warned your account about something you published.": "公開した内容について、管理者からこのアカウントに警告が出ています。",
@@ -994,63 +999,10 @@ const catalog: Catalog = {
   "this person": "このユーザー",
 
   // excerpts/ExcerptPicker.tsx
+  "This passage was deleted, so nothing was saved.": "このパッセージは削除されたため、何も保存されませんでした。",
   "Your passages didn't load.": "パッセージを読み込めませんでした。",
 
-  // files/storage/ChooseFolder.tsx
-  "Choose {folder} again": "{folder} をもう一度選ぶ",
-  "Use a folder on this device": "このデバイスのフォルダを使う",
-
-  // files/connect/ConnectDrive.tsx
-  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルで{cloud}を接続してください。",
-  "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
-  "Connect again": "もう一度接続",
-  "Connect {cloud}": "{cloud} を接続",
-
-  // files/connect/ConnectPage.tsx
-  "My files | Practice Lab": "マイファイル | Practice Lab",
-  "Open the app": "アプリを開く",
-  "Going back to the Practice Lab app…": "Practice Lab アプリに戻っています…",
-  "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "ここではサインアウトしています。Practice Lab にサインインしてから、マイファイルで {cloud} を接続してください。",
-  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
-  "Connecting {cloud}…": "{cloud} に接続中…",
-
-  // files/connect/DriveBar.tsx
-  "Uploading {count} files": "{count}個のファイルをアップロード中",
-  "Syncing…": "同期中…",
-  "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
-  "Offline": "オフライン",
-  "Not connected any more": "接続が切れています",
-  "Couldn't sync. It tries again by itself.": "同期できませんでした。自動的にもう一度試します。",
-  "Not started": "未開始",
-  "{count} files wait to go up": "{count}個のファイルがアップロード待ち",
-  "Up to date": "最新の状態",
-  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "これらのファイルはこのブラウザにしかありません。残したいものはダウンロードしてください。閲覧データを消去すると削除されます。新しく保存するものはダウンロードフォルダに入ります。",
-  "Connect your own cloud storage to have these files on every device you sign in on.": "自分のクラウドストレージを接続すると、サインインするどのデバイスでもこれらのファイルを使えます。",
-  "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
-  "{cloud} is disconnected. Your files stay there, and the ones on this device stay here.": "{cloud} の接続を解除しました。ファイルはそこに残り、このデバイスのファイルもここに残ります。",
-  "{cloud} is disconnected, and your files stay in both places. {cloud} may still list Practice Lab among your connected apps. You can remove it there.": "{cloud} の接続を解除しました。ファイルは両方の場所に残ります。{cloud} の接続済みアプリに Practice Lab がまだ表示されることがあります。そこで削除できます。",
-  "Disconnect": "接続を解除",
-  "Not everything is in {cloud} yet. Keep this page open until it is.": "まだすべてが{cloud}に入っていません。終わるまでこのページを開いたままにしてください。",
-  "{cloud} is full. New files stay on this device until there is room.": "{cloud} の容量がいっぱいです。空きができるまで、新しいファイルはこのデバイスに残ります。",
-  "Keep Practice Lab open while this uploads.": "アップロードが終わるまで Practice Lab を開いたままにしてください。",
-  "Send now": "今すぐ送信",
-  "{count} big files wait for Wi-Fi.": "{count}個の大きなファイルが Wi-Fi を待っています。",
-  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": "「{name}」など{count}個のファイルを{cloud}に送れませんでした。この端末には残っています。",
-  "Upload again": "もう一度アップロード",
-  "{count} files went from {cloud} and were kept here.": "{count}個のファイルが {cloud} からなくなり、ここに残されました。",
-  "Add them here": "ここに追加",
-  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to {cloud} too, whenever that is connected.": "このブラウザに、以前接続した別のアカウントのファイルが{count}件あります。別々に保管されています。ここに追加すると、接続中は{cloud}にもコピーされます。",
-  "Sync them too": "これらも同期する",
-  "Sync this folder too": "このフォルダも同期する",
-  "My files here was synced with another account before.": "ここのマイファイルは以前、別のアカウントと同期されていました。",
-  "This folder was synced with another account before.": "このフォルダは以前、別のアカウントと同期されていました。",
-  "{count} files on this device go to {cloud}.": "このデバイスの{count}個のファイルが {cloud} に入ります。",
-  "{count} files in this folder go to {cloud}.": "このフォルダの{count}個のファイルが {cloud} に入ります。",
-
   // files/FileList.tsx
-  "{count} bytes": "{count} バイト",
-  "{count} KB": "{count} KB",
-  "{count} MB": "{count} MB",
   "Uploading, {count}%": "アップロード中、{count}%",
   "in {cloud}": "{cloud} にあります",
   "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
@@ -1073,6 +1025,7 @@ const catalog: Catalog = {
   "Move {name}": "{name} を移動",
 
   // files/MyFilesPage.tsx
+  "My files | Practice Lab": "マイファイル | Practice Lab",
   "Everything you save from Practice Lab, sorted into folders.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。",
   "Couldn't check whether you have files in cloud storage.": "クラウドストレージにファイルがあるか確認できませんでした。",
   "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "このブラウザではPractice Labがファイルを保存できないため、Google ドライブなどのクラウドストレージはここでは使えません。プライベートウィンドウではよくあることです。通常のウィンドウでPractice Labを開いてください。",
@@ -1089,6 +1042,7 @@ const catalog: Catalog = {
   "You saved to {folder} before": "以前は {folder} に保存していました",
   "This browser has forgotten the folder, for example after clearing browsing data or on another computer. Browsers don't let a website keep a folder for you, so choose it again: pick {folder} in the window that opens, and Practice Lab carries on saving into the same Practice Lab folder.": "このブラウザーはフォルダーを忘れました（閲覧データを消去したときや、別のコンピューターの場合など）。ブラウザーはウェブサイトにフォルダーを保持させないため、もう一度選んでください。開いたウィンドウで {folder} を選ぶと、Practice Lab は同じ Practice Lab フォルダーへの保存を続けます。",
   "Until you choose it, saves go to your Downloads folder.": "選ぶまでは、保存したものはダウンロードフォルダーに入ります。",
+  "Choose {folder} again": "{folder} をもう一度選ぶ",
   "Use a different folder": "別のフォルダーを使う",
   "Keep everything you save in a folder on this computer": "保存したものをすべてこのコンピュータのフォルダに",
   "Pick a folder once: Documents works well. Practice Lab makes a Practice Lab folder inside it and sorts every take, tool file, MIDI file and backup you save into folders you can open any time in Finder or File Explorer.": "フォルダを一度選ぶだけです（「書類」がおすすめ）。Practice Lab はその中に「Practice Lab」フォルダを作り、保存したテイク、ツールファイル、MIDI ファイル、バックアップをフォルダ別に整理します。Finder やエクスプローラーでいつでも開けます。",
@@ -1142,23 +1096,51 @@ const catalog: Catalog = {
   // files/MyFilesRow.tsx
   "Takes, tool files and backups you save": "保存したテイク、ツールファイル、バックアップ",
 
-  // files/saving/SavedToast.tsx
-  "Saved to My files": "マイファイルに保存しました",
-  "Saved to {folder}": "{folder} に保存しました",
-  "Show": "表示",
-  "{name} couldn't be saved in My files": "{name} をマイファイルに保存できませんでした",
-  "The share sheet opened instead.": "代わりに共有シートを開きました。",
-  "It was downloaded instead.": "代わりにダウンロードしました。",
-  "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
-  "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
-  "Downloaded {name}": "{name} をダウンロードしました",
-  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
-  "{count} files were removed from this browser.": "このブラウザから{count}件のファイルを削除しました。",
-  "Nothing was removed.": "何も削除されませんでした。",
-  "The files couldn't all be removed.": "一部のファイルを削除できませんでした。",
-  "Remove from this browser": "このブラウザから削除",
-  "Keep": "残す",
-  "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
+  // files/connect/ConnectDrive.tsx
+  "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルで{cloud}を接続してください。",
+  "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
+  "Connect again": "もう一度接続",
+  "Connect {cloud}": "{cloud} を接続",
+
+  // files/connect/ConnectPage.tsx
+  "Open the app": "アプリを開く",
+  "Going back to the Practice Lab app…": "Practice Lab アプリに戻っています…",
+  "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "ここではサインアウトしています。Practice Lab にサインインしてから、マイファイルで {cloud} を接続してください。",
+  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
+  "Connecting {cloud}…": "{cloud} に接続中…",
+
+  // files/connect/DriveBar.tsx
+  "Uploading {count} files": "{count}個のファイルをアップロード中",
+  "Syncing…": "同期中…",
+  "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
+  "Offline": "オフライン",
+  "Not connected any more": "接続が切れています",
+  "Couldn't sync. It tries again by itself.": "同期できませんでした。自動的にもう一度試します。",
+  "Not started": "未開始",
+  "{count} files wait to go up": "{count}個のファイルがアップロード待ち",
+  "Up to date": "最新の状態",
+  "These files are only in this browser. Download the ones you want to keep: clearing browsing data deletes them. New saves go to your Downloads folder.": "これらのファイルはこのブラウザにしかありません。残したいものはダウンロードしてください。閲覧データを消去すると削除されます。新しく保存するものはダウンロードフォルダに入ります。",
+  "Connect your own cloud storage to have these files on every device you sign in on.": "自分のクラウドストレージを接続すると、サインインするどのデバイスでもこれらのファイルを使えます。",
+  "That didn't work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "{cloud} is disconnected. Your files stay there, and the ones on this device stay here.": "{cloud} の接続を解除しました。ファイルはそこに残り、このデバイスのファイルもここに残ります。",
+  "{cloud} is disconnected, and your files stay in both places. {cloud} may still list Practice Lab among your connected apps. You can remove it there.": "{cloud} の接続を解除しました。ファイルは両方の場所に残ります。{cloud} の接続済みアプリに Practice Lab がまだ表示されることがあります。そこで削除できます。",
+  "Disconnect": "接続を解除",
+  "Not everything is in {cloud} yet. Keep this page open until it is.": "まだすべてが{cloud}に入っていません。終わるまでこのページを開いたままにしてください。",
+  "{cloud} is full. New files stay on this device until there is room.": "{cloud} の容量がいっぱいです。空きができるまで、新しいファイルはこのデバイスに残ります。",
+  "Keep Practice Lab open while this uploads.": "アップロードが終わるまで Practice Lab を開いたままにしてください。",
+  "Send now": "今すぐ送信",
+  "{count} big files wait for Wi-Fi.": "{count}個の大きなファイルが Wi-Fi を待っています。",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": "「{name}」など{count}個のファイルを{cloud}に送れませんでした。この端末には残っています。",
+  "Upload again": "もう一度アップロード",
+  "{count} files went from {cloud} and were kept here.": "{count}個のファイルが {cloud} からなくなり、ここに残されました。",
+  "Add them here": "ここに追加",
+  "{count} files in this browser are from another account you connected before. They stay apart. If you add them here, they go to {cloud} too, whenever that is connected.": "このブラウザに、以前接続した別のアカウントのファイルが{count}件あります。別々に保管されています。ここに追加すると、接続中は{cloud}にもコピーされます。",
+  "Sync them too": "これらも同期する",
+  "Sync this folder too": "このフォルダも同期する",
+  "My files here was synced with another account before.": "ここのマイファイルは以前、別のアカウントと同期されていました。",
+  "This folder was synced with another account before.": "このフォルダは以前、別のアカウントと同期されていました。",
+  "{count} files on this device go to {cloud}.": "このデバイスの{count}個のファイルが {cloud} に入ります。",
+  "{count} files in this folder go to {cloud}.": "このフォルダの{count}個のファイルが {cloud} に入ります。",
 
   // files/connect/account-files.ts
   "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
@@ -1166,9 +1148,6 @@ const catalog: Catalog = {
 
   // files/connect/cloud-name.ts
   "Google Drive": "Google ドライブ",
-
-  // files/storage/directory-store.ts
-  "That folder isn't there any more.": "そのフォルダはもうありません。",
 
   // files/layout.ts
   "Recordings": "録音",
@@ -1179,10 +1158,6 @@ const catalog: Catalog = {
   "Other": "その他",
   "Your audio": "マイオーディオ",
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
-
-  // files/storage/native-store.ts
-  "That file is too big to save from the app (over 512 MB).": "このファイルは大きすぎてアプリから保存できません（512 MB 超）。",
-  "That file couldn't be read.": "そのファイルを読み込めませんでした。",
 
   // files/opening/pick.tsx
   "audio files": "音声ファイル",
@@ -1209,6 +1184,42 @@ const catalog: Catalog = {
   // files/opening/show-in-tab.ts
   "Your browser blocked the new tab. Allow pop-ups for Practice Lab and try again.": "ブラウザが新しいタブをブロックしました。Practice Labのポップアップを許可して、もう一度お試しください。",
 
+  // files/saving/SavedToast.tsx
+  "Saved to My files": "マイファイルに保存しました",
+  "Saved to {folder}": "{folder} に保存しました",
+  "Show": "表示",
+  "{name} couldn't be saved in My files": "{name} をマイファイルに保存できませんでした",
+  "The share sheet opened instead.": "代わりに共有シートを開きました。",
+  "It was downloaded instead.": "代わりにダウンロードしました。",
+  "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
+  "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
+  "Downloaded {name}": "{name} をダウンロードしました",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
+  "{count} files were removed from this browser.": "このブラウザから{count}件のファイルを削除しました。",
+  "Nothing was removed.": "何も削除されませんでした。",
+  "The files couldn't all be removed.": "一部のファイルを削除できませんでした。",
+  "Remove from this browser": "このブラウザから削除",
+  "Keep": "残す",
+  "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
+
+  // files/size-text.ts
+  "{count} bytes": "{count} バイト",
+  "{count} KB": "{count} KB",
+  "{count} MB": "{count} MB",
+
+  // files/storage/ChooseFolder.tsx
+  "Use a folder on this device": "このデバイスのフォルダを使う",
+
+  // files/storage/directory-store.ts
+  "That folder isn't there any more.": "そのフォルダはもうありません。",
+
+  // files/storage/native-store.ts
+  "That file is too big to save from the app (over 512 MB).": "このファイルは大きすぎてアプリから保存できません（512 MB 超）。",
+  "That file couldn't be read.": "そのファイルを読み込めませんでした。",
+
+  // files/storage/usePick.ts
+  "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
+
   // files/store.ts
   "“{name}” has changed since it was listed, so it wasn't deleted. Look at it first, then delete it again.": "「{name}」は一覧に表示されたあとで変更されたため、削除しませんでした。内容を確認してから、もう一度削除してください。",
 
@@ -1226,9 +1237,6 @@ const catalog: Catalog = {
   "{cloud} is connected. Open My files to choose whether the files you already have go there too.": "{cloud} を接続しました。すでにあるファイルもそこに入れるかどうかは、マイファイルで選べます。",
   "{name} was changed in two places. Both are in My files; the one from here is now {kept}.": "{name} は2か所で変更されました。どちらもマイファイルにあり、ここのものは {kept} という名前になりました。",
   "{count} files went from {cloud} at once. The copies here were kept.": "{count}個のファイルが {cloud} から一度になくなりました。ここのコピーは残されました。",
-
-  // files/storage/usePick.ts
-  "That folder couldn't be used. Try another one.": "そのフォルダは使えませんでした。別のフォルダをお試しください。",
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "{site} 作成。{date}更新。",
@@ -1356,15 +1364,15 @@ const catalog: Catalog = {
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最近いつ、どのくらいの頻度で使われたかを保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
   "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "パソコンのフォルダーを選んでいない場合は、ブラウザにもファイルのコピーが残ります。サインアウトすると、ドライブに確実に保存されているものはブラウザから削除されます。接続はマイファイルでいつでも解除できます。解除すると、私たちは鍵を削除し、Google に無効化を依頼します。ファイルは今ある場所にそのまま残ります。Practice Lab のアカウントを削除すると鍵も削除されますが、ファイルはドライブに残ります。6か月間使われなかった鍵も削除されます。",
   "Sent to an AI provider": "AI プロバイダーに送られるもの",
-  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。",
+  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。また、接続が切れてもブラウザが受け取れるよう、できあがった結果を最長 2 日間保管します。",
   "Sent from Song Studio": "Song Studio から送られるもの",
   "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "[Song Studio](/practice/song-chords-tempo-key-score) で開いた曲は、お使いのデバイスで再生・解析されます。楽器の分離や、楽器ごとの採譜を頼むと、その録音はその作業のためだけに処理サービス（Modal）へ送られます。サービスにコピーは残りません。録音は作業が終わると削除されます。",
   "Public": "公開されるもの",
-  "Only what you publish to the community, and ratings and reviews you write, are public.": "公開されるのは、コミュニティに公開したものと、自分が書いた評価とレビューだけです。",
+  "Only what you publish to the community, your public profile, posts and comments if you make them, and ratings and reviews you write, are public.": "公開されるのは、コミュニティに公開したもの、公開プロフィール、投稿やコメント（書いた場合）、自分が書いた評価とレビューだけです。",
   "Inside tools": "ツールの中",
   "Tools run in a locked-down sandbox on a separate site. They can't reach the network, your account, your key or your other tools. A tool that listens gets pitch, timing and level from the app, never raw audio; MIDI notes stay on this device.": "ツールは別サイトの閉じたサンドボックスで動きます。ネットワーク、アカウント、キー、ほかのツールにはアクセスできません。音を聞くツールがアプリから受け取るのは音の高さ、タイミング、音量だけで、生の音声は渡りません。MIDI の音はこの端末にとどまります。",
   "Removing it": "削除するには",
-  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community stay up, without your name. The [privacy policy](/privacy) has the details.": "[設定 → あなたのデータ](/settings)では、すべてのエクスポート、ツール・レッスン・ルーティンの一括削除、ログイン前にこのブラウザが保存していたデータの消去、すべてを含めたアカウントの削除ができます。コミュニティに公開したツールは名前を外して残ります。詳しくは[プライバシーポリシー](/privacy)をご覧ください。",
+  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[設定 → あなたのデータ](/settings)では、すべてのエクスポート、ツール・レッスン・ルーティンの一括削除、ログイン前にこのブラウザが保存していたデータの消去、すべてを含めたアカウントの削除ができます。コミュニティに公開したツールと、ほかの人の投稿へのコメントは、名前を外して残ります。詳しくは[プライバシーポリシー](/privacy)をご覧ください。",
   "Developer guide": "開発者ガイド",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "アプリ、サンドボックス、SDK、ストレージ、Firebase、OpenRouter のつながり。",
 
@@ -1417,19 +1425,10 @@ const catalog: Catalog = {
   "Already in the community:": "コミュニティにあるもの：",
   "Try one, or build your own.": "試してみるか、自分で作りましょう。",
 
-  // library/practice-pages/PracticePage.tsx
-  "That practice page doesn't exist.": "その練習ページは存在しません。",
-  "See all tools": "すべてのツールを見る",
-  "Couldn't add it to your tools.": "マイツールに追加できませんでした。",
-  "Customize on the website": "ウェブサイトでカスタマイズ",
-  "What it trains": "鍛えられること",
-  "Related practice": "関連する練習",
-  "The tool didn't load.": "ツールを読み込めませんでした。",
-
   // library/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "「{title}」を復元できませんでした。",
   "Delete \"{title}\" for good?": "「{title}」を完全に削除しますか？",
-  "It and what it saved are deleted now, not in {count} days. This can't be undone.": "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。",
+  "It and what it saved are deleted now, not in {count} days. This can't be undone.": { other: "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。" },
   "Delete for good": "完全に削除",
   "Recently deleted didn't load.": "最近削除したものを読み込めませんでした。",
   "Recently deleted": "最近削除したもの",
@@ -1440,20 +1439,6 @@ const catalog: Catalog = {
   "{count} days left": "残り {count} 日",
   "Restore": "復元",
   "Delete now": "今すぐ削除",
-
-  // library/practice-pages/RelatedPractice.tsx
-  "Free tools for the same practice": "同じ練習に使える無料ツール",
-
-  // library/templates/TemplatesPage.tsx
-  "Ready-made practice tools. Open one and press Start.": "すぐ使える練習ツールです。開いて「スタート」を押してください。",
-  "Search templates": "テンプレートを検索",
-  "Search: metronome, ear training, theory…": "検索：メトロノーム、イヤートレーニング、理論…",
-  "Categories": "カテゴリー",
-  "Recently opened": "最近開いたもの",
-  "No templates match “{query}”.": "「{query}」に一致するテンプレートはありません。",
-  "New": "新着",
-  "Practiced {when}": "{when}に練習",
-  "Opened {when}": "{when}に開きました",
 
   // library/ToolCard.tsx
   "Template copy": "テンプレートのコピー",
@@ -1472,10 +1457,13 @@ const catalog: Catalog = {
   "Drawing a picture…": "画像を描いています…",
   "The picture was removed.": "画像を削除しました。",
   "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
+  "“{title}” couldn't be exported.": "「{title}」をエクスポートできませんでした。",
   "The export didn't finish.": "エクスポートが完了しませんでした。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
   "Made {date}": "{date} に作成",
   "Not practiced on this device yet": "このデバイスではまだ練習していません",
+  "Practiced {when}": "{when}に練習",
+  "Opened {when}": "{when}に開きました",
   "More actions for {title}": "{title} のその他の操作",
   "Publish to the community…": "コミュニティに公開…",
   "Open in the community": "コミュニティで開く",
@@ -1491,6 +1479,7 @@ const catalog: Catalog = {
   "Save YouTube videos and organize them for your lessons.": "YouTube の動画を保存して、レッスン用に整理できます。",
   "Couldn't load your video library.": "動画ライブラリを読み込めませんでした。",
   "This video is already in your library.": "この動画はすでにライブラリにあります。",
+  "This video was removed from your library.": "この動画はライブラリから削除されました。",
   "Remove saved video?": "保存した動画を削除しますか？",
   "Remove {title} from your library. Playlists, lessons and routines keep their copies of the link.": "{title} をライブラリから削除します。プレイリスト、レッスン、ルーティンにあるリンクは残ります。",
   "Remove video": "動画を削除",
@@ -1499,8 +1488,8 @@ const catalog: Catalog = {
   "Save a video to get started": "動画を保存して始めましょう",
   "Save a video": "動画を保存",
   "Saved videos": "保存した動画",
-  "Filter by category": "カテゴリで絞り込む",
   "Find a saved video": "保存した動画を検索",
+  "Filter by category": "カテゴリで絞り込む",
   "No saved videos match.": "一致する動画はありません。",
   "{count} videos": "動画 {count} 本",
   "Uncategorized": "未分類",
@@ -1602,6 +1591,27 @@ const catalog: Catalog = {
   "Name intervals, chords, scales and progressions.": "音程、コード、スケール、コード進行を答えます。",
   "Record a loop and play over it.": "ループを録音して、その上で演奏。",
 
+  // library/practice-pages/PracticePage.tsx
+  "That practice page doesn't exist.": "その練習ページは存在しません。",
+  "See all tools": "すべてのツールを見る",
+  "Couldn't add it to your tools.": "マイツールに追加できませんでした。",
+  "Customize on the website": "ウェブサイトでカスタマイズ",
+  "What it trains": "鍛えられること",
+  "Related practice": "関連する練習",
+  "The tool didn't load.": "ツールを読み込めませんでした。",
+
+  // library/practice-pages/RelatedPractice.tsx
+  "Free tools for the same practice": "同じ練習に使える無料ツール",
+
+  // library/templates/TemplatesPage.tsx
+  "Ready-made practice tools. Open one and press Start.": "すぐ使える練習ツールです。開いて「スタート」を押してください。",
+  "Search templates": "テンプレートを検索",
+  "Search: metronome, ear training, theory…": "検索：メトロノーム、イヤートレーニング、理論…",
+  "Categories": "カテゴリー",
+  "Recently opened": "最近開いたもの",
+  "No templates match “{query}”.": "「{query}」に一致するテンプレートはありません。",
+  "New": "新着",
+
   // library/templates/template-update.ts
   "{title} (old copy)": "{title}（古いコピー）",
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
@@ -1623,6 +1633,7 @@ const catalog: Catalog = {
   "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.": "レッスンを保存した後の発言は、文字起こしを変更したため保存版に入っていません。ここからコピーしてください。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
+  "This link has expired. Start a new lesson.": "このリンクは期限切れです。新しいレッスンを始めてください。",
 
   // live/PreCallCheck.tsx
   "You're joining as {account}.": "{account} として参加します。",
@@ -1646,6 +1657,8 @@ const catalog: Catalog = {
   "Picked up where you left off.": "前回の続きから再開しました。",
   "Start over": "最初からやり直す",
   "Got right: {items}.": "正解: {items}。",
+  "Not asked this time: {items}.": "今回は出題されませんでした: {items}。",
+  "No result this time.": "今回は結果がありません。",
   "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "このまとめを{teacher}に送る（あなたの名前、練習のタイトル、時間、結果、メモ。保存された進み具合は送りません）",
   "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "今回は完了コードがありません（署名できませんでした）。練習とまとめには影響しません。",
   "Discard this session?": "このセッションを破棄しますか？",
@@ -1669,12 +1682,14 @@ const catalog: Catalog = {
   "The page shows your name, {name}.": "ページにはあなたの名前（{name}）が表示されます。",
   "Just “{title}” (has its own link)": "「{title}」だけ（専用リンクあり）",
   "Just “{title}” (no longer in the routine)": "「{title}」のみ（ルーティンにはもうありません）",
+  "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "生徒に届くのは {title} のバージョン {published} で、あなたのものはバージョン {current} です。自分のものを送るには、[もう一度公開](/t/{id})してください。",
 
   // practice/SharedRoutinePage.tsx
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "このリンクは共有ルーティンにつながっていません。送ってくれた人に新しいリンクを頼んでください。",
   "Left out, because its tool isn't published any more: {titles}": "ツールが公開されていないため除外しました：{titles}",
   "Couldn't add it.": "追加できませんでした。",
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
+  "Changed on {date}": "{date} に変更",
 
   // practice/StepPicker.tsx
   "Everyday tools": "毎日のツール",
@@ -1708,6 +1723,31 @@ const catalog: Catalog = {
   "Couldn't save your profile.": "プロフィールを保存できませんでした。",
   "The musicians didn't load.": "ミュージシャンを読み込めませんでした。",
 
+  // sandbox/ToolFrame.tsx
+  "This tool stopped responding": "このツールが応答しなくなりました",
+  "This tool tried to leave the sandbox": "このツールがサンドボックスの外に出ようとしました",
+  "This tool couldn't start": "このツールを開始できませんでした",
+  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Labがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
+  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "ブラウザがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
+  "Open a file in {tool}": "{tool} でファイルを開く",
+  "Recording couldn't be loaded. Check your connection and try again.": "録音機能を読み込めませんでした。接続を確認して、もう一度お試しください。",
+  "Reset {title}?": "{title}をリセットしますか？",
+  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。ログインしている場合は、このデバイスだけでなくすべてのデバイスで消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
+  "Reset": "リセット",
+  "The tool couldn't be reset.": "ツールをリセットできませんでした。",
+  "Listening to the microphone and MIDI": "マイクとMIDIを聞いています",
+  "Listening to the microphone": "マイクを聞いています",
+  "Listening to MIDI": "MIDIを聞いています",
+  "Stop mic": "マイクを止める",
+  "Stop MIDI": "MIDIを止める",
+  "How to use": "使い方",
+  "Open tuner": "チューナーを開く",
+  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "このループを録音するために、マイクを許可してください。音はこのデバイスの中にとどまります。ギターをオーディオインターフェースにつないでいる場合は、そのインターフェースを選んでください。",
+  "The loop was cleared.": "ループをクリアしました。",
+  "Delete “{name}”?": "「{name}」を削除しますか？",
+  "This take will be removed from this device. This can't be undone.": "このテイクはこのデバイスから削除されます。元に戻せません。",
+  "Restart tool": "ツールを再起動",
+
   // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "ルーパーが入力を確認中",
   "Stop": "停止",
@@ -1729,6 +1769,16 @@ const catalog: Catalog = {
   "Stop loop": "ループを停止",
   "Clear loop": "ループを消去",
   "Got it": "了解",
+
+  // sandbox/looper/looper-tip.ts
+  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
+  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
+
+  // sandbox/looper/looper-undo.ts
+  "Layer {number} was deleted.": "レイヤー{number}を削除しました。",
+
+  // sandbox/looper/looper.ts
+  "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
 
   // sandbox/media/MarkerList.tsx
   "Markers": "マーカー",
@@ -1812,8 +1862,29 @@ const catalog: Catalog = {
   "{left} of {of} free separations left today.": "今日の無料の分離は残り{left}回です（全{of}回）。",
   "{left} of {of} free separations left today without an account.": "アカウントなしでの今日の無料の分離は残り{left}回です（全{of}回）。",
 
-  // sandbox/sound-check/MicBlocked.tsx
-  "Open Settings": "設定を開く",
+  // sandbox/media/RecordingNow.tsx
+  "{time} recorded, at most {limit}": "{time} 録音済み、最長 {limit}",
+
+  // sandbox/media/VideoPanel.tsx
+  "{name} practice video": "{name}の練習動画",
+  "Exit full page": "全画面表示を終了",
+  "Loading this player connects to {name}.": "このプレーヤーを読み込むと{name}に接続します。",
+  "Load {name} video": "{name}の動画を読み込む",
+  "Player size": "プレーヤーのサイズ",
+  "Show the video across the whole window, with its practice controls under it": "動画をウィンドウ全体に表示し、その下に練習用の操作を表示します",
+  "Full page": "全画面",
+  "Dismiss video": "動画を閉じる",
+
+  // sandbox/media/media-recorder.ts
+  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
+  "No microphone found. Plug one in, or open a recording instead.": "マイクが見つかりません。マイクを接続するか、代わりに録音を開いてください。",
+  "Couldn't start recording on this device. Open a recording instead.": "この端末では録音を開始できませんでした。代わりに録音を開いてください。",
+
+  // sandbox/media/open-handed.ts
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
+
+  // sandbox/media/stems.ts
+  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name}（未接続）",
@@ -1834,12 +1905,28 @@ const catalog: Catalog = {
   "Too loud: turn down the gain on the interface.": "音が大きすぎます。インターフェースのゲインを下げてください。",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "いくつか音を弾いてください。バーがよく動き、端まで届かないようにゲインを合わせます。",
 
-  // sandbox/media/RecordingNow.tsx
-  "{time} recorded, at most {limit}": "{time} 録音済み、最長 {limit}",
-
   // sandbox/recording/SavedRecordingsDialog.tsx
   "Some of your recordings couldn't be read, so they aren't listed.": "一部の録音を読み込めなかったため、一覧に表示されていません。",
   "Your saved recordings couldn't be read.": "保存した録音を読み込めませんでした。",
+
+  // sandbox/recording/TakesPanel.tsx
+  "That didn't work.": "うまくいきませんでした。",
+  "Your takes": "あなたのテイク",
+  "({count}, kept on this device)": "（{count}件、この端末に保存）",
+  "Name for {name}": "{name}の名前",
+  "{bpm} BPM": "{bpm} BPM",
+  "Play {name}": "{name}を再生",
+  "Save {name}": "{name}を保存",
+  "Delete {name}": "{name}を削除",
+  "Recording starts in a moment": "まもなく録音を開始します",
+  "Listening (not kept)": "聞き取り中（保存しません）",
+  "Recording a take": "テイクを録音中",
+
+  // sandbox/recording/takes.ts
+  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "「{name}」は保存されていません。このブラウザの保存領域がいっぱいか、ブロックされています。このページを閉じる前に保存してください。",
+
+  // sandbox/sound-check/MicBlocked.tsx
+  "Open Settings": "設定を開く",
 
   // sandbox/sound-check/SoundCheck.tsx
   "All set": "準備できました",
@@ -1859,95 +1946,34 @@ const catalog: Catalog = {
   "Bluetooth headphones play late, often by a quarter of a second. Check them once so your taps are judged fairly.": "Bluetooth ヘッドホンは音が遅れ、0.25 秒ほどになることもあります。一度確認すると、タップが正しく判定されます。",
   "New speakers or headphones? Check them once so your taps are judged fairly.": "スピーカーやヘッドホンを変えましたか？ 一度確認すると、タップが正しく判定されます。",
 
-  // sandbox/recording/TakesPanel.tsx
-  "That didn't work.": "うまくいきませんでした。",
-  "Your takes": "あなたのテイク",
-  "({count}, kept on this device)": "（{count}件、この端末に保存）",
-  "Name for {name}": "{name}の名前",
-  "{bpm} BPM": "{bpm} BPM",
-  "Play {name}": "{name}を再生",
-  "Save {name}": "{name}を保存",
-  "Delete {name}": "{name}を削除",
-  "Recording starts in a moment": "まもなく録音を開始します",
-  "Listening (not kept)": "聞き取り中（保存しません）",
-  "Recording a take": "テイクを録音中",
+  // sandbox/sound-check/TunerDialog.tsx
+  "Tuner": "チューナー",
+  "The tuner couldn't be opened.": "チューナーを開けませんでした。",
 
-  // sandbox/ToolFrame.tsx
-  "This tool stopped responding": "このツールが応答しなくなりました",
-  "This tool tried to leave the sandbox": "このツールがサンドボックスの外に出ようとしました",
-  "This tool couldn't start": "このツールを開始できませんでした",
-  "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Labがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
-  "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "ブラウザがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
-  "Open a file in {tool}": "{tool} でファイルを開く",
-  "Recording couldn't be loaded. Check your connection and try again.": "録音機能を読み込めませんでした。接続を確認して、もう一度お試しください。",
-  "Reset {title}?": "{title}をリセットしますか？",
-  "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。ログインしている場合は、このデバイスだけでなくすべてのデバイスで消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
-  "Reset": "リセット",
-  "Listening to the microphone and MIDI": "マイクとMIDIを聞いています",
-  "Listening to the microphone": "マイクを聞いています",
-  "Listening to MIDI": "MIDIを聞いています",
-  "Stop mic": "マイクを止める",
-  "Stop MIDI": "MIDIを止める",
-  "How to use": "使い方",
-  "Open tuner": "チューナーを開く",
-  "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "このループを録音するために、マイクを許可してください。音はこのデバイスの中にとどまります。ギターをオーディオインターフェースにつないでいる場合は、そのインターフェースを選んでください。",
-  "The loop was cleared.": "ループをクリアしました。",
-  "Delete “{name}”?": "「{name}」を削除しますか？",
-  "This take will be removed from this device. This can't be undone.": "このテイクはこのデバイスから削除されます。元に戻せません。",
-  "Restart tool": "ツールを再起動",
+  // sandbox/sound-check/sound-check.ts
+  "The microphone was disconnected.": "マイクの接続が切れました。",
+  "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
 
   // sandbox/tool-view/ToolTrouble.tsx
   "This tool hit a problem while starting": "このツールは開始時に問題が発生しました",
   "Part of it may be missing or not work. Press Restart tool to start it again.": "一部が欠けているか、動作しない可能性があります。「ツールを再起動」を押してもう一度開始してください。",
   "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "一部の楽器の音が読み込めなかったため、代わりに簡易的な音が鳴っています。インターネット接続を確認してから、「ツールを再起動」を押してください。",
 
-  // sandbox/sound-check/TunerDialog.tsx
-  "Tuner": "チューナー",
-  "The tuner couldn't be opened.": "チューナーを開けませんでした。",
-
-  // sandbox/media/VideoPanel.tsx
-  "{name} practice video": "{name}の練習動画",
-  "Exit full page": "全画面表示を終了",
-  "Loading this player connects to {name}.": "このプレーヤーを読み込むと{name}に接続します。",
-  "Load {name} video": "{name}の動画を読み込む",
-  "Player size": "プレーヤーのサイズ",
-  "Show the video across the whole window, with its practice controls under it": "動画をウィンドウ全体に表示し、その下に練習用の操作を表示します",
-  "Full page": "全画面",
-  "Dismiss video": "動画を閉じる",
-
   // sandbox/tool-view/full-page.tsx
   "Exit full screen": "全画面を終了",
 
-  // sandbox/looper/looper-tip.ts
-  "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
-  "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
-
-  // sandbox/looper/looper-undo.ts
-  "Layer {number} was deleted.": "レイヤー{number}を削除しました。",
-
-  // sandbox/looper/looper.ts
-  "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
-
-  // sandbox/media/media-recorder.ts
-  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
-  "No microphone found. Plug one in, or open a recording instead.": "マイクが見つかりません。マイクを接続するか、代わりに録音を開いてください。",
-  "Couldn't start recording on this device. Open a recording instead.": "この端末では録音を開始できませんでした。代わりに録音を開いてください。",
-
-  // sandbox/media/open-handed.ts
-  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
-
-  // sandbox/sound-check/sound-check.ts
-  "The microphone was disconnected.": "マイクの接続が切れました。",
-  "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
-
-  // sandbox/media/stems.ts
-  "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
-
-  // sandbox/recording/takes.ts
-  "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "「{name}」は保存されていません。このブラウザの保存領域がいっぱいか、ブロックされています。このページを閉じる前に保存してください。",
-
   // sandbox/tool-view/tool-bar.tsx
   "Full screen": "全画面",
+
+  // services/account/delete-account.ts
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "何も削除されていません。アカウントを削除する前に、Google でもう一度ログインする必要があります。もう一度試してログインを完了してください。ログイン画面が開かなかった場合は、このサイトのポップアップを許可してください。",
+  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
+  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
+  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
+
+  // services/account/keep-data.ts
+  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safariは、7日間アクセスがないと、このデバイスに保存された録音や進捗を消去することがあります。残すには、Practice Labをホーム画面に追加するか、ログインして進捗をアカウントに保存してください。",
+  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "保存されませんでした。このデバイスのストレージがいっぱいか、ブロックされています（プライベートウィンドウではブロックされることがあります）。空き容量を作るか、ログインして進捗をアカウントに保存してください。",
 
   // services/community/community.ts
   "piano and keys": "ピアノ・キーボード",
@@ -1962,18 +1988,16 @@ const catalog: Catalog = {
   "advanced": "上級",
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
 
-  // services/account/delete-account.ts
-  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "何も削除されていません。アカウントを削除する前に、Google でもう一度ログインする必要があります。もう一度試してログインを完了してください。ログイン画面が開かなかった場合は、このサイトのポップアップを許可してください。",
-  "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
-  "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
-  "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
+  // services/community/public-profiles.ts
+  "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "プロフィールが別のタブまたは別の端末で削除されたため、何も保存されませんでした。新しく作るには、ページを再読み込みしてください。",
+  "This post was deleted, so nothing was saved.": "この投稿は削除されたため、何も保存されませんでした。",
+  "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "この投稿は、開いた後に別のタブまたは別の端末で変更されました。ここに書いた内容をコピーしてから、ページを再読み込みしてください。",
 
   // services/files/download.ts
   "{name} couldn't be saved.": "{name} を保存できませんでした。",
 
-  // services/account/keep-data.ts
-  "Safari may clear recordings and progress kept on this device after seven days without a visit. To keep them, add Practice Lab to your Home Screen, or sign in so your progress is kept in your account.": "Safariは、7日間アクセスがないと、このデバイスに保存された録音や進捗を消去することがあります。残すには、Practice Labをホーム画面に追加するか、ログインして進捗をアカウントに保存してください。",
-  "This wasn't saved: this device's storage is full or blocked (a private window can block it). Free some space, or sign in to keep your progress in your account.": "保存されませんでした。このデバイスのストレージがいっぱいか、ブロックされています（プライベートウィンドウではブロックされることがあります）。空き容量を作るか、ログインして進捗をアカウントに保存してください。",
+  // services/sign-in/sign-in-handoff.ts
+  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "ここでは {name} としてログインしています。Practice Lab アプリで使っているアカウントに切り替えますか？",
 
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "設定 › Practice Lab › マイク",
@@ -1989,9 +2013,6 @@ const catalog: Catalog = {
   // services/sound/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "電話が音声を必要としたため停止しました（通話、Siri、アラームなど）。準備ができたらもう一度開始してください。",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Practice Labが画面を離れたため停止しました。バックグラウンドでは音を聞き取りません。準備ができたらもう一度開始してください。",
-
-  // services/sign-in/sign-in-handoff.ts
-  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "ここでは {name} としてログインしています。Practice Lab アプリで使っているアカウントに切り替えますか？",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**ログインするとスコアを残せます。** ログインしていない場合、スコアはこのブラウザにだけ残ります。",

@@ -425,3 +425,132 @@ describe("Looper: tap tempo", () => {
     expect(tap).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Looper: an overdub on a loop longer than 25 seconds", () => {
+  const BAR = (4 * 60) / 70;
+  /** Presses Overdub `into` seconds into 8 bars at 70 BPM: where in the loop it starts, and what it says. */
+  function overdubAt(into: number, over = {}) {
+    let asked: any;
+    const state = {
+      ...{ status: "playing", length: 8 * BAR, speed: 1, reverse: false },
+      ...{ bars: 8, bpm: 70, beatsPerBar: 4, layers: [{}], ...over },
+    };
+    const scope: Record<string, any> = {
+      ...{ overdub: null, pausedAt: null, MIC_OPEN_S: 0.5, CLICK_AHEAD_S: 0 },
+      ...{ values: { countIn: true }, heardNow: () => 0, setTimeout: () => 0 },
+      ...{ overdubPasses: () => 1, overdubCleaning: () => ({}) },
+      ...{ state, o: { countIn: true, passes: 1 }, listening: () => false },
+      lab: standIn({
+        clock: { running: true, now: () => 100 },
+        looper: {
+          state,
+          nextLoopStart: () => 100 + 8 * BAR - into,
+          record: async (options: object) => void (asked = options),
+        },
+      }),
+    };
+    const hint = runScript(
+      ["const tempoOf =", "function overdubCount(state) {"]
+        .concat("async function armOverdub() {", "function hint(state, o) {")
+        .map((head) => cutScript("looper.html", head))
+        .join("\n") + " armOverdub(); return hint(state, o);",
+      scope,
+    ) as string;
+    return { place: asked.at - 100 + into, wait: asked.at - 100, hint };
+  }
+  it.each([0.1, 1, 2.4, 8 * BAR - 1])(
+    "%f s in: starts on a bar line",
+    (into) => {
+      const { place, wait, hint } = overdubAt(into);
+      expect(Math.abs(place / BAR - Math.round(place / BAR))).toBeLessThan(
+        1e-6,
+      );
+      expect(wait).toBeGreaterThan(BAR + 0.6); // the count-in fits before it
+      expect(wait).toBeLessThan(2 * BAR + 0.7);
+      expect(hint).toContain("partway through the loop");
+    },
+  );
+  it("starts at the top when that is near enough", () => {
+    const { place, hint } = overdubAt(10);
+    expect(place).toBeCloseTo(8 * BAR);
+    expect(hint).toContain("at the top of the loop");
+  });
+  it("starts after the count-in in a loop with no beat", () => {
+    expect(overdubAt(1, { bars: null, bpm: null }).wait).toBeLessThan(5);
+  });
+});
+
+describe("Looper: with Input on Audio file", () => {
+  it.each([
+    ["playing", "Adds a layer", "added as a layer"],
+    ["stopped", "Adds a layer", "added as a layer"],
+    ["empty", "The first file sets the loop", "the first one sets the loop"],
+  ])("%s: the pedal offers a file, as it opens one", (status, small, hint) => {
+    const parts: Record<string, any> = {};
+    const scope: Record<string, any> = {
+      ...{ source: "file", overdub: null, opening: null, pausedAt: null },
+      ...{ state: { status, length: status === "empty" ? 0 : 8, bars: 2 } },
+      ...{ options: () => ({ passes: 1 }), listening: () => false },
+      $: (id: string) => (parts[id] ??= standIn({ textContent: "" })),
+    };
+    const said = runScript(
+      ["const tempoOf =", "function label(", "function renderPedal("]
+        .concat("function hint(state, o) {")
+        .map((head) => cutScript("looper.html", head))
+        .join("\n") + " renderPedal(state); return hint(state, options());",
+      scope,
+    );
+    expect(parts["pedal-big"].textContent).toBe("Add audio file");
+    expect(parts["pedal-small"].textContent).toBe(small);
+    expect(said).toContain(hint);
+  });
+});
+
+describe("Looper: drawing what the loop is", () => {
+  const render = (over: Record<string, unknown>, state = {}) => {
+    const parts: Record<string, any> = {};
+    const scope: Record<string, any> = {
+      ...{ busy: false, overdub: null, opening: null, pausedAt: 5 },
+      ...{ rows: new Map(), document: { querySelectorAll: () => [] } },
+      ...{ $: (id: string) => (parts[id] ??= standIn()), STATUS: {} },
+      state: { ...{ status: "empty", length: 0, layers: [] }, ...state },
+      ...{ keyboard: () => true, listening: () => false, ...over },
+      lab: standIn({ clock: { running: false } }),
+    };
+    runScript(
+      `${cutScript("looper.html", "function render(state) {")} render(state);`,
+      scope,
+    );
+    return { scope, parts };
+  };
+  const loop = { status: "stopped", length: 8 };
+  it("a place paused at goes with its loop, however that went", () => {
+    expect(render({}).scope.pausedAt).toBeNull();
+    expect(render({}, loop).scope.pausedAt).toBe(5);
+  });
+  it("the overdub's length can't change while one is made", () => {
+    expect(render({}, loop).parts.passes.disabled).toBe(false);
+    expect(render({ overdub: {} }, loop).parts.passes.disabled).toBe(true);
+  });
+  it("the tempo is set from the press on", () => {
+    expect(render({}).parts.tap.disabled).toBe(false);
+    expect(render({ busy: true }).parts.tap.disabled).toBe(true);
+  });
+  it("T does nothing then", () => {
+    const tapped = (disabled: boolean) => {
+      const changed = vi.fn();
+      const scope: Record<string, any> = {
+        ...{ taps: [], values: { mode: "click", bpm: 70 }, changed },
+        ...{ tapTempo: () => ({ taps: [], bpm: 96 }), $: () => ({ disabled }) },
+        lab: { looper: { state: { status: "recording", length: 0 } } },
+      };
+      runScript(
+        `${cutScript("looper.html", "function tap() {")} tap();`,
+        scope,
+      );
+      return scope.values.bpm;
+    };
+    expect(tapped(true)).toBe(70);
+    expect(tapped(false)).toBe(96);
+  });
+});

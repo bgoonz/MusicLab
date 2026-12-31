@@ -645,6 +645,7 @@
     if (newCycle && bar > 0 && step.value > 0 && bpm < upTo.value) {
       reached = Math.min(upTo.value, Math.round(bpm + step.value));
       lab.clock.setBpm(reached, time);
+      bpm = reached * lab.clock.speed; // this beat's subdivisions too
     }
     if (!silent) {
       // Each beat at its own level (tap a dot to change it); the subdivisions softly in between.

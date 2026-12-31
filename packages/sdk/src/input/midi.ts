@@ -1,6 +1,7 @@
 import { describePitch, type MidiNoteEvent } from "./analysis";
 import { unreportedDelay, type InputHost } from "./mic";
 import { wallClockToAudioTime } from "./time";
+import { tell } from "../listeners";
 
 export interface TimedMidiNote extends MidiNoteEvent {
   /** Audio-clock time of the key press, on the same timeline as clock callbacks. */
@@ -18,7 +19,7 @@ export function createMidi(host: InputHost) {
   const listeners = new Set<(note: TimedMidiNote) => void>();
   const stateListeners = new Set<() => void>();
   const changed = () => {
-    for (const listener of stateListeners) listener();
+    tell(stateListeners);
   };
 
   host.onInput((event) => {
@@ -34,7 +35,7 @@ export function createMidi(host: InputHost) {
         input: event.input,
         time: wallClockToAudioTime(event.at) - unreportedDelay(host),
       };
-      for (const listener of listeners) listener(note);
+      tell(listeners, note);
     } else if (event.kind === "midi-inputs") {
       inputs = event.inputs;
       changed();

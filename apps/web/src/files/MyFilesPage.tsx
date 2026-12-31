@@ -25,7 +25,11 @@ import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./saving/announce";
 import { hasParts, browserRoot, keepsFiles } from "./storage/browser-storage";
-import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./connect/cloud-name";
+import {
+  cloudName,
+  FOR_EVERY_ACCOUNT,
+  type ServiceId,
+} from "./connect/cloud-name";
 import { ConnectDrive } from "./connect/ConnectDrive";
 import { DriveBar, EarlierFilesNotice } from "./connect/DriveBar";
 import { FileList } from "./FileList";
@@ -45,7 +49,13 @@ import {
   type FilesState,
   type FolderName,
 } from "./storage/location";
-import { NameError, samePath, type FileEntry, type FileStore } from "./store";
+import {
+  NameError,
+  partKey,
+  samePath,
+  type FileEntry,
+  type FileStore,
+} from "./store";
 import { driveHere, noteTriesNew } from "./flags";
 import { useAllFiles, useAtMost, useFilesState } from "./useFiles";
 import { useUserSettings } from "../app/settings/settings";
@@ -66,7 +76,7 @@ const c = classes(styles);
 type Sort = "newest" | "name";
 
 /** A folder's name as the page shows it (the known ones translated). */
-const folderKey = (path: readonly string[]) => path.join("/").toLowerCase();
+const folderKey = (path: readonly string[]) => partKey(path.join("/"));
 const shownName = (name: string) => (isKnownFolder(name) ? t(name) : name);
 
 const startsWith = (path: readonly string[], prefix: readonly string[]) =>
@@ -619,7 +629,7 @@ interface FolderSummary {
 }
 
 /** The folders directly inside `path` that hold files, with how many and the newest. */
-function foldersIn(
+export function foldersIn(
   files: readonly FileEntry[],
   path: readonly string[],
   empty: readonly string[] = [],
@@ -629,11 +639,9 @@ function foldersIn(
   for (const name of empty) {
     const known =
       path.length === 0
-        ? TOP_FOLDERS.find(
-            (id) => FOLDERS[id].name.toLowerCase() === name.toLowerCase(),
-          )
+        ? TOP_FOLDERS.find((id) => partKey(FOLDERS[id].name) === partKey(name))
         : undefined;
-    byName.set(name.toLowerCase(), {
+    byName.set(partKey(name), {
       name,
       path: [...path, name],
       icon: known ? FOLDERS[known].icon : ("folder" as const),
@@ -646,10 +654,10 @@ function foldersIn(
     if (file.path.length <= path.length || !startsWith(file.path, path))
       continue;
     const name = file.path[path.length]!;
-    const key = name.toLowerCase();
+    const key = partKey(name);
     const known =
       path.length === 0
-        ? TOP_FOLDERS.find((id) => FOLDERS[id].name.toLowerCase() === key)
+        ? TOP_FOLDERS.find((id) => partKey(FOLDERS[id].name) === key)
         : undefined;
     const summary = byName.get(key) ?? {
       name,
@@ -666,7 +674,7 @@ function foldersIn(
   }
   const order = (name: string) => {
     const index = TOP_FOLDERS.findIndex(
-      (id) => FOLDERS[id].name.toLowerCase() === name.toLowerCase(),
+      (id) => partKey(FOLDERS[id].name) === partKey(name),
     );
     return path.length === 0 && index >= 0 ? index : TOP_FOLDERS.length;
   };
@@ -750,12 +758,12 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       : list;
   const total = files.reduce((sum, file) => sum + file.size, 0);
   const searching = query.trim().length > 0;
-  const words = query.trim().toLowerCase().split(/\s+/);
+  const words = partKey(query.trim()).split(/\s+/);
   const matches = searching
     ? files.filter((file) => {
-        const text = [...file.path.map(shownName), file.name]
-          .join(" ")
-          .toLowerCase();
+        const text = partKey(
+          [...file.path.map(shownName), file.name].join(" "),
+        );
         return words.every((word) => text.includes(word));
       })
     : [];
@@ -1108,7 +1116,7 @@ function useEmptyFolders(
                 file.path.length > inside.length &&
                 startsWith(file.path, inside),
             )
-            .map((file) => file.path[inside.length]!.toLowerCase()),
+            .map((file) => partKey(file.path[inside.length]!)),
         );
         setNames(
           entries
@@ -1120,7 +1128,7 @@ function useEmptyFolders(
                 (!isKnownFolder(entry.name) ||
                   (inside.length > 0 && !isKnownFolder(inside[0]!)) ||
                   made.has(folderKey([...inside, entry.name]))) &&
-                !full.has(entry.name.toLowerCase()),
+                !full.has(partKey(entry.name)),
             )
             .map((entry) => entry.name),
         );

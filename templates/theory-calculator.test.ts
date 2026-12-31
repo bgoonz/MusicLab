@@ -1248,3 +1248,43 @@ describe("where Find it puts an interval", () => {
           }
   });
 });
+
+describe("what is typed, and what is reported", () => {
+  const FILE = "theory-calculator.html";
+  it("reads back the double sharps and flats it writes itself", () => {
+    const { pretty, readTyped, scope } = (() => {
+      const scope: Record<string, any> = {
+        unread: [],
+        Note: fullTheory().Note,
+        instrument: "keyboard",
+        INSTRUMENTS: { keyboard: { lowest: 48 } },
+        stack: (names: string[]) => names.map((name) => ({ name })),
+      };
+      const tool = runScript(
+        `${cutScript(FILE, "const pretty =")} ${cutScript(FILE, "function readTyped(")} return { pretty, readTyped };`,
+        scope,
+      );
+      return { ...tool, scope };
+    })();
+    for (const names of [
+      ["G#", "B#", "D##"],
+      ["Cb", "Ebb", "Gbb", "Bbb"],
+    ]) {
+      const read = readTyped(names.map(pretty).join(" "));
+      expect(read.map((n: Given) => n.name)).toEqual(names);
+      expect(scope.unread).toEqual([]);
+    }
+  });
+  it("tells what was looked up, and no score", () => {
+    let sent = {};
+    runScript(
+      `${cutScript(FILE, "const looked =")} ${cutScript(FILE, "function report(")} report({ kind: "chord", title: "C", sub: "" });`,
+      {
+        starting: false,
+        example: false,
+        lab: { result: (result: object) => (sent = result) },
+      },
+    );
+    expect(sent).toEqual({ summary: "Looked up 1 chord" });
+  });
+});

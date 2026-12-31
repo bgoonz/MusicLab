@@ -4,6 +4,7 @@ import type {
   GenerateUsage,
   ModelPick,
 } from "@practice-lab/protocol";
+import { wholeText } from "../whole-text";
 import type { ChatModel } from "./openrouter";
 
 /**
@@ -144,7 +145,7 @@ export function buildPickerMessages(
   const list = candidates
     .map((c) => `- ${c.id} (${c.name}): ${c.cost}, ${c.speed}; ${c.strengths}`)
     .join("\n");
-  const text = task.text.trim().slice(0, REQUEST_CHARS);
+  const text = wholeText(task.text.trim(), REQUEST_CHARS);
   return [
     {
       role: "system" as const,

@@ -265,10 +265,18 @@ describe("daily alert", () => {
       "alerts@example.test",
       "owner@example.test",
       subject,
-      text,
+      `${text}${"é".repeat(2_000)}`,
       new Date(now),
     );
     expect(raw).toContain("Subject: Practice Lab: 2 things need you\r\n");
-    expect(raw).toContain("- One.\r\n- Two.\r\n");
+    const [head, body] = raw.split("\r\n\r\n");
+    expect(head).toContain("Content-Transfer-Encoding: base64");
+    // A line over 998 bytes can be refused on the way.
+    for (const line of raw.split("\r\n")) expect(line.length).toBeLessThan(200);
+    const read = new TextDecoder().decode(
+      Uint8Array.from(atob(body!.replace(/\s/g, "")), (ch) => ch.charCodeAt(0)),
+    );
+    expect(read).toContain("- One.\r\n- Two.\r\n");
+    expect(read.endsWith("é".repeat(2_000))).toBe(true);
   });
 });

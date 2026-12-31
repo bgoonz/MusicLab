@@ -35,6 +35,7 @@ vi.mock("firebase/firestore", async (original) => {
     ) => {
       if (fails.list) throw fails.list;
       return {
+        metadata: { fromCache: false },
         docs: [...data]
           .filter(
             ([path, fields]) =>
@@ -59,7 +60,14 @@ vi.mock("firebase/firestore", async (original) => {
   };
 });
 
-import { ProfileProblem, getPost, saveProfile } from "./public-profiles";
+import {
+  ProfileGoneError,
+  ProfileProblem,
+  getPost,
+  savePost,
+  saveProfile,
+  type Post,
+} from "./public-profiles";
 
 const db = {} as Firestore;
 const profile = (username: string, displayName = "Sam") => ({
@@ -116,6 +124,55 @@ describe("saving a profile", () => {
     await saveProfile(db, profile("sam-two"));
     const early = await saveProfile(db, profile("sam-three")).catch((e) => e);
     expect(early).toBeInstanceOf(ProfileProblem);
+  });
+});
+
+describe("saving over what another page changed", () => {
+  it("changes only what was edited on the profile", async () => {
+    const opened = await saveProfile(db, profile("sam"));
+    await saveProfile(db, { ...profile("sam"), bio: "Plays sax" }, opened);
+    await saveProfile(db, { ...profile("sam"), city: "Lyon" }, opened);
+    expect(data.get("publicProfiles/sam")).toMatchObject({
+      bio: "Plays sax",
+      city: "Lyon",
+    });
+  });
+
+  it("doesn't make a deleted profile again", async () => {
+    const opened = await saveProfile(db, profile("sam"));
+    data.clear();
+    await expect(
+      saveProfile(db, profile("sam"), opened),
+    ).rejects.toBeInstanceOf(ProfileGoneError);
+    expect(data.size).toBe(0);
+  });
+
+  it("keeps a post that was changed or deleted since it was opened", async () => {
+    await saveProfile(db, profile("sam"));
+    const opened = {
+      id: "p1",
+      uid: "sam",
+      title: "One",
+      body: "First",
+      youtube: "",
+      toolIds: [],
+      status: "draft",
+      createdAt: 1,
+      updatedAt: 1,
+    } as unknown as Post;
+    data.set("posts/p1", { ...opened });
+    const mine = { ...opened, body: "Mine" };
+    await savePost(db, mine, opened);
+    expect(data.get("posts/p1")).toMatchObject({ body: "Mine" });
+
+    const theirs = { ...opened, body: "Theirs", updatedAt: 2 };
+    data.set("posts/p1", theirs);
+    await expect(savePost(db, mine, opened)).rejects.toThrow(/changed/);
+    expect(data.get("posts/p1")).toEqual(theirs);
+
+    data.delete("posts/p1");
+    await expect(savePost(db, mine, opened)).rejects.toThrow(/deleted/);
+    expect(data.has("posts/p1")).toBe(false);
   });
 });
 

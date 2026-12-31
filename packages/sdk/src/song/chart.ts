@@ -1606,12 +1606,16 @@ export function songChart(
       for (let i = 0; i < plan.pieces.length; i++) {
         const p = plan.pieces[i]!;
         if (c.tick >= p.start && c.tick < p.start + p.length) {
-          x = p.wholeBar
-            ? start + plan.lead * sp
-            : xs[i]! +
-              ((c.tick - p.start) / p.length) * ((xs[i + 1] ?? end) - xs[i]!);
-          if (c.tick === p.start) x = xs[i]! - (p.wholeBar ? 0 : 0.2 * sp);
-          if (p.wholeBar) x = start + 0.8 * sp;
+          x =
+            xs[i]! +
+            ((c.tick - p.start) / p.length) * ((xs[i + 1] ?? end) - xs[i]!);
+          if (c.tick === p.start) x = xs[i]! - 0.2 * sp;
+          // Nothing is drawn under it but a centred rest: each chord at its share of the bar.
+          if (p.wholeBar)
+            x =
+              start +
+              0.8 * sp +
+              ((c.tick - p.start) / p.length) * (end - start - 1.6 * sp);
           break;
         }
       }

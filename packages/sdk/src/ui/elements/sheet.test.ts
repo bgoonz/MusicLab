@@ -31,25 +31,51 @@ const engine = {
   onStop: () => {},
   /** Lets go of the play() that is loading its sounds. */
   loaded: () => {},
+  isMuted: () => false,
   run: 0,
   async load() {
-    engine.stop();
+    engine.halt();
+    engine.waiting = false;
     engine.info = { bars: 4, parts: ["Piano"], staves: [], bpm: 100 };
     return engine.info;
   },
   async play() {
-    engine.stop();
+    engine.halt();
+    engine.waiting = false;
     const mine = engine.run;
     await new Promise<void>((done) => (engine.loaded = done));
     if (mine === engine.run) engine.playing = true;
   },
-  stop() {
+  /** What play() and load() do to the run before: only one that plays is reported. */
+  halt() {
     engine.run++;
     const was = engine.playing;
     engine.playing = false;
     if (was) engine.onStop();
   },
+  stop() {
+    engine.halt();
+    if (!engine.waiting) return;
+    engine.waiting = false;
+    engine.onStop();
+  },
+  /** Wait mode: two notes to play, 60 then 62. */
+  at: 0,
+  wait() {
+    engine.halt();
+    engine.at = 0;
+    return (engine.waiting = true);
+  },
+  played(midi: number) {
+    if (midi !== 60 + engine.at * 2) return "wrong";
+    if (++engine.at < 2) return "next";
+    engine.waiting = false;
+    engine.onStop();
+    return "end";
+  },
 };
+let press: (event: { type: string; midi: number }) => void;
+const note = (midi: number) => press({ type: "note-on", midi });
 vi.mock("../../score/sheet", () => ({
   createSheet: (_view: unknown, options: { onStop: () => void }) => {
     engine.onStop = options.onStop;
@@ -63,6 +89,7 @@ type Sheet = FakeEl & {
   connectedCallback(): void;
   load(xml: string): Promise<unknown>;
   play(): Promise<void>;
+  wait(): Promise<boolean>;
   stop(): void;
 };
 let make: () => Promise<Sheet>;
@@ -75,7 +102,14 @@ beforeAll(async () => {
   const Element = sheet({
     clock: {},
     sound: { unlock: async () => {}, instruments: [] },
-    midi: { onNote: () => () => {} },
+    midi: {
+      onNote: (listener: typeof press) => {
+        press = listener;
+        return () => {};
+      },
+      start: async () => {},
+      inputs: ["Keyboard"],
+    },
     view: { onChange: () => () => {} },
   } as never) as unknown as new () => Sheet;
   make = async () => {
@@ -86,7 +120,7 @@ beforeAll(async () => {
   };
 });
 beforeEach(() => {
-  engine.playing = false;
+  engine.playing = engine.waiting = false;
 });
 
 /** Until the play() is waiting for its sounds. */
@@ -158,4 +192,54 @@ it("is ready to press again when the sounds fail", async () => {
   await expect(score.play()).rejects.toThrow("no sound");
   expect(score.playing).toBe(false);
   play.mockRestore();
+});
+
+/** The details of the stop events so far. */
+function stopsOf(score: Sheet) {
+  const details: unknown[] = [];
+  score.addEventListener("stop", (event) =>
+    details.push((event as CustomEvent).detail),
+  );
+  return details;
+}
+
+it("counts the last note of a wait run too", async () => {
+  const score = await make();
+  const stops = stopsOf(score);
+  await score.wait();
+  for (const midi of [60, 61, 62]) note(midi);
+  expect(stops).toEqual([{ right: 2, wrong: 1 }]);
+});
+
+it("another score opened ends the run that waits", async () => {
+  const score = await make();
+  const stops = stopsOf(score);
+  await score.wait();
+  note(60);
+  await score.load("<other/>");
+  expect(stops).toEqual([{ right: 1, wrong: 0 }]);
+  expect(score.playing).toBe(false);
+  expect(score.hasAttribute("playing")).toBe(false);
+  expect(score.hasAttribute("waiting")).toBe(false);
+});
+
+it("Play, or waiting afresh, ends the run that waits with its own count", async () => {
+  const score = await make();
+  const stops = stopsOf(score);
+  await score.wait();
+  note(60);
+  await score.wait();
+  expect(stops).toEqual([{ right: 1, wrong: 0 }]);
+  expect(score.hasAttribute("waiting")).toBe(true);
+  const started = score.play();
+  await settle();
+  engine.loaded();
+  await started;
+  expect(stops).toEqual([
+    { right: 1, wrong: 0 },
+    { right: 0, wrong: 0 },
+  ]);
+  expect(score.hasAttribute("waiting")).toBe(false);
+  score.stop();
+  expect(stops.at(-1)).toEqual({});
 });

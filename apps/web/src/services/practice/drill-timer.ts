@@ -90,12 +90,16 @@ export interface DrillGuard {
 
 export const OPEN_GUARD: DrillGuard = { hiddenAt: null, soundAt: null };
 
+/** Ticks come four times a second: this long between two on a page that shows, and the device was asleep. */
+const ASLEEP_MS = 180_000;
+
 /** Seconds of the running timer between `from` and `to` that count under the guards. */
 export function guardedSeconds(
   guard: DrillGuard,
   from: number,
   to: number,
 ): number {
+  if (guard.hiddenAt === null && to - from > ASLEEP_MS) return 0;
   let end = to;
   if (guard.hiddenAt !== null)
     end = Math.min(end, guard.hiddenAt + FREE_PLAY_HIDDEN_LIMIT_SECONDS * 1000);

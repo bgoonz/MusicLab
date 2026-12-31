@@ -11,7 +11,10 @@ function rowNames(element: HTMLElement) {
 export function pads() {
   // ---------- <lab-pads rows="Kick,Snare" steps="16" pattern="x...|..x."> ----------
   class Pads extends LabElement {
+    static observedAttributes = ["rows", "steps", "pattern"];
     #value: number[][] = [];
+    /** Whether the pads differ from the `pattern` attribute: tapped, or set by the tool. */
+    #edited = false;
     protected subscribe() {
       this.cleanups.push(scrollCue(this));
     }
@@ -19,6 +22,7 @@ export function pads() {
       return this.#value.map((row) => [...row]);
     }
     set value(rows: number[][]) {
+      this.#edited = rows.length > 0;
       this.#value = rows.map((row) =>
         row.map((v) => (v === 2 ? 2 : v ? 1 : 0)),
       );
@@ -27,18 +31,37 @@ export function pads() {
     get steps() {
       return Math.max(1, Math.floor(numberAttr(this, "steps", 16)));
     }
-    protected build() {
-      const names = rowNames(this);
-      const rowCount = Math.max(1, names.length);
-      if (this.#value.length === 0) {
-        const pattern = (this.getAttribute("pattern") ?? "").split("|");
-        this.#value = Array.from({ length: rowCount }, (_, r) =>
+    /** The `pattern` attribute as pads: `rows` names by `steps`. */
+    #pattern() {
+      const pattern = (this.getAttribute("pattern") ?? "").split("|");
+      return Array.from(
+        { length: Math.max(1, rowNames(this).length) },
+        (_, r) =>
           Array.from({ length: this.steps }, (_, s) => {
             const char = pattern[r]?.[s];
             return char === "X" ? 2 : char === "x" ? 1 : 0;
           }),
-        );
-      }
+      );
+    }
+    /** A new `pattern` replaces the pads; more or fewer `rows` or `steps` keep what was tapped in. */
+    attributeChangedCallback(name: string) {
+      if (!this.built) return;
+      if (name === "pattern") this.#edited = false;
+      const before = this.#value;
+      const fresh = this.#pattern();
+      const rows = name === "rows" ? fresh.length : before.length;
+      this.#value = !this.#edited
+        ? fresh
+        : Array.from({ length: rows }, (_, r) => {
+            const row = before[r] ?? [];
+            const steps =
+              name === "steps" ? this.steps : (before[0]?.length ?? this.steps);
+            return Array.from({ length: steps }, (_, s) => row[s] ?? 0);
+          });
+      this.#render();
+    }
+    protected build() {
+      if (this.#value.length === 0) this.#value = this.#pattern();
       this.addEventListener("click", (event) => {
         const pad = (event.target as HTMLElement).closest<HTMLElement>(
           ".lab-pad",
@@ -49,6 +72,7 @@ export function pads() {
         const row = this.#value[r];
         if (!row) return;
         row[s] = ((row[s] ?? 0) + 1) % 3;
+        this.#edited = true;
         // Change the pad in place, so it keeps keyboard focus (Space or Enter again cycles it on).
         this.#paint(pad, r, s);
         emit(this, "change", { value: this.value, row: r, step: s });

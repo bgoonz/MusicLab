@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { needsConnection, onlineOnlyFeature, pageToShow } from "./offline";
+import {
+  needsConnection,
+  offlineNote,
+  onlineOnlyFeature,
+  pageToShow,
+} from "./offline";
 
 describe("pages that need a connection", () => {
   it("names Community and Live lessons", () => {
@@ -30,8 +35,20 @@ describe("pages that need a connection", () => {
   });
 
   it("says it plainly", () => {
-    expect(needsConnection("Community")).toBe(
+    expect(needsConnection("Community", true)).toBe(
       "Community needs a connection. Templates and your saved tools still work offline.",
+    );
+    expect(offlineNote(true)).toBe(
+      "Offline. Templates and your saved tools still work.",
+    );
+  });
+
+  it("promises no tools on the website, which can't start one offline", () => {
+    expect(needsConnection("Community", false)).toBe(
+      "Community needs a connection.",
+    );
+    expect(offlineNote(false)).toBe(
+      "Offline. An open tool still works; opening another needs a connection.",
     );
   });
 });

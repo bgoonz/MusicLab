@@ -4,6 +4,7 @@ import {
   type ExcerptFret,
   type ExcerptMeter,
 } from "@practice-lab/protocol";
+import { fileText as decodeText } from "@practice-lab/sdk/text";
 import { child, children, parseXml, textOf, type XmlElement } from "./xml";
 import { EPSILON, groupChords, keyName, round } from "./score-events";
 
@@ -103,16 +104,21 @@ function meterOf(element: XmlElement): ExcerptMeter | null {
   return { beats, unit: unit as ExcerptMeter["unit"] };
 }
 
+/** Quarter notes a minute a passage can be played at (ExcerptSchema); a mark outside is a slip in the file. */
+const playable = (bpm: number) => bpm >= 10 && bpm <= 500;
+
 function tempoFrom(element: XmlElement): number | null {
   const sound = element.name === "sound" ? element : child(element, "sound");
   const marked = Number(sound?.attrs.tempo);
-  if (Number.isFinite(marked) && marked > 0) return marked;
+  if (playable(marked)) return marked;
   for (const type of children(element, "direction-type")) {
     const metronome = child(type, "metronome");
     const perMinute = Number(textOf(metronome, "per-minute"));
     const unit = BEAT_UNITS[textOf(metronome, "beat-unit") ?? ""];
-    if (Number.isFinite(perMinute) && perMinute > 0 && unit)
-      return perMinute * unit * (child(metronome, "beat-unit-dot") ? 1.5 : 1);
+    if (!unit) continue;
+    const bpm =
+      perMinute * unit * (child(metronome, "beat-unit-dot") ? 1.5 : 1);
+    if (playable(bpm)) return bpm;
   }
   return null;
 }
@@ -498,6 +504,11 @@ export function excerptFrom(
   const last = Math.max(first, Math.min(to, part.measures.length - 1));
   if (last - first + 1 > LIMITS_EXCERPT.measures)
     throw new Error(`Choose at most ${LIMITS_EXCERPT.measures} measures.`);
+  const long = part.measures
+    .slice(first, last + 1)
+    .find((m) => m.length > LIMITS_EXCERPT.measureQuarters);
+  if (long)
+    throw new Error(`Bar ${long.number} is too long to use as a passage.`);
   const base = part.measures[first]!.start;
   const end = part.measures[last]!.start + part.measures[last]!.length;
   const notes = part.notes.filter(
@@ -507,17 +518,17 @@ export function excerptFrom(
     throw new Error(
       `That passage has ${notes.length} notes; choose fewer measures (at most ${LIMITS_EXCERPT.notes} notes).`,
     );
-  const before = part.tempoMarks
-    .filter((m) => m.start <= base + EPSILON)
-    .at(-1);
+  // Passages kept before the reader looked at this too.
+  const marks = part.tempoMarks.filter((m) => playable(m.bpm));
+  const before = marks.filter((m) => m.start <= base + EPSILON).at(-1);
   return {
     title: title.slice(0, 120),
     part: part.name.slice(0, 80),
     clef: part.measures[first]!.clef,
-    tempo:
-      before?.bpm ?? part.tempoMarks.find((m) => m.start < end)?.bpm ?? null,
-    tempoMarks: part.tempoMarks
+    tempo: before?.bpm ?? marks.find((m) => m.start < end)?.bpm ?? null,
+    tempoMarks: marks
       .filter((m) => m.start > base + EPSILON && m.start < end - EPSILON)
+      .slice(0, LIMITS_EXCERPT.tempoMarks)
       .map((m) => ({ start: round(m.start - base), bpm: m.bpm })),
     measures: part.measures.slice(first, last + 1).map((m) => ({
       number: m.number.slice(0, 12),
@@ -549,14 +560,8 @@ export const SCORE_FILE_LIMITS = {
 /** Read an imported file: MusicXML (.musicxml, .xml, .mxl), Guitar Pro or text tab (see read-score.ts). */
 export { readScoreFile } from "./read-score";
 
-/** A file's text: UTF-16 when it starts with a UTF-16 byte order mark (some notation programs save MusicXML that way), otherwise UTF-8. */
-export function decodeText(bytes: Uint8Array): string {
-  if (bytes[0] === 0xff && bytes[1] === 0xfe)
-    return new TextDecoder("utf-16le").decode(bytes);
-  if (bytes[0] === 0xfe && bytes[1] === 0xff)
-    return new TextDecoder("utf-16be").decode(bytes);
-  return new TextDecoder().decode(bytes);
-}
+/** A file's text, whatever its encoding. */
+export { decodeText };
 
 /** The MusicXML text of an imported file, unzipped when it's .mxl, within the same limits. */
 export async function readScoreText(file: {

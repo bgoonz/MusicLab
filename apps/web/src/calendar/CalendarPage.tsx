@@ -7,6 +7,7 @@ import { RoutinesSection } from "../practice/RoutinesSection";
 import {
   addDays,
   addSlot,
+  atMidnight,
   changeWeek,
   emptyWeek,
   plannedLeft,
@@ -140,9 +141,12 @@ export function CalendarPage() {
     // A week that couldn't be read offline shows as empty until the connection is back.
     const online = () => void saveQueue.current.then(reload);
     document.addEventListener("visibilitychange", back);
+    // Left on screen over midnight (a tablet on a music stand).
+    const stopWaiting = atMidnight(back);
     window.addEventListener("online", online);
     return () => {
       document.removeEventListener("visibilitychange", back);
+      stopWaiting();
       window.removeEventListener("online", online);
     };
   }, [reload]);

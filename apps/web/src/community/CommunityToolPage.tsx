@@ -295,7 +295,10 @@ export function CommunityToolPage() {
           }
         />
         <p>
-          <Button data-testid="unblock" onClick={() => unblock(entry.ownerId)}>
+          <Button
+            data-testid="unblock"
+            onClick={() => void unblock(entry.ownerId)}
+          >
             {t("Unblock {name}", { name: ownerLabel })}
           </Button>
         </p>
@@ -329,8 +332,9 @@ export function CommunityToolPage() {
     });
     // Email the people who run Practice Lab now, so the report is seen within a day.
     if (!user.isGuest)
-      void import("../services/community/report-alert").then(({ requestReportAlert }) =>
-        requestReportAlert(() => auth.idToken(), entry.id, reason),
+      void import("../services/community/report-alert").then(
+        ({ requestReportAlert }) =>
+          requestReportAlert(() => auth.idToken(), entry.id, reason),
       );
     setReviewing(true);
     setReporting(false);

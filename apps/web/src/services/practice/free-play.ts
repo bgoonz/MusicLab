@@ -13,6 +13,8 @@ import type { SessionRecord } from "./routines";
  *   or backing track goes on while the musician reads the music in another tab or app), then holds
  *   until the tab is shown again. Phones that silence a hidden page without telling the tool are covered
  *   by the same limit.
+ * - A gap of more than {@link FREE_PLAY_ASLEEP_SECONDS} on a page that shows counts for nothing: the page looks at the
+ *   clock every {@link FREE_PLAY_TICK_MS}, so the device was asleep (a laptop closed with a tool playing).
  * - A tool that only makes sounds (a keyboard, a quiz) counts the gaps between its sounds up to
  *   {@link FREE_PLAY_SOUND_GAP_SECONDS}; a longer silence starts a new burst, and nothing is counted for it.
  * - A quiet stretch of {@link FREE_PLAY_SITTING_GAP_SECONDS} ends the sitting; the next sound starts a new record.
@@ -24,6 +26,8 @@ import type { SessionRecord } from "./routines";
  */
 export const FREE_PLAY_MIN_SECONDS = 60;
 export const FREE_PLAY_HIDDEN_LIMIT_SECONDS = 600;
+export const FREE_PLAY_ASLEEP_SECONDS = 180;
+export const FREE_PLAY_TICK_MS = 60_000;
 export const FREE_PLAY_SOUND_GAP_SECONDS = 30;
 export const FREE_PLAY_SITTING_GAP_SECONDS = 900;
 /** The most one sitting counts (three hours). */
@@ -49,6 +53,8 @@ export interface Sitting {
 export interface FreePlayTracker {
   activity(change: "start" | "stop", source: FreePlaySource): void;
   visibility(visible: boolean): void;
+  /** Count up to now. Called every {@link FREE_PLAY_TICK_MS}, so a longer gap gives a sleep away. */
+  tick(): void;
   /** Save the sitting if it has reached the minimum and has grown since the last save. */
   flush(): void;
   /** The sitting now, with time still running included; null before anything played. */
@@ -86,7 +92,9 @@ export function createFreePlayTracker({
 
   /** Count the time since `since`, if a clock, listening or player is running. */
   function accrue(at: number) {
-    if (current && sustained && !capped()) {
+    const asleep =
+      hiddenAt === null && at - since > ms(FREE_PLAY_ASLEEP_SECONDS);
+    if (current && sustained && !asleep && !capped()) {
       const end =
         hiddenAt === null
           ? at
@@ -210,6 +218,9 @@ export function createFreePlayTracker({
           startSittingIfNeeded(at);
         }
       }
+    },
+    tick() {
+      accrue(now());
     },
     flush() {
       accrue(now());

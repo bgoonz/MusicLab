@@ -10,6 +10,10 @@ import { BRIEF_MATERIAL_RULE, materialBlock } from "./prompt/material";
 import type { ChatModel } from "./models/openrouter";
 import type { TemplateSource } from "./prompt/prompt-variants";
 import { SDK_ELEMENTS, SDK_NAMESPACES } from "./checks/sdk-names";
+import { wholeText } from "./whole-text";
+
+// The Worker cuts what it sends the same way.
+export { wholeText };
 
 /**
  * The brief (step 3 of docs/plans/ai-build-cost-and-speed.md; Bryan's plan-then-write idea, built
@@ -117,11 +121,11 @@ Answer with only a JSON object:
     ? `${request.images.length} picture(s) attached: the developer sees them, you don't. A picture to follow makes the build hard.`
     : "";
   const user = [
-    materialBlock("request", request.prompt.trim().slice(0, REQUEST_CHARS)),
+    materialBlock("request", wholeText(request.prompt.trim(), REQUEST_CHARS)),
     request.lesson?.trim()
       ? materialBlock(
           "lesson_notes",
-          request.lesson.trim().slice(0, LESSON_CHARS),
+          wholeText(request.lesson.trim(), LESSON_CHARS),
         )
       : "",
     request.about?.trim()

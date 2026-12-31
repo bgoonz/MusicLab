@@ -12,6 +12,7 @@ const ROOT = join(__dirname, "..");
 const PLACES = [
   "apps/web/src",
   "apps/sandbox/src",
+  "packages/generator/examples",
   "packages/generator/src",
   "packages/protocol/src",
   "packages/sdk/src",
