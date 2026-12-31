@@ -69,6 +69,19 @@ describe("Loop a Passage: keys", () => {
     expect(key("a")).toBeNull();
   });
 
+  it("reads the characters as other keyboards type them", () => {
+    // French: Shift for a digit or a point; without it the 1 key types &, and the 6 key a minus.
+    expect(key("1", { shiftKey: true })).toEqual({ do: "phrase", n: 1 });
+    expect(key(".", { shiftKey: true })).toEqual({ do: "seek", by: 0.1 });
+    expect(key("&", { code: "Digit1" })).toEqual({ do: "phrase", n: 1 });
+    expect(key("-", { code: "Digit6" })).toEqual({ do: "speed", by: -1 });
+    expect(key("!", { code: "Digit1", shiftKey: true })).toBeNull();
+    // German: AltGr, which Windows also reports as Ctrl and Alt.
+    const altGr = { ctrlKey: true, altKey: true, getModifierState: () => true };
+    expect(key("[", altGr)).toEqual({ do: "start" });
+    expect(key("m", altGr)).toBeNull();
+  });
+
   it("leaves keys alone with a modifier, while typing, or once handled", () => {
     for (const modifier of ["shiftKey", "ctrlKey", "altKey", "metaKey"])
       expect(key("[", { [modifier]: true })).toBeNull();

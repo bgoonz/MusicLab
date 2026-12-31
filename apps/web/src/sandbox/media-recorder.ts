@@ -1,4 +1,6 @@
+import { isSafari } from "../app/get-app";
 import { t } from "../i18n";
+import { isAndroid, isAppleMobile } from "./midi-support";
 import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
 
 /**
@@ -58,15 +60,23 @@ export function recordError(error: unknown): string {
   );
 }
 
+/**
+ * What to record as, best first. Safari (and every browser on an iPhone) has recorded WebM too since 18.4, which
+ * GarageBand and Files don't open, so it is asked for M4A first.
+ */
+export function recordingTypes(
+  apple = isAppleMobile() || (isSafari(navigator.userAgent) && !isAndroid()),
+): string[] {
+  const types = ["audio/ogg;codecs=opus", "audio/webm"];
+  return apple
+    ? ["audio/mp4", "audio/webm;codecs=opus", ...types]
+    : ["audio/webm;codecs=opus", "audio/mp4", ...types];
+}
+
 /** The first type this browser records (Safari: mp4; Chrome and Firefox: webm or ogg). */
 function recordingType() {
   if (typeof MediaRecorder === "undefined") return null;
-  for (const type of [
-    "audio/webm;codecs=opus",
-    "audio/mp4",
-    "audio/ogg;codecs=opus",
-    "audio/webm",
-  ])
+  for (const type of recordingTypes())
     if (MediaRecorder.isTypeSupported?.(type)) return type;
   return "";
 }

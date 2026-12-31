@@ -164,7 +164,7 @@ const catalog: Catalog = {
   "Send": "Envoyer",
   "The contact form isn't set up on this copy of Practice Lab.": "Le formulaire de contact n'est pas configuré sur cette copie de Practice Lab.",
   "Also filed as public GitHub issue #{number}.": "Également publié comme ticket GitHub public n°\u00a0{number}.",
-  "The public issue wasn't filed: {error} The email still went through.": "Le ticket public n'a pas été publié\u00a0: {error} L'e-mail a bien été envoyé.",
+  "The public issue wasn't filed: {error} Your message was still delivered.": "Le ticket public n'a pas été publié\u00a0: {error} Votre message a bien été transmis.",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Publié comme ticket GitHub public n°\u00a0{number}. L'e-mail n'a pas été envoyé\u00a0: {error}",
   "Sending…": "Envoi…",
   "Send the pictures again": "Renvoyer les images",
@@ -269,6 +269,7 @@ const catalog: Catalog = {
   // app/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab pour {device}",
   "Get the app": "Obtenir l'app",
+  "Close the app banner": "Fermer la bannière de l'application",
 
   // app/InstrumentSounds.tsx
   "Couldn't play that sound.": "Impossible de jouer ce son.",
@@ -601,8 +602,8 @@ const catalog: Catalog = {
 
   // app/SignInCard.tsx
   "Build your first tool": "Créez votre premier outil",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": { one: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} création d'outil gratuite avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter.", other: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} créations d'outils gratuites avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter." },
-  "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir des créations d'outils gratuites avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter.",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": { one: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} création d'outil gratuite avec l'IA. Ce que vous avez déjà enregistré sur cet appareil vous suit dès que vous appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil. Ou créez sans vous connecter, avec votre propre clé OpenRouter.", other: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} créations d'outils gratuites avec l'IA. Ce que vous avez déjà enregistré sur cet appareil vous suit dès que vous appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil. Ou créez sans vous connecter, avec votre propre clé OpenRouter." },
+  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir des créations d'outils gratuites avec l'IA. Ce que vous avez déjà enregistré sur cet appareil vous suit dès que vous appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil. Ou créez sans vous connecter, avec votre propre clé OpenRouter.",
   "Use my own OpenRouter key": "Utiliser ma propre clé OpenRouter",
 
   // app/SignInChooser.tsx
@@ -924,6 +925,7 @@ const catalog: Catalog = {
   "Your review was deleted.": "Votre avis a été supprimé.",
   "Ratings and reviews": "Notes et avis",
   "No ratings yet": "Pas encore de notes",
+  "The ratings couldn't be loaded.": "Impossible de charger les avis.",
   "You wrote this post, so you can't rate it.": "Vous avez écrit cette publication, vous ne pouvez donc pas la noter.",
   "You published this tool, so you can't rate it.": "Vous avez publié cet outil, vous ne pouvez donc pas le noter.",
   "Your rating": "Votre note",
@@ -1296,7 +1298,7 @@ const catalog: Catalog = {
   "On this device": "Sur cet appareil",
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Sans compte, vos outils, versions, progression, cours, routines et réglages sont stockés dans ce navigateur (IndexedDB et stockage local). Votre clé OpenRouter est toujours stockée ici seulement, chiffrée, et n'est jamais envoyée à Practice Lab. Le décalage du micro (mesuré depuis la barre au-dessus des outils qui écoutent) est gardé par appareil.",
   "In your account": "Dans votre compte",
-  "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Se connecter avec Google transfère ces données dans votre compte (Google Firestore) pour qu'elles vous suivent sur vos autres appareils. Les autres musiciens ne peuvent pas les lire, sauf si vous les partagez. La personne qui gère Practice Lab le peut, pour faire fonctionner le service. La fiche de votre compte contient votre nom et votre dernière activité, pour le tableau de bord d'administration\u00a0; pas d'e-mail.",
+  "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Connectez-vous avec Google et appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil\u00a0: ces données passent alors dans votre compte (Google Firestore) et vous suivent sur vos autres appareils. Les autres musiciens ne peuvent pas les lire, sauf si vous les partagez. La personne qui gère Practice Lab le peut, pour faire fonctionner le service. La fiche de votre compte contient votre nom et votre dernière activité, pour le tableau de bord d'administration\u00a0; pas d'e-mail.",
   "In your Google Drive, if you connect it": "Dans votre Google Drive, si vous le connectez",
   "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Mes fichiers](/files) peut garder, dans votre propre Google Drive, une copie de ce que vous enregistrez. Les fichiers circulent directement entre votre appareil et Google\u00a0: nous ne les recevons pas et ne les stockons pas, et Practice Lab ne voit que les fichiers qu'il y place.",
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Pour que vous n'ayez pas à reconnecter Google Drive à chaque fois, notre serveur garde une clé chiffrée pour la connexion. Avec cette clé, nous gardons l'identifiant de votre compte, des codes brouillés qui représentent la connexion et votre compte Google, le moment où vous l'avez connecté, ainsi que quand et à quelle fréquence la connexion a été utilisée dernièrement, mais pas votre adresse e-mail Google ni les noms de vos fichiers. Une note est prise à chaque appui sur Connecter\u00a0; elle est supprimée dans les deux jours.",
@@ -1870,6 +1872,7 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Cet outil ne peut pas être publié : son fichier n'est pas valide ou est trop volumineux. Ouvrez-le dans l'atelier, corrigez-le et réessayez.",
 
   // services/delete-account.ts
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "Rien n'a été supprimé. Google vous demande de vous reconnecter avant de supprimer votre compte. Réessayez et terminez la connexion\u00a0; si aucune fenêtre ne s'est ouverte, autorisez les pop-ups pour ce site.",
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Votre compte n'est pas encore supprimé : son contenu a été effacé, mais les crédits inutilisés n'ont pas pu être remboursés, le compte a donc été conservé. Supprimez de nouveau votre compte pour terminer. Si le problème persiste, utilisez le formulaire de contact de la page À propos.",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Votre compte n'est pas encore supprimé : l'opération a duré si longtemps que vous devez vous reconnecter. Supprimez de nouveau votre compte pour terminer.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Votre compte n'est pas encore supprimé : une partie de son contenu n'a pas pu être effacée. Vérifiez votre connexion et supprimez de nouveau votre compte pour terminer.",
@@ -1895,6 +1898,9 @@ const catalog: Catalog = {
   // services/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Arrêté parce que le téléphone avait besoin du son (un appel, Siri ou une alarme). Relancez quand vous êtes prêt.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Arrêté quand Practice Lab a quitté l'écran\u00a0: il n'écoute pas en arrière-plan. Relancez quand vous êtes prêt.",
+
+  // services/sign-in-handoff.ts
+  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Vous êtes connecté ici en tant que {name}. Passer au compte que vous utilisez dans l'application Practice Lab\u00a0?",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Connectez-vous pour garder votre score.** Sans connexion, il reste uniquement dans ce navigateur.",

@@ -45,7 +45,7 @@ import {
 } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { noteAccountDeleted } from "./account-deleted";
-import { explainError } from "./load-state";
+import { explainError, plainMessage } from "./load-state";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
@@ -171,7 +171,7 @@ export function SettingsPage() {
     try {
       setStatus({ kind: "done", message: await task() });
     } catch (error) {
-      setStatus({ kind: "error", message: (error as Error).message });
+      setStatus({ kind: "error", message: plainMessage(error) });
     }
   }
 

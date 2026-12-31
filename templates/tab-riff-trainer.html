@@ -954,7 +954,9 @@
       return;
     }
     if (mode !== "write" || event.altKey) return;
-    const key = event.key.toLowerCase();
+    // A French keyboard types & on its 1 key: without Shift the key itself counts.
+    const digit = !event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1];
+    const key = digit || event.key.toLowerCase();
     const command = event.ctrlKey || event.metaKey;
     const last = tab.notes.length;
     const go = (index) => {

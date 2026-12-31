@@ -2717,6 +2717,7 @@ C G Am F</textarea
   let playingBar = 0;
   document.addEventListener("keydown", (event) => {
     if (
+      event.defaultPrevented || // the shape's keyboard or neck moved with it
       !["ArrowLeft", "ArrowRight"].includes(event.key) ||
       event.altKey ||
       event.ctrlKey ||

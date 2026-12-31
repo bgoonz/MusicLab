@@ -27,6 +27,7 @@ import {
   type StoredTake,
   type TakeStore,
 } from "../services/tool-takes";
+import { recordingTypes } from "./media-recorder";
 import { transcribeBlob } from "./transcribe";
 
 /**
@@ -922,8 +923,7 @@ export function browserTakeEnv(
     now: () => performance.timeOrigin + performance.now(),
     openInput: () => openRecordInput(loadRecordInput(), { onMicError }),
     createRecorder(stream) {
-      const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"];
-      const mimeType = types.find(
+      const mimeType = recordingTypes().find(
         (type) =>
           typeof MediaRecorder.isTypeSupported === "function" &&
           MediaRecorder.isTypeSupported(type),

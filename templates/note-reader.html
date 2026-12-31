@@ -1921,12 +1921,15 @@
         event.target.closest("input, select, textarea")
       )
         return;
-      if (/^[1-9]$/.test(event.key) && !answered && current) {
+      // A French keyboard types & on its 1 key: without Shift the key itself counts.
+      const digit =
+        (!event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1]) || event.key;
+      if (/^[1-9]$/.test(digit) && !answered && current) {
         const row =
           activeRows().find((r) => picks[r] === undefined) ??
           activeRows().at(-1);
         const target = rowButtons(row).filter((b) => !b.hidden)[
-          Number(event.key) - 1
+          Number(digit) - 1
         ];
         event.preventDefault();
         target?.click();
@@ -2702,6 +2705,9 @@
       )
         return;
       const key = event.key;
+      // A French keyboard types & on its 1 key: without Shift the key itself counts.
+      const digit =
+        (!event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1]) || event.key;
       if (typing && key === "Enter") {
         event.preventDefault();
         stopTyping();
@@ -2734,13 +2740,13 @@
         if (ROOTS.includes(next)) pick("root", next);
         // No such button (E♯): the letter alone isn't what was typed, so it waits for Enter or another key.
         else if (waiting) typing = -1;
-      } else if (/^[1-9]$/.test(key) && !answered && current) {
+      } else if (/^[1-9]$/.test(digit) && !answered && current) {
         const row =
           activeRows()
             .filter((r) => r !== "root")
             .find((r) => picks[r] === undefined) ?? activeRows().at(-1);
         event.preventDefault();
-        rowButtons(row)[Number(key) - 1]?.click();
+        rowButtons(row)[Number(digit) - 1]?.click();
       } else if (
         key === "Enter" &&
         answered &&
@@ -3568,6 +3574,9 @@
       )
         return;
       const key = event.key;
+      // A French keyboard types & on its 1 key: without Shift the key itself counts.
+      const digit =
+        (!event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1]) || event.key;
       if (typing && key === "Enter") {
         event.preventDefault();
         stopTyping();
@@ -3601,9 +3610,9 @@
         if (shown.includes(next)) pick("tonic", next);
         // No such button (E♯): the letter alone isn't what was typed, so it waits for Enter or another key.
         else if (waiting) typing = -1;
-      } else if (/^[1-9]$/.test(key) && !answered && current) {
+      } else if (/^[1-9]$/.test(digit) && !answered && current) {
         event.preventDefault();
-        rowButtons("type")[Number(key) - 1]?.click();
+        rowButtons("type")[Number(digit) - 1]?.click();
       } else if (
         key === "Enter" &&
         answered &&

@@ -97,6 +97,7 @@ import {
   stemSavePrompt,
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./takes";
+import { isAndroid, isAppleMobile } from "./midi-support";
 import type { LooperHost } from "./looper";
 import { offerLooperUndo } from "./looper-undo";
 import { loadLatency } from "../services/latency";
@@ -1386,6 +1387,21 @@ function RunningFrame({
     document.addEventListener("visibilitychange", changed);
     return () => document.removeEventListener("visibilitychange", changed);
   }, []);
+
+  // The website on a phone or tablet, and the Android app: nothing is heard with the screen off or in another app,
+  // so a take ends there instead of running on as silence. A computer goes on recording behind another tab.
+  useEffect(() => {
+    const taking =
+      takesState.status === "waiting" || takesState.status === "recording";
+    if (!takeHost || !taking || !(isAppleMobile() || isAndroid())) return;
+    const changed = () => {
+      if (document.visibilityState !== "hidden") return;
+      void takeHost.stop();
+      setInterrupted(LEFT_SCREEN_NOTE);
+    };
+    document.addEventListener("visibilitychange", changed);
+    return () => document.removeEventListener("visibilitychange", changed);
+  }, [takeHost, takesState.status]);
 
   const showBar = toolbar && (!failure || Boolean(bar));
   // Drawn by the app, outside the sandbox, so a tool can't hide that it's listening or recording.

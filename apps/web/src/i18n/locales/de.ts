@@ -164,7 +164,7 @@ const catalog: Catalog = {
   "Send": "Senden",
   "The contact form isn't set up on this copy of Practice Lab.": "Das Kontaktformular ist auf dieser Kopie von Practice Lab nicht eingerichtet.",
   "Also filed as public GitHub issue #{number}.": "Auch als öffentliches GitHub-Issue #{number} angelegt.",
-  "The public issue wasn't filed: {error} The email still went through.": "Das öffentliche Issue wurde nicht angelegt: {error} Die E-Mail ist trotzdem angekommen.",
+  "The public issue wasn't filed: {error} Your message was still delivered.": "Das öffentliche Issue wurde nicht angelegt: {error} Deine Nachricht ist trotzdem angekommen.",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Als öffentliches GitHub-Issue #{number} angelegt. Die E-Mail wurde nicht gesendet: {error}",
   "Sending…": "Wird gesendet…",
   "Send the pictures again": "Bilder noch einmal senden",
@@ -269,6 +269,7 @@ const catalog: Catalog = {
   // app/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab für {device}",
   "Get the app": "App holen",
+  "Close the app banner": "App-Hinweis schließen",
 
   // app/InstrumentSounds.tsx
   "Couldn't play that sound.": "Der Klang konnte nicht abgespielt werden.",
@@ -601,8 +602,8 @@ const catalog: Catalog = {
 
   // app/SignInCard.tsx
   "Build your first tool": "Erstelle dein erstes Tool",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": { one: "Für die kostenlose KI brauchst du ein Konto. Melde dich an und bekomme {count} kostenlose Tool-Erstellung mit KI; alles, was du schon auf diesem Gerät gespeichert hast, kommt mit. Oder erstelle ohne Anmeldung mit deinem eigenen OpenRouter-Schlüssel.", other: "Für die kostenlose KI brauchst du ein Konto. Melde dich an und bekomme {count} kostenlose Tool-Erstellungen mit KI; alles, was du schon auf diesem Gerät gespeichert hast, kommt mit. Oder erstelle ohne Anmeldung mit deinem eigenen OpenRouter-Schlüssel." },
-  "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "Für die kostenlose KI brauchst du ein Konto. Melde dich an und bekomme kostenlose Tool-Erstellungen mit KI; alles, was du schon auf diesem Gerät gespeichert hast, kommt mit. Oder erstelle ohne Anmeldung mit deinem eigenen OpenRouter-Schlüssel.",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": { one: "Für die kostenlose KI brauchst du ein Konto. Melde dich an und bekomme {count} kostenlose Tool-Erstellung mit KI. Was du schon auf diesem Gerät gespeichert hast, kommt mit, sobald du auf der Startseite „In mein Konto verschieben“ drückst. Oder erstelle ohne Anmeldung mit deinem eigenen OpenRouter-Schlüssel.", other: "Für die kostenlose KI brauchst du ein Konto. Melde dich an und bekomme {count} kostenlose Tool-Erstellungen mit KI. Was du schon auf diesem Gerät gespeichert hast, kommt mit, sobald du auf der Startseite „In mein Konto verschieben“ drückst. Oder erstelle ohne Anmeldung mit deinem eigenen OpenRouter-Schlüssel." },
+  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "Für die kostenlose KI brauchst du ein Konto. Melde dich an und bekomme kostenlose Tool-Erstellungen mit KI. Was du schon auf diesem Gerät gespeichert hast, kommt mit, sobald du auf der Startseite „In mein Konto verschieben“ drückst. Oder erstelle ohne Anmeldung mit deinem eigenen OpenRouter-Schlüssel.",
   "Use my own OpenRouter key": "Meinen eigenen OpenRouter-Schlüssel verwenden",
 
   // app/SignInChooser.tsx
@@ -924,6 +925,7 @@ const catalog: Catalog = {
   "Your review was deleted.": "Deine Bewertung wurde gelöscht.",
   "Ratings and reviews": "Bewertungen und Rezensionen",
   "No ratings yet": "Noch keine Bewertungen",
+  "The ratings couldn't be loaded.": "Die Bewertungen konnten nicht geladen werden.",
   "You wrote this post, so you can't rate it.": "Du hast diesen Beitrag geschrieben, daher kannst du ihn nicht bewerten.",
   "You published this tool, so you can't rate it.": "Du hast dieses Tool veröffentlicht, daher kannst du es nicht bewerten.",
   "Your rating": "Deine Bewertung",
@@ -1296,7 +1298,7 @@ const catalog: Catalog = {
   "On this device": "Auf diesem Gerät",
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Ohne Konto werden deine Tools, Versionen, dein Fortschritt, Unterrichtsstunden, Routinen und Einstellungen in diesem Browser gespeichert (IndexedDB und lokaler Speicher). Dein OpenRouter-Schlüssel wird immer nur hier gespeichert, verschlüsselt, und nie an Practice Lab geschickt. Das Mikrofon-Timing (gemessen über die Leiste über Tools, die zuhören) wird pro Gerät gespeichert.",
   "In your account": "In deinem Konto",
-  "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Die Anmeldung mit Google verschiebt diese Daten in dein Konto (Google Firestore), damit sie dir auf andere Geräte folgen. Andere Musiker können sie nur lesen, wenn du sie teilst. Die Person, die Practice Lab betreibt, kann es, um den Dienst zu betreiben. Dein Kontoeintrag enthält deinen Namen und wann du zuletzt aktiv warst, für das Admin-Dashboard; keine E-Mail-Adresse.",
+  "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Melde dich mit Google an und drücke auf der Startseite „In mein Konto verschieben“: Dann kommen diese Daten in dein Konto (Google Firestore) und folgen dir auf andere Geräte. Andere Musiker können sie nur lesen, wenn du sie teilst. Die Person, die Practice Lab betreibt, kann es, um den Dienst zu betreiben. Dein Kontoeintrag enthält deinen Namen und wann du zuletzt aktiv warst, für das Admin-Dashboard; keine E-Mail-Adresse.",
   "In your Google Drive, if you connect it": "In deinem Google Drive, falls du es verbindest",
   "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Meine Dateien](/files) kann von dem, was du speicherst, eine Kopie in deinem eigenen Google Drive ablegen. Die Dateien gehen direkt zwischen deinem Gerät und Google hin und her: Wir erhalten sie nicht und speichern sie nicht, und Practice Lab kann nur die Dateien sehen, die es selbst dort ablegt.",
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Damit du Google Drive nicht jedes Mal neu verbinden musst, bewahrt unser Server einen verschlüsselten Schlüssel für die Verbindung auf. Zusammen damit speichern wir deine Konto-ID, unkenntlich gemachte Codes, die für die Verbindung und dein Google-Konto stehen, wann du die Verbindung hergestellt hast und wann und wie oft sie zuletzt genutzt wurde, aber weder deine Google-E-Mail-Adresse noch die Namen deiner Dateien. Ein Vermerk über jedes Tippen auf „Verbinden“ wird innerhalb von zwei Tagen gelöscht.",
@@ -1870,6 +1872,7 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Dieses Tool kann nicht veröffentlicht werden: Die Datei ist ungültig oder zu groß. Öffne es in der Werkstatt, korrigiere es und versuche es noch einmal.",
 
   // services/delete-account.ts
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "Es wurde nichts gelöscht. Google verlangt, dass du dich erneut anmeldest, bevor dein Konto gelöscht werden kann. Versuch es noch einmal und schließe die Anmeldung ab. Falls sich kein Anmeldefenster geöffnet hat, erlaube Pop-ups für diese Website.",
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Dein Konto ist noch nicht gelöscht: Der Inhalt ist entfernt, aber ungenutzte Credits konnten nicht erstattet werden, deshalb wurde das Konto behalten. Lösche dein Konto noch einmal, um es abzuschließen. Wenn es weiterhin nicht klappt, nutze das Kontaktformular auf der Seite „Über uns“.",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Es hat so lange gedauert, dass du dich noch einmal anmelden musst. Lösche dein Konto noch einmal, um es abzuschließen.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Dein Konto ist noch nicht gelöscht: Ein Teil des Inhalts konnte nicht entfernt werden. Prüfe deine Verbindung und lösche dein Konto noch einmal, um es abzuschließen.",
@@ -1895,6 +1898,9 @@ const catalog: Catalog = {
   // services/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Gestoppt, weil das Telefon den Ton brauchte (ein Anruf, Siri oder ein Wecker). Starte neu, wenn du bereit bist.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Gestoppt, als Practice Lab den Bildschirm verlassen hat: Im Hintergrund hört es nicht zu. Starte neu, wenn du bereit bist.",
+
+  // services/sign-in-handoff.ts
+  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Du bist hier als {name} angemeldet. Zu dem Konto wechseln, das du in der Practice-Lab-App benutzt?",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Melde dich an, um deine Punkte zu behalten.** Abgemeldet bleiben sie nur in diesem Browser.",

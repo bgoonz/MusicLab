@@ -1,4 +1,5 @@
 import {
+  digitKey,
   PIANO_KEY_CODES,
   type PianoKeyCode,
   type ShortcutKey,
@@ -27,6 +28,7 @@ export interface PageKey {
   key: string;
   /** The physical key (`event.code`). */
   code?: string;
+  shiftKey?: boolean;
   repeat: boolean;
   modified: boolean;
   defaultPrevented: boolean;
@@ -61,9 +63,9 @@ export function shortcutFor(
   frame: { top: number; bottom: number },
   viewportHeight: number,
 ): ShortcutKey | null {
-  if (!KEYS.has(event.key) || !forTool(event, frame, viewportHeight))
-    return null;
-  return event.key as ShortcutKey;
+  const key = digitKey(event) ?? event.key;
+  if (!KEYS.has(key) || !forTool(event, frame, viewportHeight)) return null;
+  return key as ShortcutKey;
 }
 
 const PIANO = new Set<string>(PIANO_KEY_CODES);
@@ -99,6 +101,7 @@ export function passPageKeys(
     const pressed: PageKey = {
       key: event.key,
       code: event.code,
+      shiftKey: event.shiftKey,
       repeat: event.repeat,
       modified: event.ctrlKey || event.metaKey || event.altKey,
       defaultPrevented: event.defaultPrevented,

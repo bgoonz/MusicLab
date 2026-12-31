@@ -2535,6 +2535,9 @@
   document.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (typingIn(event.target)) return;
+    // A French keyboard types & on its 1 key: without Shift the key itself counts.
+    const digit =
+      (!event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1]) || event.key;
     const control =
       event.target.closest && event.target.closest("button, summary, input");
     if (
@@ -2564,9 +2567,9 @@
     } else if (event.key === "c" || event.key === "C") {
       event.preventDefault();
       if (!$("click").disabled) toggleClick();
-    } else if (/^[1-8]$/.test(event.key)) {
+    } else if (/^[1-8]$/.test(digit)) {
       event.preventDefault();
-      toggleMute(Number(event.key));
+      toggleMute(Number(digit));
     }
   });
 

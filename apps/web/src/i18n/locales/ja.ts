@@ -164,7 +164,7 @@ const catalog: Catalog = {
   "Send": "送信",
   "The contact form isn't set up on this copy of Practice Lab.": "この Practice Lab では、お問い合わせフォームが設定されていません。",
   "Also filed as public GitHub issue #{number}.": "GitHub の公開 Issue #{number} としても登録しました。",
-  "The public issue wasn't filed: {error} The email still went through.": "公開 Issue は登録できませんでした：{error} メールは送信されました。",
+  "The public issue wasn't filed: {error} Your message was still delivered.": "公開 Issue は登録できませんでした：{error} メッセージは届いています。",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "GitHub の公開 Issue #{number} として登録しました。メールは送信できませんでした：{error}",
   "Sending…": "送信中…",
   "Send the pictures again": "画像をもう一度送信",
@@ -269,6 +269,7 @@ const catalog: Catalog = {
   // app/GetAppBanner.tsx
   "Practice Lab for {device}": "{device} 版 Practice Lab",
   "Get the app": "アプリを入手",
+  "Close the app banner": "アプリの案内を閉じる",
 
   // app/InstrumentSounds.tsx
   "Couldn't play that sound.": "その音を再生できませんでした。",
@@ -601,8 +602,8 @@ const catalog: Catalog = {
 
   // app/SignInCard.tsx
   "Build your first tool": "最初のツールを作る",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。このデバイスに保存済みのものも引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
-  "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成を無料で使えます。このデバイスに保存済みのものも引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。このデバイスに保存済みのものは、ホームで「アカウントに移す」を押すと引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
+  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成を無料で使えます。このデバイスに保存済みのものは、ホームで「アカウントに移す」を押すと引き継がれます。ログインせずに、ご自身の OpenRouter キーで作成することもできます。",
   "Use my own OpenRouter key": "自分の OpenRouter キーを使う",
 
   // app/SignInChooser.tsx
@@ -924,6 +925,7 @@ const catalog: Catalog = {
   "Your review was deleted.": "レビューを削除しました。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
+  "The ratings couldn't be loaded.": "評価を読み込めませんでした。",
   "You wrote this post, so you can't rate it.": "自分の投稿なので評価できません。",
   "You published this tool, so you can't rate it.": "自分で公開したツールなので評価できません。",
   "Your rating": "あなたの評価",
@@ -1296,7 +1298,7 @@ const catalog: Catalog = {
   "On this device": "この端末",
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "アカウントがない場合、ツール、版、練習の記録、レッスン、ルーティン、設定はこのブラウザ（IndexedDB とローカルストレージ）に保存されます。OpenRouter キーは常にここだけに暗号化して保存され、Practice Lab に送られることはありません。マイクのタイミング（音を聞くツールの上のバーで測定）は端末ごとに保存されます。",
   "In your account": "アカウント",
-  "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Google でログインすると、そのデータがアカウント（Google Firestore）に移り、ほかの端末でも使えるようになります。あなたが共有しないかぎり、ほかのミュージシャンは読めません。Practice Lab の運営者は、サービスの運営のために見ることができます。アカウントの記録には、管理画面のために名前と最終利用日時が保存されます。メールアドレスは保存されません。",
+  "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Google でログインし、ホームで「アカウントに移す」を押すと、そのデータがアカウント（Google Firestore）に移り、ほかの端末でも使えるようになります。あなたが共有しないかぎり、ほかのミュージシャンは読めません。Practice Lab の運営者は、サービスの運営のために見ることができます。アカウントの記録には、管理画面のために名前と最終利用日時が保存されます。メールアドレスは保存されません。",
   "In your Google Drive, if you connect it": "Google ドライブ（接続した場合）",
   "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[マイファイル](/files)では、保存したもののコピーをご自分の Google ドライブに置けます。ファイルはお使いのデバイスと Google の間で直接やり取りされ、私たちが受け取ったり保存したりすることはありません。Practice Lab から見えるのは、Practice Lab がそこに置いたファイルだけです。",
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最近いつ、どのくらいの頻度で使われたかを保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
@@ -1870,6 +1872,7 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "このツールは公開できません。ファイルが正しくないか、大きすぎます。ワークショップで開いて修正し、もう一度お試しください。",
 
   // services/delete-account.ts
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "何も削除されていません。アカウントを削除する前に、Google でもう一度ログインする必要があります。もう一度試してログインを完了してください。ログイン画面が開かなかった場合は、このサイトのポップアップを許可してください。",
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",
@@ -1895,6 +1898,9 @@ const catalog: Catalog = {
   // services/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "電話が音声を必要としたため停止しました（通話、Siri、アラームなど）。準備ができたらもう一度開始してください。",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Practice Labが画面を離れたため停止しました。バックグラウンドでは音を聞き取りません。準備ができたらもう一度開始してください。",
+
+  // services/sign-in-handoff.ts
+  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "ここでは {name} としてログインしています。Practice Lab アプリで使っているアカウントに切り替えますか？",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**ログインするとスコアを残せます。** ログインしていない場合、スコアはこのブラウザにだけ残ります。",

@@ -180,7 +180,10 @@ export function RecordingIndicator({
       ) : (
         <>
           <StatusPillLabel>{t("Recording a take")}</StatusPillLabel>{" "}
-          {formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}
+          {/* Not read out: the sign is a live region, and it would be said every second, into the take. */}
+          <span aria-hidden="true">
+            {formatTime(Math.max(0, state.time)).replace(/\.\d$/, "")}
+          </span>
         </>
       )}
       <StatusPillButton onClick={onStop}>{t("Stop")}</StatusPillButton>

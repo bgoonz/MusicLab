@@ -662,7 +662,8 @@
         <button id="saved" type="button" hidden>Saved recordings</button>
       </div>
       <div class="lab-row" id="recording-now" hidden>
-        <span role="status" id="recording-time"></span>
+        <span role="status">Recording</span>
+        <span aria-hidden="true" id="recording-time"></span>
         <button id="stop-recording" type="button">Stop recording</button>
         <span id="stop-failed" role="status"></span>
       </div>
@@ -805,11 +806,17 @@
 <script>
   /* loop-keys:start */
   // The job of a key pressed on the page, or null: never while typing in a field or using a piano or
-  // lane that has its own arrow keys, and never with Shift, Ctrl, Alt or ⌘ held (those are the app's).
+  // lane that has its own arrow keys, and never with Shift, Ctrl, Alt or ⌘ held (those are the app's), except
+  // to type a character that needs one on the musician's keyboard (a French 1 or ., a German [).
   function loopKey(event) {
     if (event.defaultPrevented) return null;
-    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)
-      return null;
+    const key = event.key;
+    const typed = event.getModifierState?.("AltGraph")
+      ? key === "[" || key === "]"
+      : !event.ctrlKey &&
+        !event.altKey &&
+        (!event.shiftKey || /^[1-9.]$/.test(key));
+    if (event.metaKey || !typed) return null;
     const target = event.target;
     if (
       target &&
@@ -819,7 +826,6 @@
       )
     )
       return null;
-    const key = event.key;
     if (key === "[") return { do: "start" };
     if (key === "]") return { do: "end" };
     if (key === "ArrowLeft") return { do: "seek", by: -2 };
@@ -830,6 +836,9 @@
     if (/^[1-9]$/.test(key)) return { do: "phrase", n: Number(key) };
     if (key === "-") return { do: "speed", by: -1 };
     if (key === "=") return { do: "speed", by: 1 };
+    // A French keyboard's number keys, pressed without Shift.
+    const digit = !event.shiftKey && /^Digit([1-9])$/.exec(event.code);
+    if (digit) return { do: "phrase", n: Number(digit[1]) };
     return null;
   }
 
@@ -1863,7 +1872,7 @@
       if (!next.recording) $("stop-failed").textContent = "";
       if (next.recording)
         $("recording-time").textContent =
-          `Recording ${Math.floor(next.recording.seconds / 60)}:${String(Math.floor(next.recording.seconds % 60)).padStart(2, "0")}`;
+          `${Math.floor(next.recording.seconds / 60)}:${String(Math.floor(next.recording.seconds % 60)).padStart(2, "0")}`;
       for (const id of ["work", "chords", "find", "advanced"])
         $(id).hidden = !next.loaded;
       $("guess").disabled = !next.loaded || guessing;
