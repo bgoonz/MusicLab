@@ -232,7 +232,7 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       this.innerHTML = `<div class="lab-keys-view">${html}</div></div>
         <div class="lab-keys-nav" hidden>
           <button type="button" data-shift="-7" aria-label="Lower octave">‹ Lower</button>
-          <span aria-live="polite"></span>
+          <span></span>
           <button type="button" data-shift="7" aria-label="Higher octave">Higher ›</button>
         </div>
         <div class="lab-keys-typing" hidden>
@@ -246,8 +246,12 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         const shift = (event.target as HTMLElement).closest<HTMLElement>(
           "[data-shift]",
         );
-        if (shift && this.contains(shift))
-          this.#show(this.#start + Number(shift.dataset.shift));
+        if (!shift || !this.contains(shift)) return;
+        // Read out for these buttons only: the music moves the window too, bar after bar.
+        const label = this.querySelector<HTMLElement>(".lab-keys-nav span")!;
+        label.setAttribute("aria-live", "polite");
+        this.#show(this.#start + Number(shift.dataset.shift));
+        setTimeout(() => label.removeAttribute("aria-live"), 1000);
       });
       const play = (key: HTMLElement) => {
         const midi = Number(key.dataset.midi);
@@ -300,6 +304,16 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
           return step ? keyAt(Math.max(from, Math.min(to, midi + step))) : null;
         },
         reveal: (key) => this.#reveal(Number(key.dataset.midi)),
+      });
+      // Tabbed to a key outside the window: the window comes to it, not the browser's own sideways scroll. A
+      // finger's press is on a key in view already.
+      keysView.addEventListener("focusin", (event) => {
+        const key = (event.target as HTMLElement).closest<HTMLElement>(
+          ".lab-key",
+        );
+        if (!key?.matches(":focus-visible")) return;
+        this.#reveal(Number(key.dataset.midi));
+        keysView.scrollLeft = 0;
       });
       // Start keyboard focus on middle C (or the lowest key) rather than wherever the DOM begins.
       const first = keyAt(60) ?? keyAt(from);

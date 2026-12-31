@@ -32,6 +32,7 @@ import { useConfirm } from "../app/ConfirmDialog";
 import { Button, ButtonLink, Field, PageHeader } from "../ui";
 import styles from "./Profiles.module.css";
 import {
+  LoadFailed,
   NotFoundPage,
   PageLoadFailed,
   PageLoading,
@@ -41,7 +42,7 @@ import {
 import { ActionError, useAction, useSignIn } from "../app/action";
 import { explainActionError } from "../app/load-state";
 import { useLeaveWarning } from "../app/leave-warning";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { writeScene } from "../art/pages";
 
 const c = classes(styles);
@@ -57,6 +58,8 @@ export function PostPage() {
   const [comments, setComments] = useState<PostComment[]>([]);
   // A failed read says why and offers Retry, never "not found" (pass 3, B1).
   const [loadError, setLoadError] = useState<unknown>(null);
+  // The post is here but its comments or tools aren't: said, never shown as none.
+  const [partError, setPartError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
   const retry = () => setAttempt((n) => n + 1);
   const slow = useSlow(post === undefined && !loadError, attempt);
@@ -104,21 +107,26 @@ export function PostPage() {
     }
     shownPost.current = postId;
     setLoadError(null);
+    setPartError(null);
     // Without accounts on this copy of the app there are no posts: the read answers "none".
     void pageRead(() => (db ? getPost(db, postId) : Promise.resolve(null)))
       .then(async (found) => {
         if (!live) return;
         setPost(found);
         if (!found || !db) return;
-        const [list, entries] = await Promise.all([
-          listComments(db, postId).catch(() => []),
-          Promise.all(
-            found.toolIds.map((id) => community.get(id).catch(() => null)),
-          ),
+        const [list, ...entries] = await Promise.allSettled([
+          listComments(db, postId),
+          ...found.toolIds.map((id) => community.get(id)),
         ]);
         if (!live) return;
-        setComments(list);
-        setTools(entries.filter((e): e is PublishedTool => Boolean(e)));
+        if (list.status === "fulfilled") setComments(list.value);
+        setTools(
+          entries.flatMap((e) =>
+            e.status === "fulfilled" && e.value ? [e.value] : [],
+          ),
+        );
+        const failed = [list, ...entries].find((e) => e.status === "rejected");
+        if (failed) setPartError(failed.reason ?? new Error("No answer"));
       })
       .catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
@@ -189,6 +197,8 @@ export function PostPage() {
       setComments((list) =>
         list.filter((x) => x.id !== id && x.parentId !== id),
       );
+      // A reply being written to it has nothing to answer any more.
+      setReplyTo((to) => (to === id ? null : to));
     }, t("Couldn't delete the comment."));
   }
 
@@ -205,7 +215,7 @@ export function PostPage() {
         title={post.title}
       >
         <p className={c("muted small")}>
-          {new Date(post.createdAt).toLocaleDateString(undefined, {
+          {new Date(post.createdAt).toLocaleDateString(intlLocale(), {
             dateStyle: "medium",
           })}
           {post.status === "draft" && " · Draft (only you can see it)"}
@@ -251,6 +261,13 @@ export function PostPage() {
             Watch on YouTube
           </a>
         </p>
+      )}
+      {Boolean(partError) && (
+        <LoadFailed
+          error={partError}
+          onRetry={retry}
+          what={t("Some of this page didn't load.")}
+        />
       )}
       {tools.length > 0 && <CommunityToolCards tools={tools} />}
       {post.status === "published" && (
@@ -367,7 +384,7 @@ function CommentLine({
         {comment.uid === FORMER_OWNER_ID ? t("Deleted user") : comment.name}
       </strong>{" "}
       <span className={c("muted small")}>
-        {new Date(comment.createdAt).toLocaleDateString()}
+        {new Date(comment.createdAt).toLocaleDateString(intlLocale())}
       </span>
       <div className={c("pre-line")}>{comment.text}</div>
       <span className={c("row small")}>
@@ -445,7 +462,8 @@ export function PostEditorPage() {
       if (!live) return;
       setProfile(found);
       if (!found) return;
-      setMyTools(await publishedBy(db, user.id));
+      const published = await publishedBy(db, user.id);
+      setMyTools(published);
       const existing = postId ? await getPost(db, postId) : null;
       if (!live) return;
       // Deleted, or someone else's: never a blank that would be published as a new post.
@@ -467,8 +485,15 @@ export function PostEditorPage() {
         createdAt: now,
         updatedAt: now,
       };
-      setPost(opened);
-      setLoadedPost(opened);
+      // One taken out of the community since can't be seen or unticked here, but would count towards the limit.
+      const shown = {
+        ...opened,
+        toolIds: opened.toolIds.filter((id) =>
+          published.some((tool) => tool.id === id),
+        ),
+      };
+      setPost(shown);
+      setLoadedPost(shown);
     }).catch((e: unknown) => live && setLoadError(e ?? new Error("No answer")));
     return () => {
       live = false;

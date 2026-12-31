@@ -145,8 +145,20 @@ export class RewardFeedbackStore {
       now: award.now,
     });
     if (!credited.ok) {
-      // Already paid (a second press, or a mark that didn't land): make the row say so.
-      await this.mark(feedback.id, "awarded", award.by, award.now, null);
+      // Already paid (a second press, or a mark that didn't land): make the row say so, with what was given.
+      const given = await this.db
+        .prepare(
+          "SELECT amount_micro AS amountMicro FROM credit_entries WHERE uid = ?1 AND kind = 'grant' AND ref = ?2",
+        )
+        .bind(feedback.uid, `feedback:${feedback.id}`)
+        .first<{ amountMicro: number }>();
+      await this.mark(
+        feedback.id,
+        "awarded",
+        award.by,
+        award.now,
+        given?.amountMicro ?? null,
+      );
       return { ok: false, reason: "already_awarded" };
     }
     await this.mark(

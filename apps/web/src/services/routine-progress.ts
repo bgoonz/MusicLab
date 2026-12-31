@@ -16,7 +16,11 @@ export interface RoutineProgress {
   skipped: string[];
   phase: "practice" | "recap";
   pickUp: string;
+  /** The note as the page suggested it: the musician's own once it differs. */
+  suggested?: string;
   startedAt: number;
+  /** When practice last counted: the session ended then, however late it's saved. */
+  practicedUntil?: number;
   savedAt: number;
   /** The session this becomes: saving it twice (a save still waiting offline) keeps one session. */
   sessionId?: string;
@@ -26,6 +30,8 @@ export interface RoutineProgress {
   unsentEndedAt?: number;
   /** The signed completion code, which can't be asked for again after a reload. */
   proof?: { code: string; seconds: number; scores: number };
+  /** What the code's time counts from, asked for when the routine was opened. */
+  proofToken?: string;
 }
 
 /** A session left longer than this starts fresh. */
@@ -103,6 +109,12 @@ export function loadRoutineProgress(
       startedAt:
         typeof saved.startedAt === "number" ? saved.startedAt : saved.savedAt,
       savedAt: saved.savedAt,
+      ...(typeof saved.suggested === "string"
+        ? { suggested: saved.suggested }
+        : {}),
+      ...(typeof saved.practicedUntil === "number"
+        ? { practicedUntil: saved.practicedUntil }
+        : {}),
       ...(typeof saved.sessionId === "string" && saved.sessionId
         ? { sessionId: saved.sessionId }
         : {}),
@@ -114,6 +126,9 @@ export function loadRoutineProgress(
       typeof saved.proof.seconds === "number" &&
       typeof saved.proof.scores === "number"
         ? { proof: saved.proof }
+        : {}),
+      ...(typeof saved.proofToken === "string"
+        ? { proofToken: saved.proofToken }
         : {}),
     };
   } catch {

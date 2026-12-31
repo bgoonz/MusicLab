@@ -12,6 +12,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   drillSettings,
   formatSeconds,
+  joinResults,
   loadDrillTool,
   missingDrillMessage,
   newSession,
@@ -58,7 +59,7 @@ import {
   pageRead,
   useSlow,
 } from "../app/load";
-import { ActionError, useAction } from "../app/action";
+import { ActionError, useAction, useSignIn } from "../app/action";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -163,6 +164,7 @@ export function PlayRoutinePage() {
     endedAt: number;
     message: string;
   } | null>(null);
+  const { signIn, error: signInError } = useSignIn();
   const { theme } = useTheme();
   const { settings: preferences } = useUserSettings();
   const navigate = useNavigate();
@@ -211,6 +213,11 @@ export function PlayRoutinePage() {
   const slow = useSlow(routine === undefined && !loadError, attempt);
   const [referencesOpen, setReferencesOpen] = useState(false);
   const startedAt = useRef(Date.now());
+  /** When practice last counted (0: not yet). The recap may wait past midnight; the session ended here. */
+  const practicedUntil = useRef(0);
+  const endedAt = () => practicedUntil.current || Date.now();
+  /** The current drill's result from before its tool last started: that one counts from nothing. */
+  const resultBefore = useRef<SessionResult | undefined>(undefined);
   /** The id this practice is saved under, kept with it so a second save never adds a second session. */
   const sessionId = useRef("");
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
@@ -220,6 +227,9 @@ export function PlayRoutinePage() {
     seconds: number;
     scores: number;
   } | null>(null);
+  const proofToken = useRef<string | undefined>(undefined);
+  /** The code asked for at the last finish, until it comes. */
+  const proofAsked = useRef<Promise<typeof proof> | null>(null);
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
   const shownRoutine = useRef<string | undefined>(undefined);
@@ -255,12 +265,19 @@ export function PlayRoutinePage() {
         sessionId.current = kept?.sessionId ?? newSessionId();
         if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
-          proofStart.current = auth
-            .idToken()
-            .then((token) =>
-              startPractice(FREE_API, token, found.sharedFrom!.id),
-            )
-            .catch(() => null);
+          // After a reload, the one from when it was opened: a new one would count only from here.
+          const token = kept?.proofToken
+            ? Promise.resolve(kept.proofToken)
+            : auth
+                .idToken()
+                .then((idToken) =>
+                  startPractice(FREE_API, idToken, found.sharedFrom!.id),
+                )
+                .catch(() => null);
+          proofStart.current = token;
+          void token.then((got) => {
+            proofToken.current = got ?? undefined;
+          });
         }
         setSeconds(found.drills.map(() => 0));
         setSendToTeacher(kept?.sendToTeacher === true);
@@ -280,7 +297,9 @@ export function PlayRoutinePage() {
           setSkipped(new Set(kept.skipped));
           setPhase(kept.phase);
           setPickUp(kept.pickUp);
+          suggested.current = kept.suggested ?? "";
           startedAt.current = kept.startedAt;
+          practicedUntil.current = kept.practicedUntil ?? 0;
           // A drill whose time was already up doesn't chime again.
           kept.seconds.forEach((value, i) => {
             if (value >= (found.drills[i]?.minutes ?? 0) * 60)
@@ -342,6 +361,7 @@ export function PlayRoutinePage() {
     counted.current = now;
     setQuiet(drillQuiet(guard.current, now));
     if (delta <= 0) return;
+    practicedUntil.current = Date.now();
     setSeconds((current) =>
       current.map((value, i) =>
         i === index ? addDrillSeconds(value, delta) : value,
@@ -443,12 +463,15 @@ export function PlayRoutinePage() {
       skipped: [...skipped],
       phase,
       pickUp,
+      suggested: suggested.current,
       startedAt: startedAt.current,
+      practicedUntil: practicedUntil.current,
       savedAt: Date.now(),
       sessionId: sessionId.current,
       sendToTeacher,
       ...(unsent ? { unsentEndedAt: unsent.endedAt } : {}),
       ...(proof ? { proof } : {}),
+      ...(proofToken.current ? { proofToken: proofToken.current } : {}),
     };
     // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
     if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
@@ -510,8 +533,11 @@ export function PlayRoutinePage() {
     setSendToTeacher(false);
     setUnsent(null);
     setProof(null);
+    proofAsked.current = null;
     setTimer(READY_TIMER);
     startedAt.current = Date.now();
+    practicedUntil.current = 0;
+    resultBefore.current = undefined;
     sessionId.current = newSessionId();
     chimed.current.clear();
     setRestored(false);
@@ -590,25 +616,32 @@ export function PlayRoutinePage() {
     guard.current = { ...guard.current, soundAt: null };
     setQuiet(false);
     setPhase("recap");
-    // More practice after a recap that didn't arrive: the session ends now, not then.
-    setUnsent((now) => now && { ...now, endedAt: Date.now() });
-    if (routine?.sharedFrom && proofStart.current && !proof) {
+    // More practice after a recap that didn't arrive: the session ends later than it said.
+    setUnsent((now) => now && { ...now, endedAt: endedAt() });
+    if (routine?.sharedFrom && proofStart.current) {
       const list = outcomes(skippedNow);
       const total = list.reduce((sum, o) => sum + o.seconds, 0);
       // Each drill's score as its tool reported it, signed into the code with the time.
       const scores = scoresFrom(list);
-      void proofStart.current.then(async (token) => {
-        if (!token) return;
-        const done = await finishPractice(
-          FREE_API,
-          await auth.idToken().catch(() => null),
-          token,
-          total,
-          routine.title,
-          scores,
-        );
-        if (done) setProof({ ...done, scores: scores.length });
-      });
+      // Asked again after more practice. The code there is stays if that fails, or if it would cover less.
+      const asked: Promise<typeof proof> = proofStart.current
+        .then(async (token) => {
+          if (!token) return null;
+          const done = await finishPractice(
+            FREE_API,
+            await auth.idToken().catch(() => null),
+            token,
+            total,
+            routine.title,
+            scores,
+          );
+          if (!done || done.seconds < (proof?.seconds ?? 0)) return null;
+          const made = { ...done, scores: scores.length };
+          if (proofAsked.current === asked) setProof(made);
+          return made;
+        })
+        .catch(() => null);
+      proofAsked.current = asked;
     }
   }
 
@@ -620,7 +653,7 @@ export function PlayRoutinePage() {
         ...newSession(user.id, routine),
         id: sessionId.current,
         startedAt: startedAt.current,
-        endedAt: unsent?.endedAt ?? Date.now(),
+        endedAt: unsent?.endedAt ?? endedAt(),
         drills: outcomes(),
         pickUp: pickUp.trim().slice(0, 2000),
       };
@@ -637,9 +670,15 @@ export function PlayRoutinePage() {
       }
       const teacher = routine.sharedFrom;
       if (send && teacher && db && !user.isGuest) {
+        // The code may still be on its way when Save is pressed at once.
+        const signed =
+          (await Promise.race([
+            proofAsked.current,
+            new Promise<null>((done) => setTimeout(() => done(null), 3000)),
+          ])) ?? proof;
         const recap = {
           ...recapFrom(session, user, user.name),
-          ...(proof ? { proof: proof.code } : {}),
+          ...(signed ? { proof: signed.code } : {}),
         };
         try {
           await deliverRecap(
@@ -774,6 +813,18 @@ export function PlayRoutinePage() {
               ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
               : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
           </label>
+        )}
+        {routine.sharedFrom && user.isGuest && services.auth.canSignIn && (
+          <>
+            <Button
+              variant="link"
+              data-testid="recap-sign-in"
+              onClick={() => void signIn()}
+            >
+              Sign in
+            </Button>
+            <ActionError error={signInError} />
+          </>
         )}
         {routine.sharedFrom && proof && (
           <div className={c("small")} data-testid="completion-code">
@@ -926,23 +977,18 @@ export function PlayRoutinePage() {
             </p>
           )}
           <div className={c("row")}>
-            {timer.started ? (
-              <button
-                type="button"
-                data-testid="pause-drill"
-                onClick={() => musicianTimer(counting ? "pause" : "resume")}
-              >
-                {counting ? "Pause" : "Resume"}
-              </button>
-            ) : (
-              <Button
-                variant="primary"
-                data-testid="start-drill"
-                onClick={() => musicianTimer("start")}
-              >
-                Start drill
-              </Button>
-            )}
+            {/* One button with other words, so the keyboard stays on it. */}
+            <Button
+              variant={timer.started ? undefined : "primary"}
+              data-testid={timer.started ? "pause-drill" : "start-drill"}
+              onClick={() =>
+                musicianTimer(
+                  !timer.started ? "start" : counting ? "pause" : "resume",
+                )
+              }
+            >
+              {!timer.started ? "Start drill" : counting ? "Pause" : "Resume"}
+            </Button>
             <button type="button" onClick={() => advance(true)}>
               Skip
             </button>
@@ -1001,10 +1047,13 @@ export function PlayRoutinePage() {
             settings={drillSettings(drill!)}
             review={reviews[index]}
             onEvent={(event) => {
+              // Every "running" is a tool that starts afresh: one that stopped answering has been taken down.
+              if (event.kind === "status" && event.status === "running")
+                resultBefore.current = results[drill!.id];
               if (event.kind === "result")
                 setResults((current) => ({
                   ...current,
-                  [drill!.id]: event.result,
+                  [drill!.id]: joinResults(resultBefore.current, event.result),
                 }));
             }}
             onActivity={toolActivity}

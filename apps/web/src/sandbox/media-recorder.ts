@@ -1,4 +1,6 @@
+import { isSafari } from "../app/get-app";
 import { t } from "../i18n";
+import { isAndroid, isAppleMobile } from "./midi-support";
 import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
 
 /**
@@ -17,6 +19,8 @@ export interface Recording {
   cancel(): void;
   /** The loudest level since the last call, 0–1, for the recording's level indicator. */
   level(): number;
+  /** Set to hear that it ended by itself: the microphone was unplugged, or the phone took it back. */
+  onEnded?: () => void;
 }
 
 /** A level meter on a stream that plays nothing; `level()` is 0 where Web Audio can't. */
@@ -58,15 +62,23 @@ export function recordError(error: unknown): string {
   );
 }
 
+/**
+ * What to record as, best first. Safari (and every browser on an iPhone) has recorded WebM too since 18.4, which
+ * GarageBand and Files don't open, so it is asked for M4A first.
+ */
+export function recordingTypes(
+  apple = isAppleMobile() || (isSafari(navigator.userAgent) && !isAndroid()),
+): string[] {
+  const types = ["audio/ogg;codecs=opus", "audio/webm"];
+  return apple
+    ? ["audio/mp4", "audio/webm;codecs=opus", ...types]
+    : ["audio/webm;codecs=opus", "audio/mp4", ...types];
+}
+
 /** The first type this browser records (Safari: mp4; Chrome and Firefox: webm or ogg). */
 function recordingType() {
   if (typeof MediaRecorder === "undefined") return null;
-  for (const type of [
-    "audio/webm;codecs=opus",
-    "audio/mp4",
-    "audio/ogg;codecs=opus",
-    "audio/webm",
-  ])
+  for (const type of recordingTypes())
     if (MediaRecorder.isTypeSupported?.(type)) return type;
   return "";
 }
@@ -133,7 +145,7 @@ export async function startRecording(now = new Date()): Promise<Recording> {
   }
   const two = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getHours()}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
-  return {
+  const recording: Recording = {
     level: () => meter.level(),
     stop: () =>
       new Promise<File>((resolve) => {
@@ -162,4 +174,7 @@ export async function startRecording(now = new Date()): Promise<Recording> {
       release();
     },
   };
+  // A track that ends stops the recorder, which hands over its last piece before this.
+  recorder.onstop = () => recording.onEnded?.();
+  return recording;
 }

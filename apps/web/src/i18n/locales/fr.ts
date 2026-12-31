@@ -81,6 +81,7 @@ const catalog: Catalog = {
   "This computer's key.": "La clé de cet ordinateur.",
   "Not added yet.": "Pas encore ajoutée.",
   "Free allowance": "Quota gratuit",
+  "Then your credits are used.": "Ensuite, vos crédits sont utilisés.",
   "Paid credits": "Crédits payants",
   "Enough for a request.": "Suffisant pour une requête.",
   "Not enough for a request.": "Insuffisant pour une requête.",
@@ -89,7 +90,6 @@ const catalog: Catalog = {
   "Add API key": "Ajouter une clé d'API",
   "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.": "Les créations gratuites utilisent {model}. Le quota est valable une fois par compte. Le modèle et l'effort s'appliquent quand vous utilisez votre clé ou vos crédits.",
   "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.": "L'IA gratuite utilise Auto\u00a0: il choisit le modèle pour chaque requête, ou utilise {model} s'il ne peut pas. Le quota est valable une fois par compte. Le modèle et l'effort s'appliquent quand vous utilisez votre clé ou vos crédits.",
-  "Then your credits are used.": "Ensuite, vos crédits sont utilisés.",
   "Plan": "Plan",
   "Skipped. You can turn it back on under More.": "Ignoré. Vous pouvez le réactiver sous Plus.",
   "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "Un court plan avant chaque nouvel outil. Auto utilise Claude Sonnet 5.5.",
@@ -164,7 +164,7 @@ const catalog: Catalog = {
   "Send": "Envoyer",
   "The contact form isn't set up on this copy of Practice Lab.": "Le formulaire de contact n'est pas configuré sur cette copie de Practice Lab.",
   "Also filed as public GitHub issue #{number}.": "Également publié comme ticket GitHub public n°\u00a0{number}.",
-  "The public issue wasn't filed: {error} The email still went through.": "Le ticket public n'a pas été publié\u00a0: {error} L'e-mail a bien été envoyé.",
+  "The public issue wasn't filed: {error} Your message was still delivered.": "Le ticket public n'a pas été publié\u00a0: {error} Votre message a bien été transmis.",
   "Filed as public GitHub issue #{number}. The email didn't send: {error}": "Publié comme ticket GitHub public n°\u00a0{number}. L'e-mail n'a pas été envoyé\u00a0: {error}",
   "Sending…": "Envoi…",
   "Send the pictures again": "Renvoyer les images",
@@ -180,6 +180,11 @@ const catalog: Catalog = {
   "Sent with Formspree. Your message and email (if you give one) are only used to read and answer it.": "Envoyé avec Formspree. Votre message et votre e-mail (si vous l'indiquez) servent uniquement à le lire et à y répondre.",
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "Le même message, sans votre e-mail, est aussi publié comme ticket sur la page GitHub publique de Practice Lab. L'e-mail et le ticket sont envoyés séparément\u00a0: l'un peut réussir même si l'autre échoue. N'incluez rien de privé, ni clés.",
   "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "Les images ne sont jamais publiées. Elles sont envoyées par e-mail en privé à la personne qui crée Practice Lab, et personne d'autre ne les voit.",
+
+  // app/CopyButton.tsx
+  "Copied": "Copié",
+  "Couldn't copy": "Copie impossible",
+  "Copy": "Copier",
 
   // app/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "Ce que vous avez, ce qu'il vous reste et ce que vous pouvez acheter. Une question sur un paiement\u00a0? [Contactez-nous](/feedback).",
@@ -235,13 +240,14 @@ const catalog: Catalog = {
   "Couldn't refund your credits. Try again, or use the contact form on the About page.": "Impossible de rembourser vos crédits. Réessayez, ou utilisez le formulaire de contact de la page À propos.",
   "Refund {credits} unused credits?": "Rembourser {credits} crédits inutilisés\u00a0?",
   "Your {credits} unused credits are removed from your balance, and about {money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.": "Vos {credits} crédits inutilisés sont retirés de votre solde, et environ {money} reviennent sur la carte utilisée. Le remboursement se base sur le montant initial, taxes payées comprises.",
-  "Only the credits you bought are refunded.": "Seuls les crédits que vous avez achetés sont remboursés.",
-  "The credits you bought and haven't used are removed from your balance, and what you paid for them goes back to the card you paid with, including any sales tax.": "Les crédits que vous avez achetés et pas utilisés sont retirés de votre solde, et ce que vous avez payé revient sur la carte utilisée, taxes comprises.",
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "Les crédits déjà utilisés et ceux ajoutés par Practice Lab ne sont pas remboursables. Vous pouvez racheter des crédits à tout moment.",
   "Refund now": "Rembourser maintenant",
 
   // app/Credits.tsx
+  "The credits you bought and haven't used are removed from your balance, and what you paid for them goes back to the card you paid with, including any sales tax.": "Les crédits que vous avez achetés et pas utilisés sont retirés de votre solde, et ce que vous avez payé revient sur la carte utilisée, taxes comprises.",
   "Your credits didn't load.": "Vos crédits n'ont pas pu être chargés.",
+  "You don't have any unused purchased credits to refund.": "Vous n'avez aucun crédit acheté inutilisé à rembourser.",
+  "Only the credits you bought are refunded.": "Seuls les crédits que vous avez achetés sont remboursés.",
 
   // app/FeedbackPage.tsx
   "Feedback | Practice Lab": "Commentaires | Practice Lab",
@@ -263,16 +269,22 @@ const catalog: Catalog = {
   // app/GetAppBanner.tsx
   "Practice Lab for {device}": "Practice Lab pour {device}",
   "Get the app": "Obtenir l'app",
+  "Close the app banner": "Fermer la bannière de l'application",
+
+  // app/InstrumentSounds.tsx
+  "Couldn't play that sound.": "Impossible de jouer ce son.",
 
   // app/KeySettings.tsx
   "Checking with OpenRouter…": "Vérification auprès d'OpenRouter…",
   "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "Cela ne ressemble pas à une clé OpenRouter. Les clés OpenRouter commencent par sk-or-v1-.",
+  "Couldn't save the key.": "Impossible d'enregistrer la clé.",
+  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "Enregistrée. Les demandes d'IA utilisent toujours vos crédits payants. Pour utiliser votre clé, choisissez-la dans Options.",
+  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "Enregistrée. Votre IA gratuite est utilisée d'abord, puis votre clé. Pour n'utiliser que votre clé, choisissez-la dans Options.",
   "Saved. Tools are now generated with your key.": "Enregistrée. Les outils sont maintenant générés avec votre clé.",
-  "Using your key": "Votre clé est utilisée",
-  "Test": "Tester",
   "Key removed from this browser.": "Clé supprimée de ce navigateur.",
   "Couldn't remove the key.": "Impossible de supprimer la clé.",
-  "Couldn't save the key.": "Impossible d'enregistrer la clé.",
+  "Using your key": "Votre clé est utilisée",
+  "Test": "Tester",
   "Remove": "Retirer",
   "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.": "Ce serveur a sa propre clé, vous pouvez donc générer sans en avoir une. Ajoutez la vôtre pour utiliser votre propre compte OpenRouter.",
   "Add a key to generate tools. You pay OpenRouter directly for what you use.": "Ajoutez une clé pour générer des outils. Vous payez directement OpenRouter pour ce que vous utilisez.",
@@ -291,6 +303,10 @@ const catalog: Catalog = {
   "Anyone using this browser profile can still use it. Remove it on shared computers.": "Toute personne utilisant ce profil de navigateur peut quand même s'en servir. Retirez-la sur les ordinateurs partagés.",
   "OpenRouter API key": "Clé d'API OpenRouter",
   "Close": "Fermer",
+
+  // app/MissingItem.tsx
+  "Still on this device": "Toujours sur cet appareil",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Vous l'avez enregistré avant de vous connecter, il n'est donc pas encore dans votre compte. Rien n'est perdu : appuyez sur Transférer vers mon compte.",
 
   // app/NativeVersionGate.tsx
   "the App Store": "l'App Store",
@@ -332,9 +348,9 @@ const catalog: Catalog = {
 
   // app/PageTip.tsx
   "Tip for this page": "Astuce pour cette page",
+  "Ask about this page": "Poser une question sur cette page",
   "About this page: {title}": "À propos de cette page\u00a0: {title}",
   "Works well with": "Fonctionne bien avec",
-  "Ask about this page": "Poser une question sur cette page",
   "Ask about this page…": "Une question sur cette page…",
   "Speak your question": "Posez votre question à voix haute",
   "Ask": "Demander",
@@ -346,7 +362,6 @@ const catalog: Catalog = {
   "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "Remboursement impossible pour le moment. Réessayez depuis Réglages › Forfait et facturation, ou signalez-le ci-dessous.",
   "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "{amount} remboursés sur votre carte. Les banques l'affichent en général sous 5 à 10 jours ouvrés.",
   "Your refund is on its way; we'll finish it by hand within a few days.": "Votre remboursement est en cours\u00a0; nous le finaliserons manuellement d'ici quelques jours.",
-  "You don't have any unused purchased credits to refund.": "Vous n'avez aucun crédit acheté inutilisé à rembourser.",
   "Paid AI reached a limit": "L'IA payante a atteint une limite",
   "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.": "**Demandez un remboursement\u00a0:** vos crédits achetés inutilisés reviennent directement sur votre carte, taxes comprises.",
   "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**Ou signalez-le\u00a0:** dites-nous ce que vous faisiez, et nous ajouterons **5\u00a0$ de crédits** (500) à votre compte une fois votre message lu.",
@@ -491,7 +506,6 @@ const catalog: Catalog = {
   "The list of sounds couldn't be loaded. Check your connection, then close and open this list again.": "Impossible de charger la liste des sons. Vérifiez votre connexion, puis fermez et rouvrez cette liste.",
   "{label} (default)": "{label} (par défaut)",
   "Hear the {name}": "Écouter : {name}",
-  "Couldn't play that sound.": "Impossible de jouer ce son.",
   "Timing measurements": "Mesures de latence",
   "How late each of your speakers and headphones plays. Practice Lab measures it by itself, with a few chirps. Kept on this device only.": "Le retard de chacun de vos haut-parleurs et casques. Practice Lab le mesure tout seul, avec quelques bips courts. Conservé uniquement sur cet appareil.",
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "Rien n'a encore été mesuré. Cela se fait la première fois qu'un outil de rythme vous écoute au casque.",
@@ -589,8 +603,8 @@ const catalog: Catalog = {
 
   // app/SignInCard.tsx
   "Build your first tool": "Créez votre premier outil",
-  "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": { one: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} création d'outil gratuite avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter.", other: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} créations d'outils gratuites avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter." },
-  "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir des créations d'outils gratuites avec l'IA\u00a0; tout ce que vous avez déjà enregistré sur cet appareil vous suit. Ou créez sans vous connecter, avec votre propre clé OpenRouter.",
+  "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": { one: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} création d'outil gratuite avec l'IA. Ce que vous avez déjà enregistré sur cet appareil vous suit dès que vous appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil. Ou créez sans vous connecter, avec votre propre clé OpenRouter.", other: "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} créations d'outils gratuites avec l'IA. Ce que vous avez déjà enregistré sur cet appareil vous suit dès que vous appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil. Ou créez sans vous connecter, avec votre propre clé OpenRouter." },
+  "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir des créations d'outils gratuites avec l'IA. Ce que vous avez déjà enregistré sur cet appareil vous suit dès que vous appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil. Ou créez sans vous connecter, avec votre propre clé OpenRouter.",
   "Use my own OpenRouter key": "Utiliser ma propre clé OpenRouter",
 
   // app/SignInChooser.tsx
@@ -625,7 +639,7 @@ const catalog: Catalog = {
   "Where should I start?": "Par où commencer\u00a0?",
   "Sign in to use this: it shares things with other people.": "Connectez-vous pour l'utiliser\u00a0: cela partage des éléments avec d'autres personnes.",
   "Needs an account.": "Nécessite un compte.",
-  "Without an account everything is kept in this browser. **Sign in** (bottom of the sidebar) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sans compte, tout est conservé dans ce navigateur. **Connectez-vous** (en bas de la barre latérale) pour tout garder dans votre compte, l'utiliser sur d'autres appareils, publier dans la communauté et suivre des cours en direct.",
+  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sans compte, tout est conservé dans ce navigateur. **Connectez-vous** (dans le menu) pour tout garder dans votre compte, l'utiliser sur d'autres appareils, publier dans la communauté et suivre des cours en direct.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Les [Réglages](/settings) s'appliquent partout\u00a0: tempo, son et clé par défaut des outils, minuteur des routines et thème.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Les [Réglages](/settings) s'appliquent partout\u00a0: tempo, son et clé par défaut des outils, minuteur des routines, votre instrument pour l'IA et thème.",
   "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.": "L'IA est désactivée. Tout fonctionne sans elle\u00a0; réactivez-la dans les [Réglages](/settings#ai) quand vous voulez.",
@@ -641,6 +655,7 @@ const catalog: Catalog = {
   "A community tool": "Un outil de la communauté",
   "Delete what {name} keeps?": "Supprimer ce que {name} conserve\u00a0?",
   "{summary}. This can't be undone.": "{summary}. Cette action est irréversible.",
+  "Couldn't delete \"{title}\".": "Impossible de supprimer « {title} ».",
   "Kept by tools": "Conservé par les outils",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "Ce que les outils conservent pour vous d'une visite à l'autre, comme les riffs enregistrés et les partitions que vous avez ouvertes.",
   "They're on this device; sign in to keep the names and notes with your account.": "Ces données sont sur cet appareil\u00a0; connectez-vous pour conserver les noms et les notes avec votre compte.",
@@ -679,12 +694,12 @@ const catalog: Catalog = {
   "Auto chose {model}: {reason}": "Auto a choisi {model}\u00a0: {reason}",
 
   // app/ai.tsx
+  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "L'IA gratuite est en pause pour votre compte, car plusieurs de vos requêtes gratuites se sont terminées sans résultat. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter pour continuer. Si quelque chose ne va pas, envoyez un commentaire.",
+  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "L'IA gratuite est en pause pour votre compte, car plusieurs de vos requêtes gratuites se sont terminées sans résultat. Ajoutez votre propre clé OpenRouter pour continuer, ou envoyez un commentaire si quelque chose ne va pas.",
   "Add your OpenRouter key in Options.": "Ajoutez votre clé OpenRouter dans Options.",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Les crédits payants ne couvrent pas une requête pour le moment. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Les crédits payants ne couvrent pas une requête pour le moment. Ajoutez votre propre clé OpenRouter.",
   "Your free AI allowance couldn't be checked. {reason}": "Impossible de vérifier votre IA gratuite. {reason}",
-  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "L'IA gratuite est en pause pour votre compte, car plusieurs de vos requêtes gratuites se sont terminées sans résultat. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter pour continuer. Si quelque chose ne va pas, envoyez un commentaire.",
-  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "L'IA gratuite est en pause pour votre compte, car plusieurs de vos requêtes gratuites se sont terminées sans résultat. Ajoutez votre propre clé OpenRouter pour continuer, ou envoyez un commentaire si quelque chose ne va pas.",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "D'autres personnes ont épuisé le budget partagé d'IA gratuite de ce mois-ci. Il revient le {date}. Votre propre quota gratuit ne se renouvelle pas. D'ici là, utilisez votre clé ou des crédits payants.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Vous avez utilisé vos {count} créations d'outils gratuites et leurs corrections. Elles sont valables une fois par compte et ne reviennent pas. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter pour continuer à créer.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "Vous avez utilisé vos {count} créations d'outils gratuites et leurs corrections. Elles sont valables une fois par compte et ne reviennent pas. Ajoutez votre propre clé OpenRouter pour continuer à créer.",
@@ -755,6 +770,13 @@ const catalog: Catalog = {
   "Not found": "Page introuvable",
   "That page doesn't exist.": "Cette page n'existe pas.",
 
+  // app/move-to-account.tsx
+  "Moving…": "Transfert…",
+  "Moving tool {done} of {total}…": "Transfert de l'outil {done} sur {total}…",
+  "Couldn't move everything: {error}": "Impossible de tout transférer\u00a0: {error}",
+  "Move to my account": "Transférer vers mon compte",
+  "{count} items are saved only on this device from before you signed in.": { one: "{count} élément est enregistré uniquement sur cet appareil, d'avant votre connexion.", other: "{count} éléments sont enregistrés uniquement sur cet appareil, d'avant votre connexion." },
+
   // app/nav.ts
   "tab\u0004My files": "Fichiers",
   "Library": "Bibliothèque",
@@ -775,6 +797,7 @@ const catalog: Catalog = {
   "The public issue couldn't be filed.": "Le ticket public n'a pas pu être publié.",
 
   // app/sign-in-error.ts
+  "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.": "Google ne permet pas de se connecter depuis une autre application. Ouvrez cette page dans Safari ou Chrome, puis connectez-vous.",
   "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.": "Votre navigateur a bloqué la fenêtre de connexion. Autorisez les fenêtres pop-up pour ce site, puis appuyez de nouveau sur Se connecter.",
   "Couldn't reach Google to sign in. Check your connection and try again.": "Impossible de joindre Google pour la connexion. Vérifiez votre connexion et réessayez.",
   "Google sign-in isn't enabled for this project yet.": "La connexion avec Google n'est pas encore activée pour ce projet.",
@@ -815,7 +838,6 @@ const catalog: Catalog = {
   "The community didn't load.": "La communauté ne s'est pas chargée.",
   "No tools here yet. Check back soon.": "Pas encore d'outils ici. Revenez bientôt.",
   "Nobody has published a tool yet. Open one of [your tools](/tools) and choose **Publish to community** to be the first.": "Personne n'a encore publié d'outil. Ouvrez un de [vos outils](/tools) et choisissez **Publier dans la communauté** pour être le premier.",
-  "Couldn't copy the link. Open the tool and copy its address instead.": "Impossible de copier le lien. Ouvrez l'outil et copiez son adresse.",
   "No tools match.": "Aucun outil ne correspond.",
   "{count} tools match · {order}": { one: "{count} outil correspond · {order}", other: "{count} outils correspondent · {order}" },
   "top rated first": "les mieux notés d'abord",
@@ -833,6 +855,7 @@ const catalog: Catalog = {
   "Open {title}": "Ouvrir {title}",
   "Rated {rating} out of {max} by {count} people": { one: "Noté {rating} sur {max} par {count} personne", other: "Noté {rating} sur {max} par {count} personnes" },
   "{count} ratings": { one: "{count} note", other: "{count} notes" },
+  "Couldn't copy the link. Open the tool and copy its address instead.": "Impossible de copier le lien. Ouvrez l'outil et copiez son adresse.",
   "Your published tools": "Vos outils publiés",
   "Sign in to publish a version of a tool you built.": "Connectez-vous pour publier une version d'un outil que vous avez créé.",
   "Version {version}": "Version {version}",
@@ -841,6 +864,7 @@ const catalog: Catalog = {
   "Publish v{version} from its page": "Publiez la v{version} depuis sa page",
   "View in community": "Voir dans la communauté",
   "Publish a tool": "Publier un outil",
+  "Your tools couldn't be read.": "Impossible de lire vos outils.",
   "Loading your tools…": "Chargement de vos outils…",
   "Build or customize a tool in your [library](/) first, then publish it here.": "Créez ou personnalisez d'abord un outil dans votre [bibliothèque](/), puis publiez-le ici.",
   "Every tool of yours is published.": "Tous vos outils sont publiés.",
@@ -880,31 +904,32 @@ const catalog: Catalog = {
   // community/PublishPanel.tsx
   "Your account can't publish to the community.": "Votre compte ne peut pas publier dans la communauté.",
   "{signIn} to share this tool with the community.": "{signIn} pour partager cet outil avec la communauté.",
+  "Couldn't check whether this tool is published.": "Impossible de vérifier si cet outil est publié.",
   "The admins have warned your account about something you published.": "Les administrateurs ont adressé un avertissement à votre compte au sujet d'un contenu que vous avez publié.",
   "This tool can't be published: {reason} Change it and try again, or use the feedback page if you think this is wrong.": "Cet outil ne peut pas être publié\u00a0: {reason} Modifiez-le et réessayez, ou utilisez la page de retours si vous pensez que c'est une erreur.",
   "the automatic check found a problem.": "la vérification automatique a trouvé un problème.",
   "Couldn't publish it.": "Impossible de le publier.",
   "Take this tool out of the community?": "Retirer cet outil de la communauté\u00a0?",
+  "Note from the admins: {warning}": "Note des administrateurs\u00a0: {warning}",
   "{published} (version {version}) as {name}": "{published} (version {version}) sous le nom {name}",
   "Publish version {version} instead": "Publier plutôt la version {version}",
   "Anyone will be able to open, use and copy version {version} of {title}: its title, description and code. Your saved progress and other versions stay private.": "Tout le monde pourra ouvrir, utiliser et copier la version {version} de {title}\u00a0: son titre, sa description et son code. Votre progression et vos autres versions restent privées.",
-  "Note from the admins: {warning}": "Note des administrateurs\u00a0: {warning}",
   "Show my name as": "Afficher mon nom comme",
   "For (optional)": "Pour (facultatif)",
   "Level (optional)": "Niveau (facultatif)",
   "Publish": "Publier",
   "Publish to community": "Publier dans la communauté",
   "Not published. Share it in the Community so other musicians can use it.": "Non publié. Partagez-le dans la communauté pour que d'autres musiciens puissent l'utiliser.",
-  "Couldn't check whether this tool is published.": "Impossible de vérifier si cet outil est publié.",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "Votre note sur {max}",
   "{rating} out of {max}": "{rating} sur {max}",
-  "Couldn't delete your review.": "Impossible de supprimer votre avis.",
   "Couldn't save your review.": "Impossible d'enregistrer votre avis.",
+  "Couldn't delete your review.": "Impossible de supprimer votre avis.",
   "Your review was deleted.": "Votre avis a été supprimé.",
   "Ratings and reviews": "Notes et avis",
   "No ratings yet": "Pas encore de notes",
+  "The ratings couldn't be loaded.": "Impossible de charger les avis.",
   "You wrote this post, so you can't rate it.": "Vous avez écrit cette publication, vous ne pouvez donc pas la noter.",
   "You published this tool, so you can't rate it.": "Vous avez publié cet outil, vous ne pouvez donc pas le noter.",
   "Your rating": "Votre note",
@@ -941,8 +966,8 @@ const catalog: Catalog = {
   "Use a folder on this device": "Utiliser un dossier de cet appareil",
 
   // files/ConnectDrive.tsx
-  "{cloud} couldn't be opened. Try again.": "Impossible d'ouvrir {cloud}. Réessayez.",
   "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "Ton navigateur a bloqué le nouvel onglet, et cette page reste telle quelle. Autorise les fenêtres pop-up pour Practice Lab et réessaie, ou connecte {cloud} dans Mes fichiers.",
+  "{cloud} couldn't be opened. Try again.": "Impossible d'ouvrir {cloud}. Réessayez.",
   "Connect again": "Reconnecter",
   "Connect {cloud}": "Connecter {cloud}",
 
@@ -951,11 +976,12 @@ const catalog: Catalog = {
   "Open the app": "Ouvrir l'app",
   "Going back to the Practice Lab app…": "Retour à l'app Practice Lab…",
   "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "Vous n'êtes pas connecté ici. Connectez-vous à Practice Lab, puis connectez {cloud} dans Mes fichiers.",
+  "You can close this tab and go on in the other one.": "Tu peux fermer cet onglet et continuer dans l'autre.",
   "Connecting {cloud}…": "Connexion à {cloud}…",
 
   // files/DriveBar.tsx
-  "Syncing…": "Synchronisation…",
   "Uploading {count} files": { one: "Envoi de {count} fichier", other: "Envoi de {count} fichiers" },
+  "Syncing…": "Synchronisation…",
   "Offline: {count} files wait to go up": { one: "Hors ligne\u00a0: {count} fichier attend d'être envoyé", other: "Hors ligne\u00a0: {count} fichiers attendent d'être envoyés" },
   "Offline": "Hors ligne",
   "Not connected any more": "N'est plus connecté",
@@ -989,20 +1015,20 @@ const catalog: Catalog = {
   "{count} bytes": { one: "{count}\u00a0octet", other: "{count}\u00a0octets" },
   "{count} KB": "{count}\u00a0Ko",
   "{count} MB": "{count}\u00a0Mo",
+  "Uploading, {count}%": "Envoi, {count} %",
   "in {cloud}": "dans {cloud}",
+  "“{name}” couldn't be opened. It may have been moved.": "« {name} » n'a pas pu être ouvert. Il a peut-être été déplacé.",
+  "Opening…": "Ouverture…",
   "That isn't a valid tool file. {error}": "Ce n'est pas un fichier d'outil valide. {error}",
+  "This file is too big to open in a tool (over {count} MB).": "Ce fichier est trop gros pour être ouvert dans un outil (plus de {count} Mo).",
   "Delete {name}?": "Supprimer {name}\u00a0?",
-  "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.": "Il disparaît de Mes fichiers sur tous vos appareils et de {cloud}, où vous pouvez encore le récupérer pendant 30 jours.",
   "It goes from My files on all your devices. It isn't in {cloud} as it is here, so this can't be undone.": "Il disparaît de Mes fichiers sur tous vos appareils. Il n'est pas dans {cloud} tel qu'il est ici : c'est définitif.",
+  "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.": "Il disparaît de Mes fichiers sur tous vos appareils et de {cloud}, où vous pouvez encore le récupérer pendant 30 jours.",
   "It goes from My files and from the Files app. This can't be undone.": "Il disparaît de Mes fichiers et de l'app Fichiers. C'est irréversible.",
   "It goes from this browser. This can't be undone.": "Il disparaît de ce navigateur. C'est irréversible.",
   "It goes from the folder on this computer. This can't be undone.": "Il disparaît du dossier sur cet ordinateur. C'est irréversible.",
   "Open in Library": "Ouvrir dans la Bibliothèque",
-  "Uploading, {count}%": "Envoi, {count} %",
   "Open in {tool}": "Ouvrir dans {tool}",
-  "Opening…": "Ouverture…",
-  "This file is too big to open in a tool (over {count} MB).": "Ce fichier est trop gros pour être ouvert dans un outil (plus de {count} Mo).",
-  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} n'a pas ouvert {name}. Appuie sur « {button} » dans l'outil et choisis-le.",
   "Open in a new tab": "Ouvrir dans un nouvel onglet",
   "Download a copy": "Télécharger une copie",
   "Rename": "Renommer",
@@ -1043,11 +1069,10 @@ const catalog: Catalog = {
   "For now, files you save open in the share sheet, as before.": "Pour l'instant, les fichiers que vous enregistrez s'ouvrent dans le menu de partage, comme avant.",
   "Folder:": "Dossier\u00a0:",
   "Change folder": "Changer de dossier",
-  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "Les fichiers restent dans {folder} sur cet ordinateur. Vos nouveaux enregistrements iront dans Téléchargements jusqu'à ce que vous choisissiez à nouveau un dossier.",
   "The files stay in {folder} on this computer. New saves go to My files in this browser and to {cloud}.": "Les fichiers restent dans {folder} sur cet ordinateur. Vos nouveaux enregistrements iront dans Mes fichiers dans ce navigateur et dans {cloud}.",
+  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "Les fichiers restent dans {folder} sur cet ordinateur. Vos nouveaux enregistrements iront dans Téléchargements jusqu'à ce que vous choisissiez à nouveau un dossier.",
   "Stop using": "Ne plus utiliser",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab ne peut plus ouvrir {folder}. Il a peut-être été déplacé ou supprimé.",
-  "Your files couldn't be listed. Try again.": "Impossible d'afficher vos fichiers. Réessayez.",
   "Your files couldn't be listed.": "Impossible d'afficher la liste de vos fichiers.",
   "That folder couldn't be made. Try again.": "Ce dossier n'a pas pu être créé. Réessayez.",
   "Adding…": "Ajout…",
@@ -1088,14 +1113,13 @@ const catalog: Catalog = {
   "It was downloaded instead.": "Il a été téléchargé à la place.",
   "Keep what you save in your Google Drive?": "Garder ce que vous enregistrez dans votre Google Drive\u00a0?",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "Vos fichiers sont alors sur chaque appareil où vous vous connectez. Google vous le demande une fois\u00a0; Practice Lab ne voit que les fichiers qu'il y enregistre.",
+  "Downloaded {name}": "{name} téléchargé",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Il est dans ton dossier Téléchargements. Connecte ton propre stockage en ligne et il y ira aussi, avec ce que tu enregistreras désormais.",
   "{count} files were removed from this browser.": { one: "{count} fichier a été supprimé de ce navigateur.", other: "{count} fichiers ont été supprimés de ce navigateur." },
   "Nothing was removed.": "Rien n'a été supprimé.",
   "The files couldn't all be removed.": "Les fichiers n'ont pas tous pu être supprimés.",
   "Remove from this browser": "Supprimer de ce navigateur",
   "Keep": "Conserver",
-  "Downloaded {name}": "{name} téléchargé",
-  "You can close this tab and go on in the other one.": "Tu peux fermer cet onglet et continuer dans l'autre.",
-  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "Il est dans ton dossier Téléchargements. Connecte ton propre stockage en ligne et il y ira aussi, avec ce que tu enregistreras désormais.",
   "Keep everything you save in one organized folder on this computer.": "Gardez tout ce que vous enregistrez dans un dossier bien rangé sur cet ordinateur.",
 
   // files/account-files.ts
@@ -1126,7 +1150,6 @@ const catalog: Catalog = {
   "video files": "fichiers vidéo",
   "image files": "fichiers d'image",
   "text files": "fichiers texte",
-  "“{name}” couldn't be opened. It may have been moved.": "« {name} » n'a pas pu être ouvert. Il a peut-être été déplacé.",
   "Open a file": "Ouvrir un fichier",
   "Opens {types}": "Ouvre {types}",
   "From this device…": "Depuis cet appareil…",
@@ -1134,6 +1157,7 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Votre navigateur redemande votre accord avant que Practice Lab ouvre {folder}.",
   "The browser didn't allow it. Try again.": "Le navigateur ne l'a pas autorisé. Réessayez.",
   "My files isn't set up in this browser.": "Mes fichiers n'est pas configuré dans ce navigateur.",
+  "Your files couldn't be listed. Try again.": "Impossible d'afficher vos fichiers. Réessayez.",
   "No files this can open yet": "Aucun fichier à ouvrir pour l'instant",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Rien dans Mes fichiers n'est d'un type que ceci ouvre ({types}). Ajoutez-en un sur la page Mes fichiers, ou ouvrez-en un depuis cet appareil.",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Rien dans Mes fichiers n'est d'un type que ceci ouvre. Ajoutez-en un sur la page Mes fichiers, ou ouvrez-en un depuis cet appareil.",
@@ -1281,7 +1305,7 @@ const catalog: Catalog = {
   "On this device": "Sur cet appareil",
   "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored in this browser (IndexedDB and local storage). Your OpenRouter key is always stored here only, encrypted, and is never sent to Practice Lab. Microphone timing (measured from the bar above tools that listen) is kept per device.": "Sans compte, vos outils, versions, progression, cours, routines et réglages sont stockés dans ce navigateur (IndexedDB et stockage local). Votre clé OpenRouter est toujours stockée ici seulement, chiffrée, et n'est jamais envoyée à Practice Lab. Le décalage du micro (mesuré depuis la barre au-dessus des outils qui écoutent) est gardé par appareil.",
   "In your account": "Dans votre compte",
-  "Signing in with Google moves that data into your account (Google Firestore) so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Se connecter avec Google transfère ces données dans votre compte (Google Firestore) pour qu'elles vous suivent sur vos autres appareils. Les autres musiciens ne peuvent pas les lire, sauf si vous les partagez. La personne qui gère Practice Lab le peut, pour faire fonctionner le service. La fiche de votre compte contient votre nom et votre dernière activité, pour le tableau de bord d'administration\u00a0; pas d'e-mail.",
+  "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.": "Connectez-vous avec Google et appuyez sur «\u00a0Transférer vers mon compte\u00a0» sur la page d'accueil\u00a0: ces données passent alors dans votre compte (Google Firestore) et vous suivent sur vos autres appareils. Les autres musiciens ne peuvent pas les lire, sauf si vous les partagez. La personne qui gère Practice Lab le peut, pour faire fonctionner le service. La fiche de votre compte contient votre nom et votre dernière activité, pour le tableau de bord d'administration\u00a0; pas d'e-mail.",
   "In your Google Drive, if you connect it": "Dans votre Google Drive, si vous le connectez",
   "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.": "[Mes fichiers](/files) peut garder, dans votre propre Google Drive, une copie de ce que vous enregistrez. Les fichiers circulent directement entre votre appareil et Google\u00a0: nous ne les recevons pas et ne les stockons pas, et Practice Lab ne voit que les fichiers qu'il y place.",
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "Pour que vous n'ayez pas à reconnecter Google Drive à chaque fois, notre serveur garde une clé chiffrée pour la connexion. Avec cette clé, nous gardons l'identifiant de votre compte, des codes brouillés qui représentent la connexion et votre compte Google, le moment où vous l'avez connecté, ainsi que quand et à quelle fréquence la connexion a été utilisée dernièrement, mais pas votre adresse e-mail Google ni les noms de vos fichiers. Une note est prise à chaque appui sur Connecter\u00a0; elle est supprimée dans les deux jours.",
@@ -1327,17 +1351,12 @@ const catalog: Catalog = {
   "All {count} free tools": "Les {count} outils gratuits",
 
   // library/LibraryPage.tsx
-  "Moving…": "Transfert…",
-  "Moving tool {done} of {total}…": "Transfert de l'outil {done} sur {total}…",
-  "Couldn't move everything: {error}": "Impossible de tout transférer\u00a0: {error}",
   "{site}: start practicing": "{site}\u00a0: commencez à vous exercer",
   "Build your own music tool": "Créez votre propre outil musical",
   "e.g. Practice switching between G, C and D chords with a countdown": "ex.\u00a0: S'exercer à enchaîner les accords G, C et D avec un compte à rebours",
   "Speak your idea": "Dites votre idée à voix haute",
   "Build tool": "Créer l'outil",
   "Paste lesson notes": "Coller des notes de cours",
-  "Move to my account": "Transférer vers mon compte",
-  "{count} items are saved only on this device from before you signed in.": { one: "{count} élément est enregistré uniquement sur cet appareil, d'avant votre connexion.", other: "{count} éléments sont enregistrés uniquement sur cet appareil, d'avant votre connexion." },
   "{title} already does this.": "{title} fait déjà cela.",
   "Open it": "L'ouvrir",
   "free, no sign-in": "gratuit, sans connexion",
@@ -1359,9 +1378,8 @@ const catalog: Catalog = {
   "Delete \"{title}\" for good?": "Supprimer définitivement «\u00a0{title}\u00a0»\u00a0?",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": "L'outil et ce qu'il a enregistré sont supprimés maintenant, pas dans {count} jours. C'est irréversible.",
   "Delete for good": "Supprimer définitivement",
-  "Couldn't delete \"{title}\".": "Impossible de supprimer « {title} ».",
-  "Recently deleted": "Supprimés récemment",
   "Recently deleted didn't load.": "Les outils supprimés récemment ne se sont pas chargés.",
+  "Recently deleted": "Supprimés récemment",
   "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.": "Les outils supprimés attendent ici {count} jours, puis disparaissent définitivement. Restaurer un outil ne le republie pas dans la communauté, même s'il était publié.",
   "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.": "{tool} restauré. Il est de retour dans vos outils. S'il était publié, publiez-le de nouveau depuis sa page pour le partager.",
   "Deleted {when}": "Supprimé {when}",
@@ -1400,6 +1418,7 @@ const catalog: Catalog = {
   "Couldn't draw a picture. Try again.": "L'image n'a pas pu être dessinée. Réessayez.",
   "Drawing a picture…": "Dessin de l'image en cours…",
   "Couldn't remove the picture. Try again.": "L'image n'a pas pu être retirée. Réessayez.",
+  "The export didn't finish.": "L'export n'a pas abouti.",
   "Made {date} · changed {when}": "Créé le {date} · modifié {when}",
   "Made {date}": "Créé le {date}",
   "Not practiced on this device yet": "Pas encore travaillé sur cet appareil",
@@ -1433,10 +1452,6 @@ const catalog: Catalog = {
   "Edit": "Modifier",
   "Add to lesson or routine": "Ajouter à un cours ou une routine",
   "Couldn't load your lessons.": "Impossible de charger vos cours.",
-  "Couldn't load this drill's tool.": "Impossible de charger l'outil de cet exercice.",
-  "Couldn't save the routine.": "Impossible d'enregistrer la routine.",
-  "Left out, because its tool isn't published any more: {titles}": "Laissé de côté, car l'outil n'est plus publié : {titles}",
-  "A routine holds {count} steps. Take one out before bringing this one back.": "Une routine contient au plus {count} étapes. Retirez-en une avant de remettre celle-ci.",
   "Couldn't load your routines.": "Impossible de charger vos routines.",
   "This lesson is no longer available.": "Ce cours n'est plus disponible.",
   "Couldn't attach the video.": "Impossible d'ajouter la vidéo.",
@@ -1465,7 +1480,6 @@ const catalog: Catalog = {
   "Your tools | Practice Lab": "Vos outils | Practice Lab",
   "Every practice tool in your account.": "Tous les outils d'entraînement de votre compte.",
   "Every practice tool you've built, customized or imported.": "Tous les outils d'entraînement que vous avez créés, personnalisés ou importés.",
-  "The export didn't finish.": "L'export n'a pas abouti.",
   "{shown} of {total}": "{shown} sur {total}",
   "{count} tools": { one: "{count} outil", other: "{count} outils" },
   "Search your tools": "Rechercher dans vos outils",
@@ -1509,8 +1523,8 @@ const catalog: Catalog = {
   "All tools": "Tous les outils",
   "Couldn't save the routine. Try again.": "Impossible d'enregistrer la routine. Réessayez.",
   "Your routines": "Vos routines",
-  "Your routines didn't load.": "Vos routines ne se sont pas chargées.",
   "New routine": "Nouvelle routine",
+  "Your routines didn't load.": "Vos routines ne se sont pas chargées.",
   "A routine plays a few tools in a row, with minutes for each.": "Une routine enchaîne quelques outils, avec des minutes pour chacun.",
   "Try the 10-minute warm-up": "Essayez l'échauffement de 10 minutes",
   "{minutes} min": "{minutes} min",
@@ -1521,10 +1535,10 @@ const catalog: Catalog = {
   "Create routine": "Créer la routine",
 
   // library/home/YourSetups.tsx
+  "Your setups didn't load.": "Vos configurations ne se sont pas chargées.",
   "Removed \"{name}\".": "« {name} » supprimé.",
   "Couldn't remove the setup. Try again.": "Impossible de supprimer la configuration. Réessayez.",
   "Your setups": "Vos configurations",
-  "Your setups didn't load.": "Vos configurations ne se sont pas chargées.",
   "{count} setups": { one: "{count} configuration", other: "{count} configurations" },
   "{tool} · saved {when}": "{tool} · enregistrée {when}",
   "Remove \"{name}\"": "Supprimer « {name} »",
@@ -1549,6 +1563,7 @@ const catalog: Catalog = {
 
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "La connexion au cours a été perdue.",
+  "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.": "Ce qui a été dit après l'enregistrement du cours n'y figure pas, car vous avez modifié sa transcription. Copiez-le d'ici.",
   "Couldn't end the lesson.": "Impossible de terminer le cours.",
   "Back to live lessons": "Retour aux cours en direct",
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
@@ -1569,12 +1584,17 @@ const catalog: Catalog = {
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "Ce que vous venez de travailler ne sera pas enregistré et ne comptera ni dans votre historique ni dans votre série.",
   "Discard": "Abandonner",
   "Finish without sending": "Terminer sans envoyer",
+  "Couldn't load this drill's tool.": "Impossible de charger l'outil de cet exercice.",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "«\u00a0{title}\u00a0» a été retiré de la routine.",
+  "A routine holds {count} steps. Take one out before bringing this one back.": "Une routine contient au plus {count} étapes. Retirez-en une avant de remettre celle-ci.",
   "Couldn't delete the routine.": "Impossible de supprimer la routine.",
   "Add steps": "Ajouter des étapes",
   "Add to the routine": "Ajouter à la routine",
+
+  // practice/RoutinesSection.tsx
+  "Couldn't save the routine.": "Impossible d'enregistrer la routine.",
 
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Impossible de partager la routine.",
@@ -1584,6 +1604,7 @@ const catalog: Catalog = {
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "Impossible de charger les bilans.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Ce lien ne mène pas à une routine partagée. Demandez-en un nouveau à la personne qui vous l'a envoyé.",
+  "Left out, because its tool isn't published any more: {titles}": "Laissé de côté, car l'outil n'est plus publié : {titles}",
   "Couldn't add it.": "Impossible de l'ajouter.",
 
   // practice/StepPicker.tsx
@@ -1674,13 +1695,8 @@ const catalog: Catalog = {
   "Media player for this tool": "Lecteur multimédia de cet outil",
   "Open a recording to practice with": "Ouvrez un enregistrement pour vous exercer",
   "Open a song or video to practice with": "Ouvrez un morceau ou une vidéo pour vous exercer",
-  "The file stays on this device and plays here; the tool only sees where it's playing.": "Le fichier reste sur cet appareil et se lit ici\u00a0; l'outil voit seulement où en est la lecture.",
   "The file stays on this device and plays here, unless you ask to separate its instruments or to write each one apart: then it is sent to Practice Lab's service for that. The tool only sees where it's playing.": "Le fichier reste sur cet appareil et se lit ici, sauf si vous demandez de séparer ses instruments ou d'écrire chacun à part\u00a0: il est alors envoyé au service de Practice Lab qui s'en charge. L'outil voit seulement où en est la lecture.",
-  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "Le micro est bloqué ici. Autorisez-le dans les réglages du navigateur (ou du téléphone), ou ouvrez un enregistrement.",
-  "No microphone found. Plug one in, or open a recording instead.": "Aucun micro trouvé. Branchez-en un ou ouvrez un enregistrement.",
-  "Couldn't start recording on this device. Open a recording instead.": "Impossible de commencer l'enregistrement sur cet appareil. Ouvrez un enregistrement existant.",
-  "{time} recorded, at most {limit}": "{time} enregistrées, {limit} au maximum",
-  "The microphone was disconnected.": "Le micro a été déconnecté.",
+  "The file stays on this device and plays here; the tool only sees where it's playing.": "Le fichier reste sur cet appareil et se lit ici\u00a0; l'outil voit seulement où en est la lecture.",
   "Recording": "Enregistrement",
   "This browser can't record a video's sound: that works in Chrome or Edge on a computer. Play the video on another device or speaker and record it with the microphone instead.": "Ce navigateur ne peut pas enregistrer le son d'une vidéo\u00a0: cela fonctionne dans Chrome ou Edge sur un ordinateur. Lisez plutôt la vidéo sur un autre appareil ou haut-parleur et enregistrez-la avec le micro.",
   "Record with the microphone": "Enregistrer avec le micro",
@@ -1745,6 +1761,9 @@ const catalog: Catalog = {
   "Too loud: turn down the gain on the interface.": "Trop fort\u00a0: baissez le gain sur l'interface.",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "Jouez quelques notes\u00a0: réglez le gain pour que la barre bouge bien sans atteindre le bout.",
 
+  // sandbox/RecordingNow.tsx
+  "{time} recorded, at most {limit}": "{time} enregistrées, {limit} au maximum",
+
   // sandbox/SoundCheck.tsx
   "All set": "Tout est prêt",
   "Hold one side to the microphone": "Approchez un côté du micro",
@@ -1792,9 +1811,9 @@ const catalog: Catalog = {
   "Stop mic": "Arrêter le micro",
   "Stop MIDI": "Arrêter le MIDI",
   "How to use": "Mode d'emploi",
+  "Open tuner": "Ouvrir l'accordeur",
   "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "Autorisez le micro pour enregistrer cette boucle. Le son reste sur cet appareil. Choisissez une interface audio si votre guitare est branchée sur l'une d'elles.",
   "The loop was cleared.": "La boucle a été effacée.",
-  "Layer {number} was deleted.": "La couche {number} a été supprimée.",
   "Delete “{name}”?": "Supprimer « {name} »\u00a0?",
   "This take will be removed from this device. This can't be undone.": "Cette prise sera supprimée de cet appareil. Cette action est irréversible.",
   "Restart tool": "Redémarrer l'outil",
@@ -1818,11 +1837,26 @@ const catalog: Catalog = {
   "Full page": "Pleine page",
   "Dismiss video": "Fermer la vidéo",
 
+  // sandbox/full-page.tsx
+  "Exit full screen": "Quitter le plein écran",
+
   // sandbox/looper-tip.ts
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "Utilisez un casque pour des superpositions propres\u00a0: le son du haut-parleur passe dans le micro.",
   "Use headphones for clean layers: the microphone hears the speaker.": "Un casque pour des couches nettes\u00a0: le micro entend le haut-parleur.",
 
+  // sandbox/looper-undo.ts
+  "Layer {number} was deleted.": "La couche {number} a été supprimée.",
+
+  // sandbox/media-recorder.ts
+  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "Le micro est bloqué ici. Autorisez-le dans les réglages du navigateur (ou du téléphone), ou ouvrez un enregistrement.",
+  "No microphone found. Plug one in, or open a recording instead.": "Aucun micro trouvé. Branchez-en un ou ouvrez un enregistrement.",
+  "Couldn't start recording on this device. Open a recording instead.": "Impossible de commencer l'enregistrement sur cet appareil. Ouvrez un enregistrement existant.",
+
+  // sandbox/open-handed.ts
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool} n'a pas ouvert {name}. Appuie sur « {button} » dans l'outil et choisis-le.",
+
   // sandbox/sound-check.ts
+  "The microphone was disconnected.": "Le micro a été déconnecté.",
   "The microphone couldn't hear the test sound, so nothing was measured.": "Le micro n'a pas entendu le son de test : rien n'a été mesuré.",
 
   // sandbox/stems.ts
@@ -1830,7 +1864,6 @@ const catalog: Catalog = {
 
   // sandbox/tool-bar.tsx
   "Full screen": "Plein écran",
-  "Exit full screen": "Quitter le plein écran",
 
   // services/community.ts
   "piano and keys": "piano et claviers",
@@ -1846,6 +1879,7 @@ const catalog: Catalog = {
   "This tool can't be published: its file isn't valid or is too big. Open it in the workshop, fix it and try again.": "Cet outil ne peut pas être publié : son fichier n'est pas valide ou est trop volumineux. Ouvrez-le dans l'atelier, corrigez-le et réessayez.",
 
   // services/delete-account.ts
+  "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "Rien n'a été supprimé. Google vous demande de vous reconnecter avant de supprimer votre compte. Réessayez et terminez la connexion\u00a0; si aucune fenêtre ne s'est ouverte, autorisez les pop-ups pour ce site.",
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Votre compte n'est pas encore supprimé : son contenu a été effacé, mais les crédits inutilisés n'ont pas pu être remboursés, le compte a donc été conservé. Supprimez de nouveau votre compte pour terminer. Si le problème persiste, utilisez le formulaire de contact de la page À propos.",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Votre compte n'est pas encore supprimé : l'opération a duré si longtemps que vous devez vous reconnecter. Supprimez de nouveau votre compte pour terminer.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Votre compte n'est pas encore supprimé : une partie de son contenu n'a pas pu être effacée. Vérifiez votre connexion et supprimez de nouveau votre compte pour terminer.",
@@ -1871,6 +1905,9 @@ const catalog: Catalog = {
   // services/phone-sound.ts
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Arrêté parce que le téléphone avait besoin du son (un appel, Siri ou une alarme). Relancez quand vous êtes prêt.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Arrêté quand Practice Lab a quitté l'écran\u00a0: il n'écoute pas en arrière-plan. Relancez quand vous êtes prêt.",
+
+  // services/sign-in-handoff.ts
+  "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "Vous êtes connecté ici en tant que {name}. Passer au compte que vous utilisez dans l'application Practice Lab\u00a0?",
 
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Connectez-vous pour garder votre score.** Sans connexion, il reste uniquement dans ce navigateur.",
@@ -1948,15 +1985,11 @@ const catalog: Catalog = {
   "Couldn't restore it.": "Impossible de le restaurer.",
   "Restoring…": "Restauration…",
   "This tool may have been deleted.": "Cet outil a peut-être été supprimé.",
-  "Still on this device": "Toujours sur cet appareil",
-  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.": "Vous l'avez enregistré avant de vous connecter, il n'est donc pas encore dans votre compte. Rien n'est perdu : sur la page d'accueil, appuyez sur Transférer vers mon compte.",
-  "Go to the home page": "Aller à la page d'accueil",
   "{category} · Template": "{category} · Modèle",
   "{category} · saved {when}": "{category} · enregistré {when}",
 
   // tool/ToolPageLayout.tsx
   "Customize with AI": "Personnaliser avec l'IA",
-  "Open tuner": "Ouvrir l'accordeur",
   "Previous tool": "Outil précédent",
   "Next tool": "Outil suivant",
 
@@ -1964,12 +1997,12 @@ const catalog: Catalog = {
   "Added from Templates": "Ajouté depuis les modèles",
 
   // tool/useDeleteTool.tsx
+  "Couldn't delete it": "Suppression impossible",
+  "OK": "OK",
   "Delete \"{title}\"?": "Supprimer «\u00a0{title}\u00a0»\u00a0?",
   "It moves to **Recently deleted** in your library, with its saved progress. You can restore it there for {count} days; after that it's gone for good.": "Il passe dans **Supprimés récemment** dans votre bibliothèque, avec sa progression enregistrée. Vous pouvez l'y restaurer pendant {count} jours\u00a0; ensuite, il disparaît définitivement.",
   "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.": "**Il est publié dans la communauté.** Le supprimer le retire de la communauté immédiatement. Le restaurer plus tard ne le republiera pas\u00a0; les notes restent attachées au cas où vous le feriez. Les copies ajoutées par d'autres personnes restent les leurs.",
   "Delete and unpublish": "Supprimer et dépublier",
-  "Couldn't delete it": "Suppression impossible",
-  "OK": "OK",
   "Deleted \"{title}\". It's in Recently deleted.": "«\u00a0{title}\u00a0» a été supprimé. Il est dans Supprimés récemment.",
 
   // ui/DataGrid.tsx
@@ -2064,8 +2097,8 @@ const catalog: Catalog = {
 
   // videos/YouTubePlayer.tsx
   "{index} of {total}": "{index} sur {total}",
-  "Previous video": "Vidéo précédente",
   "Going to the next video…": "Passage à la vidéo suivante…",
+  "Previous video": "Vidéo précédente",
   "Next video": "Vidéo suivante",
   "Auto-advance": "Enchaînement automatique",
   "Watch on YouTube": "Regarder sur YouTube",
@@ -2110,6 +2143,9 @@ const catalog: Catalog = {
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Impossible de lire cette image. Essayez une capture d'écran JPEG ou PNG.",
   "That picture is too large. Try a smaller one.": "Cette image est trop grande. Essayez-en une plus petite.",
   "You can attach up to 3 pictures. Remove one to add another.": "Vous pouvez joindre jusqu'à 3 images. Retirez-en une pour en ajouter une autre.",
+
+  // workshop/useGeneration.ts
+  "“{title}” is ready. It's in Your tools.": "« {title} » est prêt. Vous le trouverez dans Vos outils.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Métronome, accordeur et outils d'entraînement",

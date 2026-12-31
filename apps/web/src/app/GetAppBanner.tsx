@@ -58,7 +58,7 @@ export function GetAppBanner() {
         </a>
       }
       onDismiss={dismiss}
-      dismissLabel="Close the app banner"
+      dismissLabel={t("Close the app banner")}
       testId="get-app"
     />
   );

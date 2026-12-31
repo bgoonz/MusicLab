@@ -308,6 +308,8 @@ interface GateGain {
 
 /** How long Stop fades the music (seconds), and how long it keeps it silent with nothing new to play. */
 const STOP_FADE = 0.03;
+/** A drone's old copies fade out over this long (s) when new ones take over for another pitch. */
+const DRONE_HANDOVER_S = 0.3;
 const STOP_SILENCE = 2.5;
 
 /**
@@ -1257,9 +1259,11 @@ export function createSound(
       // Each copy, with its sample's own frequency and when it starts.
       const playing = new Map<
         Tone.ToneBufferSource,
-        { base: number; at: number }
+        { base: number; at: number; level: Tone.Gain }
       >();
       let loopTimer: number | null = null;
+      /** Start fresh copies from now, for a pitch too far from the ones queued. */
+      let startAgain: (() => void) | null = null;
       const startLoop = (id: SampledInstrumentId) => {
         const samples = library.samples(id);
         if (!samples || stopped) return;
@@ -1283,10 +1287,18 @@ export function createSound(
               disposeLive(source);
               disposeLive(copy);
             };
-            playing.set(source, { base: frequency / rate, at: next });
+            playing.set(source, {
+              base: frequency / rate,
+              at: next,
+              level: copy,
+            });
             source.start(next, plan.from, plan.length / rate);
             next += plan.every / rate;
           }
+        };
+        startAgain = () => {
+          next = Tone.now() + 0.01;
+          schedule();
         };
         schedule();
         loopTimer = context.setInterval(schedule, 0.4);
@@ -1302,10 +1314,21 @@ export function createSound(
       const handle: Drone = {
         setPitch(next, glide = 0.05) {
           if (stopped) return;
+          const jump = Math.abs(Math.log2(toFrequency(next) / frequency));
           frequency = toFrequency(next);
           if (oscillatorOn) oscillator.frequency.rampTo(frequency, glide);
           for (const [source, { base }] of playing)
             source.playbackRate.rampTo(frequency / base, glide);
+          // The queued copies' fades are timed for the pitch they were made for: played much faster they run
+          // out before the next one starts. New ones take over, for a jump of more than a tone.
+          if (!startAgain || jump <= 2.5 / 12) return;
+          const now = Tone.now();
+          for (const [source, { at, level: copyLevel }] of playing) {
+            copyLevel.gain.cancelAndHoldAtTime(now);
+            copyLevel.gain.linearRampToValueAtTime(0, now + DRONE_HANDOVER_S);
+            source.stop(Math.max(now + DRONE_HANDOVER_S, at) + 0.02);
+          }
+          startAgain();
         },
         setVolume(volume) {
           if (!stopped) gain.gain.rampTo(level(volume), 0.05);

@@ -1,3 +1,5 @@
+import { forgetPublishedIds } from "../library/published-ids";
+import { scrollBehavior } from "../app/motion";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useWarmAppCheck } from "../app/useWarmAppCheck";
 import { useServices } from "../app/services";
@@ -75,7 +77,10 @@ export function PublishPanel({
   const drawn = published !== undefined || unread;
   useEffect(() => {
     if (openRequest > 0 && drawn)
-      box.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box.current?.scrollIntoView({
+        block: "center",
+        behavior: scrollBehavior(),
+      });
   }, [openRequest, drawn]);
   // Publishing runs a check on the Worker, which needs an App Check token.
   useWarmAppCheck(open && !user.isGuest);
@@ -238,6 +243,7 @@ export function PublishPanel({
           .catch(() => {});
       }
       setPublished(entry);
+      forgetPublishedIds(community, user.id);
       setOpen(false);
       setState({ kind: "idle" });
       onChange?.();
@@ -277,6 +283,7 @@ export function PublishPanel({
     // A failure is said and Unpublish works again; it used to stay busy (pass 3, E-14).
     try {
       await community.unpublish(id);
+      forgetPublishedIds(community, user.id);
     } catch (error) {
       setState({
         kind: "error",
@@ -288,6 +295,12 @@ export function PublishPanel({
     setState({ kind: "idle" });
     onChange?.();
   }
+
+  const warningNote = warning && (
+    <p className={c("small error")} role="status" data-testid="publish-warning">
+      {t("Note from the admins: {warning}", { warning })}
+    </p>
+  );
 
   return (
     <div
@@ -319,6 +332,7 @@ export function PublishPanel({
           >
             {t("View in community")}
           </ButtonLink>
+          {published.version !== version.number && warningNote}
           {published.version !== version.number && (
             <Button
               disabled={state.kind === "busy"}
@@ -354,15 +368,7 @@ export function PublishPanel({
               title={<strong>{version.tool.manifest.title}</strong>}
             />
           </p>
-          {warning && (
-            <p
-              className={c("small error")}
-              role="status"
-              data-testid="publish-warning"
-            >
-              {t("Note from the admins: {warning}", { warning })}
-            </p>
-          )}
+          {warningNote}
           <Field label={t("Show my name as")} className={c("name-field")}>
             <input
               type="text"

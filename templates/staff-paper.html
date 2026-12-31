@@ -673,10 +673,15 @@
       o.pages === 1 ? "Save PDF" : `Save PDF (${o.pages} pages)`;
   }
 
+  let saveTimer = 0;
   const persist = () => {
+    window.clearTimeout(saveTimer);
+    saveTimer = 0;
     if (!lab.settings.preset) lab.save(options());
   };
-  let saveTimer = 0;
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => saveTimer && persist());
   // Set by the musician's first change, so settings that load late don't undo it.
   let touched = false;
   function changed({ restaff = false } = {}) {

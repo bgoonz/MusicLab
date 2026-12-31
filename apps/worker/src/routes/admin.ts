@@ -69,6 +69,7 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
         ...(credit?.accountProblem
           ? { accountProblem: credit.accountProblem }
           : {}),
+        ...(credit?.keyProblem ? { keyProblem: credit.keyProblem } : {}),
         lowUsd: config.billing.upstreamLowUsd,
         stopUsd: config.billing.upstreamStopUsd,
       },

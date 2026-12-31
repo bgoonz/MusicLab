@@ -82,7 +82,13 @@ type BaseState =
   | { status: "unavailable"; why: "browser" | "app" }
   | { status: "none" }
   | { status: "locked"; folder: FolderName }
-  | { status: "ready"; store: FileStore; folder: FolderName }
+  | {
+      status: "ready";
+      store: FileStore;
+      folder: FolderName;
+      /** Which picked folder this is, to this browser. None for one picked before they were told apart. */
+      place?: string;
+    }
   | { status: "cloud"; store: FileStore };
 
 /** The picked folder and the folder it is in, for "Documents › Practice Lab". */
@@ -95,6 +101,7 @@ type Permission = "granted" | "denied" | "prompt";
 
 /** The handle as Chrome gives it: the permission calls aren't in TypeScript's DOM types yet. */
 type PickedHandle = DirHandle & {
+  isSameEntry?(other: DirHandle): Promise<boolean>;
   queryPermission?(options: { mode: "readwrite" }): Promise<Permission>;
   requestPermission?(options: { mode: "readwrite" }): Promise<Permission>;
 };
@@ -103,6 +110,8 @@ interface Saved {
   handle: PickedHandle;
   name: string;
   parent: string;
+  /** `place` in the state above. */
+  id?: string;
 }
 
 type Picker = (options?: {
@@ -118,6 +127,9 @@ export const FOLDER_NAME = "Practice Lab";
 const CLOUD_WAIT_MS = 5_000;
 const DB = "practice-lab-files";
 const KEY = "folder";
+/** The folders picked before, so that one picked again is known: what was last synced with it is noted under its id. */
+const EARLIER = "earlier-folders";
+const EARLIER_MOST = 20;
 
 function picker(): Picker | undefined {
   const pick = (globalThis as { showDirectoryPicker?: Picker })
@@ -140,6 +152,32 @@ async function loadSaved(): Promise<Saved | null> {
   } catch {
     return null;
   }
+}
+
+async function loadEarlier(): Promise<Saved[]> {
+  try {
+    const saved = await (await db()).get("handles", EARLIER);
+    return (saved as Saved[] | undefined) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const sameFolder = async (a: PickedHandle, b: PickedHandle) =>
+  a === b || ((await a.isSameEntry?.(b).catch(() => false)) ?? false);
+
+/** Notes the folder in use among the earlier ones, before another takes its place or none does. */
+async function putAside(): Promise<Saved[]> {
+  const now = await loadSaved();
+  const earlier = await loadEarlier();
+  if (!now) return earlier;
+  const others: Saved[] = [];
+  for (const one of earlier)
+    if (!(await sameFolder(one.handle, now.handle))) others.push(one);
+  const all = [now, ...others].slice(0, EARLIER_MOST);
+  // Not noted, it counts as a new folder when it is picked again: My files asks, and compares every file.
+  await (await db()).put("handles", all, EARLIER).catch(() => {});
+  return all;
 }
 
 async function permission(
@@ -211,6 +249,7 @@ function ready(saved: Saved): BaseState {
     status: "ready",
     store: new DirectoryStore(saved.handle, saved.name),
     folder: { name: saved.name, parent: saved.parent },
+    ...(saved.id ? { place: saved.id } : {}),
   };
 }
 
@@ -298,10 +337,15 @@ export async function chooseFolder(): Promise<boolean> {
       : ((await picked.getDirectoryHandle(FOLDER_NAME, {
           create: true,
         })) as PickedHandle);
+  let known: Saved | undefined;
+  for (const one of await putAside())
+    if (!known && (await sameFolder(one.handle, inside))) known = one;
   const saved: Saved = {
     handle: inside,
     name: inside.name,
     parent: inside === picked ? "" : picked.name,
+    // Another folder has files of its own, maybe older ones: what was synced with this one says nothing about it.
+    id: known ? known.id : crypto.randomUUID(),
   };
   await (await db()).put("handles", saved, KEY);
   setFolderFlag(true);
@@ -324,6 +368,7 @@ export async function allowAccess(): Promise<boolean> {
 /** Stops saving to the folder (the files stay on disk); saves are downloads again. */
 export async function forgetFolder(): Promise<void> {
   try {
+    await putAside();
     await (await db()).delete("handles", KEY);
   } finally {
     setFolderFlag(false);

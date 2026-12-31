@@ -59,16 +59,16 @@ function forcedFailure(): string | null {
   }
 }
 
-const OFFLINE = msg(
-  "You're offline. Connect to the internet, then try again.",
-);
+const OFFLINE = msg("You're offline. Connect to the internet, then try again.");
 const UNREACHABLE = msg(
   "Practice Lab couldn't be reached. Check your connection, then try again.",
 );
 const NO_ACCESS = msg(
   "You don't have access to this. It may be private, or you may need to sign in.",
 );
-const BUSY = msg("Practice Lab is busy right now. Wait a minute, then try again.");
+const BUSY = msg(
+  "Practice Lab is busy right now. Wait a minute, then try again.",
+);
 const STORAGE = msg(
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.",
 );
@@ -111,6 +111,17 @@ export function explainError(
   if (typeof DOMException !== "undefined" && error instanceof DOMException)
     return t(STORAGE);
   return t(UNKNOWN);
+}
+
+/** The app's own errors already say it in plain words; a browser's or Firebase's are explained. */
+export function plainMessage(error: unknown): string {
+  const own =
+    error instanceof Error &&
+    !isNetworkFailure(error) &&
+    !["TypeError", "TimeoutError"].includes(nameOf(error)) &&
+    !(typeof DOMException !== "undefined" && error instanceof DOMException) &&
+    !codeOf(error);
+  return own ? error.message : explainError(error);
 }
 
 /** "Couldn't save it." + why, for a failed action (action.tsx). */

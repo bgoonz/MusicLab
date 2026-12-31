@@ -30,7 +30,9 @@ export function sentOrQueued(
   ms = WRITE_WAIT_MS,
 ): Promise<boolean> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => resolve(false), ms);
+    // Infinity: until the server answers, however long (setTimeout would take it for 0).
+    const timer =
+      ms === Infinity ? undefined : setTimeout(() => resolve(false), ms);
     write.then(
       () => {
         clearTimeout(timer);
@@ -42,4 +44,35 @@ export function sentOrQueued(
       },
     );
   });
+}
+
+/**
+ * Several writes that must reach the server in this order (one refused in time stops the rest), waiting only once:
+ * after the first that gets no answer in time, the rest are queued on this device straight away.
+ */
+export async function inTurn(
+  writes: readonly (() => Promise<unknown>)[],
+  ms = WRITE_WAIT_MS,
+): Promise<void> {
+  let answers = true;
+  for (const write of writes) {
+    const sent = write();
+    if (answers) answers = await sentOrQueued(sent, ms);
+    else sent.catch(() => {});
+  }
+}
+
+/** Offline, something other people see isn't queued: say so (explainError words this code) instead of "done". */
+export function needConnection(): void {
+  if (globalThis.navigator?.onLine === false)
+    throw Object.assign(new Error("You're offline."), { code: "unavailable" });
+}
+
+/** Longer than for a private write: a picture can be on its way for a while, and a refusal after it is never seen. */
+const PUBLIC_WAIT_MS = 20_000;
+
+/** A write other people see: refused offline, and not waited on for ever when the connection drops under it. */
+export async function sendNow(write: () => Promise<unknown>): Promise<void> {
+  needConnection();
+  await sentOrQueued(write(), PUBLIC_WAIT_MS);
 }

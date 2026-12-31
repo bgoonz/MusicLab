@@ -2175,8 +2175,23 @@ dialog:modal::backdrop {
     position: fixed;
     top: calc(env(safe-area-inset-top) + 52px);
     right: calc(12px + env(safe-area-inset-right));
+    /* A long tip scrolls in itself on a short phone. The card is drawn on the box then: its ::before would scroll. */
+    max-height: calc(
+      100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 8px;
+    padding-top: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
   }
-  /* The card now starts about 10px below the "?": this invisible strip under the "?" fills the gap, so a mouse
+  .page-tip-body::before {
+    content: none;
+  }
+  /* The card now starts about 18px below the "?": this invisible strip under the "?" fills the gap, so a mouse
      moving down onto the card stays on the tip and it doesn't close (the card's padding-top did this when the
      card hung from the "?"). */
   .page-tip.open::after {
@@ -2185,7 +2200,7 @@ dialog:modal::backdrop {
     top: 100%;
     left: 0;
     right: 0;
-    height: 12px;
+    height: 20px;
   }
 }
 

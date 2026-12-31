@@ -770,10 +770,16 @@
       // Changed while it plays: Stop keeps this one, and a ramp goes on from it.
       if (lab.clock.running) startBpm = reached = event.detail.bpm;
       clearTimeout(tempoSave);
-      tempoSave = setTimeout(() => {
-        if (!lab.clock.running) lab.save(preferences());
-      }, 400);
+      tempoSave = setTimeout(saveTempo, 400);
     });
+    function saveTempo() {
+      clearTimeout(tempoSave);
+      tempoSave = 0;
+      if (!lab.clock.running) lab.save(preferences());
+    }
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => tempoSave && saveTempo());
 
     const idle = () => {
       const bars = Number(countIn.value);
@@ -1078,6 +1084,7 @@
       if (newCycle && bar > 0 && step.value > 0 && bpm < upTo.value) {
         reached = Math.min(upTo.value, Math.round(bpm + step.value));
         lab.clock.setBpm(reached, time);
+        bpm = reached * lab.clock.speed; // this beat's subdivisions too
       }
       if (!silent) {
         // Each beat at its own level (tap a dot to change it); the subdivisions softly in between.
@@ -1106,6 +1113,8 @@
         ui(() => score(ended));
       }
       cycleBeats.push({ time, silent });
+      // Counted here: ui() leaves out what a hidden tab would have drawn.
+      if (newCycle && bar > 0) cycles += 1;
 
       ui(() => {
         beats.highlight(beat, { dim: silent });
@@ -1117,7 +1126,6 @@
             : `Bar ${barInCycle + 1} of ${clicksOn}`;
         // The scheduler looks ahead. Report the milestones when the beat is due, not when queued.
         if (!newCycle) return;
-        if (bar > 0) cycles += 1;
         if (bar === 0 || (gapFinished && !heardGap)) {
           heardStart = true;
           heardGap ||= gapFinished;
@@ -1280,6 +1288,8 @@
         if (supported && step % 4 === 0)
           lab.sound.click(time, { sound: "wood", volume: 0.35 });
         if (step !== 0) return;
+        const finished = home && bar > 0;
+        if (finished) reps += 1; // here, as ui() leaves out a hidden tab's rounds
 
         ui(() => {
           const nextPhase = home
@@ -1294,8 +1304,7 @@
             : supported
               ? "The quiet wood click marks your beat."
               : "Keep playing quarter notes against the offbeat click.";
-          if (home && bar > 0) {
-            reps += 1;
+          if (finished) {
             lab.result({
               summary: `${reps} offbeat ${reps === 1 ? "round" : "rounds"} completed`,
               reps,
@@ -1459,21 +1468,14 @@
       ({ time, bar, beat, countingIn, ui }) => {
         if (take && countingIn)
           return ui(() => {
+            // Said once as it starts: a screen reader would talk over the count.
+            phase.setAttribute("aria-live", "off");
             phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`;
           });
-        if (!take || countingIn || bar > take.bars) return;
-        if (bar === take.bars) {
-          if (beat === 0)
-            ui(() => {
-              awaitingRating = true;
-              lab.clock.stop();
-              phase.textContent = `How was ${take.bpm} BPM?`;
-              cue.textContent = "Rate the take for timing and accuracy.";
-              render();
-              if (document.hasFocus()) $("clean").focus();
-            });
-          return;
-        }
+        if (!take || countingIn) return;
+        // Asked again on every beat after the last bar: a hidden tab draws nothing, and the take ends once
+        // it is back.
+        if (bar >= take.bars) return ui(endTake);
         if (take.click === "throughout")
           lab.sound.click(time, { accent: beat === 0 });
         if (bar === 0 && beat === 0)
@@ -1491,10 +1493,22 @@
     lab.clock.on("stop", () => {
       if (awaitingRating) return;
       take = null;
+      phase.setAttribute("aria-live", "polite");
       phase.textContent = "Attempt stopped";
       cue.textContent = "Start again when you’re ready.";
       render();
     });
+
+    function endTake() {
+      if (!take || awaitingRating) return;
+      awaitingRating = true;
+      lab.clock.stop();
+      phase.setAttribute("aria-live", "polite");
+      phase.textContent = `How was ${take.bpm} BPM?`;
+      cue.textContent = "Rate the take for timing and accuracy.";
+      render();
+      if (document.hasFocus()) $("clean").focus();
+    }
 
     function rate(clean) {
       if (!awaitingRating || !take) return;

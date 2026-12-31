@@ -435,7 +435,8 @@
     RIFFS.score = {
       name: `From your score: ${passage.title}`,
       ...tabOf(passage),
-      bass: (passage.tuning?.[0] ?? 40) < 36,
+      // By its highest string: a 7-string guitar's lowest is as low as a bass's.
+      bass: (passage.tuning?.at(-1) ?? 64) < 52,
       meter: passage.meter,
     };
   // Which score passage the saved tempo belongs to: a new one starts at its own marked tempo.
@@ -456,6 +457,14 @@
   function perBar() {
     const { meter } = current();
     return meter?.unit === 4 && meter.beats <= 12 ? meter.beats : 4;
+  }
+
+  /** How much of its bar a score's short first bar has (in quarter notes); null when it begins with a whole bar. */
+  function pickup() {
+    const { measures } = passage;
+    const { length, meter } = measures[0];
+    const whole = (meter.beats * 4) / meter.unit;
+    return measures.length > 1 && length < whole - 1e-6 ? length : null;
   }
 
   function fillRiffs(selected) {
@@ -669,7 +678,18 @@
       meter,
       tab: text,
     });
-    own().tab = tab.text(tab.notes, { bar: perBar() });
+    // Bars are counted from the first note: a score's short first bar gets a rest in front, so the rest line up.
+    const first = $("riff").value === "score" ? pickup() : null;
+    // Only where the tab's bars are as long as the score's.
+    const short =
+      first !== null && passage.measures[0].meter.unit === 4
+        ? perBar() - first
+        : 0;
+    const notes = tab.notes;
+    own().tab = tab.text(
+      short > 1e-6 ? [{ positions: [], beats: short }, ...notes] : notes,
+      { bar: perBar() },
+    );
     setMode("write");
   });
 
@@ -953,7 +973,9 @@
       return;
     }
     if (mode !== "write" || event.altKey) return;
-    const key = event.key.toLowerCase();
+    // A French keyboard types & on its 1 key: without Shift the key itself counts.
+    const digit = !event.shiftKey && /^Digit(\d)$/.exec(event.code)?.[1];
+    const key = digit || event.key.toLowerCase();
     const command = event.ctrlKey || event.metaKey;
     const last = tab.notes.length;
     const go = (index) => {
@@ -1153,20 +1175,21 @@
         );
       }
       const effective = Math.round(bpm);
+      if (pass > 0) {
+        // Counted here: ui() leaves out what a hidden tab would have drawn.
+        loops += 1;
+        sessionBest = Math.max(sessionBest, effective);
+        if (effective > best()) {
+          bests[riffKey()] = effective;
+          persist();
+        }
+      }
       ui(() => {
         // Keep the end of the last pass falling while the next one comes in.
         const now = lab.clock.inputTime();
         shown = [...shown.filter((n) => n.time > now - 1), ...falling];
         highway.show(shown);
-        if (pass > 0) {
-          loops += 1;
-          sessionBest = Math.max(sessionBest, effective);
-          if (effective > best()) {
-            bests[riffKey()] = effective;
-            persist();
-          }
-          report();
-        }
+        if (pass > 0) report();
         $("tempo").value = effective;
         showShare();
         $("status").textContent =
@@ -1320,8 +1343,25 @@
     else stopped(); // its sound was still loading
   });
   lab.clock.on("stop", stopped);
-  lab.clock.onBeat(({ time, beat }) => {
-    if (clicks()) lab.sound.click(time, { accent: beat === 0 });
+  /** Whether a beat of the clock begins a bar: a score's own bars, whose first can be a short pickup. */
+  function accented(bar, beat) {
+    if ($("riff").value !== "score") return beat === 0;
+    const { measures } = passage;
+    const at = bar * perBar() + beat;
+    const first = pickup();
+    // After a pickup of, say, an eighth note no bar begins on a beat of the clock: the beat after it, then.
+    const late = first === null ? 0 : Math.ceil(first - 1e-6) - first;
+    return measures.some(
+      ({ start }, i) =>
+        !(i === 0 && first !== null) &&
+        Math.abs(start - measures[0].start + late - at) < 1e-3,
+    );
+  }
+  lab.clock.onBeat(({ time, bar, beat, countingIn }) => {
+    if (clicks())
+      lab.sound.click(time, {
+        accent: countingIn ? beat === 0 : accented(bar, beat),
+      });
   });
 
   // Keep the linked riff on opening, but make the passage picked above the tool easy to find.

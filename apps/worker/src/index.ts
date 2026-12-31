@@ -6,7 +6,7 @@ import { drawPicture, PictureUses } from "./pictures/picture";
 import { AdminReports } from "./admin/admin-reports";
 import { createOpenRouterModel } from "@practice-lab/generator";
 import { createFreeApp } from "./app";
-import { createFeedbackApp } from "./feedback/feedback";
+import { createFeedbackApp, forgetOldSends } from "./feedback/feedback";
 import { appCheckVerifier, firebaseVerifier } from "./accounts/auth";
 import { firestoreLessonRooms } from "./teaching/lesson-room";
 import {
@@ -20,7 +20,7 @@ import { FreeStore, type D1Database } from "./ai/store";
 import { CreditLedger } from "./credits/ledger";
 import { RewardFeedbackStore } from "./feedback/reward-feedback";
 import { PaymentRecords } from "./credits/payments";
-import { upstreamCredit } from "./ai/upstream";
+import { keyRefused, upstreamCredit } from "./ai/upstream";
 import { buildAdminContext, type AdminContext } from "./admin/admin-context";
 import { adminDocs } from "./admin/admin-docs";
 import { docsLibrary } from "./admin/docs-library";
@@ -111,6 +111,7 @@ export default {
           .filter(Boolean),
         repo: String(env.FEEDBACK_REPO ?? ""),
         token: env.GITHUB_TOKEN,
+        hashSecret: env.STEMS_SECRET || env.GITHUB_TOKEN,
         db: env.DB,
         ...(env.ALERT_EMAIL && env.ALERT_TO && env.ALERT_FROM
           ? {
@@ -327,7 +328,12 @@ export default {
     context: ExecutionContext,
   ): Promise<void> {
     const env = withSettings(bindings);
-    // Apart from the alert: neither stops the other.
+    // Apart from the alert: none stops another.
+    context.waitUntil(
+      forgetOldSends(env.DB, new Date()).catch((error: unknown) =>
+        console.error("feedback sweep failed", error),
+      ),
+    );
     context.waitUntil(
       sweepUnused(
         cloudDeps(env, env.DB, async () => null),
@@ -361,6 +367,10 @@ export default {
                     now: Date.now(),
                   }),
               }
+            : {}),
+          // Checked apart when the paid key is the one checked above.
+          ...(env.OPENROUTER_PAID_KEY && env.OPENROUTER_API_KEY
+            ? { freeKeyRefused: () => keyRefused(env.OPENROUTER_API_KEY!) }
             : {}),
           adminUrl: `${config.appOrigins[0] ?? "https://practicelabmusic.com"}/admin`,
           ...(env.ALERT_EMAIL && to && from

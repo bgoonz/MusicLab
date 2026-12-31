@@ -89,8 +89,6 @@ export class FakeDropbox {
   readonly folders = new Map<string, string>();
   /** Every version of every file, oldest first, until it is deleted for good. */
   versions: Version[] = [];
-  /** When a path's last file was deleted; a file that was moved away has no date. */
-  readonly #deleted = new Map<string, string>();
   /** Paths in the order they changed: a cursor is a place in it. */
   #log: string[] = [];
   #next = 0;
@@ -194,9 +192,8 @@ export class FakeDropbox {
           ),
           has_more: false,
           is_deleted: !live,
-          ...(!live && this.#deleted.has(path)
-            ? { server_deleted: this.#deleted.get(path) }
-            : {}),
+          // Of one that was moved away too, also out of the app's folder (tried on 30 December 2026).
+          ...(live ? {} : { server_deleted: "2026-12-29T12:00:00Z" }),
         });
       }
       case "download": {
@@ -348,10 +345,9 @@ export class FakeDropbox {
     this.#log.push(lower(item.path));
   }
 
-  /** Gone from its path, without a date: moved. */
+  /** Moved away from its path. */
   #leave(item: Item) {
     this.files.delete(lower(item.path));
-    this.#deleted.delete(lower(item.path));
     this.#log.push(lower(item.path));
   }
 
@@ -447,6 +443,14 @@ export class FakeDropbox {
     this.#put({ ...item, version: { ...item.version, bytes, modified } });
   }
 
+  /** Back from Dropbox's deleted files, as the same file with a new version. */
+  restoreThere(path: string) {
+    const last = this.versions.findLast(
+      (version) => lower(version.path) === lower(path),
+    )!;
+    this.#put({ id: last.id, path: this.#settle(last.path), version: last });
+  }
+
   /** A file, or a folder with all that is in it. */
   moveThere(from: string, to: string) {
     const at = lower(from);
@@ -462,7 +466,6 @@ export class FakeDropbox {
     this.#forgetFolder(at);
     for (const file of inside) {
       this.files.delete(lower(file.path));
-      this.#deleted.delete(lower(file.path));
       this.#put({
         ...file,
         path: this.#settle(to + file.path.slice(from.length)),
@@ -476,10 +479,7 @@ export class FakeDropbox {
     const files = [...this.files.keys()].filter(
       (file) => file === at || file.startsWith(`${at}/`),
     );
-    for (const file of files) {
-      this.files.delete(file);
-      this.#deleted.set(file, "2026-12-29T12:00:00Z");
-    }
+    for (const file of files) this.files.delete(file);
     this.#forgetFolder(at);
   }
 
@@ -492,15 +492,12 @@ export class FakeDropbox {
 
   /** The whole `Apps/Practice Lab`. */
   deleteFolder() {
-    for (const file of [...this.files.keys()]) {
-      this.files.delete(file);
-      this.#deleted.set(file, "2026-12-29T12:00:00Z");
-    }
+    this.files.clear();
     this.folders.clear();
     this.noFolder = true;
   }
 
-  /** Moved somewhere else in their Dropbox, where this app can't see. */
+  /** Moved somewhere else in their Dropbox, where this app can't see: it looks deleted from here. */
   moveOut(path: string) {
     this.#leave(this.files.get(lower(path))!);
   }

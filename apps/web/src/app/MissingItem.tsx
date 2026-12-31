@@ -1,27 +1,34 @@
 import { useEffect, useState } from "react";
 import { t } from "../i18n";
-import { ButtonLink, PageHeader } from "../ui";
+import { useLocation, useNavigate } from "react-router";
+import { PageHeader } from "../ui";
 import { lostScene } from "../art/scenes";
+import { MoveButton } from "./move-to-account";
 import { NotFoundPage, PageLoading } from "./load";
 import { useServices, type Services } from "./services";
 
 /**
  * Nothing under this address in the account. Signed in, it may be something made on this device before
  * signing in and not moved yet (signing in from its own page used to say it "may have been deleted"): then
- * say where it is and how to move it. Anything else is not found.
+ * say where it is and offer to move it here. Anything else is not found.
  */
 export function MissingItem({
   id,
   find,
   detail,
   back,
+  onMoved,
 }: {
   id: string | undefined;
   /** Looks the id up among what is kept on this device. Pass a function that stays the same. */
   find: (device: Services["device"], id: string) => Promise<unknown>;
   detail: string;
   back?: { to: string; label: string };
+  /** It is in the account now, under the same address: read it again. */
+  onMoved: () => void;
 }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, device } = useServices();
   const looks = Boolean(id) && !user.isGuest;
   const [here, setHere] = useState<boolean | null>(null);
@@ -46,13 +53,27 @@ export function MissingItem({
         art={lostScene}
         title={t("Still on this device")}
         lede={t(
-          "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: on the home page, press Move to my account.",
+          "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.",
         )}
       />
       <div className="row">
-        <ButtonLink variant="primary" to="/">
-          {t("Go to the home page")}
-        </ButtonLink>
+        <MoveButton
+          onMoved={(renamed) => {
+            // The account had something else under its id (a deleted tool): it has a new address.
+            const now = renamed.get(id!);
+            if (now)
+              navigate(
+                pathname.replace(
+                  encodeURIComponent(id!),
+                  encodeURIComponent(now),
+                ),
+                {
+                  replace: true,
+                },
+              );
+            else onMoved();
+          }}
+        />
       </div>
     </main>
   );

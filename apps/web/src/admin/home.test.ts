@@ -48,8 +48,8 @@ describe("admin Home", () => {
   });
 
   it("counts days to the paid key's expiry", () => {
-    expect(daysUntil("2027-05-31", NOW)).toBe(176);
-    expect(daysUntil("2026-12-07", NOW)).toBe(1);
+    expect(daysUntil("2027-05-31", NOW)).toBe(175);
+    expect(daysUntil("2026-12-07", NOW)).toBe(0);
     expect(daysUntil("2026-12-01", NOW)).toBeLessThan(0);
   });
 

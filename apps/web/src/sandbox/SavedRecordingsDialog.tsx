@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { acceptsFile } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../app/Modal";
@@ -22,7 +23,7 @@ const SEARCH_FROM = 8;
 
 function shortDate(ms: number, now = new Date()): string {
   const date = new Date(ms);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
