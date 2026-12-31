@@ -217,6 +217,14 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
    */
   z.object({ kind: z.literal("my-files"), available: z.boolean() }),
   /**
+   * lab.media.transcribe takes `instruments` from now (init's `mediaParts`): the Worker's answer came after the tool
+   * had started, as on a slow connection. `notesBy` is init's `mediaNotesBy`. Sandboxes from before it drop the message.
+   */
+  z.object({
+    kind: z.literal("media-parts"),
+    notesBy: z.string().max(200).optional(),
+  }),
+  /**
    * The musician chose other instrument sounds under Settings (init's `sounds`): instruments change over
    * the next time they play. Sandboxes from before it drop the message.
    */

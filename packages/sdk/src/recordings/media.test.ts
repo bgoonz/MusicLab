@@ -59,6 +59,22 @@ describe("lab.media", () => {
     ).rejects.toThrow(RangeError);
   });
 
+  it("hears later that instruments can be written apart, and tells listeners", () => {
+    const { api, emit } = setup<ReturnType<typeof createMedia>>(createMedia);
+    const seen: boolean[] = [];
+    api.onChange(() => seen.push(api.canHearParts));
+    expect(api.canHearParts).toBe(false);
+    emit({ kind: "media-parts" });
+    expect(api.canHearParts).toBe(true);
+    expect(seen).toEqual([true]);
+    expect(api.notesBy).toBe("MuScriptor (Kyutai, Mirelo)");
+    emit({ kind: "media-parts", notesBy: "MuScriptor and Dettato" });
+    expect(api.notesBy).toBe("MuScriptor and Dettato");
+    const barred = setup<ReturnType<typeof createMedia>>(createMedia, false);
+    barred.emit({ kind: "media-parts" });
+    expect(barred.api.canHearParts).toBe(false);
+  });
+
   it("keeps the player's state and peaks, and tells listeners", () => {
     const { api, emit } = setup<ReturnType<typeof createMedia>>(createMedia);
     const seen: number[] = [];

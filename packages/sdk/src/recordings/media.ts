@@ -75,7 +75,7 @@ export function createMedia(
   opens: { open: boolean; link: boolean } = { open: false, link: false },
   /** The host's media.transcribe takes `lines` and sends progress (its init said mediaLines). */
   hearsLines = false,
-  /** The host's media.transcribe takes `instruments` (its init said mediaParts). */
+  /** The host's media.transcribe takes `instruments` (its init said mediaParts, or a "media-parts" input does later). */
   hearsParts = false,
   /** The models a musician may choose for a separated song's parts (its init's mediaModels). */
   partModels: readonly MediaPartModels[] = [],
@@ -99,6 +99,12 @@ export function createMedia(
       }
       if (event.kind === "transcribing") {
         heard?.(event.fraction);
+        return;
+      }
+      if (event.kind === "media-parts") {
+        hearsParts = true;
+        notesBy = event.notesBy ?? notesBy;
+        for (const listener of listeners) listener(state);
         return;
       }
       if (event.kind !== "media") return;
@@ -343,7 +349,8 @@ export function createMedia(
      * the app's MuScriptor service is offered (free up to a monthly budget, from 20 December 2026) or a
      * development build runs MuScriptor on the developer's own computer (services/transcription/README.md);
      * elsewhere it is false and `instruments` is left out. A song refused there (the budget spent) fails with
-     * a sentence to show, and the tool writes it the usual way.
+     * a sentence to show, and the tool writes it the usual way. It can turn true a moment after the tool starts
+     * (a slow connection): onChange's listeners are then called.
      */
     get canHearParts(): boolean {
       return allowed && hearsParts;

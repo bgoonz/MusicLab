@@ -895,9 +895,13 @@ function RunningFrame({
               kit.monoSamples(await file.arrayBuffer()),
             );
             // MuScriptor writing each instrument named: on this computer in a development build told where it
-            // runs, else on the app's service when the Worker offers it (asked as the tool starts).
+            // runs, else on the app's service when the Worker offers it (asked as the tool starts, and the tool is
+            // told when the answer comes later than that).
             const local = kit.localPartsOrigin();
-            if (!local) void kit.notesAreOffered();
+            if (!local)
+              void kit
+                .notesAreOffered()
+                .then(() => controller.current?.sendMediaParts());
             else void kit.askLocalModels(local);
             const hearParts = local
               ? kit.createLocalParts(local)
