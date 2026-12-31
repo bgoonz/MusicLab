@@ -2,6 +2,7 @@ import { forgetPublishedIds } from "../library/published-ids";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { CATEGORIES } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
+import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useServices } from "../app/services";
@@ -12,7 +13,9 @@ import {
   sweepOrphansOnce,
   INSTRUMENTS,
   LEVELS,
+  LIST_LIMIT,
   RATING_MAX,
+  asCard,
   communityKey,
   addedFromCommunityLabel,
   latestPublication,
@@ -108,6 +111,8 @@ export function CommunityPage() {
   const [addPressed, setAddPressed] = useState<{ id: string; gone?: true }>();
   // The list reads cards (no tool, no picture), and the pictures and ratings of the cards on screen.
   const [tools, setTools] = useState<CardData[] | null>(null);
+  /** Everything you published, however long ago: the list holds only the newest (null until read, or if it can't be). */
+  const [published, setPublished] = useState<CardData[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [ratings, setRatings] = useState<Record<string, RatingSummary>>({});
   const [images, setImages] = useState<Record<string, string>>({});
@@ -149,10 +154,16 @@ export function CommunityPage() {
     };
   }, [myTools, mineKey]);
 
+  /** Entries that came out of the community leave both lists. */
+  const dropCards = (gone: (id: string) => boolean) => {
+    for (const set of [setTools, setPublished])
+      set((list) => list?.filter((t) => !gone(t.id)) ?? null);
+  };
+
   /** Delete one of your tools (it goes to Recently deleted), which also takes it out of the community. */
   async function deleteOriginal(tool: CardData) {
     if (!(await deleteTool({ id: tool.toolId, title: tool.title }))) return;
-    setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
+    dropCards((id) => id === tool.id);
     setLibraryIds(
       (ids) => new Set([...ids].filter((id) => id !== tool.toolId)),
     );
@@ -198,9 +209,7 @@ export function CommunityPage() {
       (ids) => {
         if (!live || !ids.length) return;
         for (const id of ids) swept.current.add(id);
-        setTools(
-          (list) => list?.filter((t) => !swept.current.has(t.id)) ?? null,
-        );
+        dropCards((id) => swept.current.has(id));
       },
       () => {},
     );
@@ -235,6 +244,29 @@ export function CommunityPage() {
       live = false;
     };
   }, [community, reload, retry]);
+
+  useEffect(() => {
+    let live = true;
+    if (IS_NATIVE || !community.canWrite(user)) return setPublished(null);
+    community.listBy(user.id).then(
+      (entries) =>
+        live &&
+        setPublished(
+          entries
+            // As the list: an entry held back by a feature flag isn't there.
+            .filter(
+              ({ id }) =>
+                isPublishedToolAvailable(id) && !swept.current.has(id),
+            )
+            .sort((a, b) => b.updatedAt - a.updatedAt)
+            .map(asCard),
+        ),
+      () => live && setPublished(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [community, user, reload]);
 
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -344,7 +376,7 @@ export function CommunityPage() {
     try {
       await community.unpublish(tool.id);
       forgetPublishedIds(community, user.id);
-      setTools((list) => list?.filter((t) => t.id !== tool.id) ?? null);
+      dropCards((id) => id === tool.id);
     } catch (e) {
       setUnpublishError(
         explainActionError(
@@ -381,7 +413,9 @@ export function CommunityPage() {
     }, t("Couldn't add it to your library."));
   }
 
-  const mine = (tools ?? []).filter((tool) => tool.ownerId === user.id);
+  const mine = (published ?? tools ?? []).filter(
+    (tool) => tool.ownerId === user.id,
+  );
   const filtered = Boolean(search || category || instrument || level);
 
   return (
@@ -545,7 +579,13 @@ export function CommunityPage() {
           {/* The same element whatever a search finds, so a screen reader says how many. */}
           <div aria-live="polite">
             {shown.length === 0 ? (
-              <EmptyState>{t("No tools match.")}</EmptyState>
+              <EmptyState>
+                {(tools?.length ?? 0) >= LIST_LIMIT
+                  ? t("No match among the {count} newest tools.", {
+                      count: LIST_LIMIT,
+                    })
+                  : t("No tools match.")}
+              </EmptyState>
             ) : (
               <p className={c("count")}>
                 {filtered

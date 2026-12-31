@@ -26,6 +26,7 @@ import {
 import { sentOrQueued } from "../services/queued-write";
 import { Notice } from "../ui";
 import type { ToolCommand } from "./commands";
+import { bringPendingSetup } from "./keep-score";
 import shared from "./SettingsLink.module.css";
 import styles from "./SaveSetup.module.css";
 
@@ -42,7 +43,8 @@ export function useToolSetup(
   tool: { ref: SetupTool; title: string } | null,
   linkSettings: SettingValues | null,
 ) {
-  const { setups, progress } = useServices();
+  const services = useServices();
+  const { setups, progress } = services;
   const [params] = useSearchParams();
   const param = params.get(SETUP_PARAM);
   const wanted = param && isSetupId(param) ? param : null;
@@ -50,6 +52,7 @@ export function useToolSetup(
 
   const read = useLoad<SetupRecord | null>(async () => {
     if (!wanted || !tool) return null;
+    await bringPendingSetup(services, wanted);
     const found = await setups.get(wanted);
     return found && setupFits(found, tool.ref) ? found : null;
   }, [wanted, refKey, setups]);

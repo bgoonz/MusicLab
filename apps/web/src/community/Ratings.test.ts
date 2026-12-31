@@ -51,6 +51,30 @@ it("keeps a rating picked before signing in, and clears it for another account",
   expect(score().value).toBe(0);
 });
 
+it("waits for the review you wrote before, and never posts over it unseen", async () => {
+  type Own = { uid: string; rating: number; text: string };
+  let answer: (own: Own) => void = () => {};
+  services.user = { id: "ana", name: "Ana", isGuest: false };
+  services.community.review = (() =>
+    new Promise<Own>((resolve) => (answer = resolve))) as never;
+  const saveReview = vi.fn(async (review: object) => review);
+  Object.assign(services.community, { saveReview });
+  const form = mount(() => RatingsOf({ toolKey: "a" }));
+  await form.settle();
+  const byTestId = (id: string) =>
+    find(form.result, (e) => e.props["data-testid"] === id);
+  const score = () => find(form.result, (e) => e.type === ScoreInput)!.props;
+  (score().onChange as (value: number) => void)(8);
+  await form.settle();
+  expect(byTestId("save-review")!.props.disabled).toBe(true);
+  answer({ uid: "ana", rating: 3, text: "Helped a lot" });
+  await form.settle();
+  // The number picked meanwhile stays; the words written before are there again.
+  expect(score().value).toBe(8);
+  expect(byTestId("review-text")!.props.value).toBe("Helped a lot");
+  expect(byTestId("save-review")!.props.disabled).toBe(false);
+});
+
 it("an arrow key in the rating takes the focus to the new number", () => {
   const onChange = vi.fn();
   const buttons = Array.from({ length: 10 }, () => ({ focus: vi.fn() }));

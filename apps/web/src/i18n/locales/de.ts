@@ -2476,6 +2476,11 @@ const catalog: Catalog = {
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Für Sängerinnen und Sänger: Sirenen, Fünftonleitern und Lippenflattern in deinem eigenen bequemen Umfang, die in Halbtonschritten bis nach oben steigen und wieder herunter.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Wähl deine Stimmlage, oder tippe auf „Find my range“ und sing einen bequemen tiefen Ton, dann einen bequemen hohen. Wähl eine Übung und tippe auf „Start“: Du hörst die Tonart und das Muster und singst es nach, oder du singst mit dem Klavier mit. Die Tonart steigt jedes Mal um einen Halbton bis zum oberen Ende deines Umfangs und geht dann wieder hinunter. Mit den Pfeilen neben der Tonart kommst du tiefer oder höher. Drücke nie: Wenn sich eine Tonart anstrengend anfühlt, geh tiefer oder hör auf.",
   "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Dieses Tool wurde in einem anderen Tab oder auf einem anderen Gerät geändert. Jetzt ist die neueste Version hier: Probier sie aus und wähl dann noch einmal.",
+  "The picture was removed.": "Das Bild wurde entfernt.",
+  "Delete this comment?": "Diesen Kommentar löschen?",
+  "Its replies go too. It can't be undone.": "Auch die Antworten darauf werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  "Delete comment": "Kommentar löschen",
+  "No match among the {count} newest tools.": "Kein Treffer unter den {count} neuesten Tools.",
 };
 
 export default catalog;

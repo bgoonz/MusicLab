@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { useConfirm } from "../app/ConfirmDialog";
 import { useServices } from "../app/services";
 import { publishedId, unpublishTool } from "../services/community";
-import { forgetOpened } from "../services/recent";
+import { forgetOpened, restoreOpened } from "../services/recent";
 import { showUndo } from "../app/undo";
 import { announceToolRestored } from "./tool-events";
 import { DELETED_KEEP_DAYS, type ToolRecord } from "../services/tools";
@@ -81,7 +81,8 @@ export function useDeleteTool() {
       } catch (error) {
         return failed(error);
       }
-      forgetOpened(user.id, `/t/${record.id}`);
+      const path = `/t/${record.id}`;
+      const opened = forgetOpened(user.id, path);
       if (!published)
         showUndo({
           message: t('Deleted "{title}". It\'s in Recently deleted.', {
@@ -89,6 +90,7 @@ export function useDeleteTool() {
           }),
           onUndo: async () => {
             await tools.restore(record.id);
+            restoreOpened(user.id, path, opened);
             announceToolRestored(record.id);
           },
         });

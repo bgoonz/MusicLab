@@ -49,6 +49,7 @@ vi.mock("../services/drawings", () => ({
   replaceDrawing: mocks.replace,
 }));
 
+import { currentUndo } from "../app/undo";
 import { ToolCard } from "./ToolCard";
 
 const OLD = "engraving1;640 328;iM8 8L632 8L632 320Z";
@@ -111,6 +112,12 @@ it("one press takes the picture off, and then it can be drawn again", async () =
   expect(t.shown()).toBe("");
   expect(t.item("card-remove-picture")).toBeNull();
   expect(t.item("card-redraw")!.props.children).toBe("Draw a picture");
+
+  // Undo puts the same one back: drawing another would give a different picture.
+  await currentUndo()!.onUndo!();
+  await t.settle();
+  expect(mocks.replace).toHaveBeenLastCalledWith(expect.anything(), "t1", OLD);
+  expect(t.shown()).toBe(OLD);
 });
 
 it("offers neither where the picture isn't shown, and no drawing signed out or with No AI on", async () => {

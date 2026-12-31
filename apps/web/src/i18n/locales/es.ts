@@ -2476,6 +2476,11 @@ const catalog: Catalog = {
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantantes: sirenas, escalas de cinco notas y trinos de labios en tu propio registro cómodo, subiendo de semitono en semitono hasta arriba y volviendo a bajar.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Elige tu voz, o pulsa «Find my range» y canta una nota grave cómoda y luego una aguda cómoda. Elige un ejercicio y pulsa «Start»: oyes la tonalidad y el patrón, y lo cantas después, o cantas junto con el piano. La tonalidad sube un semitono cada vez hasta lo alto de tu rango y luego vuelve a bajar. Las flechas junto a la tonalidad te llevan más grave o más agudo. Nunca fuerces: si una tonalidad te resulta tensa, baja o para.",
   "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Esta herramienta se cambió en otra pestaña o en otro dispositivo. Ahora tienes aquí la versión más reciente: pruébala y vuelve a elegir.",
+  "The picture was removed.": "Se quitó la imagen.",
+  "Delete this comment?": "¿Eliminar este comentario?",
+  "Its replies go too. It can't be undone.": "También se eliminan sus respuestas. No se puede deshacer.",
+  "Delete comment": "Eliminar comentario",
+  "No match among the {count} newest tools.": "Ninguna coincidencia entre las {count} herramientas más recientes.",
 };
 
 export default catalog;

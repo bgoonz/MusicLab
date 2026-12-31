@@ -1,4 +1,7 @@
 import type { SessionResult } from "@practice-lab/protocol";
+import type { Services } from "../app/services";
+import { moveDeviceProgress } from "../services/move";
+import { setupKey } from "../services/setups";
 
 /**
  * "Sign in to keep your score" on the public tool pages (/practice/:slug and /community/:id), Bryan's
@@ -48,3 +51,27 @@ export const session = {
     }
   },
 };
+
+/**
+ * The score was made in a saved setup, which is kept per person too: after signing in from the prompt, that one
+ * setup moves into the account with its state, before the page looks it up. A failure leaves it to be tried again.
+ */
+export async function bringPendingSetup(
+  {
+    user,
+    device,
+    setups,
+    progress,
+  }: Pick<Services, "user" | "device" | "setups" | "progress">,
+  id: string,
+): Promise<void> {
+  const key = setupKey(id);
+  if (user.isGuest || session.get(KEEP_SCORE_PENDING) !== key) return;
+  await moveDeviceProgress(device.progress, progress, [key]);
+  const mine = await device.setups.get(id);
+  if (mine) {
+    if (!(await setups.get(id))) await setups.save(mine);
+    await device.setups.remove(id);
+  }
+  session.remove(KEEP_SCORE_PENDING);
+}
