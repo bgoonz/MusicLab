@@ -132,7 +132,13 @@ describe("Play It as Written: first run", () => {
       options: { value: string }[];
     };
     expect(reads.default).toBe("C");
-    expect(reads.options.map((o) => o.value)).toEqual(["C", "Bb", "Eb", "F"]);
+    const values = ["C", "Bb", "Bb-tenor", "Eb", "Eb-baritone", "F"];
+    expect(reads.options.map((o) => o.value)).toEqual(values);
+    // The menu has the same choices as the setting.
+    const menu = /<select id="reads">([\s\S]*?)<\/select>/.exec(source)![1]!;
+    expect([...menu.matchAll(/value="([^"]+)"/g)].map((m) => m[1])).toEqual(
+      values,
+    );
     expect(source).toMatch(/\n {4}reads: "C",\n/);
   });
 });
@@ -325,6 +331,24 @@ describe("Play It as Written: a passage from a file", () => {
     );
     expect(shift).toBe(-transpose);
   });
+  it.each([
+    ["C", 0],
+    ["Bb", 2],
+    ["Bb-tenor", 14],
+    ["Eb", 9],
+    ["Eb-baritone", 21],
+    ["F", 7],
+  ])("my instrument reads %s: written %i half steps above", (reads, up) => {
+    const shift = runScript(
+      `${cut(["function readsShift(", "function shiftOf("])} return readsShift();`,
+      {
+        lab: { score: { pitch } },
+        setting: { input: { value: "mic" }, reads: { value: reads } },
+        octaveShift: 0,
+      },
+    );
+    expect(shift).toBe(up);
+  });
   it("hears a piece from the library where its part is written too", async () => {
     const scope: Record<string, any> = {
       lab: {
@@ -484,4 +508,16 @@ describe("Play It as Written: waiting for a transposing part", () => {
     // A written C from a clarinet at concert C is a written D, so it is wrong.
     expect(waiting([60], -2, 60)).toBe("wrong 62");
   });
+});
+
+it("Play It as Written: a run with nothing right is no best", () => {
+  const isBest = (head: string, bests: object, points: number) =>
+    runScript(`${cutScript("sight-reading-listen.html", head)} return best;`, {
+      ...{ bests, key: "k", percent: points, result: { score: points } },
+    });
+  for (const head of ["const best = percent", "const best = result.score"]) {
+    expect(isBest(head, {}, 0)).toBe(false);
+    expect(isBest(head, {}, 40)).toBe(true);
+    expect(isBest(head, { k: 40 }, 40)).toBe(false);
+  }
 });

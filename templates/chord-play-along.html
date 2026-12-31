@@ -628,7 +628,7 @@
             Jazz blues in F
           </option>
           <option
-            value="Cm7 | % | Fm7 | % | Cm7 | % | Abmaj7 | G7 | Cm7 | % | Dm7b5 | G7 |"
+            value="Cm7 | % | % | % | Fm7 | % | Cm7 | % | Ab7 | G7 | Cm7 | Dm7b5 G7 |"
             data-groove="swing"
             data-bass="walking"
           >
@@ -1069,6 +1069,13 @@ C G Am F</textarea
     if (!chartKeys.has(shown))
       chartKeys.set(shown, spelledKey(symbolsOf(shown), true));
     return chartKeys.get(shown);
+  }
+  /** The key to name on screen: null when several fit equally (C G). */
+  const namedKeys = new WeakMap();
+  function namedKey(shown) {
+    if (!namedKeys.has(shown))
+      namedKeys.set(shown, spelledKey(symbolsOf(shown)));
+    return namedKeys.get(shown);
   }
   /** A function naming each chord as a Roman numeral in the chart's key, or null when there is no key. */
   function numeralsFor(symbols) {
@@ -1611,7 +1618,7 @@ C G Am F</textarea
   const SHAPE_DEGREES = {
     "1P": "root",
     "2m": "♭9",
-    "2M": "9",
+    "2M": "2nd",
     "2A": "♯9",
     "3m": "minor 3rd",
     "3M": "major 3rd",
@@ -2138,7 +2145,10 @@ C G Am F</textarea
   let changing = false; // a chord being shaped (pressed in the chart, or just added): a note changes it
   let adding = false; // the chord being shaped is a new one, until Next chord
   let chose = false; // the musician has picked something, so its shape or scale is the one to show
+  // What Undo puts back: { text, feel }, with the drums and bass a ready-made progression changed too.
   const undoTexts = [];
+  let keptText = ""; // the chords as last saved: what a run of typing starts from
+  let typing = false; // in a run of typing, which one Undo takes back
 
   const typedChords = () => chordTokens($("progression").value);
   const chosenIndex = (tokens) =>
@@ -2147,8 +2157,9 @@ C G Am F</textarea
     const tokens = typedChords();
     return plain(tokens[chosenIndex(tokens)]?.text ?? "");
   }
-  function remember() {
-    undoTexts.push($("progression").value);
+  function remember(text = $("progression").value, feel = null) {
+    typing = false;
+    undoTexts.push({ text, feel });
     if (undoTexts.length > 50) undoTexts.shift();
   }
 
@@ -2178,7 +2189,7 @@ C G Am F</textarea
     } catch {}
     if (notes?.length && bass) notes = [`${bass}2`, ...notes];
     if (notes?.length)
-      lab.sound.notes(notes, "2n", undefined, {
+      lab.sound.notes(notes, "2n", lab.sound.pressTime(), {
         instrument: $("sound").value,
       });
   }
@@ -2318,8 +2329,13 @@ C G Am F</textarea
   $("undo").addEventListener("click", () => {
     if (!undoTexts.length) return;
     stopPicking();
-    $("progression").value = undoTexts.pop();
-    read();
+    typing = false;
+    const { text, feel } = undoTexts.pop();
+    $("progression").value = text;
+    if (feel) {
+      $("bass").value = feel.bass;
+      setGroove(feel.drums);
+    } else read();
     applyLoop();
     persist();
   });
@@ -2528,7 +2544,7 @@ C G Am F</textarea
           : "";
       const keyText =
         $("keys").value !== "off" || $("switch").checked
-          ? ` · in ${asWritten(firstChord(shown), shown)}`
+          ? ` · in ${asWritten(namedKey(shown) ?? firstChord(shown), shown)}`
           : "";
       ui(() => {
         if (shownShift !== here) {
@@ -2587,7 +2603,7 @@ C G Am F</textarea
     const { from, to } = loopBars();
     const looped =
       $("loop").checked && passesPlayed
-        ? `, looping bars ${from}–${to} ${passesPlayed} times`
+        ? `, looping ${from === to ? `bar ${from}` : `bars ${from}–${to}`} ${passesPlayed === 1 ? "once" : `${passesPlayed} times`}`
         : "";
     const part =
       $("bass").value === "off"
@@ -2603,7 +2619,7 @@ C G Am F</textarea
           .join(" ");
     lab.result({
       summary:
-        `${barsPlayed} bars of ${what}${part} up to ${topBpm} BPM${looped}`.slice(
+        `${barsPlayed} ${barsPlayed === 1 ? "bar" : "bars"} of ${what}${part} up to ${topBpm} BPM${looped}`.slice(
           0,
           200,
         ),
@@ -2619,6 +2635,7 @@ C G Am F</textarea
 
   let kept = null; // what the musician had saved
   function persist() {
+    keptText = $("progression").value;
     const now = {
       progression: $("progression").value,
       barsPerChord: Number($("barsPerChord").value),
@@ -2654,15 +2671,19 @@ C G Am F</textarea
   }
 
   $("progression").addEventListener("input", () => {
+    if (!typing) remember(keptText);
+    typing = true;
     stopPicking();
     read();
     applyLoop();
     persist();
   });
+  // Leaving the box ends the run.
+  $("progression").addEventListener("change", () => (typing = false));
   $("examples").addEventListener("change", (event) => {
     const option = event.target.selectedOptions[0];
     if (!option?.value) return;
-    remember();
+    remember(undefined, { drums: $("drums").value, bass: $("bass").value });
     stopPicking();
     $("progression").value = option.value;
     if (option.dataset.bass) $("bass").value = option.dataset.bass;
@@ -2789,7 +2810,7 @@ C G Am F</textarea
     const start = lab.settings.preset
       ? { ...saved, ...lab.settings.values }
       : { ...lab.settings.values, ...saved };
-    $("progression").value = start.progression;
+    $("progression").value = keptText = start.progression;
     $("barsPerChord").value = Number(start.barsPerChord);
     $("drums").value = FEEL[start.drums] ? start.drums : "pop";
     // Not presettable: the chord sound and the five-note scales are this tool's own.

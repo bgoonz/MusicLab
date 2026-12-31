@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 import { parseChart } from "../packages/sdk/src/chords/charts";
@@ -62,6 +62,10 @@ describe("Chord Voicing Lab: spellShape", () => {
     expect(spellShape("E", shape)).toContain("3 fret 1 G♯");
   });
 
+  it("calls the 2nd of a sus2 chord its 2nd, and the 9th of a 9 chord its 9th", () => {
+    expect(spellShape("Csus2", null)).toContain("D (2nd)");
+    expect(spellShape("C9", null)).toContain("D (9th)");
+  });
   it("names a B♭ chord's notes with flats", () => {
     const words = spellShape("Bb", guitar("Bb")[0]);
     expect(words).toMatch(/fret \d+ B♭/);
@@ -546,4 +550,124 @@ describe("Chord Play-Along: speeding up a loop", () => {
     expect(range(120, 95).set).toEqual({ from: 0, bars: 2 });
     expect(range(120, 95).line).not.toContain("BPM");
   });
+});
+
+describe("Chord Play-Along: Undo", () => {
+  /** The chords box, the picker's Add, Ready-made and Undo, on the template's own handlers. */
+  function open() {
+    const fields: Record<string, any> = {
+      progression: { value: "C G" },
+      bass: { value: "roots" },
+      drums: { value: "pop" },
+    };
+    const on: Record<string, (event?: object) => void> = {};
+    const $ = (id: string) => {
+      const field = (fields[id] ??= {});
+      field.addEventListener = (type: string, then: () => void) =>
+        (on[`${id} ${type}`] = then);
+      return field;
+    };
+    const { writeChords } = runScript(
+      `${[
+        "const undoTexts =",
+        "let keptText =",
+        "let typing =",
+        "function remember(",
+        "function writeChords(",
+        "function persist() {",
+        '$("undo").addEventListener("click"',
+        '$("progression").addEventListener("input"',
+        '$("progression").addEventListener("change"',
+        '$("examples").addEventListener("change"',
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} persist(); return { writeChords };`,
+      {
+        $,
+        kept: null,
+        loopAt: {},
+        setGroove: (groove: string) => (fields.drums.value = groove),
+        scaleKind: () => "none",
+        shapeKind: () => "none",
+        lab: standIn({ settings: { preset: false }, clock: { bpm: 70 } }),
+      },
+    );
+    return {
+      add: (text: string) => writeChords(text),
+      type(...texts: string[]) {
+        for (const text of texts) {
+          fields.progression.value = text;
+          on["progression input"]!();
+        }
+      },
+      leave: () => on["progression change"]!(),
+      choose: (value: string, bass: string, groove: string) =>
+        on["examples change"]!({
+          target: { selectedOptions: [{ value, dataset: { bass, groove } }] },
+        }),
+      undo: () => on["undo click"]!(),
+      chords: () => fields.progression.value,
+      feel: () => [fields.drums.value, fields.bass.value],
+    };
+  }
+
+  it("takes back a run of typing on its own, then the chord before it", () => {
+    const tool = open();
+    tool.add("C G Am");
+    tool.type("D", "Dm", "Dm7");
+    tool.leave();
+    tool.type("Dm7 G7");
+    tool.undo();
+    expect(tool.chords()).toBe("Dm7");
+    tool.undo();
+    expect(tool.chords()).toBe("C G Am");
+    tool.undo();
+    expect(tool.chords()).toBe("C G");
+  });
+
+  it("puts back the drums and bass a ready-made progression changed", () => {
+    const tool = open();
+    tool.choose("Dm7 G7", "walking", "swing");
+    expect(tool.feel()).toEqual(["swing", "walking"]);
+    tool.undo();
+    expect(tool.chords()).toBe("C G");
+    expect(tool.feel()).toEqual(["pop", "roots"]);
+  });
+});
+
+it("Chord Play-Along names the key, or the first chord when several keys fit", () => {
+  const named = (text: string) =>
+    runScript(
+      `${[
+        "const KEY_TONICS =",
+        "function chartKey(",
+        "function spelledKey(",
+        "const symbolsOf =",
+        "const namedKeys =",
+        "function namedKey(",
+      ]
+        .map((head) => cutScript("chord-play-along.html", head))
+        .join("\n")} return namedKey(shown);`,
+      {
+        lab: { theory: fullTheory() },
+        shown: {
+          bars: text.split(" ").map((symbol) => ({ chords: [{ symbol }] })),
+        },
+      },
+    );
+  expect(named("Dm7 G7 Cmaj7 Cmaj7")).toBe("C");
+  expect(named("Bm7b5 E7 Am7 Am7")).toBe("Am");
+  expect(named("F C")).toBeNull();
+});
+
+it("Chord Play-Along's Minor blues in C has the blues form's twelve bars", () => {
+  const [, chart] = /value="([^"]+)"[^>]*>\s*Minor blues in C/.exec(source)!;
+  const bars = chart!
+    .split("|")
+    .map((bar) => bar.trim())
+    .filter(Boolean);
+  bars.forEach((bar, i) => bar === "%" && (bars[i] = bars[i - 1]!));
+  expect(bars.join(" | ")).toBe(
+    "Cm7 | Cm7 | Cm7 | Cm7 | Fm7 | Fm7 | Cm7 | Cm7 | Ab7 | G7 | Cm7 | Dm7b5 G7",
+  );
 });
