@@ -50,7 +50,7 @@ describe("partsFor", () => {
 
   it("ships each app where its code runs", () => {
     expect(parts(["apps/web/src/app/Sidebar.tsx"])).toEqual(["app"]);
-    expect(parts(["templates/metronome.html"])).toEqual(["app"]);
+    expect(parts(["templates/metronome.html"])).toEqual(["worker", "app"]);
     expect(parts(["apps/sandbox/src/run.ts"])).toEqual(["sandbox"]);
     expect(parts(["apps/worker/src/app.ts"])).toEqual(["worker"]);
     expect(parts(["firestore.rules"])).toEqual(["rules"]);
