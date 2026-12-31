@@ -2193,6 +2193,24 @@ describe("the app's looper", () => {
     expect(takesChanged()).toBe(1);
   });
 
+  it("keeps the layers of a reversed loop backwards too, as its mix is", async () => {
+    const { host, advance, takes } = setup({
+      signal: (frame) => frame / 10_000,
+    });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, trim: false },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "playback", reverse: true }, false);
+    await host.handle({ action: "keep", layers: true }, true);
+    for (const take of await takes.all()) {
+      const wav = new DataView(await take.blob!.arrayBuffer());
+      const at = (frame: number) => wav.getInt16(44 + frame * 2, true);
+      expect(at(200)).toBeGreaterThan(at(1_800));
+    }
+  });
+
   it("records the chosen audio input, and a MIDI keyboard the same way", async () => {
     const { host, advance, chosen } = setup({ signal: () => 0.2 });
     const listed = await host.handle({ action: "sources" }, false);

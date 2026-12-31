@@ -58,9 +58,11 @@ export function DayCard({
   const [over, setOver] = useState(false);
   const firstIndex = (routineId: string) =>
     day.slots.findIndex((slot) => slot.routineId === routineId);
-  const [note, setNote] = useState(day.note);
+  // A day added to a week from another device can come without one.
+  const kept = day.note ?? "";
+  const [note, setNote] = useState(kept);
   const [editingNote, setEditingNote] = useState(false);
-  useEffect(() => setNote(day.note), [day.note]);
+  useEffect(() => setNote(kept), [kept]);
   // "Edit note" on a day that has one: its box is there already, so autoFocus wouldn't reach it.
   const noteBox = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
@@ -86,7 +88,7 @@ export function DayCard({
   const empty = !day.slots.length && !unplanned.length;
   const saveNote = () => {
     setEditingNote(false);
-    if (note !== day.note) onChange((d) => ({ ...d, note }));
+    if (note !== kept) onChange((d) => ({ ...d, note }));
   };
 
   return (

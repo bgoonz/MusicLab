@@ -298,7 +298,7 @@ export async function changeDay(
 }
 
 /** The planner's note under the musician's own, which stays. A day's note holds 500 characters. */
-function joinNotes(own: string, added: string): string {
+function joinNotes(own: string | undefined = "", added: string): string {
   const note = added.trim();
   if (note.includes(own.trim())) return note.slice(0, 500);
   if (own.includes(note)) return own;

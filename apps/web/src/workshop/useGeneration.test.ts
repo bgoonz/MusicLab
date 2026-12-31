@@ -390,6 +390,34 @@ it("collects a build that had already finished when it was cancelled", async () 
   expect(state()).toMatchObject({ busy: false, summary: "Done." });
 });
 
+it("Cancel while a finished build is being saved doesn't save it twice", async () => {
+  const { generation, generator, deps } = setup();
+  const done = {
+    status: "done",
+    event: { type: "tool", tool, summary: "Done." },
+  };
+  const cancelRun = vi.fn(async () => false);
+  Object.assign(generator, { cancelRun, runStatus: async () => done });
+  fake.ai.runLookup = () => generator;
+  let saved = () => {};
+  deps.save.mockImplementation(
+    () => new Promise((resolve) => (saved = () => resolve(tool))),
+  );
+  generation.create("first");
+  await flush();
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(deps.save).toHaveBeenCalledTimes(1);
+  generation.cancel();
+  await flush();
+  saved();
+  await flush();
+  await flush();
+  expect(cancelRun).not.toHaveBeenCalled();
+  expect(fake.reopened).toEqual([]);
+  expect(deps.save).toHaveBeenCalledTimes(1);
+});
+
 it("keeps a build cancelled offline to be asked about, instead of losing it", async () => {
   vi.stubGlobal("navigator", { onLine: false });
   vi.stubGlobal("window", { addEventListener: () => {} });

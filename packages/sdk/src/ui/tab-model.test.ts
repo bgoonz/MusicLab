@@ -228,6 +228,11 @@ describe("writing tab", () => {
       ]),
     ).toBe("2@5b1+0@6m:1/2 z:1/4");
   });
+  it("keeps a note held over the bar line held, and not after a rest", () => {
+    const held = { positions: [], beats: 2, held: true };
+    expect(writeTab([note(3, 4), held])).toBe("3@5:4 | -:2");
+    expect(writeTab([{ positions: [], beats: 4 }, held])).toBe("z:4 | z:2");
+  });
   it("counts triplets to the bar line", () => {
     const text = writeTab(
       Array.from({ length: 13 }, () => note(1, Number((1 / 3).toFixed(6)))),
