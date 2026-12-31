@@ -41,8 +41,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
 
 When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works only with the Worker and service of
-`song-studio-notes-kept`; without them nothing changes. Built on `claude/song-studio-stored-songs`. Part **app**. The privacy page's new sentence is the last commit: **Bryan reads it first**, and it
-must be live before or together with the service. **Next:** try it against that Worker's real answers, then land.
+`song-studio-notes-kept`; without them nothing changes. Built on `claude/song-studio-stored-songs`. Part **app**. The privacy page needs a new sentence (Main Chat has it, for the
+`privacy-corrections` branch): **Bryan reads it first**, and it must be live before or together with the service. **Next:** try it against that Worker's real answers, then land.
 
 ## Latest — Settings lists the separated songs on this device (`claude/song-studio-stored-songs`, 31 December)
 
