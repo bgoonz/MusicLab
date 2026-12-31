@@ -180,6 +180,9 @@ export function HelpPanel() {
               .trim()
               .slice(0, HELP_MAX_MESSAGE) || "(Pointed at it on the page.)",
         }));
+      // Asked again after a failed answer: once is enough.
+      const last = turns.at(-1);
+      if (last?.role === "user" && last.text === text) turns.pop();
       // The history must start with a question.
       while (turns[0]?.role === "assistant") turns.shift();
       const request: HelpRequest = {

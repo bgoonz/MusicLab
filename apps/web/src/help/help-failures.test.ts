@@ -86,3 +86,13 @@ it("gives the question back when its answer fails", async () => {
   expect(card).toMatchObject({ card: "error" });
   expect(typed).toBe("How do I loop?");
 });
+
+it("sends a question asked again after a failure only once", async () => {
+  fake.askHelp.mockRejectedValue(new ConnectionLost());
+  await ask();
+  await ask();
+  expect(fake.askHelp).toHaveBeenCalledTimes(2);
+  expect(fake.askHelp.mock.calls[1]![0].messages).toEqual([
+    { role: "user", text: "How do I loop?" },
+  ]);
+});
