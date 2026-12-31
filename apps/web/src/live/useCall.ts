@@ -27,6 +27,7 @@ import {
   openNewest,
   videoConstraints,
 } from "./open-media";
+import type { MediaOn } from "./this-tab";
 import { addMedia, senderFor, sendVideo, withTrack } from "./peer-media";
 
 export type { CallStats } from "./call-stats";
@@ -150,6 +151,8 @@ interface Options {
   music: boolean;
   /** False once the lesson has ended or the page has handed over to another tab. */
   active: boolean;
+  /** The microphone and camera as the page opens, on or off (default: both on). */
+  startWith?: MediaOn;
   /** STUN plus any TURN relay servers (see useIceServers). */
   iceServers?: RTCIceServer[];
   /** The host is ending the lesson: send the last words, then resolve. */
@@ -164,6 +167,7 @@ export function useCall({
   session,
   music,
   active,
+  startWith = { mic: true, camera: true },
   iceServers = STUN,
   onEnding,
 }: Options) {
@@ -182,8 +186,10 @@ export function useCall({
   const mediaFailedRef = useRef(mediaFailed);
   mediaFailedRef.current = mediaFailed;
   const [stats, setStats] = useState<CallStats | null>(null);
-  const [micOn, setMicOn] = useState(true);
-  const [cameraOn, setCameraOn] = useState(true);
+  const [micOn, setMicOn] = useState(startWith.mic);
+  const [cameraOn, setCameraOn] = useState(startWith.camera);
+  /** False once they turned the camera off themselves (`cameraOn` is also false when there is no camera). */
+  const [cameraWanted, setCameraWanted] = useState(startWith.camera);
   const [everConnected, setEverConnected] = useState(false);
   const [devices, setDevices] = useState<Devices>({ audio: [], video: [] });
   const [audioInput, setAudioInputState] = useState<string | null>(() =>
@@ -237,8 +243,7 @@ export function useCall({
   micOnRef.current = micOn;
   const cameraOnRef = useRef(cameraOn);
   cameraOnRef.current = cameraOn;
-  /** They turned the camera off themselves (`cameraOn` is also false when there is no camera). */
-  const cameraOffRef = useRef(false);
+  const cameraOffRef = useRef(!cameraWanted);
   const audioInputRef = useRef(audioInput);
   const videoInputRef = useRef(videoInput);
   /** How often a microphone and a camera were asked for: an answer that isn't the newest is dropped (openNewest). */
@@ -993,6 +998,7 @@ export function useCall({
     const next = !cameraOnRef.current;
     const camera = cameraTrackRef.current;
     cameraOffRef.current = !next;
+    setCameraWanted(next);
     // No camera so far (none, busy in another app, unplugged): open one now.
     if (
       next &&
@@ -1067,6 +1073,7 @@ export function useCall({
     retryMedia,
     micOn,
     cameraOn,
+    cameraWanted,
     toggleMic,
     toggleCamera,
     hangUp,
