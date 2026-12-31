@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -721,6 +721,19 @@
     }
     lab.save(preferences());
   });
+  // The pace click's tempo is saved once the − / + hold settles, or on the way out.
+  let tempoSave = 0;
+  document.querySelector("lab-tempo").addEventListener("change", () => {
+    clearTimeout(tempoSave);
+    tempoSave = setTimeout(saveTempo, 400);
+  });
+  function saveTempo() {
+    clearTimeout(tempoSave);
+    tempoSave = 0;
+    lab.save(preferences());
+  }
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
   $("pairs").addEventListener("change", () => {
     if (!$("pairs").value) return;
     [inputs.chordA.value, inputs.chordB.value] = $("pairs").value.split(" ");
