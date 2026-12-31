@@ -43,14 +43,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
 
 - **The handwritten look and its switch are out.** Notes are plain typed text.
-- **Diagrams:** the reading model writes the music as data and our SDK draws and checks it, staves of up to about 8 bars and boxes with arrows included. An outside model
-  (Nano Banana 3, or Sol writing SVG, about 5 cents) only for free sketches: the best picture model gets [about half of hard symbol tasks](docs/investigations/lesson-notes-from-a-picture.md#what-outside-models-get-wrong) right.
-- **Paywall:** an outside drawing always costs the person up to 10 credits or their own key, [with these words](docs/investigations/lesson-notes-from-a-picture.md#the-price-of-an-outside-drawing).
-- **The $5 trial** now holds a [drawing test](docs/investigations/lesson-notes-from-a-picture.md#the-drawing-test) of eight diagrams.
+- **Our own code draws every diagram** from what the AI read, staves of up to about 8 bars and boxes with arrows included. No picture or SVG model ([why](docs/investigations/lesson-notes-from-a-picture.md#why-no-other-model-draws)).
+- **Three notes free per account, once,** diagrams included (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
+- **The $5 trial** is all for reading handwritten notes.
 
 The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI
 ([what there is](docs/investigations/lesson-notes-from-a-picture.md#step-1-what-is-built)). It doesn't have the new kinds yet (staff, keyboard, boxes). Main was merged in on 31 December. Lands with `none`.
-**Next:** Bryan's answers to [three questions](docs/investigations/lesson-notes-from-a-picture.md#what-still-needs-bryan), and what [somebody who built this before](docs/investigations/lesson-notes-from-a-picture.md#questions-for-somebody-who-has-built-this-before) says; then step 2, which waits for
+**Next:** what [somebody who built this before](docs/investigations/lesson-notes-from-a-picture.md#questions-for-somebody-who-has-built-this-before) says; then step 2, which waits for
 Bryan's notes, a key with a $5 limit, and their go.
 
 ## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
