@@ -177,7 +177,9 @@ it("Chord-Change Minute: the pace click's tempo is saved, also on the way out", 
       "let tempoSave =",
       'document.querySelector("lab-tempo").addEventListener("change"',
       "function saveTempo() {",
-      'for (const leaving of ["beforeunload", "pagehide"])',
+      "const leave = () => tempoSave",
+      'window.addEventListener("beforeunload", leave)',
+      'window.addEventListener("pagehide", leave)',
     ]
       .map((head) => cutScript(FILE, head))
       .join("\n"),
