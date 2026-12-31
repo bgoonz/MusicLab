@@ -99,6 +99,16 @@ assert got["drums"][0]["drum"] == "kick" and got["models"]["drums"] == "Tsumugi"
 got = write({"drums": "adtof"}, broken=("adtof", "tsumugi"))[1]
 assert got["drums"] == [{"drum": "snare", "time": 1}] and [f["wanted"] for f in got["fellBack"] if f["part"] == "drums"] == ["ADTOF", "Tsumugi"]
 d.AUTO["drums"] = "muscriptor"
+# Dettato chosen where Auto has another, and it fails: Auto's model still writes the part, or MuScriptor after it.
+d.AUTO.update(keys="tsumugi", lead="tsumugi")
+FOUND["tsumugi", "keys"] = [note(None, 66)]
+have, got = write({"keys": "dettato", "lead": "dettato"}, broken=("dettato",))
+assert {(66, "electric_piano"), (82, "flutes"), (55, "clean_electric_guitar")} <= have, have
+assert got["models"]["keys"] == got["models"]["lead"] == "Tsumugi" and got["models"]["guitar"] == "MuScriptor"
+have, got = write({"keys": "dettato"}, broken=("dettato", "tsumugi"))
+assert (61, "electric_piano") in have and got["models"]["keys"] == "MuScriptor", have
+d.AUTO.update(keys="dettato", lead="dettato")
+del FOUND["tsumugi", "keys"]
 
 # On Auto, a voice MuScriptor doesn't hear in the whole song is Dettato's; MuScriptor chosen by the musician stays, silent.
 FOUND["dettato", "voice"] = [note("voice", 72)]

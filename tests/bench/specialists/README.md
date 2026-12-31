@@ -51,7 +51,8 @@ leftover notes by instrument (see Joining).
   there against 0.78 today). Pieces with no tune were not tested for leftovers.
 - **Alignment is not a problem.** The parts share one clock and every model's usual start error is 3 to 18 ms.
 - **False high bass notes:** today's cut above G4 was kept for every model.
-- **Tsumugi's drums upset the bar lines** on the written page (99 % right to 73 %).
+- **Tsumugi's drums upset the bar lines** on the written page (99 % right to 73 %). On the 11 real songs they changed one song's
+  beat (`bar-lines.ts`: how steadily the real drum hits sit on the written grid, 0.87 with today's drums, 0.81 with Tsumugi's).
 
 ### Picking ten
 

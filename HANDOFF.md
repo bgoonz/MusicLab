@@ -108,19 +108,23 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
 
 - **Bryan's ear before that (neo-soul track):** Dettato for keys with Tsumugi for bass and drums.
-- **Bar lines on the written page** (30 December, both songs, the app's own beats and `songScore`): **Tsumugi's drums move none of them**; they are where MuScriptor's drums put them.
-  They are wrong for another reason, whichever model writes the drums. Neo-soul: every bar starts two beats off (the kick lands on written beat 3; the chord changes and Beat This! agree on
-  the other beat). Hozier: the page keeps one tempo, 118, but the band speeds up to about 128 near 2:25, and from there the bars drift: how steadily Tsumugi's drum hits sit on the
-  written grid falls to 0.11 and 0.07 (1 is always, 0 is anywhere). With the beats the service already sends (`grid`, which the page doesn't use) it is 0.91 and 0.87, and the neo-soul bars start on the kick.
-  Hozier has no downbeats from the tracker, so which beat starts a bar there is open. Using them is Bryan's call (E30.2: measure first, then he decides); the band bench hasn't been run with them.
-  In the first minute of Hozier the page's own beats fit better (0.92 against 0.30), so the tracker isn't better everywhere.
+- **Bar lines on the written page, corrected** (30 December, late). The earlier note here ("neo-soul starts every bar two beats off, Tsumugi's drums move none") was wrong: the
+  test scripts left out the notes' `velocity`, which the app always sets (0.8, `local-parts.ts`). Measured again as the app writes it:
+  - Neo-soul: right with any drum model (0.98 to 0.99 against the tracker's bars).
+  - Hozier: Tsumugi's drums give 62 beats a minute, as the tracker hears it, MuScriptor's 124. From about 2:25 the page follows the band. From 1:00 to 2:25 it doesn't (drum hits on the
+    written grid 0.30, with the tracker's beats 0.81; 1 is always, 0 is anywhere).
+  - 11 real songs (`tests/bench/specialists/bar-lines.ts`, no model): the page's own beats follow the band in most: 0.87 with today's drums, 0.81 with Tsumugi's. The difference is mostly RWC_P034, which
+    Tsumugi's sparser drums (177 hits, MuScriptor 447) turn from 186 beats a minute into 124. RWC_P055 starts its bars two beats off, tipped by where the test clip was cut.
+  - So Tsumugi's drums can move the bar lines (also 99 % to 73 % on the four band scores). To try: MuScriptor's drums say where the beats are, Tsumugi's are written.
+  - The tracker's beats on the page: not measured beyond the two songs; the 11 need a model run. Shipping them is Bryan's call (E30.2).
 
 - **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and the
   page offers the ten likeliest (`best`; 864 were too many to hear; tested on 47 songs, [Picking ten](tests/bench/specialists/README.md#picking-ten)); any other mix is under Change one part yourself. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
   Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
 - **Hozier's voice:** both MuScriptor ways wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
 
-- **Unfinished:** the page's bar lines (above); `npm run checks` on the voice commit; the private DeFormer
+- **Reviewed 30 December, one bug fixed:** Dettato chosen for the keys or the tune, where Auto has Tsumugi, and failing left that part empty; now Auto's model writes it (`test_part_models.py`).
+- **Unfinished:** the bar lines (above); `npm run checks` since the voice commit, and the browser tests; merging `claude/stem-loudness` once it lands (conflicts in `media-transcribe.ts`, `stems.ts`, `song-studio.spec.ts`); the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 **Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.

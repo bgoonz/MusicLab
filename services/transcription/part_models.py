@@ -312,13 +312,16 @@ class Song:
             fell.append({"part": part, "wanted": NAMES[models[part]]})
             models[part] = AUTO[part] if models[part] != AUTO[part] else MUSCRIPTOR
 
-        for part in models:
-            # Again after a failure: Auto's own model for the part may be one of these too.
-            while part not in heard and models[part] not in (MUSCRIPTOR, WHOLE, "dettato"):
-                try:
-                    heard[part] = self.hear(models[part], part)
-                except Exception as e:  # noqa: BLE001
-                    fall(part, e)
+        def others():
+            for part in models:
+                # Again after a failure: Auto's own model for the part may be one of these too.
+                while part not in heard and models[part] not in (MUSCRIPTOR, WHOLE, "dettato"):
+                    try:
+                        heard[part] = self.hear(models[part], part)
+                    except Exception as e:  # noqa: BLE001
+                        fall(part, e)
+
+        others()
         # The leftover sound holds the tune, and often a keyboard. Not when another model writes the tune: it would
         # have written that keyboard's notes as the tune already.
         ours = [p for p, m in models.items() if m == "dettato"]
@@ -332,6 +335,7 @@ class Song:
         except Exception as e:  # noqa: BLE001
             for part in ours:
                 fall(part, e)
+            others()  # Auto's model for a part Dettato was chosen for
         base = self.muscriptor(muscriptor_takes(self.by, models))
         if models.get("voice") == WHOLE:
             try:
