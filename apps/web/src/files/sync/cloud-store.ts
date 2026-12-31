@@ -1,5 +1,5 @@
 import type { ServiceId } from "../cloud-name";
-import { uniqueName } from "../layout";
+import { typeFor, uniqueName } from "../layout";
 import {
   checkName,
   checkPath,
@@ -12,7 +12,12 @@ import {
 import { SyncEngine, entryOf, sameBytes, shownPlace } from "./sync-engine";
 import { LockTimeout } from "./sync-locks";
 import { atPlace, placeKey, type Place } from "./cloud-service";
-import type { LocalCopy, SyncIndex, SyncRecord } from "./sync-index";
+import {
+  newRecord,
+  type LocalCopy,
+  type SyncIndex,
+  type SyncRecord,
+} from "./sync-index";
 
 /**
  * My files with sync: the store on this device, plus the files that are only in the musician's cloud so far
@@ -138,10 +143,19 @@ export class CloudStore implements FileStore {
           : [],
       ),
     );
+    const kept = new Set(
+      records.flatMap(({ local, kept }) =>
+        local && kept ? [placeKey(local)] : [],
+      ),
+    );
     return files.map((file) => {
       const record = synced.get(placeKey(file));
       if (!record || !sameBytes(record.local!, file))
-        return { ...file, unsent: true };
+        return {
+          ...file,
+          unsent: true,
+          ...(kept.has(placeKey(file)) ? { kept: true } : {}),
+        };
       return record.behind
         ? file
         : { ...file, modified: record.cloud!.modified };
@@ -319,6 +333,27 @@ export class CloudStore implements FileStore {
     const known = [record.local, record.cloud];
     if (known.some((copy) => copy && sameBytes(copy, file))) return true;
     return this.#isOnDisk(file);
+  }
+
+  async removeKept(file: FileEntry): Promise<() => Promise<void>> {
+    // Its bytes, not the file: Chrome can't read a File once it is deleted.
+    const bytes = await (await this.local.read(file)).arrayBuffer();
+    await this.remove(file);
+    return async () => {
+      await this.engine.change(async () => {
+        const name = uniqueName(file.name, await this.#names(file.path));
+        const { path, size, modified, ...back } = await this.local.save(
+          file.path,
+          name,
+          new Blob([bytes], { type: typeFor(name) }),
+        );
+        const local = { path: [...path], name: back.name, size, modified };
+        await this.index.write({
+          put: [{ ...newRecord({ local }), kept: true }],
+        });
+      });
+      this.#kick();
+    };
   }
 
   async remove(entry: Entry): Promise<void> {

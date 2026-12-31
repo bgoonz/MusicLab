@@ -101,6 +101,10 @@ interface Opened {
   store: CloudStore;
   sync: DriveSync;
   owner: FolderOwner;
+  /** Which place on this device, for its records. */
+  place: string;
+  /** The service or the Worker said no: it has to be connected again. */
+  refused: boolean;
   /** Nothing was in the folder, so its sync started without a question. */
   begun: boolean;
   stop(): void;
@@ -539,6 +543,7 @@ export class DriveFiles {
     this.#close();
     const app = inApp ? await this.deps.app?.() : null;
     const local = folder ?? (await this.#browserFolder(id, true));
+    const place = folder ? folderPlace() : "browser";
     if (folder) await this.#gather(folder, [id], id);
     await this.#lookBefore(this.#account!.account.id);
     const owner = inApp
@@ -553,7 +558,7 @@ export class DriveFiles {
         {
           connection: id,
           device: deviceName(navigator.userAgent, inApp),
-          place: folder ? "folder" : "browser",
+          place,
           owner,
           service,
           network: app?.network,
@@ -573,7 +578,7 @@ export class DriveFiles {
     // Everything in the browser's own folder was saved with this connection. A picked one may hold anything.
     const begun = !folder || (await local.all()).length === 0;
     const stop = app ? this.#mind(app, engine) : () => {};
-    this.#open = {
+    const opened: Opened = {
       id,
       service,
       local,
@@ -581,15 +586,25 @@ export class DriveFiles {
       store,
       sync,
       owner,
+      place,
+      refused: false,
       begun,
       stop,
     };
+    this.#open = opened;
     this.#kept = null;
     engine.onEvent((event) => tell(event, service));
     let was = engine.status.state;
     engine.onStatus(({ state }) => {
       // Taken back, ended or disconnected elsewhere: the Worker knows which.
-      if (state === "signed-out" && was !== state) void this.recheck();
+      if (state === "signed-out" && was !== state) {
+        opened.refused = true;
+        void this.recheck();
+      }
+      if (state === "idle" && opened.refused) {
+        opened.refused = false;
+        if (this.#open === opened) this.#publish();
+      }
       if (state !== "syncing") was = state;
     });
     this.#publish();
@@ -677,12 +692,15 @@ export class DriveFiles {
         const places = new Set(files.map(placeKey));
         for (const file of files)
           await holdChanges(async () => {
+            // The folder was in use before, and gets this version from the cloud itself.
+            if (from === own && (await follows(from, folderPlace(), file)))
+              return store!.remove(file);
             const bytes = await store!.read(file);
             // Each of the folder's files stands for one of ours: a recording kept in two places stays in two.
             const same = await sameFileIn(into, there, file, places, bytes);
             if (same) there.splice(there.indexOf(same), 1);
             const to = same ?? (await into.save(file.path, file.name, bytes));
-            if (from === own) await handOver(from, file, to);
+            if (from === own) await handOver(from, folderPlace(), file, to);
             await store!.remove(file);
           });
         // Another tab may have saved one there meanwhile.
@@ -739,17 +757,21 @@ export class DriveFiles {
 
   #publish() {
     const open = this.#open;
+    // The Worker may not know yet: when somebody deletes our folder in Dropbox, Dropbox ends the connection, and only
+    // its own answers say so.
+    const offers =
+      open?.refused && !this.#offers.length ? [open.service] : this.#offers;
     const inBrowser =
       open && !open.folder ? open.store : (this.#kept?.store ?? null);
     setCloudFlag(
       open && !open.folder
         ? "on"
-        : open || inBrowser || this.#offers.length || this.#earlier
+        : open || inBrowser || offers.length || this.#earlier
           ? "here"
           : null,
     );
     setCloudFiles({
-      connect: this.#offers.map((service) => this.#connect(service)),
+      connect: offers.map((service) => this.#connect(service)),
       refused: this.#refused,
       sync: open?.sync ?? null,
       inBrowser,
@@ -786,7 +808,7 @@ export class DriveFiles {
       const files = await holdChanges(() => tidy(open.id, open.local));
       places.push({ id: open.id, files });
     } else if (open) {
-      await holdChanges(() => new DeviceIndex(indexName(open)).rest());
+      await holdChanges(() => restAll(open));
       if (!open.folder && here) {
         why = "not-asked";
         places.push({ id: open.id, files: await open.local.all() });
@@ -853,7 +875,7 @@ export class DriveFiles {
     const root = await this.deps.root();
     const all = await root?.getDirectoryHandle(FOLDER).catch(() => null);
     for (const each of id ? [id, ...before] : before) {
-      for (const place of ["browser", "folder"])
+      for (const place of await DeviceIndex.placesOf(each))
         await new DeviceIndex(`${each}:${place}`).clear();
       await all?.removeEntry(each, { recursive: true }).catch(() => {});
     }
@@ -1201,9 +1223,7 @@ export class DriveFiles {
       setKnown(account.account.id, { on: false });
     await this.#next(async () => {
       const open = this.#close();
-      if (open) {
-        await holdChanges(() => new DeviceIndex(indexName(open)).rest());
-      }
+      if (open) await holdChanges(() => restAll(open));
       await this.#check();
     });
     return answer;
@@ -1259,12 +1279,17 @@ async function equalBytes(a: Blob, b: Blob): Promise<boolean> {
  * folder's place. Without this, one with another name or folder than in Drive would be there twice. Nothing is sent
  * before a yes.
  */
-async function handOver(id: string, file: FileEntry, to: FileEntry) {
+async function handOver(
+  id: string,
+  place: string,
+  file: FileEntry,
+  to: FileEntry,
+) {
   const record = (await new DeviceIndex(`${id}:browser`).all()).find(
     ({ local }) => local && placeKey(local) === placeKey(file),
   );
   if (!record?.cloud || record.trash) return;
-  const index = new DeviceIndex(`${id}:folder`);
+  const index = new DeviceIndex(`${id}:${place}`);
   const known = await index.all();
   const taken = known.some(
     ({ local, cloud }) =>
@@ -1272,13 +1297,13 @@ async function handOver(id: string, file: FileEntry, to: FileEntry) {
       (placeKey(local) === placeKey(to) || cloud?.id === record.cloud!.id),
   );
   if (taken) return;
-  const place = { path: [...to.path], name: to.name };
+  const there = { path: [...to.path], name: to.name };
   await index.write({
     put: [
       {
         ...record,
-        local: { ...place, size: to.size, modified: to.modified },
-        want: placeKey(to) === placeKey(record.cloud) ? null : place,
+        local: { ...there, size: to.size, modified: to.modified },
+        want: placeKey(to) === placeKey(record.cloud) ? null : there,
         session: null,
         // Changed since the last look at the browser's folder: Drive hasn't got that yet.
         edited: record.edited || !sameBytes(record.local!, file),
@@ -1290,8 +1315,44 @@ async function handOver(id: string, file: FileEntry, to: FileEntry) {
   });
 }
 
-const indexName = ({ id, folder }: Pick<Opened, "id" | "folder">) =>
-  `${id}:${folder ? "folder" : "browser"}`;
+/**
+ * Whether the picked folder has its own copy of this file of the browser's, and the cloud has the very bytes the
+ * browser has. The folder's copy may be older, and with the browser's beside it the file would be there twice.
+ */
+async function follows(id: string, place: string, file: FileEntry) {
+  const mine = (await new DeviceIndex(`${id}:browser`).all()).find(
+    ({ local }) => local && placeKey(local) === placeKey(file),
+  );
+  if (!mine?.cloud || mine.edited || mine.behind || mine.trash || mine.want)
+    return false;
+  if (!sameBytes(mine.local!, file)) return false;
+  return (await new DeviceIndex(`${id}:${place}`).all()).some(
+    ({ local, cloud, trash }) =>
+      local && !trash && cloud?.id === mine.cloud!.id,
+  );
+}
+
+const indexName = ({ id, place }: Pick<Opened, "id" | "place">) =>
+  `${id}:${place}`;
+
+/**
+ * The records of the folder in use. Each picked folder has its own: with one set for all, an older copy in another
+ * folder looked like an edit, and went over the newer file in the cloud.
+ */
+function folderPlace(): string {
+  const base = filesBase();
+  return base.status === "ready" && base.place
+    ? `folder:${base.place}`
+    : "folder";
+}
+
+/** Forgets the names of files that aren't here, for the place in use and for the folders picked before. */
+async function restAll(open: Opened) {
+  const places = await DeviceIndex.placesOf(open.id);
+  for (const place of new Set([open.place, ...places]))
+    if (place === open.place || place !== "browser")
+      await new DeviceIndex(indexName({ id: open.id, place })).rest();
+}
 
 /** Changes to files and records, with no round in between, in any tab. */
 function holdChanges<T>(work: () => Promise<T>): Promise<T> {
@@ -1317,7 +1378,7 @@ async function ask({ store: { engine } }: Opened): Promise<boolean> {
 /** The files in the browser's folder that Drive has exactly so, and how many it doesn't. */
 async function sortOut(id: string, local: FileStore) {
   const files = await local.all();
-  const index = new DeviceIndex(indexName({ id, folder: null }));
+  const index = new DeviceIndex(indexName({ id, place: "browser" }));
   const records = await index.all();
   const sent = files.flatMap((file) => {
     const record = records.find(
