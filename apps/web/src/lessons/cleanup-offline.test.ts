@@ -70,6 +70,8 @@ it("after Cancel, notes asked for again wait until the Worker has stopped the fi
     const notes = { digest: { summary: "Scales" } };
     digestLesson.mockResolvedValueOnce(notes);
     const second = cleanup.result.run("We worked on scales, slowly.");
+    // Refused once, and asked again two seconds later.
+    await vi.waitFor(() => expect(digestLesson).toHaveBeenCalledTimes(2));
     await vi.advanceTimersByTimeAsync(3_000);
     expect(await second).toEqual(notes);
   } finally {
