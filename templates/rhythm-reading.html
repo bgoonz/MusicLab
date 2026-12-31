@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -665,6 +665,8 @@
   const CLICK = { volume: 0.45 };
   lab.clock.countInClick = CLICK;
   let bar = []; // four cells
+  let clicks = []; // when each click sounds
+  let echo = null; // how loud the quietest click of the count-in came back through the microphone
   let expected = []; // { time, bar, id: position in the bar (beats) } for the tapping bars
   let played = []; // audio times of taps, claps and played notes
   let early = []; // those from before there were notes to match them with
@@ -755,6 +757,8 @@
     expected = [];
     played = [];
     early = [];
+    clicks = [];
+    echo = null;
     if (!lab.clock.running) {
       // The last run's words go with its rhythm.
       $("root").classList.remove("summed");
@@ -822,6 +826,7 @@
   }
 
   lab.clock.onBeat(({ time, bar: barIndex, beat, bpm, countingIn, ui }) => {
+    clicks = [...clicks.slice(-7), { time, countingIn }];
     if (countingIn) {
       ui(() => ($("phase").textContent = `Count-in ${beat + 1}…`));
       return;
@@ -1233,8 +1238,23 @@
   touch.addEventListener("change", padLabel);
   // With the microphone, every clap or played note is an attack the app hears and timestamps.
   lab.mic.onOnset((onset) => {
-    if ($("input").value === "mic") tap(onset.time);
+    if ($("input").value === "mic" && !isClickEcho(onset)) tap(onset.time);
   });
+  /**
+   * Whether the microphone heard the click from the speaker, not the player: about as loud as it came back in the
+   * count-in. A note clearly louder than that counts, and every note does when no click was heard (headphones).
+   */
+  function isClickEcho({ time, level }) {
+    const click = clicks.find(
+      (c) => time >= c.time - 0.03 && time <= c.time + 0.15,
+    );
+    if (!click) return false;
+    if (click.countingIn) {
+      echo = Math.min(echo ?? Infinity, level);
+      return true;
+    }
+    return echo !== null && level <= 2 * echo;
+  }
   /** Start waits while the microphone opens: nothing played before it would be heard. */
   function holdStart(on) {
     for (const button of document.querySelectorAll(

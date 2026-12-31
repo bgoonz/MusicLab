@@ -410,3 +410,28 @@ it("Rhythm Reading: an emptied reading time keeps the last one", () => {
   box.valueAsNumber = 0;
   expect(scanSeconds()).toBe(0);
 });
+
+it("Rhythm Reading: the click from the speaker isn't a note, a louder one on the beat is", () => {
+  const run = (heard: number | null) => {
+    const scope: Record<string, any> = {
+      clicks: [
+        { time: 1, countingIn: true },
+        { time: 2, countingIn: false },
+      ],
+      echo: null,
+    };
+    const isClickEcho = runScript(
+      `${cut("function isClickEcho(")} return isClickEcho;`,
+      scope,
+    );
+    if (heard !== null)
+      expect(isClickEcho({ time: 1.02, level: heard })).toBe(true);
+    return (time: number, level: number) => isClickEcho({ time, level });
+  };
+  const speaker = run(0.1);
+  expect(speaker(2.02, 0.12)).toBe(true);
+  expect(speaker(2.02, 0.5)).toBe(false);
+  expect(speaker(2.4, 0.05)).toBe(false); // between the clicks everything counts
+  // Headphones: no click was heard in the count-in.
+  expect(run(null)(2.02, 0.05)).toBe(false);
+});

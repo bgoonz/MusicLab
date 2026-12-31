@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "groove-pads",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Groove Pads",
     "description": "A drum machine to practice along with. Start from one of 14 grooves (rock, funk, disco, reggae, samba, Motown and more), make it 1, 2 or 4 bars long, edit it, add swing, and let the band drop out for a few bars to check your inner time.",
@@ -824,6 +824,10 @@
     });
   }
   onPress($("tap"), () => tap());
+  // A pad pressed with the mouse gives Space back to Stop. From the keyboard (detail 0) it keeps the focus.
+  pads.addEventListener("click", (event) => {
+    if (event.detail > 0) event.target.closest("button")?.blur();
+  });
   document.addEventListener("keydown", (event) => {
     // While stopped, or with no drop-out to tap through, Space keeps its usual job (Start and Stop, or
     // pressing the focused button).

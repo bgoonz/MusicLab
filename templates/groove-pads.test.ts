@@ -304,3 +304,19 @@ describe("Groove Pads: what it saves", () => {
     expect(data).toEqual(routine.kept);
   });
 });
+
+it("Groove Pads: a pad pressed with the mouse lets go of Space, one pressed from the keyboard keeps it", () => {
+  let press = (_: object) => {};
+  runScript(cutScript("groove-pads.html", 'pads.addEventListener("click"'), {
+    pads: {
+      addEventListener: (_: string, then: typeof press) => (press = then),
+    },
+  });
+  const left = (detail: number) => {
+    let blurred = false;
+    const pad = { blur: () => (blurred = true) };
+    press({ detail, target: { closest: () => pad } });
+    return blurred;
+  };
+  expect([left(1), left(0)]).toEqual([true, false]);
+});

@@ -1,3 +1,4 @@
+import { createTally } from "../packages/sdk/src/saving/tally";
 import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 
@@ -131,4 +132,51 @@ it("the line under a wrong answer names keys as the answer does", () => {
     },
   );
   expect(key).toHaveBeenCalledWith("Bb", "B", { names: "german" });
+});
+
+it("Key Signatures, Write: a missed key comes back without a routine, also next time", () => {
+  const keys = ["G", "D", "A", "E"].map((tonic) => ({ tonic, minor: false }));
+  let saved: any;
+  let seed = 1;
+  /** Always the same rolls, spread as chance would. */
+  const roll = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const visit = () => {
+    const scope: Record<string, any> = {
+      lab: standIn({
+        review: [],
+        settings: {},
+        save: (data: unknown) => (saved = data),
+        random: {
+          pick: (all: unknown[]) => all[Math.floor(roll() * all.length)],
+          chance: () => false,
+        },
+      }),
+      ...{ attempts: 0, correct: 0, streak: 0, sessionBest: 0, best: 0 },
+      tally: createTally(saved?.tally, {
+        random: roll,
+      }),
+      missed: new Map(),
+      rightItems: new Set(),
+      current: null,
+      pool: () => keys,
+    };
+    const run = runScript(
+      `${["const spoken =", "const keyName =", "const reviewName =", "const reviewNames =", "const persist =", "function report(", "function next(", "function finish("].map((head) => cutScript(FILE, head, "function writeMode(")).join("\n")} return { finish, next };`,
+      scope,
+    );
+    return { ...run, scope };
+  };
+  const first = visit();
+  for (const key of [...keys, ...keys]) {
+    first.scope.current = key;
+    first.finish(key.tonic !== "E", "");
+  }
+  const later = visit();
+  const asked = Array.from({ length: 2000 }, () => {
+    later.next();
+    return later.scope.current.tonic;
+  });
+  const times = (tonic: string) => asked.filter((t) => t === tonic).length;
+  for (const other of ["G", "D", "A"])
+    expect(times("E")).toBeGreaterThan(times(other) * 1.3);
 });
