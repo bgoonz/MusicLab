@@ -1416,12 +1416,14 @@ function RunningFrame({
   busy.current = () =>
     Object.values(playing.current).some(Boolean) ||
     listening.microphone ||
+    panelRecording ||
     !["empty", "stopped"].includes(looperState.status) ||
     takesState.status !== "idle";
   useEffect(() => watchTool(() => busy.current()), []);
-  // A take or a loop keeps the screen on too, also with the clock stopped: a phone that locks ends both. A
-  // holder of its own, as setPlaying also counts practice.
+  // A take, a loop or the media player's recording keeps the screen on too, also with the clock stopped: a phone
+  // that locks ends each of them. A holder of its own, as setPlaying also counts practice.
   const recordingOrLooping =
+    panelRecording ||
     takesState.status === "waiting" ||
     takesState.status === "recording" ||
     !["empty", "stopped"].includes(looperState.status);
@@ -1541,6 +1543,7 @@ function RunningFrame({
       data-swipe-blocked={
         fullPage.on ||
         panel?.open ||
+        panelRecording ||
         ["waiting", "recording"].includes(takesState.status) ||
         ["waiting", "recording", "overdubbing"].includes(looperState.status) ||
         undefined

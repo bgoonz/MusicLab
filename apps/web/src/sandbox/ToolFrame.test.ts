@@ -16,6 +16,8 @@ const page = vi.hoisted(() => ({
   }[],
   closed: 0,
   container: false,
+  /** Screens kept on now. */
+  awake: new Set<object>(),
 }));
 
 vi.mock("react", async (original) => {
@@ -81,7 +83,14 @@ vi.mock("./tool-view/tool-bar", () => ({
 }));
 vi.mock("./tool-view/page-keys", () => ({ passPageKeys: () => () => {} }));
 vi.mock("./tool-view/wake-lock", () => ({
-  createScreenAwake: () => ({ set() {}, dispose() {} }),
+  createScreenAwake: () => {
+    const screen = {
+      set: (on: boolean) =>
+        void (on ? page.awake.add(screen) : page.awake.delete(screen)),
+      dispose: () => void page.awake.delete(screen),
+    };
+    return screen;
+  },
 }));
 
 import { preloadFrame, ToolFrame } from "./ToolFrame";
@@ -117,7 +126,7 @@ it("goes on with the tool being played when the account's settings come late", (
   expect(page.made[0]!.startAfter()).toBeNull();
 });
 
-it("asks before the tab closes while the media player records", async () => {
+it("asks before the tab closes, and keeps the screen on, while the media player records", async () => {
   const asks = new Set<unknown>();
   vi.stubGlobal("window", {
     setTimeout,
@@ -155,7 +164,9 @@ it("asks before the tab closes while the media player records", async () => {
   player().onState({ recording: { seconds: 1 } });
   await frame.settle();
   expect(asks.size).toBe(1);
+  expect(page.awake.size).toBe(1);
   player().onState({ recording: null });
   await frame.settle();
   expect(asks.size).toBe(0);
+  expect(page.awake.size).toBe(0);
 });
