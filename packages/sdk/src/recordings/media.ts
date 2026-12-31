@@ -25,6 +25,7 @@ import {
   readMarkerList,
   type MarkerInput,
 } from "./markers";
+import { tell } from "../listeners";
 
 /** Settings for lab.media.set(); markers may leave out their ids. */
 export type MediaSetSettings = Omit<MediaSettings, "markers"> & {
@@ -97,7 +98,7 @@ export function createMedia(
       }
       if (event.kind === "media-parts") {
         hearsParts = true;
-        for (const listener of listeners) listener(state);
+        tell(listeners, state);
         return;
       }
       if (event.kind !== "media") return;
@@ -143,7 +144,7 @@ export function createMedia(
           : {}),
         markers: freezeMarkers(rest.markers) as MediaState["markers"],
       });
-      for (const listener of listeners) listener(state);
+      tell(listeners, state);
     });
   }
 

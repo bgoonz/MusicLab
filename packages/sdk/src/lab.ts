@@ -354,6 +354,16 @@ function createLab(host: LabHost, loaded: LoadedModules) {
     () => stopClock(),
   );
   const clock = createClock(sound, () => timing.offset);
+  /** What lets lab.takes and lab.looper drop the count-in clicks still to come. */
+  const countIns = {
+    timers: {
+      now: () => Tone.getContext().now(),
+      setTimeout: (callback: () => void, seconds: number) =>
+        Tone.getContext().setTimeout(callback, seconds),
+      clearTimeout: (id: number) => void Tone.getContext().clearTimeout(id),
+    },
+    onClockStop: (cancel: () => void) => void clock.on("stop", cancel),
+  };
   stopClock = () => clock.stop();
   if (host.activity) {
     const activity = createActivityReporter(host.activity);
@@ -566,6 +576,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         // Count-in clicks in the meter's own beats, as played (same as lab.looper below).
         countInBpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
         click: (time, accent) => sound.click(time, { accent }),
+        ...countIns,
       },
     ),
     /**
@@ -593,6 +604,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
         nextDownbeat: () => clock.nextDownbeat(),
         click: (time, accent) => sound.click(time, { accent }),
+        ...countIns,
       },
     ),
     /**
