@@ -102,10 +102,10 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 ### 30 December 2026 — Moving My files between Google Drive and Dropbox, planned (`claude/moving-plan-answers`, Claude Opus)
 
 Part `none`: docs only. Bryan asked by voice for moving everything from Drive to Dropbox, and for splitting files between the two. A cloud chat wrote
-[the plan](docs/plans/move-between-clouds.md) (`claude/zealous-euler-0hulgc`); this branch adds [his answers](docs/plans/move-between-clouds.md#bryans-answers).
+[the plan](docs/plans/move-between-clouds.md) (`claude/zealous-euler-0hulgc`); this branch adds [Bryan's answers](docs/plans/move-between-clouds.md#bryans-answers).
 
 - **Decided:** the move first, both directions, and the split only once people run out of room; Dropbox's limit of 50 people is fine; no extra permission for free space. The privacy
-  paragraph is all right so far, and he sees it once more in full before it's published.
+  paragraph is all right so far, and Bryan sees it once more in full before it's published.
 - **How:** through the musician's browser, never our server. Each copy is checked by checksum; changing over and removing the originals (to the trash) are two separate presses.
 - **Found in the code, a fault today:** the Worker can hold both connections and doesn't say which is in use, so a new device may open the other one. Step 1 fixes it.
 - **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages; the plan lists what only a try can show.

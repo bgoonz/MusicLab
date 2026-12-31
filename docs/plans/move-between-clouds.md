@@ -298,7 +298,7 @@ Sizes: S is under 200 lines, M 200 to 500, L more, tests not counted. Each step 
 
 ## Bryan's answers
 
-By voice, 30 December 2026. **Building any of it still needs his word,** and Dropbox open to everyone.
+By voice, 30 December 2026. **Building any of it still needs Bryan's word,** and Dropbox open to everyone.
 
 1. **Order.** Asked "Should we build moving files first, and add splitting only once people run out of room?" "Yes." So steps 1 to 6 come first; steps 8 to 10 wait until people run out of room.
 2. **Dropbox's limit of 50 people.** Asked whether it's fine that "Move to Dropbox" brings us there sooner, with two weeks to be approved. "Yes, that's fine." The icon and the approval
