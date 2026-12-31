@@ -328,8 +328,9 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
   above that. Dropbox takes 150 MB at once, but a request cut off would start again. "Only if unchanged" is built in (`update` with the revision).
 - **Only the case of a name:** Dropbox can't, so it goes by way of `Name (renaming)`.
 - **Deleted, or moved out of the folder?** Dropbox doesn't say: a file moved out has `server_deleted` too (Bryan's try, 30 December). So only a delete in
-  My files deletes on the other devices. It renames the file to `Name (deleted in My files)` first, which Dropbox remembers and the other devices look for
-  (`list_revisions`); that is also the name under Dropbox's deleted files. Whatever went without that name is kept. A page from before this
+  My files deletes on the other devices. It renames the file to `Name (deleted in My files k3f09a)` first, which Dropbox remembers and the other devices look for
+  (`list_revisions`); that is also the name under Dropbox's deleted files. The letters stand for the deleted version: a delete that lost to an edit, or was undone
+  in Dropbox, says nothing about the file after that. Whatever went without a mark of its last version is kept. A page from before this
   doesn't rename, so what it deletes is kept on the others.
 - **The whole app folder deleted:** every copy here is kept. Dropbox also ends the connection then, which our Worker isn't told: My files offers **Connect
   again** as soon as the service refuses it, and the next save after that makes the folder again.
@@ -356,7 +357,7 @@ Steps 1 to 3 are done on `claude/eloquent-mayer-3zinw7` (30 December), not lande
 
 **To try with the real Dropbox, because the docs don't say:** what a deleted app folder answers; whether deletes carry `server_deleted` and files
 moved out don't; whether a deleted or moved folder names its files; whether a file keeps its id; whether a move makes the
-folders it needs; what `list_revisions` says of a path a file moved away from; whether `account_id` comes with only these scopes; whether a
+folders it needs; what `list_revisions` says of a path a file moved away from, and whether a delete in My files (a rename, then a delete) reaches a second device; whether `account_id` comes with only these scopes; whether a
 browser may call both hosts, from the website and from `capacitor://localhost`.
 
 ### OneDrive and iCloud Drive
@@ -522,6 +523,8 @@ that, and only when `cloud_connections` is empty, because each row is the only w
   and bytes, isn't put there twice: Drive's file takes the folder's place for it (`handOver`), after "Sync this folder too".
 - **Another folder picked later:** each picked folder has records of its own (`place` in `location.ts`), and one picked again is known. Until 30 December they
   shared one set, and an older copy in the new folder went over the newer file in the cloud. One that has files asks first, and keeps both versions.
+  When the browser's copy is newer than the one in a folder used before, it takes that one's place there and only then leaves the browser (`replaceOlder`). It never counts
+  on the service to bring it, which may be offline, ended or disconnected. When it isn't sure which is newer, both stay, and My files says so.
 - **Waiting for the first list** (Bryan asked in the try, 29 December): after signing in or connecting, the place of the files shows the standard loading
   status, not an empty My files, until Drive's list is in or the first try has ended (`heard` in `sync-engine.ts`); at most 30 seconds. The list
   shows before the small files have been downloaded; until this it came only after the last of them.
