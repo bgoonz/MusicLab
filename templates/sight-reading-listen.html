@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -746,6 +746,9 @@
         }
       });
 
+    // What the musician reads. A transposing file shows how its own part reads, for as long as it is open.
+    let ownReads = setting.reads.value;
+
     // A routine sets everything kept here, and its settings never replace the musician's own.
     const save = () => {
       if (!lab.settings.preset) lab.save(preferences());
@@ -755,6 +758,7 @@
       ...Object.fromEntries(
         Object.entries(setting).map(([key, el]) => [key, el.value]),
       ),
+      reads: ownReads,
       octaves: $("octaves").checked,
       metronome: $("metronome").checked,
     });
@@ -790,6 +794,7 @@
             start[key],
           );
       }
+      ownReads = setting.reads.value;
       $("octaves").checked = Boolean(start.octaves);
       // On unless turned off (the old "click" setting, off by default, no longer applies).
       $("metronome").checked = start.metronome !== false;
@@ -817,7 +822,10 @@
           offer = null;
           $("loop").hidden = true;
         }
-        if (key === "reads") octaveShift = 0; // the musician's own choice, not the file's
+        if (key === "reads") {
+          octaveShift = 0; // the musician's own choice, not the file's
+          ownReads = el.value;
+        }
         showInput(key);
         showTempo();
         save();
@@ -825,6 +833,7 @@
     for (const id of ["octaves", "metronome"])
       $(id).addEventListener("change", save);
     $("tune").addEventListener("change", () => {
+      wantedLibrary = null; // the library arriving late leaves this choice alone
       choose();
       save();
     });
@@ -879,7 +888,7 @@
     function setReads() {
       octaveShift = 0;
       // G-4 (16 December 2026): a transposing part says how it reads (a B♭ clarinet's, from the file), so
-      // the microphone hears it at the pitch it reads. Concert-pitch music leaves the choice as it is.
+      // the microphone hears it at the pitch it reads. For concert-pitch music it is the musician's own choice.
       const transpose = passage?.transpose ?? 0;
       const reads =
         { "-14": "Bb-tenor", "-21": "Eb-baritone" }[transpose] ??
@@ -891,7 +900,7 @@
         // One the menu doesn't have (a clarinet in A, a trumpet in D).
         setting.reads.value = "C";
         octaveShift = -transpose;
-      }
+      } else setting.reads.value = ownReads;
     }
 
     async function chooseLibrary(id) {
@@ -1139,6 +1148,7 @@
       // Pressed again while the browser asks for the microphone: called off.
       if (asking) return void stopListening();
       const ask = (asking = {});
+      wantedLibrary = null; // a take on this piece: the library arriving doesn't swap it
       stopReplay();
       $("use-keys").hidden = true;
       $("start").toggleAttribute("stop-label", false);
@@ -1624,6 +1634,7 @@
       }
     });
     function useOpened(id, opened) {
+      wantedLibrary = null;
       mineOpened = { id, passage: opened };
       $("mine").current = id;
       let option = [...$("tune").options].find((o) => o.value === "mine");

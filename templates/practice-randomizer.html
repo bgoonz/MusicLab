@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "practice-randomizer",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Random Chord Progression and Rhythm",
     "description": "Roll a chord progression that moves like a song, a one-bar rhythm to play it with, and a short lick in the key. Lock any chord and roll the rest.",
@@ -402,7 +402,6 @@
   // Whether the roll number alone gives what's on screen: nothing locked, both halves from the same roll.
   let whole = true;
   let reps = 0;
-  let rolls = 0;
   let stopGrid = () => {};
 
   const pretty = (text) =>
@@ -601,7 +600,7 @@
           0,
           200,
         ),
-      attempts: rolls,
+      // The rolls looked at are no attempts: only the times through are practice.
       reps,
       ...(whole && { measurements: { roll: passage } }),
     });
@@ -651,7 +650,6 @@
   }
 
   function show() {
-    rolls++;
     render();
     const names = current.progression.chords
       .map((chord) => `${pretty(chord.numeral)} ${pretty(chord.symbol)}`)

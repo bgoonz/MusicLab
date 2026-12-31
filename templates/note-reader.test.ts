@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createRandom, mulberry32 } from "../packages/sdk/src/theory/random";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
 import { cutScript, runScript, standIn } from "./cut-script";
 
@@ -98,7 +99,7 @@ describe("Staff Reader: due reviews", () => {
         lab: standIn({
           random: {
             chance: () => true,
-            pickNew: (list: unknown[]) => list[0],
+            pickOther: (list: unknown[]) => list[0],
           },
         }),
       };
@@ -108,6 +109,46 @@ describe("Staff Reader: due reviews", () => {
     expect(asked([off])).toBe(on);
     expect(asked([off, due])).toBe(due);
   });
+});
+
+it("Staff Reader, Scales going down: going up and back isn't only melodic minor's", () => {
+  const type = (scale: string) => ({ scale });
+  const ways = (set: { scale: string }[], asked: { scale: string }) => {
+    const make = runScript(
+      `${cutScript(FILE, "function makeQuestion(", "function scalesMode(")} return makeQuestion;`,
+      {
+        $: () => ({ value: "down", checked: false }),
+        lab: { random: createRandom(mulberry32(2)) },
+        tonicsFor: () => ["C"],
+        pool: () => set,
+        placeUp: (pcs: string[]) => pcs.map((pc) => `${pc}4`),
+        Scale: theory.Scale,
+        Note: theory.Note,
+      },
+    );
+    return new Set(Array.from({ length: 60 }, () => make(asked).way as string));
+  };
+  const major = type("major");
+  const melodic = type("melodic minor");
+  expect(ways([major, melodic], melodic)).toEqual(new Set(["updown"]));
+  expect(ways([major, melodic], major)).toEqual(new Set(["down", "updown"]));
+  expect(ways([major], major)).toEqual(new Set(["down"]));
+});
+
+it("Staff Reader, Intervals: one half step, two half steps", () => {
+  const source = cutScript(
+    FILE,
+    "how.textContent = ` (${",
+    "function intervalsMode(",
+  );
+  const said = (halfSteps: number) =>
+    runScript(`${source} return how.textContent;`, {
+      how: {},
+      want: { n: 2 },
+      halfSteps,
+    });
+  expect(said(1)).toBe(" (2 letter names, 1 half step)");
+  expect(said(2)).toBe(" (2 letter names, 2 half steps)");
 });
 
 /** In a Challenge the next question, which stops all sound, comes 0.5 s after a right answer, 2.2 s after a wrong one. */

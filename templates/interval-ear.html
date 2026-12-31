@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Ear Trainer",
     "description": "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.",
@@ -533,6 +533,9 @@
     document.getElementById("pick").scrollIntoView({ block: "nearest" });
   }
 
+  /** A question's root as it is written: "E♭", not "Eb". */
+  const rootName = (root) => root.replace("#", "♯").replace("b", "♭");
+
   function intervalsMode(
     lab,
     __mode,
@@ -782,7 +785,13 @@
             (chosen === "mixed" && ["up", "down"].includes(item.direction))),
       );
       const review =
-        due.length && lab.random.chance(0.5) ? lab.random.pick(due) : null;
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              due,
+              current?.interval,
+              (item, last) => item.interval === last,
+            )
+          : undefined;
       // The ones missed lately come up more often.
       const interval =
         review?.interval ?? tally.pick(pool, (i) => i.name, current?.interval);
@@ -1114,10 +1123,12 @@
       const pool = enabled();
       const voicing = $("voicing").value;
       const due = REVIEW.filter((q) => q.on);
-      const quality =
+      const review =
         due.length && lab.random.chance(0.5)
-          ? lab.random.pick(due)
-          : tally.pick(pool, (q) => q.name, current?.quality);
+          ? lab.random.pickOther(due, current?.quality)
+          : undefined;
+      const quality =
+        review ?? tally.pick(pool, (q) => q.name, current?.quality);
       const tones = lab.theory.chordNotes(`C${quality.symbol}`, 3).length;
       // With the root not known, nothing tells a chord from its twin upside down: when both can be
       // answered, they're asked in root position.
@@ -1192,7 +1203,7 @@
           choice.classList.add("lab-correct");
       });
       // The choices stay live: each now plays its own chord on the same root.
-      const chordName = `${current.root} ${current.quality.name.toLowerCase()}${current.inversion ? `, ${INVERSION_NAMES[current.inversion]}` : ""}`;
+      const chordName = `${rootName(current.root)} ${current.quality.name.toLowerCase()}${current.inversion ? `, ${INVERSION_NAMES[current.inversion]}` : ""}`;
       $("feedback").textContent = right
         ? `Correct: ${chordName}.`
         : `${lab.answer.text(false, chordName)} Tap your answer to hear the difference.`;
@@ -1505,12 +1516,13 @@
 
     function next() {
       const due = REVIEW.filter((s) => s.on);
+      const review =
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(due, current?.scale)
+          : undefined;
       current = {
         root: lab.random.pick(["C", "D", "Eb", "E", "F", "G", "A", "Bb"]),
-        scale:
-          due.length && lab.random.chance(0.5)
-            ? lab.random.pick(due)
-            : tally.pick(enabled(), (s) => s.name, current?.scale),
+        scale: review ?? tally.pick(enabled(), (s) => s.name, current?.scale),
       };
       answered = false;
       buildChoices();
@@ -1556,8 +1568,8 @@
       });
       // The choices stay live: each now plays its own scale from the same root.
       $("feedback").textContent = right
-        ? `Correct: ${current.root} ${current.scale.name.toLowerCase()}.`
-        : `${lab.answer.text(false, `${current.root} ${current.scale.name.toLowerCase()}`)} Tap your answer to hear the difference.`;
+        ? `Correct: ${rootName(current.root)} ${current.scale.name.toLowerCase()}.`
+        : `${lab.answer.text(false, `${rootName(current.root)} ${current.scale.name.toLowerCase()}`)} Tap your answer to hear the difference.`;
       $("feedback").className =
         `lab-feedback ${right ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>
@@ -2021,9 +2033,9 @@
         reviewNames(schema).some((name) => lab.review.includes(name)),
       );
       const schema =
-        review.length && lab.random.chance(0.5)
-          ? lab.random.pick(review)
-          : lab.random.pickNew(list, current?.schema);
+        (review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(review, current?.schema)
+          : undefined) ?? lab.random.pickNew(list, current?.schema);
       const tonic = lab.random.pickNew([...MAJOR_KEYS.keys()], current?.tonic);
       return spell(schema, style, tonic);
     }
@@ -2201,6 +2213,7 @@
         measurements: { "best streak": sessionBest },
         missed: [...missed.entries()]
           .sort((a, b) => b[1] - a[1])
+          .slice(0, 30)
           .map(([name]) => name),
         correctItems: [...right].filter((name) => !missed.has(name)),
       });

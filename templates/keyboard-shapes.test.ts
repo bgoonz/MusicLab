@@ -201,7 +201,10 @@ it("a missed shape comes back only when the chosen set has it", () => {
       current: null,
       tally: { pick: (pool: object[]) => pool[0] },
       lab: {
-        random: { chance: () => true, pick: (from: object[]) => from[0] },
+        random: {
+          chance: () => true,
+          pickOther: (from: object[]) => from[0],
+        },
       },
     });
   expect(pick([third, sixth])).toBe(sixth);
