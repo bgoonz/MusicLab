@@ -58,8 +58,8 @@ They are in `apps/worker/src/settings.ts`; changing one is a Worker deploy.
 | A day (`POOL_DAILY_USD`) | $8, about 11 builds | Draining a month takes at least 12 days, so there is time to notice |
 | One person (`POOL_PERSON`) | 2 a day, 6 a month | Enough to try it and come back; a heavier user has an account's builds or credits |
 | One network (`POOL_NETWORK`) | 4 a day, 15 a month | Clearing the browser or making accounts doesn't help; a family or classroom still gets a few |
-| One network's money (`POOL_NETWORK_USD`) | $30 a month, fixes included | A build or fix can count up to $2, so 15 builds with their 30 fixes could otherwise take $90 of the $95 |
-| Fixes | 2 for each tool, as today | They answer only to the month's cap and the network's $30, so hardly anybody is left with a broken tool |
+| One network's money (`POOL_NETWORK_USD`) | $10 a month, fixes included | Bryan, 31 December ("like 10 from any one network"). A run starts only while the $2 it sets aside fits, so the last starts at $8 spent: about 12 builds, fewer with fixes. A school, or many phones on one mobile carrier, can be one network. After that visitors are asked to sign in or use their own key, accounts go on to their own free builds, and other networks notice nothing |
+| Fixes | 2 for each tool, as today | They answer only to the month's cap and the network's $10; past either, a fix goes on by today's rules like a build |
 | Set aside for each run (`POOL_RESERVE_USD`) | $2 | A build costs about $0.55 to $0.65, and a second try fits |
 
 **About 130 to 150 builds for $100**, at $0.65 to $0.75 each with fixes. That is an estimate from prices and today's prompt sizes; no
@@ -93,7 +93,7 @@ left these words to the session on 30 December; they go live with this landing a
 
 1. Done 30 December by Bryan: the credits are claimed, the organization has no payment method, and the key was stored again from its API keys page
    ([A36](../human-tasks.md#a36)). `POOL_LIVE` is "true" in the branch.
-2. Landing `sandbox,worker,app` runs migration 0027 and switches the pool on. Ask Bryan first: the yes noted on 30 December couldn't be confirmed. Without the tables it quietly does nothing.
+2. Landing `sandbox,worker,app` runs migration 0027 and switches the pool on. Bryan said yes by voice on 31 December, with one network at $10 a month (passed on by the main chat). Without the tables it quietly does nothing.
 3. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent. This is the first
    time the real Anthropic is asked.
 4. `POOL_RENEWS_DAY` is the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came.

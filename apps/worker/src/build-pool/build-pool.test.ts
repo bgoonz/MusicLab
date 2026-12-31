@@ -103,7 +103,7 @@ function pooled(
 }
 type Built = { events?: (GenerateEvent & { code?: string })[] | undefined };
 const last = (result: Built) => result.events!.at(-1)!;
-const madeATool = (result: Built) => last(result).type === "tool";
+const madeATool = (result: Built) => result.events?.at(-1)?.type === "tool";
 
 describe("a build from the pool", () => {
   it("is for somebody without an account, and says it was free", async () => {
@@ -337,6 +337,39 @@ describe("the pool's money", () => {
     expect((await build(mine, fix(tool))).status).toBe(401);
     expect(await rows()).toHaveLength(2);
     expect((await ask({ ip: "203.0.113.2" })).open).toBe(true);
+  });
+
+  it("stops a school at $10 a month: accounts go on to their own builds, visitors hear what to do, other networks don't notice", async () => {
+    const { build, ask, rows, status } = pooled({
+      limits: { dailyUsd: 95, networkDaily: 99, networkMonthly: 99 },
+    });
+    const pupil = (n: number) => ({ device: `browser-00000001${10 + n}` });
+    const tool = toolOf(await build(pupil(0)));
+    let builds = 1;
+    while (builds < 40 && madeATool(await build(pupil(builds)))) builds += 1;
+    // $0.50 each here: the last starts with $8 spent, so its $2 still fits.
+    expect(builds).toBe(17);
+    const cost = (await rows()).reduce((n, r) => n + Number(r.cost_micro), 0);
+    expect(cost).toBeLessThanOrEqual(10_000_000);
+
+    expect(await ask(pupil(0))).toEqual({ open: false, fixes: false });
+    for (const refused of [
+      await build(pupil(50)),
+      await build(pupil(0), fix(tool)),
+    ]) {
+      expect(refused).toMatchObject({
+        status: 401,
+        json: { code: "signed_out" },
+      });
+      expect(refused.json!.error).toMatch(/Sign in .* your own OpenRouter key/);
+    }
+    expect(madeATool(await build({ user: "u1" }))).toBe(true);
+    expect(await status("u1")).toMatchObject({ used: 1 });
+    expect(await rows()).toHaveLength(17);
+
+    const elsewhere = { ...pupil(60), ip: "203.0.113.2" };
+    expect(madeATool(await build(elsewhere))).toBe(true);
+    expect(await rows()).toHaveLength(18);
   });
 
   it("never passes the month's cap with fifty requests at the same moment", async () => {

@@ -126,7 +126,7 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
 - **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
 - **Reviewed with main's bug hunt merged in:** the pool is a row in `ai-payer.ts` `availability()`; credits follow the pool and the account's own free builds;
-  one network may cost at most $30 a month (`POOL_NETWORK_USD`), as builds with fixes could have taken $90; a visitor can collect a tool after a reload.
+  one network may cost at most $10 a month (`POOL_NETWORK_USD`; Bryan, 31 December), about 12 builds; a visitor can collect a tool after a reload.
 - **Rolling the Worker back** is safe with migration 0027 in place (two tables the old one never reads), but the old one doesn't do the 35-day forgetting:
   if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
 - **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
@@ -141,8 +141,8 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
   The pool's own requests load when first needed (`services/ai/build-pool.ts`): Chord Play-Along's first visit in Safari is 396 bytes under its 620 KiB.
 
-**Next step:** **ask Bryan** and land `sandbox,worker,app` with the words of that answer in `--bryan-ok`. The cloud session noted a yes on
-30 December to migration 0027 (two new, empty tables) and to switching on, but no later session could confirm it, so don't use that one. The migration hasn't run.
+**Next step:** the main chat merges what lands before it, then lands `sandbox,worker,app` with Bryan's words of 31 December in `--bryan-ok` (by voice, passed on
+by the main chat): "Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network." The migration hasn't run.
 **Landing it switches the pool on:** the notes say Bryan stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
 "true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
 If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
