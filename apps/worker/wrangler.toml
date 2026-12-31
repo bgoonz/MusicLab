@@ -22,13 +22,14 @@ command = "pnpm run build"
 # the usual way); NOTES_MONTHLY_MAX = "0" does the same.
 NOTES_URL = "https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run/transcribe"
 # Its budget (Bryan, 20 December 2026): 2,000 songs a month for everyone, about a cent and a half each (~$30);
-# 200 a day for everyone, 15 per account or browser, 30 per network signed out (apps/worker/src/song-studio/notes.ts).
+# 200 a day for everyone. 4 per account or browser and 8 per network signed out, whole songs whatever NOTES_PARTS says
+# (Bryan, 31 December; 15 and 30 before: docs/rollback.md; apps/worker/src/song-studio/notes.ts).
 # NOTES_PARTS = "1" gives each part of a separated song its own model, and counts every song as eleven; without it, MuScriptor writes them all (docs/rollback.md).
 NOTES_PARTS = "1"
 NOTES_MONTHLY_MAX = "2000"
 NOTES_DAILY_MAX = "200"
-NOTES_PER_DAY = "15"
-NOTES_NETWORK_DAILY = "30"
+NOTES_PER_DAY = "4"
+NOTES_NETWORK_DAILY = "8"
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 # The last two are the iOS and Android apps (Capacitor). They never buy: /free/checkout refuses them (app.ts).
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"

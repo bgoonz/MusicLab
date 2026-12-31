@@ -94,7 +94,8 @@ An account's own free builds don't need the check, as before. Parts **worker,app
 ## Latest — Bug hunt, round 12 (`claude/bug-hunt-round-12`, 31 December), not landed
 
 A full pass by twelve readers on the AI release: 2 serious, 13 medium, about 20 small ([what, and why it was missed](docs/plans/bug-hunt-2026-12-30.md)). All fixed here, Song Studio's too (its chat handed them over), but for the small ones on the list there. Two readers checked the fixes; what they found is mended.
-The serious ones: a tool first opened while the connection hung could save its starting values over the account's progress, and a finished "Record yourself" take was kept nowhere (now in Saved recordings). Parts **sandbox, worker, app** (the lint and the AI builder's examples are the Worker's too); no migration, rule or limit.
+The serious ones: a tool first opened while the connection hung could save its starting values over the account's progress, and a finished "Record yourself" take was kept nowhere (now in Saved recordings). Parts **sandbox, worker, app** (the lint and the AI builder's examples are the Worker's too); no migration or rule.
+One limit, Bryan's yes of 31 December: songs written apart are 4 a day per person and 8 per signed-out network, were 15 and 30 ([back again](docs/rollback.md#notes-per-person)).
 **Next:** merge main once round 11 is live, the checks and browser tests, then land; then measure Chord Play-Along's start on a calm Mac.
 
 ## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)

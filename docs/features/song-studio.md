@@ -203,6 +203,7 @@ is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine
 were tuned on different recordings. A tool writes a chord in another key with `lab.theory.chordSymbol(root,
 quality, { key, bass, transpose })` instead of a table of its own (the Looper, Loop a Passage and the Transcribe
 Helper example each had one).
+
 - **Struck together or a run** (`ring.ts` `gather`): notes within 0.14 s share a place on the page, but never more than
   0.6 of a sixteenth at the song's speed (31 December), or a fast run on guitar or keys is written as pairs. On 336
   GuitarSet clips the fast neighbours joined wrongly went from 62 % to 8 %, and split strums from 2.3 % to 1.3 %.
@@ -421,8 +422,9 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as eleven: 181 a month, 18 a day.
   [Why these, the licences and the cost](../plans/song-studio-transcription.md#release-a-model-for-each-part); [off again](../rollback.md#notes-models).
 - **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
-  (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 15 per account or signed-out browser
-  (`NOTES_PER_DAY`) and 30 per network signed out (`NOTES_NETWORK_DAILY`). Each ticket is a row in D1 `notes_uses`
+  (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 4 per account or signed-out browser
+  (`NOTES_PER_DAY`) and 8 per network signed out (`NOTES_NETWORK_DAILY`). These two count whole songs, also with a model for each part (15 and 30 until
+  31 December; [back again](../rollback.md#notes-per-person)). Each ticket is a row in D1 `notes_uses`
   (hashes only, nothing about the song); the service reports how it ended to `POST /notes/settle`. A song that gave no
   notes doesn't count against the person, up to as many again as their limit; it does count for everyone's month and day.
 - **Fetching the notes again:** the service deletes the recording when it is written and keeps the notes about 10
