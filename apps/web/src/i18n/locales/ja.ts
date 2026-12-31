@@ -2500,6 +2500,7 @@ const catalog: Catalog = {
   "That recording couldn't be read.": "その録音を読み込めませんでした。",
   "Couldn't start the lesson.": "レッスンを開始できませんでした。",
   "Your live lessons didn't load.": "ライブレッスンを読み込めませんでした。",
+  "Your passages didn't load.": "パッセージを読み込めませんでした。",
 };
 
 export default catalog;

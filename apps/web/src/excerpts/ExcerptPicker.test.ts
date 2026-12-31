@@ -13,6 +13,13 @@ vi.mock("../app/ConfirmDialog", () => ({
 }));
 vi.mock("../files/pick", () => ({ FromMyFiles: () => null }));
 
+const loadLibrary = vi.hoisted(() => vi.fn());
+vi.mock("./score-library", async (original) => ({
+  ...(await original<typeof import("./score-library")>()),
+  loadLibrary,
+}));
+
+import { TryAgain } from "../ui";
 import { ExcerptPicker } from "./ExcerptPicker";
 
 beforeEach(() => {
@@ -40,6 +47,40 @@ it("starts the tool on its own music when the saved passages can't be read, and 
   expect(
     find(page.result, (e) => e.props.role === "alert")?.props.children,
   ).toBeTruthy();
+});
+
+it("reads the passages again on Try again", async () => {
+  excerpts.list.mockRejectedValueOnce(new Error("no storage"));
+  const { page } = await open();
+  excerpts.list.mockResolvedValue([]);
+  (
+    find(page.result, (e) => e.type === TryAgain)!.props.onRetry as () => void
+  )();
+  await page.settle();
+  expect(excerpts.list).toHaveBeenCalledTimes(2);
+  expect(find(page.result, (e) => e.props.role === "alert")).toBeNull();
+});
+
+it("asks for the library again after it couldn't be read", async () => {
+  excerpts.list.mockResolvedValue([]);
+  loadLibrary.mockResolvedValue([]);
+  const { page } = await open();
+  const press = async (testId: string) => {
+    const button = find(page.result, (e) => e.props["data-testid"] === testId)!;
+    (button.props.onClick as () => void)();
+    await page.settle();
+  };
+  await press("excerpt-library");
+  expect(loadLibrary).toHaveBeenCalledTimes(1);
+  (
+    find(page.result, (e) => e.type === TryAgain)!.props.onRetry as () => void
+  )();
+  await page.settle();
+  expect(loadLibrary).toHaveBeenCalledTimes(2);
+  // Closed and opened: once more.
+  await press("excerpt-library");
+  await press("excerpt-library");
+  expect(loadLibrary).toHaveBeenCalledTimes(3);
 });
 
 it("chooses a passage even when the choice can't be remembered", async () => {

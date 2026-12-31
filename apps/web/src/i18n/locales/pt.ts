@@ -2500,6 +2500,7 @@ const catalog: Catalog = {
   "That recording couldn't be read.": "Não foi possível ler essa gravação.",
   "Couldn't start the lesson.": "Não foi possível começar a aula.",
   "Your live lessons didn't load.": "Suas aulas ao vivo não carregaram.",
+  "Your passages didn't load.": "Seus trechos não carregaram.",
 };
 
 export default catalog;
