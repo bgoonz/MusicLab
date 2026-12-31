@@ -109,6 +109,9 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. Bryan made Tsumugi Auto's bass; `AUTO`'s drums stay
   MuScriptor's, because Tsumugi's upset bar lines in the bench: check that on the written page of this song first.
 
+- **Unfinished:** Tsumugi's drums aren't checked on the written page; Bryan's own band song is trimmed and queued but has no notes yet; the private DeFormer
+  trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
+
 **Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 
