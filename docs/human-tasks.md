@@ -244,8 +244,8 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a38"></a>
 
-- [ ] **A38. Moving My files between Google Drive and Dropbox: read a paragraph, then try it** (~45 min, once it is live and switched off for others; added 31 December). [What it is](plans/move-between-clouds.md).
-  1. Read [the privacy paragraph](plans/move-between-clouds.md#privacy-and-safety) in full and say yes or what to change. Nothing is switched on before that.
+- [ ] **A38. Moving My files between Google Drive and Dropbox: try it** (~45 min, once it is live and switched off for others; added 31 December). [What it is](plans/move-between-clouds.md).
+  1. ~~Read [the privacy paragraph](plans/move-between-clouds.md#privacy-and-safety) in full.~~ **Approved by Bryan, 31 December,** in that wording. It is published when the move goes live.
   2. The session sets `CLOUD_MOVE` to `"staff"`: only staff accounts see **Move to Dropbox** in My files.
   3. In Chrome on a computer, with about 200 small files: move to Dropbox, close the page half way, open it again and press **Continue**. Then **Use Dropbox**, and look on your phone's browser too.
   4. In Safari on the Mac: the same with one file of about 500 MB. Watch whether the page stays up.

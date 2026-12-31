@@ -264,7 +264,7 @@ Read on 31 December 2026 on Google's and Dropbox's own pages, linked here. Where
 ## Privacy and safety
 
 - **No file passes through our servers,** in the move or the split.
-- **The privacy page stays true** in "The files go directly between your device and Google" and the same for Dropbox. It needs one new paragraph, which Bryan sees once more in full before it's published ([answer 4](#bryans-answers)):
+- **The privacy page stays true** in "The files go directly between your device and Google" and the same for Dropbox. It needs one new paragraph. Bryan read it in full and approved it on 31 December ([answer 4](#bryans-answers)); that covers this wording and no other. It goes on the page with step 6, not before:
 
 > **Moving files between Google Drive and Dropbox (only if you ask for it):** your device downloads the files from one and uploads them to the other. They don't pass through our servers. Your browser keeps a list of what is copied
 > until you delete your account or clear its data; after you sign out, without the files' names. Our server remembers which of the two you use. Originals are removed only when you say so, and go to that service's trash.
@@ -378,4 +378,4 @@ By voice, 30 December 2026. **Building any of it still needs Bryan's word,** and
 2. **Dropbox's limit of 50 people.** Asked whether it's fine that "Move to Dropbox" brings us there sooner, with two weeks to be approved. "Yes, that's fine." The icon and the approval
    text are ready beforehand.
 3. **Free space in Dropbox.** The suggestion was no extra permission. "Yeah, do your recommendation." So the page says how much room the move needs, and stops cleanly when Dropbox is full.
-4. **The [privacy paragraph](#privacy-and-safety).** "Yeah, that's okay", after hearing only its start. Show Bryan all of it once more before it's published, which is in step 6.
+4. **The [privacy paragraph](#privacy-and-safety).** "Yeah, that's okay", after hearing only its start. Shown all of it on 31 December, he approved it ("Privacy text approved"). It is published in step 6.
