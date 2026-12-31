@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { readVideoLink } from "@practice-lab/protocol";
 import { chordSymbol } from "../packages/sdk/src/chords/chord-names";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 /**
  * Loop a Passage (My recording): where Play starts, from the block between `rate-math:start` and
@@ -394,6 +394,75 @@ describe("Loop a Passage: the player opened again", () => {
       transpose: -3,
       to: 90,
     });
+  });
+});
+
+describe("Loop a Passage: another recording, or none", () => {
+  const button = () => ({ hidden: false, playing: true, disabled: false });
+  function page() {
+    let changed = (_: Record<string, unknown>) => {};
+    const items: Record<string, any> = { play: button(), guessed: button() };
+    items.keep = button();
+    const scope: Record<string, any> = {
+      state: { rate: 1, focus: "full", gap: 0, transpose: 0 },
+      start: {},
+      files: {},
+      openId: "A|10",
+      running: true,
+      guessText: "C E G",
+      $: (id: string) => (items[id] ??= standIn()),
+      showPlaying: () => (items.play.playing = scope.running),
+      lab: { media: { onChange: (fn: typeof changed) => void (changed = fn) } },
+    };
+    runScript(cutScript(FILE, "lab.media.onChange((next) =>"), scope);
+    return { scope, items, send: (next: object) => changed({ ...next }) };
+  }
+
+  it("closing the player stops, and puts the guess away", () => {
+    const { scope, items, send } = page();
+    send({ loaded: false, playing: false });
+    expect(items.play.playing).toBe(false);
+    expect(scope.guessText).toBe("");
+    expect(items.guessed.hidden).toBe(true);
+    expect(items.keep.hidden).toBe(true);
+  });
+
+  it("a guess from the recording before can't be added to this one's notes", () => {
+    const { scope, items, send } = page();
+    const same = { loaded: true, name: "A", duration: 10, rate: 1 };
+    send(same);
+    expect(scope.guessText).toBe("C E G");
+    send({ ...same, name: "B" });
+    expect(scope.guessText).toBe("");
+    expect(items.keep.hidden).toBe(true);
+  });
+
+  it("a guess that arrives after another recording opened is dropped", async () => {
+    let press = async () => {};
+    const scope: Record<string, any> = {
+      guessing: false,
+      openId: "A|10",
+      guessText: "",
+      lab: {
+        media: {
+          transcribe: async () => {
+            scope.openId = "B|20";
+            return { notes: [{ midi: 60, velocity: 1 }] };
+          },
+        },
+      },
+      $: () =>
+        standIn({
+          addEventListener: (_: string, fn: typeof press) => void (press = fn),
+        }),
+    };
+    runScript(
+      cutScript(FILE, '$("guess").addEventListener("click", async () =>'),
+      scope,
+    );
+    await press();
+    expect(scope.guessText).toBe("");
+    expect(scope.guessing).toBe(false);
   });
 });
 
