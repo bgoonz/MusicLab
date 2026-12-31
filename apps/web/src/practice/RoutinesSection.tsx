@@ -21,6 +21,7 @@ import { classes } from "../app/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
 import { ROUTINE_TYPE } from "../calendar/drag";
+import { readyChime } from "./chime";
 import { hasVideoResources } from "../services/youtube-library";
 
 const c = classes(styles);
@@ -86,8 +87,9 @@ export function RoutinesSection({
     };
   }, [sessions, refreshKey]);
 
-  const create = (routine: RoutineRecord, then: "edit" | "play") =>
-    making.run(async () => {
+  const create = (routine: RoutineRecord, then: "edit" | "play") => {
+    if (then === "play") readyChime();
+    return making.run(async () => {
       await sentOrQueued(routines.save(routine));
       navigate(
         then === "edit"
@@ -95,6 +97,7 @@ export function RoutinesSection({
           : `/routines/${routine.id}/play`,
       );
     }, t("Couldn't save the routine."));
+  };
 
   return (
     <Section
@@ -233,6 +236,7 @@ export function RoutinesSection({
                     aria-disabled={!canStart}
                     onClick={(event) => {
                       if (!canStart) event.preventDefault();
+                      else readyChime();
                     }}
                   >
                     Start

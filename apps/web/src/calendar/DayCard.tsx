@@ -18,6 +18,7 @@ import { Button, ButtonLink } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label, TOUCH } from "./shared";
 import { RoutinePicker } from "./RoutinePicker";
+import { readyChime } from "../practice/chime";
 
 const c = classes(styles);
 
@@ -277,6 +278,7 @@ export function DayCard({
                             size="sm"
                             variant="primary"
                             to={`/routines/${routine.id}/play`}
+                            onClick={readyChime}
                           >
                             Start
                           </ButtonLink>

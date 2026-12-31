@@ -3,23 +3,82 @@ import type { CommunityRepository, PublishedTool } from "./community";
 import { publishedId } from "./community";
 import { newDrill } from "./routines";
 import {
+  importShared,
   recapFrom,
+  sharesOfRoutine,
   sharingStopped,
   stopSharing,
   toSharedDrills,
   unshareAll,
   unshareRoutine,
   UnpublishedToolsError,
+  type SharedRoutine,
   type ShareStore,
 } from "./shared-routines";
 
 const getDoc = vi.hoisted(() => vi.fn());
+const getDocs = vi.hoisted(() => vi.fn());
 vi.mock("firebase/firestore", async (original) => ({
   ...(await original<typeof import("firebase/firestore")>()),
   collection: () => ({}),
   doc: () => ({}),
   getDoc,
+  getDocs,
+  query: () => ({}),
 }));
+
+it("no links on this device and no answer from the account isn't the same as never shared", async () => {
+  const answer = (fromCache: boolean) => ({
+    empty: true,
+    docs: [],
+    metadata: { fromCache },
+  });
+  getDocs.mockResolvedValueOnce(answer(false));
+  expect(await sharesOfRoutine({} as never, "me", { id: "r1" })).toEqual([]);
+  getDocs.mockResolvedValueOnce(answer(true));
+  await expect(
+    sharesOfRoutine({} as never, "me", { id: "r1" }),
+  ).rejects.toMatchObject({ code: "unavailable" });
+});
+
+it("adding a teacher's routine again after a failure doesn't copy its tools twice", async () => {
+  const shared = {
+    id: "s1",
+    ownerName: "Ana",
+    title: "Warm-up",
+    drills: ["a", "b"].map((id) => ({
+      source: { kind: "community", publishedId: id },
+      title: id,
+      minutes: 5,
+      settings: null,
+      goal: "",
+    })),
+  } as unknown as SharedRoutine;
+  let connected = false;
+  const addVersion = vi.fn(async () => ({
+    record: { id: `copy-${addVersion.mock.calls.length}` },
+  }));
+  const deps = {
+    userId: "me",
+    tools: { addVersion } as never,
+    community: {
+      get: async (id: string) => {
+        if (id === "b" && !connected) throw new Error("no connection");
+        return { id, tool: { manifest: { id, title: id } } };
+      },
+    } as unknown as CommunityRepository,
+    routines: { save: async (r: never) => r },
+    copies: new Map<string, string>(),
+  };
+  await expect(importShared(shared, deps)).rejects.toThrow("no connection");
+  connected = true;
+  const routine = await importShared(shared, deps);
+  expect(addVersion).toHaveBeenCalledTimes(2);
+  expect(routine.drills.map((d) => d.source)).toEqual([
+    { kind: "tool", id: "copy-1" },
+    { kind: "tool", id: "copy-2" },
+  ]);
+});
 
 it("only an answer that the share is gone means the teacher stopped sharing", async () => {
   getDoc.mockResolvedValueOnce({ exists: () => false });
@@ -30,7 +89,7 @@ it("only an answer that the share is gone means the teacher stopped sharing", as
   expect(await sharingStopped({} as never, "s")).toBe(false);
 });
 
-/** A ShareStore in memory; `denyRecaps` acts like rules that don't let the teacher delete recaps. */
+/** A ShareStore in memory; `denied` recaps are ones the rules don't let the teacher delete. */
 function fakeShares(
   shares: {
     id: string;
@@ -38,7 +97,7 @@ function fakeShares(
     routineId: string;
     recaps: string[];
   }[],
-  denyRecaps = false,
+  denied: string[] = [],
 ) {
   const log: string[] = [];
   const store: ShareStore = {
@@ -50,14 +109,14 @@ function fakeShares(
     async recapIds(shareId) {
       return [...(shares.find((s) => s.id === shareId)?.recaps ?? [])];
     },
-    async deleteRecap(shareId, recapId) {
-      if (denyRecaps)
+    async deleteRecaps(shareId, recapIds) {
+      if (recapIds.some((id) => denied.includes(id)))
         throw Object.assign(new Error("Missing or insufficient permissions."), {
           code: "permission-denied",
         });
       const share = shares.find((s) => s.id === shareId)!;
-      share.recaps = share.recaps.filter((r) => r !== recapId);
-      log.push(`recap ${shareId}/${recapId}`);
+      share.recaps = share.recaps.filter((r) => !recapIds.includes(r));
+      log.push(`recaps ${shareId}/${recapIds.join(",")}`);
     },
     async deleteShare(shareId) {
       shares.splice(
@@ -94,7 +153,7 @@ describe("unsharing", () => {
   it("unshareRoutine deletes the routine's recaps, then its share and single-drill shares, and nothing else", async () => {
     const { store, shares, log } = fakeShares(sample());
     await unshareRoutine(store, "teacher", "r1");
-    expect(log).toEqual(["recap a/s1_x", "recap a/s2_y", "share a", "share b"]);
+    expect(log).toEqual(["recaps a/s1_x,s2_y", "share a", "share b"]);
     expect(shares.map((s) => s.id)).toEqual(["c", "d"]);
   });
 
@@ -105,14 +164,29 @@ describe("unsharing", () => {
   });
 
   it("stopSharing still takes the link down when the rules keep the recaps", async () => {
-    const { store, shares } = fakeShares(sample(), true);
-    expect(await stopSharing(store, "a")).toBe(2);
+    const { store, shares, log } = fakeShares(sample(), ["s2_y"]);
+    expect(await stopSharing(store, "a")).toBe(1);
+    // The one it did let go is gone.
+    expect(log).toEqual(["recaps a/s1_x", "share a"]);
     expect(shares.map((s) => s.id)).toEqual(["b", "c", "d"]);
+  });
+
+  it("deletes many recaps in a few writes, the share after them", async () => {
+    const recaps = Array.from({ length: 1000 }, (_, i) => `s_${i}`);
+    const { store, log } = fakeShares([
+      { id: "a", ownerId: "teacher", routineId: "r1", recaps },
+    ]);
+    const write = vi.spyOn(store, "deleteRecaps");
+    expect(await stopSharing(store, "a")).toBe(0);
+    expect(write.mock.calls.map(([, ids]) => ids.length)).toEqual([
+      450, 450, 100,
+    ]);
+    expect(log.at(-1)).toBe("share a");
   });
 
   it("keeps the share when deleting a recap fails for another reason", async () => {
     const { store, shares } = fakeShares(sample());
-    store.deleteRecap = async () => {
+    store.deleteRecaps = async () => {
       throw new Error("offline");
     };
     await expect(stopSharing(store, "a")).rejects.toThrow("offline");

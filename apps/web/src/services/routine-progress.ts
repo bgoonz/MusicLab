@@ -32,10 +32,27 @@ export interface RoutineProgress {
   proof?: { code: string; seconds: number; scores: number };
   /** What the code's time counts from, asked for when the routine was opened. */
   proofToken?: string;
+  /** When `proofToken` was asked for. */
+  proofTokenAt?: number;
 }
 
 /** A session left longer than this starts fresh. */
 export const PROGRESS_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+/** The Worker signs nothing for a start token older than 12 hours; an hour less leaves time to finish. */
+const PROOF_TOKEN_MAX_AGE_MS = 11 * 60 * 60 * 1000;
+
+/** The kept start token while a code can still be signed with it. */
+export function proofTokenOf(
+  kept: RoutineProgress,
+  now = Date.now(),
+): { token: string; at: number } | undefined {
+  // Kept by an older version, without its time: it was asked for when the practice started.
+  const at = kept.proofTokenAt ?? kept.startedAt;
+  return kept.proofToken && now - at < PROOF_TOKEN_MAX_AGE_MS
+    ? { token: kept.proofToken, at }
+    : undefined;
+}
 
 const key = (ownerId: string, routineId: string) =>
   `practice-lab:routine-progress:${ownerId}:${routineId}`;
@@ -129,6 +146,9 @@ export function loadRoutineProgress(
         : {}),
       ...(typeof saved.proofToken === "string"
         ? { proofToken: saved.proofToken }
+        : {}),
+      ...(typeof saved.proofTokenAt === "number"
+        ? { proofTokenAt: saved.proofTokenAt }
         : {}),
     };
   } catch {

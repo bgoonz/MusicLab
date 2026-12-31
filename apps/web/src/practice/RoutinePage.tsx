@@ -25,6 +25,7 @@ import { Button, Card, Field } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import { DRILL_PLANNED_MAX_MINUTES } from "../services/drill-timer";
 import styles from "./RoutinePage.module.css";
+import { readyChime } from "./chime";
 import { SharePanel } from "./SharePanel";
 import { unshareRoutine } from "../services/shared-routines";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -288,8 +289,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       }))
     )
       return;
+    const typed = latest.current;
     latest.current = null;
     await flush();
+    const unsaved = typed ?? latest.current;
+    latest.current = null;
     setDeleteError("");
     try {
       // A share must not outlive its routine (nothing would lead back to it to stop it).
@@ -299,6 +303,9 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       setDeleteError(
         explainActionError(t("Couldn't delete the routine."), error),
       );
+      // The routine stays, and so does an edit that was still to be saved.
+      latest.current ??= unsaved;
+      void flush();
       return;
     }
     navigate("/calendar");
@@ -369,9 +376,10 @@ function RoutineDetail({ routineId }: { routineId: string }) {
             variant="primary"
             data-testid="play-routine"
             disabled={!routine.drills.length && !hasVideoResources(routine)}
-            onClick={() =>
-              void flush().then(() => navigate(`/routines/${routine.id}/play`))
-            }
+            onClick={() => {
+              readyChime();
+              void flush().then(() => navigate(`/routines/${routine.id}/play`));
+            }}
           >
             Start
           </Button>

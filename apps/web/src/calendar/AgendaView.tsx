@@ -10,6 +10,7 @@ import { classes } from "../app/classes";
 import { Button, ButtonLink, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label } from "./shared";
+import { readyChime } from "../practice/chime";
 
 const c = classes(styles);
 
@@ -104,6 +105,7 @@ export function AgendaView({
                             size="sm"
                             variant="primary"
                             to={`/routines/${routine.id}/play`}
+                            onClick={readyChime}
                           >
                             Start
                           </ButtonLink>

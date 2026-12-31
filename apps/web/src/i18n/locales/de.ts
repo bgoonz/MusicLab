@@ -2484,6 +2484,14 @@ const catalog: Catalog = {
   "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Lädt {file} mit jedem geplanten Tag vom {from} bis {to} herunter. Öffne die Datei auf deinem Handy oder Computer, um die Tage in deinen Kalender einzutragen. Ruhetage und leere Tage werden ausgelassen.",
   "Couldn't send your message.": "Deine Nachricht konnte nicht gesendet werden.",
   "Couldn't save the conversation.": "Die Unterhaltung konnte nicht gespeichert werden.",
+  "Got right: {items}.": "Richtig: {items}.",
+  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "Diese Zusammenfassung an {teacher} senden (dein Name, die Namen der Übungen, Zeit, Ergebnisse und deine Notiz; nicht dein gespeicherter Fortschritt)",
+  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "Diesmal gibt es keinen Abschlusscode: Er konnte nicht signiert werden. Dein Üben und deine Zusammenfassung brauchen ihn nicht.",
+  "The links to this routine didn't load.": "Die Links zu dieser Routine wurden nicht geladen.",
+  "The page shows your name, {name}.": "Die Seite zeigt deinen Namen, {name}.",
+  "Just “{title}” (no longer in the routine)": "Nur „{title}“ (nicht mehr in der Routine)",
+  "Couldn't update the lesson.": "Die Unterrichtsstunde konnte nicht aktualisiert werden.",
+  "Couldn't update the routine.": "Die Routine konnte nicht aktualisiert werden.",
 };
 
 export default catalog;

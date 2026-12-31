@@ -138,6 +138,10 @@ export async function toSharedDrills(
   return shared;
 }
 
+/** The name on a shared routine's page. */
+export const sharedName = (user: Pick<AppUser, "name">) =>
+  (user.name || "Your teacher").slice(0, SHARE_LIMITS.name);
+
 /** The routineId a share is kept under: the routine's own id, or `<routineId>--<drillId>` for one drill. */
 export const shareKey = (routineId: string, drillId?: string) =>
   drillId ? `${routineId}--${drillId}` : routineId;
@@ -171,7 +175,7 @@ export async function shareRoutine(
   const shared: SharedRoutine = {
     id: previous?.id ?? newShareId(),
     ownerId: user.id,
-    ownerName: (user.name || "Your teacher").slice(0, SHARE_LIMITS.name),
+    ownerName: sharedName(user),
     title: drill?.title ?? routine.title,
     note: (note ?? previous?.note ?? "").trim().slice(0, SHARE_LIMITS.note),
     drills,
@@ -207,6 +211,11 @@ export async function sharesOfRoutine(
   const snapshot = await getDocs(
     query(shares(db), where("ownerId", "==", ownerId)),
   );
+  // None on this device, and no answer from the account: that isn't "never shared".
+  if (snapshot.empty && snapshot.metadata.fromCache)
+    throw Object.assign(new Error("The links couldn't be read."), {
+      code: "unavailable",
+    });
   return snapshot.docs
     .map((d) => d.data() as SharedRoutine)
     .filter((share) => madeFrom(String(share.routineId ?? ""), routine.id))
@@ -226,11 +235,15 @@ export async function importShared(
     routines: { save(r: RoutineRecord): Promise<RoutineRecord> };
     /** Told each drill left out because its tool isn't published any more. */
     leftOut?: (title: string) => void;
+    /**
+     * The student's copy of each tool, however many drills use it. Given again after a failure, the tools copied
+     * by then aren't copied twice.
+     */
+    copies?: Map<string, string>;
   },
 ): Promise<RoutineRecord> {
   const drills: Drill[] = [];
-  /** One copy of a tool, however many drills use it. */
-  const copies = new Map<string, string>();
+  const copies = deps.copies ?? new Map<string, string>();
   for (const item of shared.drills) {
     let drill: Drill;
     if (item.source.kind === "template")
@@ -340,7 +353,8 @@ export interface ShareStore {
   /** This owner's shares (id and the routine each was made from). */
   sharesOf(ownerId: string): Promise<{ id: string; routineId: string }[]>;
   recapIds(shareId: string): Promise<string[]>;
-  deleteRecap(shareId: string, recapId: string): Promise<void>;
+  /** All of them or, refused, none. */
+  deleteRecaps(shareId: string, recapIds: string[]): Promise<void>;
   deleteShare(shareId: string): Promise<void>;
 }
 
@@ -361,11 +375,17 @@ export function firestoreShares(db: Firestore): ShareStore {
         await getDocs(collection(db, "sharedRoutines", shareId, "recaps"))
       ).docs.map((d) => d.id);
     },
-    deleteRecap: (shareId, recapId) =>
-      deleteDoc(doc(db, "sharedRoutines", shareId, "recaps", recapId)),
+    deleteRecaps: (shareId, recapIds) =>
+      deleteInBatches(
+        db,
+        recapIds.map((id) => doc(db, "sharedRoutines", shareId, "recaps", id)),
+      ),
     deleteShare: (shareId) => deleteDoc(doc(shares(db), shareId)),
   };
 }
+
+/** Recaps deleted at once: one write to the database holds 500. */
+const RECAPS_AT_ONCE = 450;
 
 const storeOf = (db: Firestore | ShareStore): ShareStore =>
   "deleteShare" in db ? db : firestoreShares(db);
@@ -388,13 +408,21 @@ export async function stopSharing(
     if (denied(error)) return [];
     throw error;
   });
-  for (const recapId of recaps) {
+  /** Whether the database took the deletion. */
+  const deleted = async (some: string[]) => {
     try {
-      await store.deleteRecap(shareId, recapId);
+      await store.deleteRecaps(shareId, some);
+      return true;
     } catch (error) {
       if (!denied(error)) throw error;
-      left += 1;
+      return false;
     }
+  };
+  for (let i = 0; i < recaps.length; i += RECAPS_AT_ONCE) {
+    const some = recaps.slice(i, i + RECAPS_AT_ONCE);
+    if (await deleted(some)) continue;
+    // One that can't go holds back the others: one at a time, then.
+    for (const recapId of some) if (!(await deleted([recapId]))) left += 1;
   }
   await store.deleteShare(shareId);
   return left;

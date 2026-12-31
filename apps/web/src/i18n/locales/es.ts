@@ -2475,7 +2475,7 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantantes: sirenas, escalas de cinco notas y trinos de labios en tu propio registro cómodo, subiendo de semitono en semitono hasta arriba y volviendo a bajar.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Elige tu voz, o pulsa «Find my range» y canta una nota grave cómoda y luego una aguda cómoda. Elige un ejercicio y pulsa «Start»: oyes la tonalidad y el patrón, y lo cantas después, o cantas junto con el piano. La tonalidad sube un semitono cada vez hasta lo alto de tu rango y luego vuelve a bajar. Las flechas junto a la tonalidad te llevan más grave o más agudo. Nunca fuerces: si una tonalidad te resulta tensa, baja o para.",
-  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "Es un día de descanso. Elige otro día, o pulsa ⋯ en él y elige «Not a rest day».",
+  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "Es un día de descanso. Elige otro día, o pulsa ⋯ en él y elige “Not a rest day”.",
   "Your calendar didn't load.": "Tu calendario no se cargó.",
   "Couldn't save the week.": "No se pudo guardar la semana.",
   "Nothing is planned in these weeks yet. Add a routine to a day first.": "Todavía no hay nada planeado en estas semanas. Añade primero una rutina a un día.",
@@ -2484,6 +2484,14 @@ const catalog: Catalog = {
   "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Descarga {file} con cada día planeado del {from} al {to}. Ábrelo en tu teléfono u ordenador para añadir los días a tu calendario. Los días de descanso y los vacíos no se incluyen.",
   "Couldn't send your message.": "No se pudo enviar tu mensaje.",
   "Couldn't save the conversation.": "No se pudo guardar la conversación.",
+  "Got right: {items}.": "Acertaste: {items}.",
+  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "Enviar este resumen a {teacher} (tu nombre, los títulos de los ejercicios, el tiempo, los resultados y tu nota; no tu progreso guardado)",
+  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "Esta vez no hay código de finalización: no se pudo firmar. Ni tu práctica ni tu resumen lo necesitan.",
+  "The links to this routine didn't load.": "Los enlaces a esta rutina no se cargaron.",
+  "The page shows your name, {name}.": "La página muestra tu nombre, {name}.",
+  "Just “{title}” (no longer in the routine)": "Solo “{title}” (ya no está en la rutina)",
+  "Couldn't update the lesson.": "No se pudo actualizar la clase.",
+  "Couldn't update the routine.": "No se pudo actualizar la rutina.",
 };
 
 export default catalog;

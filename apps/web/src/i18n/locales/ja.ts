@@ -2484,6 +2484,14 @@ const catalog: Catalog = {
   "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "{from}から{to}までの予定がある日をすべて入れた {file} をダウンロードします。スマートフォンやパソコンで開くと、カレンダーに追加できます。休みの日と予定のない日は含まれません。",
   "Couldn't send your message.": "メッセージを送信できませんでした。",
   "Couldn't save the conversation.": "会話を保存できませんでした。",
+  "Got right: {items}.": "正解: {items}。",
+  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "このまとめを{teacher}に送る（あなたの名前、練習のタイトル、時間、結果、メモ。保存された進み具合は送りません）",
+  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "今回は完了コードがありません（署名できませんでした）。練習とまとめには影響しません。",
+  "The links to this routine didn't load.": "このルーティンのリンクを読み込めませんでした。",
+  "The page shows your name, {name}.": "ページにはあなたの名前（{name}）が表示されます。",
+  "Just “{title}” (no longer in the routine)": "「{title}」のみ（ルーティンにはもうありません）",
+  "Couldn't update the lesson.": "レッスンを更新できませんでした。",
+  "Couldn't update the routine.": "ルーティンを更新できませんでした。",
 };
 
 export default catalog;
