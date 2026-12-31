@@ -57,6 +57,7 @@ import { closeLiveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
 import { useTranscriber } from "./useTranscriber";
+import { CopyButton } from "../app/CopyButton";
 import { useIceServers } from "./useIceServers";
 import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
@@ -322,7 +323,8 @@ function Room({
     if (active) setWasActive(true);
   }, [active]);
 
-  const relay = useIceServers(roomId);
+  const stopRecording = useRef(async () => {});
+  const relay = useIceServers(roomId, () => stopRecording.current());
   const call = useCall({
     db,
     room,
@@ -375,6 +377,9 @@ function Room({
     title: room?.title ?? "Lesson",
     roomId,
   });
+  stopRecording.current = async () => {
+    if (recorder.recording) await recorder.stop();
+  };
   // Only in music mode: otherwise the browser takes the echo out itself.
   const echo = useEchoWatch({
     roomId,
@@ -602,7 +607,15 @@ function Room({
         const lesson = await lessons.get(lessonId);
         if (!lesson || !withWholeTranscript(lesson, text)) return;
         // Saved from "Edit first" or another device: words the musician changed there stay as they are.
-        if (foundSaved.current && !text.startsWith(lesson.transcript)) return;
+        if (foundSaved.current && !text.startsWith(lesson.transcript)) {
+          if (segments.some((segment) => segment.at > lesson.createdAt))
+            setSaveError(
+              t(
+                "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.",
+              ),
+            );
+          return;
+        }
         await changeLesson(
           lessons,
           lesson,
@@ -612,7 +625,7 @@ function Room({
         setSaveError(explainActionError(t("Couldn't save the lesson."), e));
       }
     });
-  }, [ended, saving, lessonId, text, lessons]);
+  }, [ended, saving, lessonId, text, segments, lessons]);
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
@@ -1290,13 +1303,7 @@ function Room({
                 Chrome that audio goes to Google's speech service.
               </p>
               <div className={c("row")}>
-                <Button
-                  size="sm"
-                  disabled={!text}
-                  onClick={() => void navigator.clipboard.writeText(text)}
-                >
-                  Copy
-                </Button>
+                <CopyButton size="sm" disabled={!text} text={text} />
                 <Button
                   size="sm"
                   disabled={!text}

@@ -81,6 +81,7 @@ const catalog: Catalog = {
   "This computer's key.": "このコンピューターのキーです。",
   "Not added yet.": "まだ追加されていません。",
   "Free allowance": "無料枠",
+  "Then your credits are used.": "その後はクレジットを使います。",
   "Paid credits": "有料クレジット",
   "Enough for a request.": "リクエスト1回分あります。",
   "Not enough for a request.": "リクエスト1回分に足りません。",
@@ -89,7 +90,6 @@ const catalog: Catalog = {
   "Add API key": "API キーを追加",
   "Free builds use {model}. The allowance is once per account. Model and effort apply when you use your key or credits.": "無料の作成には {model} を使います。無料枠はアカウントごとに1回限りです。モデルと推論レベルの設定は、自分のキーかクレジットを使うときに適用されます。",
   "Free AI uses Auto: it picks the model for each request, or uses {model} if it can't. The allowance is once per account. Model and effort apply when you use your key or credits.": "無料の AI は Auto を使います。リクエストごとにモデルを選び、選べないときは {model} を使います。無料枠はアカウントごとに1回限りです。モデルと推論レベルの設定は、自分のキーかクレジットを使うときに適用されます。",
-  "Then your credits are used.": "その後はクレジットを使います。",
   "Plan": "計画",
   "Skipped. You can turn it back on under More.": "省略しています。「その他」で元に戻せます。",
   "A short plan before each new tool. Auto uses Claude Sonnet 5.5.": "新しいツールを作る前の短い計画です。自動では Claude Sonnet 5.5 を使います。",
@@ -181,6 +181,11 @@ const catalog: Catalog = {
   "The same message, without your email, is also posted as an issue on Practice Lab's public GitHub page. The email and the issue are sent separately, so one can succeed if the other doesn't. Leave out anything private, including keys.": "同じメッセージが、メールアドレスを除いて Practice Lab の公開 GitHub ページにも Issue として投稿されます。メールと Issue は別々に送られるため、片方が失敗してももう片方は届くことがあります。キーなどの個人的な情報は書かないでください。",
   "Pictures are never posted. They are emailed privately to the person who builds Practice Lab, and only they see them.": "画像が公開されることはありません。Practice Lab の開発者にメールで非公開に送られ、ほかの人が見ることはありません。",
 
+  // app/CopyButton.tsx
+  "Copied": "コピーしました",
+  "Couldn't copy": "コピーできませんでした",
+  "Copy": "コピー",
+
   // app/Credits.messages.ts
   "What you have, what's left, and what you can buy. Questions about a payment? [Contact us](/feedback).": "持っているもの、残り、購入できるもの。支払いについての質問は[お問い合わせ](/feedback)ください。",
   "Your plan and credits belong to your account.": "プランとクレジットはアカウントに紐づいています。",
@@ -235,13 +240,14 @@ const catalog: Catalog = {
   "Couldn't refund your credits. Try again, or use the contact form on the About page.": "クレジットを返金できませんでした。もう一度試すか、概要ページのお問い合わせフォームをご利用ください。",
   "Refund {credits} unused credits?": "未使用の {credits} クレジットを返金しますか？",
   "Your {credits} unused credits are removed from your balance, and about {money} goes back to the card you paid with. The refund is based on your original charge, including any sales tax you paid.": "未使用の {credits} クレジットが残高から引かれ、約 {money} が支払いに使ったカードに戻ります。返金額は、支払った税金を含む当初の請求額に基づきます。",
-  "Only the credits you bought are refunded.": "返金されるのは購入したクレジットのみです。",
-  "The credits you bought and haven't used are removed from your balance, and what you paid for them goes back to the card you paid with, including any sales tax.": "購入してまだ使っていないクレジットが残高から引かれ、支払った金額が税金を含めて、支払いに使ったカードに戻ります。",
   "Credits you've already used, and credits Practice Lab added for you, can't be refunded. You can buy credits again any time.": "使用済みのクレジットと、Practice Lab が追加したクレジットは返金できません。クレジットはいつでも再度購入できます。",
   "Refund now": "今すぐ返金",
 
   // app/Credits.tsx
+  "The credits you bought and haven't used are removed from your balance, and what you paid for them goes back to the card you paid with, including any sales tax.": "購入してまだ使っていないクレジットが残高から引かれ、支払った金額が税金を含めて、支払いに使ったカードに戻ります。",
   "Your credits didn't load.": "クレジットを読み込めませんでした。",
+  "You don't have any unused purchased credits to refund.": "返金できる未使用の購入クレジットはありません。",
+  "Only the credits you bought are refunded.": "返金されるのは購入したクレジットのみです。",
 
   // app/FeedbackPage.tsx
   "Feedback | Practice Lab": "フィードバック | Practice Lab",
@@ -264,15 +270,18 @@ const catalog: Catalog = {
   "Practice Lab for {device}": "{device} 版 Practice Lab",
   "Get the app": "アプリを入手",
 
+  // app/InstrumentSounds.tsx
+  "Couldn't play that sound.": "その音を再生できませんでした。",
+
   // app/KeySettings.tsx
   "Checking with OpenRouter…": "OpenRouter で確認しています…",
   "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "OpenRouter のキーではないようです。OpenRouter のキーは sk-or-v1- で始まります。",
+  "Couldn't save the key.": "キーを保存できませんでした。",
   "Saved. Tools are now generated with your key.": "保存しました。これからはあなたのキーでツールを作成します。",
-  "Using your key": "使用中のキー",
-  "Test": "テスト",
   "Key removed from this browser.": "このブラウザからキーを削除しました。",
   "Couldn't remove the key.": "キーを削除できませんでした。",
-  "Couldn't save the key.": "キーを保存できませんでした。",
+  "Using your key": "使用中のキー",
+  "Test": "テスト",
   "Remove": "削除",
   "This server has its own key, so you can generate without one. Add yours to use your own OpenRouter account.": "このサーバーには独自のキーがあるため、キーなしでも作成できます。自分の OpenRouter アカウントを使うには、自分のキーを追加してください。",
   "Add a key to generate tools. You pay OpenRouter directly for what you use.": "ツールを作成するにはキーを追加してください。使った分を OpenRouter に直接支払います。",
@@ -291,6 +300,10 @@ const catalog: Catalog = {
   "Anyone using this browser profile can still use it. Remove it on shared computers.": "このブラウザのプロファイルを使う人は誰でもキーを使えます。共有のコンピューターでは削除してください。",
   "OpenRouter API key": "OpenRouter API キー",
   "Close": "閉じる",
+
+  // app/MissingItem.tsx
+  "Still on this device": "まだこの端末にあります",
+  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
 
   // app/NativeVersionGate.tsx
   "the App Store": "App Store",
@@ -332,9 +345,9 @@ const catalog: Catalog = {
 
   // app/PageTip.tsx
   "Tip for this page": "このページのヒント",
+  "Ask about this page": "このページについて質問",
   "About this page: {title}": "このページについて：{title}",
   "Works well with": "相性のよいページ",
-  "Ask about this page": "このページについて質問",
   "Ask about this page…": "このページについて質問…",
   "Speak your question": "質問を話して入力",
   "Ask": "質問",
@@ -346,7 +359,6 @@ const catalog: Catalog = {
   "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.": "今は返金できませんでした。設定 › プランとお支払いからもう一度お試しいただくか、下から報告してください。",
   "Refunded {amount} to your card. Banks usually show it within 5–10 business days.": "{amount} をカードに返金しました。銀行での反映には通常 5〜10 営業日かかります。",
   "Your refund is on its way; we'll finish it by hand within a few days.": "返金を手続き中です。数日以内に手作業で完了します。",
-  "You don't have any unused purchased credits to refund.": "返金できる未使用の購入クレジットはありません。",
   "Paid AI reached a limit": "有料 AI が上限に達しました",
   "**Get a refund:** your unused purchased credits go straight back to your card, sales tax included.": "**返金を受ける：** 未使用の購入クレジットは、税込みでそのままカードに返金されます。",
   "**Or report it:** tell us what you were doing, and we'll add **$5 of credits** (500) to your account once we've read it.": "**または報告する：** そのとき何をしていたか教えてください。読み次第、**5 ドル分のクレジット**（500）をアカウントに追加します。",
@@ -491,7 +503,6 @@ const catalog: Catalog = {
   "The list of sounds couldn't be loaded. Check your connection, then close and open this list again.": "音色の一覧を読み込めませんでした。接続を確認してから、この一覧を閉じてもう一度開いてください。",
   "{label} (default)": "{label}（標準）",
   "Hear the {name}": "{name}を聴く",
-  "Couldn't play that sound.": "その音を再生できませんでした。",
   "Timing measurements": "タイミングの測定",
   "How late each of your speakers and headphones plays. Practice Lab measures it by itself, with a few chirps. Kept on this device only.": "スピーカーやヘッドホンごとの音の遅れです。Practice Lab が短い電子音を鳴らして自動で測ります。この端末だけに保存されます。",
   "Nothing measured yet. It happens the first time a rhythm tool listens to you on headphones.": "まだ測っていません。ヘッドホンでリズムのツールが初めて音を聞き取るときに測ります。",
@@ -640,6 +651,7 @@ const catalog: Catalog = {
   "A community tool": "コミュニティのツール",
   "Delete what {name} keeps?": "{name} が保存しているデータを削除しますか？",
   "{summary}. This can't be undone.": "{summary}。元に戻せません。",
+  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
   "Kept by tools": "ツールが保存しているデータ",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "保存したリフや開いた楽譜など、ツールが次回のために保存しているものです。",
   "They're on this device; sign in to keep the names and notes with your account.": "このデバイスに保存されています。名前とメモをアカウントに残すにはログインしてください。",
@@ -678,12 +690,12 @@ const catalog: Catalog = {
   "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
 
   // app/ai.tsx
+  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
+  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
   "Add your OpenRouter key in Options.": "オプションで OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
   "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
-  "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
-  "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
   "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、自分の OpenRouter キーを追加してください。",
@@ -754,6 +766,13 @@ const catalog: Catalog = {
   "Not found": "ページが見つかりません",
   "That page doesn't exist.": "そのページは存在しません。",
 
+  // app/move-to-account.tsx
+  "Moving…": "移動中…",
+  "Moving tool {done} of {total}…": "ツールを移動中（{done}/{total}）…",
+  "Couldn't move everything: {error}": "すべては移動できませんでした：{error}",
+  "Move to my account": "アカウントに移す",
+  "{count} items are saved only on this device from before you signed in.": "ログイン前に保存した {count} 件が、このデバイスにだけ残っています。",
+
   // app/nav.ts
   "Library": "ライブラリ",
   "Community": "コミュニティ",
@@ -813,7 +832,6 @@ const catalog: Catalog = {
   "The community didn't load.": "コミュニティを読み込めませんでした。",
   "No tools here yet. Check back soon.": "まだツールがありません。また見に来てください。",
   "Nobody has published a tool yet. Open one of [your tools](/tools) and choose **Publish to community** to be the first.": "まだ誰もツールを公開していません。[自分のツール](/tools)を開き、**コミュニティに公開**を選んで最初の1人になりましょう。",
-  "Couldn't copy the link. Open the tool and copy its address instead.": "リンクをコピーできませんでした。ツールを開いて、そのアドレスをコピーしてください。",
   "No tools match.": "一致するツールはありません。",
   "{count} tools match · {order}": "一致するツール {count} 件 · {order}",
   "top rated first": "評価の高い順",
@@ -831,6 +849,7 @@ const catalog: Catalog = {
   "Open {title}": "{title} を開く",
   "Rated {rating} out of {max} by {count} people": "{count} 人の評価：{max} 点中 {rating} 点",
   "{count} ratings": "評価 {count} 件",
+  "Couldn't copy the link. Open the tool and copy its address instead.": "リンクをコピーできませんでした。ツールを開いて、そのアドレスをコピーしてください。",
   "Your published tools": "公開中のツール",
   "Sign in to publish a version of a tool you built.": "自分で作ったツールの版を公開するにはログインしてください。",
   "Version {version}": "バージョン {version}",
@@ -878,6 +897,7 @@ const catalog: Catalog = {
   // community/PublishPanel.tsx
   "Your account can't publish to the community.": "このアカウントはコミュニティに公開できません。",
   "{signIn} to share this tool with the community.": "このツールをコミュニティで共有するには{signIn}。",
+  "Couldn't check whether this tool is published.": "このツールが公開中かどうかを確認できませんでした。",
   "The admins have warned your account about something you published.": "公開した内容について、管理者からこのアカウントに警告が出ています。",
   "This tool can't be published: {reason} Change it and try again, or use the feedback page if you think this is wrong.": "このツールは公開できません：{reason} 変更してもう一度試すか、間違いだと思う場合はフィードバックのページからお知らせください。",
   "the automatic check found a problem.": "自動チェックで問題が見つかりました。",
@@ -893,13 +913,12 @@ const catalog: Catalog = {
   "Publish": "公開",
   "Publish to community": "コミュニティに公開",
   "Not published. Share it in the Community so other musicians can use it.": "未公開です。コミュニティで共有すると、ほかのミュージシャンも使えます。",
-  "Couldn't check whether this tool is published.": "このツールが公開中かどうかを確認できませんでした。",
 
   // community/Ratings.tsx
   "Your rating out of {max}": "あなたの評価（{max}点満点）",
   "{rating} out of {max}": "{max}点中{rating}点",
-  "Couldn't delete your review.": "レビューを削除できませんでした。",
   "Couldn't save your review.": "レビューを保存できませんでした。",
+  "Couldn't delete your review.": "レビューを削除できませんでした。",
   "Your review was deleted.": "レビューを削除しました。",
   "Ratings and reviews": "評価とレビュー",
   "No ratings yet": "まだ評価はありません",
@@ -939,8 +958,8 @@ const catalog: Catalog = {
   "Use a folder on this computer": "このコンピュータのフォルダを使う",
 
   // files/ConnectDrive.tsx
-  "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
   "Your browser blocked the new tab, and this page stays as it is. Allow pop-ups for Practice Lab and try again, or connect {cloud} in My files.": "ブラウザが新しいタブをブロックしました。このページはそのままです。Practice Labのポップアップを許可してもう一度試すか、マイファイルで{cloud}を接続してください。",
+  "{cloud} couldn't be opened. Try again.": "{cloud} を開けませんでした。もう一度お試しください。",
   "Connect again": "もう一度接続",
   "Connect {cloud}": "{cloud} を接続",
 
@@ -949,11 +968,12 @@ const catalog: Catalog = {
   "Open the app": "アプリを開く",
   "Going back to the Practice Lab app…": "Practice Lab アプリに戻っています…",
   "You're signed out here. Sign in to Practice Lab, then connect {cloud} in My files.": "ここではサインアウトしています。Practice Lab にサインインしてから、マイファイルで {cloud} を接続してください。",
+  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
   "Connecting {cloud}…": "{cloud} に接続中…",
 
   // files/DriveBar.tsx
-  "Syncing…": "同期中…",
   "Uploading {count} files": "{count}個のファイルをアップロード中",
+  "Syncing…": "同期中…",
   "Offline: {count} files wait to go up": "オフライン：{count}個のファイルがアップロード待ち",
   "Offline": "オフライン",
   "Not connected any more": "接続が切れています",
@@ -987,20 +1007,20 @@ const catalog: Catalog = {
   "{count} bytes": "{count} バイト",
   "{count} KB": "{count} KB",
   "{count} MB": "{count} MB",
+  "Uploading, {count}%": "アップロード中、{count}%",
   "in {cloud}": "{cloud} にあります",
+  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
+  "Opening…": "開いています…",
   "That isn't a valid tool file. {error}": "有効なツールファイルではありません。{error}",
+  "This file is too big to open in a tool (over {count} MB).": "このファイルは大きすぎてツールで開けません（{count} MB超）。",
   "Delete {name}?": "{name} を削除しますか？",
-  "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.": "すべてのデバイスのマイファイルと {cloud} から消えます。{cloud} では30日間は元に戻せます。",
   "It goes from My files on all your devices. It isn't in {cloud} as it is here, so this can't be undone.": "すべてのデバイスのマイファイルから消えます。いまの内容は {cloud} にないため、元に戻せません。",
+  "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.": "すべてのデバイスのマイファイルと {cloud} から消えます。{cloud} では30日間は元に戻せます。",
   "It goes from My files and from the Files app. This can't be undone.": "マイファイルと「ファイル」App から削除されます。元に戻せません。",
   "It goes from this browser. This can't be undone.": "このブラウザから消えます。元に戻すことはできません。",
   "It goes from the folder on this computer. This can't be undone.": "このコンピュータのフォルダから削除されます。元に戻せません。",
   "Open in Library": "ライブラリで開く",
-  "Uploading, {count}%": "アップロード中、{count}%",
   "Open in {tool}": "{tool}で開く",
-  "Opening…": "開いています…",
-  "This file is too big to open in a tool (over {count} MB).": "このファイルは大きすぎてツールで開けません（{count} MB超）。",
-  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
   "Open in a new tab": "新しいタブで開く",
   "Download a copy": "コピーをダウンロード",
   "Rename": "名前を変更",
@@ -1038,11 +1058,10 @@ const catalog: Catalog = {
   "For now, files you save open in the share sheet, as before.": "今のところ、保存したファイルはこれまでどおり共有シートで開きます。",
   "Folder:": "フォルダ：",
   "Change folder": "フォルダを変更",
-  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "ファイルはこのコンピュータの {folder} に残ります。もう一度フォルダを選ぶまで、新しく保存したものは「ダウンロード」に入ります。",
   "The files stay in {folder} on this computer. New saves go to My files in this browser and to {cloud}.": "ファイルはこのコンピュータの {folder} に残ります。新しく保存したものは、このブラウザのマイファイルと {cloud} に入ります。",
+  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.": "ファイルはこのコンピュータの {folder} に残ります。もう一度フォルダを選ぶまで、新しく保存したものは「ダウンロード」に入ります。",
   "Stop using": "使用をやめる",
   "Practice Lab can't open {folder} any more. It may have been moved or deleted.": "Practice Lab は {folder} を開けなくなりました。移動または削除された可能性があります。",
-  "Your files couldn't be listed. Try again.": "ファイルを一覧表示できませんでした。もう一度お試しください。",
   "Your files couldn't be listed.": "ファイルの一覧を表示できませんでした。",
   "That folder couldn't be made. Try again.": "フォルダを作成できませんでした。もう一度お試しください。",
   "Adding…": "追加中…",
@@ -1083,14 +1102,13 @@ const catalog: Catalog = {
   "It was downloaded instead.": "代わりにダウンロードしました。",
   "Keep what you save in your Google Drive?": "保存したものを Google ドライブに残しますか？",
   "Your files are then on every device you sign in on. Google asks you once; Practice Lab sees only the files it saves there.": "サインインするどのデバイスでもファイルを使えます。Google の確認は一度だけで、Practice Lab に見えるのは自分がそこに保存したファイルだけです。",
+  "Downloaded {name}": "{name} をダウンロードしました",
+  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "{count} files were removed from this browser.": "このブラウザから{count}件のファイルを削除しました。",
   "Nothing was removed.": "何も削除されませんでした。",
   "The files couldn't all be removed.": "一部のファイルを削除できませんでした。",
   "Remove from this browser": "このブラウザから削除",
   "Keep": "残す",
-  "Downloaded {name}": "{name} をダウンロードしました",
-  "You can close this tab and go on in the other one.": "このタブを閉じて、元のタブで続けられます。",
-  "It's in your Downloads folder. Connect your own cloud storage, and it goes there too, with what you save from now on.": "ダウンロードフォルダにあります。自分のクラウドストレージを接続すると、これから保存するものと一緒にそこにも入ります。",
   "Keep everything you save in one organized folder on this computer.": "保存したものをすべて、このコンピュータの1つのフォルダに整理できます。",
 
   // files/account-files.ts
@@ -1121,7 +1139,6 @@ const catalog: Catalog = {
   "video files": "動画ファイル",
   "image files": "画像ファイル",
   "text files": "テキストファイル",
-  "“{name}” couldn't be opened. It may have been moved.": "「{name}」を開けませんでした。移動された可能性があります。",
   "Open a file": "ファイルを開く",
   "Opens {types}": "開ける形式: {types}",
   "From this device…": "このデバイスから…",
@@ -1129,6 +1146,7 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Practice Lab が {folder} を開く前に、ブラウザが再度許可を求めています。",
   "The browser didn't allow it. Try again.": "ブラウザが許可しませんでした。もう一度お試しください。",
   "My files isn't set up in this browser.": "このブラウザではマイファイルが設定されていません。",
+  "Your files couldn't be listed. Try again.": "ファイルを一覧表示できませんでした。もう一度お試しください。",
   "No files this can open yet": "まだ開けるファイルがありません",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "マイファイルに、ここで開ける形式 ({types}) のファイルがありません。マイファイルのページで追加するか、このデバイスから開いてください。",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "マイファイルに、ここで開ける形式のファイルがありません。マイファイルのページで追加するか、このデバイスから開いてください。",
@@ -1322,17 +1340,12 @@ const catalog: Catalog = {
   "All {count} free tools": "{count} 個の無料ツールすべて",
 
   // library/LibraryPage.tsx
-  "Moving…": "移動中…",
-  "Moving tool {done} of {total}…": "ツールを移動中（{done}/{total}）…",
-  "Couldn't move everything: {error}": "すべては移動できませんでした：{error}",
   "{site}: start practicing": "{site}：練習を始める",
   "Build your own music tool": "自分だけの音楽ツールを作る",
   "e.g. Practice switching between G, C and D chords with a countdown": "例：カウントダウン付きで G、C、D のコードチェンジを練習",
   "Speak your idea": "アイデアを話して入力",
   "Build tool": "ツールを作成",
   "Paste lesson notes": "レッスンメモを貼り付け",
-  "Move to my account": "アカウントに移す",
-  "{count} items are saved only on this device from before you signed in.": "ログイン前に保存した {count} 件が、このデバイスにだけ残っています。",
   "{title} already does this.": "{title} でできます。",
   "Open it": "開く",
   "free, no sign-in": "無料・ログイン不要",
@@ -1354,9 +1367,8 @@ const catalog: Catalog = {
   "Delete \"{title}\" for good?": "「{title}」を完全に削除しますか？",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。",
   "Delete for good": "完全に削除",
-  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
-  "Recently deleted": "最近削除したもの",
   "Recently deleted didn't load.": "最近削除したものを読み込めませんでした。",
+  "Recently deleted": "最近削除したもの",
   "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.": "削除したツールはここで {count} 日間保管され、その後完全に消えます。復元しても、以前公開していたツールがコミュニティに再公開されることはありません。",
   "Restored {tool}. It's back in your tools. If it was published, publish it again from its page to share it.": "{tool} を復元しました。マイツールに戻っています。公開していた場合は、ツールのページから公開し直すと共有できます。",
   "Deleted {when}": "{when}に削除",
@@ -1395,6 +1407,7 @@ const catalog: Catalog = {
   "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
   "Drawing a picture…": "画像を描いています…",
   "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
+  "The export didn't finish.": "エクスポートが完了しませんでした。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
   "Made {date}": "{date} に作成",
   "Not practiced on this device yet": "このデバイスではまだ練習していません",
@@ -1428,10 +1441,6 @@ const catalog: Catalog = {
   "Edit": "編集",
   "Add to lesson or routine": "レッスンやルーティンに追加",
   "Couldn't load your lessons.": "レッスンを読み込めませんでした。",
-  "Couldn't load this drill's tool.": "このドリルのツールを読み込めませんでした。",
-  "Couldn't save the routine.": "ルーティンを保存できませんでした。",
-  "Left out, because its tool isn't published any more: {titles}": "ツールが公開されていないため除外しました：{titles}",
-  "A routine holds {count} steps. Take one out before bringing this one back.": "ルーティンに入るステップは{count}個までです。戻す前にどれか1つ外してください。",
   "Couldn't load your routines.": "ルーティンを読み込めませんでした。",
   "This lesson is no longer available.": "このレッスンはもう利用できません。",
   "Couldn't attach the video.": "動画を追加できませんでした。",
@@ -1460,7 +1469,6 @@ const catalog: Catalog = {
   "Your tools | Practice Lab": "マイツール | Practice Lab",
   "Every practice tool in your account.": "アカウント内のすべての練習ツール。",
   "Every practice tool you've built, customized or imported.": "作成・カスタマイズ・読み込みしたすべての練習ツール。",
-  "The export didn't finish.": "エクスポートが完了しませんでした。",
   "{shown} of {total}": "{total} 件中 {shown} 件",
   "{count} tools": "{count} 個のツール",
   "Search your tools": "マイツールを検索",
@@ -1504,8 +1512,8 @@ const catalog: Catalog = {
   "All tools": "すべてのツール",
   "Couldn't save the routine. Try again.": "ルーティンを保存できませんでした。もう一度お試しください。",
   "Your routines": "マイルーティン",
-  "Your routines didn't load.": "ルーティンを読み込めませんでした。",
   "New routine": "新しいルーティン",
+  "Your routines didn't load.": "ルーティンを読み込めませんでした。",
   "A routine plays a few tools in a row, with minutes for each.": "ルーティンは、いくつかのツールを順番に、それぞれ決めた分数で練習します。",
   "Try the 10-minute warm-up": "10分のウォームアップを試す",
   "{minutes} min": "{minutes}分",
@@ -1516,10 +1524,10 @@ const catalog: Catalog = {
   "Create routine": "ルーティンを作成",
 
   // library/home/YourSetups.tsx
+  "Your setups didn't load.": "セットアップを読み込めませんでした。",
   "Removed \"{name}\".": "「{name}」を削除しました。",
   "Couldn't remove the setup. Try again.": "セットアップを削除できませんでした。もう一度お試しください。",
   "Your setups": "あなたのセットアップ",
-  "Your setups didn't load.": "セットアップを読み込めませんでした。",
   "{count} setups": "{count} 件のセットアップ",
   "{tool} · saved {when}": "{tool} · {when}に保存",
   "Remove \"{name}\"": "「{name}」を削除",
@@ -1544,6 +1552,7 @@ const catalog: Catalog = {
 
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
+  "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.": "レッスンを保存した後の発言は、文字起こしを変更したため保存版に入っていません。ここからコピーしてください。",
   "Couldn't end the lesson.": "レッスンを終了できませんでした。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
@@ -1564,12 +1573,17 @@ const catalog: Catalog = {
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
   "Discard": "破棄",
   "Finish without sending": "送信せずに終了",
+  "Couldn't load this drill's tool.": "このドリルのツールを読み込めませんでした。",
 
   // practice/RoutinePage.tsx
   "Removed \"{title}\" from the routine.": "「{title}」をルーティンから削除しました。",
+  "A routine holds {count} steps. Take one out before bringing this one back.": "ルーティンに入るステップは{count}個までです。戻す前にどれか1つ外してください。",
   "Couldn't delete the routine.": "ルーティンを削除できませんでした。",
   "Add steps": "ステップを追加",
   "Add to the routine": "ルーティンに追加",
+
+  // practice/RoutinesSection.tsx
+  "Couldn't save the routine.": "ルーティンを保存できませんでした。",
 
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
@@ -1579,6 +1593,7 @@ const catalog: Catalog = {
   // practice/SharedRoutinePage.tsx
   "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "このリンクは共有ルーティンにつながっていません。送ってくれた人に新しいリンクを頼んでください。",
+  "Left out, because its tool isn't published any more: {titles}": "ツールが公開されていないため除外しました：{titles}",
   "Couldn't add it.": "追加できませんでした。",
 
   // practice/StepPicker.tsx
@@ -1669,13 +1684,8 @@ const catalog: Catalog = {
   "Media player for this tool": "このツールのメディアプレーヤー",
   "Open a recording to practice with": "練習に使う録音を開く",
   "Open a song or video to practice with": "練習に使う曲や動画を開く",
-  "The file stays on this device and plays here; the tool only sees where it's playing.": "ファイルはこの端末に保存されたままここで再生されます。ツールが知るのは再生位置だけです。",
   "The file stays on this device and plays here, unless you ask to separate its instruments or to write each one apart: then it is sent to Practice Lab's service for that. The tool only sees where it's playing.": "ファイルはこの端末に残り、ここで再生されます。ただし、楽器の分離や、楽器ごとの採譜を頼んだときは、そのためにファイルを Practice Lab のサービスへ送信します。ツールが知るのは再生位置だけです。",
-  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
-  "No microphone found. Plug one in, or open a recording instead.": "マイクが見つかりません。マイクを接続するか、代わりに録音を開いてください。",
-  "Couldn't start recording on this device. Open a recording instead.": "この端末では録音を開始できませんでした。代わりに録音を開いてください。",
-  "{time} recorded, at most {limit}": "{time} 録音済み、最長 {limit}",
-  "The microphone was disconnected.": "マイクの接続が切れました。",
+  "The file stays on this device and plays here; the tool only sees where it's playing.": "ファイルはこの端末に保存されたままここで再生されます。ツールが知るのは再生位置だけです。",
   "Recording": "録音",
   "This browser can't record a video's sound: that works in Chrome or Edge on a computer. Play the video on another device or speaker and record it with the microphone instead.": "このブラウザでは動画の音を録音できません（パソコンの Chrome または Edge なら可能です）。代わりに別の端末やスピーカーで動画を再生し、マイクで録音してください。",
   "Record with the microphone": "マイクで録音",
@@ -1740,6 +1750,9 @@ const catalog: Catalog = {
   "Too loud: turn down the gain on the interface.": "音が大きすぎます。インターフェースのゲインを下げてください。",
   "Play a few notes: set the gain so the bar moves well but doesn't reach the end.": "いくつか音を弾いてください。バーがよく動き、端まで届かないようにゲインを合わせます。",
 
+  // sandbox/RecordingNow.tsx
+  "{time} recorded, at most {limit}": "{time} 録音済み、最長 {limit}",
+
   // sandbox/SoundCheck.tsx
   "All set": "準備できました",
   "Hold one side to the microphone": "片側をマイクに近づけてください",
@@ -1787,9 +1800,9 @@ const catalog: Catalog = {
   "Stop mic": "マイクを止める",
   "Stop MIDI": "MIDIを止める",
   "How to use": "使い方",
+  "Open tuner": "チューナーを開く",
   "Allow the microphone to record this loop. The sound stays on this device. Choose an audio interface if your guitar is plugged into one.": "このループを録音するために、マイクを許可してください。音はこのデバイスの中にとどまります。ギターをオーディオインターフェースにつないでいる場合は、そのインターフェースを選んでください。",
   "The loop was cleared.": "ループをクリアしました。",
-  "Layer {number} was deleted.": "レイヤー{number}を削除しました。",
   "Delete “{name}”?": "「{name}」を削除しますか？",
   "This take will be removed from this device. This can't be undone.": "このテイクはこのデバイスから削除されます。元に戻せません。",
   "Restart tool": "ツールを再起動",
@@ -1813,11 +1826,26 @@ const catalog: Catalog = {
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
 
+  // sandbox/full-page.tsx
+  "Exit full screen": "全画面を終了",
+
   // sandbox/looper-tip.ts
   "Use headphones for clean overdubs: the speaker's sound gets into the microphone.": "きれいに重ね録りするにはヘッドホンを使ってください。スピーカーの音がマイクに入ります。",
   "Use headphones for clean layers: the microphone hears the speaker.": "きれいに重ねるにはヘッドホンを。マイクはスピーカーの音も拾います。",
 
+  // sandbox/looper-undo.ts
+  "Layer {number} was deleted.": "レイヤー{number}を削除しました。",
+
+  // sandbox/media-recorder.ts
+  "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
+  "No microphone found. Plug one in, or open a recording instead.": "マイクが見つかりません。マイクを接続するか、代わりに録音を開いてください。",
+  "Couldn't start recording on this device. Open a recording instead.": "この端末では録音を開始できませんでした。代わりに録音を開いてください。",
+
+  // sandbox/open-handed.ts
+  "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
+
   // sandbox/sound-check.ts
+  "The microphone was disconnected.": "マイクの接続が切れました。",
   "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
 
   // sandbox/stems.ts
@@ -1825,7 +1853,6 @@ const catalog: Catalog = {
 
   // sandbox/tool-bar.tsx
   "Full screen": "全画面",
-  "Exit full screen": "全画面を終了",
 
   // services/community.ts
   "piano and keys": "ピアノ・キーボード",
@@ -1943,14 +1970,11 @@ const catalog: Catalog = {
   "Couldn't restore it.": "復元できませんでした。",
   "Restoring…": "復元しています…",
   "This tool may have been deleted.": "このツールは削除された可能性があります。",
-  "Still on this device": "まだこの端末にあります",
-  "You saved this before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "サインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
   "{category} · Template": "{category} · テンプレート",
   "{category} · saved {when}": "{category} · {when}に保存",
 
   // tool/ToolPageLayout.tsx
   "Customize with AI": "AIでカスタマイズ",
-  "Open tuner": "チューナーを開く",
   "Previous tool": "前のツール",
   "Next tool": "次のツール",
 
@@ -1958,12 +1982,12 @@ const catalog: Catalog = {
   "Added from Templates": "テンプレートから追加",
 
   // tool/useDeleteTool.tsx
+  "Couldn't delete it": "削除できませんでした",
+  "OK": "OK",
   "Delete \"{title}\"?": "「{title}」を削除しますか？",
   "It moves to **Recently deleted** in your library, with its saved progress. You can restore it there for {count} days; after that it's gone for good.": "保存した進み具合とともに、ライブラリの**最近削除したもの**に移ります。{count} 日間はそこから復元でき、その後は完全に消えます。",
   "**It's published to the community.** Deleting it takes it out of the community now. Restoring it later won't publish it again; ratings stay attached in case you do. Copies other people added stay theirs.": "**コミュニティに公開中です。** 削除するとすぐにコミュニティから外れます。後で復元しても再公開はされませんが、再公開に備えて評価は残ります。ほかの人が追加したコピーはその人のものとして残ります。",
   "Delete and unpublish": "削除して公開を停止",
-  "Couldn't delete it": "削除できませんでした",
-  "OK": "OK",
   "Deleted \"{title}\". It's in Recently deleted.": "「{title}」を削除しました。「最近削除したもの」にあります。",
 
   // ui/DataGrid.tsx
@@ -2058,8 +2082,8 @@ const catalog: Catalog = {
 
   // videos/YouTubePlayer.tsx
   "{index} of {total}": "{index} / {total}",
-  "Previous video": "前の動画",
   "Going to the next video…": "次の動画に進みます…",
+  "Previous video": "前の動画",
   "Next video": "次の動画",
   "Auto-advance": "自動で次へ",
   "Watch on YouTube": "YouTube で見る",

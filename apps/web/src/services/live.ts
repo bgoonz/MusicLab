@@ -431,13 +431,22 @@ export function transcriptText(
   limit: number = LESSON_LIMITS.transcript,
 ): string {
   const lines: { speaker: string; text: string }[] = [];
+  // Two people with one name stay two: the second to speak is "Musician 2".
+  const people = new Map<string, string[]>();
+  const nameOf = ({ speakerId, speakerName }: TranscriptSegment) => {
+    const ids = people.get(speakerName) ?? [];
+    if (!ids.includes(speakerId)) ids.push(speakerId);
+    people.set(speakerName, ids);
+    const n = ids.indexOf(speakerId);
+    return n ? `${speakerName} ${n + 1}` : speakerName;
+  };
   for (const segment of sortSegments(segments)) {
     const text = segment.text.trim();
     if (!text) continue;
+    const speaker = nameOf(segment);
     const last = lines.at(-1);
-    if (last && last.speaker === segment.speakerName)
-      last.text = `${last.text} ${text}`;
-    else lines.push({ speaker: segment.speakerName, text });
+    if (last && last.speaker === speaker) last.text = `${last.text} ${text}`;
+    else lines.push({ speaker, text });
   }
   const full = lines.map((line) => `${line.speaker}: ${line.text}`).join("\n");
   if (full.length <= limit) return full;

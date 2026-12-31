@@ -227,6 +227,9 @@ export function PlayRoutinePage() {
     seconds: number;
     scores: number;
   } | null>(null);
+  const proofToken = useRef<string | undefined>(undefined);
+  /** The code asked for at the last finish, until it comes. */
+  const proofAsked = useRef<Promise<typeof proof> | null>(null);
   const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
   const shownRoutine = useRef<string | undefined>(undefined);
@@ -262,12 +265,19 @@ export function PlayRoutinePage() {
         sessionId.current = kept?.sessionId ?? newSessionId();
         if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
-          proofStart.current = auth
-            .idToken()
-            .then((token) =>
-              startPractice(FREE_API, token, found.sharedFrom!.id),
-            )
-            .catch(() => null);
+          // After a reload, the one from when it was opened: a new one would count only from here.
+          const token = kept?.proofToken
+            ? Promise.resolve(kept.proofToken)
+            : auth
+                .idToken()
+                .then((idToken) =>
+                  startPractice(FREE_API, idToken, found.sharedFrom!.id),
+                )
+                .catch(() => null);
+          proofStart.current = token;
+          void token.then((got) => {
+            proofToken.current = got ?? undefined;
+          });
         }
         setSeconds(found.drills.map(() => 0));
         setSendToTeacher(kept?.sendToTeacher === true);
@@ -461,6 +471,7 @@ export function PlayRoutinePage() {
       sendToTeacher,
       ...(unsent ? { unsentEndedAt: unsent.endedAt } : {}),
       ...(proof ? { proof } : {}),
+      ...(proofToken.current ? { proofToken: proofToken.current } : {}),
     };
     // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
     if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
@@ -522,6 +533,7 @@ export function PlayRoutinePage() {
     setSendToTeacher(false);
     setUnsent(null);
     setProof(null);
+    proofAsked.current = null;
     setTimer(READY_TIMER);
     startedAt.current = Date.now();
     practicedUntil.current = 0;
@@ -606,23 +618,30 @@ export function PlayRoutinePage() {
     setPhase("recap");
     // More practice after a recap that didn't arrive: the session ends later than it said.
     setUnsent((now) => now && { ...now, endedAt: endedAt() });
-    if (routine?.sharedFrom && proofStart.current && !proof) {
+    if (routine?.sharedFrom && proofStart.current) {
       const list = outcomes(skippedNow);
       const total = list.reduce((sum, o) => sum + o.seconds, 0);
       // Each drill's score as its tool reported it, signed into the code with the time.
       const scores = scoresFrom(list);
-      void proofStart.current.then(async (token) => {
-        if (!token) return;
-        const done = await finishPractice(
-          FREE_API,
-          await auth.idToken().catch(() => null),
-          token,
-          total,
-          routine.title,
-          scores,
-        );
-        if (done) setProof({ ...done, scores: scores.length });
-      });
+      // Asked again after more practice. The code there is stays if that fails, or if it would cover less.
+      const asked: Promise<typeof proof> = proofStart.current
+        .then(async (token) => {
+          if (!token) return null;
+          const done = await finishPractice(
+            FREE_API,
+            await auth.idToken().catch(() => null),
+            token,
+            total,
+            routine.title,
+            scores,
+          );
+          if (!done || done.seconds < (proof?.seconds ?? 0)) return null;
+          const made = { ...done, scores: scores.length };
+          if (proofAsked.current === asked) setProof(made);
+          return made;
+        })
+        .catch(() => null);
+      proofAsked.current = asked;
     }
   }
 
@@ -651,9 +670,15 @@ export function PlayRoutinePage() {
       }
       const teacher = routine.sharedFrom;
       if (send && teacher && db && !user.isGuest) {
+        // The code may still be on its way when Save is pressed at once.
+        const signed =
+          (await Promise.race([
+            proofAsked.current,
+            new Promise<null>((done) => setTimeout(() => done(null), 3000)),
+          ])) ?? proof;
         const recap = {
           ...recapFrom(session, user, user.name),
-          ...(proof ? { proof: proof.code } : {}),
+          ...(signed ? { proof: signed.code } : {}),
         };
         try {
           await deliverRecap(

@@ -30,6 +30,8 @@ export interface RoutineProgress {
   unsentEndedAt?: number;
   /** The signed completion code, which can't be asked for again after a reload. */
   proof?: { code: string; seconds: number; scores: number };
+  /** What the code's time counts from, asked for when the routine was opened. */
+  proofToken?: string;
 }
 
 /** A session left longer than this starts fresh. */
@@ -124,6 +126,9 @@ export function loadRoutineProgress(
       typeof saved.proof.seconds === "number" &&
       typeof saved.proof.scores === "number"
         ? { proof: saved.proof }
+        : {}),
+      ...(typeof saved.proofToken === "string"
+        ? { proofToken: saved.proofToken }
         : {}),
     };
   } catch {
