@@ -18,7 +18,7 @@ const tracked = () => git("ls-files").split("\n");
 
 const CODE = /\.(swift|java|kt|ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
 /** Notes of what was, published files (the sounds' licences are part of their fingerprint), and files whose change means more than words (docs/plans/folder-grouping.md). */
-const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
+const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/(code\/)?folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */
 const MADE_UP =
   /^(scripts\/(checks\/|release\/)?(release-select|e2e-changed|land|land-docs|land-pending|deploy-guard|github-browser|checks|coordination)\.test\.ts|apps\/web\/src\/admin\/(docs\/)?docs\.test\.ts|apps\/web\/src\/admin\/(system\/)?change-log\.test\.ts)$/;
@@ -230,15 +230,6 @@ async function run(command, folder, extra) {
       writeFileSync(file, next);
       changed++;
     }
-    // Links must open everywhere, the log and archive included, whose words stay as they were.
-    for (const file of files.filter((f) => /\.md$/.test(f) && !/^(services\/|docs\/plans\/folder-grouping)/.test(f))) {
-      const text = readFileSync(file, "utf8");
-      const next = text.replace(/\]\((\.\.?\/[^)#\s]+)/g, (all, path) => {
-        const to = moves.get(normalize(join(dirname(file), path)));
-        return to ? `](${dotted(relative(dirname(file), to))}` : all;
-      });
-      if (next !== text) { writeFileSync(file, next); changed++; }
-    }
     console.log(`${changed} files name the new places`);
     return;
   }
@@ -259,11 +250,24 @@ async function run(command, folder, extra) {
     if (!MADE_UP.test(file)) out = lines(out, "code", (l) => (TEST_NAME.test(l) ? l : mention(file, l)));
     if (out !== text) next.set(file, out);
   }
+  // Links must open everywhere, the log and archive included, whose words stay as they were.
+  for (const file of files.filter((f) => /\.md$/.test(f) && !f.startsWith("services/"))) {
+    const text = readFileSync(file, "utf8");
+    const out = text.replace(/(\]\(<?|^\[[^\]]+\]: +<?|(?:href|src)=")(?![\w+.-]+:|#|\/)([^)#\s>"]+)/gm, (all, before, path) => {
+      const abs = normalize(join(dirname(file), path));
+      const slash = abs.endsWith("/") ? "/" : "";
+      const to = moves.get(abs) ?? abs.replace(/\/$/, "");
+      if (abs.startsWith("..") || !existsSync(abs) || (to === abs && !moves.has(file))) return all;
+      return before + (relative(dirname(moves.get(file) ?? file), to) || ".") + slash;
+    });
+    if (out !== text) next.set(file, out);
+  }
   for (const [where, old, now, missing] of list.edits ?? []) {
     const file = where.split("|").find((f) => existsSync(f));
     if (!file) { look.push(`${where}: has an edit in the list, but the file is gone`); continue; }
     const text = next.get(file) ?? readFileSync(file, "utf8");
-    if (missing && !text.includes(old)) continue;
+    // Done already: this main has the first grouping and this list moves more of the same folder.
+    if (!text.includes(old) && (missing || text.includes(now))) continue;
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
   }

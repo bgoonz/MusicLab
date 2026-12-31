@@ -9,7 +9,9 @@
 #                                            cut from main, brings in a branch whose files are still in the old places
 #   sh scripts/group-folder-redo.sh check [<main>]   only says whether the script alone still makes this branch, by-hand changes listed
 set -eu
-FOLDERS="apps/web/src/services apps/web/src/library apps/web/src/files apps/web/src/app apps/web/src/sandbox tests/e2e packages/protocol/src scripts"
+# A folder before the folders inside it.
+FOLDERS="apps/web/src/services apps/web/src/library apps/web/src/files apps/web/src/app apps/web/src/sandbox tests/e2e packages/protocol/src scripts
+apps/web/src/services/ai apps/web/src/services/practice apps/web/src/files/sync apps/web/src/app/interaction apps/web/src/sandbox/media apps/web/src/sandbox/tool-view apps/web/src/live apps/web/src/tool apps/web/src/workshop packages/sdk/src/ui packages/sdk/src/ui/elements packages/sdk/src/song packages/sdk/src/music scripts/checks scripts/release scripts/sounds tests/e2e/tool-page docs/plans docs/proposals docs/features docs/archive/plans docs/archive/resume/done docs/log"
 cd "$(git rev-parse --show-toplevel)"
 [ -z "$(git status --porcelain)" ] || { echo "Commit your changes first." >&2; exit 1; }
 main=origin/main

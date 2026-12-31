@@ -117,12 +117,18 @@ describe("the docs layout", () => {
   });
 
   it("names log files by date and topic", () => {
-    const bad = readdirSync(join(root, "docs/log")).filter(
-      (f) =>
-        f !== "README.md" &&
-        !/^archive-/.test(f) &&
-        !/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/.test(f),
-    );
+    const bad = readdirSync(join(root, "docs/log"), {
+      recursive: true,
+      withFileTypes: true,
+    })
+      .filter((entry) => entry.isFile())
+      .map((entry) => entry.name)
+      .filter(
+        (f) =>
+          f !== "README.md" &&
+          !/^archive-/.test(f) &&
+          !/^\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/.test(f),
+      );
     expect(bad, "docs/log files are named YYYY-MM-DD-<topic>.md").toEqual([]);
   });
 });
