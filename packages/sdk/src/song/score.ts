@@ -10,12 +10,7 @@ import {
   scoreInstrument,
   sharedInstrument,
 } from "./instruments";
-import {
-  findRhythm,
-  moments,
-  type HeardBars,
-  type Rhythm,
-} from "./rhythm";
+import { findRhythm, moments, type HeardBars, type Rhythm } from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
 import { reduceChords } from "./reduce";
 import { gather, ring, topLine } from "./ring";

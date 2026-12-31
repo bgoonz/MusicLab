@@ -38,6 +38,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Bar lines and key of a song's page (`claude/song-bars-and-key`, 31 December)
+
+Song Studio's page now uses the beats and bar lines the note service already sent: where its beats are the page's, it says which beat starts a bar, and three to the bar;
+where they disagree the page is as before. The key gives way to one that suits the notes clearly better. [What was measured and what isn't solved](docs/features/song-studio.md).
+A song whose bars were moved by hand before keeps them. Parts **sandbox,app** (and **worker** if it carries the SDK reference); no stored data, limit or service changes. `key.ts` holds the piano branch's
+`keyByAccidentals` too, the same text, so they merge. **Next:** land it. Then the band's playback lengths, after the piano's shared code is committed, and the guitar's extra notes.
+
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
 The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.

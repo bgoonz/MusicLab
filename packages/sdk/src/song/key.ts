@@ -67,7 +67,7 @@ export function keyByAccidentals(
   for (const fifths of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
     let out = 0;
     // The seven notes of the signature are seven fifths in a row, from the one under its major tonic: these are the other five.
-    for (let i = 6; i < 11; i++) out += count[wrap(fifths + i) * 7 % 12]!;
+    for (let i = 6; i < 11; i++) out += count[(wrap(fifths + i) * 7) % 12]!;
     if (out < best.out) best = { fifths, out };
   }
   return keyOfNotes(notes, best.fifths);
@@ -80,15 +80,15 @@ function accidentals(
 ) {
   const fifths = signature(tonic, mode);
   // Fifths up from the note under the major tonic: the signature's own seven come first.
-  return notes.filter(
-    ({ midi }) => wrap(wrap(midi) * 7 - fifths + 1) > 6,
-  ).length;
+  return notes.filter(({ midi }) => wrap(wrap(midi) * 7 - fifths + 1) > 6)
+    .length;
 }
 
 /**
  * The key of a band's page: the one heard, unless another signature clearly suits the notes better, with one note in
- * fifty fewer to mark. Not on less: a tune that never plays its fourth or its seventh fits two signatures equally well,
- * and the one with the fewest accidentals alone was then wrong more often than the key heard (31 December 2026).
+ * twenty fewer to mark. Not on less: a tune that never plays its fourth or its seventh fits two signatures equally well,
+ * and the one with the fewest accidentals alone was then wrong more often than the key heard; and a
+ * model's wrong notes can favour a neighbour by nearly that much (31 December 2026).
  */
 export function keyForNotes(
   notes: readonly { midi: number; length: number }[],
@@ -97,5 +97,5 @@ export function keyForNotes(
   const plainest = keyByAccidentals(notes);
   if (!heard || !plainest) return heard ?? plainest;
   const saved = accidentals(notes, heard) - accidentals(notes, plainest);
-  return saved > notes.length / 50 ? plainest : heard;
+  return saved > notes.length / 20 ? plainest : heard;
 }
