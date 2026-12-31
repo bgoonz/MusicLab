@@ -24,7 +24,7 @@ import {
 } from "../storage/location";
 import { setDownloadOffer, TabBlocked, type Downloaded } from "../saving/offer";
 import { saveToMyFiles } from "../saving/save";
-import { sameBytes, type FileEntry, type FileStore } from "../store";
+import { partKey, sameBytes, type FileEntry, type FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
@@ -1258,7 +1258,7 @@ async function sameFileIn(
 ): Promise<FileEntry | null> {
   const alike: FileEntry[] = [];
   for (const one of files) {
-    if (one.name.toLowerCase() !== file.name.toLowerCase()) continue;
+    if (partKey(one.name) !== partKey(file.name)) continue;
     if (one.size !== bytes.size) continue;
     const here = placeKey(one) === placeKey(file);
     if (!here && places.has(placeKey(one))) continue;

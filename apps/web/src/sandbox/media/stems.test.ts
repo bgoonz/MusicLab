@@ -16,6 +16,7 @@ import {
   cutFolderName,
   stemsFolderName,
   StemsRefusal,
+  loadStems,
   saveStems,
   stemsDevice,
   stemSamples,
@@ -365,6 +366,53 @@ describe("stems", () => {
     songs.set("other_song", ["vocals"]);
     expect(await saveStems("song.mp3_1_2", set)).toBe(false);
     expect([...songs.keys()]).toEqual(["other_song"]);
+    vi.unstubAllGlobals();
+  });
+
+  it("takes a song whose saving was cut short at any part as not kept, never as one without its guitar", async () => {
+    const files = new Map<string, Blob>();
+    let left = 0;
+    const dir = {
+      getFileHandle: async (part: string, options?: { create: boolean }) => {
+        if (!options?.create && !files.has(part)) throw new Error("NotFound");
+        return {
+          getFile: async () => files.get(part),
+          createWritable: async () => ({
+            // The page closes: nothing after this runs.
+            write: (blob: Blob) =>
+              left-- > 0
+                ? void files.set(part, blob)
+                : new Promise<void>(() => {}),
+            close: async () => {},
+          }),
+        };
+      },
+    };
+    const all = { getDirectoryHandle: async () => dir };
+    vi.stubGlobal("navigator", {
+      storage: {
+        getDirectory: async () => ({ getDirectoryHandle: async () => all }),
+      },
+    });
+    const seven = {
+      ...set,
+      guitar: new Blob(["g"]),
+      piano: new Blob(["p"]),
+      rest: new Blob(["r"]),
+    } as StemSet;
+    for (left = 1; left < 7; left++) {
+      const parts = left;
+      files.clear();
+      void saveStems("song.mp3_1_2", seven);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(files.size).toBe(parts);
+      expect(await loadStems("song.mp3_1_2")).toBeNull();
+      left = parts;
+    }
+    files.clear();
+    left = 7;
+    expect(await saveStems("song.mp3_1_2", seven)).toBe(true);
+    expect(Object.keys((await loadStems("song.mp3_1_2"))!)).toHaveLength(7);
     vi.unstubAllGlobals();
   });
 

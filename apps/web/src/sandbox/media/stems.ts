@@ -344,7 +344,9 @@ async function cutFolder(key: string) {
 export async function saveStems(key: string, set: StemSet): Promise<boolean> {
   try {
     const dir = await folder(key, true);
-    for (const stem of stemParts(set)) {
+    // The four main parts last: a set cut short (the page closed) then reads as none, not as a song that never had
+    // its guitar and piano apart.
+    for (const stem of [...stemParts(set)].reverse()) {
       const handle = await dir.getFileHandle(stem, { create: true });
       const writer = await handle.createWritable();
       try {

@@ -10,10 +10,26 @@ import { formatTime } from "../../services/recordings/takes";
 import { notKeptText, type TakeHost } from "./takes";
 import { t, intlLocale } from "../../i18n";
 import { Button } from "../../ui";
-import { StatusPill, StatusPillButton, StatusPillLabel } from "../tool-view/StatusPill";
+import {
+  StatusPill,
+  StatusPillButton,
+  StatusPillLabel,
+} from "../tool-view/StatusPill";
 import styles from "./TakesPanel.module.css";
 
 const c = classes(styles);
+
+/** "Dec 31, 10:12 AM" this year, with the year for any other. */
+export function takeDate(ms: number, now = new Date()): string {
+  const date = new Date(ms);
+  return date.toLocaleString(intlLocale(), {
+    month: "short",
+    day: "numeric",
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 /**
  * Under a tool with "record": the takes it recorded on this device. The musician can play, rename,
@@ -102,13 +118,7 @@ export function TakesPanel({
                 {take.bpm
                   ? ` · ${t("{bpm} BPM", { bpm: Math.round(take.bpm) })}`
                   : ""}{" "}
-                ·{" "}
-                {new Date(take.createdAt).toLocaleString(intlLocale(), {
-                  month: "short",
-                  day: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
+                · {takeDate(take.createdAt)}
               </span>
               {take.note && (
                 <span className={c("muted take-note")}>{take.note}</span>

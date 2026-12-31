@@ -576,6 +576,23 @@ describe("when something goes wrong", () => {
     expect(await onDisk(mac)).toEqual(["Tools/A.html=edited since"]);
   });
 
+  it("starts an upload again when the file was edited in another app, then renamed", async () => {
+    const { service, mac } = await fakePair();
+    const session = async () => (await mac.index.all())[0]!.session;
+    // Part way up when the connection goes.
+    service.faults = [{ call: "create", reason: "offline", after: true }];
+    await mac.store.save(REC, "Take.m4a", text("one"));
+    await mac.engine.sync();
+    service.offline = true;
+    const [record] = await mac.index.all();
+    await mac.index.write({ put: [{ ...record!, session: "half" }] });
+    await mac.store.rename(await find(mac, "Take.m4a"), "Best.m4a");
+    expect(await session()).toBe("half");
+    await editOnDisk(mac, REC, "Best.m4a", "one, longer");
+    await mac.store.rename(await find(mac, "Best.m4a"), "Final.m4a");
+    expect(await session()).toBeNull();
+  });
+
   it("doesn't bring back a file deleted while it was uploading", async () => {
     const { service, mac, both } = await fakePair();
     service.meanwhile = async (call) => {
