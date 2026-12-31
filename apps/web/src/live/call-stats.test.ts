@@ -73,6 +73,28 @@ describe("readStats", () => {
     expect(stats.lossPct).toBeNull();
   });
 
+  it("reads what the other person loses of this side's sound", () => {
+    const { stats } = readStats(
+      report([
+        {
+          id: "RA",
+          type: "remote-inbound-rtp",
+          kind: "audio",
+          fractionLost: 0.08,
+        },
+        {
+          id: "RV",
+          type: "remote-inbound-rtp",
+          kind: "video",
+          fractionLost: 0.5,
+        },
+      ]),
+      null,
+    );
+    expect(stats.lossOutPct).toBe(8);
+    expect(stats.lossPct).toBeNull();
+  });
+
   it("turns counters into rates for the last interval", () => {
     const first = readStats(report(base(1000, 0, 0, 0, 0, 0)), null);
     const { stats } = readStats(

@@ -445,6 +445,7 @@ export function songScore(
       ...(options.tempo ? { tempo: options.tempo } : {}),
       ...(options.shift ? { shift: options.shift } : {}),
       ...(options.grid ? { grid: options.grid } : {}),
+      also: lines.flatMap((l) => (l.pulse === false ? l.notes : [])),
     },
   );
   const title = options.title ?? "Song";
@@ -624,11 +625,15 @@ export function songScore(
     Math.floor(lastStart / perBar) + 1,
     Math.round(songEnd / perBar),
   );
+  // An instrument placed on the others' beat may start before them (a guitar's intro): so does the page.
+  for (const p of [...parts, ...(kit ? [kit] : [])])
+    for (const n of [...p.notes, ...(p.hits ?? [])])
+      pickup = Math.max(pickup, -n.start);
   const { chords, sections } = harmony(map, analysis, rhythm, perBar, bars);
   // Chords before the first written note (an intro) get bars of their own; a pickup longer than half a
   // bar is a first bar with a rest.
   const added = Math.max(
-    pickup > perBar / 2 ? 1 : 0,
+    pickup > perBar / 2 ? Math.ceil(pickup / perBar) : 0,
     Math.ceil(-Math.min(0, ...chords.map((c) => c.start)) / perBar),
   );
   const shift = added * perBar;

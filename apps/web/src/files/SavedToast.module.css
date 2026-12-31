@@ -37,7 +37,8 @@
     var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3)
   );
 }
-@media (min-width: 721px) {
+/* No tab bar there (TabBar.module.css). */
+@media (min-width: 961px) and (min-height: 501px) {
   :global(html.native-app) .saved-toast {
     bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
   }

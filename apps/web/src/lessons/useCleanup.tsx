@@ -40,15 +40,14 @@ export function useLessonCleanup() {
     runId: string;
     cancel?: (runId: string) => Promise<void>;
   } | null>(null);
-  const last = useRef<string | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
 
+  /** `replace` stops the free run that's already going and cleans up this transcript instead. */
   async function run(
     transcript: string,
     replace = false,
   ): Promise<{ digest: LessonDigest; usage?: GenerateUsage } | null> {
-    last.current = transcript;
     const generator = ai.assistGenerator();
     if (!generator) {
       ai.askForAi();
@@ -136,10 +135,6 @@ export function useLessonCleanup() {
       abort.current?.abort();
       const run = running.current;
       if (run?.cancel) void run.cancel(run.runId);
-    },
-    /** Stop the free run that's already going and clean up this transcript instead. */
-    replaceRunning: () => {
-      if (last.current) void run(last.current, true);
     },
     hasKey: ai.assistSource !== "none",
     ready: ai.ready,

@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { clockShift } from "@practice-lab/sdk/output-time";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { keepDataOnDevice } from "../services/keep-data";
 
 vi.mock("../services/keep-data", () => ({
@@ -323,6 +324,37 @@ describe("the app's take recorder", () => {
       refStart: 12,
       rate: 0.75,
     });
+  });
+
+  it("lets the microphone go when the browser can't record from it", async () => {
+    for (const broken of ["made", "started"]) {
+      const { host, env, tracks } = setup();
+      const create = env.createRecorder;
+      env.createRecorder = (...args) => {
+        const fail = (): never => {
+          throw new Error("not supported");
+        };
+        if (broken === "made") return fail();
+        return Object.assign(create(...args), { start: fail });
+      };
+      await expect(host.handle({ action: "record" }, true)).rejects.toThrow();
+      expect(tracks.map((track) => track.stopped)).toEqual([true]);
+    }
+  });
+
+  it("stops the reference once, also when the browser ends the recording itself", async () => {
+    const own = setup();
+    await own.host.handle({ action: "record", withReference: true }, true);
+    own.advance(1_000);
+    await own.host.stop();
+    expect(own.reference.stopped).toBe(1);
+
+    const ended = setup();
+    await ended.host.handle({ action: "record", withReference: true }, true);
+    ended.advance(1_000);
+    ended.recorders[0]!.stop();
+    await flush();
+    expect(ended.reference.stopped).toBe(1);
   });
 
   /** The browser's microphone prompt stays open until `allow` is called. */
@@ -699,5 +731,34 @@ describe("trimPeaks", () => {
       ),
     ).toHaveLength(TAKES_LIMITS.peaks);
     expect(trimPeaks([], 1, 1)).toEqual([]);
+  });
+});
+
+describe("after this page slept, its own clock behind the tool's", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    clockShift();
+  });
+  /** The page's performance.now() stood still for a minute. Returns what clockShift() makes of it. */
+  function asleep() {
+    const behind = () => performance.timeOrigin + performance.now() + 60_000;
+    vi.spyOn(Date, "now").mockImplementation(behind);
+    const shift = clockShift();
+    expect(Math.round(shift / 100)).toBe(600);
+    return shift;
+  }
+
+  it("a take asked for by the tool's time begins then, and is answered in the tool's time", async () => {
+    const shift = asleep();
+    const { host, advance } = setup();
+    const { startAt } = (await host.handle(
+      { action: "record", startAt: 1_002_000 + shift },
+      true,
+    )) as { startAt: number };
+    expect(startAt).toBeCloseTo(1_002_000 + shift, 3);
+    expect(host.state.status).toBe("waiting");
+    advance(2_500);
+    expect(host.state.status).toBe("recording");
+    expect(host.state.time).toBeCloseTo(0.5);
   });
 });

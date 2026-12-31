@@ -1,6 +1,8 @@
 import type { Note, OpenSheetMusicDisplay } from "opensheetmusicdisplay";
 import {
   clicksIn,
+  countInBeats,
+  startsBar,
   noteSeconds,
   stepAt,
   stepRange,
@@ -478,6 +480,10 @@ export function createSheet(
         bpm: iterator.CurrentBpm > 0 ? iterator.CurrentBpm : fallback,
         measure: iterator.CurrentMeasureIndex,
         notes,
+        place:
+          iterator.CurrentSourceTimestamp.RealValue -
+          (sheet.SourceMeasures[iterator.CurrentMeasureIndex]?.AbsoluteTimestamp
+            .RealValue ?? 0),
         grid: beatGrid(
           sheet,
           iterator.CurrentMeasureIndex,
@@ -846,8 +852,7 @@ export function createSheet(
       const step = steps[next]!;
       let at = segment.ctx + (step.time - segment.p) / rate;
       if (at > horizon) return;
-      const barStart =
-        next === range.first || step.measure !== steps[next - 1]!.measure;
+      const barStart = next === range.first || startsBar(steps, next);
       if (barStart && pendingRate !== null) {
         // A new speed starts on this bar line: what's scheduled already keeps the old one.
         segments.push({ ctx: at, p: step.time, pass, rate: pendingRate });
@@ -860,8 +865,14 @@ export function createSheet(
           meter: beatsIn(step.measure),
           pickup: isPickup(step.measure),
         });
-        for (const click of clicks)
-          voice.click(at + click.at * beat, click.accent);
+        // In a swung pickup of a beat and a half, the first half beat is played short: so is the way to its click.
+        const unit = measureLength(step.measure) / beatsLong(step.measure);
+        const warp = step.warp ?? ((position: number) => position);
+        for (const click of clicks) {
+          const offset =
+            (warp(step.at + click.at * unit) - warp(step.at)) / unit;
+          voice.click(at + offset * beat, click.accent);
+        }
       }
       for (const note of step.notes) {
         if (hasNote(muted, note)) continue;
@@ -921,10 +932,21 @@ export function createSheet(
     playing = true;
     const first = steps[range.first]!;
     const beat = secondsPerBeat(first.measure, first.bpm) / current.rate;
-    const countBeats = current.countIn * beatsIn(first.measure);
+    const meter = beatsIn(first.measure);
+    // A pickup's length as it is played (a swung one is shorter than written).
+    const played = first.warp ?? ((position: number) => position);
+    const countBeats = countInBeats(current.countIn, {
+      meter,
+      pickup: isPickup(first.measure)
+        ? ((played(first.at + measureLength(first.measure)) -
+            played(first.at)) *
+            beatsLong(first.measure)) /
+          measureLength(first.measure)
+        : 0,
+    });
     const start = voice.now() + 0.1;
-    for (let b = 0; b < countBeats; b++)
-      voice.click(start + b * beat, b % beatsIn(first.measure) === 0);
+    for (let b = 0; b < countBeats - 1e-4; b++)
+      voice.click(start + b * beat, b % meter === 0);
     pass = 0;
     segments = [
       {
@@ -986,6 +1008,7 @@ export function createSheet(
       view.Sheet.TitleString ?? "",
     );
     isolated = null;
+    muted.clear(); // the last score's parts
     shownAsLoaded = view.Sheet.Instruments.map((instrument) => ({
       voices: instrument.Voices.map((voice) => voice.Visible),
       staves: instrument.Staves.map((staff) => staff.Visible),

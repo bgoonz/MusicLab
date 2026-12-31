@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -689,14 +689,24 @@
       <div class="loop-ends" role="group" aria-label="Loop">
         <span class="lab-muted">Loop</span>
         <span class="nudge">
-          <button type="button" id="start-earlier" aria-label="Loop start earlier">−</button
+          <button
+            type="button"
+            id="start-earlier"
+            aria-label="Loop start earlier"
+          >
+            −</button
           ><output id="loop-start" aria-label="Loop start">–</output
-          ><button type="button" id="start-later" aria-label="Loop start later">+</button>
+          ><button type="button" id="start-later" aria-label="Loop start later">
+            +
+          </button>
         </span>
         <span class="nudge">
-          <button type="button" id="end-earlier" aria-label="Loop end earlier">−</button
+          <button type="button" id="end-earlier" aria-label="Loop end earlier">
+            −</button
           ><output id="loop-end" aria-label="Loop end">–</output
-          ><button type="button" id="end-later" aria-label="Loop end later">+</button>
+          ><button type="button" id="end-later" aria-label="Loop end later">
+            +
+          </button>
         </span>
       </div>
       <div class="lab-row">
@@ -871,14 +881,18 @@
     let repsAtRung = 0;
     let topSpeed = 0;
     let canUndo = false;
+    let beforeRep = null; // the ladder before the last clean rep, for Undo; null once it starts over
     let passages = [];
     let lastRange = "";
 
     const seconds = (input) =>
       input.value === "" ? undefined : Number(input.value);
     const round = (s) => Math.round(s * 100) / 100;
-    const formatTime = (s) =>
-      `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+    // Rounded before the minutes are split off: 59.96 s is 1:00.0, not 0:60.0.
+    const formatTime = (s) => {
+      const tenths = Math.round(s * 10);
+      return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
+    };
 
     // ---- The speed ladder (YouTube only: other sites can't change speed) ----
     const ladder = () => SPEEDS.filter((s) => s >= Number($("rate").value));
@@ -1053,8 +1067,9 @@
       };
     }
 
-    const saveNow = () =>
-      lab.save({
+    let kept = null; // what the musician had saved
+    function saveNow() {
+      const now = {
         link: $("link").value.trim(),
         ...options(null),
         goal: Number($("goal").value),
@@ -1064,7 +1079,12 @@
         search: $("search").value.trim().slice(0, 120),
         searchSite: $("search-site").value,
         kind: $("kind").value,
-      });
+      };
+      // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+      if (lab.settings.preset)
+        for (const key of Object.keys(lab.settings.values)) delete now[key];
+      return lab.save(lab.settings.preset ? { ...kept, ...now } : now);
+    }
     function saveSoon() {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveNow, 600);
@@ -1119,6 +1139,17 @@
       );
     }
 
+    // The link just pasted or typed: a video other than the one offered plays whole, not with the passage
+    // set on the last one. Saved passages, setups and routines open through show(), with their own times.
+    function showLinked() {
+      const read = lab.video.read($("link").value.trim());
+      if (info && read.ok && !offered(read)) {
+        $("start").value = 0;
+        $("end").value = "";
+      }
+      return show(true, true);
+    }
+
     function updateButtons() {
       $("clean").disabled = !loaded;
       $("why").textContent = loaded
@@ -1169,6 +1200,7 @@
 
     async function cleanRep() {
       if (!loaded) return;
+      beforeRep = { rung, repsAtRung, topSpeed };
       reps += 1;
       canUndo = true;
       const goal = Number($("goal").value) || 10;
@@ -1246,7 +1278,7 @@
       const pasted = event.inputType === "insertFromPaste";
       autoShow = setTimeout(
         () =>
-          show(true, true).catch((error) => {
+          showLinked().catch((error) => {
             $("message").textContent = error.message;
           }),
         pasted ? 0 : 350,
@@ -1255,7 +1287,7 @@
     $("link").addEventListener("keydown", (event) => {
       if (event.key !== "Enter") return;
       event.preventDefault();
-      show(true, true).catch((error) => {
+      showLinked().catch((error) => {
         $("message").textContent = error.message;
       });
     });
@@ -1279,6 +1311,7 @@
       $(id).addEventListener("change", () => {
         rung = 0;
         repsAtRung = 0;
+        beforeRep = null;
         render();
         applySpeed().catch((error) => {
           $("message").textContent = error.message;
@@ -1294,8 +1327,16 @@
     $("undo").addEventListener("click", () => {
       if (!canUndo || reps === 0) return;
       reps -= 1;
-      if (repsAtRung > 0) repsAtRung -= 1;
       canUndo = false;
+      const wasAt = rung;
+      if (beforeRep) ({ rung, repsAtRung, topSpeed } = beforeRep);
+      beforeRep = null;
+      if (rung !== wasAt) {
+        $("message").textContent = `Back to ${currentSpeed()}×.`;
+        applySpeed().catch((error) => {
+          $("message").textContent = error.message;
+        });
+      }
       render();
       report();
     });
@@ -1400,6 +1441,7 @@
             $("gap").value = p.gap ?? $("gap").value;
             rung = 0;
             repsAtRung = 0;
+            beforeRep = null;
             openPassage(p).catch((error) => {
               $("message").textContent = error.message;
             });
@@ -1411,7 +1453,11 @@
           remove.addEventListener("click", () => {
             passages.splice(i, 1);
             renderSaved();
-            saveSoon();
+            // At once, as Save passage does: switching to My recording would drop a save still waiting.
+            clearTimeout(saveTimer);
+            saveNow().catch((error) => {
+              $("message").textContent = error.message;
+            });
           });
           const buttons = document.createElement("span");
           buttons.className = "lab-row";
@@ -1456,12 +1502,17 @@
       );
       $("name").value = "";
       renderSaved();
-      saveSoon();
       $("message").textContent = `Saved "${name}".`;
+      // At once: switching to My recording would drop a save still waiting.
+      clearTimeout(saveTimer);
+      saveNow().catch((error) => {
+        $("message").textContent = error.message;
+      });
     });
 
     (async () => {
       const stored = await lab.load();
+      kept = stored;
       const saved = lab.settings.preset ? lab.settings.values : stored;
       passages = Array.isArray(stored?.passages) ? stored.passages : [];
       if (saved) {
@@ -1524,12 +1575,17 @@
     let playingChord = -1; // the change sounding now, highlighted
     let playingBar = -1; // the chart's bar sounding now, highlighted
 
-    const time = (seconds) =>
-      `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
+    // Rounded before the minutes are split off: 59.96 s is 1:00.0, not 0:60.0.
+    const time = (seconds) => {
+      const tenths = Math.round(seconds * 10);
+      return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, "0")}`;
+    };
     const pct = (rate) => `${Math.round(rate * 100)}%`;
     // To the hundredth, for the loop ends the nudges move 0.05 s at a time.
-    const fine = (seconds) =>
-      `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(2).padStart(5, "0")}`;
+    const fine = (seconds) => {
+      const cents = Math.round(seconds * 100);
+      return `${Math.floor(cents / 6000)}:${((cents % 6000) / 100).toFixed(2).padStart(5, "0")}`;
+    };
     const entry = () =>
       current ? (files[current] ??= { notes: "", looped: 0 }) : null;
     const showError = (error) => {
@@ -1555,6 +1611,7 @@
       return { from: Math.min(startRate, to), to, step };
     }
 
+    let kept = null; // what the musician had saved
     function save() {
       // Saved data is capped at 100 KB: keep the 25 most recent recordings.
       const names = Object.keys(files);
@@ -1566,7 +1623,7 @@
         delete files[current];
         files[current] = mine;
       }
-      return lab.save({
+      const now = {
         files,
         speed: Math.round(startRate * 100),
         gap: state.gap,
@@ -1575,7 +1632,11 @@
         trainer: $("trainer").checked,
         to: Number($("to").value),
         step: Number($("step").value),
-      });
+      };
+      // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+      if (lab.settings.preset)
+        for (const key of Object.keys(lab.settings.values)) delete now[key];
+      return lab.save(lab.settings.preset ? { ...kept, ...now } : now);
     }
 
     // ---------- the passage: the file's waveform, the loop, the markers and the playhead ----------
@@ -1656,6 +1717,12 @@
           `Passage ${time(chosen.start)} – ${time(chosen.end)}. Press Play.`;
         renderMarkers();
       } else await lab.media.seek(at).catch(showError);
+    });
+    // The browser took the drag away: moving over the waveform afterwards must not go on choosing.
+    $("wave").addEventListener("pointercancel", () => {
+      dragFrom = null;
+      selection = null;
+      draw();
     });
 
     // ---------- phrases (markers saved with the recording) ----------
@@ -1784,7 +1851,8 @@
       $("recording-now").hidden = !next.recording;
       if (!next.recording) $("stop-failed").textContent = "";
       if (next.recording)
-        $("recording-time").textContent = `Recording ${Math.floor(next.recording.seconds / 60)}:${String(Math.floor(next.recording.seconds % 60)).padStart(2, "0")}`;
+        $("recording-time").textContent =
+          `Recording ${Math.floor(next.recording.seconds / 60)}:${String(Math.floor(next.recording.seconds % 60)).padStart(2, "0")}`;
       for (const id of ["work", "chords", "find", "advanced"])
         $(id).hidden = !next.loaded;
       $("guess").disabled = !next.loaded || guessing;
@@ -1810,8 +1878,16 @@
         next.focus !== before.focus ||
         next.gap !== before.gap ||
         next.transpose !== before.transpose
-      )
+      ) {
+        // Closed and opened again, the player starts from these.
+        start = {
+          ...start,
+          focus: next.focus,
+          gap: next.gap,
+          transpose: next.transpose,
+        };
         void save();
+      }
 
       // The player pauses between passes, so Stop stays until it has been still for longer than the gap.
       if (next.playing) {
@@ -2014,12 +2090,20 @@
     });
 
     // ---------- the chord chart (merged from Song Chord Map, 10 December 2026) ----------
-    /** A change's symbol in the player's key: chordTimeline gives the root, quality and bass apart. */
+    /** A change's symbol as the chart spells it: its own text, or moved by Transpose in the chart's key. */
     function chordName(item) {
-      return lab.theory.chordSymbol(item.root, item.quality, { bass: item.bass, transpose: state.transpose || 0 });
+      const transpose = state.transpose || 0;
+      if (!transpose) return item.text;
+      return lab.theory.chordSymbol(item.root, item.quality, {
+        bass: item.bass,
+        transpose,
+        key: sheet?.key,
+      });
     }
     function drawChords() {
       playingChord = -1;
+      // First: the changes are named in the chart's key.
+      drawChart();
       const items = chart.map((item) => ({ ...item, text: chordName(item) }));
       $("timeline").hidden = !items.length;
       $("timeline").show([{ name: "Chords", items }]);
@@ -2036,7 +2120,6 @@
           return button;
         }),
       );
-      drawChart();
       followChords();
     }
     /** The chart: bars in rows of four, a chord a bar or two, the key and tempo; unsure spots read "C or Am7?". */
@@ -2336,7 +2419,10 @@
       $("keys").clear();
       try {
         const { notes } = await lab.media.transcribe();
-        const clear = notes.filter((n) => n.velocity >= 0.25);
+        // As they sound: the app hears the file itself, without the player's Transpose.
+        const clear = notes
+          .filter((n) => n.velocity >= 0.25)
+          .map((n) => ({ ...n, midi: n.midi + (state.transpose || 0) }));
         if (!clear.length) {
           guessText = "";
           $("guess-main").textContent =
@@ -2399,6 +2485,7 @@
     let start = lab.settings.values;
     (async () => {
       const saved = await lab.load();
+      kept = saved;
       files = saved?.files ?? {};
       start = lab.settings.preset
         ? lab.settings.values
@@ -2458,7 +2545,11 @@
       "media-speed-trainer",
       (old) => numbers(old, ["from", "to", "step", "gap", "transpose"]),
     ],
-    ["recording", "song-chord-map", (old) => numbers(old, ["speed", "transpose"])],
+    [
+      "recording",
+      "song-chord-map",
+      (old) => numbers(old, ["speed", "transpose"]),
+    ],
   ];
   const stage = document.getElementById("stage");
   const switchButtons = [...document.querySelectorAll("#source-switch button")];

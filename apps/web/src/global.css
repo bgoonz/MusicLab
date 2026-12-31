@@ -215,7 +215,7 @@
   --shadow-modal: 0 24px 64px -16px rgb(0 0 0 / 0.7);
   --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.2);
   --edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --rec: #e5484d;
+  --rec: #d93036;
   --rec-ink: #ffffff;
   --backdrop: rgb(0 0 0 / 0.6);
   --art-placeholder: #2a2e36;
@@ -1893,6 +1893,16 @@ a.button svg {
   color: var(--ink);
   box-shadow: var(--shadow-sm);
   font-weight: 600;
+}
+/* High contrast (forced colours) drops backgrounds and shadows, which are what shows the choice. */
+@media (forced-colors: active) {
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"],
+  .segmented > button[aria-checked="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }
 
 /* Dialogs and pop-ups share one box; a dialog's module adds only its width and layout. */

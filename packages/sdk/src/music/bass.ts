@@ -41,7 +41,7 @@ function toneSet(symbol: string): Set<number> {
  * The scale a bass player walks through over a chord, as semitones above its root (7 notes, or fewer
  * for odd chords): major and maj7 chords Ionian (Lydian with #11), dominants Mixolydian, minor chords
  * Dorian, half-diminished Locrian, diminished the whole-half scale's first seven notes. Tones written in
- * the symbol win (C7b9 has a b2, Cm6 a major 6th). [] for something that isn't a chord. Pure.
+ * the symbol win (C7b9 has a b2, Cm6 a major 6th, C7#9 both a b2 and a #2, C7alt the altered scale). [] for something that isn't a chord. Pure.
  */
 export function chordScale(symbol: string): number[] {
   if (Chord.get(splitSlash(symbol)[0]).empty) return [];
@@ -59,20 +59,33 @@ export function chordScale(symbol: string): number[] {
           ? 10
           : 11;
   const halfDiminished = diminished && seventh === 10;
-  const second = has.has(1) || halfDiminished ? 1 : 2;
+  // 7#9 and 7alt have both thirds (the #9 is the lower): the b9 comes with it, and over a sharp fifth the
+  // #11 too (the altered scale).
+  const sharpNine = has.has(3) && has.has(4);
+  const altered = sharpNine && fifth === 8;
+  const second = has.has(1) || halfDiminished || sharpNine ? 1 : 2;
   const third = minor ? 3 : 4;
-  const fourth = has.has(6) && has.has(7) ? 6 : 5; // a #11 over a natural fifth: Lydian
+  const fourth = (has.has(6) && has.has(7)) || altered ? 6 : 5; // a #11 over a natural fifth: Lydian
   const sixth =
     has.has(9) && seventh !== 9
       ? 9
-      : has.has(8) && fifth !== 8
+      : (has.has(8) && fifth !== 8) || altered
         ? 8
         : halfDiminished || diminished
           ? 8
           : 9;
-  return [...new Set([0, second, third, fourth, fifth, sixth, seventh])].sort(
-    (a, b) => a - b,
-  );
+  return [
+    ...new Set([
+      0,
+      second,
+      ...(sharpNine ? [3] : []),
+      third,
+      fourth,
+      fifth,
+      sixth,
+      seventh,
+    ]),
+  ].sort((a, b) => a - b);
 }
 
 /** Every MIDI note around the bass register whose pitch class is in `chromas`, low to high. */

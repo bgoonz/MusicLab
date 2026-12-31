@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Modal } from "../app/Modal";
 import { classes } from "../app/classes";
 import { Button, EmptyState } from "../ui";
+import { cloudProblem } from "../files/read-entry";
 import { formatTime } from "../services/takes";
 import {
   deviceSources,
@@ -111,10 +112,12 @@ export function SavedRecordingsDialog({
       audio.current = el;
       el.onended = () => stopPreview();
       await el.play();
-    } catch {
+    } catch (e) {
       if (mine !== pressed.current) return;
       stopPreview();
-      setError(`“${item.name}” couldn't be played here.`);
+      setError(
+        cloudProblem(e, item.name) ?? `“${item.name}” couldn't be played here.`,
+      );
     }
   }
 
@@ -126,8 +129,11 @@ export function SavedRecordingsDialog({
     try {
       const file = await item.file();
       if (mine === pressed.current) onChoose(file);
-    } catch {
-      setError(`“${item.name}” couldn't be opened. It may have been moved.`);
+    } catch (e) {
+      setError(
+        cloudProblem(e, item.name) ??
+          `“${item.name}” couldn't be opened. It may have been moved.`,
+      );
     } finally {
       setBusy(null);
     }

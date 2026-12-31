@@ -42,9 +42,32 @@ const toItem = (version: ToolVersionRecord): VersionItem => ({
   tool: version.tool,
 });
 
+/** Whether the editor holds typed code that isn't run or saved yet. An emptied editor holds none. */
+export const hasTypedCode = (source: string, cleanSource: string) =>
+  source !== cleanSource && source.trim() !== "";
+
+/**
+ * The version something being saved waits beside for Keep or Undo, or undefined when it replaces the one
+ * shown outright. `waiting`: what an AI change already under review would replace.
+ */
+export function versionToReview(saving: {
+  shown: Pick<ToolVersionRecord, "id" | "createdAt"> | null;
+  waiting: Pick<ToolVersionRecord, "id"> | null;
+  review?: boolean;
+  /** When an AI result was asked for. */
+  startedAt?: number;
+}): string | undefined {
+  const { shown, waiting, review, startedAt } = saving;
+  // Edited since the AI was asked: its result was made from an older version, so Undo keeps the edit.
+  if (shown && startedAt !== undefined && shown.createdAt > startedAt)
+    return shown.id;
+  return waiting?.id ?? (review && shown ? shown.id : undefined);
+}
+
 /**
  * The tool the route points at (/new, /t/:id/edit or /templates/:file/edit) and its versions.
- * `show` is called with the version to display (null for a new, empty tool); it must be stable.
+ * `show` is called with the version to display (null for a new, empty tool); it must be stable. Undo calls
+ * `showResult`, which leaves what is typed in the editor alone.
  * Saving a version keeps the page on the tool it belongs to, navigating if it's a new one.
  *
  * A tool keeps one version. An AI change to it (`review`) is saved beside the version it would
@@ -55,10 +78,12 @@ export function useToolVersions({
   id,
   file,
   show,
+  showResult,
 }: {
   id?: string;
   file?: string;
   show: (tool: Tool | null) => void;
+  showResult: (tool: Tool) => void;
 }) {
   const { tools } = useServices();
   const navigate = useNavigate();
@@ -160,12 +185,14 @@ export function useToolVersions({
     kind: VersionKind,
     {
       review,
+      startedAt,
       ...extra
     }: {
       usage?: GenerateUsage;
       madeWith?: MadeWith;
       basedOn?: string;
       review?: boolean;
+      startedAt?: number;
     } = {},
   ) {
     const current = subjectRef.current;
@@ -176,7 +203,7 @@ export function useToolVersions({
       : null;
     // An AI change already waiting for Keep or Undo: anything saved now joins it.
     const waiting = sameTool ? reviewBase(recordsRef.current, shown) : null;
-    const replaces = waiting?.id ?? (review && shown ? shown.id : undefined);
+    const replaces = versionToReview({ shown, waiting, review, startedAt });
     // A new copy of a template remembers which version of it it was made from.
     const basedOnVersion = sameTool
       ? undefined
@@ -250,7 +277,7 @@ export function useToolVersions({
     if (current.kind !== "saved" || !base) return;
     const kept = await tools.keepOnly(current.record.id, base.id);
     keepOnlyLocally(kept.record, kept.version);
-    show(kept.version.tool);
+    showResult(kept.version.tool);
   }
 
   /** The tool to change: yours as it is, or a fresh copy of a template. */

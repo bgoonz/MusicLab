@@ -153,7 +153,7 @@ function notesOnLine(
   let last: RawNote | null = null;
   /** Index just after the last note's own characters (so a technique must touch it). */
   let lastEnd = -1;
-  for (let i = 0; i < body.length;) {
+  for (let i = 0; i < body.length; ) {
     const ch = body[i]!;
     const touching = last !== null && i === lastEnd;
     if (
@@ -342,7 +342,7 @@ export function parseTextTab(
 
   // Runs of tab lines → systems of 4–8 strings.
   const systems: TabLine[][] = [];
-  for (let i = 0; i < found.length;) {
+  for (let i = 0; i < found.length; ) {
     if (!found[i]) {
       i++;
       continue;

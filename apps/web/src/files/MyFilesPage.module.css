@@ -259,6 +259,13 @@
   width: 100%;
   max-width: 520px;
 }
+/* The player's place while its file comes, or what went wrong: as high as Chrome's player. */
+.preview-wait {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  margin: 0;
+}
 .preview-video,
 .preview-image {
   max-width: 100%;

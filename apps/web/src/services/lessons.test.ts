@@ -4,6 +4,7 @@ import type { LessonDigest } from "@practice-lab/protocol";
 import {
   IndexedDbLessonRepository,
   applyDigest,
+  replacesOwnWork,
   applyLessonEdit,
   changeLesson,
   newLesson,
@@ -89,6 +90,28 @@ describe("lessons", () => {
       "Listen to Getz/Gilberto",
     ]);
     expect(redone.plan[0]!.toolId).toBe("bossa-tool");
+  });
+
+  it("AI notes keep a name the musician gave, and replace only the date's", () => {
+    const input = {
+      ownerId: "me",
+      transcript: "We worked on thirds.",
+      lessonDate: "2026-12-30",
+    };
+    expect(applyDigest(newLesson(input), digest).title).toBe(digest.title);
+    const named = newLesson({ ...input, title: "Before the recital" });
+    expect(applyDigest(named, digest).title).toBe("Before the recital");
+  });
+
+  it("asks before AI notes replace the musician's own, not the pasted text", () => {
+    const lesson = newLesson({
+      ownerId: "me",
+      transcript: "We worked on thirds.",
+      lessonDate: "2026-12-30",
+    });
+    expect(replacesOwnWork(lesson)).toBe(false);
+    expect(replacesOwnWork({ ...lesson, notes: "Mine" })).toBe(true);
+    expect(replacesOwnWork(applyDigest(lesson, digest))).toBe(true);
   });
 
   it("saves per owner, newest lesson first", async () => {

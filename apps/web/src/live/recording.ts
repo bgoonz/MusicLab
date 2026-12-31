@@ -1,0 +1,25 @@
+import type { LiveRoom, Role } from "../services/live";
+import { toDateKey } from "../services/calendar";
+import { safeFileName } from "../services/recordings";
+
+/** A recording's name, without the ending: the musician's own day, as the transcript's files have it. */
+export const recordingName = (title: string, at = Date.now()) =>
+  safeFileName(`${toDateKey(new Date(at))} ${title}`);
+
+/** Minutes and seconds; never below zero (the clock on screen ticks once a second, so it can be behind). */
+export function formatElapsed(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+type NoticeRoom = Pick<LiveRoom, "recordingBy" | "hostName" | "guestName">;
+
+/**
+ * The room has one line for who is recording, and both people can be. Whether the line was left behind by this
+ * person, whose page has just opened and so isn't recording (they reloaded while it was). With two people of
+ * the same name it can't be told, so it stays: better one notice too many than a recording nobody was told of.
+ */
+export function noticeIsMine(room: NoticeRoom, role: Role, name: string) {
+  const other = role === "host" ? room.guestName : room.hostName;
+  return room.recordingBy === name && other !== name;
+}

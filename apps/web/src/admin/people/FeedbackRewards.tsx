@@ -24,6 +24,7 @@ import {
   type RewardStatus,
 } from "../../services/reward-feedback";
 import { RewardsGrid } from "../AdminGrids";
+import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";
 import styles from "../AdminPage.module.css";
 
@@ -64,6 +65,7 @@ export function FeedbackRewards({ db }: { db: Firestore }) {
 }
 
 function PromotionEditor({ db }: { db: Firestore }) {
+  const { user } = useServices();
   const [current, setCurrent] = useState<Promotion | null>(null);
   const [text, setText] = useState(DEFAULT_PROMOTION.text);
   const [linkText, setLinkText] = useState(DEFAULT_PROMOTION.linkText);
@@ -84,6 +86,13 @@ function PromotionEditor({ db }: { db: Firestore }) {
   async function save(active: boolean) {
     try {
       await setPromotion(db, { text, linkText, active, updatedAt: Date.now() });
+      void logAdminAction(db, user.email, {
+        action: active
+          ? "Showed the feedback banner"
+          : "Hid the feedback banner",
+        target: "Feedback banner",
+        ...(active ? { detail: text } : {}),
+      });
       setMessage(
         active
           ? "Banner on. Everyone sees it on their next page load."
@@ -160,7 +169,7 @@ function PromotionEditor({ db }: { db: Firestore }) {
 }
 
 function RewardList({ db }: { db: Firestore }) {
-  const { auth } = useServices();
+  const { auth, user } = useServices();
   const { confirm, dialog } = useConfirm();
   const freshSignIn = useFreshSignIn();
   const [list, setList] = useState<AdminRewardList | null>(null);
@@ -226,6 +235,8 @@ function RewardList({ db }: { db: Firestore }) {
   async function act(
     id: string,
     run: (token: string) => Promise<AdminRewardFeedback>,
+    /** For the admin log, once it has been done. */
+    done: { action: string; target: string; detail?: string },
     signInFirst = false,
   ) {
     setBusy(id);
@@ -235,6 +246,7 @@ function RewardList({ db }: { db: Firestore }) {
       const token = await auth.idToken();
       if (!token) throw new Error("Sign in again.");
       replace(await run(token));
+      void logAdminAction(db, user.email, done);
     } catch (e) {
       setError((e as Error).message);
       void load();
@@ -243,8 +255,11 @@ function RewardList({ db }: { db: Firestore }) {
     }
   }
 
+  const nameOf = (item: AdminRewardFeedback) =>
+    names[item.uid] || `account ${item.uid.slice(0, 8)}`;
+
   async function award(item: AdminRewardFeedback, amount: number) {
-    const who = names[item.uid] || `account ${item.uid.slice(0, 8)}`;
+    const who = nameOf(item);
     const ok = await confirm({
       title: `Award ${amount} credits?`,
       body: (
@@ -261,6 +276,11 @@ function RewardList({ db }: { db: Firestore }) {
       await act(
         item.id,
         (token) => awardRewardFeedback(token, item.id, amount),
+        {
+          action: "Awarded credits for feedback",
+          target: who,
+          detail: `${amount} credits`,
+        },
         true,
       );
   }
@@ -400,8 +420,14 @@ function RewardList({ db }: { db: Firestore }) {
                       disabled={busy === item.id}
                       data-testid="reward-decline"
                       onClick={() =>
-                        void act(item.id, (token) =>
-                          decideRewardFeedback(token, item.id, "declined"),
+                        void act(
+                          item.id,
+                          (token) =>
+                            decideRewardFeedback(token, item.id, "declined"),
+                          {
+                            action: "Marked feedback not used",
+                            target: nameOf(item),
+                          },
                         )
                       }
                     >
@@ -412,8 +438,14 @@ function RewardList({ db }: { db: Firestore }) {
                       type="button"
                       disabled={busy === item.id}
                       onClick={() =>
-                        void act(item.id, (token) =>
-                          decideRewardFeedback(token, item.id, "new"),
+                        void act(
+                          item.id,
+                          (token) =>
+                            decideRewardFeedback(token, item.id, "new"),
+                          {
+                            action: "Put feedback back to new",
+                            target: nameOf(item),
+                          },
                         )
                       }
                     >

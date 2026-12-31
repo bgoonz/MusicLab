@@ -146,7 +146,9 @@ function MoneyLimits() {
         <p className={c("muted")}>
           {overview === "staff"
             ? "Only Worker staff can see the limits."
-            : "Limits unavailable."}
+            : overview === "failed"
+              ? "Couldn't read the limits. Reload the page to try again."
+              : "Limits unavailable."}
         </p>
       </Card>
     );

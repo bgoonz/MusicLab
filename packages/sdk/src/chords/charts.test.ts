@@ -14,6 +14,21 @@ describe("lab.charts.parse", () => {
     ]);
   });
 
+  it("takes the signs musicians write, and keeps the chords in plain letters", () => {
+    expect(
+      symbols("| B♭ | E♭Δ7 Aø7 | C♯m7♭5/G♭ | C−7 | Cm6/9 | G∆9 | C6/9/E |"),
+    ).toEqual([
+      "Bb",
+      "Ebmaj7 Am7b5",
+      "C#m7b5/Gb",
+      "C-7",
+      "Cm69",
+      "Gmaj9",
+      "C6/9/E",
+    ]);
+    expect(() => symbols("| H♭ |")).toThrow(/"H♭" isn't a chord symbol/);
+  });
+
   it("shares a bar between chords, and / holds a chord", () => {
     const chart = parseChart("| C G | F / / G7 |");
     expect(chart.bars[0]!.chords).toEqual([

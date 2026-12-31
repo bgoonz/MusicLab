@@ -39,6 +39,41 @@ describe("MusicXML", () => {
     expect("transpose" in excerptFrom(flute!, score.title)).toBe(false);
   });
 
+  it("puts a guitar's notes on the plain treble clef where they're written, an octave above the sound", () => {
+    const score = parseMusicXml(`<score-partwise><part-list>
+      <score-part id="P1"><part-name>Guitar</part-name></score-part></part-list>
+      <part id="P1"><measure number="1"><attributes><divisions>1</divisions>
+      <clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>
+      <note><pitch><step>E</step><octave>2</octave></pitch><duration>4</duration></note></measure></part>
+    </score-partwise>`);
+    // The open low E sounds E2 and is written E3.
+    expect(score.parts[0]!.notes[0]!.pitches).toEqual([52]);
+    expect(score.parts[0]!.transpose).toBe(-12);
+  });
+
+  it("names a guitar's tab staff, and says what the passage leaves out", () => {
+    const note = (staff: number, extra = "") =>
+      `<note>${extra}<pitch><step>E</step><octave>4</octave></pitch>${extra ? "" : "<duration>4</duration>"}<staff>${staff}</staff></note>`;
+    const score = parseMusicXml(`<score-partwise><part-list>
+      <score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1">
+      <measure number="1"><attributes><divisions>1</divisions><staves>2</staves>
+      <clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>TAB</sign><line>5</line></clef></attributes>
+      ${note(1, "<grace/>")}${note(1)}<backup><duration>4</duration></backup>${note(2)}</measure>
+      <measure number="2"><barline location="left"><ending number="1" type="start"/></barline>${note(1)}
+      <barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline></measure>
+      <measure number="3"><barline location="left"><ending number="2" type="start"/></barline>${note(1)}</measure>
+    </part></score-partwise>`);
+    expect(score.parts.map((p) => p.name)).toEqual([
+      "Guitar (notation)",
+      "Guitar (tab)",
+    ]);
+    expect(score.parts[0]!.skipped).toEqual([
+      "1 grace note",
+      "repeats (each bar comes once)",
+      "the choice of endings (all of them are there)",
+    ]);
+  });
+
   it("reads the title, measures, pickup and time-signature change", () => {
     expect(melody.title).toBe("Little Tune & Friends");
     const [flute] = melody.parts;

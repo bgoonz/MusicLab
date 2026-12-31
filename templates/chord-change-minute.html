@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -476,7 +476,8 @@
   const select = { seconds: $("seconds"), instrument: $("instrument") };
   const inputs = { chordA: $("chordA"), chordB: $("chordB") };
 
-  let records = {}; // pair → { best, last: [counts] }
+  let records = {}; // "C ↔ G · 60 s · guitar" → { best, last: [counts] }
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   let shapes = { a: null, b: null };
   // busy from Start to the end (count-in included); running once the timed minute has begun.
   let busy = false,
@@ -491,19 +492,46 @@
   const symbol = (input) => input.value.trim();
   const pairKey = () =>
     [symbol(inputs.chordA), symbol(inputs.chordB)].sort().join(" ↔ ") +
-    ` · ${select.seconds.value} s`;
+    ` · ${select.seconds.value} s · ${select.instrument.value}`;
   const preferences = () => ({
-    chordA: symbol(inputs.chordA),
-    chordB: symbol(inputs.chordB),
-    seconds: select.seconds.value,
-    instrument: select.instrument.value,
-    click: $("click").checked,
-    bpm: lab.clock.bpm,
+    ...(lab.settings.preset
+      ? kept
+      : {
+          chordA: symbol(inputs.chordA),
+          chordB: symbol(inputs.chordB),
+          seconds: select.seconds.value,
+          instrument: select.instrument.value,
+          click: $("click").checked,
+          bpm: lab.clock.bpm,
+        }),
     records,
   });
 
+  /**
+   * Records from before version 12 were shared by the three instruments and don't name one: they become
+   * the records of `instrument`, the one last used. A pair that already has its own keeps the higher best.
+   */
+  function perInstrument(records, instrument) {
+    const named = {};
+    for (const [key, record] of Object.entries(records)) {
+      const name = key.endsWith(" s") ? `${key} · ${instrument}` : key;
+      const other = named[name];
+      named[name] = other
+        ? {
+            best: Math.max(other.best, record.best),
+            last: [...other.last, ...record.last].slice(-14),
+          }
+        : record;
+    }
+    return named;
+  }
+
   lab.load().then((saved) => {
-    records = saved?.records ?? {};
+    kept = saved;
+    records = perInstrument(
+      saved?.records ?? {},
+      saved?.instrument ?? "guitar",
+    );
     const start = lab.settings.preset
       ? lab.settings.values
       : { ...lab.settings.values, ...saved };
@@ -519,29 +547,30 @@
   });
 
   /**
-   * Practice my weakest pair: the saved pair with the lowest best, as { chords, seconds, best }. Only
-   * once at least two pairs have a best, so there is something to compare.
+   * Practice my weakest pair: the instrument's saved pair with the lowest best, as { chords, seconds, best }.
+   * Only once at least two pairs have a best, so there is something to compare.
    */
-  function weakestPair(records) {
-    const pairs = Object.entries(records).filter(([, record]) =>
-      Number.isFinite(record?.best),
+  function weakestPair(records, instrument) {
+    const pairs = Object.entries(records).filter(
+      ([key, record]) =>
+        key.endsWith(` · ${instrument}`) && Number.isFinite(record?.best),
     );
     if (pairs.length < 2) return null;
     const [key, record] = pairs.reduce((low, pair) =>
       pair[1].best < low[1].best ? pair : low,
     );
-    const [, a, b, seconds] = /^(.+) ↔ (.+) · (\d+) s$/.exec(key) ?? [];
+    const [, a, b, seconds] = /^(.+) ↔ (.+) · (\d+) s · /.exec(key) ?? [];
     return a ? { chords: [a, b], seconds, best: record.best } : null;
   }
   function showWeakest() {
-    const weakest = weakestPair(records);
+    const weakest = weakestPair(records, select.instrument.value);
     $("weakest").hidden = !weakest;
     if (weakest)
       $("weakest").textContent =
         `Practice my weakest pair: ${weakest.chords.join(" ↔ ")} (best ${weakest.best})`;
   }
   $("weakest").addEventListener("click", () => {
-    const weakest = weakestPair(records);
+    const weakest = weakestPair(records, select.instrument.value);
     if (!weakest || busy) return;
     [inputs.chordA.value, inputs.chordB.value] = weakest.chords;
     if ([...select.seconds.options].some((o) => o.value === weakest.seconds))
@@ -664,7 +693,7 @@
       ...(record?.last ?? []).map((n) => {
         const bar = document.createElement("span");
         bar.style.height = `${Math.max(4, (n / Math.max(...record.last, 1)) * 100)}%`;
-        bar.title = `${n} changes`;
+        bar.title = `${n} change${n === 1 ? "" : "s"}`;
         return bar;
       }),
     );
@@ -855,7 +884,7 @@
     lab.save(preferences());
     results.push({ pair: key, count, seconds });
     const perMinute = Math.round((count * 60) / seconds);
-    const verdict = `${count} changes between ${chordName("a")} and ${chordName("b")} in ${format(seconds)}${seconds !== 60 ? ` (${perMinute} a minute)` : ""}.${isBest ? " A new best!" : ` Best: ${record.best}.`}`;
+    const verdict = `${count} change${count === 1 ? "" : "s"} between ${chordName("a")} and ${chordName("b")} in ${format(seconds)}${seconds !== 60 ? ` (${perMinute} a minute)` : ""}.${isBest ? " A new best!" : ` Best: ${record.best}.`}`;
     $("verdict").textContent = verdict;
     lab.announce(verdict);
     lab.result({
@@ -942,7 +971,7 @@
     const extra = present
       .filter((pc) => !want.has(pc) && !spelling.has(pc))
       .map(spell);
-    const bass = target.split("/")[1];
+    const { bass } = chord; // none in C6/9: that 9 is a note of the chord
     const wrongBass =
       bass && midi.length && lab.theory.Note.chroma(bass) !== midi[0] % 12;
     const sounded = present.map(spell).join(" ");

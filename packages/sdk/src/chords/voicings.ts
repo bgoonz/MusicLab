@@ -71,13 +71,16 @@ export function keyboard(
   options: KeyboardOptions = {},
 ): string[] {
   const { tones, root, bass } = chordParts(symbol);
-  // Tones in chord order starting from the root, with a slash bass first.
+  // Tones in chord order starting from the root, with a slash bass first: with no inversion asked for, a
+  // bass that is a note of the chord is the inversion (C/E is E G C, close).
   const ordered = [
     ...tones.slice(tones.indexOf(root)),
     ...tones.slice(0, tones.indexOf(root)),
   ];
   const inversion =
-    (((options.inversion ?? 0) % ordered.length) + ordered.length) %
+    (((options.inversion ?? Math.max(0, ordered.indexOf(bass))) %
+      ordered.length) +
+      ordered.length) %
     ordered.length;
   const rotated = [...ordered.slice(inversion), ...ordered.slice(0, inversion)];
   const pcs =

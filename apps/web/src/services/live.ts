@@ -87,7 +87,8 @@ const roomDoc = (db: Firestore, roomId: string) => doc(db, ROOMS, roomId);
 export const LIVE_KEEP_DAYS = 30;
 export const liveExpiry = (from = Date.now()) =>
   from + LIVE_KEEP_DAYS * 24 * 60 * 60 * 1000;
-const displayName = (user: AppUser) =>
+/** The name the other person sees, wherever this account is named in a lesson. */
+export const displayName = (user: Pick<AppUser, "name">) =>
   (user.name || "Musician").slice(0, LIVE_LIMITS.name);
 
 function toRoom(id: string, data: Record<string, unknown>): LiveRoom {
@@ -216,6 +217,18 @@ export async function claimSession(
   await updateDoc(
     roomDoc(db, roomId),
     role === "host" ? { hostSession: session } : { guestSession: session },
+  );
+}
+
+/** Give this side's seat back on leaving, so nobody is told this account is still here. */
+export async function releaseSession(
+  db: Firestore,
+  roomId: string,
+  role: Role,
+) {
+  await updateDoc(
+    roomDoc(db, roomId),
+    role === "host" ? { hostSession: null } : { guestSession: null },
   );
 }
 

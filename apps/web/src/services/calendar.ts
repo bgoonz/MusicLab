@@ -1,5 +1,6 @@
 import type { PlannerAction } from "@practice-lab/protocol";
-import type { OwnedRecord, RecordRepository } from "./records";
+import type { EditableRecords, OwnedRecord, RecordRepository } from "./records";
+import { sentOrQueued } from "./queued-write";
 import type { RoutineRecord, SessionRecord } from "./routines";
 
 /**
@@ -148,6 +149,39 @@ export function withDay(
     ...week,
     days: { ...week.days, [weekday]: change(week.days[weekday]) },
   };
+}
+
+/**
+ * Change a week on top of the stored copy, in one step, so a change made meanwhile (on screen, in another
+ * tab, by the planner) stays. A week nobody has planned yet starts empty. Offline, as changeLesson: only what
+ * changed is sent, once connected; a week that was never read here can't be changed until then.
+ */
+export async function changeWeek(
+  calendar: EditableRecords<CalendarWeek>,
+  id: string,
+  ownerId: string,
+  change: (week: CalendarWeek) => CalendarWeek,
+): Promise<CalendarWeek> {
+  if (globalThis.navigator?.onLine !== false)
+    try {
+      if (await calendar.get(id)) return await calendar.update(id, change);
+      return await calendar.save(change(emptyWeek(id, ownerId)));
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code !== "unavailable")
+        throw error;
+    }
+  const known = await calendar.get(id);
+  const next = change(known ?? emptyWeek(id, ownerId));
+  if (!known) return calendar.save(next);
+  const fields = Object.fromEntries(
+    Object.entries(next).filter(
+      ([key, value]) =>
+        JSON.stringify(value) !==
+        JSON.stringify(known[key as keyof CalendarWeek]),
+    ),
+  );
+  await sentOrQueued(calendar.patch(id, fields));
+  return { ...next, updatedAt: Date.now() };
 }
 
 export const addSlot = (day: CalendarDay, routineId: string): CalendarDay => ({

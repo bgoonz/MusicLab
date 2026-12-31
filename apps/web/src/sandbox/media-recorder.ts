@@ -1,3 +1,6 @@
+import { t } from "../i18n";
+import { openDefaultInput, phoneMicEnv } from "../services/phone-mic";
+
 /**
  * "Record yourself" in the app's media player (MediaPanel, offer `record`): the microphone recorded
  * with MediaRecorder, raw (no echo cancelling or noise suppression, which smear chords), handed back
@@ -45,10 +48,14 @@ export function streamLevel(stream: MediaStream): {
 export function recordError(error: unknown): string {
   const name = error instanceof DOMException ? error.name : "";
   if (name === "NotAllowedError" || name === "SecurityError")
-    return "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.";
+    return t(
+      "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.",
+    );
   if (name === "NotFoundError")
-    return "No microphone found. Plug one in, or open a recording instead.";
-  return "Couldn't start recording on this device. Open a recording instead.";
+    return t("No microphone found. Plug one in, or open a recording instead.");
+  return t(
+    "Couldn't start recording on this device. Open a recording instead.",
+  );
 }
 
 /** The first type this browser records (Safari: mp4; Chrome and Firefox: webm or ogg). */
@@ -97,30 +104,33 @@ export function recordingStarter(
 export async function startRecording(now = new Date()): Promise<Recording> {
   const type = recordingType();
   if (type === null) throw new Error("MediaRecorder isn't available");
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
+  // With headphones in, the phone's (or computer's) own microphone, not theirs (services/phone-mic.ts).
+  const stream = await openDefaultInput(
+    phoneMicEnv(navigator.mediaDevices),
+    (id) => ({
       echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: true,
-    },
-  });
+      ...(id ? { deviceId: { exact: id } } : {}),
+    }),
+  );
   const meter = streamLevel(stream);
   const release = () => {
     meter.close();
     stream.getTracks().forEach((track) => track.stop());
   };
+  const chunks: Blob[] = [];
   let recorder: MediaRecorder;
   try {
     recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) chunks.push(event.data);
+    };
+    recorder.start(1000);
   } catch (error) {
     release();
     throw error;
   }
-  const chunks: Blob[] = [];
-  recorder.ondataavailable = (event) => {
-    if (event.data.size) chunks.push(event.data);
-  };
-  recorder.start(1000);
   const two = (n: number) => String(n).padStart(2, "0");
   const stamp = `${now.getHours()}.${two(now.getMinutes())}.${two(now.getSeconds())}`;
   return {

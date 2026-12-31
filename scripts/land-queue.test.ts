@@ -8,6 +8,7 @@ import {
   readWaiters,
   register,
   takeOutcome,
+  takeTurn,
   unregister,
   writeOutcome,
 } from "./land-queue.mjs";
@@ -47,6 +48,23 @@ describe("the land queue", () => {
       readWaiters(shared, "claude/me", alive).map((w) => w.branch),
     ).toEqual(["claude/a", "claude/b"]);
     expect(fileId("claude/a b")).toBe("claude_a_b");
+  });
+
+  it("tells a branch that sank a train to land alone, though its sign-up is taken down by then", () => {
+    const shared = mkdtempSync(join(tmpdir(), "pl-land-queue-"));
+    made.push(shared);
+    register(shared, waiter("bad", 7, "t"));
+    register(shared, waiter("later", 8, "t"));
+    markSolo(shared, "bad");
+    expect(takeTurn(shared, "bad", 7)).toEqual({ solo: true, done: null });
+    expect(readWaiters(shared, "bad", () => true)).toHaveLength(1);
+    writeOutcome(shared, "later", { result: "live", pid: 8, message: "ok" });
+    const turn = takeTurn(shared, "later", 8);
+    expect(turn.solo).toBe(false);
+    expect(turn.done?.result).toBe("live");
+    // Both sign-ups are gone, the mark too.
+    expect(readWaiters(shared, "", () => true)).toHaveLength(0);
+    expect(takeTurn(shared, "bad", 7).solo).toBe(false);
   });
 
   it("hands a result only to the process it was for, once; signing up again clears old marks", () => {

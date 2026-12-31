@@ -192,6 +192,10 @@ function StaffList({ db }: { db: Firestore }) {
         <p className={c("muted small")}>Only staff can see this list.</p>
       ) : overview === "none" ? (
         <p className={c("muted small")}>No Worker configured here.</p>
+      ) : overview === "failed" ? (
+        <p className={c("muted small")}>
+          Couldn't read the list. Reload the page to try again.
+        </p>
       ) : staff === null ? (
         <LoadingStatus>Loading…</LoadingStatus>
       ) : staff.length === 0 ? (

@@ -9,9 +9,12 @@ import { IS_NATIVE } from "../platform";
 import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
 import { Link, useNavigate } from "react-router";
+import { sayAccountDeleted } from "../app/account-deleted";
+import { showNotice } from "../app/undo";
 import { useAi } from "../app/ai";
 import { AiOptions } from "../app/AiOptions";
 import { AiUsage } from "../app/free-ai";
+import { explainError } from "../app/load-state";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { useAiOff, useBetaShown, useUserSettings } from "../app/settings";
@@ -91,6 +94,11 @@ export function LibraryPage() {
   const lessonsOn =
     useUserSettings().settings.betaFeatures.includes("lessons") && lessons;
 
+  useEffect(
+    () => sayAccountDeleted(() => showNotice(t("Your account was deleted."))),
+    [],
+  );
+
   useEffect(() => {
     let active = true;
     // Your community entries whose tool is gone leave the community (once per app load).
@@ -167,6 +175,11 @@ export function LibraryPage() {
         source.kind === "tool" && renamed.has(source.id)
           ? { kind: "tool", id: renamed.get(source.id)! }
           : source;
+      // Free play names its tool by its progress key ("tool:<id>").
+      const followKey = (toolKey: string) => {
+        const id = toolKey.replace(/^tool:/, "");
+        return renamed.has(id) ? `tool:${renamed.get(id)!}` : toolKey;
+      };
       await moveRecords(device.routines, services.routines, (r) => ({
         ...r,
         drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })),
@@ -174,6 +187,9 @@ export function LibraryPage() {
       await moveRecords(device.sessions, services.sessions, (s) => ({
         ...s,
         drills: s.drills.map((d) => ({ ...d, source: follow(d.source) })),
+        ...(s.freePlay && {
+          freePlay: { ...s.freePlay, tool: followKey(s.freePlay.tool) },
+        }),
       }));
       await moveCalendarWeeks(device.calendar, services.calendar);
       await moveRecords(device.excerpts, services.excerpts);
@@ -208,7 +224,7 @@ export function LibraryPage() {
       setMoveFailed(true);
       setMoving(
         t("Couldn't move everything: {error}", {
-          error: (error as Error).message,
+          error: explainError(error),
         }),
       );
     }

@@ -1,4 +1,4 @@
-import { apiFetch, pause } from "@practice-lab/protocol";
+import { apiFetch, isTemporaryStatus, pause } from "@practice-lab/protocol";
 import { fetchFreeOffer } from "../services/generation";
 import { workerFetch } from "../services/worker-request";
 import {
@@ -113,16 +113,21 @@ export function createHostedParts(env: NotesEnv) {
     const deadline = now() + NOTES_WAIT_MS;
     for (let asked = 0; ; asked++) {
       await wait(asked < 15 ? 2000 : 4000);
-      // A dropped connection on one ask is tried again: the job goes on without it.
+      // A dropped connection on one ask, or a passing refusal, is tried again: the job goes on without it.
       const reply = await send(at, { method: "GET" }).catch(() => null);
-      if (!reply || reply.status === 202) {
+      const body = (await reply?.json().catch(() => null)) as {
+        detail?: unknown;
+      } | null;
+      // With a sentence, it's the service saying how the job ended; without one, only that ask went wrong.
+      const passing =
+        reply &&
+        isTemporaryStatus(reply.status) &&
+        typeof body?.detail !== "string";
+      if (!reply || reply.status === 202 || passing) {
         if (now() > deadline)
           throw new Error("MuScriptor took too long with this song.");
         continue;
       }
-      const body = (await reply.json().catch(() => null)) as {
-        detail?: unknown;
-      } | null;
       if (!reply.ok)
         throw new Error(
           typeof body?.detail === "string"

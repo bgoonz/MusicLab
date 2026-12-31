@@ -1,13 +1,16 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   addDays,
+  addSlot,
+  changeWeek,
   emptyWeek,
   moveCalendarWeeks,
   practicedDays,
   weekId,
   weekStart,
   weekdayOf,
+  withDay,
 } from "./calendar";
 import {
   applyPlannerAction,
@@ -114,6 +117,112 @@ describe("planner proposals", () => {
     expect(w49?.days.wed.slots).toEqual([]);
     expect(w49?.days.thu.rest).toBe(true);
     expect(w50?.days.mon.slots).toEqual([{ routineId: routine.id }]);
+  });
+
+  it("keeps the musician's own note when the planner adds one", async () => {
+    const s = stores();
+    const note = (text: string) =>
+      applyPlannerAction(
+        { type: "note", date: "2026-12-02", text },
+        s,
+        "2026-12-01",
+      );
+    const read = async () => (await s.calendar.get("2026-W49"))?.days.wed.note;
+    await note("Lesson at 5");
+    await note("Slow the arpeggios down");
+    expect(await read()).toBe("Lesson at 5\nSlow the arpeggios down");
+    // The same note again changes nothing, and a day never holds more than 500 characters.
+    await note("Slow the arpeggios down");
+    expect(await read()).toBe("Lesson at 5\nSlow the arpeggios down");
+    // One that repeats the musician's words and adds to them isn't doubled.
+    await note("Lesson at 5\nSlow the arpeggios down, hands apart");
+    expect(await read()).toBe(
+      "Lesson at 5\nSlow the arpeggios down, hands apart",
+    );
+    await note("x".repeat(500));
+    expect(await read()).toHaveLength(500);
+    expect(await read()).toMatch(/^Lesson at 5\n/);
+  });
+
+  it("doesn't copy a routine that is no longer on the day it was to move from", async () => {
+    const s = stores();
+    const routine = await s.routines.save(starterRoutine("g"));
+    expect(
+      await applyPlannerAction(
+        {
+          type: "move",
+          from: "2026-12-02",
+          to: "2026-12-03",
+          routineId: routine.id,
+        },
+        s,
+        "2026-12-01",
+      ),
+    ).toMatchObject({ ok: false });
+    expect(await s.calendar.get("2026-W49")).toBeNull();
+  });
+
+  it("keeps a change made to the same week while a proposal is applied", async () => {
+    const s = stores();
+    const routine = await s.routines.save(starterRoutine("g"));
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    await Promise.all([
+      applyPlannerAction(
+        { type: "schedule", date: "2026-12-02", routineId: routine.id },
+        s,
+        "2026-12-01",
+      ),
+      changeWeek(s.calendar, "2026-W49", "g", (week) =>
+        withDay(week, "2026-12-03", (day) => addSlot(day, "etude")),
+      ),
+    ]);
+    const week = await s.calendar.get("2026-W49");
+    expect(week?.days.wed.slots).toHaveLength(1);
+    expect(week?.days.thu.slots).toHaveLength(1);
+  });
+
+  it("offline, sends only what changed in a week it knows, and doesn't guess at one it can't read", async () => {
+    const s = stores();
+    await s.calendar.save(emptyWeek("2026-W49", "g"));
+    const offline = Object.assign(new Error("offline"), {
+      code: "unavailable",
+    });
+    vi.spyOn(s.calendar, "update").mockRejectedValue(offline);
+    // The account's write settles only once it's connected again.
+    const patch = vi
+      .spyOn(s.calendar, "patch")
+      .mockReturnValue(new Promise(() => {}));
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const change = changeWeek(s.calendar, "2026-W49", "g", (week) =>
+        withDay(week, "2026-12-03", (day) => addSlot(day, "etude")),
+      );
+      await vi.waitFor(() => expect(patch).toHaveBeenCalled());
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect((await change).days.thu.slots).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(Object.keys(patch.mock.calls[0]![1])).toEqual(["days"]);
+    vi.spyOn(s.calendar, "get").mockRejectedValue(offline);
+    const save = vi.spyOn(s.calendar, "save");
+    await expect(
+      changeWeek(s.calendar, "2026-W50", "g", (week) => week),
+    ).rejects.toThrow("offline");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("names the musician's own tools on a card, never an id", () => {
+    const action = {
+      type: "create_routine" as const,
+      title: "Fifths",
+      dates: [],
+      drills: [{ toolId: "exaxuqhknt-1", minutes: 5, goal: "" }],
+    };
+    expect(
+      describeAction(action, [], new Map([["exaxuqhknt-1", "Bow Timer"]])),
+    ).toContain("Bow Timer 5 min");
+    expect(describeAction(action, [])).not.toContain("exaxuqhknt");
   });
 
   it("creates routines from built-in tools with checked settings, and adjusts drills", async () => {

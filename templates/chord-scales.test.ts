@@ -36,4 +36,33 @@ describe("Chord Play-Along: the scale over a chord", () => {
     expect(scaleOver("C7#11", true).name).toBe("major pentatonic");
     expect(scaleOver("C7b9", true).name).toBe("phrygian dominant");
   });
+
+  it("spells every key as it is written, E♯ and C♭ included", () => {
+    const major: Record<string, string> = {
+      C: "C D E F G A B",
+      G: "G A B C D E F#",
+      D: "D E F# G A B C#",
+      A: "A B C# D E F# G#",
+      E: "E F# G# A B C# D#",
+      B: "B C# D# E F# G# A#",
+      "F#": "F# G# A# B C# D# E#",
+      "C#": "C# D# E# F# G# A# B#",
+      F: "F G A Bb C D E",
+      Bb: "Bb C D Eb F G A",
+      Eb: "Eb F G Ab Bb C D",
+      Ab: "Ab Bb C Db Eb F G",
+      Db: "Db Eb F Gb Ab Bb C",
+      Gb: "Gb Ab Bb Cb Db Eb F",
+      Cb: "Cb Db Eb Fb Gb Ab Bb",
+    };
+    for (const [tonic, notes] of Object.entries(major))
+      expect(scaleOver(`${tonic}maj7`).notes.join(" ")).toBe(notes);
+    expect(scaleOver("C#7").notes.join(" ")).toBe("C# D# E# F# G# A# B");
+    expect(scaleOver("Abm7").notes.join(" ")).toBe("Ab Bb Cb Db Eb F Gb");
+    expect(scaleOver("Abm7", true).notes.join(" ")).toBe("Ab Cb Db Eb Gb");
+  });
+
+  it("writes a double sharp or flat as the plain note", () => {
+    expect(scaleOver("G#maj7").notes.join(" ")).toBe("G# A# B# C# D# E# G");
+  });
 });

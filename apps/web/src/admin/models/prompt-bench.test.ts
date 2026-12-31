@@ -10,6 +10,8 @@ import {
   type PromptBenchResult,
   type PromptBenchRun,
 } from "./prompt-bench";
+import { keepPromptScores, keepRunScores } from "./bench-store";
+import type { BenchRun } from "./bench-config";
 
 const call = (
   seq: number,
@@ -148,5 +150,67 @@ describe("prompt comparison", () => {
     expect(promptRunTitle(r)).toBe(
       "claude-sonnet-5.5 · medium · full vs curated-v1",
     );
+  });
+});
+
+describe("importing a run file again", () => {
+  const result = (
+    rep: number,
+    more: Partial<PromptBenchResult> = {},
+  ): PromptBenchResult => ({
+    fixtureId: "f",
+    arm: "a",
+    rep,
+    ok: true,
+    seconds: 1,
+    attempts: [],
+    ...more,
+  });
+  const rated = (winner: string) => ({ winner, at: 1 });
+
+  it("keeps the scores and pair ratings given in the account", () => {
+    const run = (more: Partial<PromptBenchRun>) =>
+      normalizePromptRun({ id: "r", suite: "prompt", settings: {}, ...more });
+    const merged = keepPromptScores(
+      run({
+        results: [result(1), result(2, { score: 4 }), result(3)],
+        ratings: { f__2: rated("b") },
+      }),
+      run({
+        results: [result(1, { score: 8 }), result(2, { score: 9 })],
+        ratings: { f__1: rated("a"), f__2: rated("a") },
+      }),
+    );
+    // What the file says itself wins.
+    expect(merged.results.map((r) => r.score)).toEqual([8, 4, undefined]);
+    expect(merged.ratings).toEqual({ f__1: rated("a"), f__2: rated("b") });
+    expect(keepPromptScores(run({ results: [result(1)] }), null)).toEqual(
+      run({ results: [result(1)] }),
+    );
+  });
+
+  it("keeps a model comparison's scores and notes", () => {
+    const run = (more: object): BenchRun => ({
+      id: "r",
+      title: "",
+      startedAt: "",
+      source: "cli",
+      prompts: [],
+      setups: [],
+      results: [
+        {
+          promptId: "p",
+          setupId: "s",
+          ok: true,
+          seconds: 1,
+          attempts: 1,
+          ...more,
+        },
+      ],
+    });
+    expect(
+      keepRunScores(run({}), run({ score: 7, note: "Nice" })).results[0],
+    ).toMatchObject({ score: 7, note: "Nice" });
+    expect(keepRunScores(run({}), null)).toEqual(run({}));
   });
 });

@@ -25,6 +25,11 @@ vi.mock("firebase/auth", () => ({
   browserPopupRedirectResolver: class {},
   indexedDBLocalPersistence: {},
 }));
+vi.mock("firebase/analytics", () => ({
+  initializeAnalytics: () => ({}),
+  isSupported: async () => true,
+  logEvent: vi.fn(),
+}));
 vi.mock("firebase/firestore", () => {
   sdk.imported();
   return {
@@ -202,5 +207,24 @@ describe("an account's data in the browser after sign-out (F-5)", () => {
     expect(await accountWritesSettled(10)).toBe(false);
     sdk.waitForPendingWrites.mockRejectedValueOnce(new Error("cancelled"));
     expect(await accountWritesSettled(10)).toBe(false);
+  });
+});
+
+describe("Google Analytics", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is loaded again for the next event after a load that failed", async () => {
+    vi.stubEnv("PROD", true);
+    vi.stubGlobal("location", { hostname: "practicelabmusic.com" });
+    sdk.initializeApp.mockImplementationOnce(() => {
+      throw new Error("offline");
+    });
+    const { connectFirebase, startGoogleAnalytics } =
+      await import("./firebase");
+    const handles = connectFirebase({ measurementId: "G-TEST" }) as never;
+    expect(await startGoogleAnalytics(handles)).toBeUndefined();
+    const loaded = startGoogleAnalytics(handles);
+    expect(await loaded).toBeDefined();
+    expect(startGoogleAnalytics(handles)).toBe(loaded);
   });
 });

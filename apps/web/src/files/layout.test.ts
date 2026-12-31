@@ -6,6 +6,7 @@ import {
   placeFile,
   safeFileName,
   safeName,
+  typedName,
   uniqueName,
 } from "./layout";
 
@@ -87,6 +88,40 @@ describe("uniqueName", () => {
       "Take (3).m4a",
     );
     expect(uniqueName("Notes", ["Notes"])).toBe("Notes (2)");
+  });
+
+  it("takes every way of writing a name that a disk takes for the same one", () => {
+    const [one, two] = ["Caf\u00e9.gp5", "Cafe\u0301.gp5"];
+    expect(uniqueName(one, [two])).toBe("Caf\u00e9 (2).gp5");
+    expect(uniqueName(two, [one])).toBe("Cafe\u0301 (2).gp5");
+    expect(uniqueName(one, [two, "CAFE\u0301 (2).gp5"])).toBe(
+      "Caf\u00e9 (3).gp5",
+    );
+    expect(uniqueName("STRASSE.mid", ["Stra\u00dfe.mid"])).toBe(
+      "STRASSE (2).mid",
+    );
+    expect(uniqueName("Cafe.gp5", [two])).toBe("Cafe.gp5");
+  });
+});
+
+describe("typedName", () => {
+  it("makes what was typed safe for every disk, and keeps the extension", () => {
+    expect(typedName("Take 1.m4a", "What's next?")).toBe("What's next.m4a");
+    expect(typedName("Take 1.m4a", " .hidden ")).toBe("hidden.m4a");
+    expect(typedName("Take 1.M4A", "Solo")).toBe("Solo.M4A");
+    expect(typedName("Notes", "a  b")).toBe("a b");
+  });
+
+  it("leaves a file alone when nothing was typed, whatever it is called", () => {
+    const own = "Two  spaces?.mov";
+    expect(typedName(own, "Two  spaces?")).toBe(own);
+    expect(typedName(own, "  ")).toBe("Two  spaces?.mov");
+  });
+
+  it("doesn't cut what the box allows", () => {
+    expect(typedName("Take.m4a", "x".repeat(120))).toBe(
+      `${"x".repeat(120)}.m4a`,
+    );
   });
 });
 

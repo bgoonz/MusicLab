@@ -43,6 +43,24 @@ describe("lab.score.drift", () => {
     });
   });
 
+  it("measures each silent stretch on its own, so a rusher the click puts back twice is still rushing", () => {
+    // Eight beats of click, eight silent, twice; 10 ms earlier each silent beat.
+    const two = Array.from({ length: 33 }, (_, i) => ({
+      time: i * 0.5,
+      silent: i % 16 >= 8,
+    }));
+    const played = two.map((b, i) =>
+      b.silent ? b.time - 0.01 * ((i % 16) - 7) : b.time,
+    );
+    expect(drift(two, played)).toMatchObject({
+      tendency: "rushing",
+      silent: { msPerBeat: -10, played: 16, total: 16 },
+    });
+    // One beat played in each says nothing about a change.
+    const one = drift(two, [two[8]!.time, two[24]!.time - 0.05]);
+    expect(one).toMatchObject({ tendency: null, silent: { msPerBeat: null } });
+  });
+
   it("leaves beats nobody played as null, and uses each played time once", () => {
     const result = drift(beats, [0, 0.01, 2.19]);
     expect(result.beats.map((b) => b.offsetMs)).toEqual([

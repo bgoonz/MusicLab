@@ -65,6 +65,13 @@ function startOfDay(time: number) {
   return date.getTime();
 }
 
+/** The start of the local day `days` after the one `time` falls in (a day the clocks change isn't 24 hours). */
+function startOfDayAfter(time: number, days: number) {
+  const date = new Date(startOfDay(time));
+  date.setDate(date.getDate() + days);
+  return date.getTime();
+}
+
 /** The box for an item answered `right` that waits `days`. */
 export function spacedBox(days: number, right = true) {
   if (!right || days <= 0) return 1;
@@ -126,7 +133,7 @@ export function spacedReview(
   const days = Math.min(MAXIMUM_DAYS, Math.max(1, Math.round(interval)));
   return {
     memory: learned,
-    due: startOfDay(now) + days * DAY,
+    due: startOfDayAfter(now, days),
     days,
     box: spacedBox(days),
   };

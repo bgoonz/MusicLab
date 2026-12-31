@@ -392,8 +392,15 @@ function voiceAbc(
       event.length,
     ];
   });
-  // Notes in thirds of a beat are written in a tuplet: "(3:2:n" plays the next n notes at 2/3 of
-  // their written length, so a 1/3-beat note is written as 1/2 inside it.
+  return joinAbc(written);
+}
+
+/**
+ * Notes, chords and rests (ABC without a length) with their lengths, bar lines as null, joined into ABC.
+ * Notes in thirds of a beat are written in a tuplet: "(3:2:n" plays the next n notes at 2/3 of their written
+ * length, so a 1/3-beat note is written as 1/2 inside it.
+ */
+export function joinAbc(entries: readonly ([string, number] | null)[]): string {
   const tokens: string[] = [];
   let triplet: string[] = [];
   const endTriplet = () => {
@@ -401,7 +408,7 @@ function voiceAbc(
       tokens.push(`(3:2:${triplet.length} ${triplet.join(" ")}`);
     triplet = [];
   };
-  for (const entry of written) {
+  for (const entry of entries) {
     if (entry === null) {
       endTriplet();
       tokens.push("|");

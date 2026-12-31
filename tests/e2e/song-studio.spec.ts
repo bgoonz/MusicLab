@@ -21,6 +21,11 @@ test.beforeEach(({ page }) => {
   page.on("filechooser", () => {});
 });
 
+/** The tool's own, read inside its frame. */
+declare const score: { timeOf(tick: number): number };
+declare const perBeat: () => number;
+declare const heardAt: (at: number) => number;
+
 const song = (name = "01-strum-pop-c.mp3") => ({
   name,
   mimeType: "audio/mpeg",
@@ -1059,14 +1064,18 @@ test("tapping along with the song gives its beats; a marked bar holds, and the t
   await frame.getByRole("button", { name: "Tap the beat" }).press("Enter");
   await expect(frame.locator("#fix-status")).toContainText("Press Play and tap along");
 
-  // Play, then eight taps at the song's own tempo, by the page's clock.
+  // Play, then eight taps at the song's own tempo, by the page's clock, from a beat of the song on: a person taps on
+  // the beat, and taps begun two thirds of the way through one can be read as 6/8.
   await frame.locator("#play button").click();
   await expect(frame.locator("#time-now")).not.toHaveText("0:00", { timeout: 20_000 });
   const period = 60_000 / heard;
   await frame.locator("#tap").evaluate(
     (button, ms) =>
       new Promise<void>((done) => {
-        const start = performance.now() + 200;
+        const soon = performance.now() + 200;
+        let beat = 0;
+        while (score.timeOf(beat * perBeat()) < heardAt(soon)) beat++;
+        const start = soon + (score.timeOf(beat * perBeat()) - heardAt(soon)) * 1000;
         for (let i = 0; i < 8; i++)
           setTimeout(() => {
             button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 }));

@@ -12,6 +12,7 @@ import {
   jsonByteLength,
   parseToolFile,
   prepareExport,
+  unembedToolSource,
   type RequestMethod,
   type Tool,
 } from "@practice-lab/protocol";
@@ -66,11 +67,7 @@ export function bootDownloadedTool() {
   if (!holder?.textContent) return;
   let tool: Tool;
   try {
-    const source = (holder.textContent ?? "").replace(
-      /<\\\/script/gi,
-      "</script",
-    );
-    tool = parseToolFile(source);
+    tool = parseToolFile(unembedToolSource(holder.textContent));
   } catch (error) {
     fail(error);
     return;

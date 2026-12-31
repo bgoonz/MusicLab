@@ -8,10 +8,14 @@ import {
   applyLessonEdit,
   changeLesson,
   newPlanItemId,
+  replacesOwnWork,
   type LessonRecord,
   type PlanItem,
 } from "../services/lessons";
-import { routineFromLesson } from "../services/routines";
+import { planItemSource, routineFromLesson } from "../services/routines";
+import { sentOrQueued } from "../services/queued-write";
+import { useLeaveWarning } from "../app/leave-warning";
+import { ActionError, useAction } from "../app/action";
 import { formatLessonDate } from "./LessonsPage";
 import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
@@ -35,13 +39,8 @@ import {
 } from "../ui";
 import styles from "./LessonPage.module.css";
 import { useConfirm } from "../app/ConfirmDialog";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceLesson } from "../app/MissingItem";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 
@@ -106,7 +105,16 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const [draft, setDraft] = useState<LessonRecord | null>(null);
   /** The lesson when Edit was pressed: what the draft is compared with when it's saved. */
   const opened = useRef<LessonRecord | null>(null);
-  const [toolTitles, setToolTitles] = useState<Map<string, string>>(new Map());
+  /** The musician's tools by id; null until they're read, or when they can't be. */
+  const [toolTitles, setToolTitles] = useState<Map<string, string> | null>(
+    null,
+  );
+  const toolExists = (id: string) => toolTitles?.has(id) ?? true;
+  const [savingDraft, setSavingDraft] = useState(false);
+  const routine = useAction();
+  const { dialog: leaveDialog } = useLeaveWarning(
+    draft !== null && JSON.stringify(draft) !== JSON.stringify(opened.current),
+  );
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
@@ -137,9 +145,16 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
 
   // Titles of the tools the plan links to, and which of them still exist.
   useEffect(() => {
-    void tools
-      .list()
-      .then((list) => setToolTitles(new Map(list.map((t) => [t.id, t.title]))));
+    let live = true;
+    tools.list().then(
+      (list) => {
+        if (live) setToolTitles(new Map(list.map((t) => [t.id, t.title])));
+      },
+      () => {}, // The links still open their tools; only the titles are missing.
+    );
+    return () => {
+      live = false;
+    };
   }, [tools]);
 
   /**
@@ -180,7 +195,9 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   if (lesson === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (lesson === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={lessonId}
+        find={deviceLesson}
         detail={t("This lesson may have been deleted.")}
         back={back}
       />
@@ -199,24 +216,31 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         },
     );
 
-  async function redo() {
+  const drillCount = lesson.plan.filter((item) =>
+    planItemSource(item, toolExists),
+  ).length;
+
+  async function redo(replace = false) {
     if (!lesson || !lesson.transcript) return;
     if (
-      lesson.cleaned &&
+      !replace && // Asked already, before the first try.
+      replacesOwnWork(lesson) &&
       !(await confirm({
-        title: "Write the notes and plan again?",
+        title: lesson.cleaned
+          ? "Write the notes and plan again?"
+          : "Replace your notes and plan?",
         body: (
           <p>
-            They're written again from the transcript. Your edits to the notes
-            will be replaced; plan items you've built tools for or checked off
-            are kept.
+            They're written from the transcript. Your own notes and the rest of
+            the plan will be replaced; plan items you've built tools for or
+            checked off are kept.
           </p>
         ),
-        action: "Write them again",
+        action: lesson.cleaned ? "Write them again" : "Replace them",
       }))
     )
       return;
-    const result = await cleanup.run(lesson.transcript);
+    const result = await cleanup.run(lesson.transcript, replace);
     if (result)
       await persist((current) =>
         applyDigest(current, result.digest, result.usage),
@@ -234,7 +258,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
     )
       return;
     try {
-      await lessons.remove(lesson.id);
+      await sentOrQueued(lessons.remove(lesson.id));
       // Its scores live on this device; take them with it.
       for (const score of await lessonScores(scores, lesson.id).catch(() => []))
         await scores.remove(score.id).catch(() => {});
@@ -261,12 +285,18 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
 
   async function makeRoutine() {
     if (!lesson) return;
-    const routine = await routines.save(routineFromLesson(user.id, lesson));
-    navigate(`/routines/${routine.id}`);
+    const made = routineFromLesson(user.id, lesson, toolExists);
+    if (
+      await routine.run(
+        () => sentOrQueued(routines.save(made)),
+        "Couldn't make the routine.",
+      )
+    )
+      navigate(`/routines/${made.id}`);
   }
 
   async function saveDraft() {
-    if (!draft) return;
+    if (!draft || savingDraft) return;
     const edited = {
       title: draft.title.trim() || lesson!.title,
       lessonDate: draft.lessonDate,
@@ -276,13 +306,18 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         .slice(0, LESSON_LIMITS.planItems),
     };
     const from = opened.current ?? lesson!;
-    if (await persist((current) => applyLessonEdit(current, from, edited)))
-      setDraft(null);
+    setSavingDraft(true);
+    const done = await persist((current) =>
+      applyLessonEdit(current, from, edited),
+    );
+    setSavingDraft(false);
+    if (done) setDraft(null);
   }
 
   return (
     <main className={c("page lesson")}>
       {dialog}
+      {leaveDialog}
       {/* The shared .tool-head: in Edit, the title and date become fields where the h1 was. */}
       <div className={c("tool-head")}>
         <div className={c("grow")}>
@@ -328,11 +363,14 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
               <Button
                 variant="primary"
                 data-testid="save-lesson"
+                disabled={savingDraft}
                 onClick={() => void saveDraft()}
               >
                 Save
               </Button>
-              <Button onClick={() => setDraft(null)}>Cancel</Button>
+              <Button disabled={savingDraft} onClick={() => setDraft(null)}>
+                Cancel
+              </Button>
             </>
           ) : (
             <>
@@ -361,7 +399,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
           )}
         </div>
       </div>
-      <CleanupStatus state={cleanup.state} onReplace={cleanup.replaceRunning} />
+      <CleanupStatus state={cleanup.state} onReplace={() => void redo(true)} />
       {lesson.transcript && !draft && !aiOff && <AiUsage kind="assist" />}
       {error && (
         <Notice tone="bad" role="alert">
@@ -409,23 +447,20 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
                 Add item
               </Button>
             )}
-            {!editing &&
-              lesson.plan.some((item) => item.toolId || item.template) && (
-                <Button
-                  data-testid="make-routine"
-                  onClick={() => void makeRoutine()}
-                >
-                  Make a practice routine (
-                  {
-                    lesson.plan.filter((item) => item.toolId || item.template)
-                      .length
-                  }{" "}
-                  drills)
-                </Button>
-              )}
+            {!editing && drillCount > 0 && (
+              <Button
+                data-testid="make-routine"
+                disabled={routine.busy}
+                onClick={() => void makeRoutine()}
+              >
+                Make a practice routine ({drillCount}{" "}
+                {drillCount === 1 ? "drill" : "drills"})
+              </Button>
+            )}
           </>
         }
       >
+        <ActionError error={routine.error} />
         {view.plan.length === 0 && !editing && (
           <p className={c("muted")}>
             {lesson.cleaned || aiOff
@@ -535,13 +570,14 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
                     </p>
                   )}
                   <div className={c("row wrap plan-actions")}>
-                    {item.toolId && toolTitles.has(item.toolId) ? (
+                    {item.toolId && toolExists(item.toolId) ? (
                       <ButtonLink
                         variant="primary"
                         to={`/t/${item.toolId}`}
                         data-testid="open-plan-tool"
                       >
-                        Practice with {toolTitles.get(item.toolId)}
+                        Practice with{" "}
+                        {toolTitles?.get(item.toolId) ?? "your tool"}
                       </ButtonLink>
                     ) : (
                       (item.toolIdea || !item.template) &&
