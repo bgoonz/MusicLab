@@ -28,7 +28,8 @@ import { hasParts, browserRoot, keepsFiles } from "./storage/browser-storage";
 import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./connect/cloud-name";
 import { ConnectDrive } from "./connect/ConnectDrive";
 import { DriveBar, EarlierFilesNotice } from "./connect/DriveBar";
-import { FileList, sizeText } from "./FileList";
+import { FileList } from "./FileList";
+import { sizeText } from "./size-text";
 import {
   FOLDERS,
   TOP_FOLDERS,

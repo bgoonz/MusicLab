@@ -15,7 +15,7 @@ import { plainMessage } from "../app/load-state";
 import { Modal } from "../app/interaction/Modal";
 import { showUndo } from "../app/interaction/undo";
 import { useServices } from "../app/services";
-import { t, tn, intlLocale } from "../i18n";
+import { t } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/export/files";
 import { templatePath } from "../library/practice-pages/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates/templates";
@@ -32,6 +32,7 @@ import {
   typeFor,
   typedName,
 } from "./layout";
+import { sizeText } from "./size-text";
 import { useStatus } from "./connect/DriveBar";
 import { defaultToolFor, handToTool, type DefaultTool } from "./opening/open-in";
 import { cloudProblem, readEntry } from "./opening/read-entry";
@@ -87,19 +88,6 @@ function iconFor(file: FileEntry): IconName {
     default:
       return OTHER_ICONS[extensionOf(file.name)] ?? "file";
   }
-}
-
-/** "512 bytes", "48 KB", "3.2 MB". */
-export function sizeText(bytes: number) {
-  if (bytes < 1_000) return tn(bytes, "{count} byte", "{count} bytes");
-  if (bytes < 1_000_000)
-    return t("{count} KB", { count: Math.max(1, Math.round(bytes / 1_000)) });
-  return t("{count} MB", {
-    count: (bytes / 1_000_000).toLocaleString(intlLocale(), {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    }),
-  });
 }
 
 interface ListProps {

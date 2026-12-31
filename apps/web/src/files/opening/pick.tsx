@@ -7,7 +7,7 @@ import { t } from "../../i18n";
 import { timeAgo } from "../../library/export/files";
 import { IS_NATIVE } from "../../platform";
 import { Button, EmptyState, Notice, TryAgain } from "../../ui";
-import { sizeText } from "../FileList";
+import { sizeText } from "../size-text";
 import { isKnownFolder } from "../layout";
 import {
   allowAccess,

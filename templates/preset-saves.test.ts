@@ -549,6 +549,8 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
       loop: null,
       audible: () => false,
       clicks: () => false,
+      // Marks a tab with when it was changed (templates/tab-riff-trainer.html).
+      dated: (tab: unknown) => tab,
     },
     {
       mine: [{ id: "a", tab: "0-3" }],
