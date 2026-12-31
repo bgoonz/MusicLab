@@ -354,7 +354,8 @@ function createLab(host: LabHost, loaded: LoadedModules) {
   const toolTuning = createToolTuning();
   const mic = createMic(input, () => toolTuning.current);
   connectAudioSession(session, { onInput: host.onInput, mic });
-  connectInterruptions({ onInput: host.onInput, clock, sound });
+  const startStop = () => startStopTarget();
+  connectInterruptions({ onInput: host.onInput, clock, sound, startStop });
   if (host.lockScreen)
     connectLockScreen({
       title: host.manifest.title,
@@ -362,6 +363,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       session,
       clock,
       sound,
+      startStop,
     });
   // lab.save, coalesced: never more sends than the app answers, the newest data always sent (save.ts).
   let toldSaveFailed = false;
@@ -862,7 +864,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         sound,
         looper: lab.looper,
         media: lab.media,
-        startStop: () => startStopTarget(),
+        startStop,
       });
     } catch {
       remote = null;

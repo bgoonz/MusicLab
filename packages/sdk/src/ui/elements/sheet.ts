@@ -266,7 +266,7 @@ export function sheet({
 
     disconnectedCallback() {
       super.disconnectedCallback();
-      this.#sheet?.stop();
+      this.stop();
       if (this.hasAttribute("full-page"))
         void view.setFullPage(false).catch(() => undefined);
     }
@@ -436,7 +436,7 @@ export function sheet({
         },
         onStop: () => {
           const waited = this.hasAttribute("waiting");
-          this.#setPlaying(false);
+          this.#setPlaying(this.#isStarting);
           this.dispatchEvent(
             new CustomEvent("stop", {
               detail: waited ? { right: this.#right, wrong: this.#wrong } : {},
@@ -470,6 +470,8 @@ export function sheet({
       name = input instanceof File ? input.name : "",
     ) {
       const mine = ++this.#loads;
+      // A Play still loading its sounds was for the score before.
+      if (this.#isStarting) this.stop();
       // The website's spinner beside the words, while the score is drawn (the first time, its drawing code loads).
       const spinner = document.createElement("span");
       spinner.className = "lab-spinner";
@@ -527,8 +529,17 @@ export function sheet({
     get fileName() {
       return this.#fileName;
     }
+    /** Playing or waiting, from the press on Play: while the sounds load it counts too, so Stop ends it. */
     get playing() {
-      return (this.#sheet?.playing || this.#sheet?.waiting) ?? false;
+      return (
+        this.#isStarting ||
+        ((this.#sheet?.playing || this.#sheet?.waiting) ?? false)
+      );
+    }
+    /** The run (`#run`) whose sounds are loading; a newer run or a stop makes it out of date. */
+    #starting = -1;
+    get #isStarting() {
+      return this.#starting === this.#run;
     }
     /** Notes still to play at the cursor in wait mode. */
     get expected() {
@@ -600,12 +611,21 @@ export function sheet({
       }
       // Stop pressed while the sounds load: it never starts.
       const run = ++this.#run;
-      await sound.unlock();
-      if (run !== this.#run) return;
-      this.#line = -1;
-      this.#follows(true);
-      await engine.play({ ...this.#controlValues(), ...options });
-      this.#setPlaying(engine.playing);
+      this.#starting = run;
+      this.#setPlaying(true);
+      try {
+        await sound.unlock();
+        if (run !== this.#run) return;
+        this.#line = -1;
+        this.#follows(true);
+        await engine.play({ ...this.#controlValues(), ...options });
+      } finally {
+        // A stop or a newer run has already said how things are.
+        if (run === this.#run) {
+          this.#starting = -1;
+          this.#setPlaying(engine.playing);
+        }
+      }
     }
     #run = 0;
     /**
@@ -616,8 +636,14 @@ export function sheet({
       this.#sheet?.adjust(options);
     }
     stop() {
+      // Stopped before a note sounded: the engine, not playing yet, has no stop to report.
+      const unheard =
+        this.#isStarting && !this.#sheet?.playing && !this.#sheet?.waiting;
       this.#run++;
       this.#sheet?.stop();
+      if (!unheard) return;
+      this.#setPlaying(false);
+      this.dispatchEvent(new CustomEvent("stop", { detail: {} }));
     }
     /** Set the controls (with `controls`): { from, to, loop, countIn, click, rate }. Bars past the score's end are trimmed when it loads. */
     configure(options: SheetPlayOptions) {
@@ -873,7 +899,7 @@ export function sheet({
         for (const key of ["from", "to", "wait"])
           f[key]?.addEventListener("change", restart);
         const adjust = () => {
-          if (this.#sheet?.waiting) return restart();
+          if (this.#sheet?.waiting || this.#isStarting) return restart();
           if (this.#sheet?.playing) this.#sheet.adjust(this.#controlValues());
         };
         for (const key of ["loop", "ramp", "count", "click", "speed"])
