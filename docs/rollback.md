@@ -52,6 +52,10 @@ Back to staff only: `CLOUD_SYNC_DROPBOX_EVERYONE = "false"` and that same line; 
 **Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
 or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
 
+<a id="background-builds"></a>**Builds that outlive their page, off.** Set `BACKGROUND_BUILDS = "off"` in `apps/worker/wrangler.toml` and land part worker. New builds run in
+their request again; builds already running finish, and tools that wait are still collected. In a hurry, change the variable in the Cloudflare dashboard, and land the
+same line soon. **The Worker can't go back to a version from before this was added:** Cloudflare keeps the class `BuildRun` and refuses a version without it, from the dashboard and
+from an older commit alike. To undo other Worker changes from that deploy, revert them on `main` and land again. The app can go back alone.
 <a id="notes-models"></a>**Song Studio, a model for each part: off.** Take the line `NOTES_PARTS = "1"` out of `apps/worker/wrangler.toml` and land part worker; in a hurry, empty
 `NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.

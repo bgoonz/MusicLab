@@ -240,6 +240,30 @@ first is one minute. The items about it below only point there. The Google Ads c
 
   Tell the session "it worked", or the number of the step that went differently and what you saw. The yes for everyone came on 31 December.
 
+<a id="a37"></a>
+
+- [ ] **A37. Builds that finish after the page is closed: try it** (~15 min, once it is live; added 31 December). [What it is](plans/builds-outlive-the-page.md). It goes
+  live switched off, then on for everyone who is signed in, with the sentence in step 4. Your yes to all four steps is below; left is [the try](#a37-try).
+  - **31 December, Bryan: "OK to land switched off"**, knowing the Worker can't go back past that deploy. That covers steps 1 and 2, which come with the landing. Still his: steps 3 and 4.
+  - **31 December, about 12:30, by voice on the Mac, as the Main Chat session passed it on:** "Yes, it can actually go live switched on." That answers steps 1 to 3, with no staff-only trial first. Then, about 12:33, asked whether the sentence in step 4 may go into the privacy policy: "Yes, it should." Later, by voice, the same way, yes to its new opening ("When you're signed in and build with our AI, …"). That covers the wording below and no other; it goes in with the switch-on commit.
+  1. **The database change** (`0028_background_builds.sql`): two empty columns on the table of build results, applied by the Worker's deploy. Nothing existing changes and it needs no undoing.
+     **Suggested answer: yes.**
+  2. **Cost:** $0 a month on today's Cloudflare free plan, with room for about 430 builds a day. Over that, builds run as they do today. The catch: after this deploy the Worker can't be
+     [rolled back](rollback.md#background-builds) to a version from before it; switching the feature off always works. **Suggested answer: yes.**
+  3. **Switch it on for staff, then for everyone.** Say "turn background builds on for staff". A session sets `BACKGROUND_BUILDS = "staff"` in `apps/worker/wrangler.toml` and lands part worker.
+     Do [the try](#a37-try), publish the sentence in step 4, then say "turn background builds on for everyone" (`"everyone"`).
+  4. **A sentence in the privacy policy**, under "What Practice Lab stores", before it is on for everyone: "**Tools built by our AI service:** When you're signed in and build with our AI, you can close the page while a tool is being built. The finished
+     tool then waits on our server, under your account, until you next open Practice Lab, which saves it to your tools. Our copy is then deleted within two days; one you never come back for is deleted after
+     30 days. Deleting your account deletes them all." **Suggested answer: yes, as it is.**
+
+  <a id="a37-try"></a>**The try** (15 min, once it is on; each build is a real one and uses a free build or credits):
+  1. On your phone, signed in, ask for a new tool and press Build. When "You can close this page" shows, close the tab at once and lock the phone.
+  2. After about five minutes open practicelabmusic.com **on your computer**, on any page. "Your tool … is ready" shows, and the tool is in Your tools, once.
+  3. Open it on the phone too: still one tool, and the balance or the number of free builds went down once (Settings › Plan & billing).
+  4. On the computer, change a tool of yours with AI, close the tab when it says you can, and open that tool a few minutes later: the change waits for Keep or Undo.
+  5. Start one more and leave the page open: progress, Cancel and the finished tool are as before.
+  6. If a tool never comes: tell a session the time. It looks for `build_interrupted` in the Worker's log.
+
 <a id="a29"></a>
 
 - [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).

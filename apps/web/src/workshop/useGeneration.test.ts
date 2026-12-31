@@ -55,6 +55,7 @@ vi.mock("../services/ai/build-history", () => ({
     fake.reopened.push(id);
     return { id, mode: "create", startedAt: 0, run: { id: "r", attempt: 0 } };
   },
+  forgetBuildRun: () => {},
 }));
 vi.mock("../services/analytics/funnel", () => ({
   reportFunnel: () => {},
@@ -636,4 +637,114 @@ it("offline, says so at once instead of waiting for a build that was never sent"
     error: "You're offline. Connect to the internet, then try again.",
   });
   vi.unstubAllGlobals();
+});
+
+/** A hosted build: the Worker says when it no longer needs the page, and hears when the app has it. */
+function hostedSetup() {
+  const made = setup();
+  const buildSeen = vi.fn(async () => {});
+  Object.assign(made.generator, { kind: "free", buildSeen });
+  const hosted = () =>
+    (made.generator.generate.mock.lastCall![1] as (e: unknown) => void)({
+      type: "hosted",
+    });
+  return { ...made, buildSeen, hosted };
+}
+const closing = () => (react.state as { closing?: string }).closing;
+
+it("says the page may be closed only once the Worker has the build, and tells it when the build is saved", async () => {
+  const { generation, generator, deps, buildSeen, hosted } = hostedSetup();
+  generation.create("a drone");
+  await flush();
+  expect(generator.generate.mock.calls[0]![0]).toMatchObject({
+    keep: { label: "Built: a drone", review: false },
+  });
+  expect(closing()).toBeUndefined();
+  hosted();
+  expect(closing()).toBe("fine");
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  const { runId } = (generator.generate.mock.lastCall as unknown[])[3] as {
+    runId: string;
+  };
+  // One version whoever saves it: this page, or another device.
+  expect(deps.save.mock.calls[0]).toEqual([
+    tool,
+    "Built: a drone",
+    "created",
+    expect.objectContaining({ versionId: `run-${runId}` }),
+  ]);
+  expect(buildSeen).toHaveBeenCalledExactlyOnceWith(runId);
+});
+
+it("tells the Worker nothing when it couldn't save the build, or only lost touch with it", async () => {
+  const { generation, deps, buildSeen, hosted } = hostedSetup();
+  deps.save.mockRejectedValueOnce(new Error("offline"));
+  generation.create("a drone");
+  hosted();
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  generation.create("another");
+  hosted();
+  generation.cancel();
+  await flush();
+  expect(buildSeen).not.toHaveBeenCalled();
+  generation.create("a third");
+  hosted();
+  calls[2]!.reject(new ServerError("The AI couldn't build that."));
+  await flush();
+  expect(buildSeen).toHaveBeenCalledOnce();
+});
+
+it("doesn't save again what another device saved and may have changed", async () => {
+  fake.collectable = [
+    {
+      id: "h1",
+      mode: "create",
+      prompt: "a drone",
+      startedAt: Date.now(),
+      run: { id: "r1", label: "Built: a drone", attempt: 0, review: false },
+    },
+  ];
+  const { deps, generator } = setup();
+  fake.ai.ready = true;
+  fake.ai.runLookup = () => ({
+    ...generator,
+    kind: "free",
+    runStatus: async () => ({
+      status: "done",
+      saved: true,
+      event: { type: "tool", tool, summary: "" },
+    }),
+  });
+  react.effects = [];
+  useGeneration(deps);
+  for (const effect of react.effects) effect();
+  await flush();
+  await flush();
+  expect(deps.save).not.toHaveBeenCalled();
+  expect(fake.finished).toEqual([{ status: "done", toolId: "t1", title: "T" }]);
+});
+
+it("on your own key, says the page has to stay open", async () => {
+  const { generation, generator } = setup();
+  generator.kind = "browser";
+  generation.create("a drone");
+  await flush();
+  expect(closing()).toBe("loses");
+});
+
+it("when free AI can't pay and your own key takes over, says the page has to stay open", async () => {
+  const { generation, generator, buildSeen } = hostedSetup();
+  generation.create("a drone");
+  await flush();
+  const options = (generator.generate.mock.lastCall as unknown[])[3] as {
+    onOwnKey: () => void;
+  };
+  options.onOwnKey();
+  expect(closing()).toBe("loses");
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  // The Worker never had it.
+  expect(buildSeen).not.toHaveBeenCalled();
 });

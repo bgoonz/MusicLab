@@ -146,6 +146,12 @@ describe("legal wording matches the app", () => {
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 
+  it("says how long a tool built while its page was closed waits, in Bryan's words of 31 December (A37)", () => {
+    expect(section(PRIVACY, "What Practice Lab stores")).toContain(
+      "**Tools built by our AI service:** When you're signed in and build with our AI, you can close the page while a tool is being built. The finished tool then waits on our server, under your account, until you next open Practice Lab, which saves it to your tools. Our copy is then deleted within two days; one you never come back for is deleted after 30 days. Deleting your account deletes them all.",
+    );
+  });
+
   it("says where the month's free builds go and what is kept to share them (A36)", () => {
     const ai = section(PRIVACY, "AI requests");
     expect(ai).toContain("straight to Anthropic");

@@ -3,6 +3,7 @@ import {
   CREDITS_SHORT_CODE,
   type RunStatus,
 } from "@practice-lab/protocol";
+import type { GenerateResult } from "@practice-lab/generator";
 import { ServerError, serverError } from "../credits/paid-limit";
 
 /**
@@ -223,4 +224,17 @@ export async function withRecovery<T>(
     options.signal.removeEventListener("abort", stopStream);
     stop.abort();
   }
+}
+
+/** The tool in a finished run's final event (GET /free/run/:id). */
+export function toolResult(event: unknown): GenerateResult | undefined {
+  const e = event as ({ type?: string } & Partial<GenerateResult>) | undefined;
+  return e?.type === "tool" && e.tool
+    ? {
+        tool: e.tool,
+        summary: e.summary ?? "",
+        ...(e.usage ? { usage: e.usage } : {}),
+        ...(e.cost ? { cost: e.cost } : {}),
+      }
+    : undefined;
 }
