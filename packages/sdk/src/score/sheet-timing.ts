@@ -11,6 +11,8 @@ export interface StepNote {
   part: number;
   /** Index of its stave in the part (a piano's lower staff is 1). */
   staff?: number;
+  /** How loud it plays, 0 to 1, when the score says (sheet-loudness.ts). */
+  loudness?: number;
 }
 
 export interface Step {

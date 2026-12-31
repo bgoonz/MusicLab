@@ -420,10 +420,11 @@ export function sheet({
               ),
             );
           },
-          note: (midi, time, seconds, part) => {
+          note: (midi, time, seconds, part, loudness) => {
             const on = this.#sounds[part] ?? this.#instrument();
-            if (on === "drums") sound.drum(drumAt(midi), time);
-            else sound.note(midi, seconds, time, { instrument: on });
+            const how = loudness === undefined ? {} : { velocity: loudness };
+            if (on === "drums") sound.drum(drumAt(midi), time, how);
+            else sound.note(midi, seconds, time, { instrument: on, ...how });
           },
           click: (time, accent) => sound.click(time, { accent }),
         },

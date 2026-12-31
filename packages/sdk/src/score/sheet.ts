@@ -21,6 +21,7 @@ import {
   type SheetStave,
   type StaveBand,
 } from "./sheet-staves";
+import { noteKey, noteLoudness } from "./sheet-loudness";
 import { partSounds, type SheetPartSound } from "./sheet-sounds";
 
 export type { SheetIsolation, SheetStave } from "./sheet-staves";
@@ -55,7 +56,14 @@ export interface SheetVoice {
    * part is played on (sheet-sounds.ts), in the same order: a drum part's notes are its drums by where they sit.
    */
   parts?(names: string[], sounds?: SheetPartSound[]): void | Promise<void>;
-  note(midi: number, time: number, seconds: number, part: number): void;
+  /** `loudness` (0 to 1): how loud the score says this note is; left out when it doesn't. */
+  note(
+    midi: number,
+    time: number,
+    seconds: number,
+    part: number,
+    loudness?: number,
+  ): void;
   click(time: number, accent: boolean): void;
   /** Called when playback stops, to cut notes still sounding. */
   silence?(): void;
@@ -406,7 +414,10 @@ export function createSheet(
   }
 
   /** Walk the cursor once to list every step, repeats unrolled, with its notes. */
-  function collect(view: OpenSheetMusicDisplay): Step[] {
+  function collect(
+    view: OpenSheetMusicDisplay,
+    loud: Map<string, number>,
+  ): Step[] {
     const sheet = view.Sheet;
     const instruments = sheet.Instruments;
     const fallback =
@@ -419,6 +430,10 @@ export function createSheet(
     while (!iterator.EndReached && list.length < MAX_STEPS) {
       const notes: Step["notes"] = [];
       const drawn: Note[] = [];
+      const inBar =
+        iterator.CurrentSourceTimestamp.RealValue -
+        (sheet.SourceMeasures[iterator.CurrentMeasureIndex]?.AbsoluteTimestamp
+          .RealValue ?? 0);
       for (const entry of iterator.CurrentVoiceEntries ?? []) {
         if (entry.IsGrace) continue;
         for (const note of entry.Notes) {
@@ -440,11 +455,20 @@ export function createSheet(
             0,
             instruments[part]?.Staves.indexOf(note.ParentStaff) ?? 0,
           );
+          const loudness = loud.get(
+            noteKey(
+              part,
+              iterator.CurrentMeasureIndex,
+              inBar,
+              note.halfTone + 12,
+            ),
+          );
           notes.push({
             midi: note.halfTone + 12 + transpose,
             length,
             part,
             staff,
+            ...(loudness !== undefined ? { loudness } : {}),
           });
         }
       }
@@ -846,6 +870,7 @@ export function createSheet(
           at,
           Math.max(0.05, noteSeconds(step, note) / rate),
           note.part,
+          note.loudness,
         );
       }
       next++;
@@ -971,7 +996,7 @@ export function createSheet(
     litNotes = [];
     lit = -1;
     const sheet = view.Sheet;
-    steps = timeSteps(collect(view), swingOf(xml));
+    steps = timeSteps(collect(view, noteLoudness(xml)), swingOf(xml));
     const parts = sheet.Instruments.map(
       (instrument, i) => instrument.Name || `Part ${i + 1}`,
     );
