@@ -174,13 +174,17 @@ export function lanes({
       target.items.sort((a, b) => a.time - b.time);
       this.#changed(`${item.text} placed at ${formatTime(item.time, true)}`);
     }
-    /** Jump to a time: moves the media or video, and fires "seek" with { time } for the tool. */
+    /** Jump to a time: fires "seek" with { time } for the tool, which can keep the player where it is
+     * (preventDefault), and moves the media or video. */
     seek(seconds: number) {
       const time = Math.max(0, seconds);
+      if (!this.#source) this.time = time;
+      const stays = !this.dispatchEvent(
+        new CustomEvent("seek", { detail: { time }, cancelable: true }),
+      );
+      if (stays) return;
       if (this.#source === "media") media.seek(time).catch(() => {});
       else if (this.#source === "video") video.seek(time).catch(() => {});
-      else if (!this.#source) this.time = time;
-      this.dispatchEvent(new CustomEvent("seek", { detail: { time } }));
     }
 
     #item(button: Element) {

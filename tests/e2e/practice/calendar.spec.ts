@@ -616,3 +616,35 @@ test("Edit note puts the keyboard in a day's note", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Edit note" }).click();
   await expect(card.getByTestId("day-note")).toBeFocused();
 });
+
+for (const [name, size] of [
+  ["phone", { width: 390, height: 800 }],
+  ["computer", { width: 1280, height: 800 }],
+] as const)
+  test(`a routine can be added to the week's last day by pressing, on a ${name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await withStarterRoutine(page);
+    // A phone opens on the agenda.
+    await page.getByRole("button", { name: "Week", exact: true }).click();
+    const add = page.getByRole("button", { name: /^Add a routine on / }).last();
+    await add.click();
+    const item = page.getByRole("menuitem").first();
+    await expect(item).toBeVisible();
+    // Where it is drawn it can be pressed: Playwright's own click would scroll a clipped box first.
+    await expect
+      .poll(() =>
+        item.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const there = document.elementFromPoint(
+            box.left + box.width / 2,
+            box.top + box.height / 2,
+          );
+          return element.contains(there);
+        }),
+      )
+      .toBe(true);
+    await item.click();
+    await expect(page.getByRole("menuitem")).toHaveCount(0);
+  });

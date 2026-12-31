@@ -8,6 +8,8 @@ import {
   moveDeviceTools,
   otherProgressCount,
 } from "../../services/account/move";
+import { moveRoutineProgress } from "../../services/practice/routine-progress";
+import { guestUser } from "../../services/sign-in/auth";
 import { moveRecords } from "../../services/records";
 import type { DrillSource } from "../../services/practice/routines";
 import type { SetupRecord } from "../../services/tools/setups";
@@ -80,6 +82,7 @@ async function moveEverything(
       onTool(done, total);
     },
     renamed,
+    remember,
   );
   remember();
   for (const playlist of await device.playlists.list()) {
@@ -101,6 +104,9 @@ async function moveEverything(
     const id = toolKey.replace(/^tool:/, "");
     return renamed.has(id) ? `tool:${renamed.get(id)!}` : toolKey;
   };
+  // First: the device's list says which there are.
+  for (const { id } of await device.routines.list())
+    moveRoutineProgress(guestUser().id, user.id, id);
   await moveRecords(device.routines, services.routines, (r) => ({
     ...r,
     drills: r.drills.map((d) => ({ ...d, source: follow(d.source) })),

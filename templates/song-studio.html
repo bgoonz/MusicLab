@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 9,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -1400,6 +1400,7 @@
   let whole = null; // the whole recording's notes { notes, lines }, once heard: what one instrument is written from
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
+  let namedFailed = ""; // the instruments MuScriptor couldn't write this time, not sent again by themselves
   let namedHeard = ""; // the instruments MuScriptor wrote stemLines for (their names joined), or ""
   let partsTrouble = ""; // why MuScriptor didn't write the instruments named, said beside the page written instead
 
@@ -1836,16 +1837,21 @@
     single && $("layout").value === "auto" ? "chords" : $("layout").value;
   /**
    * The notes must be heard again for the page chosen: the whole recording for one instrument, each part for a
-   * band, and a band MuScriptor wrote from the whole song again from its parts.
+   * band, and a band MuScriptor wrote from the whole song again from its parts. A song that isn't separated has
+   * other notes only where its instruments are named: the band's, or the whole recording's for one of them.
    */
-  const hearAgain = () =>
-    lab.media.stems.status === "ready" &&
-    (chosenOne()
-      ? !whole
-      : (!stemLines && !single) ||
-        (!!namedHeard &&
-          !!namedBand() &&
-          namedKey(namedBand()) !== namedHeard));
+  const hearAgain = () => {
+    const band = namedBand();
+    if (lab.media.stems.status === "ready")
+      return chosenOne()
+        ? !whole
+        : (!stemLines && !single) ||
+            (!!namedHeard && (!band || namedKey(band) !== namedHeard));
+    if (!notes) return false;
+    if (chosenOne()) return !whole;
+    if (!band) return !!namedHeard;
+    return namedKey(band) !== namedHeard && namedKey(band) !== namedFailed;
+  };
 
   // ---------- What is kept: the page as this musician likes it, and each song's own fixes ----------
   const KEPT = ["chord-style", "paper-size"];
@@ -2100,7 +2106,7 @@
   function reset(place = true) {
     analysis = map = notes = lines = stemLines = whole = score = shown = null;
     single = false;
-    namedHeard = "";
+    namedHeard = namedFailed = "";
     partLevels = {};
     analysed = false;
     version++;
@@ -2304,7 +2310,10 @@
       band = chosenOne() ? null : namedBand();
     }
     if (band && (await hearNamed(band, to, late, at, troubles))) return;
-    namedHeard = "";
+    if (band) namedFailed = namedKey(band);
+    // One instrument's page: what MuScriptor wrote stays for the band's, so going back doesn't send the song again.
+    const keepBand = chosenOne() && !!namedHeard && !!stemLines;
+    if (!keepBand) namedHeard = "";
     // Not separated, or the musician chose one instrument's page: the whole recording at once. (A separated
     // song's parts are kept for a band page; listening to them is untouched.)
     const separated = lab.media.stems.status === "ready";
@@ -2312,7 +2321,7 @@
       // Heard already (the instruments named were unticked): the same notes, written again.
       notes = whole.notes;
       lines = whole.lines;
-      if (!separated) stemLines = null;
+      if (!separated && !keepBand) stemLines = null;
       return;
     }
     if (!separated || chosenOne()) {
@@ -2327,7 +2336,7 @@
       notes = heard.notes;
       lines = heard.lines || null;
       whole = { notes, lines };
-      if (!separated) stemLines = null;
+      if (!separated && !keepBand) stemLines = null;
       return;
     }
     // A separated song. First who is there: the voice and the drums each say how much of the recording
@@ -2428,13 +2437,17 @@
               : stemLines && !chosenOne()
                 ? "Written down, each instrument from its own part: check it by ear."
                 : "Written down from listening: check it by ear.",
+        // Heard again and it failed: the page is still the one from before.
+        heard && noteTrouble
+          ? `${noteTrouble} The notes written before stay.`
+          : "",
         partsTrouble,
         state.duration > LIMIT
           ? `This is the first ${LIMIT / 60} minutes.`
           : "",
       ]
-        .join(" ")
-        .trim(),
+        .filter(Boolean)
+        .join(" "),
     );
     drawParts();
     draw();
@@ -2461,9 +2474,11 @@
     stopped = true;
     $("wait").hidden = true;
     settle(
-      score
-        ? "Stopped. These are the chords; Listen again in Settings writes the notes too."
-        : "Stopped. Press Listen again in Settings to start over.",
+      pitched()
+        ? "Stopped. The notes written before stay."
+        : score
+          ? "Stopped. These are the chords; Listen again in Settings writes the notes too."
+          : "Stopped. Press Listen again in Settings to start over.",
     );
     draw();
   });
@@ -2868,7 +2883,8 @@
     if (
       screen ||
       (chart && view !== "lead") ||
-      ($("sheet").playing && view !== "score")
+      ($("sheet").playing && view !== "score") ||
+      (carried?.bar && (view !== "score" || !noted))
     )
       stopScore();
     else drawSource();
@@ -2918,6 +2934,33 @@
   }
   /** The full score in its sheet. One at a time, and one already out of date is skipped: the newest is shown. */
   let loading = Promise.resolve();
+  let staves = ""; // the song and the staves in the sheet
+  // While a song's page is written again (a new key, Capo): the bar it plays, the staff shown alone, and `staves`.
+  // Loading ends both in the sheet.
+  let carried = null;
+  function carryScore() {
+    const sheet = $("sheet");
+    if (sheet.playing || sheet.isolated)
+      carried = {
+        bar: sheet.playing ? Math.max(1, scoreBar) : 0,
+        alone: sheet.isolated,
+        staves,
+      };
+    return sheet;
+  }
+  /** The page is in the sheet: on from the bar it was playing, with the same staff alone. */
+  function carryOn() {
+    const was = carried;
+    carried = null;
+    const alone = was?.staves === staves && was.alone;
+    if (alone) $("sheet").isolate(alone);
+    else hearIsolated(null);
+    if (was?.bar)
+      playScore(Math.min(was.bar, measureOf(score.bars - 1)), 0).catch(
+        stopScore,
+      );
+    drawSource();
+  }
   async function loadScore() {
     const at = version;
     if (drawn.score === at) return;
@@ -2925,11 +2968,17 @@
     const names = shown.parts.map((p) => p.name);
     loading = loading
       .catch(quiet)
-      .then(() => (at === version ? $("sheet").load(xml) : null));
-    await loading;
+      .then(() => (at === version ? carryScore().load(xml) : null));
+    try {
+      await loading;
+    } catch (error) {
+      if (at === version) carried = null;
+      throw error;
+    }
     if (at !== version) return;
     drawn.score = at;
-    hearIsolated(null);
+    staves = [current, ...names].join("|");
+    carryOn();
     $("staves").hidden = names.length < 2;
     $("staves").textContent =
       `Staves, top to bottom: ${names.join(", ")}. Tap a staff to see and hear it alone.`;
@@ -2998,7 +3047,8 @@
   const hasChords = () =>
     !!shown && shown.chords.some((c) => /^[A-G]/.test(c.heard));
   let chart = null; // the lead sheet playing: { timer, place() } (the tick it has come to)
-  const playingWritten = () => !!chart || !!$("sheet").playing;
+  const playingWritten = () =>
+    !!chart || !!carried?.bar || !!$("sheet").playing;
   function drawSource() {
     const written = writtenHere();
     for (const button of $("source").querySelectorAll("button")) {
@@ -3010,6 +3060,7 @@
     $("play").playing = state.playing || playingWritten();
   }
   function stopScore() {
+    if (carried) carried.bar = 0;
     if ($("sheet").playing) $("sheet").stop();
     if (chart) {
       clearInterval(chart.timer);
@@ -3018,62 +3069,119 @@
     }
     drawSource();
   }
+  /** The bars Loop is set to, [first, up to], for the page played as written; null plays all of it. */
+  const pageLoop = () =>
+    loopFrom < 0
+      ? null
+      : [loopFrom, Math.max(loopFrom + 1, Math.min(score.bars, loopTo))];
+  /** A bar of the score as its sheet counts them: from 1, with a pickup's bar before the first. */
+  const measureOf = (bar) => bar + (score.pickup ? 2 : 1);
+  /** The bar playing: the page's while it is played as written, else the recording's. Just past the end, the last. */
+  const barHeard = () =>
+    Math.max(
+      0,
+      Math.min(
+        score.bars - 1,
+        chart
+          ? Math.floor(chart.place() / perBar())
+          : $("sheet").playing
+            ? scoreBar - measureOf(0)
+            : nowBar,
+      ),
+    );
+  /** The full score as written: the loop's bars round and round, or on from measure `from`. */
+  function playScore(from = 1, countIn) {
+    const loop = pageLoop();
+    return $("sheet").play({
+      rate: state.rate || 1,
+      ...(loop
+        ? { from: measureOf(loop[0]), to: measureOf(loop[1] - 1), loop: true }
+        : from > 1
+          ? { from }
+          : {}),
+      ...(countIn === undefined ? {} : { countIn }),
+    });
+  }
+  /** Loop changed while the page plays: from the loop's first bar at once, or on from here without one. */
+  function reloop() {
+    if (chart) replayChart(pageLoop() ? loopFrom * perBar() : undefined);
+    else if ($("sheet").playing) {
+      playScore(scoreBar, 0).catch(stopScore);
+      drawSource();
+    }
+  }
   /**
    * The lead sheet as a player reads it: just its chords, each struck on its bar (and again on every bar
    * it lasts), at the written tempo and at the player's speed. The tune is not played. `first`: the tick to
-   * start from.
+   * start from. With a loop set, its bars go round.
    */
   async function playChart(first = 0) {
     const rate = state.rate > 0 ? state.rate : 1;
     const tick = 60 / ((score.tempo || 120) * 12 * rate); // seconds in a tick: 12 ticks to a quarter note
     const bar = perBar();
-    const end = score.bars * bar;
-    // Seconds from the first sound to a tick, and between two ticks: swung eighths played swung.
+    const loop = pageLoop();
+    const begin = loop ? loop[0] * bar : 0;
+    const end = loop ? loop[1] * bar : score.bars * bar;
+    if (first < begin || (loop && first >= end)) first = begin;
+    // Seconds between two ticks: swung eighths played swung.
     const swing = !!score.swing && score.meter.beatType === 4;
-    const when = (at) =>
-      writtenSeconds(at, tick, swing) - writtenSeconds(first, tick, swing);
-    const lasts = (at, length) => when(at + length) - when(at);
-    const events = [];
-    shown.chords.forEach((chord, i) => {
-      // The chord as it sounds: with a capo the page has the shape's name.
-      const name = /^[A-G]/.test(chord.heard) ? chord.heard.split("/")[0] : "";
-      if (!name) return;
-      const until = Math.min(
-        end,
-        shown.chords[i + 1] ? shown.chords[i + 1].start : end,
-      );
-      // Struck where it is written, then on each bar line while it lasts.
-      for (
-        let at = Math.max(chord.start, first);
-        at < until;
-        at = (Math.floor(at / bar) + 1) * bar
-      ) {
-        const length = Math.min(until, (Math.floor(at / bar) + 1) * bar) - at;
-        events.push({
-          at,
-          play: (time) =>
-            lab.sound.chord(
-              name,
-              Math.max(0.2, lasts(at, length) * 0.95),
-              time,
-              { octave: 3, instrument: "electric-piano", velocity: 0.5 },
-            ),
-        });
-      }
-    });
-    if (!events.length) return;
-    events.sort((x, y) => x.at - y.at);
+    const between = (from, to) =>
+      writtenSeconds(to, tick, swing) - writtenSeconds(from, tick, swing);
+    /** The chords from this tick to the end, each { at, play }. */
+    const strikes = (from) => {
+      const events = [];
+      shown.chords.forEach((chord, i) => {
+        // The chord as it sounds: with a capo the page has the shape's name.
+        const name = /^[A-G]/.test(chord.heard)
+          ? chord.heard.split("/")[0]
+          : "";
+        if (!name) return;
+        const until = Math.min(
+          end,
+          shown.chords[i + 1] ? shown.chords[i + 1].start : end,
+        );
+        // Struck where it is written, then on each bar line while it lasts.
+        for (
+          let at = Math.max(chord.start, from);
+          at < until;
+          at = (Math.floor(at / bar) + 1) * bar
+        ) {
+          const length = Math.min(until, (Math.floor(at / bar) + 1) * bar) - at;
+          events.push({
+            at,
+            play: (time) =>
+              lab.sound.chord(
+                name,
+                Math.max(0.2, between(at, at + length) * 0.95),
+                time,
+                { octave: 3, instrument: "electric-piano", velocity: 0.5 },
+              ),
+          });
+        }
+      });
+      return events.sort((x, y) => x.at - y.at);
+    };
+    const round = strikes(begin);
+    if (!(loop ? round : strikes(first)).length) {
+      if (loop) say("There are no chords to play in the loop's bars.");
+      return;
+    }
     // It counts as playing while its sounds load, so Stop, another page or another song ends it there too.
     const run = { timer: 0, place: () => first };
     chart = run;
     drawSource();
     await lab.sound.load("electric-piano").catch(quiet);
     if (chart !== run) return;
-    const start = lab.clock.now() + 0.15;
+    // Each time round: the tick and the time it starts at, and its chords. Without a loop there is one.
+    let rounds = [
+      { from: first, start: lab.clock.now() + 0.15, events: strikes(first) },
+    ];
     run.place = () => {
-      const played = lab.clock.now() - start;
-      let at = first;
-      while (at < end && when(at) < played) at++;
+      const now = lab.clock.now();
+      const { from, start } =
+        [...rounds].reverse().find((r) => r.start <= now) ?? rounds[0];
+      let at = from;
+      while (at < end && between(from, at) < now - start) at++;
       return at;
     };
     let next = 0;
@@ -3081,22 +3189,28 @@
     const feed = () => {
       if (chart !== run) return;
       const now = lab.clock.now();
-      while (
-        next < events.length &&
-        start + when(events[next].at) < now + 1.5
-      ) {
-        const event = events[next++];
-        event.play(Math.max(now + 0.02, start + when(event.at)));
+      for (;;) {
+        const { from, start, events } = rounds.at(-1);
+        const due = (event) => start + between(from, event.at);
+        while (next < events.length && due(events[next]) < now + 1.5) {
+          const event = events[next++];
+          event.play(Math.max(now + 0.02, due(event)));
+        }
+        if (next < events.length) return;
+        const over = start + between(from, end);
+        if (!loop && now > over + 0.5) stopScore();
+        if (!loop || over >= now + 1.5) return;
+        rounds = rounds.filter((r, i) => !(rounds[i + 1]?.start <= now));
+        rounds.push({ from: begin, start: over, events: round });
+        next = 0;
       }
-      if (next >= events.length && now > start + when(end) + 0.5) stopScore();
     };
     run.timer = setInterval(feed, 250);
     feed();
   }
   /** The speed or the key changed while the lead sheet's chords play: on from where they are, with the new one. */
-  function replayChart() {
+  function replayChart(at = chart?.place()) {
     if (!chart) return;
-    const at = chart.place();
     clearInterval(chart.timer);
     chart = null;
     lab.sound.cancelScheduled();
@@ -3109,7 +3223,7 @@
     try {
       if (view === "lead") await playChart();
       else {
-        const playing = $("sheet").play({ rate: state.rate || 1 });
+        const playing = playScore();
         drawSource();
         await playing;
       }
@@ -3192,7 +3306,10 @@
         const count = g.to - g.from;
         more.textContent = `${barTimes.length ? `${clock(barTimes[g.from])} · ` : ""}${count} ${count === 1 ? "bar" : "bars"}`;
         head.append(name, more);
-        head.setAttribute("aria-label", `${g.label}, ${count} bar${count === 1 ? "" : "s"}: go there`);
+        head.setAttribute(
+          "aria-label",
+          `${g.label}, ${count} bar${count === 1 ? "" : "s"}: go there`,
+        );
         box.append(head);
       }
       const row = document.createElement("div");
@@ -3555,7 +3672,7 @@
     if (
       event.target.closest &&
       event.target.closest(
-        "input, select, textarea, [role=slider], lab-sheet, dialog",
+        "input:not([type=checkbox]), select, textarea, [role=slider], lab-sheet, dialog",
       )
     )
       return;
@@ -3601,6 +3718,7 @@
     loopTo = to;
     loopSetAt = performance.now();
     mark();
+    if (jump) reloop();
     const end = Math.max(barTimes[from] + 0.2, barTimes[to]);
     await lab.media.set({ start: barTimes[from], end, loop: true });
     if (jump || state.time < barTimes[from] - 0.05 || state.time > end)
@@ -3610,6 +3728,7 @@
     loopFrom = loopTo = -1;
     loopSetAt = performance.now();
     mark();
+    reloop();
     await lab.media.set({ start: 0, end: state.duration, loop: false });
   }
   /** A song just opened has no loop: the player forgets the last one's bars, but would go on repeating all of it. */
@@ -3618,12 +3737,25 @@
     mark();
     if (next.loop) lab.media.setLoop(false).catch(quiet);
   }
+  /** A new song is heard, and written, as it was recorded: the player keeps the last one's speed, key and range. */
+  function playAsRecorded(next) {
+    setAt = 0; // chosen for the last song: the menus show this one's
+    if (
+      (next.rate || 1) !== 1 ||
+      next.transpose ||
+      (next.focus && next.focus !== "full") ||
+      next.gap
+    )
+      lab.media
+        .set({ rate: 1, transpose: 0, focus: "full", gap: 0 })
+        .catch(quiet);
+  }
   $("loop").addEventListener("change", (event) => {
     const size = event.target.value;
     readAhead(false);
     (size === "off" || size === "custom" || !barTimes.length
       ? unloop()
-      : loopAt(Math.max(0, nowBar), size)
+      : loopAt(barHeard(), size)
     ).catch((error) => say(message(error, "Couldn't set the loop.")));
   });
   /** The bars in the loop, outlined. */
@@ -3639,7 +3771,8 @@
     const part = partLoop();
     if (
       loopFrom >= 0 &&
-      !(part && Math.abs(state.start - barTimes[loopFrom]) < 0.1)
+      // (A loop of every bar is on the whole song: not a part of it, and still a loop.)
+      !(state.loop && Math.abs(state.start - barTimes[loopFrom]) < 0.1)
     ) {
       loopFrom = loopTo = -1;
       mark();
@@ -4444,6 +4577,7 @@
       quickTaps = [];
       $("choose-meter").value = "";
       dropLoop(next);
+      playAsRecorded(next);
       soloed.clear();
       off.clear();
       pageAsNew();

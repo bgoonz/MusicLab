@@ -104,7 +104,8 @@ npm run speed:home                      # reads that app build (apps/web/dist-e2
 ```
 
 - **`npm run speed:home`** (`scripts/checks/measure-home-js.mjs`): every script the homepage loads, idle loads included,
-  in Brotli bytes, against a **225 KiB** budget (the goal was 300). It exits 1 over the budget (`--report-only` never fails;
+  in Brotli bytes, against a **225 KiB** budget (the goal was 300). 217.6 since 31 December, when home stopped
+  loading every practice page's text for six cards (`library/templates/popular-pages.ts`). It exits 1 over the budget (`--report-only` never fails;
   `--budget-kib N` tries another). The budget is on the total, as this plan has always defined it; the entry chunk
   alone is printed beside it.
 - **`npm run speed:ready`** (`scripts/checks/measure-ready.ts`): time from opening a daily-five page to its first action

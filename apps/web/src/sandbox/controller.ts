@@ -211,7 +211,12 @@ export interface SandboxOptions {
    */
   review?: readonly (string | ReviewItem)[] | null;
   /** Starting values from the musician's preferences (e.g. { bpm: 90 }), used where nothing else is set. */
-  defaults?: SettingValues | null;
+  defaults?: SettingValues | null | (() => SettingValues | null);
+  /**
+   * Asked as the tool is about to be told how to start: something its defaults still wait for (the account's
+   * settings), or null to start at once. It must end by itself, soon.
+   */
+  startAfter?: () => Promise<void> | null;
   /** A passage the musician chose, given to tools that declare "excerpt": true. */
   excerpt?: Excerpt | null;
   onEvent: (event: SandboxEvent) => void;
@@ -406,6 +411,8 @@ export class SandboxController {
   #opening: { id: number; done(ok: boolean): void } | null = null;
   #openFileId = 0;
   #ready = false;
+  /** The sandbox is ready and waits for `startAfter`. */
+  #held = false;
   #loads = 0;
   /** The sandbox page's address, for loading it once more (#retryStart). */
   #src = "";
@@ -605,6 +612,28 @@ export class SandboxController {
     );
   }
 
+  /** The sandbox is ready: start the tool, once what its defaults wait for is there. */
+  #startWhenSettled() {
+    if (this.#ready || this.#held) return;
+    const settled = this.#options.startAfter?.();
+    if (!settled) return this.#init();
+    this.#held = true;
+    // The sandbox did start: its limit is over.
+    window.clearTimeout(this.#bootTimer);
+    void settled.then(() => {
+      this.#held = false;
+      if (this.#status === "booting") this.#init();
+    });
+  }
+
+  #init() {
+    this.#ready = true;
+    this.#initMyFiles();
+    this.#partsTold = this.#hearsParts();
+    this.#post(this.#initMessage());
+    this.#afterInit();
+  }
+
   #afterInit() {
     // A microphone already open on the page (another tool's, the tuner popup): play-and-record.
     if (isCapturing())
@@ -647,7 +676,8 @@ export class SandboxController {
    * run yet (it comes with "init", after ready), so this is the same as a first start.
    */
   #retryStart() {
-    if (this.#ready || this.#status !== "booting" || this.#retried) return;
+    if (this.#ready || this.#held || this.#status !== "booting") return;
+    if (this.#retried) return;
     this.#retried = true;
     this.#loads = 0;
     this.#startBootTimer();
@@ -1214,12 +1244,7 @@ export class SandboxController {
 
     switch (message.type) {
       case "ready":
-        if (this.#ready) return;
-        this.#ready = true;
-        this.#initMyFiles();
-        this.#partsTold = this.#hearsParts();
-        this.#post(this.#initMessage());
-        this.#afterInit();
+        this.#startWhenSettled();
         break;
       case "loaded":
         this.#loadedAt ??= performance.now();
@@ -1354,9 +1379,11 @@ export class SandboxController {
   /** Preference defaults for the settings the tool declares (only keys it has, checked by the SDK too). */
   #defaultSettings(): { defaults?: SettingValues } {
     const fields = this.#options.tool.manifest.settings;
-    if (!this.#options.defaults || !fields?.length) return {};
+    const given = this.#options.defaults;
+    const wanted = typeof given === "function" ? given() : given;
+    if (!wanted || !fields?.length) return {};
     const defaults = Object.fromEntries(
-      Object.entries(this.#options.defaults).filter(([key]) =>
+      Object.entries(wanted).filter(([key]) =>
         fields.some((f) => f.key === key),
       ),
     );

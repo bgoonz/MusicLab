@@ -176,6 +176,22 @@ describe("posts", () => {
       ["b", []],
       ["orphan", []],
     ]);
+    const ids = (list: Parameters<typeof threadComments>[0]) =>
+      threadComments(list).map((t) => [
+        t.comment.id,
+        t.replies.map((r) => r.id),
+      ]);
+    // Answered by someone who had the first comment hidden: the others see it with the rest.
+    expect(ids([c("a", null, 1), c("r1", "a", 2), c("r2", "r1", 3)])).toEqual([
+      ["a", ["r1", "r2"]],
+    ]);
+    // Ids in a ring, or of the comment itself, still show every comment once.
+    expect(
+      ids([c("x", "y", 1), c("y", "x", 2), c("z", "y", 3), c("me", "me", 4)]),
+    ).toEqual([
+      ["x", ["y", "z"]],
+      ["me", []],
+    ]);
   });
 });
 

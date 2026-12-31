@@ -131,7 +131,8 @@ stacked under anything else.
   screen it should scroll"). The page follows it to the part of itself that the window shows (`paneSeen`, `showPlaying`), since
   the window can end partway down the page. The full score follows when Play plays what is written; no bar is marked on the
   score or the lead sheet while the recording plays.
-- **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
+- **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. What is written goes
+  round the same bars (31 December; not a loop marked in the player itself, "As marked"). **Key** names the
   keys and moves the sound, the chords and the page together.
 - **Settings**, in three named groups (19 December; it was one run of fields): The page (title, composer,
   paper), Chords (names as C△7 or Cmaj7, capo, Simple chords, Roman numerals), Staves in the score (melody and

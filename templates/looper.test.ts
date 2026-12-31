@@ -554,3 +554,189 @@ describe("Looper: drawing what the loop is", () => {
     expect(tapped(false)).toBe(96);
   });
 });
+
+it("Looper: an emptied Tempo or Beats per bar box keeps the number it had", () => {
+  const change: Record<string, () => void> = {};
+  const boxes: Record<string, any> = {};
+  const box = (id: string) =>
+    (boxes[id] ??= {
+      value: "",
+      addEventListener: (_: string, then: () => void) => (change[id] = then),
+    });
+  const scope: Record<string, any> = {
+    ...{ values: { bpm: 96, beats: 3 }, $: box, changed: () => {} },
+  };
+  runScript(
+    ["const number =", "const options =", '$("bpm").addEventListener("change"']
+      .concat('$("beats-per-bar").addEventListener("change"')
+      .map((head) => cutScript("looper.html", head))
+      .join("\n"),
+    scope,
+  );
+  change.bpm!();
+  change["beats-per-bar"]!();
+  expect([scope.values.bpm, scope.values.beats]).toEqual([96, 3]);
+  expect([boxes.bpm.value, boxes["beats-per-bar"].value]).toEqual([96, 3]);
+  boxes.bpm.value = "10";
+  change.bpm!();
+  expect(boxes.bpm.value).toBe(40);
+});
+
+describe("Looper: a change made before the saved settings came", () => {
+  it("stays, and the other saved settings and the best come back", async () => {
+    const values: Record<string, unknown> = {};
+    const saves: unknown[] = [];
+    let arrive!: (saved: unknown) => void;
+    const scope = {
+      values,
+      best: 0,
+      kept: null,
+      preferences: () => ({ ...values, best: scope.best }),
+      apply: (from: Record<string, unknown>) => {
+        for (const key of ["bpm", "click", "headphonesChosen"])
+          if (from[key] !== undefined) values[key] = from[key];
+      },
+      render: () => {},
+      lab: {
+        settings: { preset: false, values: { bpm: 70, click: true } },
+        looper: { state: {} },
+        load: () => new Promise((resolve) => (arrive = resolve)),
+        save: (data: unknown) => saves.push(data),
+      },
+    };
+    runScript(
+      `apply(lab.settings.values, lab.settings.preset);
+       const opened = preferences();
+       ${cutScript("looper.html", "lab.load().then((saved) => {")}`,
+      scope,
+    );
+    values.click = false;
+    arrive({ bpm: 112, click: true, headphonesChosen: false, best: 4 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(values).toMatchObject({ bpm: 112, click: false });
+    expect(saves).toHaveLength(1);
+    expect(saves[0]).toMatchObject({ bpm: 112, click: false });
+  });
+});
+
+/** At half speed the loop sounds at half its tempo: the saved file and the numbers say so. */
+describe("Looper: a loop's tempo is the one it sounds at", () => {
+  const code = [
+    cutScript("looper.html", "const tempoOf ="),
+    cutScript("looper.html", "const heardBpm ="),
+  ].join("\n");
+  const bpm = (state: object) =>
+    runScript(`${code}\nreturn heardBpm(state);`, { state });
+
+  it("halves at half speed, and is nothing for a free loop", async () => {
+    expect(await bpm({ bars: 2, bpm: 100, speed: 1 })).toBe(100);
+    expect(await bpm({ bars: 2, bpm: 100, speed: 0.5 })).toBe(50);
+    expect(await bpm({ bars: null, bpm: null, speed: 0.5 })).toBe(0);
+  });
+
+  it("names the saved file by it", async () => {
+    const names: string[] = [];
+    let pressed: () => unknown = () => {};
+    const save = cutScript("looper.html", '$("save").addEventListener("click"');
+    await runScript(`${code}\n${save}`, {
+      lab: {
+        looper: {
+          state: { bars: 2, bpm: 100, speed: 0.5 },
+          save: async ({ name }: { name: string }) => {
+            names.push(name);
+            return { saved: true, name };
+          },
+        },
+      },
+      message: () => {},
+      press: (action: () => unknown) => action(),
+      $: () => ({
+        addEventListener: (_: string, handler: () => unknown) =>
+          (pressed = handler),
+      }),
+    });
+    await pressed();
+    expect(names).toEqual(["Loop at 50 BPM"]);
+  });
+});
+
+/** An input the app refuses isn't shown as chosen: the next layer would record another one than it says. */
+describe("Looper: the input shown is the one recorded", () => {
+  const page = () => {
+    const parts: Record<string, any> = {};
+    return (id: string) => (parts[id] ??= standIn({ value: "" }));
+  };
+  const chooser = [
+    cutScript("looper.html", "async function useInput("),
+    cutScript("looper.html", "const useMic ="),
+  ].join("\n");
+  const choose = async (from: string, to: string, refused: boolean) => {
+    const scope: Record<string, any> = {
+      source: from,
+      chosen: 0,
+      $: page(),
+      lab: {
+        looper: {
+          state: { input: { source: from, deviceId: "" } },
+          setInput: async () => {
+            if (refused) throw new Error("Finish recording first.");
+          },
+        },
+      },
+    };
+    const press =
+      to === "midi"
+        ? 'useInput("midi", () => ({ source: "midi" }))'
+        : "useMic()";
+    const said = await runScript(
+      `${chooser}\nreturn ${press}.then(() => "", (error) => error.message);`,
+      scope,
+    );
+    return { source: scope.source, said };
+  };
+
+  it("goes back when the app keeps the old one, either way round", async () => {
+    const said = "Finish recording first.";
+    expect(await choose("microphone", "midi", true)).toEqual({
+      source: "microphone",
+      said,
+    });
+    expect(await choose("midi", "microphone", true)).toEqual({
+      source: "midi",
+      said,
+    });
+    expect(await choose("microphone", "midi", false)).toEqual({
+      source: "midi",
+      said: "",
+    });
+  });
+
+  it("can't be changed while a layer is counted in or recorded", () => {
+    const code = [
+      cutScript("looper.html", "const inputHeld ="),
+      cutScript("looper.html", 'for (const id of ["src-mic"'),
+    ].join("\n");
+    const held = (status: string, over: object = {}) => {
+      const $ = page();
+      runScript(code, {
+        $,
+        state: { status },
+        recording: status === "recording" || status === "overdubbing",
+        overdub: null,
+        opening: null,
+        busy: false,
+        ...over,
+      });
+      return ["src-mic", "src-midi", "src-file", "device", "channel"].map(
+        (id) => $(id).disabled,
+      );
+    };
+    const all = (value: boolean) => Array(5).fill(value);
+    expect(held("recording")).toEqual(all(true));
+    expect(held("waiting")).toEqual(all(true));
+    expect(held("playing", { overdub: {} })).toEqual(all(true));
+    expect(held("empty", { opening: {} })).toEqual(all(true));
+    expect(held("playing")).toEqual(all(false));
+  });
+});

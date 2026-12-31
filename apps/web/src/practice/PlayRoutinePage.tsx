@@ -1,4 +1,8 @@
-import type { SessionResult, Tool } from "@practice-lab/protocol";
+import {
+  joinResults,
+  type SessionResult,
+  type Tool,
+} from "@practice-lab/protocol";
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -13,7 +17,6 @@ import {
   countedTime,
   drillSettings,
   formatSeconds,
-  joinResults,
   loadDrillTool,
   missingDrillMessage,
   newSession,
@@ -66,13 +69,8 @@ import {
 import { rememberOpened } from "../services/tools/recent";
 import { FREE_API } from "../services/ai/generation";
 import { feel } from "../services/sound/haptics";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
 import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { CopyButton } from "../app/interaction/CopyButton";
 import { explainActionError } from "../app/load-state";
@@ -177,6 +175,20 @@ export function PlayRoutinePage() {
   const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"practice" | "recap">("practice");
+  /** Raised by Start over: the tool on screen starts again too, or its score would go on from before. */
+  const [run, setRun] = useState(0);
+  /** The recap, the drills again, a routine started over: a new page at the same address, begun at its top. */
+  const page = useRef<HTMLElement>(null);
+  const turned = useRef(false);
+  useEffect(() => {
+    if (!turned.current) return;
+    turned.current = false;
+    window.scrollTo(0, 0);
+    const heading = page.current?.querySelector("h1");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }, [phase, run]);
   // The current drill's timer waits until its tool starts playing (or Start drill is pressed).
   const [timer, setTimer] = useState<DrillTimer>(READY_TIMER);
   const counting = timerCounting(timer);
@@ -244,8 +256,9 @@ export function PlayRoutinePage() {
     let live = true;
     // Nothing is kept until this routine's own copy has been read.
     keeping.current = false;
-    // Another routine shows the sketch; a re-read of this one keeps it on screen.
-    if (shownRoutine.current !== routineId) {
+    // Another routine, or one not found before signing in, shows the sketch; a re-read of this one keeps it on
+    // screen.
+    if (shownRoutine.current !== routineId || routine === null) {
       setRoutine(undefined);
       setDrillTools([]);
     }
@@ -540,6 +553,14 @@ export function PlayRoutinePage() {
     if (routine) clearRoutineProgress(owner.current, routine.id);
   }
 
+  /** The tool goes from the page: the timer is ready again, with nothing keeping it going. */
+  function waitForTool() {
+    setTimer(READY_TIMER);
+    keptGoing.current = { tool: false, musician: false };
+    guard.current = { ...guard.current, soundAt: null };
+    setQuiet(false);
+  }
+
   /** Start over: the picked-up session goes, and the routine starts again from the first drill. */
   function startOver() {
     if (!routine) return;
@@ -548,7 +569,9 @@ export function PlayRoutinePage() {
     setSeconds(routine.drills.map(() => 0));
     setResults({});
     setSkipped(new Set());
+    turned.current = true;
     setPhase("practice");
+    setRun((now) => now + 1);
     setPickUp("");
     suggested.current = "";
     setSendToTeacher(false);
@@ -556,7 +579,7 @@ export function PlayRoutinePage() {
     setProof(null);
     setNoProof(false);
     proofAsked.current = null;
-    setTimer(READY_TIMER);
+    waitForTool();
     startedAt.current = Date.now();
     practicedUntil.current = 0;
     resultBefore.current = undefined;
@@ -571,8 +594,11 @@ export function PlayRoutinePage() {
   if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (routine === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={routineId}
+        find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );
@@ -633,10 +659,8 @@ export function PlayRoutinePage() {
       setPickUp(suggested.current);
     }
     // Back at the drills, the timer waits for the tool again: this one has gone from the page.
-    setTimer(READY_TIMER);
-    keptGoing.current = { tool: false, musician: false };
-    guard.current = { ...guard.current, soundAt: null };
-    setQuiet(false);
+    waitForTool();
+    turned.current = true;
     setPhase("recap");
     // More practice after a recap that didn't arrive: the session ends later than it said.
     setUnsent((now) => now && { ...now, endedAt: endedAt() });
@@ -745,7 +769,7 @@ export function PlayRoutinePage() {
     const list = outcomes();
     const totalSeconds = list.reduce((sum, o) => sum + o.seconds, 0);
     return (
-      <main className={c("page recap")}>
+      <main className={c("page recap")} ref={page}>
         {dialog}
         <PageHeader
           art={routineScene}
@@ -902,7 +926,12 @@ export function PlayRoutinePage() {
           >
             {saving.busy ? t("Saving…") : "Save and finish"}
           </Button>
-          <Button onClick={() => setPhase("practice")}>
+          <Button
+            onClick={() => {
+              turned.current = true;
+              setPhase("practice");
+            }}
+          >
             Back to the drills
           </Button>
           <Button
@@ -968,7 +997,7 @@ export function PlayRoutinePage() {
   const tool = toolAt(index);
   const read = drillTools[index];
   return (
-    <main className={c("page play-routine")}>
+    <main className={c("page play-routine")} ref={page}>
       <div className={c("play-head")}>
         <div>
           <p className={c("crumbs")}>
@@ -1077,7 +1106,7 @@ export function PlayRoutinePage() {
       <div className={c("tool-stage")}>
         {tool ? (
           <ToolFrame
-            key={drill!.id}
+            key={`${run}:${drill!.id}`}
             tool={tool}
             theme={theme}
             progress={(home ?? services).progress}

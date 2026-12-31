@@ -63,7 +63,7 @@ export function micBlockedNote(native = IS_NATIVE): string {
         { setting: t(APP_MIC_SETTING) },
       )
     : t(
-        "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.",
+        "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.",
       );
 }
 
@@ -71,7 +71,7 @@ export function micBlockedNote(native = IS_NATIVE): string {
 export function micBlockedText(native = IS_NATIVE): string {
   return native
     ? `Practice Lab doesn't have permission to use the microphone. Turn it on in ${APP_MIC_SETTING}, then try again.`
-    : "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.";
+    : "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.";
 }
 
 /** Plain words for a failed microphone open. */

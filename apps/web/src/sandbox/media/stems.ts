@@ -1,3 +1,4 @@
+import { cutName } from "../../services/files/cut-name";
 import {
   apiFetch,
   AUDIO_PEAKS,
@@ -659,12 +660,14 @@ export async function stemFile(
   const sound = await playableStem(blob);
   const extension = sound.type === "audio/wav" ? "wav" : "m4a";
   const base =
-    song
-      .replace(/\.[a-z0-9]{2,5}$/i, "")
-      .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 80) || "Song";
+    cutName(
+      song
+        .replace(/\.[a-z0-9]{2,5}$/i, "")
+        .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
+      80,
+    ) || "Song";
   return {
     name: `${base} - ${STEM_FILE_NAMES[stem]}.${extension}`,
     blob: sound,

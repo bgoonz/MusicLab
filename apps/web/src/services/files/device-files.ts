@@ -1,8 +1,18 @@
+import { cutName } from "./cut-name";
 import type { ZipBlobEntry } from "../../library/export/zip";
 import { toDateKey } from "../practice/calendar";
 import type { MemoryFileStore, MemoryRepository } from "../tools/memory";
-import { extensionFor, finishedRecordings, recordingBlob } from "../lessons/recordings";
-import { allLoops, allTakes, type SavedLoop, type Take } from "../recordings/takes";
+import {
+  extensionFor,
+  finishedRecordings,
+  recordingBlob,
+} from "../lessons/recordings";
+import {
+  allLoops,
+  allTakes,
+  type SavedLoop,
+  type Take,
+} from "../recordings/takes";
 import { deviceTakeStore, type TakeStore } from "../recordings/tool-takes";
 import type { ToolRepository } from "../tools/tools";
 
@@ -34,13 +44,10 @@ const UNSAFE = /[\\/:*?"<>|\u0000-\u001f]+/g;
 
 /** A name that's safe as a file or folder name on Windows, macOS and Linux. */
 function safe(text: string, fallback: string) {
-  const name = text
-    .replace(UNSAFE, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^\.+/, "")
-    .slice(0, 80)
-    .trim();
+  const name = cutName(
+    text.replace(UNSAFE, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, ""),
+    80,
+  ).trim();
   return name || fallback;
 }
 

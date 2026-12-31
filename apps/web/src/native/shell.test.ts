@@ -139,6 +139,41 @@ describe("Android's Back", () => {
     ]);
   });
 
+  it("closes a dialog that covers the page itself (Modal.tsx)", () => {
+    const heard = vi.fn((event: Event) => event.preventDefault());
+    const open = Object.assign(dialog(heard), { contains: () => true });
+    const shown = page([open]);
+    expect(closeForBack(shown, open as never)).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(shown.dispatchEvent).not.toHaveBeenCalled();
+  });
+
+  it("closes a tool's settings with their button, before full page and before leaving the tool", () => {
+    vi.stubGlobal(
+      "MouseEvent",
+      class extends Event {
+        readonly detail: number;
+        constructor(type: string, init: MouseEventInit) {
+          super(type, init);
+          this.detail = init.detail ?? 0;
+        }
+      },
+    );
+    const button = new EventTarget();
+    const pressed: number[] = [];
+    button.addEventListener("click", (event) =>
+      pressed.push((event as MouseEvent).detail),
+    );
+    const shown = {
+      ...page([]),
+      querySelector: (selector: string) =>
+        (selector === "[data-tool-panel-open]" ? button : null) as never,
+    };
+    expect(closeForBack(shown, new EventTarget() as never)).toBe(true);
+    expect(pressed).toEqual([1]);
+    expect(shown.dispatchEvent).not.toHaveBeenCalled();
+  });
+
   it("leaves full page first, also in a video a dialog holds, but after a question over it", () => {
     const cover = new EventTarget() as never;
     const shown = page([]);

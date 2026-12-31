@@ -44,6 +44,7 @@ class FakeStream {
 let asked: { open: (stream: FakeStream) => void; fail: (e: Error) => void }[];
 let active: boolean;
 let music: boolean;
+let startWith: { mic: boolean; camera: boolean } | undefined;
 /** The microphones plugged in, and what the page does when that changes. */
 let mics: string[];
 let devicesChanged: () => unknown;
@@ -52,6 +53,7 @@ beforeEach(() => {
   asked = [];
   active = true;
   music = true;
+  startWith = undefined;
   mics = ["built-in"];
   vi.stubGlobal("MediaStream", FakeStream);
   vi.stubGlobal("navigator", {
@@ -87,6 +89,7 @@ const join = () =>
       session: "s1",
       music,
       active,
+      startWith,
     }),
   );
 const stream = () => new FakeStream([track("audio"), track("video")]);
@@ -119,11 +122,28 @@ it("rejoining after muting and turning the camera off keeps both off", async () 
   expect(again.tracks.map((t) => t.enabled)).toEqual([false, false]);
 });
 
+it("a page back in the call with both off opens them off, and either can go on", async () => {
+  startWith = { mic: false, camera: false };
+  const call = join();
+  expect(call.result).toMatchObject({ micOn: false, cameraOn: false });
+  const opened = stream();
+  asked[0]!.open(opened);
+  await call.settle();
+  expect(call.result).toMatchObject({ micOn: false, cameraOn: false });
+  expect(opened.tracks.map((t) => t.enabled)).toEqual([false, false]);
+  call.result.toggleCamera();
+  await call.settle();
+  expect(call.result).toMatchObject({ cameraOn: true, cameraWanted: true });
+  expect(opened.tracks.map((t) => t.enabled)).toEqual([false, true]);
+});
+
 it("a camera that was only missing is on once a rejoin finds one", async () => {
   const call = join();
   asked[0]!.open(new FakeStream([track("audio")]));
   await call.settle();
   expect(call.result.cameraOn).toBe(false);
+  // Not turned off by them, so a reload would try it again.
+  expect(call.result.cameraWanted).toBe(true);
   active = false;
   call.render();
   active = true;
@@ -275,4 +295,43 @@ it("a screen that couldn't be shared isn't mentioned once one is", async () => {
   await call.settle();
   expect(call.result.sharing).toBe(true);
   expect(call.result.mediaError).toBe("");
+});
+
+const ids = (call: ReturnType<typeof join>) =>
+  call.result.local!.getTracks().map((t) => t.getSettings().deviceId);
+
+it("uses the microphone and camera chosen last, whichever opens first", async () => {
+  const call = join();
+  asked[0]!.open(stream());
+  await call.settle();
+  call.result.setAudioInput("mic A");
+  call.result.setAudioInput("mic B");
+  call.result.setVideoInput("camera A");
+  call.result.setVideoInput("camera B");
+  asked[2]!.open(new FakeStream([track("audio", "mic B")]));
+  asked[4]!.open(new FakeStream([track("video", "camera B")]));
+  await call.settle();
+  const late = track("audio", "mic A");
+  late.stop = vi.fn();
+  asked[1]!.open(new FakeStream([late]));
+  // One that can't be opened doesn't bring the default camera instead.
+  asked[3]!.fail(new Error("no"));
+  await call.settle();
+  expect(ids(call)).toEqual(["mic B", "camera B"]);
+  expect(late.stop).toHaveBeenCalled();
+  expect(asked).toHaveLength(5);
+  expect(call.result.mediaError).toBe("");
+});
+
+it("opens what was chosen while the call was still opening its devices", async () => {
+  const call = join();
+  call.result.setAudioInput("interface");
+  call.result.setVideoInput("webcam");
+  asked[0]!.open(stream());
+  await call.settle();
+  expect(asked).toHaveLength(3);
+  asked[1]!.open(new FakeStream([track("audio", "interface")]));
+  asked[2]!.open(new FakeStream([track("video", "webcam")]));
+  await call.settle();
+  expect(ids(call)).toEqual(["interface", "webcam"]);
 });

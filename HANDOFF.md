@@ -49,27 +49,32 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **Also changed with the setting off:** a page that reads nothing for 10 seconds (a phone asleep) no longer holds up its build's result; a build replaced in its last moment says so; a deleted account's build results go with it, and old ones are swept daily; the line about keeping the page open on your own key shows.
 - **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0027_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
 - **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
-- **Merged with bug hunt rounds 2 to 5** (`main` `5039a3ef`, 31 December), both sides' fixes kept. Worth knowing: the daily sweep and the account clean-up of build results are now one each,
+- **Merged with bug hunt rounds 2 to 9** (`main` `d21a0785`, 31 December), both sides' fixes kept. Worth knowing: the daily sweep and the account clean-up of build results are now one each,
   main's, and leave a finished build that waits for an app alone; the collector names the versions it replaces, reads the list of unsaved builds, and starts afresh when a credits stop kept no draft.
-- **Checks, in the cloud, with round 5 in:** types, lint, 568 Worker and 7,443 of 7,444 unit tests passed. The other one, My files' `sends a big take once Wi-Fi is back`, runs out of its 5 seconds in a full run on this 4-core machine and passes alone.
-  56 browser tests passed: every AI spec, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`). The home page is 223.9 KiB of its 225 limit, `main` alone 223.2.
+- **Checks, in the cloud, with rounds 2 to 9 in:** `npm run checks` passed (7,675 unit and 568 Worker tests), and so did the 50 browser tests of the AI specs, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`).
+  The home page is 219.3 KiB of its 225 limit.
   **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620). This machine can't measure it: before round 5 it said 876 for `main`, where the Mac said 615, and 877 with this work.
-- **GitHub, on `5629a0d8` (round 5 in):** its checks passed, the full unit suite among them, and so did all 976 browser tests, one (`youtube-library.spec.ts:6`) only when rerun alone. 38 skipped themselves; 16 WebKit specs and 77 tests are left for the Mac.
+- **GitHub's browser tests** with round 9 in: running when this was written; the commit after this one says how they went.
 - **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
 **Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
-Then the round 5 fixes that [wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) can go in, and [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
+Then the bug hunt fixes that [wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8) can go in, and [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
 
-## Latest — Bug hunt, round 5, the other shares (`claude/bug-hunt-round-5`, 31 December)
+## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
-About 180 fixes from round 5, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. The kinds of fault, why they were missed and
-what behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-5). No migration, rule, limit or stored data changes.
-If the page tips' "?" stays away on a page, look at `app/frame/PageTip.tsx`: its texts now load after the page works.
-
-**Next step:** land it, then round 6, a full pass with fresh eyes. The fixes in files the builds branch has open wait for that branch (listed in the plan).
+The light pass: seven faults, none serious. A routine's recap keeps the score of every mode of a tool; what a pupil did before signing in is still found after it (shared link, Calendar, a routine left
+halfway); Chord Play-Along's keys go on after another chart is picked. Parts **sandbox, worker, app** (the Worker only for one example the AI learns from); not live until `land` writes its rollback row.
+Go back all together, the app first, to `17071b4e`. No Worker code, migration, rule, limit or stored data changes.
+What was found and why it was missed: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+**Next:** another pass, as this one found something; the hunt ends with a full broad pass that finds nothing new.
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
+- 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
+- 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
+- 31 Dec — Live lessons (`claude/live-lesson-camera-stays-off`): a reload keeps the microphone and camera off when they were (not known: both off), and after Leave the lesson opens at the sound check. `apps/web/src/live/this-tab.ts`. App only; live when its rollback row says so.
+- 31 Dec — Bug hunt, round 5, about 180 fixes, live (`2a3448c4`); go back all together, the app first. If the page tips' "?" stays away, look at `app/frame/PageTip.tsx`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-5).
 - 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).

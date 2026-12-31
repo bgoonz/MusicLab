@@ -356,7 +356,7 @@ html.native-app
    colour keeps the page from scrolling under the clock and battery, and the page starts below it
    (App.module.css). The sidebar keeps its own colour up there (its padding, Sidebar.module.css). Long lines
    stop at a readable measure, as a page column would. The website and phones are unchanged. */
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   html.native-app body::before {
     content: "";
     position: fixed;
@@ -384,7 +384,7 @@ html.native-app
     top: 0;
   }
 }
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   /* The page leaves room for the tab bar (TabBar.module.css). */
   html.native-app body {
     padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
@@ -1086,7 +1086,7 @@ a.button.disabled {
 body:has(.tool-layout) .page-share {
   display: none;
 }
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   body:has(.tool-layout) [data-testid="page-back"] {
     display: none;
   }
@@ -2014,7 +2014,7 @@ dialog:modal::backdrop {
 /* On wide screens the "?" (and Share, on public pages) float over the page's top-right corner, where a
    tool page's Export sits. The buttons beside the title keep out of that corner, so nothing is covered
    at any width (U1; under 961px they are in the top bar). 26px "?" + 12px air; Share and "?" are 90px. */
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   .tool-page .tool-head > .row {
     margin-inline-end: 38px;
   }
@@ -2162,7 +2162,7 @@ dialog:modal::backdrop {
    button, like an app's navigation bar (Bryan, 8 December 2026: one cohesive app on the phone website and in
    the iOS and Android app). The page no longer leaves a row of its own for them. The bar is sticky
    (Sidebar.module.css), so they stay with it. */
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   .page-actions {
     position: fixed;
     top: calc(env(safe-area-inset-top) + 16px);
@@ -2173,12 +2173,12 @@ dialog:modal::backdrop {
   }
 }
 /* The app has no menu button there (Sidebar.module.css), so Share and ? sit at the bar's right edge. */
-@media (max-width: 960px), (max-height: 500px) {
+@media (max-width: 960px), (max-width: 1020px) and (max-height: 500px) {
   html.native-app .page-actions {
     right: calc(var(--space-4) + env(safe-area-inset-right));
   }
 }
-@media (max-height: 500px) {
+@media (max-width: 1020px) and (max-height: 500px) {
   .page-actions {
     position: absolute;
   }
@@ -2364,7 +2364,7 @@ progress {
 .page-header > .page-header-art {
   display: none;
 }
-@media (min-width: 861px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 861px) and (min-height: 501px) {
   .page-header:has(> .page-header-art) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) min(32%, 340px);

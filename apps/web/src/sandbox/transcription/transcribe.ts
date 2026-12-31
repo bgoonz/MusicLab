@@ -179,6 +179,9 @@ export async function transcribeSamples(
     options.to,
     lines ? TRANSCRIBE_LIMITS.songSeconds : TRANSCRIBE_LIMITS.maxSeconds,
   );
+  // A passage longer than that is heard only at its start, and says so (not for a rounded end).
+  const asked = sliceSeconds(samples, options.from, options.to, Infinity);
+  const cut = asked.length - part.length > SAMPLE_RATE / 10;
   const seconds = part.length / SAMPLE_RATE;
   if (part.length < SAMPLE_RATE * 0.1)
     return { notes: [], seconds, truncated: false };
@@ -190,7 +193,7 @@ export async function transcribeSamples(
   return {
     notes: take(heard.notes),
     seconds: round(seconds),
-    truncated: heard.notes.length > most,
+    truncated: cut || heard.notes.length > most,
     ...(heard.lines
       ? {
           lines: {

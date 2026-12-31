@@ -18,6 +18,7 @@ import {
   liveExpiry,
   LIVE_KEEP_DAYS,
   LIVE_LIMITS,
+  savedTitle,
   type LiveRoom,
 } from "../services/lessons/live";
 import { Button, Card, EmptyState, Notice, PageHeader, Section } from "../ui";
@@ -268,7 +269,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
               return (
                 <li key={room.id}>
                   <Link to={`/live/${room.id}`}>
-                    <span data-help-private>{room.title}</span>
+                    <span data-help-private>{savedTitle(room, user.id)}</span>
                   </Link>
                   <span className={c("muted small")}>
                     {new Date(room.createdAt).toLocaleString(intlLocale(), {

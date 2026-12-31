@@ -627,6 +627,41 @@ describe("parseMidi", () => {
     ]);
   });
 
+  it("reads a title with accents, as our own files write it and as older ones do", () => {
+    const bytes = toMidi(["G4", "A4"], { title: "Für Elise" });
+    expect(parseMidi(bytes).title).toBe("Für Elise");
+    const name = [...new TextEncoder().encode("Für")];
+    const at = bytes.findIndex((_, i) =>
+      name.every((b, k) => bytes[i + k] === b),
+    );
+    // "Für Elise" in Windows-1252, with a space at the end to keep the length.
+    const old = Uint8Array.from(bytes);
+    old.set([0x46, 0xfc, ...new TextEncoder().encode("r Elise ")], at);
+    expect(parseMidi(old).title).toBe("Für Elise");
+  });
+
+  it("skips a program's own chunk before, between and after the tracks", () => {
+    const extra = [...new TextEncoder().encode("XFIH"), 0, 0, 0, 3, 1, 2, 3];
+    const bytes = [...toMidi(["G4", "A4"], { title: "Tune" })];
+    const second = bytes.lastIndexOf(0x4d); // the last "MTrk"
+    const tune = parseMidi(
+      Uint8Array.from([
+        ...bytes.slice(0, 14),
+        ...extra,
+        ...bytes.slice(14, second),
+        ...extra,
+        ...extra,
+        ...bytes.slice(second),
+        ...extra,
+      ]),
+    );
+    expect(tune.title).toBe("Tune");
+    expect(tune.notes.map((n) => n.midi)).toEqual([67, 69]);
+    expect(() =>
+      parseMidi(Uint8Array.from([...bytes.slice(0, 14), ...extra])),
+    ).toThrow("no notes");
+  });
+
   it("refuses files that aren't MIDI", () => {
     expect(() =>
       parseMidi(new TextEncoder().encode("not midi at all")),
@@ -719,6 +754,31 @@ describe("parseMusicXml", () => {
         "<beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>60</per-minute>",
       ),
     ).toBe(90);
+  });
+
+  it("adds up a meter written as two pairs, in the shorter unit", () => {
+    const meter = (time: string) =>
+      parseMusicXml(
+        XML.replace(
+          "<beats>2</beats><beat-type>4</beat-type>",
+          time.replace(
+            /(\S+)\/(\d+) ?/g,
+            "<beats>$1</beats><beat-type>$2</beat-type>",
+          ),
+        ),
+      ).meter;
+    expect(meter("3/8 2/8")).toEqual({ beats: 5, unit: 8 });
+    expect(meter("2/4 3/8")).toEqual({ beats: 7, unit: 8 });
+    expect(meter("3+2/8")).toEqual({ beats: 5, unit: 8 });
+  });
+
+  it("counts the silence a <forward> writes at a bar's end", () => {
+    const note = (step: string) =>
+      `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration></note>`;
+    const tune = parseMusicXml(
+      `<score-partwise><part-list><score-part id="P1"><part-name>Flute</part-name></score-part></part-list><part id="P1"><measure>${note("E")}${note("F")}<forward><duration>2</duration></forward></measure><measure>${note("G")}</measure></part></score-partwise>`,
+    );
+    expect(tune.notes.map((n) => n.start)).toEqual([0, 1, 4]);
   });
 
   it("leaves out cue notes, but not the time they take", () => {

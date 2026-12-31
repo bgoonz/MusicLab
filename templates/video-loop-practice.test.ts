@@ -90,6 +90,12 @@ describe("Loop a Passage: keys", () => {
       closest: (s: string) => (s.includes("input") ? {} : null),
     };
     expect(key("ArrowLeft", { target: inField })).toBeNull();
+    // The Speed up each pass box, just ticked, takes no letters.
+    const ticked = {
+      closest: (s: string) =>
+        s.startsWith("input:not([type=checkbox])") ? null : {},
+    };
+    expect(key("[", { target: ticked })).toEqual({ do: "start" });
   });
 });
 
@@ -181,19 +187,28 @@ describe("Loop a Passage: a link pasted or typed", () => {
   const OLD = { provider: "youtube", source: { id: "M7lc1UVf-VE" } };
   /** Start and End after `link` is pasted with 1:23 to 1:40 set, and what show() was asked. */
   const paste = (link: string, info: unknown) => {
+    return at(link, info).passage;
+  };
+  const at = (link: string, info: unknown, file = FILE) => {
     const { $, elements } = page({ link, start: 83, end: 100 });
     const show = vi.fn();
+    const scope = {
+      $,
+      info,
+      show,
+      rung: 2,
+      repsAtRung: 1,
+      lab: { video: { read: readVideoLinkAsLab } },
+    };
     runScript(
-      `${cutScript(FILE, "function offered(")} ${cutScript(FILE, "function showLinked(")} showLinked();`,
-      {
-        $,
-        info,
-        show,
-        lab: { video: { read: readVideoLinkAsLab } },
-      },
+      `${cutScript(file, "function offered(")} ${cutScript(file, "function showLinked(")} showLinked();`,
+      scope,
     );
     expect(show).toHaveBeenCalledWith(true, true);
-    return [elements.start?.value ?? 83, elements.end?.value ?? 100];
+    return {
+      passage: [elements.start?.value ?? 83, elements.end?.value ?? 100],
+      ladder: [scope.rung, scope.repsAtRung],
+    };
   };
   const readVideoLinkAsLab = (link: string) => {
     const read = readVideoLink(link);
@@ -203,6 +218,17 @@ describe("Loop a Passage: a link pasted or typed", () => {
   it("starts another video whole, without the last one's passage", () => {
     expect(paste("https://youtu.be/dQw4w9WgXcQ", OLD)).toEqual([0, ""]);
   });
+  it.each([FILE, "../packages/generator/examples/video-loop-practice.html"])(
+    "starts another video at the first speed of the ladder, and the same one where it was (%s)",
+    (file) => {
+      expect(at("https://youtu.be/dQw4w9WgXcQ", OLD, file).ladder).toEqual([
+        0, 0,
+      ]);
+      expect(at("https://youtu.be/M7lc1UVf-VE", OLD, file).ladder).toEqual([
+        2, 1,
+      ]);
+    },
+  );
   it("keeps the passage for the same video, however its link is written", () => {
     expect(paste("https://www.youtube.com/watch?v=M7lc1UVf-VE", OLD)).toEqual([
       83, 100,
@@ -421,6 +447,16 @@ describe("Loop a Passage: another recording, or none", () => {
     return { scope, items, send: (next: object) => changed({ ...next }) };
   }
 
+  it("Online video, which closes the player, waits while it records", () => {
+    const { scope, send } = page();
+    const video = button();
+    scope.document = { querySelector: () => video };
+    send({ loaded: false, recording: { seconds: 3 } });
+    expect(video.disabled).toBe(true);
+    send({ loaded: false, recording: null });
+    expect(video.disabled).toBe(false);
+  });
+
   it("closing the player stops, and puts the guess away", () => {
     const { scope, items, send } = page();
     send({ loaded: false, playing: false });
@@ -502,17 +538,58 @@ describe("Loop a Passage: what the results count", () => {
   it("online: a rep pressed before the loop comes round is a pass too", () => {
     const report = (reps: number, passes: number) => {
       let sent: any;
-      runScript(`${cutScript(FILE, "function report(", LINK)} report();`, {
-        ...{ reps, passes, passesAtReset: 0 },
-        $: () => ({ value: "20" }),
-        ladderOn: () => false,
-        lab: { result: (result: object) => (sent = result) },
-      });
+      runScript(
+        `${cutScript(FILE, "function passesHeard(")} ${cutScript(FILE, "function report(", LINK)} report();`,
+        {
+          ...{ reps, passes, passesAtReset: 0, earlier: 0 },
+          $: () => ({ value: "20" }),
+          ladderOn: () => false,
+          lab: { result: (result: object) => (sent = result) },
+        },
+      );
       return [sent.summary, sent.attempts, sent.correct];
     };
     expect(report(10, 9)).toEqual(["10 clean of 10 passes", 10, 10]);
     expect(report(1, 1)).toEqual(["1 clean of 1 pass", 1, 1]);
     expect(report(0, 3)).toEqual(["0 clean of 3 passes", 3, 0]);
+  });
+
+  it("online: opening another video keeps the passes already played", () => {
+    let changed = (_: object) => {};
+    const press: Record<string, () => void> = {};
+    let sent: any;
+    const scope: Record<string, any> = {
+      ...{ reps: 5, passes: 0, passesAtReset: 0, earlier: 0, loaded: true },
+      ...{ info: null, reported: false },
+      $: () =>
+        standIn({
+          value: "20",
+          addEventListener: (_: string, then: () => void) =>
+            (press.reset = then),
+        }),
+      ladderOn: () => false,
+      lab: {
+        result: (result: object) => (sent = result),
+        video: { onChange: (then: typeof changed) => (changed = then) },
+      },
+    };
+    runScript(
+      `${cutScript(FILE, "function passesHeard(")} ${cutScript(FILE, "function report(", LINK)}
+       ${cutScript(FILE, "lab.video.onChange(")} ${cutScript(FILE, '$("reset").addEventListener(')}`,
+      scope,
+    );
+    const at = (passes: number) => changed({ loaded: true, passes });
+    at(12);
+    at(0);
+    expect(sent.summary).toBe("5 clean of 12 passes");
+    at(3);
+    expect(sent.summary).toBe("5 clean of 15 passes");
+    press.reset!();
+    at(4);
+    expect(sent.summary).toBe("0 clean of 1 pass");
+    at(0); // a third video, after Reset
+    at(2);
+    expect(sent.summary).toBe("0 clean of 3 passes");
   });
 
   it("a recording: this session's passes, and nothing before the first", () => {
@@ -770,6 +847,7 @@ describe("Loop a Passage: clean reps taken back or started over", () => {
     const results: Record<string, any>[] = [];
     const scope: Record<string, any> = {
       ...{ reps: 0, passes: 0, passesAtReset: 0, rung: 0, repsAtRung: 0 },
+      earlier: 0,
       ...{ topSpeed: 0, canUndo: true, beforeRep: null, reported: false },
       ladderOn: () => true,
       currentSpeed: () => [0.5, 0.75, 1][scope.rung],
@@ -783,7 +861,7 @@ describe("Loop a Passage: clean reps taken back or started over", () => {
       ...state,
     };
     const report = runScript(
-      `${cutScript(FILE, "function report(", "function videoMode(")} ${['$("undo")', '$("reset")'].map((id) => cutScript(FILE, `${id}.addEventListener("click"`)).join("\n")} return report;`,
+      `${cutScript(FILE, "function passesHeard(")} ${cutScript(FILE, "function report(", "function videoMode(")} ${['$("undo")', '$("reset")'].map((id) => cutScript(FILE, `${id}.addEventListener("click"`)).join("\n")} return report;`,
       scope,
     );
     return { scope, press, results, report };
@@ -872,4 +950,111 @@ it("Loop a Passage: says how much of a long chart Chord Play-Along gets", () => 
   ]);
   expect(button(bars.slice(0, 8))[0]).toBe("Open in Chord Play-Along");
   expect(button([["N.C."], []])).toEqual(["Open in Chord Play-Along", 0]);
+});
+
+describe.each([
+  ["Loop a Passage", FILE],
+  [
+    "the builder's example",
+    "../packages/generator/examples/transcribe-helper.html",
+  ],
+])("%s: the chord chart and the kept recordings", (_, file) => {
+  /** The player goes from an open recording to `next`; what is left of the chart then. */
+  function change(next: Record<string, unknown>) {
+    const before = { loaded: true, name: "A", duration: 60, start: 0, end: 60 };
+    const cancelled = vi.fn(async () => {});
+    const scope: Record<string, any> = {
+      chart: [{ time: 1, end: 3 }],
+      analysis: { beats: [] },
+      picks: { "2.0": true },
+      finding: 7,
+      before,
+      next: { ...before, ...next },
+      lab: { media: { canAnalyze: true, cancelAnalysis: cancelled } },
+    };
+    runScript(
+      `${cutScript(file, "function chordsChanged(")} chordsChanged(before, next);`,
+      scope,
+    );
+    return { ...scope, cancelled } as Record<string, any>;
+  }
+  it("keeps the chart, its picks and a search still running when only the passage moves", () => {
+    for (const next of [{ start: 10, end: 20 }, { end: 59.95 }]) {
+      const left = change(next);
+      expect(left.chart).toHaveLength(1);
+      expect(left.picks).toEqual({ "2.0": true });
+      expect(left.finding).toBe(7);
+      expect(left.cancelled).not.toHaveBeenCalled();
+    }
+  });
+  it("jumps to what is in the passage only, and says how to reach the rest", () => {
+    const seek = vi.fn(async () => {});
+    const line = standIn({
+      textContent: "Tap to jump there.",
+      offsetHeight: 40,
+    });
+    const scope = {
+      state: { start: 10, end: 20 },
+      $: () => line,
+      lab: { media: { seek } },
+    };
+    const jump = runScript(
+      `${cutScript(file, "const inPassage =")} ${cutScript(file, "const AWAY =")}
+       let chartHint = ""; ${cutScript(file, "function jumpTo(")} return jumpTo;`,
+      scope,
+    );
+    for (const [from, to] of [
+      [4, 8],
+      [20, 22],
+      [24, 26],
+    ])
+      jump(from, to);
+    expect(seek).not.toHaveBeenCalled();
+    expect(line.textContent).toContain("outside the passage");
+    jump(12, 14);
+    expect(seek).toHaveBeenLastCalledWith(12);
+    expect(line.textContent).toBe("Tap to jump there.");
+    // It began before the passage does: from where the passage starts.
+    jump(9, 11);
+    expect(seek).toHaveBeenLastCalledWith(10);
+  });
+  it("clears it for another recording, or none", () => {
+    for (const next of [{ name: "B" }, { duration: 61 }, { loaded: false }]) {
+      const left = change(next);
+      expect(left.chart).toEqual([]);
+      expect(left.finding).toBe(0);
+    }
+  });
+  it("never drops the open recording, however old, when it keeps 25", () => {
+    const files: Record<string, unknown> = {};
+    for (let i = 0; i < 26; i++) files[`song ${i}`] = { looped: i };
+    runScript(`${cutScript(file, "function save(")} save();`, {
+      files,
+      current: "song 0",
+      openId: "song 0",
+      startRate: 1,
+      lab: { settings: { preset: false }, save: () => {} },
+    });
+    expect(Object.keys(files)).toHaveLength(25);
+    expect(files["song 0"]).toEqual({ looped: 0 });
+    expect(files["song 1"]).toBeUndefined();
+  });
+});
+
+it("Loop a Passage: no bar of the chart is lit once the loop has moved past it", () => {
+  const lit = (time: number) => {
+    const scope: Record<string, any> = {
+      sheet: { bars: [{ time: 0 }, { time: 2 }] },
+      chart: [{ time: 0, end: 4 }],
+      state: { time },
+      playingBar: 0,
+      playingChord: 0,
+    };
+    runScript(
+      `${cutScript(FILE, "function followChords(")} followChords();`,
+      scope,
+    );
+    return scope.playingBar;
+  };
+  expect([lit(1), lit(3.9), lit(12)]).toEqual([0, 1, -1]);
 });

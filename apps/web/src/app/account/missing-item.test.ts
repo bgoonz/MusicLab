@@ -6,6 +6,7 @@ vi.mock("react", async (original) => ({
   ...(await import("../../testing/mini-react")).hooks,
 }));
 const services = vi.hoisted(() => ({
+  auth: { canSignIn: true },
   user: { id: "u1", isGuest: false },
   device: {
     tools: { get: async (id: string) => (id === "mine" ? { id } : null) },
@@ -22,6 +23,7 @@ vi.mock("react-router", async (original) => ({
 import { MissingItem, deviceTool } from "./MissingItem";
 import { NotFoundPage } from "../load";
 import { MoveButton } from "./move-to-account";
+import { SignInButton } from "./SignInButton";
 
 const onMoved = vi.fn();
 const show = async (id: string, find: typeof deviceTool = deviceTool) => {
@@ -34,20 +36,31 @@ const show = async (id: string, find: typeof deviceTool = deviceTool) => {
 };
 beforeEach(() => {
   services.user.isGuest = false;
+  services.auth.canSignIn = true;
 });
 
 it("says a tool made before signing in is still on this device, not deleted", async () => {
   expect((await show("mine")).props["data-testid"]).toBe("only-on-device");
 });
 
-it("says not found for anything else, a guest's own missing tool, or a device that can't be read", async () => {
+it("says not found for anything else, or a device that can't be read", async () => {
   expect((await show("other")).type).toBe(NotFoundPage);
   const broken = async () => Promise.reject(new Error("blocked"));
   expect((await show("mine", broken)).type).toBe(NotFoundPage);
+});
+
+it("signed out, says it may be in the account and offers to sign in, where signing in is possible", async () => {
   services.user.isGuest = true;
   const guest = await show("mine");
   expect(guest.type).toBe(NotFoundPage);
-  expect(guest.props.detail).toBe("Gone.");
+  expect(guest.props.detail).toMatch(
+    /If you saved it in your account, sign in/,
+  );
+  expect(findElement(guest, (e) => e.type === SignInButton)).not.toBeNull();
+  services.auth.canSignIn = false;
+  const without = await show("mine");
+  expect(without.props.detail).toBe("Gone.");
+  expect(findElement(without, (e) => e.type === SignInButton)).toBeNull();
 });
 
 it("moves it from here: the page is read again, or opened at its new address if it had to get one", async () => {

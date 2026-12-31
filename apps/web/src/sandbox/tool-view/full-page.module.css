@@ -9,6 +9,15 @@
   /* The tool frame's host reads this for its height on tool pages; elsewhere it fills the flex column. */
   --content-height: calc(100dvh - 52px - env(safe-area-inset-top)) !important;
 }
+/* A phone held sideways: the tool stays out from under the Dynamic Island. Not the tools that clear their own edges
+   (named here; full-page.test.ts checks the list), which would leave the gap twice. */
+.full-page
+  :has(> iframe[data-testid="tool-iframe"]):not(
+    :has(> iframe:is([title="Song Studio"], [title="Score Player"]))
+  ) {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
 .full-page-bar {
   display: flex;
   align-items: center;

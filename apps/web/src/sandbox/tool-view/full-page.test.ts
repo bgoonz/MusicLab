@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { forDialog, wentBehind } from "./full-page";
 
@@ -38,4 +39,20 @@ describe("Escape while a tool is in full page", () => {
     expect(forDialog(press(), {}, page(over))).toBe(true);
     expect(forDialog(press(), {}, page(around))).toBe(false);
   });
+});
+
+it("leaves the sides alone only for the tools that clear the phone's edges themselves", () => {
+  const read = (path: string) =>
+    readFileSync(new URL(path, import.meta.url), "utf8");
+  const templates = "../../../../../templates/";
+  const own = readdirSync(new URL(templates, import.meta.url))
+    .filter((name) => name.endsWith(".html"))
+    .map((name) => read(templates + name))
+    .filter((html) => html.includes("env(safe-area-inset-left)"))
+    .map((html) => /"title":\s*"([^"]+)"/.exec(html)![1]);
+  const named = [
+    ...read("./full-page.module.css").matchAll(/\[title="([^"]+)"\]/g),
+  ].map((match) => match[1]);
+  expect(own.length).toBeGreaterThan(0);
+  expect(named.sort()).toEqual(own.sort());
 });

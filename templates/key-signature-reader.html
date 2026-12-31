@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 11,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -780,7 +780,9 @@
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       const key = event.key;
@@ -1049,10 +1051,10 @@
       const { kind, count, major, minor } = signature;
       const signs = signatureOf(signature).map(noteText).join(" ");
       let text;
-      if (!count) text = "No sharps or flats: C major.";
+      if (!count) text = `No sharps or flats: ${keyName("C")}.`;
       else if (kind === "sharps")
         text = `${signatureName(signature)}: ${signs}. The major key is a half step above the last sharp: ${keyName(major, false)}.`;
-      else if (count === 1) text = `One flat (${signs}) is F major.`;
+      else if (count === 1) text = `One flat (${signs}) is ${keyName("F")}.`;
       else
         text = `${signatureName(signature)}: ${signs}. The major key is the second-to-last flat: ${keyName(major, false)}.`;
       if (wantMinor)
@@ -1062,11 +1064,11 @@
     // After "It's X major and Y minor." on a phone's grand staff: the rule alone, short enough for the screen.
     function shortHint({ kind, count, major }) {
       const minor = "then a minor 3rd down.";
-      if (!count) return `no sharps or flats is C major, ${minor}`;
+      if (!count) return `no sharps or flats is ${keyName("C")}, ${minor}`;
       const last = noteText(signatureOf({ kind, count }).at(-1));
       if (kind === "sharps")
         return `a half step above the last sharp (${last}), ${minor}`;
-      if (count === 1) return `one flat (${last}) is F major, ${minor}`;
+      if (count === 1) return `one flat (${last}) is ${keyName("F")}, ${minor}`;
       return `the second-to-last flat (${noteText(major)}), ${minor}`;
     }
 
@@ -1131,6 +1133,7 @@
               missedRow === "minor"
                 ? `${picks[missedRow]} minor`
                 : picks[missedRow],
+              { names: $("names").value },
             ),
       );
       showStats();
@@ -1754,7 +1757,8 @@
       },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });
@@ -1800,14 +1804,16 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  for (const button of switchButtons)
-    button.addEventListener("click", () => {
-      const read = button.dataset.task;
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (read) =>
+    loaded.then(() => {
       if (read === stage.dataset.task) return;
       store.task = read;
       writeStore();
       start(read);
     });
+  for (const button of switchButtons)
+    button.addEventListener("click", () => choose(button.dataset.task));
 
   // A routine opens the task it was given; otherwise the last one used.
   loaded.then(() => {

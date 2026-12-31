@@ -6,6 +6,12 @@
   border: 1px solid var(--line);
   background: var(--surface);
 }
+/* Full page: the tool keeps the screen, however many takes there are; the list scrolls on its own. */
+:global([data-full-page]) .takes-panel {
+  flex: none;
+  max-height: 35dvh;
+  overflow-y: auto;
+}
 .takes-panel summary {
   cursor: pointer;
   font-weight: 600;

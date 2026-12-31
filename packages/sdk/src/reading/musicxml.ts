@@ -227,12 +227,16 @@ export function parseMusicXml(source: string): MusicXmlMelody {
         divisions = num(el, "divisions") ?? divisions;
         const time = child(el, "time");
         if (time && !meter) {
-          const beats = Number(
-            text(time, "beats")
-              ?.split("+")
-              .reduce((s, n) => s + Number(n), 0),
+          // 3/8 + 2/8 is written as two pairs: counted together, in the shorter of their units.
+          const units = kids(time, "beat-type").map((n) => Number(n.text));
+          const unit = Math.max(...units);
+          const beats = kids(time, "beats").reduce(
+            (sum, n, i) =>
+              sum +
+              n.text.split("+").reduce((s, part) => s + Number(part), 0) *
+                (unit / units[i]!),
+            0,
           );
-          const unit = Number(text(time, "beat-type"));
           if (beats >= 1 && beats <= 32 && [1, 2, 4, 8, 16, 32].includes(unit))
             meter = { beats, unit: unit as Meter["unit"] };
         } else if (time && meter)
@@ -280,8 +284,11 @@ export function parseMusicXml(source: string): MusicXmlMelody {
       } else if (el.name === "direction" || el.name === "sound") {
         tempo ??= tempoOf(el);
       } else if (el.name === "backup") cursor -= num(el, "duration") ?? 0;
-      else if (el.name === "forward") cursor += num(el, "duration") ?? 0;
-      else if (el.name === "note") {
+      else if (el.name === "forward") {
+        // Silence with no rest written: it takes its time, at a bar's end too.
+        cursor += num(el, "duration") ?? 0;
+        longest = Math.max(longest, cursor);
+      } else if (el.name === "note") {
         const duration = num(el, "duration") ?? 0;
         const isChord = !!child(el, "chord");
         if (child(el, "grace")) {

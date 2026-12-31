@@ -110,3 +110,26 @@ test("the notes whose attacks are sure arrive beside the other lines, and an old
   } as never);
   expect((await older).lines).toEqual({ solo: [], melody: [], bass: [] });
 });
+
+test("a passage longer than the app listens to says it was cut", async () => {
+  const { transcribeSamples } = await import("./transcribe");
+  const heard = async (seconds: number, options = {}) => {
+    const answer = transcribeSamples(
+      new Float32Array(22_050 * seconds),
+      options,
+    );
+    const worker = FakeWorker.all.at(-1)!;
+    worker.answer(worker.jobs.at(-1)!.id);
+    const { seconds: listened, truncated } = await answer;
+    return { listened, truncated };
+  };
+  expect(await heard(100)).toEqual({ listened: 90, truncated: true });
+  expect(await heard(100, { from: 5, to: 95.0001 })).toEqual({
+    listened: 90,
+    truncated: false,
+  });
+  expect(await heard(100, { lines: true })).toEqual({
+    listened: 100,
+    truncated: false,
+  });
+});

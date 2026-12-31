@@ -1,4 +1,4 @@
-import { SessionResultSchema } from "@practice-lab/protocol";
+import { SessionResultSchema, joinResults } from "@practice-lab/protocol";
 import { TEMPLATE_DETAILS } from "../../library/templates/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
@@ -23,7 +23,6 @@ import {
   percentRight,
   routineFromLesson,
   starterRoutine,
-  joinResults,
   skipsDrill,
   suggestPickUp,
   totalMinutes,

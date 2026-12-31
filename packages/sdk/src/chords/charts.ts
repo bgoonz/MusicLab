@@ -211,10 +211,20 @@ export function parseChart(
     throw new RangeError("chart: no bars (separate bars with |)");
   if (written.length > 512) throw new RangeError("chart: at most 512 bars");
 
+  // A "2." with no :| before it is second to nothing: its bar is played where it's written, not left out.
+  const strays = new Set<Written>();
+  written.forEach((entry, i) => {
+    const before = written[i - 1];
+    if (entry.ending !== 2 || before?.endRepeat || before?.ending === 2) return;
+    delete entry.ending;
+    strays.add(entry);
+  });
+
   // A first ending runs from its "1." to the :|, however many bars it has.
   let inFirst = false;
   for (const entry of written) {
-    if (entry.startRepeat || entry.ending === 2) inFirst = false;
+    if (entry.startRepeat || entry.ending === 2 || strays.has(entry))
+      inFirst = false;
     if (entry.ending === 1) inFirst = true;
     else if (inFirst) entry.ending = 1;
     if (entry.endRepeat) inFirst = false;

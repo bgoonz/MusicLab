@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 16,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -858,7 +858,9 @@
           : "Low voice";
   }
 
+  let asks = 0; // each time the input changes or is called off: an earlier answer is no news then
   async function useInput() {
+    const ask = ++asks;
     $("error").textContent = "";
     showPads();
     if (inputSelect.value !== "mic") {
@@ -868,7 +870,7 @@
     try {
       await lab.mic.start();
     } catch (error) {
-      if (calledOff) return; // stopped while the browser was asking: no news
+      if (ask !== asks) return; // called off, or asked again, while the browser was asking
       inputSelect.value = "tap";
       showPads();
       $("error").textContent = error.message;
@@ -876,10 +878,9 @@
   }
 
   // Play with the microphone: it opens first (and the app checks the sound, the first time on these speakers
-  // or headphones), then the count-in starts. A second press meanwhile calls it off.
+  // or headphones), then the count-in starts. A second press meanwhile calls it off, and a third asks again.
   const playButton = document.querySelector("lab-play-button");
-  let opening = false;
-  let calledOff = false;
+  let opening = null; // the press that waits
   playButton.addEventListener(
     "click",
     async (event) => {
@@ -892,26 +893,27 @@
         return;
       event.stopPropagation();
       if (opening) {
-        opening = false;
-        calledOff = true;
+        opening = null;
+        asks += 1;
         lab.mic.stop();
         $("state").textContent = READY;
         return;
       }
-      opening = true;
-      calledOff = false;
+      const mine = (opening = {});
       $("state").textContent = "Opening the microphone…";
       try {
         await lab.sound.unlock();
       } catch {
-        opening = false;
+        if (mine !== opening) return;
+        opening = null;
         $("state").textContent = READY;
         $("error").textContent = "The sound couldn't start. Press Play again.";
         return;
       }
+      if (mine !== opening) return; // called off meanwhile, as after the microphone's answer
       await useInput();
-      if (!opening) return lab.mic.stop(); // called off while the browser was asking
-      opening = false;
+      if (mine !== opening) return;
+      opening = null;
       await lab.clock.start({ countIn: 1 });
     },
     { capture: true },
@@ -950,7 +952,6 @@
   });
   inputSelect.addEventListener("change", async () => {
     inputChosen = true;
-    calledOff = false;
     // The app may check the sound first, the first time on these speakers or headphones.
     if (inputSelect.value === "mic") lab.clock.stop();
     await useInput();
@@ -1034,8 +1035,10 @@
   document.addEventListener("keydown", (event) => {
     if (
       event.repeat ||
-      event.target instanceof HTMLSelectElement ||
-      event.target instanceof HTMLInputElement
+      // A tick box or the tempo slider keeps the focus after a press: the keys tap on.
+      event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     )
       return;
     // By microphone there is nothing to tap: Space stays Start and Stop.
@@ -1055,6 +1058,19 @@
       event.preventDefault();
       tap();
     }
+  });
+  // The microphone stopped in the app or unplugged: nothing more can be heard, so every note would be a miss.
+  lab.mic.onChange((on) => {
+    if (
+      on ||
+      inputSelect.value !== "mic" ||
+      !lab.clock.running ||
+      !yours().length
+    )
+      return;
+    lab.clock.stop();
+    $("error").textContent =
+      "The microphone went off. Press Play to use it again, or choose Tap.";
   });
   // With the microphone, each clap counts for the nearest note of the voice or voices you play
   // (both, on the shared downbeat). The tool's own notes coming back through the speaker don't.
@@ -1152,8 +1168,10 @@
       !record ||
       score > record.score ||
       (score === record.score && bpm > record.bpm)
-    )
+    ) {
       best[cycleRatio] = { score, bpm };
+      lab.save(preferences()); // now, not at Stop: a routine can move on without one
+    }
     summarise(bpm);
     forget(pass - 2);
   }

@@ -1,3 +1,4 @@
+import { cutName } from "../../services/files/cut-name";
 import { intlLocale, msg, t, tn } from "../../i18n";
 import { apiFetch, parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../../services/files/download";
@@ -51,12 +52,14 @@ export async function downloadTool(tool: Tool) {
 
 /** A download name for one tool in the all-tools zip. Duplicate titles get " (2)", " (3)", and so on. */
 export function exportFileName(title: string, used: Set<string>): string {
-  const cleaned = title
-    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/[. ]+$/g, "")
-    .slice(0, 80);
+  const cleaned = cutName(
+    title
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/[. ]+$/g, ""),
+    80,
+  );
   const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
   const base = !cleaned
     ? "Tool"
@@ -67,7 +70,7 @@ export function exportFileName(title: string, used: Set<string>): string {
   let count = 2;
   while (used.has(name.toLocaleLowerCase())) {
     const suffix = ` (${count})`;
-    name = `${base.slice(0, Math.max(1, 80 - suffix.length)).trim()}${suffix}.html`;
+    name = `${cutName(base, Math.max(1, 80 - suffix.length)).trim()}${suffix}.html`;
     count += 1;
   }
   used.add(name.toLocaleLowerCase());

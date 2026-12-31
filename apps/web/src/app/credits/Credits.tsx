@@ -27,7 +27,11 @@ import { BILLING } from "./Credits.messages";
 import { Text } from "../text/RichText";
 import styles from "./Billing.module.css";
 import { LoadFailed, explainError, useLoad } from "../load";
-import { ActionError, useResetOnReturn, useSignIn } from "../interaction/action";
+import {
+  ActionError,
+  useResetOnReturn,
+  useSignIn,
+} from "../interaction/action";
 import { Button, Card, Notice, PageHeader } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 
@@ -66,7 +70,10 @@ import {
 } from "./credit-math";
 
 export { toCredits };
-export { requestCreditRefund, type RefundResult } from "../../services/credits/billing";
+export {
+  requestCreditRefund,
+  type RefundResult,
+} from "../../services/credits/billing";
 import {
   lookUpOrder,
   requestCreditRefund,
@@ -141,6 +148,30 @@ export function BillingPanel() {
     setBusy("");
     credits.retry();
   });
+  const [returnSearch] = useState(() => location.search);
+  // Credits just bought: Stripe's word to the Worker can come seconds later. Read again behind the balance shown, and
+  // the builder is told, as the Workshop does (useGeneration.ts).
+  const { refreshFree } = ai;
+  useEffect(() => {
+    if (user.isGuest) return;
+    if (new URLSearchParams(returnSearch).get("credits") !== "bought") return;
+    const leaving = new AbortController();
+    const timers = [2_000, 6_000, 15_000, 40_000].map((ms) =>
+      setTimeout(() => {
+        refreshFree();
+        void readCredits(leaving.signal)
+          .then((now) => {
+            if (now && !leaving.signal.aborted) credits.set(now);
+          })
+          .catch(() => {});
+      }, ms),
+    );
+    return () => {
+      leaving.abort();
+      timers.forEach(clearTimeout);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- readCredits and credits.set are the same for one account
+  }, [returnSearch, auth, user, refreshFree]);
   const [error, setError] = useState("");
   const [refund, setRefund] = useState<
     "idle" | "busy" | "failed" | "nothing" | "went-through" | RefundResult
@@ -152,7 +183,6 @@ export function BillingPanel() {
   // Back from Stripe: say so once (checkout_returned), then send GA4's `purchase` (a Google Ads conversion)
   // only once the Worker confirms this account's order was paid, with its one analytics order id
   // (investigation 06). The order, pack and price leave the address so a reload or copied link carries none.
-  const [returnSearch] = useState(() => location.search);
   const measured = useRef(false);
   useEffect(() => {
     if (returnSearch !== location.search) return;
@@ -265,8 +295,10 @@ export function BillingPanel() {
             entry.amountMicro < 0 &&
             !known.has(entry.id),
         )
-      )
+      ) {
         setRefund("went-through");
+        refreshFree();
+      }
       return;
     }
     // The Worker looked and there is no bought credit left: an answer, not a failure to try again.
@@ -275,6 +307,7 @@ export function BillingPanel() {
       return;
     }
     setRefund(result);
+    refreshFree();
     setState((current) =>
       current
         ? {

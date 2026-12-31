@@ -229,7 +229,7 @@ export function ExcerptPicker({
       startEditing(await readScoreFile(file), file.name);
       setPasting(false);
     } catch (e) {
-      setError(`Couldn't read ${file.name}: ${(e as Error).message}`);
+      setError(`Couldn't read ${file.name}: ${plainMessage(e)}`);
     } finally {
       setBusy(false);
     }

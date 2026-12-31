@@ -85,7 +85,9 @@ export function ToolPageLayout({
     (direction: ToolDirection) => {
       if (
         !neighbors ||
-        !matchMedia("(max-width: 720px), (max-height: 500px)").matches
+        !matchMedia(
+          "(max-width: 720px), (max-width: 1020px) and (max-height: 500px)",
+        ).matches
       )
         return;
       if (
@@ -236,7 +238,10 @@ export function ToolPageLayout({
         >
           {about}
           {/* The sheet has the same commands as the ⋯ menu, as buttons, in the same order. */}
-          <AboutCommands commands={orderCommands(commands)} />
+          <AboutCommands
+            commands={orderCommands(commands)}
+            onPress={() => setSheet(false)}
+          />
         </ToolAbout>
       ) : (
         <section
@@ -270,7 +275,14 @@ export function ToolPageLayout({
   );
 }
 
-function AboutCommands({ commands }: { commands: readonly ToolCommand[] }) {
+function AboutCommands({
+  commands,
+  onPress,
+}: {
+  commands: readonly ToolCommand[];
+  /** Closes the sheet: what a command shows (a form, a note, what went wrong) is on the page under it. */
+  onPress: () => void;
+}) {
   if (commands.length === 0) return null;
   return (
     <div className={c("row about-commands")}>
@@ -289,7 +301,10 @@ function AboutCommands({ commands }: { commands: readonly ToolCommand[] }) {
             variant={command.danger ? "danger" : undefined}
             disabled={command.disabled}
             data-testid={command.testId}
-            onClick={command.onSelect}
+            onClick={() => {
+              onPress();
+              command.onSelect?.();
+            }}
           >
             {command.label}
           </Button>

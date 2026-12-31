@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "theory-calculator",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Theory Calculator",
     "description": "Press the notes you're playing on a keyboard, guitar, bass or staff and see what they are: the chord, interval or scale, and the keys they belong to. Or pick a chord, scale, interval or Roman numeral and see where its notes lie on your instrument. Play it to hear it.",
@@ -1397,8 +1397,48 @@
       .map((name) => ({ midi: Note.midi(name), name }));
     draw({ from: replacing ? "example" : "staff" });
   }
-  /** "C E G Bb" or "F#3 A3 C4" → notes; without octaves they stack upward. */
-  function readTyped(text) {
+  /**
+   * A typed word as a letter name: in German "H" → "B", "B" → "Bb", "Es4" → "Eb4"; in fixed do "Fa#" → "F#".
+   * Anything else stays as it is, so plain letters are read too where they mean one thing.
+   */
+  function lettered(word, system) {
+    if (system === "german") {
+      if (/^h(?!is|es)/i.test(word)) return `B${word.slice(1)}`;
+      if (/^b#/i.test(word)) return `B${word.slice(2)}`;
+      const [, letter, sign, octave = ""] =
+        /^([a-h])(isis|is|eses|es|sas|ses|s)?(\d+)?$/i.exec(word) ?? [];
+      if (!letter) return word;
+      if (/^b$/i.test(letter)) return sign ? word : `Bb${octave}`;
+      // Only E and A drop the e: Es, Eses, As, Ases (or Asas).
+      if (/^s/i.test(sign) && !/^[ea]$/i.test(letter)) return word;
+      const alt = { isis: "##", is: "#", eses: "bb", sas: "bb", ses: "bb" };
+      const natural = /^h$/i.test(letter) ? "B" : letter;
+      return `${natural}${sign ? (alt[sign.toLowerCase()] ?? "b") : ""}${octave}`;
+    }
+    if (system.startsWith("solfege")) {
+      const [, syllable, rest] =
+        /^(do|re|ré|mi|fa|sol|la|si|ti)([#bx]*\d*)$/i.exec(word) ?? [];
+      if (syllable)
+        return (
+          { d: "C", r: "D", m: "E", f: "F", l: "A", t: "B" }[
+            syllable[0].toLowerCase()
+          ] ?? (/^sol$/i.test(syllable) ? "G" : "B")
+        ).concat(rest);
+    }
+    return word;
+  }
+  /** What can be typed, for a word that isn't a note. */
+  const TYPED = {
+    letter: "Use A to G, with # or b.",
+    german: "Use C D E F G A H, B for B flat, and names like Fis and Es.",
+    solfege: "Use Do Re Mi Fa Sol La Si, with # or b.",
+    "solfege-ti": "Use Do Re Mi Fa Sol La Ti, with # or b.",
+  };
+  /**
+   * "C E G Bb" or "F#3 A3 C4" → notes; without octaves they stack upward. `system`: the note names it's typed
+   * in. What a routine gives or was saved is always in letters.
+   */
+  function readTyped(text, system = "letter") {
     const words = text
       .replace(/𝄪/gu, "##")
       .replace(/𝄫/gu, "bb")
@@ -1406,8 +1446,12 @@
       .replace(/♭/g, "b")
       .split(/[\s,+]+/)
       .filter(Boolean);
-    const read = (word) =>
-      Note.get(word[0].toUpperCase() + word.slice(1).replace(/x/g, "##"));
+    const read = (word) => {
+      const name = lettered(word, system);
+      return Note.get(
+        name[0].toUpperCase() + name.slice(1).replace(/x/g, "##"),
+      );
+    };
     const isNote = (word) => Math.abs(read(word).alt) < 3;
     unread = words.filter((word) => !isNote(word));
     const good = words.filter(isNote).map(read);
@@ -1429,7 +1473,7 @@
     showBoard(notes);
     const lost = fretted() && notes.some((n) => n.string === undefined);
     if (from !== "staff") light(notes, result.names, lost ? result.names : []);
-    if (from !== "typed") $("typed").value = result.names.map(pretty).join(" ");
+    if (from !== "typed") $("typed").value = result.names.map(say).join(" ");
     sounding = notes;
     legend(
       lost
@@ -1836,10 +1880,10 @@
     });
   $("typed").addEventListener("input", () => {
     example = false;
-    picked = placed(readTyped($("typed").value));
+    picked = placed(readTyped($("typed").value, $("names").value));
     draw({ from: "typed" });
     if (unread.length)
-      legend(`Not a note: ${unread.join(", ")}. Use A to G, with # or b.`);
+      legend(`Not a note: ${unread.join(", ")}. ${TYPED[$("names").value]}`);
   });
   $("clear").addEventListener("click", () => {
     example = false;

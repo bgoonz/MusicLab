@@ -45,11 +45,14 @@ describe("Tab & Riff Trainer: Undo belongs to one tab", () => {
 });
 
 describe("Tab & Riff Trainer: a passage without tab of its own", () => {
-  const tabOf = (passage: object): { tab: string } =>
-    runScript(`${cutScript(FILE, "function tabOf(")} return tabOf(passage);`, {
-      passage,
-      lab: { theory: { noteName: (midi: number) => `n${midi}` } },
-    });
+  const tabOf = (passage: object): { tab: string; tuning: string } =>
+    runScript(
+      `${cutScript(FILE, "function forBass(")} ${cutScript(FILE, "function tabOf(")} return tabOf(passage);`,
+      {
+        passage,
+        lab: { theory: { noteName: (midi: number) => `n${midi}` } },
+      },
+    );
   const measures = [0, 4, 8].map((start) => ({ start, length: 4 }));
   const note = (start: number, length: number, pitch = 64) => ({
     start,
@@ -73,6 +76,29 @@ describe("Tab & Riff Trainer: a passage without tab of its own", () => {
     });
     expect(bars(tab)).toEqual([4, 4, 4]);
     expect(tab).toBe("n64:1 n60:1 z:1 n62:1 | -:2 z:2 | z:1 n64:1 z:2");
+  });
+  /** A part's notes, one to a bar's quarter, as the tool puts them on a neck. */
+  const line = (pitches: number[], part: object = {}) => {
+    const { tab, tuning } = tabOf({
+      measures: [{ start: 0, length: pitches.length }],
+      notes: pitches.map((pitch, i) => ({ ...note(i, 1, pitch), measure: 0 })),
+      ...part,
+    });
+    return { tuning, notes: tab.match(/(?<=n)\d+/g)!.map(Number) };
+  };
+  it("puts a bass part that goes above C3 on a bass, as written", () => {
+    const pitches = [28, 40, 43, 48, 45, 40, 33, 28]; // E1 up to C3
+    expect(line(pitches)).toEqual({ tuning: "bass", notes: pitches });
+    const high = [40, 43, 48, 55]; // no low string in it, but it says what it is
+    expect(line(high, { part: "Electric Bass" }).tuning).toBe("bass");
+    expect(line([38, 45, 55], { clef: "bass" }).tuning).toBe("bass");
+  });
+  it("keeps a guitar tuned down, or with seven strings, a guitar", () => {
+    expect(line([38, 45, 50, 57]).tuning).toBe("guitar");
+    expect(line([35, 47, 52, 59]).tuning).toBe("guitar");
+    const low = { part: "Rhythm guitar" };
+    expect(line([38, 41, 43], low).tuning).toBe("guitar");
+    expect(line([28, 40, 48], { part: "Bass guitar" }).tuning).toBe("bass");
   });
   it("writes triplets that add up", () => {
     const third = 1 / 3;

@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
+import { leaveRow } from "../app/interaction/keep-place";
 import { VideoPanel } from "../sandbox/media/VideoPanel";
 import {
   appendVideo,
@@ -373,7 +374,8 @@ export function VideoResources({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() =>
+                    onClick={(event) => {
+                      const leave = leaveRow(event.currentTarget);
                       void run(
                         () =>
                           save((current) => ({
@@ -385,8 +387,8 @@ export function VideoResources({
                         kind === "lesson"
                           ? t("Video removed from the lesson.")
                           : t("Video removed from the routine."),
-                      )
-                    }
+                      ).then(leave);
+                    }}
                   >
                     {kind === "lesson"
                       ? t("Remove from lesson")
@@ -420,7 +422,8 @@ export function VideoResources({
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() =>
+                      onClick={(event) => {
+                        const leave = leaveRow(event.currentTarget);
                         void run(
                           () =>
                             save((current) => ({
@@ -432,8 +435,8 @@ export function VideoResources({
                           kind === "lesson"
                             ? t("Playlist unlinked from the lesson.")
                             : t("Playlist unlinked from the routine."),
-                        )
-                      }
+                        ).then(leave);
+                      }}
                     >
                       {t("Unlink playlist")}
                     </button>

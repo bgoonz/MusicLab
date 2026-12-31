@@ -2006,7 +2006,7 @@ const catalog: Catalog = {
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "Réglages › Practice Lab › Microphone",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab n'a pas l'autorisation d'utiliser le micro. Activez-la dans {setting}, puis réessayez.",
-  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "L'accès au micro a été bloqué. Pour le réactiver, ouvrez les réglages du site (l'icône à gauche de l'adresse), autorisez le micro, puis réessayez.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.": "L'accès au micro a été bloqué. Pour le réactiver, ouvrez les réglages du site (l'icône à gauche de l'adresse), autorisez le micro, puis réessayez. S'il y est déjà autorisé, autorisez aussi ce navigateur à utiliser le micro dans les réglages de votre appareil.",
 
   // services/sound/output-device.ts
   "this device's speaker": "le haut-parleur de cet appareil",
@@ -2565,6 +2565,11 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Pour les chanteurs\u00a0: sirènes, gammes de cinq notes et trilles des lèvres dans votre propre tessiture confortable, en montant d'un demi-ton à la fois jusqu'en haut, puis en redescendant.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Choisissez votre voix, ou appuyez sur «\u00a0Find my range\u00a0» et chantez une note grave facile, puis une aiguë facile. Choisissez un exercice et appuyez sur «\u00a0Start\u00a0»\u00a0: vous entendez la tonalité et le motif, puis vous le chantez à votre tour, ou vous chantez avec le piano. La tonalité monte d'un demi-ton à chaque fois jusqu'en haut de votre tessiture, puis redescend. Les flèches à côté de la tonalité vous mènent plus bas ou plus haut. Ne forcez jamais\u00a0: si une tonalité vous fatigue, descendez ou arrêtez.",
+  "This routine isn't shared any more. Your own copy stays in your routines.": "Cette routine n'est plus partagée. Votre copie reste dans vos routines.",
+  "Your recording is kept on this device. It's in Saved recordings.": "Votre enregistrement est conservé sur cet appareil. Il se trouve dans «\u00a0Enregistrements sauvegardés\u00a0».",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "Il n'y a plus de place pour Practice Lab sur cet appareil. Libérez de l'espace, puis réessayez.",
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "Ceci n'est pas sur cet appareil. Si vous l'avez enregistré dans votre compte, connectez-vous pour l'ouvrir.",
+  "This answer couldn't be saved.": "Cette réponse n'a pas pu être enregistrée.",
 };
 
 export default catalog;
