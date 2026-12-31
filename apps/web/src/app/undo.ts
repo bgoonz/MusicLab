@@ -52,7 +52,7 @@ export function showUndoFirst({
   const stop = subscribeUndo(() => {
     if (current === note) return;
     stop();
-    if (!undone.has(note)) forGood();
+    if (!pressed.has(note)) forGood();
   });
   return id;
 }
@@ -64,13 +64,25 @@ export function showNotice(message: string): number {
   return counter;
 }
 
+/** Undo at work or done. */
 const undone = new WeakSet<UndoNote>();
+/** Undo was asked for, whether it worked or not: what waits for it (showUndoFirst) is never done for good. */
+const pressed = new WeakSet<UndoNote>();
 
-/** Presses the message's button: `onUndo` runs once, however often it is pressed. False for a press too many. */
+/**
+ * Presses the message's button: `onUndo` runs once, however often it is pressed. False for a press too many.
+ * One that failed can be pressed again.
+ */
 export async function runUndo(note: UndoNote): Promise<boolean> {
   if (undone.has(note)) return false;
   undone.add(note);
-  await note.onUndo?.();
+  pressed.add(note);
+  try {
+    await note.onUndo?.();
+  } catch (error) {
+    undone.delete(note);
+    throw error;
+  }
   return true;
 }
 

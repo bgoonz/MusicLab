@@ -221,7 +221,11 @@ export class FirestoreToolRepository implements ToolRepository {
     return updated;
   }
 
-  async keepOnly(toolId: string, versionId: string) {
+  async keepOnly(
+    toolId: string,
+    versionId: string,
+    replaced: readonly string[],
+  ) {
     const [record, snapshot, all] = await Promise.all([
       this.get(toolId),
       getDoc(doc(this.#versions(toolId), versionId)),
@@ -230,7 +234,9 @@ export class FirestoreToolRepository implements ToolRepository {
     if (!record || !snapshot.exists()) throw new Error("Version not found.");
     const version = snapshot.data() as ToolVersionRecord;
     const kept = keptRecord(record, version);
-    const others = all.docs.filter((d) => d.id !== versionId);
+    const others = all.docs.filter(
+      (d) => d.id !== versionId && replaced.includes(d.id),
+    );
     // The tool points at the kept version before any other goes: stopped halfway, it still opens.
     const first = writeBatch(this.db);
     first.update(this.#tool(toolId), {

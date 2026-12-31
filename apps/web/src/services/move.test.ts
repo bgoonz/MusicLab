@@ -496,6 +496,23 @@ describe("bestOfBoth (C-1)", () => {
     });
   });
 
+  it("keeps the lower best of a copy that says the lowest is best", () => {
+    const mine = { best: 18, bestIs: "lowest" };
+    expect(bestOfBoth({ best: 40 }, mine, "my-copy-a1b2c3")).toEqual(mine);
+    expect(bestOfBoth(mine, { best: 40 }, "community:abc")).toEqual(mine);
+  });
+
+  it("keeps the answers of both sides in each of several tallies", () => {
+    expect(
+      bestOfBoth(
+        { tallies: { note: { C4: "110" }, interval: { "3": "1" } } },
+        { tallies: { note: { C4: "0", D4: "1" } } },
+      ),
+    ).toEqual({
+      tallies: { note: { C4: "1100", D4: "1" }, interval: { "3": "1" } },
+    });
+  });
+
   it("keeps the better record per key in bests, the way the reader compares them", () => {
     const account = {
       bests: {

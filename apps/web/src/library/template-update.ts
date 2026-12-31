@@ -100,7 +100,8 @@ export function dismiss(toolId: string, latest: number) {
  * Update a saved copy to the latest template. The copy keeps its id, title, and therefore its
  * settings and saved progress (both are filed under the tool id). With `keepOld`, the copy as it is
  * now is first saved as a separate tool ("… (old copy)") with its settings copied over, so nothing
- * of the musician's is lost. Returns the updated record and the old copy, if one was made.
+ * of the musician's is lost. Returns the updated record and the old copy, if one was made. `made` holds that
+ * copy between tries: pressed again after a failure, the update goes on with it instead of making another.
  */
 export async function updateToLatest(
   record: ToolRecord,
@@ -110,16 +111,24 @@ export async function updateToLatest(
     tools,
     progress,
     keepOld,
-  }: { tools: ToolRepository; progress: ProgressRepository; keepOld: boolean },
+    made = {},
+  }: {
+    tools: ToolRepository;
+    progress: ProgressRepository;
+    keepOld: boolean;
+    made?: { oldCopy?: ToolRecord };
+  },
 ): Promise<{ record: ToolRecord; tool: Tool; oldCopy: ToolRecord | null }> {
-  let oldCopy: ToolRecord | null = null;
-  if (keepOld) {
+  // Another tab or device can have saved a newer version than the page read: that is the one to keep.
+  const versions = await tools.versions(record.id);
+  if (keepOld && !made.oldCopy) {
+    const latest = (await tools.current(record.id))?.tool ?? current;
     const title = t("{title} (old copy)", { title: record.title }).slice(0, 80);
     const copy = asNewTool(
-      { ...current, manifest: { ...current.manifest, title } },
+      { ...latest, manifest: { ...latest.manifest, title } },
       title,
     );
-    oldCopy = (
+    made.oldCopy = (
       await tools.addVersion({
         tool: copy,
         label: t("Kept before updating to the latest {title}", {
@@ -133,6 +142,9 @@ export async function updateToLatest(
         ...(record.fromCommunity ? { fromCommunity: true as const } : {}),
       })
     ).record;
+  }
+  const oldCopy = made.oldCopy ?? null;
+  if (keepOld && oldCopy) {
     // The old copy keeps the settings it ran with.
     const saved = await progress.load(record.id);
     if (saved !== null) await progress.save(oldCopy.id, saved);
@@ -151,6 +163,14 @@ export async function updateToLatest(
     kind: "copied",
     basedOnVersion: template.manifest.version,
   });
-  const kept = await tools.keepOnly(updated.id, version.id);
+  // Without an old copy, a version the page never showed stays beside the update.
+  const replaced = versions.filter(
+    (v) => oldCopy || v.number <= record.versionCount,
+  );
+  const kept = await tools.keepOnly(
+    updated.id,
+    version.id,
+    replaced.map((v) => v.id),
+  );
   return { record: kept.record, tool: kept.version.tool, oldCopy };
 }

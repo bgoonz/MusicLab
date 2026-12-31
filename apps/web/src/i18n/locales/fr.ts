@@ -1173,7 +1173,6 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Votre navigateur redemande votre accord avant que Practice Lab ouvre {folder}.",
   "The browser didn't allow it. Try again.": "Le navigateur ne l'a pas autorisé. Réessayez.",
   "My files isn't set up in this browser.": "Mes fichiers n'est pas configuré dans ce navigateur.",
-  "Your files couldn't be listed. Try again.": "Impossible d'afficher vos fichiers. Réessayez.",
   "No files this can open yet": "Aucun fichier à ouvrir pour l'instant",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Rien dans Mes fichiers n'est d'un type que ceci ouvre ({types}). Ajoutez-en un sur la page Mes fichiers, ou ouvrez-en un depuis cet appareil.",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Rien dans Mes fichiers n'est d'un type que ceci ouvre. Ajoutez-en un sur la page Mes fichiers, ou ouvrez-en un depuis cet appareil.",
@@ -2478,6 +2477,17 @@ const catalog: Catalog = {
 
   // app/credit-math.ts
   "under 1": "moins de 1",
+  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Cet outil a été modifié dans un autre onglet ou sur un autre appareil. La version la plus récente est maintenant ici : essayez-la, puis choisissez à nouveau.",
+  "The picture was removed.": "L'image a été retirée.",
+  "Delete this comment?": "Supprimer ce commentaire ?",
+  "Its replies go too. It can't be undone.": "Ses réponses sont supprimées aussi. Cette action est irréversible.",
+  "Delete comment": "Supprimer le commentaire",
+  "No match among the {count} newest tools.": "Aucun résultat parmi les {count} outils les plus récents.",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "L'exportation est enregistrée, mais l'importation ne l'accepterait pas : ne supprimez rien en comptant dessus. {why}",
+  "Couldn't check whether you have files in cloud storage.": "Impossible de vérifier si vous avez des fichiers dans un stockage en ligne.",
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} n'est plus connecté. Reconnectez-le dans Mes fichiers.",
+  "Cloud storage": "Le stockage en ligne",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": {"one": "Impossible d'envoyer « {name} » vers {cloud}. Il est toujours ici.", "other": "Impossible d'envoyer {count} fichiers vers {cloud}, dont « {name} ». Ils sont toujours ici."},
 };
 
 export default catalog;

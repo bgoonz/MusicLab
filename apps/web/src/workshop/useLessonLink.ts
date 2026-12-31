@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { plainMessage } from "../app/load-state";
 import { useServices } from "../app/services";
 import type { LessonLink } from "../lessons/LessonPage";
 import { changeLesson } from "../services/lessons";
@@ -37,7 +38,7 @@ export function useLessonLink(lessonLink: LessonLink | null) {
       setFailure(null);
       return true;
     } catch (error) {
-      setFailure({ toolId, message: (error as Error).message });
+      setFailure({ toolId, message: plainMessage(error) });
       return false;
     }
   }

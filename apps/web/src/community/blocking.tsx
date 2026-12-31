@@ -20,17 +20,26 @@ export function useBlocking() {
   );
   const block = useCallback(
     (uid: string, name: string) => {
-      if (!uid || uid === FORMER_OWNER_ID || ids.has(uid)) return;
-      update({
-        blockedPeople: [...list, { uid, name: name.slice(0, 80) }].slice(-500),
-      });
+      if (!uid || uid === FORMER_OWNER_ID) return;
+      update(({ blockedPeople }) =>
+        blockedPeople.some((p) => p.uid === uid)
+          ? {}
+          : {
+              blockedPeople: [
+                ...blockedPeople,
+                { uid, name: name.slice(0, 80) },
+              ].slice(-500),
+            },
+      );
     },
-    [ids, list, update],
+    [update],
   );
   const unblock = useCallback(
     (uid: string) =>
-      update({ blockedPeople: list.filter((p) => p.uid !== uid) }),
-    [list, update],
+      update(({ blockedPeople }) => ({
+        blockedPeople: blockedPeople.filter((p) => p.uid !== uid),
+      })),
+    [update],
   );
   return { list, isBlocked, block, unblock };
 }

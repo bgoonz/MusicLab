@@ -251,6 +251,11 @@ export const SETTINGS = {
     exporting: msg("Exporting…"),
     exported: msg("Your export is downloading."),
     exportedToFiles: msg("Your export is in My files, in Backups."),
+    exportedTooBig: (why: string) =>
+      t(
+        "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}",
+        { why },
+      ),
     filesTitle: msg("Download your files"),
     filesBody: (count: number, size: string) =>
       tn(

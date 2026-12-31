@@ -36,6 +36,12 @@ const c = classes(styles);
 const byTitle = (a: SavedVideo, b: SavedVideo) =>
   a.title.localeCompare(b.title);
 
+/** Offline, a video this device never held can't be asked for: the list on screen has already been looked through. */
+export const notHere = (error: unknown): null => {
+  if ((error as { code?: unknown } | null)?.code === "unavailable") return null;
+  throw error;
+};
+
 export function YouTubeLibraryPage() {
   usePageMeta(
     t("YouTube library | Practice Lab"),
@@ -87,8 +93,10 @@ function YouTubeLibrary() {
   const search = query.trim().toLowerCase();
   const shown = (items ?? []).filter(
     (video) =>
-      (!categoryFilter || video.category.toLowerCase() === categoryFilter) &&
-      `${video.title} ${video.category}`.toLowerCase().includes(search),
+      // The one being edited stays, or what was typed in it would go with it.
+      video.id === editing ||
+      ((!categoryFilter || video.category.toLowerCase() === categoryFilter) &&
+        `${video.title} ${video.category}`.toLowerCase().includes(search)),
   );
 
   async function save(
@@ -100,7 +108,8 @@ function YouTubeLibrary() {
     const id = savedVideoId(videoId);
     if (
       !existing &&
-      (items?.some((video) => video.id === id) || (await videos.get(id)))
+      (items?.some((video) => video.id === id) ||
+        (await videos.get(id).catch(notHere)))
     ) {
       throw new Error(t("This video is already in your library."));
     }
@@ -301,7 +310,8 @@ function YouTubeLibrary() {
                           </button>
                           <div className={c("row wrap")}>
                             <Button
-                              disabled={deleting !== null}
+                              // One at a time: another would throw away what was typed.
+                              disabled={deleting !== null || editing !== null}
                               onClick={() => setEditing(video.id)}
                             >
                               {t("Edit")}

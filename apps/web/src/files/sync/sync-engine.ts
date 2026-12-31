@@ -74,6 +74,8 @@ export interface SyncStatus {
   kept: number;
   /** Of those waiting: big ones that go up on Wi-Fi, or with `sendNow()`. */
   held: number;
+  /** Names of those the cloud wouldn't take (or that can't be read here): they wait longer and longer, or `retryFailed()`. */
+  failed: readonly string[];
   /** The size of the file going up now, in bytes. */
   sending: number | null;
   /** The musician's cloud storage is full; uploads wait. */
@@ -162,6 +164,10 @@ export function isWaiting(record: SyncRecord): boolean {
   );
 }
 
+/** Its last try failed for a reason of its own, not the connection's. A delete has nothing left to show. */
+const isRefused = (record: SyncRecord): boolean =>
+  isWaiting(record) && !record.trash && record.problem === "failed";
+
 /** The size of what this record has to upload; null when it is a delete, a new place or nothing. */
 const toUpload = (record: SyncRecord): number | null =>
   isWaiting(record) &&
@@ -191,6 +197,7 @@ export class SyncEngine {
     uploading: null,
     kept: 0,
     held: 0,
+    failed: [],
     sending: null,
     full: false,
     syncedAt: null,
@@ -272,6 +279,19 @@ export class SyncEngine {
   async sendNow(): Promise<void> {
     for (const record of await this.#options.index.all())
       if (this.#isHeld(record)) this.#anyway.add(record.key);
+    await this.sync();
+  }
+
+  /** Tries the files the cloud wouldn't take again now, not once their wait is over. */
+  async retryFailed(): Promise<void> {
+    const { index } = this.#options;
+    this.#set({ failed: [] });
+    await this.change(async () => {
+      const failed = (await index.all()).filter(isRefused);
+      await index.write({
+        put: failed.map((record) => ({ ...record, retryAt: 0 })),
+      });
+    });
     await this.sync();
   }
 
@@ -411,6 +431,10 @@ export class SyncEngine {
       waiting: records.filter(isWaiting).length,
       kept: records.filter((record) => record.kept).length,
       held: records.filter((record) => this.#isHeld(record)).length,
+      failed: records
+        .filter(isRefused)
+        .map((record) => shownPlace(record)?.name ?? "")
+        .filter(Boolean),
       full: this.#full,
       heard: true,
     });

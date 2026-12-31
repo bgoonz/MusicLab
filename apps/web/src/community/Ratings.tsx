@@ -141,6 +141,8 @@ export function RatingsOf({
   }
 
   const writer = useRef(user);
+  /** What was changed here since the reading began: your review, arriving late, doesn't replace it. */
+  const touched = useRef({ rating: false, text: false });
   useEffect(() => {
     let live = true;
     // A rating picked before signing in stays; one by another account goes with it.
@@ -150,6 +152,7 @@ export function RatingsOf({
       setState({ kind: "idle" });
     }
     writer.current = user;
+    touched.current = { rating: false, text: false };
     setSummary(null);
     setMine(null);
     setFailed(false);
@@ -158,10 +161,8 @@ export function RatingsOf({
         .then((own) => {
           if (!live) return;
           // A rating picked before signing in stays until there's a saved one to show instead.
-          if (own) {
-            setRating(own.rating);
-            setText(own.text);
-          }
+          if (own && !touched.current.rating) setRating(own.rating);
+          if (own && !touched.current.text) setText(own.text);
         })
         .catch(() => live && setFailed(true));
     });
@@ -173,7 +174,7 @@ export function RatingsOf({
   }, [toolKey, community, user.id, tries]);
 
   async function save() {
-    if (!rating) return;
+    if (!rating || (canWrite && summary === null)) return;
     if (!canWrite) {
       setState({ kind: "idle" });
       await auth.signIn().catch((error: unknown) => {
@@ -304,6 +305,7 @@ export function RatingsOf({
             value={rating}
             onChange={(value) => {
               setRating(value);
+              touched.current.rating = true;
               setState({ kind: "idle" });
             }}
           />
@@ -320,6 +322,7 @@ export function RatingsOf({
                   data-testid="review-text"
                   onChange={(event) => {
                     setText(event.target.value);
+                    touched.current.text = true;
                     setState({ kind: "idle" });
                   }}
                 />
@@ -329,7 +332,12 @@ export function RatingsOf({
                   type="submit"
                   variant="primary"
                   data-testid="save-review"
-                  disabled={!rating || state.kind === "saving"}
+                  // Until your own review has been read, posting would write over it unseen.
+                  disabled={
+                    !rating ||
+                    state.kind === "saving" ||
+                    (canWrite && summary === null)
+                  }
                 >
                   {!canWrite
                     ? t("Sign in to post")

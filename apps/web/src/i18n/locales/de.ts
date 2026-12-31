@@ -1173,7 +1173,6 @@ const catalog: Catalog = {
   "Your browser wants your OK again before Practice Lab opens {folder}.": "Dein Browser fragt noch einmal nach deinem OK, bevor Practice Lab {folder} öffnet.",
   "The browser didn't allow it. Try again.": "Der Browser hat es nicht erlaubt. Versuch es noch einmal.",
   "My files isn't set up in this browser.": "Meine Dateien ist in diesem Browser nicht eingerichtet.",
-  "Your files couldn't be listed. Try again.": "Deine Dateien ließen sich nicht anzeigen. Versuch es noch einmal.",
   "No files this can open yet": "Noch keine Dateien, die sich hier öffnen lassen",
   "Nothing in My files is a kind this opens ({types}). Add one on the My files page, or open one from this device.": "Nichts in Meine Dateien hat eine Art, die sich hier öffnen lässt ({types}). Füge eine auf der Seite Meine Dateien hinzu oder öffne eine von diesem Gerät.",
   "Nothing in My files is a kind this opens. Add one on the My files page, or open one from this device.": "Nichts in Meine Dateien hat eine Art, die sich hier öffnen lässt. Füge eine auf der Seite Meine Dateien hinzu oder öffne eine von diesem Gerät.",
@@ -2478,6 +2477,17 @@ const catalog: Catalog = {
 
   // app/credit-math.ts
   "under 1": "unter 1",
+  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Dieses Tool wurde in einem anderen Tab oder auf einem anderen Gerät geändert. Jetzt ist die neueste Version hier: Probier sie aus und wähl dann noch einmal.",
+  "The picture was removed.": "Das Bild wurde entfernt.",
+  "Delete this comment?": "Diesen Kommentar löschen?",
+  "Its replies go too. It can't be undone.": "Auch die Antworten darauf werden gelöscht. Das lässt sich nicht rückgängig machen.",
+  "Delete comment": "Kommentar löschen",
+  "No match among the {count} newest tools.": "Kein Treffer unter den {count} neuesten Tools.",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "Der Export ist gespeichert, aber der Import würde ihn nicht wieder annehmen. Lösch deshalb nichts im Vertrauen darauf. {why}",
+  "Couldn't check whether you have files in cloud storage.": "Es konnte nicht geprüft werden, ob du Dateien im Cloud-Speicher hast.",
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} ist nicht mehr verbunden. Verbinde es in „Meine Dateien“ neu.",
+  "Cloud storage": "Cloud-Speicher",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": {"one": "„{name}“ konnte nicht an {cloud} gesendet werden. Die Datei ist noch hier.", "other": "{count} Dateien konnten nicht an {cloud} gesendet werden, darunter „{name}“. Sie sind noch hier."},
 };
 
 export default catalog;
