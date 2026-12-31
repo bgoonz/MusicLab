@@ -56,6 +56,12 @@ type D1 = {
 /** The start of the UTC day `now` is in, in ms. */
 export const dayStart = (now: number) => Math.floor(now / DAY_MS) * DAY_MS;
 
+/** When the next UTC day starts, in words true everywhere: "tomorrow" is hours off outside UTC. */
+export function untilNextDay(now: number): string {
+  const hours = Math.ceil((dayStart(now) + DAY_MS - now) / (60 * 60 * 1000));
+  return hours <= 1 ? "in an hour" : `in ${hours} hours`;
+}
+
 /**
  * A song that uses up a try: separated, or not reported yet and young enough to be running. The bind
  * parameter is the cut-off (now - PENDING_MS).
