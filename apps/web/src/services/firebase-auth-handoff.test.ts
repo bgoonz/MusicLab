@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 /** Sign-in links from the app on the website (firebase-auth.ts signInWithHandoff), Firebase faked. */
 const sdk = vi.hoisted(() => ({
   signInWithCustomToken: vi.fn(async () => ({})),
+  reauthenticateWithPopup: vi.fn(async () => ({})),
 }));
 
 vi.mock("../platform", () => ({ IS_NATIVE: false }));
@@ -22,6 +23,7 @@ vi.mock("firebase/auth", () => ({
     listener: (user: unknown) => void,
   ) => listener(auth.currentUser),
   signInWithCustomToken: sdk.signInWithCustomToken,
+  reauthenticateWithPopup: sdk.reauthenticateWithPopup,
 }));
 
 const store = new Map<string, string>();
@@ -47,6 +49,56 @@ function user(uid: string, displayName: string) {
     providerData: [],
   };
 }
+
+describe("a recent sign-in, on a browser a sign-in link signed in", () => {
+  const linked = (providerId: string, signInProvider = "custom") => ({
+    ...user("u1", "Ada"),
+    metadata: { lastSignInTime: new Date().toUTCString() },
+    providerData: [{ providerId }],
+    getIdTokenResult: async () => ({
+      authTime: new Date().toUTCString(),
+      signInProvider,
+    }),
+  });
+
+  it("asks a moment after the link, and not again once signed in", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const auth: { currentUser: unknown } = { currentUser: null };
+    const service = new FirebaseAuthService(auth as never);
+    await service.signInWithHandoff(customToken("u1"), () => true);
+    auth.currentUser = linked("google.com");
+    await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+    await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+  });
+
+  it("knows it from the token after the page was loaded again", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const confirm = async (current: unknown) => {
+      const service = new FirebaseAuthService({
+        currentUser: current,
+      } as never);
+      service.preparePopup();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await service.confirmRecentSignIn();
+    };
+    await confirm(linked("google.com", "google.com"));
+    expect(sdk.reauthenticateWithPopup).not.toHaveBeenCalled();
+    await confirm(linked("google.com"));
+    expect(sdk.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes by the link's age for an account that can't sign in again here", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const auth: { currentUser: unknown } = { currentUser: null };
+    const service = new FirebaseAuthService(auth as never);
+    await service.signInWithHandoff(customToken("u1"), () => true);
+    auth.currentUser = linked("apple.com");
+    await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).not.toHaveBeenCalled();
+  });
+});
 
 describe("FirebaseAuthService.signInWithHandoff", () => {
   it("signs a signed-out browser in without asking", async () => {

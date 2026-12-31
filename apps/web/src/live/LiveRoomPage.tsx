@@ -70,7 +70,8 @@ import {
   shouldAutoSave,
   withWholeTranscript,
 } from "./auto-save";
-import { noticeIsMine } from "./recording";
+import { noticeIsMine, whoRecords } from "./recording";
+import { nameSpeakers } from "./side-names";
 import { sentOrQueued } from "../services/queued-write";
 import { ActionError, useSignOut } from "../app/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
@@ -241,7 +242,7 @@ function Room({
   const [music, setMusic] = useState(true);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
   const [transcribe, setTranscribe] = useState(false);
-  const [segments, setSegments] = useState<TranscriptSegment[]>([]);
+  const [written, setWritten] = useState<TranscriptSegment[]>([]);
 
   // Join (or come back to) the room and claim this side of the call for this tab.
   useEffect(() => {
@@ -304,7 +305,7 @@ function Room({
           explainActionError(t("Lost the connection to the lesson."), e),
         ),
     );
-    const stopTranscript = watchTranscript(db, roomId, setSegments, () => {});
+    const stopTranscript = watchTranscript(db, roomId, setWritten, () => {});
     return () => {
       stopRoom();
       stopTranscript();
@@ -489,6 +490,14 @@ function Room({
   const foundSaved = useRef(false);
   const [joined] = useState(() => joinedHere(roomId, user.id));
   // Worked out once per change, not on every render (the call re-renders often while it runs).
+  const { hostId, hostName, guestName = null } = room ?? {};
+  const segments = useMemo(
+    () =>
+      hostId && hostName
+        ? nameSpeakers(written, { hostId, hostName, guestName })
+        : [],
+    [written, hostId, hostName, guestName],
+  );
   const text = useMemo(() => transcriptText(segments), [segments]);
   const lessonDate = room
     ? toDateKey(new Date(room.createdAt))
@@ -688,8 +697,8 @@ function Room({
         : null;
   // Someone who has gone isn't recording any more, even if their page closed before it could say so.
   const othersNotice =
-    room?.recordingBy && !recorder.recording && call.status !== "left"
-      ? room.recordingBy
+    room && role && !recorder.recording && call.status !== "left"
+      ? whoRecords(room, role)
       : null;
 
   if (!onPage) {

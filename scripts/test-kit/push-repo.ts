@@ -38,8 +38,12 @@ const clean = {
 export let repo = "";
 export let hub = "";
 export let first = "";
-export const sh = (args: string[], cwd = repo) =>
-  spawnSync("git", args, { cwd, encoding: "utf8", env: clean });
+export const sh = (args: string[], cwd = repo, env = {}) =>
+  spawnSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: { ...clean, ...env },
+  });
 export const git = (...args: string[]) => {
   const r = sh(args);
   if (r.status !== 0) throw Error(`git ${args.join(" ")}: ${r.stderr}`);

@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { formatElapsed, noticeIsMine, recordingName } from "./recording";
+import {
+  formatElapsed,
+  noticeIsMine,
+  recordingName,
+  whoRecords,
+} from "./recording";
 
 it("names a recording by the musician's own day, late in the evening too", () => {
   const late = new Date(2026, 11, 30, 23, 30).getTime();
@@ -24,4 +29,14 @@ it("clears only a notice this person left behind", () => {
   expect(noticeIsMine({ ...room, guestName: "Ana" }, "host", "Ana")).toBe(
     false,
   );
+});
+
+it("says the other person is recording, whatever name the line holds", () => {
+  const room = { recordingBy: "Ana", hostName: "Ana", guestName: "Ben" };
+  expect(whoRecords(room, "guest")).toBe("Ana");
+  // Ben wrote Ana's name in it.
+  expect(whoRecords(room, "host")).toBe("Ben");
+  expect(whoRecords({ ...room, recordingBy: null }, "host")).toBeNull();
+  // The guest's place is empty again: the line is all there is.
+  expect(whoRecords({ ...room, guestName: null }, "host")).toBe("Ana");
 });

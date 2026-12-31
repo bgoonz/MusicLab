@@ -75,6 +75,34 @@ test("a control keeps its place but not the private words in its name", async ({
   expect(text).not.toContain("Jordan");
 });
 
+test("messages, headings and aria-labels keep private words out too", async ({
+  page,
+}) => {
+  const text = await outline(
+    page,
+    `
+    <main>
+      <p role="status"><span data-help-private>Jordan Lee</span> is recording this lesson.</p>
+      <p role="alert">Couldn't open <b data-help-private>Jordan's song.mid</b></p>
+      <div class="banner">From <span data-help-private>Jordan</span>: hello</div>
+      <h2>Move <span data-help-private>Jordan's take</span></h2>
+      <h3><span data-help-private>Jordan only</span></h3>
+      <button aria-label="Jordan's video"><span data-help-private>Jordan's video</span></button>
+      <button aria-label="Move Jordan's video up" data-help-name="Move up">↑</button>
+      <input type="checkbox" aria-label="Practiced: Jordan's scale" data-help-name="Practiced">
+      <button aria-label="Close">x</button>
+    </main>`,
+  );
+  expect(text).not.toContain("Jordan");
+  expect(text).toContain("! is recording this lesson.");
+  expect(text).toContain("! Couldn't open");
+  expect(text).toContain("! From : hello");
+  expect(text).toContain("## Move");
+  expect(text).toContain('button "Move up"');
+  expect(text).toContain('checkbox "Practiced": off');
+  expect(text).toContain('button "Close"');
+});
+
 test("a dialog or menu inside a private area isn't read first, or at all", async ({
   page,
 }) => {

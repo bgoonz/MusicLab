@@ -19,6 +19,11 @@ export const TICKET_SECONDS = 120;
  * take under 3 minutes). After it, a ticket never used, or one whose report was lost, is given back.
  */
 export const PENDING_MS = 10 * 60 * 1000;
+/**
+ * How many tickets a person may take a day for each song they may separate. One never used, or whose song failed,
+ * is given back to them but still counts for everyone, so without this one person could use up everyone's day.
+ */
+const TICKETS_PER_SONG = 2;
 /** The ledger hold of a song paid for before 21 December 2026: `stems:<nonce>`. */
 export const STEMS_HOLD_PREFIX = "stems:";
 
@@ -34,7 +39,10 @@ export interface StemsLimits {
 /** Whether this person can separate a song now, before they send it. */
 export type StemsQuote =
   | { pay: "free"; left: number; of: number; signedIn: boolean }
-  | { pay: "none"; code: "stems_sign_in" | "stems_daily" | "stems_all" };
+  | {
+      pay: "none";
+      code: "stems_sign_in" | "stems_daily" | "stems_tries" | "stems_all";
+    };
 
 type D1 = {
   prepare(sql: string): {
@@ -83,7 +91,7 @@ export class StemsUses {
   ): Promise<StemsQuote> {
     const today = dayStart(now);
     const pending = now - PENDING_MS;
-    const [mine, net, all] = await Promise.all([
+    const [mine, net, mineGiven, netGiven, all] = await Promise.all([
       this.count(
         `kind = 'visitor' AND device = ? AND created_at >= ? AND ${used("?")}`,
         device,
@@ -96,14 +104,27 @@ export class StemsUses {
         today,
         pending,
       ),
+      this.count(
+        "kind = 'visitor' AND device = ? AND created_at >= ?",
+        device,
+        today,
+      ),
+      this.count(
+        "kind = 'visitor' AND network = ? AND created_at >= ?",
+        network,
+        today,
+      ),
       this.everyone(now),
     ]);
     const taken = Math.max(mine, net);
     if (taken >= limits.visitorDaily) return { pay: "none", code: "stems_sign_in" };
+    const tickets =
+      limits.visitorDaily * TICKETS_PER_SONG - Math.max(mineGiven, netGiven);
+    if (tickets <= 0) return { pay: "none", code: "stems_tries" };
     if (all >= limits.allDaily) return { pay: "none", code: "stems_all" };
     return {
       pay: "free",
-      left: limits.visitorDaily - taken,
+      left: Math.min(limits.visitorDaily - taken, tickets),
       of: limits.visitorDaily,
       signedIn: false,
     };
@@ -114,20 +135,23 @@ export class StemsUses {
     now: number,
     limits: StemsLimits,
   ): Promise<StemsQuote> {
-    const [mine, all] = await Promise.all([
+    const [mine, given, all] = await Promise.all([
       this.count(
         `uid = ? AND created_at >= ? AND ${used("?")}`,
         uid,
         dayStart(now),
         now - PENDING_MS,
       ),
+      this.count("uid = ? AND created_at >= ?", uid, dayStart(now)),
       this.everyone(now),
     ]);
     if (mine >= limits.accountDaily) return { pay: "none", code: "stems_daily" };
+    const tickets = limits.accountDaily * TICKETS_PER_SONG - given;
+    if (tickets <= 0) return { pay: "none", code: "stems_tries" };
     if (all >= limits.allDaily) return { pay: "none", code: "stems_all" };
     return {
       pay: "free",
-      left: limits.accountDaily - mine,
+      left: Math.min(limits.accountDaily - mine, tickets),
       of: limits.accountDaily,
       signedIn: true,
     };
@@ -150,6 +174,8 @@ export class StemsUses {
          SELECT ?1, 'visitor', ?2, ?3, ?4
          WHERE (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND device = ?2 AND created_at >= ?5 AND ${used("?6")}) < ?7
            AND (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND network = ?3 AND created_at >= ?5 AND ${used("?6")}) < ?7
+           AND (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND device = ?2 AND created_at >= ?5) < ?9
+           AND (SELECT COUNT(*) FROM stems_uses WHERE kind = 'visitor' AND network = ?3 AND created_at >= ?5) < ?9
            AND (SELECT COUNT(*) FROM stems_uses WHERE created_at >= ?5) < ?8`,
       )
       .bind(
@@ -161,6 +187,7 @@ export class StemsUses {
         now - PENDING_MS,
         limits.visitorDaily,
         limits.allDaily,
+        limits.visitorDaily * TICKETS_PER_SONG,
       )
       .run();
     if (took.meta.changes === 1) return "ok";
@@ -180,6 +207,7 @@ export class StemsUses {
         `INSERT INTO stems_uses (id, kind, uid, created_at)
          SELECT ?1, 'free', ?2, ?3
          WHERE (SELECT COUNT(*) FROM stems_uses WHERE uid = ?2 AND created_at >= ?4 AND ${used("?5")}) < ?6
+           AND (SELECT COUNT(*) FROM stems_uses WHERE uid = ?2 AND created_at >= ?4) < ?8
            AND (SELECT COUNT(*) FROM stems_uses WHERE created_at >= ?4) < ?7`,
       )
       .bind(
@@ -190,6 +218,7 @@ export class StemsUses {
         now - PENDING_MS,
         limits.accountDaily,
         limits.allDaily,
+        limits.accountDaily * TICKETS_PER_SONG,
       )
       .run();
     if (took.meta.changes === 1) return "ok";
