@@ -97,6 +97,18 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Moving My files between Google Drive and Dropbox, planned (Claude, cloud session)
+
+Branch `claude/zealous-euler-0hulgc`, part `none`: docs only, no app code changed. Bryan asked by voice for moving everything from Drive to Dropbox, and for splitting
+files between the two. [The plan](docs/plans/move-between-clouds.md).
+
+- **Recommended:** the move first, both directions, through the musician's browser and never our server. Each copy is checked by checksum; changing over and
+  removing the originals (to the trash) are two separate presses. The split comes later: the musician picks where new files go.
+- **Found in the code, a fault today:** the Worker can hold both connections and doesn't say which is in use, so a new device may open the other one. Step 1 fixes it.
+- **Not checked:** nothing was tried with a real account. The plan marks which API facts still have to be read or tried.
+
+**Next step:** Bryan's answers to the [four questions](docs/plans/move-between-clouds.md#questions-for-bryan). Then step 1, once the sync fixes of 30 December and Dropbox for staff are live.
+
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
 Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
