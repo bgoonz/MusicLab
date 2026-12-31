@@ -82,6 +82,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 31 Dec 21:49 UTC | Song Studio finishes while you're away, with named staffs and your separated songs in Settings; bug hunt round 10 with the privacy corrections; a clearer message when Google's check turns a browser away | sandbox, worker, app | `7292cf76` + this row | sandbox `c310c7d5`, worker `b85618a8`, app `b85618a8` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 31 Dec 20:41 UTC | A guide for each tool, with the tool on the page | worker, app | `141c48b8` + this row | worker `c310c7d5`, app `c310c7d5` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 31 Dec 20:03 UTC | Song Studio says how long Modal can keep a copy, and keeps finished notes for 10 minutes | sandbox, worker, app | `49729492` + this row | sandbox `eca899cc`, worker `eca899cc`, app `eca899cc` | Bryan: Yes, update it |
 | 31 Dec 19:28 UTC | Free tool builds for anyone, signed in or not, from a monthly pool; Dropbox in My files for everyone on the website | sandbox, worker, app | `5abf9195` + this row | sandbox `97d99260`, worker `992f83a2`, app `992f83a2` | Bryan (claude/free-builds-grouped): Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network. |
