@@ -91,13 +91,32 @@ function statusText({
   }
 }
 
+/** The screens for moving to the other service, for someone it is offered to. Without them the page is as it was. */
+function useMoveFiles(wanted: boolean) {
+  const [screens, setScreens] = useState<typeof import("./MoveFiles") | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!wanted) return;
+    let live = true;
+    import("./MoveFiles").then(
+      (loaded) => live && setScreens(loaded),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted]);
+  return wanted ? screens : null;
+}
+
 /** Google Drive or Dropbox in My files: how it is going, and what only the musician can decide. */
 export function DriveBar({
   state,
 }: {
   state: Extract<FilesState, { store: FileStore }>;
 }) {
-  const { sync, connect = [], store } = state;
+  const { sync, connect = [], store, move = null } = state;
   const status = useStatus(sync);
   const [busy, setBusy] = useState(false);
   // In a picked folder the files are the musician's own; when Drive is full, that says it.
@@ -105,6 +124,12 @@ export function DriveBar({
     state.status === "cloud" && Boolean(status?.waiting) && !status?.full,
   );
   const folder = useFolderButton(state, "sm");
+  const moving = useMoveFiles(move !== null);
+  // Once it was up to date the button stays: each round would take it away otherwise.
+  const upToDate =
+    status?.state === "idle" && !status.waiting && status.syncedAt !== null;
+  const [wasUpToDate, setWasUpToDate] = useState(false);
+  if (upToDate && !wasUpToDate) setWasUpToDate(true);
   // With a folder picked already, its own bar changes it.
   const choose = state.status === "cloud" ? folder.button : null;
   if (!sync || !status) {
@@ -176,6 +201,12 @@ export function DriveBar({
             <ConnectDrive key={each.service} connect={each} size="sm" again />
           ))}
           {choose}
+          {moving &&
+            move &&
+            wasUpToDate &&
+            move.inUse.service === sync.service && (
+              <moving.MoveButton sides={move} />
+            )}
           <Button
             size="sm"
             variant="ghost"
@@ -204,6 +235,7 @@ export function DriveBar({
         </span>
       </Card>
       {folder.problem}
+      {moving && move && <moving.MoveNotes sides={move} open={sync.service} />}
       {asks && (
         <SyncFolder
           sync={sync}

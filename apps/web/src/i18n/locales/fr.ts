@@ -189,9 +189,6 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "Auto n'a pas pu choisir cette fois, {model} est donc utilisé.",
   "Auto chose {model}: {reason}": "Auto a choisi {model}\u00a0: {reason}",
 
-  // app/ai/build-pool.ts
-  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Votre navigateur n'a pas pu être vérifié\u00a0: il ne peut donc pas obtenir de création gratuite sans compte. Rechargez la page, essayez un autre navigateur ou connectez-vous pour avoir vos propres créations gratuites.",
-
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "Impossible de vérifier votre IA gratuite. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "L'IA gratuite est en pause pour votre compte, car plusieurs de vos requêtes gratuites se sont terminées sans résultat. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter pour continuer. Si quelque chose ne va pas, envoyez un commentaire.",
@@ -207,6 +204,9 @@ const catalog: Catalog = {
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "Vous avez utilisé vos {count} requêtes d'IA gratuites pour les notes de cours et le planificateur. Elles sont valables une fois par compte et ne reviennent pas. Achetez des crédits dans Réglages › Forfait et facturation, ou ajoutez votre propre clé OpenRouter pour continuer à les utiliser.",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "Vous avez utilisé vos {count} requêtes d'IA gratuites pour les notes de cours et le planificateur. Elles sont valables une fois par compte et ne reviennent pas. Ajoutez votre propre clé OpenRouter pour continuer à les utiliser.",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "L'IA gratuite nécessite un compte. Connectez-vous pour obtenir {count} requêtes d'IA gratuites pour les notes de cours et le planificateur, ou ajoutez votre propre clé OpenRouter (sans connexion).",
+
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Votre navigateur n'a pas pu être vérifié\u00a0: il ne peut donc pas obtenir de création gratuite sans compte. Rechargez la page, essayez un autre navigateur ou connectez-vous pour avoir vos propres créations gratuites.",
 
   // app/ai/free-ai.tsx
   "the first {count} on {model}": "les {count} premières avec {model}",
@@ -1172,6 +1172,57 @@ const catalog: Catalog = {
   "{count} files on this device go to {cloud}.": { one: "{count} fichier de cet appareil ira dans {cloud}.", other: "{count} fichiers de cet appareil iront dans {cloud}." },
   "{count} files in this folder go to {cloud}.": { one: "{count} fichier de ce dossier ira dans {cloud}.", other: "{count} fichiers de ce dossier iront dans {cloud}." },
 
+  // files/connect/MoveFiles.tsx
+  "{count} GB": "{count} Go",
+  "Move to {cloud}": "Déplacer vers {cloud}",
+  "Moving My files": "Déplacement de Mes fichiers",
+  "My files uses {cloud} now. This device follows as soon as {cloud} can be reached.": "Mes fichiers utilise maintenant {cloud}. Cet appareil suivra dès que {cloud} sera joignable.",
+  "{cloud} is disconnected. Your files stay there.": "{cloud} est déconnecté. Vos fichiers y restent.",
+  "Disconnect {cloud}": "Déconnecter {cloud}",
+  "{cloud} is connected too. My files uses {other}.": "{cloud} est aussi connecté. Mes fichiers utilise {other}.",
+  "Move My files to {cloud}": "Déplacer Mes fichiers vers {cloud}",
+  "{count} files, {size}, are copied from {from} to your {to}, and each copy is checked. Nothing is removed from {from}.": { one: "{count} fichier, {size}, est copié de {from} vers votre {to}, et la copie est vérifiée. Rien n'est supprimé de {from}.", other: "{count} fichiers, {size}, sont copiés de {from} vers votre {to}, et chaque copie est vérifiée. Rien n'est supprimé de {from}." },
+  "There are no files in {cloud} to copy.": "Il n'y a aucun fichier à copier dans {cloud}.",
+  "Counting your files…": "Comptage de vos fichiers…",
+  "{cloud} couldn't be reached, so the files aren't counted.": "{cloud} est injoignable, les fichiers n'ont donc pas été comptés.",
+  "The files go through this device, so keep this page open. 1 GB takes about 15 minutes on ordinary home internet. You can stop and continue later.": "Les fichiers passent par cet appareil : gardez donc cette page ouverte. 1 Go prend environ 15 minutes avec une connexion ordinaire à la maison. Vous pouvez arrêter et reprendre plus tard.",
+  "This is easier on a computer: a phone stops copying when you leave the page.": "C'est plus facile sur un ordinateur : un téléphone arrête de copier quand vous quittez la page.",
+  "A free Dropbox account holds 2 GB in all. Check that yours has {size} free.": "Un compte Dropbox gratuit contient 2 Go en tout. Vérifiez que le vôtre a {size} de libre.",
+  "A free Google account holds 15 GB in all, with Gmail and Photos. Check that yours has {size} free.": "Un compte Google gratuit contient 15 Go en tout, Gmail et Photos compris. Vérifiez que le vôtre a {size} de libre.",
+  "Files you put in Google Drive's Practice Lab folder yourself aren't included: Practice Lab can't see them.": "Les fichiers que vous avez mis vous-même dans le dossier Practice Lab de Google Drive ne sont pas compris : Practice Lab ne peut pas les voir.",
+  "Start copying": "Lancer la copie",
+  "{done} of {files} files, {doneSize} of {size}": "{done} fichiers sur {files}, {doneSize} sur {size}",
+  "Stopped. What is copied stays in {cloud}.": "Arrêté. Ce qui est copié reste dans {cloud}.",
+  "Stop": "Arrêter",
+  "Copying in another tab": "Copie en cours dans un autre onglet",
+  "Pause": "Mettre en pause",
+  "Offline. It goes on by itself.": "Hors ligne. La copie reprendra toute seule.",
+  "Copying to {cloud}": "Copie vers {cloud}",
+  "Keep this page open.": "Gardez cette page ouverte.",
+  "{cloud} isn't connected any more.": "{cloud} n'est plus connecté.",
+  "{to} is full. {done} of {files} files are there. The other {count} are still in {from}.": { one: "{to} est plein. {done} fichiers sur {files} y sont. L'autre est toujours dans {from}.", other: "{to} est plein. {done} fichiers sur {files} y sont. Les {count} autres sont toujours dans {from}." },
+  "Continue": "Reprendre",
+  "Copying to {cloud} stopped at {done} of {files} files. What is copied stays there.": "La copie vers {cloud} s'est arrêtée à {done} fichiers sur {files}. Ce qui est copié y reste.",
+  "My files uses {cloud} now, on all your devices.": "Mes fichiers utilise maintenant {cloud}, sur tous vos appareils.",
+  "Use {cloud} anyway": "Utiliser {cloud} quand même",
+  "Use {cloud}": "Utiliser {cloud}",
+  "My files stays with {from}. The copies stay in {to}.": "Mes fichiers reste avec {from}. Les copies restent dans {to}.",
+  "Keep {cloud}": "Garder {cloud}",
+  "{done} of {files} files are in {cloud}. {count} couldn't be copied.": { one: "{done} fichiers sur {files} sont dans {cloud}. {count} n'a pas pu être copié.", other: "{done} fichiers sur {files} sont dans {cloud}. {count} n'ont pas pu être copiés." },
+  "All {count} files are in {cloud}, and every copy was checked.": { one: "Le fichier est dans {cloud}, et la copie a été vérifiée.", other: "Les {count} fichiers sont tous dans {cloud}, et chaque copie a été vérifiée." },
+  "There was nothing to copy.": "Il n'y avait rien à copier.",
+  "Use {to} for My files from now on? New files then go there, on all your devices. The files in {from} stay too.": "Utiliser désormais {to} pour Mes fichiers ? Les nouveaux fichiers iront alors là, sur tous vos appareils. Les fichiers de {from} restent aussi.",
+  "My files stops showing the {count} that couldn't be copied. They stay in {cloud}.": { one: "Mes fichiers n'affichera plus celui qui n'a pas pu être copié. Il reste dans {cloud}.", other: "Mes fichiers n'affichera plus les {count} qui n'ont pas pu être copiés. Ils restent dans {cloud}." },
+  "Too big to copy in a browser ({size})": "Trop volumineux pour être copié dans un navigateur ({size})",
+  "The copy couldn't be checked": "La copie n'a pas pu être vérifiée",
+  "One of the two services refused it": "L'un des deux services l'a refusé",
+  "Show them": "Les afficher",
+  "{count} files were copied to {cloud}.": { one: "{count} fichier a été copié vers {cloud}.", other: "{count} fichiers ont été copiés vers {cloud}." },
+  "Copy them to {cloud}": { one: "Le copier vers {cloud}", other: "Les copier vers {cloud}" },
+  "{count} files came into {cloud} since you moved.": { one: "{count} fichier est arrivé dans {cloud} depuis le déplacement.", other: "{count} fichiers sont arrivés dans {cloud} depuis le déplacement." },
+  "{cloud} is full.": "{cloud} est plein.",
+  "{count} files couldn't be copied to {to}. They stay in {from}.": { one: "{count} fichier n'a pas pu être copié vers {to}. Il reste dans {from}.", other: "{count} fichiers n'ont pas pu être copiés vers {to}. Ils restent dans {from}." },
+
   // files/connect/account-files.ts
   "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Votre compte n'a pas été supprimé : nous n'avons pas pu vérifier s'il y a des fichiers qui sont seulement dans ce navigateur. Rechargez la page et réessayez.",
   "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": { one: "{count} fichier est uniquement dans ce navigateur, pas dans votre stockage en ligne. Téléchargez-le ou supprimez-le d'abord dans Mes fichiers, puis supprimez votre compte.", other: "{count} fichiers sont uniquement dans ce navigateur, pas dans votre stockage en ligne. Téléchargez-les ou supprimez-les d'abord dans Mes fichiers, puis supprimez votre compte." },
@@ -1605,7 +1656,6 @@ const catalog: Catalog = {
   "Recently deleted ({count}): restore a tool": "Supprimés récemment ({count})\u00a0: restaurer un outil",
 
   // library/home/HomeSections.tsx
-  "Continue": "Reprendre",
   "All tools": "Tous les outils",
   "Couldn't save the routine. Try again.": "Impossible d'enregistrer la routine. Réessayez.",
   "Your routines": "Vos routines",
@@ -1794,7 +1844,6 @@ const catalog: Catalog = {
 
   // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "Looper\u00a0: vérification de l'entrée",
-  "Stop": "Arrêter",
   "Looper records in a moment": "Le looper enregistre dans un instant",
   "Looper recording": "Looper\u00a0: enregistrement",
   "Looper overdubbing layer {layer}": "Looper\u00a0: superposition de la couche {layer}",
@@ -2074,6 +2123,11 @@ const catalog: Catalog = {
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Connectez-vous pour garder votre score.** Sans connexion, il reste uniquement dans ce navigateur.",
 
+  // tool/MissingSetup.tsx
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Vous avez enregistré cette configuration avant de vous connecter, elle n'est donc pas encore dans votre compte. Rien n'est perdu : appuyez sur Transférer vers mon compte.",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "Cette configuration n'est pas sur cet appareil : l'outil s'ouvre tel que vous l'avez laissé. Si vous l'avez enregistrée dans votre compte, connectez-vous pour l'ouvrir.",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Cette configuration n'est plus dans votre bibliothèque : l'outil s'ouvre tel que vous l'avez laissé.",
+
   // tool/PermissionBadges.tsx
   "Uses the microphone": "Utilise le micro",
   "Uses MIDI keyboards": "Utilise les claviers MIDI",
@@ -2096,9 +2150,6 @@ const catalog: Catalog = {
   "Couldn't save the setup: {why}": "Impossible d'enregistrer la configuration : {why}",
   "Save setup": "Enregistrer la configuration",
   "Open the tool without it": "Ouvrir l'outil sans elle",
-  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Cette configuration n'est plus dans votre bibliothèque : l'outil s'ouvre tel que vous l'avez laissé.",
-  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Vous avez enregistré cette configuration avant de vous connecter, elle n'est donc pas encore dans votre compte. Rien n'est perdu : appuyez sur Transférer vers mon compte.",
-  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "Cette configuration n'est pas sur cet appareil : l'outil s'ouvre tel que vous l'avez laissé. Si vous l'avez enregistrée dans votre compte, connectez-vous pour l'ouvrir.",
   "Couldn't rename the setup: {why}": "Impossible de renommer la configuration : {why}",
   "Setup": "Configuration",
   "Setup name": "Nom de la configuration",

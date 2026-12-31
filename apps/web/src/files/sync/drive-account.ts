@@ -36,6 +36,8 @@ export interface Connections {
   available: ServiceId[];
   /** They sign in with Google, so there is no account to choose. */
   googleAccount: boolean;
+  /** Moving the files from one service to the other is on for this account. An older Worker doesn't say. */
+  canMove: boolean;
   connections: Connection[];
 }
 
@@ -79,11 +81,13 @@ export class DriveAccount {
     const answer = (await response.json()) as {
       available: string[];
       googleAccount?: boolean;
+      canMove?: boolean;
       connections: (Omit<Connection, "service"> & { service: string })[];
     };
     return {
       available: answer.available.filter(isService),
       googleAccount: answer.googleAccount === true,
+      canMove: answer.canMove === true,
       connections: answer.connections.flatMap(
         ({ service, id, ended, inUse = false, chosenAt = null }) =>
           isService(service) ? [{ service, id, ended, inUse, chosenAt }] : [],
@@ -108,6 +112,12 @@ export class DriveAccount {
       status?: string;
     };
     return status === "not_allowed" || status === "invalid" ? status : "failed";
+  }
+
+  /** My files uses this one from now on. */
+  async use(service: ServiceId): Promise<void> {
+    const response = await this.#ask("/cloud/use", { service });
+    if (!response.ok) throw new Error(`Use ${response.status}`);
   }
 
   /** Without a service, every key of the account goes. */

@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 31 December 2026: steps 1 to 3 are built, switched off** ([as built](#as-built)); steps 4 and 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
+**Status, 31 December 2026: steps 1 to 4 are built, switched off** ([as built](#as-built)); step 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -344,6 +344,20 @@ so it never runs today.
 - Another account of the same service is never a move: My files asks, as today.
 - **Going back** to an app from before this step: it looks for the browser's files in a folder of the new connection's own name, finds none, and downloads what it needs again. What had not gone up yet waits as "files of
   another account" with **Add them here**.
+
+**Step 4, the screens** (`connect/MoveFiles.tsx`; what the presses do is `sync/mover.ts`). Loaded only when our server says `canMove`, so for nobody else does the page or its code change.
+
+- The words are those of [the screens](#the-screens), with "Dropbox" and "Google Drive" changing places. For the way to Google Drive the note about room is "A free Google account holds 15 GB in all, with Gmail and Photos", above 15 GB.
+- **Copying only starts from a press,** also after the page was closed: it says where it stopped, with **Continue**. Going to another page of the app doesn't stop it. The screen stays on where the browser allows that.
+- **Use Dropbox** first copies what was saved since the copying ended. If one more file couldn't be copied then, it shows that instead of going on.
+- **Use Dropbox anyway** is one press, as everywhere in the app where nothing is lost: what becomes of the files that couldn't be copied stands beside it.
+- If the answer to **Use Dropbox** is lost, our server is asked what is in use, and the page goes by that.
+- **Late files** are looked for once each time the page is opened, only in the browser that made the copies.
+- **While both are connected** and nothing is going on, a line says so, with **Disconnect** for the one not in use.
+- **Signing out** stops the copying and takes the names out of its records; if the page was closed too soon for that, the next page does it. Deleting the account deletes the records.
+- Moving back clears the records of the first move, so its originals can't be removed any more after that.
+- Not in the phone apps. The switch going off stops what is being copied; **Continue** is there when it is on again.
+- Browser tests: `tests/e2e/library/move-clouds.spec.ts`, both ways.
 
 ## Bryan's answers
 

@@ -5,6 +5,7 @@ import type { ServiceId } from "../connect/cloud-name";
 import { DirectoryStore, type DirHandle } from "./directory-store";
 import { canPickFolder, cloudFlag, setFolderFlag } from "../flags";
 import type { FileStore } from "../store";
+import type { CloudService } from "../sync/cloud-service";
 import type { SyncStatus } from "../sync/sync-engine";
 
 /**
@@ -29,6 +30,8 @@ export type FilesState = BaseState & {
   earlier?: EarlierFiles | null;
   /** Nothing is offered because this browser could keep files, but doesn't here: nearly always a private window. */
   refused?: boolean;
+  /** Null where moving the files to the other service isn't offered. */
+  move?: CloudSides | null;
   /** It couldn't be asked whether this account has cloud storage connected: asks again. */
   unsure?: (() => void) | null;
 };
@@ -53,6 +56,32 @@ export interface Connect {
   start(from: string, how?: { aside?: Downloaded[] }): Promise<void>;
 }
 
+export interface CloudSide {
+  service: ServiceId;
+  /** The connection. */
+  id: string;
+}
+
+/** Google Drive and Dropbox as they stand, for moving everything from the one in use to the other (sync/mover.ts). */
+export interface CloudSides {
+  account: string;
+  inUse: CloudSide;
+  /** Without an id it has to be connected first, or again. */
+  other: { service: ServiceId; id: string | null };
+  /** For the other one. */
+  connect: Connect;
+  storage(side: CloudSide): CloudService;
+  /** My files uses this one from now on, on every device. */
+  use(service: ServiceId): Promise<void>;
+  /** Asks our server how things stand. */
+  recheck(): Promise<void>;
+  disconnectOther(): Promise<{ cancelled: boolean }>;
+  /** From now on this browser notes files' names, which go when signing out. */
+  named(): void;
+  /** What to end before another account, or none, is here. */
+  onLeave(stop: () => Promise<void>): void;
+}
+
 export interface DriveSync {
   service: ServiceId;
   status(): SyncStatus;
@@ -74,6 +103,7 @@ export interface CloudFiles {
   refused: boolean;
   unsure?: (() => void) | null;
   sync: DriveSync | null;
+  move?: CloudSides | null;
   /** The browser's own folder, while it holds My files. */
   inBrowser: FileStore | null;
   /** The picked folder, or the app's own, with sync, for the same folder without. */
@@ -211,14 +241,15 @@ let cloudWait = new Promise<void>((resolve) => (cloudKnown = resolve));
 
 function combined(): FilesState {
   if (!cloud) return base;
-  const { connect, sync, inBrowser, over, earlier, refused, unsure } = cloud;
+  const { connect, sync, inBrowser, over, earlier, refused, unsure, move } =
+    cloud;
   if (base.status === "ready" || base.status === "app")
     return over?.folder === base.store
-      ? { ...base, store: over.store, sync, connect, earlier }
+      ? { ...base, store: over.store, sync, connect, earlier, move }
       : { ...base, connect, earlier };
   if (base.status !== "none" && base.status !== "unavailable") return base;
   return inBrowser
-    ? { status: "cloud", store: inBrowser, sync, connect, earlier }
+    ? { status: "cloud", store: inBrowser, sync, connect, earlier, move }
     : { ...base, connect, earlier, refused, unsure };
 }
 

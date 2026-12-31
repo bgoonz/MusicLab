@@ -44,7 +44,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 new device no longer opens the wrong service when both are connected. Parts **worker,app** with migration `0029`. Nobody sees a change otherwise. [As built, and how to go back](docs/plans/move-between-clouds.md#as-built).
 **Step 2, the copier** (`apps/web/src/files/sync/cloud-move.ts`), is built and tested both ways with the pretend Drive and Dropbox; nothing opens it yet.
 **Step 3, the change-over** (`change-over.ts`), brings each device's files along once a service was chosen, which nobody can do yet.
-**Next:** step 4, the screens.
+**Step 4, the screens** (`MoveFiles.tsx`, `mover.ts`), show only when our server says `canMove`, so for nobody.
+**Next:** step 5, removing the originals.
 
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 

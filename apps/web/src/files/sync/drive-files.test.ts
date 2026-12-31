@@ -40,6 +40,8 @@ import { FakeDrive } from "./fake-drive";
 import { Dropbox } from "./dropbox";
 import { FakeDropbox } from "./fake-dropbox";
 import { GoogleDrive } from "./google-drive";
+import { MoveRecords } from "./move-records";
+import { Mover } from "./mover";
 import { fakeNetwork } from "./sync-harness";
 import { DeviceIndex } from "./sync-index";
 import { memoryLocks } from "./sync-locks";
@@ -79,6 +81,7 @@ class FakeWorker {
   /** From before it knew which one is in use. */
   old = false;
   available = ["google-drive"];
+  canMove = false;
   /** What the last start was for. */
   #started = "";
   /** The services named when disconnecting. */
@@ -104,6 +107,7 @@ class FakeWorker {
         return answer({
           available: this.on ? this.available : [],
           googleAccount: this.googleAccount,
+          canMove: this.canMove,
           connections: all.map(({ chosenAt = null, ...each }) => ({
             service: "google-drive",
             ...each,
@@ -128,6 +132,9 @@ class FakeWorker {
           service: this.#started,
         });
         return answer({});
+      case "/cloud/use":
+        all.find((each) => serviceOf(each) === service)!.chosenAt = Date.now();
+        return answer({ status: "ok" });
       case "/cloud/token":
         if (!this.on) return answer({ status: "off" }, 503);
         if (!drive) return answer({}, 404);
@@ -259,6 +266,8 @@ beforeEach(() => {
     },
   });
   vi.stubGlobal("location", { pathname: "/" });
+  if (typeof document === "undefined")
+    vi.stubGlobal("document", new EventTarget());
   vi.spyOn(console, "warn").mockImplementation(() => {});
   stopHearing = onAnnouncement((note) => heard.push(note));
 });
@@ -2378,6 +2387,66 @@ describe("after the musician moved to the other service", () => {
     expect([...all.entries.keys()]).toEqual([]);
     for (const id of ["connection-ana", "connection-box"])
       expect(await DeviceIndex.placesOf(id)).toEqual([]);
+  });
+
+  it("hands over both sides for moving only where that is on, and no names stay after signing out", async () => {
+    worker.seconds.set("ana", {
+      id: "connection-box",
+      ended: false,
+      service: "dropbox",
+    });
+    let files = newBrowser();
+    await files.follow(ana);
+    expect(filesState().move).toBeNull();
+    worker.canMove = true;
+    await files.recheck();
+    let sides = filesState().move!;
+    expect(sides).toMatchObject({
+      account: "ana",
+      inUse: { service: "google-drive", id: "connection-ana" },
+      other: { service: "dropbox", id: "connection-box" },
+    });
+    // Switched off meanwhile: what was going on stops.
+    const cut = new Mover(sides);
+    worker.canMove = false;
+    await files.recheck();
+    expect(filesState().move).toBeNull();
+    expect(cut.over).toBe(true);
+    worker.canMove = true;
+    await files.recheck();
+    // The same one while nothing changed: a look every few minutes mustn't end the copying.
+    sides = filesState().move!;
+    await files.recheck();
+    expect(filesState().move).toBe(sides);
+
+    await save("Take.m4a");
+    await has(drive, 1);
+    const mover = new Mover(sides);
+    await mover.open();
+    await mover.start();
+    expect(box.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+    const copies = new MoveRecords("connection-ana>connection-box");
+    const kept = async () => JSON.stringify(await copies.all());
+    expect(await kept()).toContain("Take.m4a");
+    await files.follow(null);
+    expect(mover.over).toBe(true);
+    expect(filesState().move).toBeFalsy();
+    expect(await copies.all()).toHaveLength(1);
+    expect(await kept()).not.toContain("Take.m4a");
+
+    // They can still go on, and use it: nothing is sent again.
+    files = reload();
+    await files.follow(ana);
+    const uploads = () => box.calls.filter((call) => /upload/.test(call));
+    const before = uploads().length;
+    const again = new Mover(filesState().move!);
+    await again.open();
+    expect(await again.use()).toBe(true);
+    await settled();
+    expect(using()).toBe("dropbox");
+    expect(uploads()).toHaveLength(before);
+    await files.forget("ana");
+    expect(await MoveRecords.of("ana")).toEqual([]);
   });
 
   describe("with a folder picked on this computer", () => {

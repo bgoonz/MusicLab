@@ -189,9 +189,6 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "今回は Auto が選べなかったため、{model} を使います。",
   "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
 
-  // app/ai/build-pool.ts
-  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "お使いのブラウザを確認できなかったため、アカウントなしの無料作成は利用できません。ページを再読み込みするか、別のブラウザを試すか、ログインして自分の無料作成を利用してください。",
-
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
@@ -207,6 +204,9 @@ const catalog: Catalog = {
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、自分の OpenRouter キーを追加してください。",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると、レッスンメモとプランナー用の AI リクエストが {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
+
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "お使いのブラウザを確認できなかったため、アカウントなしの無料作成は利用できません。ページを再読み込みするか、別のブラウザを試すか、ログインして自分の無料作成を利用してください。",
 
   // app/ai/free-ai.tsx
   "the first {count} on {model}": "最初の {count} 回は {model}",
@@ -1172,6 +1172,57 @@ const catalog: Catalog = {
   "{count} files on this device go to {cloud}.": "このデバイスの{count}個のファイルが {cloud} に入ります。",
   "{count} files in this folder go to {cloud}.": "このフォルダの{count}個のファイルが {cloud} に入ります。",
 
+  // files/connect/MoveFiles.tsx
+  "{count} GB": "{count} GB",
+  "Move to {cloud}": "{cloud} に移す",
+  "Moving My files": "マイファイルの移動",
+  "My files uses {cloud} now. This device follows as soon as {cloud} can be reached.": "マイファイルは {cloud} を使うようになりました。{cloud} に接続でき次第、このデバイスも切り替わります。",
+  "{cloud} is disconnected. Your files stay there.": "{cloud} の接続を解除しました。ファイルはそこに残ります。",
+  "Disconnect {cloud}": "{cloud} の接続を解除",
+  "{cloud} is connected too. My files uses {other}.": "{cloud} も接続しています。マイファイルは {other} を使っています。",
+  "Move My files to {cloud}": "マイファイルを {cloud} に移す",
+  "{count} files, {size}, are copied from {from} to your {to}, and each copy is checked. Nothing is removed from {from}.": "{count} 個のファイル（{size}）を {from} からあなたの {to} にコピーし、コピーを 1 つずつ確認します。{from} からは何も削除しません。",
+  "There are no files in {cloud} to copy.": "{cloud} にコピーするファイルはありません。",
+  "Counting your files…": "ファイルを数えています…",
+  "{cloud} couldn't be reached, so the files aren't counted.": "{cloud} に接続できなかったため、ファイルを数えられませんでした。",
+  "The files go through this device, so keep this page open. 1 GB takes about 15 minutes on ordinary home internet. You can stop and continue later.": "ファイルはこのデバイスを経由するので、このページを開いたままにしてください。一般的な家庭のインターネットで 1 GB に約 15 分かかります。途中で止めて、あとで続けることもできます。",
+  "This is easier on a computer: a phone stops copying when you leave the page.": "パソコンのほうが簡単です。スマートフォンでは、ページを離れるとコピーが止まります。",
+  "A free Dropbox account holds 2 GB in all. Check that yours has {size} free.": "無料の Dropbox アカウントの容量は全部で 2 GB です。{size} の空きがあるか確認してください。",
+  "A free Google account holds 15 GB in all, with Gmail and Photos. Check that yours has {size} free.": "無料の Google アカウントの容量は、Gmail とフォトを含めて全部で 15 GB です。{size} の空きがあるか確認してください。",
+  "Files you put in Google Drive's Practice Lab folder yourself aren't included: Practice Lab can't see them.": "Google ドライブの Practice Lab フォルダに自分で入れたファイルは含まれません。Practice Lab からは見えないためです。",
+  "Start copying": "コピーを始める",
+  "{done} of {files} files, {doneSize} of {size}": "{files} 個中 {done} 個、{size} 中 {doneSize}",
+  "Stopped. What is copied stays in {cloud}.": "停止しました。コピー済みのものは {cloud} に残ります。",
+  "Stop": "停止",
+  "Copying in another tab": "別のタブでコピー中",
+  "Pause": "一時停止",
+  "Offline. It goes on by itself.": "オフラインです。自動で再開します。",
+  "Copying to {cloud}": "{cloud} にコピー中",
+  "Keep this page open.": "このページを開いたままにしてください。",
+  "{cloud} isn't connected any more.": "{cloud} との接続が切れています。",
+  "{to} is full. {done} of {files} files are there. The other {count} are still in {from}.": "{to} の容量がいっぱいです。{files} 個中 {done} 個はそこにあります。残りの {count} 個はまだ {from} にあります。",
+  "Continue": "続ける",
+  "Copying to {cloud} stopped at {done} of {files} files. What is copied stays there.": "{cloud} へのコピーは {files} 個中 {done} 個で止まりました。コピー済みのものはそこに残ります。",
+  "My files uses {cloud} now, on all your devices.": "マイファイルは、すべてのデバイスで {cloud} を使うようになりました。",
+  "Use {cloud} anyway": "それでも {cloud} を使う",
+  "Use {cloud}": "{cloud} を使う",
+  "My files stays with {from}. The copies stay in {to}.": "マイファイルは引き続き {from} を使います。コピーは {to} に残ります。",
+  "Keep {cloud}": "{cloud} のままにする",
+  "{done} of {files} files are in {cloud}. {count} couldn't be copied.": "{files} 個中 {done} 個が {cloud} にあります。{count} 個はコピーできませんでした。",
+  "All {count} files are in {cloud}, and every copy was checked.": "{count} 個のファイルがすべて {cloud} に入り、すべてのコピーを確認しました。",
+  "There was nothing to copy.": "コピーするものはありませんでした。",
+  "Use {to} for My files from now on? New files then go there, on all your devices. The files in {from} stay too.": "これからマイファイルに {to} を使いますか？ 新しいファイルは、すべてのデバイスでそこに入ります。{from} のファイルも残ります。",
+  "My files stops showing the {count} that couldn't be copied. They stay in {cloud}.": "コピーできなかった {count} 個はマイファイルに表示されなくなります。{cloud} には残ります。",
+  "Too big to copy in a browser ({size})": "大きすぎてブラウザではコピーできません（{size}）",
+  "The copy couldn't be checked": "コピーを確認できませんでした",
+  "One of the two services refused it": "どちらかのサービスに拒否されました",
+  "Show them": "表示する",
+  "{count} files were copied to {cloud}.": "{count} 個のファイルを {cloud} にコピーしました。",
+  "Copy them to {cloud}": "{cloud} にコピーする",
+  "{count} files came into {cloud} since you moved.": "移したあと、{cloud} に {count} 個のファイルが入りました。",
+  "{cloud} is full.": "{cloud} の容量がいっぱいです。",
+  "{count} files couldn't be copied to {to}. They stay in {from}.": "{count} 個のファイルを {to} にコピーできませんでした。{from} に残ります。",
+
   // files/connect/account-files.ts
   "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "アカウントは削除されていません。このブラウザにしかないファイルがあるか確認できませんでした。ページを再読み込みして、もう一度お試しください。",
   "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": "{count}個のファイルはこのブラウザにしかなく、クラウドストレージにはありません。先にマイファイルでダウンロードするか削除してから、アカウントを削除してください。",
@@ -1605,7 +1656,6 @@ const catalog: Catalog = {
   "Recently deleted ({count}): restore a tool": "最近削除したもの（{count}）：ツールを復元",
 
   // library/home/HomeSections.tsx
-  "Continue": "続ける",
   "All tools": "すべてのツール",
   "Couldn't save the routine. Try again.": "ルーティンを保存できませんでした。もう一度お試しください。",
   "Your routines": "マイルーティン",
@@ -1794,7 +1844,6 @@ const catalog: Catalog = {
 
   // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "ルーパーが入力を確認中",
-  "Stop": "停止",
   "Looper records in a moment": "ルーパーはまもなく録音します",
   "Looper recording": "ルーパー録音中",
   "Looper overdubbing layer {layer}": "ルーパーがレイヤー{layer}を重ね録り中",
@@ -2074,6 +2123,11 @@ const catalog: Catalog = {
   // tool/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**ログインするとスコアを残せます。** ログインしていない場合、スコアはこのブラウザにだけ残ります。",
 
+  // tool/MissingSetup.tsx
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "そのセットアップはサインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "そのセットアップはこの端末にないため、ツールは前回の状態で開きました。アカウントに保存した場合は、サインインすると開けます。",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
+
   // tool/PermissionBadges.tsx
   "Uses the microphone": "マイクを使用",
   "Uses MIDI keyboards": "MIDI キーボードを使用",
@@ -2096,9 +2150,6 @@ const catalog: Catalog = {
   "Couldn't save the setup: {why}": "セットアップを保存できませんでした：{why}",
   "Save setup": "セットアップを保存",
   "Open the tool without it": "セットアップなしでツールを開く",
-  "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
-  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "そのセットアップはサインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
-  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "そのセットアップはこの端末にないため、ツールは前回の状態で開きました。アカウントに保存した場合は、サインインすると開けます。",
   "Couldn't rename the setup: {why}": "セットアップの名前を変更できませんでした：{why}",
   "Setup": "セットアップ",
   "Setup name": "セットアップ名",

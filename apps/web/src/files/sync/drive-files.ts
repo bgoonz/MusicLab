@@ -21,6 +21,7 @@ import {
   setCloudFiles,
   type Connect,
   type DriveSync,
+  type CloudSides,
 } from "../storage/location";
 import { setDownloadOffer, TabBlocked, type Downloaded } from "../saving/offer";
 import { saveToMyFiles } from "../saving/save";
@@ -132,6 +133,8 @@ interface Known {
   /** The browser's folder of a connection, where that isn't called after it (`movedOn`). */
   folders?: Record<string, string>;
   on?: boolean;
+  /** This browser notes files' names for a move, until they sign out. */
+  named?: boolean;
   offered?: boolean;
   /** How often they said "Not now", and until when nothing offers to connect by itself. */
   notNow?: number;
@@ -226,6 +229,20 @@ function movedOn(uid: string, now: Connection) {
       [id]: folderName(now.id),
     },
   });
+}
+
+/** Signed out: what is known of a move keeps no names. Also where the page was closed before that was done. */
+async function forgetNames(here: string | undefined) {
+  for (const [uid, { named }] of Object.entries(allKnown())) {
+    if (!named || uid === here) continue;
+    try {
+      for (const { id } of await MoveRecords.of(uid))
+        await new MoveRecords(id).rest();
+      setKnown(uid, { named: false });
+    } catch (error) {
+      console.warn("My files couldn't forget the files' names yet", error);
+    }
+  }
 }
 
 const isMoved = (id: string) =>
@@ -372,6 +389,10 @@ export class DriveFiles {
   /** Because this browser doesn't keep files here. */
   #refused = false;
   #googleAccount = false;
+  /** For moving the files to the other service; null where that isn't offered. */
+  #sides: CloudSides | null = null;
+  /** Ends the copying. */
+  #stopMove: (() => Promise<void>) | null = null;
   /** The Worker hasn't answered yet: ask again. */
   #unsure = false;
   /** The files here couldn't go along to the service that is in use now, so the old one is still open: try again. */
@@ -419,8 +440,13 @@ export class DriveFiles {
     this.#followed = true;
     for (const listener of this.#listeners) listener();
     const mine = this.#account;
+    const stopMove = this.#stopMove;
+    this.#stopMove = null;
+    this.#sides = null;
     return this.#next(async () => {
+      await stopMove?.();
       await this.#leave();
+      await forgetNames(mine?.account.id);
       // Somebody is signed in again: what was left is theirs to see in My files, or not theirs to remove.
       if (mine) takeSession(LEFT);
       if (this.#account !== mine) return;
@@ -501,6 +527,7 @@ export class DriveFiles {
     const root = on && !app ? await this.deps.root() : null;
     if (!on || !(app ? await app() : root)) {
       this.#offers = [];
+      if (on !== null) this.#sides = null;
       this.#refused = Boolean(on) && !app && hasParts();
       // Not known yet isn't off: things stay as this browser last saw them.
       if (on === null && known?.on && known.id)
@@ -517,7 +544,7 @@ export class DriveFiles {
     }
     if (this.#account !== account) return;
     this.#unsure = false;
-    const { connections, available, googleAccount } = answer;
+    const { connections, available, googleAccount, canMove } = answer;
     this.#googleAccount = googleAccount;
     // One at a time. With two (connected on two devices, or for moving the files), it is the one the musician chose.
     // Before anyone chose, this browser goes on with the one it knows, and a new one opens what the others use.
@@ -541,6 +568,13 @@ export class DriveFiles {
         : now.ended
           ? [now.service]
           : [];
+    this.#sides =
+      now && canMove && !app ? this.#sidesOf(account, now, connections) : null;
+    // Switched off, or nothing is connected: what was being copied stops too, and can go on another time.
+    if (!this.#sides) {
+      void this.#stopMove?.();
+      this.#stopMove = null;
+    }
     if (now) {
       movedOn(uid, now);
       connected(uid, now);
@@ -548,6 +582,39 @@ export class DriveFiles {
     }
     if (allKnown()[uid]) setKnown(uid, { on: false });
     return this.#rest();
+  }
+
+  /** The one in use and the other one, for moving. The same object while nothing changed. */
+  #sidesOf(
+    account: DriveAccount,
+    { service, id }: Connection,
+    connections: readonly Connection[],
+  ): CloudSides {
+    const second: ServiceId =
+      service === "dropbox" ? "google-drive" : "dropbox";
+    const live = connections.find(
+      (each) => each.service === second && !each.ended,
+    );
+    const other = { service: second, id: live?.id ?? null };
+    const was = this.#sides;
+    if (was?.inUse.id === id && was.other.id === other.id) return was;
+    return {
+      account: account.account.id,
+      inUse: { service, id },
+      other,
+      connect: this.#connect(second),
+      storage: (side) =>
+        this.deps.service(side.service, account.tokens(side.service, side.id)),
+      use: (chosen) => account.use(chosen),
+      recheck: () => this.recheck(),
+      disconnectOther: async () => {
+        const answer = await account.disconnect(second);
+        await this.recheck();
+        return answer;
+      },
+      named: () => setKnown(account.account.id, { named: true }),
+      onLeave: (stop) => (this.#stopMove = stop),
+    };
   }
 
   /** After the folder was picked, allowed or given up. */
@@ -908,6 +975,7 @@ export class DriveFiles {
       refused: this.#refused,
       unsure: this.#unsure ? () => void this.recheck() : null,
       sync: open?.sync ?? null,
+      move: this.#sides,
       inBrowser,
       over: open?.folder ? { folder: open.folder, store: open.store } : null,
       earlier: this.#earlier
