@@ -129,9 +129,7 @@ describe("REFERENCE.md: elements that read their attributes once", () => {
   it.each(["beats", "pads", "slider", "tempo", "keyboard", "fretboard"])(
     "names <lab-%s> only while it does",
     (name) => {
-      const said = /^((?:`<lab-[^\n]*\n)+)attributes once,/m.exec(
-        reference,
-      )![1]!;
+      const said = /^(`<lab-[^.]*?)\sattributes once,/m.exec(reference)![1]!;
       const source = readFileSync(new URL(`${name}.ts`, elements), "utf8");
       expect(said.includes(`\`<lab-${name}>\``)).toBe(
         !source.includes("observedAttributes"),

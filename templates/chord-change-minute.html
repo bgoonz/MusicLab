@@ -732,8 +732,9 @@
     tempoSave = 0;
     lab.save(preferences());
   }
-  for (const leaving of ["beforeunload", "pagehide"])
-    window.addEventListener(leaving, () => tempoSave && saveTempo());
+  const leave = () => tempoSave && saveTempo();
+  window.addEventListener("beforeunload", leave);
+  window.addEventListener("pagehide", leave);
   $("pairs").addEventListener("change", () => {
     if (!$("pairs").value) return;
     [inputs.chordA.value, inputs.chordB.value] = $("pairs").value.split(" ");
