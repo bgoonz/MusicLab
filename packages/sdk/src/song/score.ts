@@ -734,6 +734,24 @@ function soundingBars(
     : bars.length;
 }
 
+/**
+ * Add a chord where the harmony changes. A stretch with no chord ("N.C.": a drum break) ends the one before
+ * it, so the chart doesn't say it goes on; there is none before the first chord.
+ */
+function addChord(chords: SongScore["chords"], start: number, heard: string) {
+  const text = heard === "-" ? "N.C." : heard;
+  const last = chords.at(-1);
+  if (last ? last.text === text : text === "N.C.") return;
+  if (last && start <= last.start) {
+    // Rounded onto the start of a stretch without one: the chord is what is there.
+    if (last.text !== "N.C.") return;
+    if (chords.at(-2)?.text === text) chords.pop();
+    else last.text = text;
+    return;
+  }
+  chords.push({ start, text });
+}
+
 /** No notes to write (none heard, or not listened for yet): the song map's own bars, with their chords. */
 function chordsAlone(
   title: string,
@@ -747,12 +765,10 @@ function chordsAlone(
   const chords: SongScore["chords"] = [];
   bars.forEach((bar, b) =>
     bar.chords.forEach((c, half) => {
-      if (c.text === "N.C." || c.text === "-") return;
-      if (chords.at(-1)?.text === c.text) return;
       const late = half
         ? Math.ceil(meter.beats / 2) * (perBar / meter.beats)
         : 0;
-      chords.push({ start: b * perBar + late, text: c.text });
+      addChord(chords, b * perBar + late, c.text);
     }),
   );
   return {
@@ -877,8 +893,6 @@ function harmony(
   map.bars.forEach((bar, b) => {
     const end = map.bars[b + 1]?.time ?? analysis.end ?? bar.time + 2;
     bar.chords.forEach((c, half) => {
-      if (c.text === "N.C." || c.text === "-") return;
-      if (chords.at(-1)?.text === c.text) return;
       const time =
         bar.chords.length === 2 && half === 1 ? (bar.time + end) / 2 : bar.time;
       let start = Math.round(rhythm.ticksAt(time) / beat) * beat;
@@ -886,9 +900,7 @@ function harmony(
       const line = Math.round(start / perBar) * perBar;
       if (half === 0 && Math.abs(start - line) <= beat) start = line;
       if (start >= bars * perBar) return;
-      const last = chords.at(-1);
-      if (last && start <= last.start) return;
-      chords.push({ start, text: c.text });
+      addChord(chords, start, c.text);
     });
   });
   // Less than a bar before the first one: the same chord from the start.

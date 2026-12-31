@@ -292,3 +292,8 @@ describe("keyboard voicings spell notes in the chord", () => {
     expect(guitar("E")[0]!.notes).toContain("G#3");
   });
 });
+
+it("voiceLead gives nothing for an empty progression", () => {
+  expect(voiceLead([], {})).toEqual([]);
+  expect(voiceLead([], { instrument: "guitar" })).toEqual([]);
+});
