@@ -86,6 +86,11 @@ export type MediaPartInstrument = (typeof MEDIA_PART_INSTRUMENTS)[number];
 /** One instrument's notes, as the model labelled them (`instrument` may name one it wasn't told of). */
 export const TranscribedPartSchema = z.object({
   instrument: z.string().min(1).max(40),
+  /**
+   * Other instruments asked for whose notes are in this list too: the model that wrote it doesn't say which of
+   * them plays (a separated song's keys, or its strings and winds). Added 31 December 2026.
+   */
+  with: z.array(z.string().min(1).max(40)).max(24).optional(),
   notes: SongNotesSchema,
 });
 export type TranscribedPart = z.infer<typeof TranscribedPartSchema>;
@@ -99,6 +104,7 @@ export const MEDIA_MODEL_PARTS = [
   "voice",
   "drums",
 ] as const;
+export type MediaModelPart = (typeof MEDIA_MODEL_PARTS)[number];
 const ModelIdSchema = z.string().regex(/^[a-z0-9-]{1,32}$/);
 /**
  * The models offered for one part, the one Auto uses first. Only from an app whose init says `mediaModels`: today a
@@ -207,6 +213,26 @@ export const TranscribeRangeSchema = z
     ({ from, to }) => from === undefined || to === undefined || to > from,
     { message: "to must be after from" },
   );
+
+/**
+ * lab.media.carryOn: what the app is to finish with the open song when the musician goes to another page before it is
+ * done (31 December 2026). Told as the work starts and null once it is over, so the app knows it when the tool is gone.
+ */
+export const CarryOnSchema = z.object({
+  title: z.string().max(200),
+  /** The notes too. False: only what the app separates (a question about them is still open). */
+  write: z.boolean(),
+  /** There is a page already: a separation that fails then has nothing else to finish. */
+  written: z.boolean(),
+  /** The instruments named, when their notes may be sent to be written apart. */
+  instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16).optional(),
+  models: MediaModelChoiceSchema.optional(),
+  /** One instrument's page: the whole recording, separated or not. */
+  whole: z.boolean(),
+  layout: z.enum(["auto", "line", "chords", "piano", "band"]),
+  strums: z.boolean(),
+});
+export type CarryOn = z.infer<typeof CarryOnSchema>;
 
 /**
  * lab.media.analyze: what a chord chart needs from the open recording (Task 11 of

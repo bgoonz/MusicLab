@@ -51,7 +51,7 @@
   "score-player-practice.spec.ts › a two-bar count-in, once, in three at half speed; an old switch still counts (A02)": 16,
   "score-player-practice.spec.ts › looking ahead (A09) › scrolling while it plays stays put with the notes lighting, until Back to playing": 12,
   "score-player-practice.spec.ts › sixteenths under a swing direction play long and short; the bar lasts as long (A12)": 16,
-  "score-stave-isolate.spec.ts › a quartet: tap a stave to show it alone while all four parts play on, then show them all again": 13,
+  "score-stave-isolate.spec.ts › a quartet: press a clef to show its stave alone while all four parts play on, a bar to go there, then show them all again": 13,
   "settings-link.spec.ts › a community tool's page makes the link too; a tool without settings shows no control": 16,
   "setups.spec.ts › two named setups of one tool open from the Library and keep their own state": 26,
   "sight-reading-listen.spec.ts › played right at your own pace: every note green and a pass": 12,

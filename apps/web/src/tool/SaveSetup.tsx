@@ -1,6 +1,6 @@
 import { RetryNotice } from "../app/interaction/RetryNotice";
 import { composing, isEnter, type SettingValues } from "@practice-lab/protocol";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/interaction/classes";
 import { useLoad } from "../app/load";
@@ -31,6 +31,29 @@ import shared from "./SettingsLink.module.css";
 import styles from "./SaveSetup.module.css";
 
 const c = classes(styles, shared);
+
+// Only a link to a setup that isn't here needs it, and it brings the code that moves everything to an account. If that
+// can't be downloaded, the plain words.
+const MissingSetup = lazy(() =>
+  import("./MissingSetup").then(
+    (m) => ({ default: m.MissingSetup }),
+    () => ({ default: SetupGone }),
+  ),
+);
+
+function SetupGone() {
+  return (
+    <Notice
+      role="status"
+      className={c("tool-before", "shared-notice")}
+      data-testid="setup-missing"
+    >
+      {t(
+        "That setup isn't in your Library any more, so the tool opened as you last left it.",
+      )}
+    </Notice>
+  );
+}
 
 /**
  * A named setup on a tool page (docs/features/setups.md): `?setup=<id>` opens the tool in that setup's own
@@ -125,15 +148,14 @@ export function useToolSetup(
       }
     />
   ) : missing ? (
-    <Notice
-      role="status"
-      className={c("tool-before", "shared-notice")}
-      data-testid="setup-missing"
-    >
-      {t(
-        "That setup isn't in your Library any more, so the tool opened as you last left it.",
-      )}
-    </Notice>
+    <Suspense fallback={null}>
+      <MissingSetup
+        key={wanted}
+        id={wanted}
+        tool={tool?.ref ?? null}
+        onMoved={read.retry}
+      />
+    </Suspense>
   ) : null;
 
   return {

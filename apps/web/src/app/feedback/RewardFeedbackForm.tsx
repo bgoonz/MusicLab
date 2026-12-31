@@ -121,7 +121,8 @@ export function RewardFeedbackForm({
       setState({ kind: "sent" });
       // What was typed while it was on its way stays.
       setMessage((now) => (now === message ? "" : now));
-      // A heads-up email for the maintainer; the feedback is already saved, so a failure here is fine.
+      // A heads-up email for the maintainer; the feedback is already saved, so a failure here is fine. It doesn't say
+      // whose it is: the admin page does, until the account is deleted, and a sent email can't forget.
       if (FEEDBACK_FORM) {
         void deliverFeedback({
           formId: FEEDBACK_FORM,
@@ -131,7 +132,7 @@ export function RewardFeedbackForm({
           email: "",
           page,
           subject: `Practice Lab: feedback for credits (${topic})`,
-          extra: { account: user.id, feedback: saved.id },
+          extra: {},
         }).catch(() => {});
       }
     } catch (error) {

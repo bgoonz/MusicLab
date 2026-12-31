@@ -426,7 +426,12 @@ describe("lab.media.analyze", () => {
 });
 
 describe("lab.media hears a whole song", () => {
-  const note = (time: number) => ({ midi: 60, time, duration: 1, velocity: 0.5 });
+  const note = (time: number) => ({
+    midi: 60,
+    time,
+    duration: 1,
+    velocity: 0.5,
+  });
   const song = { from: 0, to: 70 };
 
   it("asks a new app once, for the lines too, and follows its progress", async () => {
@@ -439,7 +444,12 @@ describe("lab.media hears a whole song", () => {
         listener({ kind: "transcribing", fraction: 0.5 });
         // The chord analysis beside it has its own progress.
         listener({ kind: "analysis", fraction: 0.9 });
-        return { notes: [note(1)], lines: { solo: [], melody: [], bass: [] }, seconds: 70, truncated: false };
+        return {
+          notes: [note(1)],
+          lines: { solo: [], melody: [], bass: [] },
+          seconds: 70,
+          truncated: false,
+        };
       },
       (l) => {
         listener = l;
@@ -449,7 +459,11 @@ describe("lab.media hears a whole song", () => {
       true,
     );
     const progress: number[] = [];
-    const heard = await media.transcribe({ ...song, lines: true, onProgress: (f) => progress.push(f) });
+    const heard = await media.transcribe({
+      ...song,
+      lines: true,
+      onProgress: (f) => progress.push(f),
+    });
     expect(heard.lines).toBeDefined();
     expect(asked).toEqual([{ ...song, lines: true }]);
     expect(progress).toEqual([0.5]);
@@ -462,13 +476,25 @@ describe("lab.media hears a whole song", () => {
       async (_method, params) => {
         const range = params as { from: number; to: number };
         asked.push(range);
-        return { notes: [note(range.from)], seconds: range.to - range.from, truncated: false };
+        return {
+          notes: [note(range.from)],
+          seconds: range.to - range.from,
+          truncated: false,
+        };
       },
       () => {},
     );
     const progress: number[] = [];
-    const heard = await media.transcribe({ ...song, lines: true, onProgress: (f) => progress.push(f) });
-    expect(asked).toEqual([{ from: 0, to: 30 }, { from: 30, to: 60 }, { from: 60, to: 70 }]);
+    const heard = await media.transcribe({
+      ...song,
+      lines: true,
+      onProgress: (f) => progress.push(f),
+    });
+    expect(asked).toEqual([
+      { from: 0, to: 30 },
+      { from: 30, to: 60 },
+      { from: 60, to: 70 },
+    ]);
     expect(heard.notes.map((n) => n.time)).toEqual([0, 30, 60]);
     expect(heard.seconds).toBe(70);
     expect(heard.lines).toBeUndefined();
@@ -615,6 +641,22 @@ describe("lab.media's separated parts (20 December 2026)", () => {
     };
   }
 
+  it("passes on a press on Separate while the player asks, not once the song is on its way", async () => {
+    const { api, requests, emit } = host();
+    const press = async (
+      status: NonNullable<MediaState["stems"]>["status"],
+    ) => {
+      requests.length = 0;
+      emit({ ...base, stems: { status, levels } });
+      return [await api.separate(), requests.length];
+    };
+    expect(await press("off")).toEqual([false, 0]);
+    expect(await press("ready-to-ask")).toEqual([true, 1]);
+    expect(await press("asking")).toEqual([true, 1]);
+    expect(await press("working")).toEqual([true, 0]);
+    expect(await press("ready")).toEqual([true, 0]);
+  });
+
   it("lists the parts with their levels, keeps each part's waveform, and saves a part on request", async () => {
     const { api, requests, emit } = host();
     emit({
@@ -667,7 +709,12 @@ describe("lab.media's separated parts (20 December 2026)", () => {
     expect(await api.saveStem("piano")).toBe(false);
     expect(requests).toHaveLength(1);
     // Another song: its parts' waveforms are not the last one's.
-    emit({ ...base, name: "other.mp3", peaks: [0.2], stems: { status: "ready-to-ask", levels } });
+    emit({
+      ...base,
+      name: "other.mp3",
+      peaks: [0.2],
+      stems: { status: "ready-to-ask", levels },
+    });
     expect(api.stemPeaks("guitar")).toEqual([]);
   });
 

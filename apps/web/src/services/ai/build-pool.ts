@@ -8,6 +8,8 @@ export { stemsDevice };
 export interface PoolStatus {
   open: boolean;
   fixes: boolean;
+  /** It has room, but Google's check (App Check) turned this browser away: signed out, nothing would be built. */
+  unchecked?: boolean;
 }
 
 export async function fetchPool(token: string | null): Promise<PoolStatus> {
@@ -20,5 +22,9 @@ export async function fetchPool(token: string | null): Promise<PoolStatus> {
   const answer = response.ok
     ? ((await response.json()) as Partial<PoolStatus>)
     : {};
-  return { open: answer.open === true, fixes: answer.fixes === true };
+  return {
+    open: answer.open === true,
+    fixes: answer.fixes === true,
+    ...(answer.unchecked === true ? { unchecked: true } : {}),
+  };
 }

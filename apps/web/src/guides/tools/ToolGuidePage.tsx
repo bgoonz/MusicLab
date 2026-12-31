@@ -139,6 +139,7 @@ export function ToolGuidePage() {
             onFullPageSlot={passage.onFullPageSlot}
             openPassage={passage.openFile}
             openTool={templateOpener("practice", known, navigate)}
+            opensFilesOf={known}
             onActivity={freePlay}
           />
         ) : error ? (

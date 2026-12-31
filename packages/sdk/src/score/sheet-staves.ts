@@ -95,32 +95,73 @@ export function isolationFromKey(key: string | null | undefined) {
     : { part: Number(match[1]), staff: Number(match[2]) };
 }
 
-/** A stave's lines as drawn: from its top line to its bottom line, in the drawing's pixels. */
-export interface StaveBand {
-  part: number;
-  staff: number;
-  top: number;
-  bottom: number;
+/** What pressing a stave's clef shows: that stave alone, or every stave again when it is shown alone. */
+export function pressedClef(
+  shown: SheetIsolation | null,
+  stave: { part: number; staff: number },
+): SheetIsolation | null {
+  return shown && staveShown(stave, shown)
+    ? null
+    : { part: stave.part, staff: stave.staff };
+}
+
+/** The clef's room on a staff, in staff spaces from the staff's left end. */
+const CLEF = 3.6;
+/** A finger's width and height. */
+const FINGER = 44;
+
+/**
+ * The boxes to press for the clefs of one line of music, in pixels: from `start`, where the line's names begin, to
+ * the clef's right, and a finger wide and tall where the staves (top to bottom) leave room for it.
+ */
+export function clefBoxes(
+  staves: readonly { left: number; top: number; bottom: number }[],
+  start: number,
+  space: number,
+) {
+  return staves.map(({ left, top, bottom }, i) => {
+    const wanted = Math.max(1.5 * space, (FINGER - (bottom - top)) / 2);
+    // Halfway to the next staff at most, so no two overlap.
+    const above = i ? (top - staves[i - 1]!.bottom) / 2 : Infinity;
+    const under = staves[i + 1] ? (staves[i + 1]!.top - bottom) / 2 : Infinity;
+    const from = Math.max(0, start);
+    const y = top - Math.max(0, Math.min(wanted, above));
+    return {
+      left: from,
+      top: y,
+      width: Math.max(FINGER, left + CLEF * space - from),
+      height: bottom + Math.max(0, Math.min(wanted, under)) - y,
+    };
+  });
+}
+
+/** A part's name in short, for a file that gives none: "Violoncello II" is "Vio. II", "Horn in F" as it is. */
+export function shortName(name: string) {
+  if (name.length <= 9) return name;
+  return name
+    .split(/\s+/)
+    .map((word) => (word.length > 4 ? `${word.slice(0, 3)}.` : word))
+    .join(" ");
 }
 
 /**
- * Which stave a tap at height `y` is on, among one system's staves (top to bottom). A tap counts for the
- * nearest stave within `reach` px of its lines (a stave's name, beside it, is in the same band); halfway
- * between two staves goes to the nearer one. Null when it's on no stave (a title, the gap between systems).
+ * The step to go on from for bar `measure` (from 0) among those playing: with a repeat, the next time the bar
+ * comes after step `at`, or else its first time. -1 when none of those playing is in it.
  */
-export function staveAt(bands: StaveBand[], y: number, reach = 24) {
-  let best: StaveBand | null = null;
-  let bestDistance = Infinity;
-  for (const band of bands) {
-    const distance =
-      y < band.top ? band.top - y : y > band.bottom ? y - band.bottom : 0;
-    if (distance < bestDistance) {
-      best = band;
-      bestDistance = distance;
-    }
+export function barStep(
+  steps: readonly { measure: number }[],
+  range: { first: number; end: number },
+  measure: number,
+  at: number,
+) {
+  let first = -1;
+  for (let i = range.first; i < range.end; i++) {
+    if (steps[i]!.measure !== measure || steps[i - 1]?.measure === measure)
+      continue;
+    if (first < 0) first = i;
+    if (i > at) return i;
   }
-  if (!best || bestDistance > reach) return null;
-  return { part: best.part, staff: best.staff };
+  return first;
 }
 
 /**

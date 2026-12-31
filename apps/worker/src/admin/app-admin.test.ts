@@ -232,7 +232,7 @@ describe("admin overview and money (staff only, read only)", () => {
     const body = (await (
       await t.request("/free/admin/overview", { user: "bryan" })
     ).json()) as {
-      freeBudget: { capMicro: number };
+      freeBudget: { capMicro: number; buildMicro: number };
       paidKey: { limitUsd: number; expiresOn: string };
       setup: Record<string, boolean>;
       reports: { refunds: { open: number } };
@@ -241,6 +241,7 @@ describe("admin overview and money (staff only, read only)", () => {
     expect(body.setup).toEqual({ paidKey: true, relay: false });
     expect(body.reports.refunds.open).toBe(0);
     expect(body.freeBudget.capMicro).toBeGreaterThan(0);
+    expect(body.freeBudget.buildMicro).toBeGreaterThan(0);
     const money = (await (
       await t.request("/free/admin/money", { user: "bryan" })
     ).json()) as { enabled: boolean; purchases: unknown[] };

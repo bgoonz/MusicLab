@@ -12,13 +12,17 @@ const fake = vi.hoisted(() => ({
   status: (() =>
     Promise.reject(new Error("not set"))) as () => Promise<unknown>,
   payer: undefined as string | undefined,
+  offer: null as unknown,
 }));
 vi.mock("../../services/ai/generation", () => ({
   FREE_API: "https://worker.test",
   fetchFreeStatus: () => fake.status(),
   fetchServerStatus: async () => null,
-  fetchFreeOffer: async () => null,
+  fetchFreeOffer: async () => fake.offer,
   fetchModels: async () => [],
+}));
+vi.mock("../../services/ai/build-pool", () => ({
+  fetchPool: async () => ({ open: false, fixes: false, unchecked: true }),
 }));
 vi.mock("../services", () => {
   const auth = { canSignIn: true, idToken: async () => "token" };
@@ -53,6 +57,9 @@ interface Value {
   free: FreeStatus | null;
   freeMessage: string | null;
   assistMessage: string | null;
+  toolSource: string;
+  needPool: () => void;
+  askForAi: () => void;
 }
 
 const allowance = (change: Partial<FreeStatus> = {}) =>
@@ -113,4 +120,27 @@ it("waits for a new account's own allowance after signing in", async () => {
   fake.user = { id: "u2", isGuest: false };
   mounted.render();
   expect(value()).toMatchObject({ ready: false, free: null });
+});
+
+it("tells a visitor whose browser Google's check turned away what to do, instead of offering a free build", async () => {
+  fake.user = { id: "guest", isGuest: true };
+  fake.offer = {
+    tiers: [{ builds: 2 }],
+    assists: { builds: 10 },
+    pool: { perDay: 2 },
+  };
+  const { mounted, value } = provider();
+  await mounted.settle();
+  value().needPool();
+  await vi.waitFor(async () => {
+    await mounted.settle();
+    expect(value().freeMessage).toMatch(
+      /^Your browser couldn't be checked.*Reload the page, try another browser, or sign in/,
+    );
+  });
+  expect(value().toolSource).toBe("none");
+  // The sign-in card that Build opens says it too.
+  value().askForAi();
+  await mounted.settle();
+  expect(find(mounted.result, (e) => e.props.unchecked === true)).toBeTruthy();
 });

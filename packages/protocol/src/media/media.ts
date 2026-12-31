@@ -5,6 +5,7 @@ import {
   STEM_PEAKS,
   StemLevelsSchema,
 } from "./stems";
+import { MEDIA_PART_INSTRUMENTS } from "./transcribe";
 import { z } from "zod";
 import {
   AudioControlSchema,
@@ -286,6 +287,8 @@ export const MediaControlSchema = z.union([
    * "<song> - <Part>". Only from a press in the tool, and only where the stems state lists `parts`.
    */
   z.object({ action: z.literal("save-stem"), stem: z.enum(STEM_PARTS) }),
+  /** Open Settings' list of the separated songs on this device. Only from a press in the tool. */
+  z.object({ action: z.literal("stored-songs") }),
   /** Stop the recording running in the player (open "record" or "link"); it opens in the player. */
   z.object({ action: z.literal("stop-recording") }),
   ...MARKER_CONTROLS,
@@ -328,6 +331,13 @@ export const MediaStateSchema = AudioStateSchema.extend({
    * sharing for it. Missing in apps from before it.
    */
   source: z.enum(["file", "recorded", "saved", "link"]).optional(),
+  /**
+   * The app went on with this song after the musician left (lab.media.carryOn) and has its notes, or is still
+   * writing them, for these instruments: they said so then, so the tool needn't ask again. Added 31 December 2026.
+   */
+  kept: z
+    .object({ instruments: z.array(z.enum(MEDIA_PART_INSTRUMENTS)).max(16) })
+    .optional(),
   /**
    * A recording running in the player now (open "record": the microphone; "link": a video's sound),
    * and for how long; null when none. Missing in apps from before it.

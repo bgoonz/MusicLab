@@ -68,10 +68,6 @@ export default {
           settings: ["from", "to"],
         },
         {
-          name: "Pick start bar",
-          text: "Makes your next tap on the music choose the bar to start from. Press **Cancel** or the Escape key to leave it.",
-        },
-        {
           name: "Play once",
           text: "Plays the looped bars a single time and stops.",
         },
@@ -82,7 +78,7 @@ export default {
         {
           name: "The staves of the music",
           unnamed: true,
-          text: "In a score with several staves, tap one to see it alone, with less to read around. Every part still plays. Tap it again to bring the others back. While a loop is on, taps choose bars instead.",
+          text: "Press a bar to go there, or to start there when nothing is playing. In a score with several staves, press a clef to see that staff alone, with less to read around. Every part still plays. Press the clef again to bring the others back. While a loop is on, a press on a bar chooses the loop's first or last bar instead.",
         },
         {
           name: "Back to playing",

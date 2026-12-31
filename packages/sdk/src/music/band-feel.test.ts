@@ -94,6 +94,47 @@ describe("lab.band feel", () => {
     expect(played.some((p) => p.kind === "play")).toBe(false);
   });
 
+  it.each([
+    ["bossa", "two-beat"],
+    ["blues", "roots"],
+  ])(
+    "a %s section has that style's own bass line, as a whole band in it has",
+    (style, bass) => {
+      /** Bar 3's bass notes, by where they fall. */
+      const line = (options: object) => {
+        const { band, played, play } = rig();
+        const handle = band({ humanize: 0, ...options } as never);
+        expect(handle.styleAt(2).bass).toBe(bass);
+        play(3);
+        return played
+          .filter((p) => p.part === "bass" && p.time >= 7.9)
+          .map((p) => Math.round(p.time * 4) / 4);
+      };
+      const chords = "Dm7 | G7 | [B] Cmaj7 | Cmaj7 |";
+      const whole = line({ chart: `[A] ${chords}`, style });
+      expect(
+        line({
+          chart: `[A] ${chords}`,
+          style: "medium swing",
+          sections: { B: { style } },
+        }),
+      ).toEqual(whole);
+      expect(
+        line({
+          chart: `[A] ${chords.replace("[B]", `[B: ${style}]`)}`,
+          style: "medium swing",
+        }),
+      ).toEqual(whole);
+      // A line named for the section is that one.
+      const { band } = rig();
+      const named = band({
+        chart: `[A] ${chords}`,
+        sections: { B: { style, bass: "walking" } },
+      });
+      expect(named.styleAt(2).bass).toBe("walking");
+    },
+  );
+
   it("feel strict plays the patterns on the grid as before", () => {
     const { band, played, play } = rig();
     band({ chords: ["C"], style: "rock", feel: "strict" });

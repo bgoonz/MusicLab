@@ -24,7 +24,7 @@ import {
   type SignatureAccidental,
   type StaffToken,
 } from "../staff-input-model";
-import { LabElement, numberAttr, type Deps } from "./shared";
+import { LabElement, numberAttr, onTap, type Deps } from "./shared";
 
 /** Number keys for lengths, as in MuseScore: 6 whole, 5 half, 4 quarter, 3 eighth, 2 sixteenth. */
 const LENGTH_KEYS: Record<string, number> = {
@@ -100,8 +100,9 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
 
       const staff = this.#staff();
       staff.addEventListener("keydown", (event) => this.#keydown(event));
-      staff.addEventListener("pointerdown", (event) => {
-        if (event.button !== 0 || !staff.querySelector("svg")) return;
+      // A tap, not a press: a finger that lands here may be scrolling the page.
+      onTap(staff, (event) => {
+        if (!staff.querySelector("svg")) return;
         event.preventDefault();
         staff.focus();
         this.#tap(event.clientX, event.clientY, event.shiftKey);

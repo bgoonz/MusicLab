@@ -189,6 +189,9 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "今回は Auto が選べなかったため、{model} を使います。",
   "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
 
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "お使いのブラウザを確認できなかったため、アカウントなしの無料作成は利用できません。ページを再読み込みするか、別のブラウザを試すか、ログインして自分の無料作成を利用してください。",
+
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
@@ -776,12 +779,14 @@ const catalog: Catalog = {
   "Imported {list} ({skipped} already here, skipped).": "{list}を読み込みました（{skipped} 件は既存のためスキップ）。",
   "Imported {list}.": "{list}を読み込みました。",
   "Clear this device": "このデバイスのデータを消去",
-  "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "ログイン前にこのブラウザが保存していたデータを削除します（アカウントに移した後は不要です）。",
+  "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it), and the songs you separated in Song Studio.": "ログイン前にこのブラウザーに保存されたもの（アカウントに移した後は不要です）と、Song Studio で分けた曲を削除します。",
   "Clear device data": "デバイスのデータを消去",
-  "Clear this device's guest data?": "このデバイスのゲストデータを消去しますか？",
+  "Clear this device?": "この端末のデータを消去しますか？",
   "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "ログイン前にこのブラウザが保存していた{list}を削除します。そのころの練習履歴、カレンダー、保存した楽譜、ツールのセットアップと進み具合も削除されます。元に戻せません。",
+  "{count} separated songs ({size}) go too, whenever you separated them. To hear their parts again, they have to be separated again.": "分けた曲 {count} 曲（{size}）も、分けた時期にかかわらず削除されます。パートをもう一度聴くには、分け直す必要があります。",
+  "{count} separated songs stay: their results are waiting for you.": "結果をまだ開いていない {count} 曲は残ります。",
   "Clearing…": "消去中…",
-  "Cleared this device's guest data.": "このデバイスのゲストデータを消去しました。",
+  "Cleared this device.": "この端末のデータを消去しました。",
   "These can't be undone. Each one asks first and says exactly what goes.": "元に戻せません。どれも実行前に確認し、削除される内容をはっきり示します。",
   "Delete in bulk": "まとめて削除",
   "Clear one area and keep the rest.": "1つの分野だけを消去し、ほかは残します。",
@@ -815,6 +820,7 @@ const catalog: Catalog = {
   "Any unused credits you bought are refunded to the card you paid with.": "購入した未使用のクレジットは、支払いに使ったカードに返金されます。",
   "You'll be asked to sign in again first. Nothing is deleted until you do.": "先に再ログインを求められます。ログインするまで何も削除されません。",
   "It can't be undone.": "元に戻せません。",
+  "The songs you separated in Song Studio stay on this device. To delete them, use Separated songs in Settings, before or after.": "Song Studio で分けた曲はこの端末に残ります。削除するには、前でも後でも、設定の「楽器ごとに分けた曲」を使ってください。",
   "Delete my account": "アカウントを削除する",
   "DELETE": "DELETE",
   "Deleting your account…": "アカウントを削除しています…",
@@ -828,18 +834,28 @@ const catalog: Catalog = {
   "Someone": "名前なし",
   "Connect your own cloud storage, such as {cloud}, and everything you save goes there, sorted into folders.": "{cloud}などの自分のクラウドストレージを接続すると、保存したものがすべてフォルダに整理されてそこに入ります。",
 
+  // app/settings/StoredSongs.tsx
+  "Deleted \"{title}\" from this device.": "「{title}」をこの端末から削除しました。",
+  "\"{title}\" was kept: its result is waiting for you.": "「{title}」は残しました。結果がまだ開かれていません。",
+  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
+  "Separated songs": "楽器ごとに分けた曲",
+  "Songs you separated into instruments in Song Studio, kept on this device so they open at once. Deleted, a song has to be separated again to hear its parts.": "Song Studio で楽器ごとに分けた曲です。すぐ開けるようにこの端末に保存されています。削除した曲のパートを聴くには、もう一度分ける必要があります。",
+  "Nothing yet.": "まだありません。",
+  "{count} songs, {size}": "{count} 曲、{size}",
+  "These songs take a lot of room on this device. Delete the ones you are done with.": "これらの曲はこの端末の容量を多く使っています。もう使わない曲を削除してください。",
+  "Its result is waiting for you: open or save it first.": "結果がまだ開かれていません。先に開くか保存してください。",
+  "Delete \"{title}\"": "「{title}」を削除",
+
   // app/settings/ToolMemory.tsx
   "{count} items": "{count} 件",
   "{size} of files on this device": "このデバイスのファイル {size}",
   "A community tool": "コミュニティのツール",
   "Delete what {name} keeps?": "{name} が保存しているデータを削除しますか？",
   "{summary}. This can't be undone.": "{summary}。元に戻せません。",
-  "Couldn't delete \"{title}\".": "「{title}」を削除できませんでした。",
   "Kept by tools": "ツールが保存しているデータ",
   "Things tools keep for you between visits, like saved riffs and scores you opened.": "保存したリフや開いた楽譜など、ツールが次回のために保存しているものです。",
   "They're on this device; sign in to keep the names and notes with your account.": "このデバイスに保存されています。名前とメモをアカウントに残すにはログインしてください。",
   "Names and notes follow your account; files stay on the device you added them on.": "名前とメモはアカウントに保存され、ファイルは追加したデバイスに残ります。",
-  "Nothing yet.": "まだありません。",
   "Delete what {name} keeps": "{name} が保存しているデータを削除",
 
   // calendar/AddToCalendar.tsx
@@ -1882,6 +1898,7 @@ const catalog: Catalog = {
   "All at full": "すべて最大",
   "Separating the song. This takes about a minute, up to two for a long song; keep this page open.": "曲を分離しています。約1分（長い曲は最大2分）かかります。このページを開いたままにしてください。",
   "Separate this song into vocals, drums, bass and the other instruments, to hear or silence each one. For this the song is sent to Practice Lab's separation service, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days. The parts are kept on this device.": "この曲をボーカル、ドラム、ベース、その他の楽器に分離して、それぞれを聴いたりミュートしたりできます。そのために曲を Practice Lab の分離サービスへ送信します。サービスは作業が終わると曲を削除します。サービスが動くコンピューターを提供する Modal 社には、曲と結果のコピーが最長 7 日間残ることがあります。パートはこの端末に保存されます。",
+  "See them in Settings": "設定で見る",
   "Separate the instruments": "楽器を分離",
   "Marker {number}": "マーカー{number}",
   "Removed the marker \"{name}\".": "マーカー「{name}」を削除しました。",
@@ -1914,8 +1931,22 @@ const catalog: Catalog = {
   // sandbox/media/open-handed.ts
   "{tool} didn't open {name}. Press “{button}” there and choose it.": "{tool}で{name}を開けませんでした。ツールの「{button}」を押してファイルを選んでください。",
 
+  // sandbox/media/song-work/song-notice.tsx
+  "{name} couldn't be saved.": "{name} を保存できませんでした。",
+  "Your song is ready": "曲の準備ができました",
+  "Your song couldn't be finished": "曲を完成できませんでした",
+  "Save to My files": "マイファイルに保存",
+  "Download": "ダウンロード",
+
+  // sandbox/media/song-work/song-work.ts
+  "No clear notes or chords were heard.": "はっきりした音やコードが聞き取れませんでした。",
+  "Practice Lab was closed before it was finished.": "完了する前に Practice Lab が閉じられました。",
+
   // sandbox/media/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
+
+  // sandbox/media/stored-songs.ts
+  "{count} separated songs take {size} on this device.": "分けた曲 {count} 曲がこの端末で {size} を使っています。",
 
   // sandbox/recording/RecordInputPicker.tsx
   "{name} (not connected)": "{name}（未接続）",
@@ -2021,9 +2052,6 @@ const catalog: Catalog = {
   "This post was deleted, so nothing was saved.": "この投稿は削除されたため、何も保存されませんでした。",
   "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "この投稿は、開いた後に別のタブまたは別の端末で変更されました。ここに書いた内容をコピーしてから、ページを再読み込みしてください。",
 
-  // services/files/download.ts
-  "{name} couldn't be saved.": "{name} を保存できませんでした。",
-
   // services/sign-in/sign-in-handoff.ts
   "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?": "ここでは {name} としてログインしています。Practice Lab アプリで使っているアカウントに切り替えますか？",
 
@@ -2068,6 +2096,8 @@ const catalog: Catalog = {
   "Save setup": "セットアップを保存",
   "Open the tool without it": "セットアップなしでツールを開く",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "そのセットアップはサインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "そのセットアップはこの端末にないため、ツールは前回の状態で開きました。アカウントに保存した場合は、サインインすると開けます。",
   "Couldn't rename the setup: {why}": "セットアップの名前を変更できませんでした：{why}",
   "Setup": "セットアップ",
   "Setup name": "セットアップ名",
@@ -2418,7 +2448,7 @@ const catalog: Catalog = {
   "Song Studio – Chords, Key, Tempo and a Score from a Recording": "Song Studio – 録音からコード、キー、テンポ、楽譜を作成",
   "Open a song you have or record one. Get its key, tempo, sections and chord progression, loop any section, and write the melody and bass as a score.": "手持ちの曲を開くか、自分で録音します。キー、テンポ、セクション、コード進行がわかり、好きなセクションをループして、メロディとベースを楽譜にできます。",
   "Learning a song from a recording: hearing its form, playing the chords in time, and working out the tune and the bass line.": "録音から曲を覚える練習：構成を聴き取り、コードをテンポに合わせて弾き、メロディとベースラインを聴き取ります。",
-  "Open a song you are learning. Press Chorus to loop it and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "練習中の曲を開きます。「Chorus」を押してループし、プレーヤーの速度を75%に落とします。ループに合わせてコードを弾き、「Lead sheet」を押して、メロディを自分の耳と比べます。",
+  "Open a song you are learning. Under Loop choose This section, then press Chorus, and slow the player to 75%. Play the chords along with the loop, then press Lead sheet and compare the melody with what you hear.": "練習中の曲を開きます。「Loop」で「This section」を選んでから「Chorus」を押し、プレーヤーの速度を75%に落とします。ループに合わせてコードを弾き、「Lead sheet」を押して、メロディを自分の耳と比べます。",
   "Select “Open a song”, choose a file from your device, and wait a few seconds while it listens.": "「Open a song」を選び、デバイスからファイルを選んで、聴き取りが終わるまで数秒待ちます。",
   "Song Chords, Key and Tempo Finder": "曲のコード・キー・テンポ検出",
   "Random Chord Progression and Rhythm": "ランダムなコード進行とリズム",
@@ -2544,7 +2574,7 @@ const catalog: Catalog = {
 
   // templates/score-player.html
   "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.": "MuseScore、Sibelius、Finale、Dorico の MusicXML 楽譜を開いて一緒に演奏できます。鳴っている音符が光り、速度を落としたり、タップした小節をループしたり、パートや片手を消音して自分で弾いたりできます。",
-  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press Pick start bar and tap that bar on the music. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Tap a stave to see it on its own while everything still plays. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "「Open a score」を押して .musicxml か .mxl ファイルを選ぶか（MuseScore では File、Export、MusicXML）、「Try a sample」を押して曲を選びます。「Play」、「Stop」、速度は楽譜のすぐ下にあります。スライダーを動かすか、「Pick start bar」を押して楽譜の小節をタップすると、別の小節から始められます。「Loop bars」を押し、練習したい部分の最初と最後の小節をタップします。「Play once」はその部分を1回だけ再生します。再生中に楽譜をスクロールすると先を見られ、「Back to playing」を押すと演奏位置に戻ります。「Hear」で、自分で弾くパートや手をオフにします。譜表をタップすると、全体が鳴ったままその譜表だけを表示します。「Settings」には、カウントイン、クリック、ループごとに少し速くする設定、音符の大きさ、MIDI キーボードで各音を弾くまで音楽を待たせる「Wait for me」があります。間違えた音があった後は、つまずいた小節のループを提案します。開いた楽譜は、それぞれの速度とループと一緒に「Your scores」に残ります。",
+  "Press Open a score and choose a .musicxml or .mxl file (in MuseScore: File, Export, MusicXML), or press Try a sample and pick one. Play, Stop and the speed are under the music; drag the slider to start from another bar, or press that bar on the music, also while it plays. Press Loop bars, then tap the first and the last bar of the passage; Play once plays it a single time. Scroll the music to look ahead while it plays, and press Back to playing to follow it again. Under Hear, switch off the part or hand you want to play yourself. Press a stave's clef to see it on its own while everything still plays, and press it again to see them all. Settings has the count-in, a click, a little faster each loop, the note size, and Wait for me, which holds the music until you play each note on a MIDI keyboard; after a run with wrong notes it offers to loop the bars you slipped on. Every score you open is kept under Your scores with its own speed and loop.": "「Open a score」を押して .musicxml か .mxl ファイルを選ぶか（MuseScore では File、Export、MusicXML）、「Try a sample」を押して曲を選びます。「Play」、「Stop」、速度は楽譜のすぐ下にあります。スライダーを動かすか、楽譜の小節をタップすると、別の小節から始められます。再生中でもその小節に移ります。「Loop bars」を押し、練習したい部分の最初と最後の小節をタップします。「Play once」はその部分を1回だけ再生します。再生中に楽譜をスクロールすると先を見られ、「Back to playing」を押すと演奏位置に戻ります。「Hear」で、自分で弾くパートや手をオフにします。譜表の音部記号をタップすると、全体が鳴ったままその譜表だけを表示し、もう一度タップするとすべてに戻ります。「Settings」には、カウントイン、クリック、ループごとに少し速くする設定、音符の大きさ、MIDI キーボードで各音を弾くまで音楽を待たせる「Wait for me」があります。間違えた音があった後は、つまずいた小節のループを提案します。開いた楽譜は、それぞれの速度とループと一緒に「Your scores」に残ります。",
 
   // templates/sight-reading-listen.html
   "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.": "楽譜を見て楽器や声で演奏します。Tunes：メトロノーム付きの短い曲で、正しく弾けた音が緑になります。Wait for me：片手でも両手でも、正しい音を弾くまで音楽が待ってくれます。",
@@ -2556,7 +2586,7 @@ const catalog: Catalog = {
 
   // templates/song-studio.html
   "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.": "手持ちの曲を開くか録音すると、曲が譜面になります。1小節ずつのコード、リードシート、フルスコアができ、キー、テンポ、セクションもわかります。楽器を分離すれば、どのパートも単独で聞けます。速度を落としたり、好きな小節をループしたり、キーを変えたりして、PDF、MusicXML、MIDI で保存できます。",
-  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; in Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. A computer can't always tell 60 beats a minute from 120, or where a bar starts: Fix timing corrects that in one press, and the fix is kept for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "「Open a song」を押してファイルを選ぶか、「Record yourself」を押すか、保存した録音を選びます。Song Studio が聞き取って曲を譜面にします。まずコード、次に音符で、できあがるとフルスコアが開きます。「Chords」は曲に合わせて1小節ずつ進み、小節を押すとそこへ移動します。スクロールすると先を読めます。「Lead sheet」はメロディの上にコードを載せたものです。ドラムも含めて楽器ごとに段を分けたフルスコアにするには、「Separate the instruments」を押します。そのあと「Stems」では、楽器ごとのトラックで「Solo」「Mute」「Save」が使えます。「Speed」は音の高さを変えずに曲を遅くし、「Key」は別のキーに移し、「Loop」は押した小節から繰り返します。コンピューターには1分間60拍と120拍の区別や小節の始まりがいつも正しくわかるとは限りません。「Fix timing」でワンタップで直せ、その修正はその曲に保存されます。「Save」では PDF、MusicXML、MIDI を作れます。「Settings」にはタイトル、簡単なコード名、カポ、用紙サイズ、プレーヤーのすべての操作があります。コードと音は推定なので、耳で確かめてください。",
+  "Press Open a song and choose a file, press Record yourself, or pick a saved recording. Song Studio listens and writes the song down: the chords first, then the notes, and the full score opens when it is ready. Chords follows the song bar by bar: press a bar to jump there or scroll to read ahead. Lead sheet is the melody with the chords above. For a full score with every instrument on its own staff, drums too, press Separate the instruments; on the score, press a clef to see and hear its staff alone, or a bar to go there. In Stems each instrument has its own track to Solo, Mute or Save. Speed slows the song without changing its pitch, Key moves it to another key, and Loop repeats the bars from the one you press. If the beat or a bar line is wrong, Fix timing corrects it in one press, for that song. Save gives a PDF, MusicXML or MIDI. Settings has the title, simpler chord names, a capo, the paper size and every player control. Chords and notes are estimates: check them by ear.": "「Open a song」を押してファイルを選ぶか、「Record yourself」を押すか、保存した録音を選びます。Song Studio が聞き取って曲を譜面にします。まずコード、次に音符で、できあがるとフルスコアが開きます。「Chords」は曲に合わせて1小節ずつ進み、小節を押すとそこへ移動します。スクロールすると先を読めます。「Lead sheet」はメロディの上にコードを載せたものです。ドラムも含めて楽器ごとに段を分けたフルスコアにするには、「Separate the instruments」を押します。楽譜では、音部記号を押すとその段だけを見て聴くことができ、小節を押すとそこへ移動します。「Stems」では、楽器ごとのトラックで「Solo」「Mute」「Save」が使えます。「Speed」は音の高さを変えずに曲を遅くし、「Key」は別のキーに移し、「Loop」は押した小節から繰り返します。拍や小節線がずれているときは、「Fix timing」でワンタップで直せ、その修正はその曲に保存されます。「Save」では PDF、MusicXML、MIDI を作れます。「Settings」にはタイトル、簡単なコード名、カポ、用紙サイズ、プレーヤーのすべての操作があります。コードと音は推定なので、耳で確かめてください。",
 
   // templates/staff-paper.html
   "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.": "印刷できる五線紙を作り、PDFで保存します。無地の五線、音部記号付きの五線、ピアノの大譜表、タブ譜付きのギター譜、タブ譜のみ、ドラム・パーカッション譜を、好きな用紙サイズ、五線の大きさ、間隔で作れます。",

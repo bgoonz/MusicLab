@@ -1,5 +1,5 @@
 import { clockShift } from "@practice-lab/sdk/output-time";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { keepDataOnDevice } from "../../services/account/keep-data";
 
 vi.mock("../../services/account/keep-data", () => ({
@@ -13,6 +13,7 @@ import {
 } from "../../services/recordings/tool-takes";
 import {
   TakeHost,
+  browserTakeEnv,
   trimPeaks,
   type AudioLike,
   type MediaRecorderLike,
@@ -902,5 +903,84 @@ describe("after this page slept, its own clock behind the tool's", () => {
     advance(2_500);
     expect(host.state.status).toBe("recording");
     expect(host.state.time).toBeCloseTo(0.5);
+  });
+});
+
+describe("a quiet take's player while the page's sound wakes up", () => {
+  let woken: () => void;
+  const started: string[] = [];
+  let running: boolean;
+
+  beforeEach(() => {
+    started.length = 0;
+    running = false;
+    vi.stubGlobal(
+      "Audio",
+      class {
+        src = "";
+        paused = true;
+        async play() {
+          this.paused = false;
+          started.push(this.src);
+        }
+        pause() {
+          this.paused = true;
+        }
+      },
+    );
+    const node = { gain: { value: 1 }, connect: () => node };
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        destination = node;
+        get state() {
+          return running ? "running" : "suspended";
+        }
+        resume = () =>
+          new Promise<void>((resolve) => {
+            woken = () => {
+              running = true;
+              resolve();
+            };
+          });
+        createGain = () => node;
+        createMediaElementSource = () => node;
+      },
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const quiet = () => {
+    const audio = browserTakeEnv(
+      () => 0,
+      () => [],
+    ).createAudio(4);
+    audio.src = "blob:quiet";
+    return audio;
+  };
+
+  it("doesn't start a take stopped meanwhile, and starts it when Play is pressed again", async () => {
+    const audio = quiet();
+    const first = audio.play();
+    audio.pause();
+    woken();
+    await first;
+    expect(started).toEqual([]);
+    running = false;
+    const again = audio.play();
+    woken();
+    await again;
+    expect(started).toEqual(["blob:quiet"]);
+  });
+
+  it("plays once when Play, Stop and Play come before it wakes", async () => {
+    const audio = quiet();
+    const first = audio.play();
+    audio.pause();
+    const again = audio.play();
+    woken();
+    // The first one's own wait ends after 0.3 s.
+    await Promise.all([first, again]);
+    expect(started).toEqual(["blob:quiet"]);
   });
 });

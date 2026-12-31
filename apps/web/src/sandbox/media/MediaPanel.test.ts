@@ -6,6 +6,7 @@ vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   ...(await import("../../testing/mini-react")).hooks,
 }));
+vi.mock("react-router", () => ({ Link: "a", useNavigate: () => () => {} }));
 const { decodeAudio, gap } = vi.hoisted(() => ({
   decodeAudio: vi.fn(),
   gap: { next: null as (() => void) | null },
@@ -70,13 +71,14 @@ beforeEach(() => {
 function panel(
   options: {
     link?: boolean;
-    separator?: boolean;
+    separator?: boolean | (() => Promise<never>);
     record?: boolean;
+    mode?: "media" | "audio";
     onLeftRecording?: (file: File, seconds: number) => void;
   } = {},
 ) {
   const states: MediaState[] = [];
-  let commands: { id: number; command: MediaControl }[] = [];
+  let commands: { id: number; command: MediaControl; pressed?: boolean }[] = [];
   const el = {
     currentTime: 0,
     duration: 0,
@@ -100,10 +102,14 @@ function panel(
         : {}),
       ...(options.record ? { ask: { id: 1, pressed: true } } : {}),
       onLeftRecording: options.onLeftRecording,
-      mode: "media",
+      mode: options.mode ?? "media",
       commands,
       onState: (state: MediaState) => states.push(state),
-      ...(options.separator ? { separator: vi.fn() } : {}),
+      ...(options.separator
+        ? {
+            separator: options.separator === true ? vi.fn() : options.separator,
+          }
+        : {}),
     } as unknown as Parameters<typeof MediaPanel>[0]),
   );
   const props = (matches: (props: Record<string, unknown>) => boolean) =>
@@ -137,6 +143,19 @@ function panel(
           id: commands.length + i + 1,
           command,
         })),
+      ];
+      page.render();
+      await page.settle();
+    },
+    /** "Separate the instruments" in the tool; `pressed` when the app saw the press (ToolFrame). */
+    async separate(pressed: boolean) {
+      commands = [
+        ...commands,
+        {
+          id: commands.length + 1,
+          command: { action: "separate" },
+          ...(pressed ? { pressed } : {}),
+        },
       ];
       page.render();
       await page.settle();
@@ -203,6 +222,24 @@ it("offers to separate a .webm with no picture, as the recording it is", async (
     kind: "audio",
     stems: { status: "ready-to-ask" },
   });
+});
+
+it("sends the song on a press in the tool, also after one that didn't count", async () => {
+  vi.stubGlobal("navigator", {
+    storage: { getDirectory: () => Promise.reject(new Error("none")) },
+  });
+  const send = vi.fn(() => new Promise<never>(() => {}));
+  const t = panel({ separator: send });
+  await t.open("song.mp3", "audio/mpeg", 60);
+  // Not counted as a press: the player asks, and nothing is sent, however often.
+  await t.separate(false);
+  await t.separate(false);
+  expect(t.states.at(-1)?.stems?.status).toBe("asking");
+  expect(send).not.toHaveBeenCalled();
+  await t.separate(true);
+  expect(t.states.at(-1)?.stems?.status).toBe("working");
+  await t.separate(true);
+  expect(send).toHaveBeenCalledTimes(1);
 });
 
 it("starts the next pass where the passage begins by then", async () => {
@@ -313,6 +350,26 @@ it("says Play again when Pause is pressed while a new mix loads", async () => {
   await t.press("Pause");
   await t.press("Play");
   expect(t.el.paused).toBe(false);
+});
+
+it("waits at Play when another song is opened over one that plays, which a refused video leaves playing", async () => {
+  const t = panel();
+  await t.open("a.mp3", "audio/mpeg", 60);
+  await t.play();
+  expect(t.states.at(-1)).toMatchObject({ playing: true });
+  // The browser says nothing for a player taken off the page: no onPause here either.
+  t.drop(new File(["x"], "b.mp3", { type: "audio/mpeg" }));
+  await t.page.settle();
+  expect(t.el.paused).toBe(true);
+  expect(t.states.at(-1)).toMatchObject({ name: "b.mp3", playing: false });
+
+  const audio = panel({ mode: "audio" });
+  await audio.open("a.mp3", "audio/mpeg", 60);
+  await audio.play();
+  audio.drop(new File(["x"], "b.mp4", { type: "video/mp4" }));
+  await audio.page.settle();
+  expect(audio.el.paused).toBe(false);
+  expect(audio.states.at(-1)).toMatchObject({ name: "a.mp3", playing: true });
 });
 
 describe("Record yourself, while it runs", () => {

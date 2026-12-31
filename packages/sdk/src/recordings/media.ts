@@ -17,6 +17,7 @@ import {
   type StemPart,
   type StemSource,
   type MediaTrainer,
+  type CarryOn,
   type ChordAnalysis,
   type RequestMethod,
   type Transcription,
@@ -82,6 +83,8 @@ export function createMedia(
   partModels: readonly MediaPartModels[] = [],
   /** Who writes the notes (its init's mediaNotesBy). */
   notesBy = "MuScriptor (Kyutai, Mirelo)",
+  /** The host finishes a song after the musician has left (its init's mediaCarryOn). */
+  carriesOn = false,
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -368,6 +371,21 @@ export function createMedia(
       return allowed && hearsParts ? notesBy : "";
     },
     /**
+     * Whether this app goes on with a song when the musician goes to another page (carryOn), and tells them there.
+     * Only Song Studio on its own page; never for a recording made from a link, which isn't kept.
+     */
+    get canCarryOn(): boolean {
+      return allowed && carriesOn;
+    },
+    /**
+     * What the app is to finish with the open song if the musician leaves before it is done; null once it is.
+     * Never rejects: without it the work just stops with the page, as before.
+     */
+    async carryOn(plan: CarryOn | null): Promise<void> {
+      if (!allowed || !carriesOn) return;
+      await request("media.carry-on", plan).catch(() => {});
+    },
+    /**
      * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,
      * bass, middle, energy, … }`, a beat at a time, for the passage the player loops (or the whole file) or
      * seconds `from`–`to`, up to 6 minutes. Feed it to lab.theory.chordTimeline or chordChart.
@@ -427,7 +445,8 @@ export function createMedia(
       check();
       const status = state.stems?.status ?? "off";
       if (status === "off") return false;
-      if (status !== "ready-to-ask") return true;
+      // "asking" too: the player asks because a press didn't count, and the next one may.
+      if (status !== "ready-to-ask" && status !== "asking") return true;
       try {
         await request("media.control", { action: "separate" });
         return true;
@@ -467,6 +486,15 @@ export function createMedia(
       } catch {
         return false;
       }
+    },
+    /**
+     * Open the app's list of the separated songs this device keeps, to delete some: from the musician's press, beside
+     * what `lab.media.stems.stored` says (`{ songs, bytes }`, there only once they take a lot of room).
+     */
+    async showStoredSongs(): Promise<void> {
+      check();
+      if (state.stems?.stored)
+        await request("media.control", { action: "stored-songs" });
     },
     /** The player's latest state. */
     get state(): MediaState {
