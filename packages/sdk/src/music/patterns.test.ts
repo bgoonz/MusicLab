@@ -345,3 +345,10 @@ describe("bug hunt 2", () => {
     expect(transposeChord("C6/9/E", 2)).toBe("D6/9/F#");
   });
 });
+
+it("a pattern returned from an async function says what is wrong, and never waits for ever", async () => {
+  const pattern = Object.values(GROOVES)[0]!;
+  await expect(Promise.resolve(pattern as never)).rejects.toThrow(
+    "return { pattern }",
+  );
+});
