@@ -32,3 +32,14 @@ describe("nameLabel", () => {
     expect(nameLabel(element({ names: "letter" }), "Gb4", false)).toBe("G♭");
   });
 });
+
+it("a dot or pad pressed with the mouse lets go of Space, one pressed from the keyboard keeps it", async () => {
+  vi.stubGlobal("HTMLElement", class {});
+  const { letGo } = await import("./shared");
+  const left = (detail: number) => {
+    const blur = vi.fn();
+    letGo({ detail } as UIEvent, { blur } as unknown as HTMLElement);
+    return blur.mock.calls.length > 0;
+  };
+  expect([left(1), left(0)]).toEqual([true, false]);
+});

@@ -2,6 +2,7 @@ import { readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { leanZod } from "../../packages/protocol/lean-zod.ts";
 import { publicPages } from "./prerender.ts";
 import { templateManifests } from "./template-manifests.ts";
 import { changelog } from "./changelog-plugin.ts";
@@ -243,6 +244,7 @@ function watchTemplates(): Plugin {
 export default defineConfig({
   plugins: [
     react(),
+    leanZod(),
     leaveOutOfNative(),
     leaveOutOfWebsite(),
     templateManifests(),

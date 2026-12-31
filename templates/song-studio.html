@@ -1241,6 +1241,8 @@
   const LIMIT = 360; // the app listens to six minutes at once
   // `taps`: seconds of the recording the musician tapped along to (sorted, at most TAP_MOST); `one`: the second a
   // bar starts, marked by the musician (null: not marked); `scale`: half or double the tapped beats (1, 0.5, 2 ...).
+  // `listened`: the bar lines the recording was heard to have have a say. False for a song whose bars were moved by hand
+  // before they did (31 December 2026): moved from there, they would land in another place.
   // Never changed in place: NO_FIX is copied by reference.
   const NO_FIX = {
     tempo: 0,
@@ -1249,6 +1251,7 @@
     taps: [],
     one: null,
     scale: 1,
+    listened: true,
   };
   const SCALES = [0.25, 0.5, 1, 2, 4];
   // <tap-helpers> (pure: tested by apps/web/src/sandbox/song-studio-taps.test.ts, which reads this block)
@@ -2084,6 +2087,7 @@
           ? was.one
           : null,
       scale: SCALES.includes(was.scale) ? was.scale : 1,
+      listened: was.listened === true || !was.shift,
     };
     run = null;
     $("choose-meter").value = fix.meter;
@@ -2422,6 +2426,7 @@
       bass: bass.sort(byTime),
       other: other.sort(byTime),
       drums: heard.drums || [],
+      ...(heard.grid ? { heard: heard.grid } : {}),
       instruments: stavesOf(heard.parts || [], band),
     };
   }
@@ -2798,6 +2803,9 @@
             ...(others ? { otherNotes: moved(stemLines.other) } : {}),
             // The drums set the bars whether or not their part is written.
             drums: stemLines.drums,
+            ...(stemLines.heard && fix.listened
+              ? { heard: stemLines.heard }
+              : {}),
             ...($("want-drums").checked ? {} : { drumPart: false }),
           }
         : {}),

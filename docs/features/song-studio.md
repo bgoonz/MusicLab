@@ -203,6 +203,7 @@ is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine
 were tuned on different recordings. A tool writes a chord in another key with `lab.theory.chordSymbol(root,
 quality, { key, bass, transpose })` instead of a table of its own (the Looper, Loop a Passage and the Transcribe
 Helper example each had one).
+
 - **Struck together or a run** (`ring.ts` `gather`): notes within 0.14 s share a place on the page, but never more than
   0.6 of a sixteenth at the song's speed (31 December), or a fast run on guitar or keys is written as pairs. On 336
   GuitarSet clips the fast neighbours joined wrongly went from 62 % to 8 %, and split strums from 2.3 % to 1.3 %.
@@ -409,6 +410,16 @@ conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyw
 off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
 unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
 
+- **Bars and key of a page with the instruments named** (31 December 2026): the note service hears beats and bar lines
+  as well (`grid`). Where its beats are the page's own, its bar lines say which beat starts a bar, and three beats to the
+  bar when it counts three and the page counted four; anywhere else the page's reading stands (`withHeardBars` in `rhythm.ts`, given
+  as `songScore`'s `heard`). The key heard in the sound gives way to the signature that suits the written notes best only when that
+  saves an accidental on more than one note in twenty (`keyForNotes` in `key.ts`). A song whose bars were moved by hand before this
+  keeps them where they were put (`fix.listened`). Measured with the true notes of 138 songs, 11 of them band recordings: bar lines right on 110
+  (103 before), none made wrong; key right on 87 of 112 other guitar recordings (69 before). With the models' own notes: the same two
+  band recordings put right, the key on 23 of 24 guitar clips (21 before), and 7 accidentals in 100 notes instead of 12 on the band
+  recordings. Not solved: 2/4 is written as 4/4, 6/8 mostly as 3/4 or 4/4, and a piece in free time stays a guess. There was no band
+  recording in 3/4 or 6/8 with known bars to try: those songs were made from the app's own sounds.
 - **Where it runs:** on Song Studio's own pages, and as a routine's step while it is the site's own template, unchanged
   (`templateSource`, never its name). An edited copy, the `/edit` page and any other tool write the notes the usual way
   (`ToolFrame.tsx`: `openTool` or `ownTemplate`).

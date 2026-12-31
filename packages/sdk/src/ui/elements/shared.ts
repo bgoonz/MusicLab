@@ -264,3 +264,11 @@ export function nameLabel(
     return withOctave ? note : Note.pitchClass(note);
   }
 }
+
+/**
+ * A dot or pad pressed with the mouse gives Space back to Play and Stop: focused, it would take the next Space as another
+ * press of its own. Pressed from the keyboard (a click with detail 0) it keeps the focus.
+ */
+export function letGo(event: Event, pressed: HTMLElement): void {
+  if ((event as UIEvent).detail > 0) pressed.blur();
+}

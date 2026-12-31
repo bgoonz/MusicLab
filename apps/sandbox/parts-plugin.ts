@@ -1,3 +1,4 @@
+import { leanZod } from "../../packages/protocol/lean-zod.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build, type InlineConfig, type Plugin } from "vite";
@@ -107,7 +108,7 @@ export function partFiles(shared: InlineConfig): Plugin {
           configFile: false,
           logLevel: "warn",
           publicDir: false,
-          plugins: [partsInOneFile()],
+          plugins: [leanZod(), partsInOneFile()],
           build: {
             ...shape,
             write: false,
