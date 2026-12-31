@@ -475,17 +475,38 @@ export function youtubeId(link: string): string | null {
   return id && id !== link.trim() ? id : null;
 }
 
-/** Comments with their replies under them, oldest first (replies to a missing parent go top level). */
+/**
+ * Comments with their replies under them, oldest first. A reply whose comment isn't there goes top level, and a reply
+ * to a reply (written where the comment above it was out of sight) goes with the rest under the topmost one.
+ */
 export function threadComments(
   comments: PostComment[],
 ): { comment: PostComment; replies: PostComment[] }[] {
   const sorted = [...comments].sort((a, b) => a.createdAt - b.createdAt);
-  const ids = new Set(sorted.map((c) => c.id));
-  const top = sorted.filter((c) => !c.parentId || !ids.has(c.parentId));
-  return top.map((comment) => ({
-    comment,
-    replies: sorted.filter((r) => r.parentId === comment.id),
-  }));
+  const byId = new Map(sorted.map((c) => [c.id, c]));
+  const topOf = (comment: PostComment) => {
+    const way = new Set([comment]);
+    let top = comment;
+    for (;;) {
+      const parent = byId.get(top.parentId ?? "");
+      if (!parent) return top;
+      // Ids that lead back to themselves: the oldest of them stands on top.
+      if (way.has(parent)) {
+        const all = [...way];
+        const ring = all.slice(all.indexOf(parent));
+        return sorted.find((c) => ring.includes(c))!;
+      }
+      way.add(parent);
+      top = parent;
+    }
+  };
+  const tops = new Map(sorted.map((c) => [c, topOf(c)]));
+  return sorted
+    .filter((c) => tops.get(c) === c)
+    .map((comment) => ({
+      comment,
+      replies: sorted.filter((r) => r !== comment && tops.get(r) === comment),
+    }));
 }
 
 /** Someone wrote without a public profile, which is where the name on a post or a comment comes from. */
