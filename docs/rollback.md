@@ -55,7 +55,10 @@ or deleting an account it would send a Dropbox key to Google's cancel address, a
 <a id="background-builds"></a>**Builds that outlive their page, off.** Set `BACKGROUND_BUILDS = "off"` in `apps/worker/wrangler.toml` and land part worker. New builds run in
 their request again; builds already running finish, and tools that wait are still collected. In a hurry, change the variable in the Cloudflare dashboard, and land the
 same line soon. **The Worker can't go back to a version from before this was added:** Cloudflare keeps the class `BuildRun` and refuses a version without it, from the dashboard and
-from an older commit alike. To undo other Worker changes from that deploy, revert them on `main` and land again. The app can go back alone.
+from an older commit alike. To undo other Worker changes from that deploy, revert them on `main` and land again. The app can go back alone. Migration `0028` only adds two
+empty columns to `run_results` and stays: there is nothing to undo in the database, and no older Worker reads them.
+<a id="auto-opus-56"></a>**Auto's Opus 5.6 for a hard new tool, off.** Take `anthropic/claude-opus-5.6` out of `PAID_MODELS` in `apps/worker/wrangler.toml` and land part worker (in a hurry, the same
+variable in the Cloudflare dashboard, then the same line soon). Opus 5.5 writes those tools again. It also stops people paying with credits from choosing 5.6 by name. Someone on their own key keeps both until the app is put back.
 <a id="notes-models"></a>**Song Studio, a model for each part: off.** Take the line `NOTES_PARTS = "1"` out of `apps/worker/wrangler.toml` and land part worker; in a hurry, empty
 `NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.

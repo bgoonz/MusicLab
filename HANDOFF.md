@@ -76,9 +76,8 @@ any page. Built in a cloud session; **the last commit switches it on for everyon
   GitHub passed the merge before this one (`679541da5`): 982 browser tests, one of them (`golden-path.spec.ts:47`) only when rerun alone. The home page is 220.2 KiB of its 225 limit. **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620); this machine can't measure it.
 - **Not tested:** the Worker's real deploy (a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
-**Next step:** two landings from the Mac, `worker,app` each time. First this work **switched off**: the commit before the branch's tip, by its hash (the tip's parent). Then the tip, which sets `BACKGROUND_BUILDS = "everyone"` and adds the
-[privacy sentence](docs/human-tasks.md#a37) Bryan approved (by voice, 31 December, passed on by the Main Chat session). It covers signed-in people only; anything else needs new wording and Bryan again. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
-[wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8).
+**Next step:** it goes out with Auto's Opus 5.6 and the lesson-picture plan on `claude/ai-builds-31-december`, switched on. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
+[wait for this](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8). Off again: [each part's switch](docs/rollback.md#background-builds).
 
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
