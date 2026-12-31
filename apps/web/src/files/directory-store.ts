@@ -195,6 +195,27 @@ export class DirectoryStore implements FileStore {
     };
   }
 
+  replace(file: FileEntry, blob: Blob): Promise<FileEntry> {
+    return this.#serial(async () => {
+      const dir = await this.#mustDir(file.path);
+      const handle = await dir.getFileHandle(ownName(file.name));
+      const writable = await handle.createWritable();
+      try {
+        // Written beside it; close() puts it in its place.
+        await writable.write(blob);
+        const now = await handle.getFile();
+        if (now.size !== file.size || now.lastModified !== file.modified)
+          throw new Error(`${file.name} has changed`);
+        await writable.close();
+      } catch (error) {
+        await writable.abort?.().catch(() => {});
+        throw error;
+      }
+      const { size, lastModified } = await handle.getFile();
+      return { ...file, size, modified: lastModified };
+    });
+  }
+
   async read(file: FileEntry): Promise<Blob> {
     const dir = await this.#mustDir(file.path);
     return (await dir.getFileHandle(ownName(file.name))).getFile();

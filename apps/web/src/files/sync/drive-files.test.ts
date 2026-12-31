@@ -1460,6 +1460,134 @@ describe("a folder picked on this computer", () => {
       off();
     });
 
+    describe("keeps the newest version, also in this computer's folder,", () => {
+      /** The first folder has "one"; since then the browser got "newest" from Drive. */
+      const start = async () => {
+        worker.drives.set("ana", { id: "connection-ana", ended: false });
+        const first = new FakeDirectory("Practice Lab");
+        await write(first, "one");
+        const files = newBrowser();
+        pickable(first);
+        await chooseFolder();
+        await files.follow(ana);
+        const off = files.watch();
+        await vi.waitFor(() => expect(state()).toBe("not-started"));
+        await filesState().sync!.begin();
+        await settled();
+        await forgetFolder();
+        await vi.waitFor(() => expect(filesState().status).toBe("cloud"));
+        await settled();
+        drive.editThere(drive.named("Song.txt").id, "newest");
+        const song = drive.named("Song.txt");
+        song.modifiedTime = new Date(
+          Date.parse(song.modifiedTime) + 1e12,
+        ).toISOString();
+        files.look(true);
+        await vi.waitFor(async () =>
+          expect(await inStore()).toEqual(["newest"]),
+        );
+        await settled();
+        expect(await inBrowser("ana")).toEqual(["Other/Song.txt"]);
+        return { files, first, off };
+      };
+      const inStore = async () => {
+        const { store } = filesState() as { store: FileStore };
+        const all = await store.all();
+        return Promise.all(
+          all.map(async (file) => (await store.read(file)).text()),
+        );
+      };
+      const end = async (files: DriveFiles, how: string) => {
+        if (how === "disconnected") await filesState().sync!.disconnect();
+        if (how === "ended") {
+          worker.drives.get("ana")!.ended = true;
+          drive.tokens.clear();
+          await files.recheck();
+        }
+        if (how === "offline") worker.offline = drive.offline = true;
+      };
+      const pick = async (files: DriveFiles, folder: FakeDirectory) => {
+        pickable(folder);
+        await chooseFolder();
+        await vi.waitFor(() => expect(filesState().status).toBe("ready"));
+        await files.recheck();
+      };
+      const ways = ["connected", "disconnected", "ended", "offline"];
+
+      it.each(ways)("when picked again while %s", async (how) => {
+        const { files, first, off } = await start();
+        await end(files, how);
+        await pick(files, first);
+        expect(await inStore()).toEqual(["newest"]);
+        expect(await line(first, "Song.txt")).toBe("newest");
+        expect(await inBrowser("ana").catch(() => [])).toEqual([]);
+        if (how === "connected") {
+          await settled();
+          expect(drive.tree()).toEqual(["Other/Song.txt=newest"]);
+          expect(await inStore()).toEqual(["newest"]);
+        }
+        off();
+      });
+
+      it.each(ways)(
+        "beside an edit made in it meanwhile, while %s",
+        async (how) => {
+          const { files, first, off } = await start();
+          await end(files, how);
+          await write(first, "mine");
+          await pick(files, first);
+          expect(await line(first, "Song.txt")).toBe("mine");
+          expect((await inStore()).sort()).toEqual(["mine", "newest"]);
+          off();
+        },
+      );
+
+      it.each(ways)("in another folder, while %s", async (how) => {
+        const { files, first, off } = await start();
+        await end(files, how);
+        const second = new FakeDirectory("Practice Lab");
+        await pick(files, second);
+        expect(await inStore()).toEqual(["newest"]);
+        expect(await line(second, "Song.txt")).toBe("newest");
+        expect(await line(first, "Song.txt")).toBe("one");
+        off();
+      });
+
+      it("and never puts an older copy of the browser's over it", async () => {
+        const { files, first, off } = await start();
+        // The browser's is older by Drive's own time.
+        const index = new DeviceIndex("connection-ana:browser");
+        const [record] = await index.all();
+        await filesState().sync!.disconnect();
+        await index.write({
+          put: [{ ...record!, cloud: { ...record!.cloud!, modified: 1 } }],
+        });
+        await pick(files, first);
+        expect((await inStore()).sort()).toEqual(["newest", "one"]);
+        expect(await line(first, "Song.txt")).toBe("one");
+        off();
+      });
+
+      it.each(["can't be written", "is cut off before it is noted"])(
+        "when it %s",
+        async (what) => {
+          const { files, first, off } = await start();
+          await filesState().sync!.disconnect();
+          if (what === "can't be written")
+            vi.spyOn(DirectoryStore.prototype, "replace").mockRejectedValue(
+              new Error("Disk full"),
+            );
+          else
+            vi.spyOn(DeviceIndex.prototype, "write").mockRejectedValueOnce(
+              new Error("Page closed"),
+            );
+          await pick(files, first);
+          expect(await inStore()).toContain("newest");
+          off();
+        },
+      );
+    });
+
     it("brings what is newer in Drive to a folder used before", async () => {
       worker.drives.set("ana", { id: "connection-ana", ended: false });
       const first = new FakeDirectory("Practice Lab");

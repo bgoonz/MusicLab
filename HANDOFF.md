@@ -109,7 +109,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 
-Round 1 is live (`68edb964`). This branch has main and `claude/dropbox-vanished-files` merged in, so it lands after that one. About 180 findings, nearly all fixed; what was
+Round 1 is live (`68edb964`), and so are the private and Dropbox fixes; all of main is merged in here. About 180 findings, nearly all fixed; what was
 wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](docs/plans/bug-hunt-2026-12-30.md#round-2).
 
 - **To know:** "free" with an own key uses free AI, then the key, never credits (the app sends `ownKey`; either part can go first). Offline, a tool's saves go on
@@ -118,24 +118,8 @@ wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](d
 - **Reviewed** by three fresh readers of the whole diff: 15 faults in the fixes, all fixed.
 - **Checked:** unit tests only. Not run: `npm run checks`, the browser tests, anything by ear or on a phone. By reading, no browser test expects wording that went. The iPhone
   and Android file changes aren't compiled; they go out with the next app build.
-- **Next:** once the Dropbox branch is live, merge main, `npm run checks`, `npm run e2e:changed`, land parts **sandbox,worker,app**. Then round 3, a full broad pass.
-
-### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
-
-The first part of round 2 of the bug hunt; round 1 is live (`68edb964`). Part **app** only; no Worker, rules or migration.
-
-- **Files that went from Dropbox are kept.** Dropbox calls a file moved out of our folder deleted, so nothing deleted or moved there deletes here any
-  more. A delete in My files still reaches every device: it renames the file to `Name (deleted in My files)` just before deleting it, and the others look
-  for that name. A kept file is deleted in one press, with Undo. Google Drive's trash works as before.
-- **Connect again** shows as soon as Dropbox or Google refuses the connection, also after a reload (deleting our folder in Dropbox ends it).
-- **A folder emptied or renamed in the cloud** goes here too, unless anything else is in it.
-- **Each picked folder has its own sync records.** With one set for all, an older copy in another folder went over the newer file in the cloud.
-- **Also fixed:** "Stop using this folder" and picking it again made a second copy of files changed in between.
-- **Checked:** the 608 unit tests of My files. Not yet: `npm run checks`, the browser tests, the real Dropbox ([Bryan's try](docs/human-tasks.md#a35-try),
-  steps 10, 11, 15 and 16 are new).
-- A page still open from before this deletes without the mark, so the other devices keep that file. Reloading ends it.
-
-**Next step:** land with part `app`; then Bryan's try, and the rest of round 2 (`claude/bug-hunt-round-2`).
+- **Landing log:** docs that land beside a train, and a release finished by landing again, are logged with the commit main ends in, so the push check takes them.
+- **Next:** land parts **sandbox,worker,app**. Then round 3, a full broad pass.
 
 ### 31 December 2026 — The push check no longer takes main's own lines for private ones, corrected (Claude Opus, cloud session)
 
@@ -203,6 +187,24 @@ Firestore rules, no migration.
 - **Left:** the "Waiting for Bryan" list in the doc.
 
 **Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
+
+### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
+
+The first part of round 2 of the bug hunt; round 1 is live (`68edb964`). Part **app** only; no Worker, rules or migration.
+
+- **Files that went from Dropbox are kept.** Dropbox calls a file moved out of our folder deleted, so nothing deleted or moved there deletes here any
+  more. A delete in My files still reaches every device: it renames the file to `Name (deleted in My files k3f09a)` just before deleting it, and the others look
+  for that name. The letters stand for the version, so a delete that lost to an edit, or was undone in Dropbox, deletes nothing later. A kept file is deleted in one press, with Undo. Google Drive's trash works as before.
+- **Connect again** shows as soon as Dropbox or Google refuses the connection, also after a reload (deleting our folder in Dropbox ends it).
+- **A folder emptied or renamed in the cloud** goes here too, unless anything else is in it.
+- **Each picked folder has its own sync records.** With one set for all, an older copy in another folder went over the newer file in the cloud.
+- **Also fixed:** "Stop using this folder" and picking it again made a second copy of files changed in between. The browser's newer copy now takes the
+  older one's place in the folder first. (`2885b6ca` let it go and counted on Drive to bring it, also when disconnected; found in review, never live.)
+- **Checked:** the 632 unit tests of My files. Not yet: `npm run checks`, the browser tests, the real Dropbox ([Bryan's try](docs/human-tasks.md#a35-try),
+  steps 10, 11, 15 and 16 are new).
+- A page still open from before this deletes without the mark, so the other devices keep that file. Reloading ends it.
+
+**Next step:** land with part `app`; then Bryan's try, and the rest of round 2 (`claude/bug-hunt-round-2`).
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

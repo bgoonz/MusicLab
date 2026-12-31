@@ -61,6 +61,11 @@ export interface FileStore {
   makeFolder?(path: readonly string[]): Promise<void>;
   /** Removes a folder only while nothing at all is in it, and then the empty ones it was in. Missing like makeFolder. */
   dropIfEmpty?(path: readonly string[]): Promise<void>;
+  /**
+   * Puts these bytes in place of the file's own, all at once: until they are all there, the old ones are. Throws when the file
+   * isn't the one given any more. Missing where files can't be replaced like that.
+   */
+  replace?(file: FileEntry, blob: Blob): Promise<FileEntry>;
   /** Deletes a file, or a folder with everything in it. */
   remove(entry: Entry): Promise<void>;
   /** Deletes a `kept` file and returns what puts it back, still kept. It is read into memory first. */
