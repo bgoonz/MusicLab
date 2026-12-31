@@ -217,6 +217,18 @@ describe("lab.music bass lines", () => {
     ).toEqual([0, 4, 7, 9, 10, 9, 7, 4]);
   });
 
+  it("never plays a flat seventh against a major 7th chord", () => {
+    const sevenths = (style: Parameters<typeof bassLine>[0], chord: string) =>
+      [0, 1, 2, 3]
+        .flatMap((bar) => bassLine(style, chord, chord, { bar }))
+        .map((n) => n.midi % 12)
+        .filter((pc) => pc === 10 || pc === 11);
+    for (const style of ["reggae", "disco"] as const) {
+      expect(new Set(sevenths(style, "Cmaj7"))).toEqual(new Set([11]));
+      expect(new Set(sevenths(style, "C7"))).toEqual(new Set([10]));
+    }
+  });
+
   it("keeps funk dead notes muted and soft", () => {
     const muted = bassLine("funk", "E7", "E7").filter((n) => n.muted);
     expect(muted.length).toBeGreaterThan(0);

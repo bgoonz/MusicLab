@@ -6,12 +6,18 @@ import { GoodToKnow, HowItFits } from "../app/public/StartPage";
 import { useAiOff, useUserSettings } from "../app/settings/settings";
 import { IS_NATIVE } from "../platform";
 import { GUIDES_FAQ } from "../app/credits/public-faq";
-import { PAGE_ART, SITE_NAME, guideArt } from "../library/practice-pages/site-meta";
+import {
+  PAGE_ART,
+  SITE_NAME,
+  guideArt,
+} from "../library/practice-pages/site-meta";
 import { GLOSSARY } from "./glossary";
 import { RichText } from "../app/text/RichText";
 import { GUIDES_PAGE } from "./messages";
 import { intlLocale, localize, t } from "../i18n";
+import { useListedTemplates } from "../library/templates/useTemplateStatus";
 import { GUIDE_DATES } from "./dates";
+import { TOOL_GUIDES, toolGuidePath } from "./tools/tool-guides";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
 import { Art, type Drawing } from "../art/Art";
 import {
@@ -93,6 +99,7 @@ export function GuidesPage() {
   const T = localize(GUIDES_PAGE);
   const aiOff = useAiOff();
   const shown = useListed();
+  const { listed: listedTemplate } = useListedTemplates();
   usePageMeta(`${T.eyebrow} · ${SITE_NAME}`, T.metaDescription, {
     image: shareImage(PAGE_ART.guides),
   });
@@ -109,6 +116,18 @@ export function GuidesPage() {
       <HowItFits />
       <Section headingId="guides-musicians" title={T.musicians.title}>
         <GuideCards audience="musicians" />
+      </Section>
+      <Section headingId="guides-tools" title={T.tools.title}>
+        <ul className={c("tool-guides")} data-testid="guides-tools" lang="en">
+          {TOOL_GUIDES.filter((guide) => listedTemplate(guide.file)).map(
+            (guide) => (
+              <li key={guide.file}>
+                <Link to={toolGuidePath(guide)}>{guide.title}</Link>
+                <span>{guide.summary}</span>
+              </li>
+            ),
+          )}
+        </ul>
       </Section>
       {!IS_NATIVE && (
         <Section headingId="guides-developers" title={T.developersTitle}>

@@ -445,6 +445,13 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 Quick yes/no calls a session can act on straight away. Sessions can bring these to you as a form.
 
+<a id="e37"></a>
+
+- [ ] **E37. Translate the tools' guides? (one yes or no)** The 19 guides are in English; in another language the page says so. All of
+  them come to 1,487 pieces of text and about 27,200 words, so about 136,000 words over the five languages, and every later change to a tool's controls then means six texts. It needs a file per language that only the guide's
+  own page loads, so no page gets heavier, and pre-rendered pages in each language. The buttons inside the tools are still English (E29.1), so
+  their names would stay English in the text. **Suggested:** wait until Search Console shows which guides are found, then translate those first.
+
 <a id="e36"></a>
 
 - [ ] **E36. Pictures in feedback: one test message (3 minutes, once it is live).** The privacy page's words are **approved**
@@ -565,6 +572,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 - [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` is still open.
   - Turn page help on once A7 is done and a staff trial has been run.
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
+    **Not now (Bryan, 31 December): planned for later.** Two things come first, before the flag goes on: the privacy
+    policy says that anyone can read profiles, posts and comments, and people can report posts, comments and reviews
+    the way they can report a tool.
   - ~~Decide whether to keep `audio` hidden.~~ **Decided 20 December: retire "Your audio"** (`/audio`, flag `audio`); Song Studio and My files replace it. **Done on branch `claude/retire-audio-mac-f0644d` (28 December), not landed yet** ([what was kept](archive/retired-pages/README.md)). After landing, an `audio` value left in the live flags document does nothing.
   - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
 - [ ] **E12. iPhone review proposals not built yet:** **Going through them one by one with Bryan, 20 December:**

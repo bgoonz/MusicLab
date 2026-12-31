@@ -51,14 +51,16 @@ describe("free AI first, then the musician's own key", () => {
   );
 
   it("goes on to a visitor's key when the month's shared pool can't pay, but not for a sign-in that failed", async () => {
-    const ask = (visitor: boolean) =>
+    const ask = (visitor: boolean, code = "signed_out") =>
       freeThenKey(
-        generator("free", refuses("signed_out")),
+        generator("free", refuses(code)),
         generator("browser", async () => "key"),
         undefined,
         visitor,
       ).generate(request, () => {}, going());
     expect(await ask(true)).toBe("key");
+    // Google's check turned their browser away: the key doesn't need it.
+    expect(await ask(true, "app_check")).toBe("key");
     await expect(ask(false)).rejects.toMatchObject({ code: "signed_out" });
   });
 

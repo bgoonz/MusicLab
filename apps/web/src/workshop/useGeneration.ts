@@ -10,6 +10,7 @@ import {
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useAi } from "../app/ai/ai";
+import { uncheckedBrowser } from "../app/ai/build-pool";
 import { useServices } from "../app/services";
 import { rememberBuildRun } from "../services/tools/drawings";
 import { ServerError } from "../services/credits/paid-limit";
@@ -468,6 +469,16 @@ export function useGeneration(deps: GenerationDeps) {
         !isNetworkFailure(error)
       )
         await generator.buildSeen?.(runId);
+      // Google's check turned a visitor's browser away as the build started: no free build, and what to do instead.
+      if (
+        !replaced &&
+        user.isGuest &&
+        error instanceof ServerError &&
+        error.code === "app_check"
+      ) {
+        setState({ busy: false, notice: uncheckedBrowser() });
+        return;
+      }
       // A free fix nothing pays for any more: a plain word about it, with the tool as it was.
       if (
         !replaced &&

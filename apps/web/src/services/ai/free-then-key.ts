@@ -31,7 +31,8 @@ export function freeThenKey(
       const refused =
         error instanceof ServerError &&
         (FREE_CANT_PAY.has(error.code ?? "") ||
-          (visitor && error.code === "signed_out"));
+          (visitor &&
+            (error.code === "signed_out" || error.code === "app_check")));
       if (!refused || signal.aborted) throw error;
     }
     onRefused();

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 18,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -1026,12 +1026,30 @@
     return note ? markHit(voice, note) : null;
   }
 
-  for (const voice of ["a", "b"]) {
-    $(`pad-${voice}`).addEventListener("pointerdown", (event) => {
+  /**
+   * On the press, when the finger lands. A press without one (Enter, a screen reader's) is a click alone, detail 0.
+   * Never twice: some screen readers send both at once, a held key repeats, and Space has tapped already (below).
+   */
+  function onPress(pad, tap) {
+    let pressedAt = -Infinity;
+    pad.addEventListener("pointerdown", (event) => {
       event.preventDefault();
-      tap(undefined, voice);
+      pressedAt = performance.now();
+      tap();
+    });
+    pad.addEventListener("click", (event) => {
+      if (event.detail === 0 && performance.now() - pressedAt > 100) tap();
+    });
+    pad.addEventListener("keydown", (event) => {
+      if (event.repeat && ["Enter", " "].includes(event.key))
+        event.preventDefault();
+    });
+    pad.addEventListener("keyup", (event) => {
+      if (event.key === " ") event.preventDefault();
     });
   }
+  for (const voice of ["a", "b"])
+    onPress($(`pad-${voice}`), () => tap(undefined, voice));
   document.addEventListener("keydown", (event) => {
     if (
       event.repeat ||
@@ -1046,17 +1064,18 @@
     const mine = yours();
     const keyedVoice =
       event.code === "KeyF" ? "a" : event.code === "KeyJ" ? "b" : null;
+    const onPad = /^pad-([ab])$/.exec(event.target.id)?.[1]; // the pad with the focus
     if (keyedVoice && mine.includes(keyedVoice)) {
       event.preventDefault();
       tap(undefined, keyedVoice);
     } else if (
-      mine.length === 1 &&
+      (mine.length === 1 || onPad) &&
       event.code === "Space" &&
       // While stopped, Space keeps its usual job (Start, or pressing the focused button).
       lab.clock.running
     ) {
       event.preventDefault();
-      tap();
+      tap(undefined, onPad ?? mine[0]);
     }
   });
   // The microphone stopped in the app or unplugged: nothing more can be heard, so every note would be a miss.

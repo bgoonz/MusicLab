@@ -28,6 +28,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_DATES } from "./src/guides/dates";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
+import { TOOL_GUIDES, toolGuidePath } from "./src/guides/tools/tool-guides";
 import { chromium } from "@playwright/test";
 import {
   communityJsonLd,
@@ -42,6 +43,7 @@ import {
   pageChanged,
   siteOrganization,
   sitemapEntry,
+  toolGuideJsonLd,
   canHeadStart,
   headStartMessage,
   pageScripts,
@@ -50,7 +52,13 @@ import {
   type CommunityFacts,
   type HeadStartFacts,
 } from "./prerender.ts";
-import { communityRead, liveRead } from "./live-read.ts";
+import {
+  communityRead,
+  communityToolGone,
+  communityToolUnread,
+  liveRead,
+  UnreadError,
+} from "./live-read.ts";
 import { llmsFullTxt } from "./llms.ts";
 import { sandboxAddress } from "@practice-lab/sdk/source";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
@@ -202,6 +210,14 @@ const PAGE_LIST: {
       author: siteOrganization(site),
       publisher: siteOrganization(site),
     }),
+  })),
+  // The guide to each tool, kept out of search with its tool when an admin hides that.
+  ...TOOL_GUIDES.filter(
+    ({ file }) => templateState(catalog, file) !== "deleted",
+  ).map((guide) => ({
+    path: toolGuidePath(guide),
+    jsonLd: () => toolGuideJsonLd(guide, site),
+    noindex: !templateListed(catalog, guide.file),
   })),
   {
     path: "/accuracy",
@@ -398,7 +414,9 @@ async function snapshot(
         // The Community list shows 24 cards at a time: open them all, so every tool's page is pre-rendered.
         const more = document.querySelector('[data-testid="community-more"]');
         if (more && Date.now() - started < 15000) { more.click(); last = Date.now(); }
-        const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…");
+        // A Community tool's page has a loading state of its own, which also holds a failed read's Retry.
+        const loading = [...document.querySelectorAll("#root main p")].some((p) => p.textContent.trim() === "Loading…")
+          || (document.querySelector('[data-testid="community-tool-loading"]') && !document.querySelector('[data-testid="community-load-failed"]'));
         if ((!loading && Date.now() - last > 1000) || Date.now() - started > 15000) {
           observer.disconnect();
           done();
@@ -516,7 +534,7 @@ try {
       throw new Error(
         `${path} rendered without a heading; is the build broken?`,
       );
-    if (snap.title.startsWith("Not found"))
+    if (/^(Guide not|Not) found/.test(snap.title))
       throw new Error(
         `${path} rendered "Not found": does its template still exist?`,
       );
@@ -524,7 +542,7 @@ try {
     const facts = headStart(path, snap);
     write(path, facts ? withHeadStart(html, facts) : html);
     console.log(`Pre-rendered ${path}: ${snap.title}`);
-    if (path.startsWith("/guides"))
+    if (path.startsWith("/guides") && !noindex)
       guides.push({
         path,
         title: snap.title.split(" · ")[0]!.split(" | ")[0]!,
@@ -538,8 +556,25 @@ try {
   }
 
   for (const path of community) {
-    const snap = await snapshot(browser, `${origin}${path}`);
-    if (snap.title === "Practice Lab community") continue; // not found any more
+    // One tool that can't be read doesn't hold up a deploy (an unread list does): said, and left out until the next.
+    const snap = await liveRead(
+      path,
+      () => snapshot(browser, `${origin}${path}`),
+      (s) => communityToolUnread(s.html),
+    ).catch((error: unknown) => {
+      if (error instanceof UnreadError) return null;
+      throw error;
+    });
+    if (!snap) {
+      console.warn(
+        `WARNING: couldn't read ${path} from the live site, so it has no page of its own and isn't in the sitemap until the next deploy.`,
+      );
+      continue;
+    }
+    if (communityToolGone(snap.html)) {
+      console.log(`Skipped ${path}: it isn't published any more.`);
+      continue;
+    }
     // A tool built with AI has a picture of itself (served by the Worker); others keep the site's.
     const picture = /\/community-image\/[\w-]+\.jpg$/.test(snap.image)
       ? snap.image
@@ -586,9 +621,14 @@ try {
   // prerender.ts listed every practice page; take out the ones admins hid or deleted.
   {
     const sitemap = join(dist, "sitemap.xml");
-    const gone = PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
-      (p) => `<loc>${sitemapUrl(site, `/practice/${p.slug}`)}</loc>`,
-    );
+    const gone = [
+      ...PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
+        (p) => `/practice/${p.slug}`,
+      ),
+      ...TOOL_GUIDES.filter(({ file }) => !templateListed(catalog, file)).map(
+        toolGuidePath,
+      ),
+    ].map((path) => `<loc>${sitemapUrl(site, path)}</loc>`);
     // A build with no site address has no sitemap (scripts/checks/layout-shift-site.mjs).
     if (gone.length && existsSync(sitemap))
       writeFileSync(

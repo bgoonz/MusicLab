@@ -38,33 +38,75 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Builds finish after their page is closed (`claude/brave-hypatia-pncnoy`, 31 December), not landed
+## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
-A hosted build now runs to its end when the person closes the page, tab or phone browser, and the tool lands in Your tools on whichever device opens next, on
-any page. Built in a cloud session; **the last commit switches it on for everyone who is signed in** (`BACKGROUND_BUILDS = "everyone"`), with the privacy sentence. [Plan, choice and cost ($0)](docs/plans/builds-outlive-the-page.md).
+The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.
+Now `POST /free/pool` answers `unchecked` instead of open to such a browser, and `/free/generate` refuses with `app_check` (403). The page and the sign-in card say to reload, try another browser or sign in, in every language.
+An account's own free builds don't need the check, as before. Parts **worker,app**; no stored data, limit or protection changes. **Next:** land it. A real person's signed-out build is still to be seen.
 
-- **What changed:** each build runs in a Durable Object of its own (`apps/worker/src/ai/build-host.ts`) through the same run engine. Its result waits under the account, up
-  to 30 days, until an app saves it (`apps/web/src/workshop/collect-builds.ts`), always as the same version, so never twice. A run that dies half-way releases its hold and is never
-  started again. The build bar says when the page may be closed, and, on the person's own key, that it must stay open.
-- **Also changed with the setting off:** a page that reads nothing for 10 seconds (a phone asleep) no longer holds up its build's result; a build replaced in its last moment says so; a deleted account's build results go with it, and old ones are swept daily; the line about keeping the page open on your own key shows.
-- **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0028_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
-- **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. Off for good? Revert the last commit instead (`worker,app`), which also takes the privacy sentence out. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
-- **Merged with `main` `c310c7d5c`** (31 December), free builds for anyone and Song Studio's new wording among it. A signed-in person's build that the monthly pool pays for goes on after closing too; if the pool can't finish it, the
-  account's own rules do, and only one of them is paid. **Without an account nothing changes:** not handed over, never listed, never told the page may close. The daily sweep and the account clean-up of build results are one each, main's.
-- **Checks, in the cloud:** `npm run checks` passed (7,794 unit and 661 Worker tests), and so did the 65 browser tests of the AI specs and the admin page, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`).
-  GitHub passed the merge before this one (`679541da5`): 982 browser tests, one of them (`golden-path.spec.ts:47`) only when rerun alone. The home page is 220.2 KiB of its 225 limit. **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620); this machine can't measure it.
-- **Not tested:** the Worker's real deploy (a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
+## Latest — Bug hunt, round 10 (`claude/bug-hunt-round-10`, 31 December)
 
-**Next step:** two landings from the Mac, `worker,app` each time. First this work **switched off**: the commit before the branch's tip, by its hash (the tip's parent). Then the tip, which sets `BACKGROUND_BUILDS = "everyone"` and adds the
-[privacy sentence](docs/human-tasks.md#a37) Bryan approved (by voice, 31 December, passed on by the Main Chat session). It covers signed-in people only; anything else needs new wording and Bryan again. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
-[wait for this branch](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8).
+The full broad pass, twelve readers: about 28 faults, one serious (a routine made offline lost its steps; that fix went live ahead of the rest). Beside it: a routine's percentage with a tool of two modes, scrolling over the
+writing staff on a phone, tap pads without a mouse, held notes over the bar line, guitar tab an octave low, live lesson words that came back, lessons changed offline, and AI builds that make their own sound engine are sent back (new builds and changes only).
+Parts **sandbox, worker, app**; not live until `land` writes its rollback row. Go back all together, the app first, to the row before it. No migration, rule, limit or stored data changes.
+If a lesson's or routine's change made offline goes missing, look at `services/kept-edits.ts`; if a setting won't stay, at `app/settings/settings-sync.ts`.
+What was found, why it was missed and what waits for the builds branch: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
+**With it: three corrections to the privacy policy** (`claude/privacy-corrections`, approved by Bryan): how long our server keeps an AI result, that video players set cookies, and what stays of feedback sent for credits. That last one is new behaviour: deleting an
+account takes the ID, name and email addresses off those messages (`forgetSender` in `apps/worker/src/feedback/reward-feedback.ts`; [how](docs/features/credits.md#feedback-rewards-6-december-2026)). The policy promises what the Worker does, so if the Worker goes back, so must the app.
+Messages left by accounts deleted earlier still have their ID: live data, so it waits for Bryan.
+**Next:** the browser tests and the full release check, land, then another broad pass, as this one found something.
+
+## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
+
+When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works with the Worker and
+service of `song-studio-notes-kept`, both live since 31 December (a test there: fetched twice the same, and gone after 10 minutes). No song is sent or counted twice. The privacy page already says that the notes stay about 10
+minutes. Built on `claude/song-studio-stored-songs`, so it lands with or after it. Part **app**. **Next:** land it, with all of `claude/song-studio-stored-songs`. Not tried: a real dropped connection on the live site.
+
+## Latest — Settings lists the separated songs on this device (`claude/song-studio-stored-songs`, 31 December)
+
+Bryan's yes of 31 December: name, date, size and Delete (with Undo) for each, the total, and a warning from 500 MB, there and in Song Studio before another song is separated.
+Nothing is deleted by itself. [How it works, and why 500 MB](docs/features/song-studio.md). Built on `claude/song-studio-score-staves`. Parts **sandbox,app** (and **worker** for the list of SDK names).
+Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. The iPhone and Android apps offer neither separating nor notes (`SENDS_SONGS` in `sandbox/media/stems.ts`): the Worker would refuse them there. The public guides of Song Studio and the Score Player say all this. All its browser tests passed. **Next:** land it after `tool-guides`.
+
+## Latest — Scores: every instrument its own staff with its name; a clef shows one staff, a press on a bar goes there (`claude/song-studio-score-staves`, 31 December)
+
+Bryan's wish of 31 December. Every chosen instrument has a staff, named on every line, with rests when nothing was heard; those a model can't tell apart share one
+(`with`). A clef shows its staff alone and again shows all; a press anywhere else on a score moves the playing to that bar, or sets where Play starts. This replaces "tap a staff to see it alone" in
+Song Studio, the Score Player (Pick start bar is gone), lesson scores and every tool with `<lab-sheet>`. [How it works](docs/features/song-studio.md).
+Built on `claude/song-studio-finishes-away`, so it lands with or after it. Parts **sandbox,app**.
+**If** names crowd a score or a press goes to the wrong bar, look at `nameStaves` and `drawClefs` in `packages/sdk/src/score/sheet.ts`. **Next:** lands with `claude/song-studio-stored-songs`.
+
+## Latest — Song Studio finishes a song after its page is left (`claude/song-studio-finishes-away`, 31 December)
+
+Bryan's wish of 31 December: separating and writing the notes go on when they go to another page; a notice there says "Your song is ready", with Save to My files and
+Open in Song Studio, and Song Studio opens the song by itself on the next visit. [How it works](docs/features/song-studio.md#the-work-goes-on-after-the-page-is-left-31-december-2026).
+Built on `claude/dettato-notes` (the Auto mix, behind a switch of its own), so it lands with or after it. Parts **sandbox,app**
+(and **worker** only for the list of SDK names the AI builder is checked against). No new server storage, limit or charge.
+**If** a song is written twice or Song Studio opens an old song, look at `apps/web/src/sandbox/media/song-work/song-work.ts`. A separation is lost if Practice Lab is closed
+meanwhile (the notice says so); keeping it would need the service to hold results, which is Bryan's decision. **Next:** lands with `claude/song-studio-stored-songs`, then Bryan tries it with a real song.
 
 ## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
 
 The privacy page, the guide on your data, the FAQ, the search text and Song Studio's own offers said that a song sent to be separated or written down is deleted straight after. Our copy is; Modal, whose
 computers the service runs on, can hold what went in and came back for up to 7 days ([its security page](https://modal.com/docs/guide/security)). Bryan approved the privacy page's sentence word for word (31 December); the short
 texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
-**Next:** land it with `song-studio-notes-kept` (both are on `claude/song-studio-wording-and-notes`), minutes from that service's deploy. App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
+On `main` with `song-studio-notes-kept` (merge `497294927`). App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
+
+## Latest — A guide for every tool (`claude/dreamy-keller-wr4rmc`, cloud, 31 December)
+
+Bryan, by voice: a guide for every template, the tool at the top and again below the guide, how it works after that, findable on Google. **Nothing is live.** Part **app** only.
+
+- **19 guides** at `/guides/{practice page}-guide`, for every tool the site lists. Left out, because the site leaves them off its lists and out of search (`UNLISTED_TEMPLATES`): chord-change-minute, gap-click-ramp,
+  keyboard-shapes, practice-randomizer, sing-back, staff-writer, video-loop-practice.
+- **One running tool that changes places** (`guides/tools/two-places.ts`, `use-two-places.ts`): only its row in the page's grid changes, so the frame never reloads and it plays on. It moves only while out of view.
+- **Search:** how a tool's page and its guide stay out of each other's way is in [search and indexing](docs/features/search-and-indexing.md#a-tools-page-and-its-guide).
+- **Changed a tool's controls? Change its guide too:** `tool-guides.test.ts` fails for a listed tool with no guide, a setting nobody explains, and a name in bold the tool doesn't show.
+- **The privacy branch** (`claude/brave-hypatia-pncnoy`): Song Studio's guide says a song is sent only on a press and links to the privacy policy for what is kept, so new wording there needs no change here.
+- **Tool texts found not quite true, not changed:** Interval Ear's description says every mode brings misses back (Progressions doesn't); Key Signature Reader says missed keys return (when writing, only in a routine). Staff
+  Paper: K presses Save PDF. Groove Pads: after a click on a pad, Space changes that pad and doesn't stop the beat. Rhythm Reading by microphone, on speakers: the click may count as notes. All read in the code, not tried.
+- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
+
+## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 
 ## Latest — Community rules (`private/community-rules`, 31 December)
 
@@ -80,6 +122,9 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — A routine made offline keeps its steps (`services/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
+- 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
+- 29 Dec — Google Drive in My files, built and first landed switched off, migration `0026` (`claude/drive-key-at-google`); live for everyone since. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
 
 ## Latest — Dropbox in My files for everyone on the website (`claude/dropbox-for-everyone`, 31 December)
@@ -495,31 +540,6 @@ No model was downloaded or run.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
-
-### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
-
-Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
-
-- **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
-  `connect-src` in `firebase.json`. The iPhone app stays off.
-- **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
-  Everybody sees this. Each sentence was compared with the code and is true. An older one wasn't, with Drive either: "Recordings you make stay on your device" under Live lessons.
-  Bryan had it corrected on 30 December; it now ends "unless you connect Google Drive or Dropbox".
-- **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
-  a new yes. It covers Dropbox for staff only.
-- **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
-  or the secret staff get only Drive, as today. The code people load is the same; only the policy header and the privacy page change for everyone.
-- **The Dropbox app exists** (30 December, [A35](docs/human-tasks.md#a35)): its key is in `settings.ts`, and Bryan stored the secret, so landing this shows Dropbox to staff at once.
-- **Not tested:** the real Dropbox, with this key or otherwise, and anything on the live site.
-
-**Next step, in this order:**
-
-1. **Privacy page's date:** set to 30 December 2026, the day it lands. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
-2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
-3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
-
-- **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
-  don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
 
 ### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
 

@@ -29,7 +29,7 @@ import {
 import type { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { RunKind } from "../ai/store";
-import type { Env, AppContext } from "../app-context";
+import { APP_CHECK_FAILED, type AppContext, type Env } from "../app-context";
 import {
   RUN_DEADLINE_MS,
   SIGNED_OUT,
@@ -37,7 +37,7 @@ import {
   paidRuns,
   type WorkResult,
 } from "../ai/run-engine";
-import { poolBuild, poolWho, VISITOR } from "../build-pool/run";
+import { poolBuild, poolChecked, poolWho, VISITOR } from "../build-pool/run";
 import { mayUsePool } from "./build-pool";
 
 /** The AI requests: builds, lesson notes, the planner and page help, and what became of a run. */
@@ -368,7 +368,14 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           }));
         if (pooled) return pooled;
       }
-      // Only the pool builds for somebody without an account.
+      // Only the pool builds for somebody without an account, and only in a browser Google's check lets through.
+      if (
+        !c.get("uid") &&
+        deps.pool &&
+        !c.env?.withoutPool &&
+        !(await poolChecked(c, ctx))
+      )
+        return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
       if (!c.get("uid"))
         return c.json(
           {

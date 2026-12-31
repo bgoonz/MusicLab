@@ -506,6 +506,28 @@ it("sends a fix on the fix's own purse", () => {
   expect(toolGenerator.mock.calls).toEqual([["fix"], ["build"]]);
 });
 
+it.each(["create", "fix"])(
+  "a visitor whose browser Google's check turns away hears that, and gets no card (%s)",
+  async (what) => {
+    fake.isGuest = true;
+    const { generation } = setup();
+    const askForAi = vi.fn();
+    Object.assign(fake.ai, { askForAi, freeOffer: { pool: { perDay: 2 } } });
+    if (what === "fix") generation.fix(["Boom"], { base: tool });
+    else generation.create("a drone");
+    await flush();
+    calls[0]!.reject(new ServerError("Reload the page.", "app_check"));
+    await flush();
+    expect(state()).toEqual({
+      busy: false,
+      notice: expect.stringMatching(
+        /^Your browser couldn't be checked.*Reload the page, try another browser, or sign in/,
+      ) as string,
+    });
+    expect(askForAi).not.toHaveBeenCalled();
+  },
+);
+
 it.each([
   [true, "signed_out", /can't be fixed for free right now.*Sign in/],
   [false, "used_up", /can't be fixed for free right now.*Buy credits/],

@@ -84,8 +84,17 @@ export function Sentence({
   );
 }
 
-/** Page text from a `messages.ts`: paragraphs, headings and lists (see rich-text.ts). */
-export function RichText({ blocks }: { blocks: readonly Block[] }) {
+/**
+ * Page text from a `messages.ts`: paragraphs, headings and lists (see rich-text.ts). `heading` is the level its
+ * headings take, for text that sits under an h2 of the page's own.
+ */
+export function RichText({
+  blocks,
+  heading: Heading = "h2",
+}: {
+  blocks: readonly Block[];
+  heading?: "h2" | "h3";
+}) {
   return (
     <>
       {blocks.map((block, i) => {
@@ -97,9 +106,9 @@ export function RichText({ blocks }: { blocks: readonly Block[] }) {
           );
         if ("h2" in block)
           return (
-            <h2 key={i}>
+            <Heading key={i}>
               <Text>{block.h2}</Text>
-            </h2>
+            </Heading>
           );
         const items = "ul" in block ? block.ul : block.ol;
         const list = items.map((item, j) => (

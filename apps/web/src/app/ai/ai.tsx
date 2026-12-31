@@ -10,7 +10,7 @@ import {
   type Payer,
   type RequestKind,
 } from "./ai-payer";
-import { useBuildPool } from "./build-pool";
+import { uncheckedBrowser, useBuildPool } from "./build-pool";
 import { AUTO_MODEL, isAuto } from "./ai-progress";
 import {
   EFFORTS,
@@ -430,15 +430,17 @@ export function AiProvider({ children }: { children: ReactNode }) {
           "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.",
           { count: free?.limit ?? builds },
         ),
-    freeOffer?.pool
-      ? t(
-          "Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
-          { count: builds },
-        )
-      : t(
-          "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
-          { count: builds },
-        ),
+    pool?.unchecked
+      ? uncheckedBrowser()
+      : freeOffer?.pool
+        ? t(
+            "Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
+            { count: builds },
+          )
+        : t(
+            "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).",
+            { count: builds },
+          ),
   );
   const assistMessage = blocked(
     "assist",
@@ -576,6 +578,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
             <SignInCard
               builds={builds}
               pool={Boolean(freeOffer?.pool)}
+              unchecked={Boolean(pool?.unchecked)}
               onClose={() => setKeyOpen(false)}
               onUseKey={() => setKeyOpen("key")}
             />

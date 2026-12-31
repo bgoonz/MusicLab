@@ -147,6 +147,14 @@ export function rewardFeedbackRoutes(app: Hono<Env>, ctx: AppContext) {
         ledger: deps.ledger,
       });
       if (!result.ok) {
+        if (result.reason === "sender_gone")
+          return c.json(
+            {
+              error: "Whoever sent this has deleted their account.",
+              code: "sender_gone",
+            },
+            409,
+          );
         return result.reason === "not_found"
           ? c.json(
               {

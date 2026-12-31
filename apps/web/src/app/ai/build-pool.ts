@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FreeOffer } from "@practice-lab/protocol";
+import { t } from "../../i18n";
 import { FREE_API } from "../../services/ai/generation";
 import type { PoolStatus } from "../../services/ai/build-pool";
 import type { AuthService } from "../../services/sign-in/auth";
 
 const CLOSED: PoolStatus = { open: false, fixes: false };
+
+/** What a visitor hears when Google's check turned their browser away, in place of the offer of a free build. */
+export const uncheckedBrowser = () =>
+  t(
+    "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.",
+  );
 
 /**
  * The monthly pool of free builds anyone can use (docs/plans/monthly-build-pool.md), for this person. Asked only once

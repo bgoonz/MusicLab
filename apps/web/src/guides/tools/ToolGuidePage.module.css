@@ -1,0 +1,123 @@
+/* A tool's guide (ToolGuidePage.tsx). One tool, two places: it is a child of this grid, and which place it shows in
+   is only its row, so its frame never leaves the document (which would restart it). */
+.tool-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto auto;
+  align-content: start;
+  gap: var(--space-4) 0;
+}
+.guide-top {
+  grid-row: 1;
+  outline: none;
+}
+.place-top,
+.guide-stage[data-place="top"] {
+  grid-row: 2;
+  grid-column: 1;
+}
+.words {
+  grid-row: 3;
+}
+/* "Try it again" and the place under it are two rows of the page's own grid, so the tool can share the second. */
+.again {
+  display: contents;
+}
+.again > h2 {
+  grid-row: 4;
+  margin: var(--space-8) 0 0;
+}
+.place-below,
+.guide-stage[data-place="below"] {
+  grid-row: 5;
+  grid-column: 1;
+}
+/* Well below the tool. */
+.tech {
+  grid-row: 6;
+  margin-top: calc(var(--space-12) * 2);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--line);
+  outline: none;
+}
+/* Both places keep the running tool's height (use-two-places.ts), so nothing moves when it changes places. */
+.place-top {
+  min-height: var(--tool-height, 0);
+}
+.place-below {
+  min-height: var(--tool-height, 480px);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: var(--space-4);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-xl);
+  text-align: center;
+}
+.guide-stage {
+  align-self: start;
+  position: relative;
+}
+.tab-stop {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  outline: none;
+}
+.words {
+  min-width: 0;
+  max-width: 72ch;
+}
+.words > :first-child {
+  margin-top: 0;
+}
+.text h2 {
+  margin: var(--space-12) 0 var(--space-3);
+}
+.text h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+.text p,
+.text li,
+.text dd {
+  line-height: 1.6;
+}
+.text p {
+  margin: var(--space-3) 0;
+}
+.text ol,
+.text ul {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-6);
+}
+/* Each control: its name as the tool shows it, then what it does. */
+.controls {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.controls > div {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.controls dt {
+  font-weight: 600;
+}
+.controls dd {
+  margin: 0;
+}
+@media (max-width: 720px) {
+  .controls > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .text p,
+  .text li,
+  .text dd {
+    font-size: var(--text-lg);
+  }
+}

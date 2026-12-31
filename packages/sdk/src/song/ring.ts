@@ -18,6 +18,15 @@ import { TICKS, type ScoreNote } from "./types";
 
 /** Notes played within this of each other (seconds) were struck together… */
 const TOGETHER = 0.14;
+/**
+ * …and within this share of a sixteenth at the song's speed there: from 108 BPM a sixteenth is shorter than
+ * TOGETHER, and a run came out as pairs struck together (31 December 2026). On 336 GuitarSet clips written as a
+ * named guitar, neighbours of a run under 0.14 s apart were joined 62 % of the time without this and 8 % with it;
+ * strums split went from 2.3 % to 1.3 %. 0.8 joined 27 %.
+ */
+const OF_SIXTEENTH = 0.6;
+/** …but a strum is spread about this much (seconds) at any speed. */
+const STRUM = 0.05;
 /** …when they were written no further apart than this (ticks: a sixteenth). */
 const APART = 3;
 /** A note that rings this share of the way to the next place it could end is written to there. */
@@ -32,15 +41,24 @@ const weak = (tick: number) => {
 };
 
 /** Notes struck together get one place on the page: the strongest of theirs. Each keeps its end. */
-export function gather(notes: readonly ScoreNote[]): ScoreNote[] {
+export function gather(
+  notes: readonly ScoreNote[],
+  rhythm: Pick<Rhythm, "ticksAt" | "timeOf">,
+): ScoreNote[] {
+  const together = (time: number) => {
+    const tick = rhythm.ticksAt(time);
+    const sixteenth = rhythm.timeOf(tick + APART) - rhythm.timeOf(tick);
+    return Math.min(TOGETHER, Math.max(STRUM, OF_SIXTEENTH * sixteenth));
+  };
   const out = notes.map((n) => ({ ...n }));
   const timed = out
     .filter((n) => n.time !== undefined)
     .sort((a, b) => a.time! - b.time!);
   for (let i = 0; i < timed.length; ) {
     let j = i + 1;
-    while (j < timed.length && timed[j]!.time! - timed[i]!.time! < TOGETHER)
-      j++;
+    const first = timed[i]!.time!;
+    const within = together(first);
+    while (j < timed.length && timed[j]!.time! - first < within) j++;
     const group = timed.slice(i, j);
     i = j;
     const starts = [...new Set(group.map((n) => n.start))];

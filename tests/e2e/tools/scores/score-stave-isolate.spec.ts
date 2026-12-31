@@ -10,10 +10,11 @@ import type {} from "../../../../packages/sdk/src/index"; // window.lab typing
 import { status, toolFrame } from "../../helpers";
 
 /**
- * One stave on its own (Bryan, 10 December: "If there are multiple staves I should be able to click one
- * that I want to isolate. Then it should hide the rest while still playing their audio."). Tapping a stave
- * draws only it; every part's notes are still sent to the sound, and the cursor and loop carry on. A tap
- * on it again, Show all staves, or the Show list in Settings brings the rest back.
+ * One stave on its own (Bryan, 10 December: "If there are multiple staves I should be able to click one that I want
+ * to isolate."), since 31 December by its clef: "if you click the actual staff symbol, so like the G clef or the F
+ * clef symbol, then it isolates that clef. But if you click somewhere on the staff, it just drags the notes that
+ * are being currently played to that measure." Every part's notes are still sent to the sound. The clef again,
+ * Show all staves, or the Show list in Settings brings the rest back. Every stave has its name on every line.
  */
 
 const library = (file: string) =>
@@ -57,36 +58,55 @@ async function openScore(
   };
 }
 
-/**
- * Tap the `index`th stave (top to bottom) of the score's first line, on its first bar. OpenSheetMusicDisplay
- * doesn't draw staves in that order, so it's found by where it is. The tap is sent at that point on the
- * screen (the score works out the stave from it), wherever its box is scrolled to.
- */
-async function tapStave(score: Locator, index: number) {
+/** Press the clef of the `index`th stave (top to bottom) of the score's first line, where it is drawn. */
+async function pressClef(score: Locator, index: number) {
+  await score
+    .locator(".lab-sheet-clefs button:not([aria-hidden])")
+    .nth(index)
+    .click();
+}
+
+/** Press bar `bar` (from 1) of the `index`th stave of the first line, in its middle: never its clef. */
+async function pressBar(score: Locator, index: number, bar: number) {
   await score
     .locator("svg")
     .first()
-    .evaluate((element, index) => {
-      const staves = [...element.querySelectorAll("g.vf-stave")].map((g) => ({
-        g,
-        box: g.getBoundingClientRect(),
-      }));
-      const left = Math.min(...staves.map(({ box }) => box.left));
-      const first = staves
-        .filter(({ box }) => box.left - left < 4)
-        .sort((a, b) => a.box.top - b.box.top);
-      const { g, box } = first[index]!;
-      g.dispatchEvent(
-        new MouseEvent("click", {
-          bubbles: true,
-          clientX: box.left + Math.min(40, box.width / 3),
-          clientY: box.top + box.height / 2,
-        }),
-      );
-    }, index);
+    .evaluate(
+      (element, { index, bar }) => {
+        const boxes = [...element.querySelectorAll("g.vf-stave")].map((g) =>
+          g.getBoundingClientRect(),
+        );
+        const top = Math.min(...boxes.map((box) => box.top));
+        const rows = [...new Set(boxes.map((box) => Math.round(box.top)))].sort(
+          (a, b) => a - b,
+        );
+        const row = rows[index] ?? top;
+        const box = boxes
+          .filter((one) => Math.abs(one.top - row) < 2)
+          .sort((a, b) => a.left - b.left)[bar - 1]!;
+        element.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            clientX: box.left + box.width * 0.6,
+            clientY: box.top + box.height / 2,
+          }),
+        );
+      },
+      { index, bar },
+    );
 }
 
-test("a quartet: tap a stave to show it alone while all four parts play on, then show them all again", async ({
+/** How often a name is drawn on the page (its short form after the first line). */
+const drawnTimes = (score: Locator, name: string) =>
+  score
+    .locator("svg text")
+    .evaluateAll(
+      (texts, name) =>
+        texts.filter((text) => text.textContent?.trim() === name).length,
+      name,
+    );
+
+test("a quartet: press a clef to show its stave alone while all four parts play on, a bar to go there, then show them all again", async ({
   page,
 }) => {
   const { view, sheet, notes, staves } = await openScore(
@@ -108,8 +128,7 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   await expect(sheet).toHaveAttribute("playing", "");
   await expect(sheet).toHaveAttribute("data-bar", /\d/);
 
-  // While it loops a tap is for the loop's bars, so one stave is shown from Settings: only it is drawn,
-  // and it keeps playing.
+  // One stave shown from Settings while it loops: only it is drawn, and it keeps playing.
   const firstStaves = await sheet.locator("svg g.vf-stave").count();
   await view.locator("#show").selectOption({ label: "Violin I" });
   await expect(sheet).toHaveAttribute("isolated", "");
@@ -136,17 +155,39 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   expect(after.some((midi) => midi >= 67)).toBe(true);
   await expect(view.locator("#rate")).toHaveValue("100");
 
-  // Playing straight on, a tap on a stave shows it alone; the same stave again, all four, still playing.
+  // Playing straight on, a clef shows its stave alone; the same clef again, all four, still playing.
   await view.getByRole("button", { name: "Show all staves" }).press("Enter");
   await view.getByRole("button", { name: "Loop bars" }).press("Enter");
   await expect(sheet).toHaveAttribute("playing", "");
-  await tapStave(sheet, 0);
+  const clef = sheet.getByRole("button", {
+    name: "Show only Violin I",
+    exact: true,
+  });
+  await expect(clef).toHaveAttribute("aria-pressed", "false");
+  await pressClef(sheet, 0);
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect(sheet).toHaveAttribute("playing", "");
-  await tapStave(sheet, 0);
+  await expect(clef).toHaveAttribute("aria-pressed", "true");
+  // With a key too, and the key stays on the clef.
+  await clef.press("Enter");
   await expect(sheet).not.toHaveAttribute("isolated", "");
+  await expect(clef).toBeFocused();
   await expect.poll(staves).toBe(4);
   await expect(sheet).toHaveAttribute("playing", "");
+
+  // A bar pressed on a staff: the playing goes there, and no stave is shown alone.
+  await pressBar(sheet, 2, 1);
+  await expect(sheet).toHaveAttribute("data-bar", /^[12]$/);
+  await expect(sheet).toHaveAttribute("playing", "");
+  await expect(sheet).not.toHaveAttribute("isolated", "");
+
+  // Every stave is named on every line of the page.
+  const lines = await sheet
+    .locator(".lab-sheet-clefs button")
+    .count()
+    .then((buttons) => buttons / 4);
+  expect(lines).toBeGreaterThan(1);
+  await expect.poll(() => drawnTimes(sheet, "Viola")).toBeGreaterThan(0);
 
   // From the Show list, then the Show all staves button.
   await view.locator("#show").selectOption({ label: "Viola" });
@@ -170,7 +211,7 @@ test("a quartet: tap a stave to show it alone while all four parts play on, then
   await expect(toolFrame(page).locator("#show")).toHaveValue("3.0");
 });
 
-test("a piano grand staff: tap one hand's stave to show it alone, again to show both", async ({
+test("a piano grand staff: press one hand's clef to show its stave alone, again to show both", async ({
   page,
 }) => {
   const { view, sheet, staves } = await openScore(
@@ -179,7 +220,7 @@ test("a piano grand staff: tap one hand's stave to show it alone, again to show 
   );
   await expect(sheet).toHaveAttribute("data-staves", "2");
   // The left hand (the second stave of the first line).
-  await tapStave(sheet, 1);
+  await pressClef(sheet, 1);
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
   await expect(view.locator("#show")).toHaveValue("0.1");
@@ -188,7 +229,7 @@ test("a piano grand staff: tap one hand's stave to show it alone, again to show 
     /upper staff/,
     /lower staff/,
   ]);
-  await tapStave(sheet, 0);
+  await pressClef(sheet, 0);
   await expect(sheet).not.toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(2);
 });
@@ -199,8 +240,9 @@ test("one-stave scores have nothing to isolate", async ({ page }) => {
     library("soldiers-joy-fiddle.musicxml"),
   );
   await expect(sheet).toHaveAttribute("data-staves", "1");
-  await tapStave(sheet, 0);
-  await expect(sheet).not.toHaveAttribute("isolated", "");
+  await expect(sheet.locator(".lab-sheet-clefs button")).toHaveCount(0);
+  await pressBar(sheet, 0, 2);
+  await expect(view.locator("#hint")).toHaveText("Play starts from bar 2.");
   await view.locator("#advanced summary").press("Enter");
   await expect(view.getByLabel("Count-in")).toBeVisible();
   await expect(view.locator("#show")).toBeHidden();
@@ -235,7 +277,7 @@ test("a guitar part with notation and tab: either stave shows alone", async ({
     buffer: Buffer.from(guitarWithTab()),
   });
   await expect(sheet).toHaveAttribute("data-staves", "2");
-  await tapStave(sheet, 1);
+  await pressClef(sheet, 1);
   await expect(sheet).toHaveAttribute("isolated", "");
   await expect.poll(staves).toBe(1);
   await expect(view.locator("#show")).toHaveValue("0.1");
@@ -245,7 +287,7 @@ test("a guitar part with notation and tab: either stave shows alone", async ({
   await expect.poll(staves).toBe(2);
 });
 
-test("a lesson's score page: tap a stave to show it alone, Show all staves to bring the rest back", async ({
+test("a lesson's score page: press a clef to show its stave alone, Show all staves to bring the rest back, and a bar to go there", async ({
   page,
 }) => {
   await page.goto("/lessons/new");
@@ -268,7 +310,7 @@ test("a lesson's score page: tap a stave to show it alone, Show all staves to br
   await score.locator("#count").uncheck();
   await score.locator("#play").press("Enter");
   await expect(body).toHaveAttribute("data-playing", "true");
-  await tapStave(score.locator("body"), 2);
+  await pressClef(score.locator("body"), 2);
   await expect(body).toHaveAttribute("data-isolated", "2");
   await expect(body).toHaveAttribute("data-staves", "1");
   await expect(body).toHaveAttribute("data-playing", "true");
@@ -279,5 +321,11 @@ test("a lesson's score page: tap a stave to show it alone, Show all staves to br
   await score.locator("#show-all").click();
   await expect(body).toHaveAttribute("data-isolated", "all");
   await expect(body).toHaveAttribute("data-staves", "4");
+  // Back to the first bar, still playing; stopped, Play starts from the bar pressed.
+  await pressBar(body, 1, 1);
+  await expect(body).toHaveAttribute("data-bar", /^[12]$/);
+  await expect(body).toHaveAttribute("data-playing", "true");
   await score.locator("#play").press("Enter");
+  await pressBar(body, 1, 2);
+  await expect(score.locator("#from")).toHaveValue("2");
 });

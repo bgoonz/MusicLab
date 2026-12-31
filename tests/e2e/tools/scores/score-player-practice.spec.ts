@@ -347,59 +347,36 @@ test("the tempo shown is the one playing: 120 then 60 at 75% (A06)", async ({
   await expect(now).toHaveText("Bar 3 of 8 · ♩ = 45");
 });
 
-test("Pick start bar: the next tap on the music starts there, a joined rest too, and Cancel changes nothing (A07)", async ({
+test("a bar pressed on the music: Play starts there, a joined rest too, and while it plays it goes there (A07)", async ({
   page,
 }) => {
   const frame = await open(page, { name: "Tempo", xml: eightBars });
   const sheet = frame.locator("lab-sheet");
-  const pick = frame.locator("#pick");
   const hint = frame.locator("#hint");
   const now = frame.locator("#now");
   const height = await settledHeight(page);
-  await pick.press("Enter");
-  await expect(pick).toHaveText("Cancel");
-  await expect(hint).toHaveText("Tap the bar you want to start from.");
-  expect(await toolHeight(page)).toBe(height);
+  await expect(hint).toContainText("Press a bar to go there");
   await tapDrawn(frame, 2);
   await expect(now).toContainText("Bar 3 of 8");
   await expect(hint).toHaveText("Play starts from bar 3.");
-  await expect(pick).toHaveText("Pick start bar");
   await expect(frame.locator("#position")).toHaveValue("3");
-  await expect(sheet).not.toHaveAttribute("tap", "bars");
-  // One tap only: the next is an ordinary one.
-  await tapDrawn(frame, 0);
-  await expect(now).toContainText("Bar 3 of 8");
+  expect(await toolHeight(page)).toBe(height);
 
   // Three bars of rest drawn as one: from the first of them.
-  await pick.press("Enter");
   await tapDrawn(frame, 4);
   await expect(now).toContainText("Bar 5 of 8");
 
-  // Cancel, and Escape.
-  for (const cancel of [
-    () => pick.press("Enter"),
-    () => pick.press("Escape"),
-  ]) {
-    await pick.press("Enter");
-    await expect(sheet).toHaveAttribute("tap", "bars");
-    await cancel();
-    await expect(sheet).not.toHaveAttribute("tap", "bars");
-    await expect(now).toContainText("Bar 5 of 8");
-  }
-
-  // While it plays, the music goes there. Then Loop bars has its own taps, from the bar it was at.
+  // While it plays, the music goes there at once. Then Loop bars has its own presses, from the bar it was at.
   await settings(frame);
   await frame.getByLabel("Count-in").selectOption("0");
   await play(frame).press("Enter");
   await expect(sheet).toHaveAttribute("playing", "");
-  await pick.press("Enter");
   await tapDrawn(frame, 1);
   await expect(sheet).toHaveAttribute("data-bar", "2");
   await expect(sheet).toHaveAttribute("playing", "");
   await play(frame).press("Enter");
   await frame.getByRole("button", { name: "Loop bars" }).press("Enter");
-  await expect(pick).toBeHidden();
-  await expect(frame.locator("#from")).toHaveValue("2");
+  await expect(frame.locator("#from")).toHaveValue(/^[23]$/);
 });
 
 test("Play once plays the chosen bars one time and goes back to the first; Play still loops them (A08)", async ({

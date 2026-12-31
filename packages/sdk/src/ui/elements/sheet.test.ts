@@ -39,7 +39,9 @@ const engine = {
     engine.info = { bars: 4, parts: ["Piano"], staves: [], bpm: 100 };
     return engine.info;
   },
-  async play() {
+  asked: {} as object,
+  async play(options: object) {
+    engine.asked = options;
     engine.halt();
     engine.waiting = false;
     const mine = engine.run;
@@ -59,6 +61,12 @@ const engine = {
     engine.waiting = false;
     engine.onStop();
   },
+  /** The bar a press falls on, and the bars that play. */
+  pressed: 0,
+  barAt: () => ({ from: engine.pressed, to: engine.pressed }),
+  playable: 4,
+  seek: vi.fn((bar: number) => bar <= engine.playable),
+  markBars: vi.fn(),
   /** Wait mode: two notes to play, 60 then 62. */
   at: 0,
   wait() {
@@ -86,6 +94,7 @@ vi.mock("../../score/sheet", () => ({
 
 type Sheet = FakeEl & {
   playing: boolean;
+  goTo(bar: number): void;
   connectedCallback(): void;
   load(xml: string): Promise<unknown>;
   play(): Promise<void>;
@@ -93,10 +102,17 @@ type Sheet = FakeEl & {
   stop(): void;
 };
 let make: () => Promise<Sheet>;
+const elements: (FakeEl & { className?: string })[] = [];
 beforeAll(async () => {
   vi.stubGlobal("HTMLElement", FakeEl);
   vi.stubGlobal("File", class {});
-  vi.stubGlobal("document", { createElement: () => new FakeEl() });
+  vi.stubGlobal("document", {
+    createElement: () => {
+      const made = new FakeEl();
+      elements.push(made);
+      return made;
+    },
+  });
   vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "" }));
   const { sheet } = await import("./sheet");
   const Element = sheet({
@@ -192,6 +208,66 @@ it("is ready to press again when the sounds fail", async () => {
   await expect(score.play()).rejects.toThrow("no sound");
   expect(score.playing).toBe(false);
   play.mockRestore();
+});
+
+/** A press on the music of the last score made, on this bar. */
+function pressBar(bar: number) {
+  engine.pressed = bar;
+  elements
+    .filter((one) => one.className === "lab-sheet-view")
+    .at(-1)!
+    .dispatchEvent(new Event("click"));
+}
+
+it("a press on the music while it is stopped: the next Play starts from that bar", async () => {
+  const score = await make();
+  pressBar(3);
+  expect(engine.markBars).toHaveBeenLastCalledWith({ from: 3, to: 3 });
+  const started = score.play();
+  await settle();
+  expect(engine.asked).toEqual({ from: 3 });
+  expect(engine.markBars).toHaveBeenLastCalledWith(null);
+  engine.loaded();
+  await started;
+  score.stop();
+});
+
+it("a press on the music while it plays: on from that bar at once, or started again outside the bars that play", async () => {
+  const score = await make();
+  const started = score.play();
+  await settle();
+  engine.loaded();
+  await started;
+  pressBar(2);
+  expect(engine.seek).toHaveBeenLastCalledWith(2);
+  engine.playable = 1;
+  pressBar(3);
+  await settle();
+  expect(engine.asked).toEqual({ from: 3, countIn: 0 });
+  engine.playable = 4;
+  engine.loaded();
+  await settle();
+  score.stop();
+});
+
+it("leaves a pressed bar to the tool that asks for it, by tap or by preventing it", async () => {
+  engine.seek.mockClear();
+  engine.markBars.mockClear();
+  const score = await make();
+  const bars: unknown[] = [];
+  score.addEventListener("bar", (event) => {
+    bars.push((event as CustomEvent).detail);
+    if (bars.length === 2) event.preventDefault();
+  });
+  score.setAttribute("tap", "bars");
+  pressBar(3);
+  score.attrs.delete("tap");
+  pressBar(4);
+  expect(bars).toEqual([
+    { bar: 3, to: 3 },
+    { bar: 4, to: 4 },
+  ]);
+  expect(engine.markBars).not.toHaveBeenCalled();
 });
 
 /** The details of the stop events so far. */
