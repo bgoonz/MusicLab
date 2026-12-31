@@ -19,9 +19,9 @@ With --trial (part_models.py; 30 December 2026, never deployed) /health also giv
 part, and a separated song can come as six channels, `parts=bass|vocals|guitar|piano|rest|drums`, with
 `models=keys:transkun,…` for the parts not left on Auto. The answer adds {models: {part: name}, fellBack: [{part, wanted}]}.
 GET  /                                the page to compare by ear (compare.html)
-POST /compare?instruments=…&name=…    the six channels -> today's way and Auto, kept in scratch/song-studio-compare of
-     the main checkout: GET /songs lists them, GET /songs/<id>.json (notes) and .wav (the song, mono) give one
-POST /again?id=…&models=…             a kept song with other models -> its .json's `yours`
+POST /compare?instruments=…&name=…    the six channels, kept in scratch/song-studio-compare of the main checkout:
+     GET /songs lists them, GET /songs/<id>.json (notes) and .wav (the song, mono) give one
+POST /every?id=…                      a kept song with every combination of the models -> its .json's `every`; minutes
 
 The instruments named are the song's (MuScriptor's group names, as /health lists them): the model is told to
 expect them and can write no other (its `instruments` option). On the eight band songs this put 94 % of the bass
@@ -92,31 +92,33 @@ def kept_folder() -> str:
 
 
 def compare(name: str, wav_bytes: bytes, instruments: list[str]) -> str:
-    """Today's way and Auto, kept with the song and its parts for the page."""
+    """A song and its parts, kept for the page, which then asks for every version of it."""
     import soundfile as sf
 
-    with model_lock:
-        song = open_song(wav_bytes, instruments)
-        both = {"today": song.today(), "auto": song.write()}
+    data, rate = notes.read_audio(wav_bytes)
+    if data.shape[1] != len(part_models.STEMS):
+        raise ValueError("The separated parts didn't arrive as they were sent.")
     id = f"{re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')[:60] or 'song'}-{int(time.time())}"
     file = f"{kept_folder()}/{id}"
-    sf.write(f"{file}.wav", song.data.sum(axis=1).clip(-1, 1), song.rate, subtype="PCM_16")
-    sf.write(f"{file}.flac", song.data.clip(-1, 1), song.rate, subtype="PCM_16")
-    save(file, {"name": name[:120], "instruments": instruments, **both})
+    sf.write(f"{file}.wav", data.sum(axis=1).clip(-1, 1), rate, subtype="PCM_16")
+    sf.write(f"{file}.flac", data.clip(-1, 1), rate, subtype="PCM_16")
+    save(file, {"name": name[:120], "instruments": instruments})
     return id
 
 
-def again(id: str, chosen: dict) -> dict:
-    """A kept song with the models chosen, beside the two it has."""
+def every(id: str) -> dict:
+    """A kept song with every combination of the models, written once and kept with it."""
     file = f"{kept_folder()}/{id}"
     if not re.fullmatch(r"[a-z0-9-]+", id) or not os.path.exists(f"{file}.flac"):
         raise ValueError("That song isn't kept here any more.")
-    with open(f"{file}.json") as f:
-        kept = json.load(f)
-    with open(f"{file}.flac", "rb") as f, model_lock:
-        kept["yours"] = {**open_song(f.read(), kept["instruments"]).write(chosen), "chosen": chosen}
-    save(file, kept)
-    return kept["yours"]
+    with model_lock:
+        with open(f"{file}.json") as f:
+            kept = json.load(f)
+        if "every" not in kept:  # asked twice: the second finds the first's
+            with open(f"{file}.flac", "rb") as f:
+                kept["every"] = open_song(f.read(), kept["instruments"]).every()
+            save(file, kept)
+    return kept["every"]
 
 
 def save(file: str, song: dict) -> None:
@@ -199,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         url = urlparse(self.path)
-        if url.path != "/transcribe" and not (workers and url.path in ("/compare", "/again")):
+        if url.path != "/transcribe" and not (workers and url.path in ("/compare", "/every")):
             return self._send(404, {"error": "not found"})
         if self.headers.get("Origin") and not self._origin():
             return self._send(403, {"error": "only pages served from this computer"})
@@ -208,8 +210,8 @@ class Handler(BaseHTTPRequestHandler):
             chosen = part_models.parse_choice(query.get("models", [""])[0])
         except ValueError as e:
             return self._send(400, {"error": str(e)})
-        if url.path == "/again":
-            return self._answer(lambda: again(query.get("id", [""])[0], chosen))
+        if url.path == "/every":
+            return self._answer(lambda: every(query.get("id", [""])[0]))
         length = int(self.headers.get("Content-Length") or 0)
         if not 0 < length <= MAX_BYTES:
             return self._send(413, {"error": f"send a WAV file of at most {MAX_BYTES >> 20} MB"})

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import itertools
 import time
 
 # The channels the app sends for a separated song, in this order (apps/web/src/sandbox/local-parts.ts).
@@ -114,10 +115,10 @@ def stems_of(part: str, by: dict) -> list:
             "lead": ["rest"] if "voice" in by else ["vocals", "rest"]}[part]
 
 
-def muscriptor_takes(by: dict, models: dict | None = None) -> list:
-    """What notes.py hears (the bass, everything else but the drums, the drums): all of it as the live service does, or
-    with `models` only what MuScriptor writes. An empty list is heard for the beat alone."""
-    writes = lambda part: models is None or models.get(part) == MUSCRIPTOR
+def muscriptor_takes(by: dict, models: dict) -> list:
+    """What notes.py hears (the bass, everything else but the drums, the drums): only what MuScriptor writes, which with
+    MuScriptor for every part is the live service's way. An empty list is heard for the beat alone."""
+    writes = lambda part: models.get(part) == MUSCRIPTOR
     others = [g for part, groups in by.items() if part not in ("bass", "drums") for g in groups]
     return [by.get("bass", []) if writes("bass") else [],
             others if any(writes(p) for p in by if p not in ("bass", "drums")) else [],
@@ -155,6 +156,15 @@ def join(base: dict, models: dict, heard: dict, by: dict) -> dict:
             "drums": heard["drums"] if "drums" in heard else base["drums"] if models.get("drums") == MUSCRIPTOR else []}
 
 
+def same(a: list, b: list) -> bool:
+    """Two writings nobody can tell apart: the same notes (or drum hits), each within 10 ms. MuScriptor's come a few
+    milliseconds earlier or later with what else it writes."""
+    what = lambda n: (n.get("midi"), n.get("instrument"), n.get("drum"))
+    return len(a) == len(b) and all(
+        what(x) == what(y) and abs(x["time"] - y["time"]) <= 0.01 and abs(x.get("duration", 0) - y.get("duration", 0)) <= 0.02
+        for x, y in zip(a, b))
+
+
 class Song:
     """A separated song on its way to notes: each model's answer is kept while it is the one open, so choosing another
     model for one part runs only that model. `run(model, part, samples, rate)` is model_workers.Workers.run."""
@@ -171,6 +181,7 @@ class Song:
         while len(Song.kept) > 2:
             Song.kept.pop(next(iter(Song.kept)))
         self.answers = answers
+        self.all_takes = False
 
     def once(self, key, work):
         if key not in self.answers:
@@ -190,6 +201,9 @@ class Song:
     def muscriptor(self, takes: list) -> dict:
         import numpy as np
         import soundfile as sf
+
+        if self.all_takes:
+            takes = muscriptor_takes(self.by, dict.fromkeys(self.by, MUSCRIPTOR))
 
         def work():
             three = [self.sound(["bass"]), self.sound(["vocals", "guitar", "piano", "rest"]), self.sound(["drums"])]
@@ -214,10 +228,6 @@ class Song:
 
         return [{"midi": midi, "time": round(max(0.0, start - delay), 4), "duration": round(max(0.0, end - start), 4),
                  "instrument": "voice"} for midi, start, end in self.once((WHOLE, "voice", *self.instruments), work)]
-
-    def today(self) -> dict:
-        """The way that is live: MuScriptor for everything, in three takes."""
-        return self.muscriptor(muscriptor_takes(self.by))
 
     def write(self, chosen: dict | None = None) -> dict:
         """The song with Auto's model for each part, or the one chosen."""
@@ -262,3 +272,29 @@ class Song:
                               for n in sorted(heard["drums"], key=lambda n: n["time"]) if n["midi"] in self.notes.DRUMS]
         return {**join(base, models, heard, self.by), "secs": round(time.time() - t0, 2),
                 "models": {part: NAMES[m] for part, m in models.items()}, "fellBack": fell}
+
+    def every(self) -> dict:
+        """The song with every combination of the models offered. A part sounds the same in most of them, so each writing
+        is kept once: {"parts": [part], "writings": {part: [its notes, or drum hits]}, "versions": {"model|model|…", a
+        model for each of `parts`: [which writing of each]}, "failed": [{part, model}], left out of the versions}."""
+        # MuScriptor writes each of its takes on its own and `join` leaves out what isn't its to write: once does for all.
+        self.all_takes = True
+        parts = [part for part in CHOICES if part in self.by]
+        works, failed = {}, []
+        for part in parts:
+            fell = {m: any(f["part"] == part for f in self.write({part: m})["fellBack"]) for m, _ in CHOICES[part]}
+            works[part] = [m for m in fell if not fell[m]]
+            failed += [{"part": part, "model": m} for m in fell if fell[m]]
+        writings, versions = {part: [] for part in parts}, {}
+        for models in itertools.product(*(works[part] for part in parts)):
+            got = self.write(dict(zip(parts, models)))
+            which = []
+            for part in parts:
+                mine = got["drums"] if part == "drums" else [n for n in got["notes"] if part_of(n["instrument"]) == part]
+                have = writings[part]
+                at = next((i for i, w in enumerate(have) if same(w, mine)), len(have))
+                if at == len(have):
+                    have.append(mine)
+                which.append(at)
+            versions["|".join(models)] = which
+        return {"parts": parts, "writings": writings, "versions": versions, "failed": failed}

@@ -125,6 +125,7 @@ def load_transkun(device):
 
 def load_tsumugi(device):
     import types
+    from importlib.machinery import ModuleSpec
     from pathlib import Path
 
     import torch
@@ -132,6 +133,7 @@ def load_tsumugi(device):
 
     bar = types.ModuleType("tqdm.auto")  # its progress bar, not installed
     bar.tqdm = lambda items=None, **_: items
+    bar.__spec__ = ModuleSpec("tqdm", None)  # without one, Transkun can't write a part after Tsumugi has loaded
     sys.modules["tqdm"] = sys.modules["tqdm.auto"] = bar
     plain_torch_script()
     sys.path.insert(0, f"{SPLIT}/dl/tsumugi-code")

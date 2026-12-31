@@ -148,12 +148,13 @@ services/transcription/trial.sh
   `test_part_models.py` checks). `model_workers.py` loads a model the first time it is asked for. The beat is always MuScriptor's.
 - **When one fails:** a chosen model is replaced by Auto's, and one of Auto's by MuScriptor; the answer's `fellBack` says which
   and Song Studio's status tells the musician. A choice no longer offered goes back to Auto, and Settings says so.
-- **<http://127.0.0.1:8790/>** plays the recording, today's notes, Auto and a choice of your own in step, whole or one part
-  alone, and writes any other song. Songs tried are kept in the main checkout's `scratch/song-studio-compare`; delete them there.
+- **<http://127.0.0.1:8790/>** plays the recording and every combination of the models in step, whole or one part alone: press
+  a model for a part, or a version in the list, and it changes at the same moment. A song's versions are all written the first
+  time it is opened (some minutes) and kept with it in the main checkout's `scratch/song-studio-compare`; delete songs there.
 - **In Song Studio** (`npm run dev`, then `localStorage` keys `practice-lab:local-parts` and `practice-lab:local-stems`
   set to `"1"`): Settings, **Who writes each part**, once a song is separated. The app offers what the server's `/health`
   lists (`choices`), so the live site shows nothing of it.
-- **Time, a two-minute song:** 68 s for today's way and Auto together; another model for a part 2 to 20 s more.
+- **Time, a two-minute song:** 77 s for every version of a three-part song on a quiet Mac, each model run once a part.
 - **Known:** when the splitter leaves an electric piano or organ out of the piano part, Dettato may write the keys
   worse than today. Not solved.
 

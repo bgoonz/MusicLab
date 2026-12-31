@@ -121,6 +121,38 @@
       align-items: center;
       min-height: 32px;
     }
+    fieldset {
+      border: 0;
+      margin: 14px 0 0;
+      padding: 0;
+    }
+    legend {
+      padding: 0;
+      font-weight: 600;
+    }
+    .models {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .models button {
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .models .soft {
+      display: block;
+    }
+    #versions {
+      display: grid;
+      gap: 6px;
+      max-height: 60vh;
+      overflow-y: auto;
+      padding: 3px;
+    }
+    #versions button {
+      text-align: left;
+    }
     #names {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -131,8 +163,9 @@
   <main>
     <h1>Hear who writes each part best</h1>
     <p class="soft">
-      The notes each choice wrote, played with Practice Lab's sounds. The closer
-      to your recording, the better.
+      Every version is already written, played with Practice Lab's sounds. Press
+      one and it changes at the same moment. The closer to your recording, the
+      better.
     </p>
     <p class="row">
       <label for="song">Song</label>
@@ -142,15 +175,14 @@
       <button type="button" data-v="original">
         <b>1. Your recording</b><span class="soft">The song itself</span>
       </button>
-      <button type="button" data-v="today">
+      <button type="button" data-v="today" id="today">
         <b>2. Today's notes</b><span class="soft" id="today-count"></span>
       </button>
-      <button type="button" data-v="auto">
+      <button type="button" data-v="auto" id="auto">
         <b>3. Auto</b><span class="soft" id="auto-count"></span>
       </button>
-      <button type="button" data-v="yours" id="yours" disabled>
-        <b>4. Your choice</b
-        ><span class="soft" id="yours-count">Choose models below first</span>
+      <button type="button" data-v="yours" id="yours">
+        <b>4. Your choice</b><span class="soft" id="yours-count"></span>
       </button>
     </div>
     <div class="row">
@@ -170,18 +202,30 @@
       <select id="only"></select>
     </p>
     <p class="soft">
-      Press 1, 2, 3 or 4 to switch at the same moment, Space to play or pause.
+      Press 1, 2, 3 or 4 to switch at the same moment, the up and down arrows
+      for the version before or after, Space to play or pause.
     </p>
     <p id="said" role="status"></p>
 
-    <h2>Your choice</h2>
-    <p class="soft">
-      Auto is the model that did best in our tests. Choose another for any part
-      and press the button. A model's first time takes longer.
-    </p>
-    <div id="models"></div>
-    <button type="button" id="again">Write it with these</button>
-    <p id="chose" role="status"></p>
+    <div id="choices" hidden>
+      <h2>Your choice</h2>
+      <p class="soft">Press a model to hear it write that part.</p>
+      <div id="models"></div>
+
+      <div id="all">
+        <h2 id="all-title">Every version</h2>
+        <p class="row">
+          <button type="button" id="before">Previous version</button>
+          <button type="button" id="after">Next version</button>
+          <span id="which" role="status"></span>
+        </p>
+        <p class="soft" id="many">
+          Too many to list: press the models above, or step through them here.
+          Under Listen to, one part alone is the quickest way to judge it.
+        </p>
+        <div id="versions" role="group" aria-labelledby="all-title"></div>
+      </div>
+    </div>
 
     <h2>Try another song</h2>
     <p class="soft">
@@ -207,7 +251,7 @@
   </main>
   <script type="module">
     const $ = (id) => document.getElementById(id);
-    const RATE = 32000,
+    const RATE = 22050, // as the songs are kept
       STEMS = ["bass", "vocals", "guitar", "piano", "rest", "drums"];
     const STEMS_SERVER = "http://127.0.0.1:8791";
     // [the app's instrument, its name here, the sound it plays with]
@@ -257,7 +301,8 @@
             : /piano$|^organ$/.test(id)
               ? "keys"
               : "lead";
-    const WAYS = ["today", "auto", "yours"];
+    // Up to this many versions are listed; a song with more is stepped through.
+    const LISTED = 100;
     const LEVEL = {
       electric_bass: 0.1,
       acoustic_bass: 0.1,
@@ -299,6 +344,25 @@
       return n ? Math.sqrt(s / n) : 0;
     };
 
+    /** One struck sound mixed in from `at`, `speed` times as fast, fading out over 80 ms from `end`. Mixed by hand: thousands
+     * of scheduled sources in one OfflineAudioContext take over a minute for a long song, this a moment. */
+    function strike(into, buffer, at, speed, end) {
+      const from = buffer.getChannelData(0),
+        first = Math.round(at * RATE),
+        fade = 0.08 * RATE,
+        off = Math.round(end * RATE);
+      const last = Math.min(
+        into.length,
+        off + fade,
+        first + (from.length - 1) / speed,
+      );
+      for (let i = first; i < last; i++) {
+        const x = (i - first) * speed,
+          k = Math.floor(x);
+        const v = from[k] + (from[k + 1] - from[k]) * (x - k);
+        into[i] += i < off ? v : v * (1 - (i - off) / fade);
+      }
+    }
     async function playNotes(notes, instrument, seconds) {
       const { instruments } = await manifest,
         name = INSTRUMENTS.find(([id]) => id === instrument)?.[2] ?? "piano",
@@ -307,100 +371,188 @@
         entry.layers &&
         entry.layers.reduce((a, b) => (b.velocity > a.velocity ? b : a));
       const named = loud ? Object.keys(loud.files).map(Number) : entry.notes;
-      const ctx = new OfflineAudioContext(1, Math.ceil(seconds * RATE), RATE);
-      await Promise.all(
-        notes.map(async (n) => {
-          const near = named.reduce((a, b) =>
-            Math.abs(b - n.midi) < Math.abs(a - n.midi) ? b : a,
-          );
-          const buffer = await sample(
-            loud
-              ? loud.files[near][0]
-              : (entry.files?.[near] ?? `${name}/${near}.mp3`),
-          );
-          const source = new AudioBufferSourceNode(ctx, {
-              buffer,
-              playbackRate: 2 ** ((n.midi - near) / 12),
-            }),
-            gain = ctx.createGain();
-          const end = n.time + n.duration;
-          gain.gain.setValueAtTime(1, end);
-          gain.gain.linearRampToValueAtTime(0, end + 0.08);
-          source.connect(gain).connect(ctx.destination);
-          source.start(n.time);
-          source.stop(end + 0.1);
-        }),
-      );
-      return (await ctx.startRendering()).getChannelData(0);
+      const into = new Float32Array(Math.ceil(seconds * RATE));
+      for (const n of notes) {
+        const near = named.reduce((a, b) =>
+          Math.abs(b - n.midi) < Math.abs(a - n.midi) ? b : a,
+        );
+        const buffer = await sample(
+          loud
+            ? loud.files[near][0]
+            : (entry.files?.[near] ?? `${name}/${near}.mp3`),
+        );
+        strike(
+          into,
+          buffer,
+          n.time,
+          2 ** ((n.midi - near) / 12),
+          n.time + n.duration,
+        );
+      }
+      return into;
     }
     async function playDrums(hits, seconds) {
-      const ctx = new OfflineAudioContext(1, Math.ceil(seconds * RATE), RATE);
-      await Promise.all(
-        hits.map(async (h) => {
-          const s = new AudioBufferSourceNode(ctx, {
-            buffer: await sample(`drums/${h.drum}-v80.mp3`),
-          });
-          s.connect(ctx.destination);
-          s.start(h.time);
-        }),
-      );
-      return (await ctx.startRendering()).getChannelData(0);
+      const into = new Float32Array(Math.ceil(seconds * RATE));
+      for (const h of hits)
+        strike(
+          into,
+          await sample(`drums/${h.drum}-v80.mp3`),
+          h.time,
+          1,
+          Infinity,
+        );
+      return into;
     }
     const add = (into, from, gain) => {
       for (let i = 0; i < into.length; i++) into[i] += from[i] * gain;
     };
-    const by = (notes, id) => notes.filter((n) => n.instrument === id);
-
-    /** What each choice wrote, as sound: every part, or the one chosen to hear. */
-    async function sounds(song, seconds, only) {
-      const ways = WAYS.filter((way) => song[way]),
-        out = Object.fromEntries(
-          ways.map((way) => [way, new Float32Array(Math.ceil(seconds * RATE))]),
+    /** Every writing of every part, as sound: { part: [its samples] }. A part's are made at one level, so none sounds better for being louder. */
+    async function sounds({ parts, writings }, seconds, told) {
+      const out = {},
+        all = parts.flatMap((part) => writings[part]).length;
+      let made = 0;
+      for (const part of parts) {
+        out[part] = writings[part].map(
+          () =>
+            new AudioBuffer({
+              length: Math.ceil(seconds * RATE),
+              sampleRate: RATE,
+            }),
         );
-      const wanted = (id) => !only || partOf(id) === only;
-      const ids = new Set(
-        ways.flatMap((way) => song[way].notes.map((n) => n.instrument)),
-      );
-      for (const id of [...ids, "drums"].filter(wanted)) {
-        const played = await Promise.all(
-          ways.map(async (way) => [
-            way,
-            id === "drums"
-              ? await playDrums(song[way].drums, seconds)
-              : await playNotes(by(song[way].notes, id), id, seconds),
-          ]),
-        );
-        // One level for an instrument in all of them, so none sounds better for being louder.
-        const loud = Math.max(...played.map(([, d]) => loudness(d)));
-        for (const [way, d] of played)
-          if (loud) add(out[way], d, (LEVEL[id] ?? 0.07) / loud);
+        const ids =
+          part === "drums"
+            ? ["drums"]
+            : new Set(writings[part].flat().map((n) => n.instrument));
+        for (const id of ids) {
+          const played = [];
+          for (const notes of writings[part]) {
+            played.push(
+              id === "drums"
+                ? await playDrums(notes, seconds)
+                : await playNotes(
+                    notes.filter((n) => n.instrument === id),
+                    id,
+                    seconds,
+                  ),
+            );
+            told((made += 1 / (ids.size ?? 1)) / all);
+          }
+          const loud = Math.max(...played.map(loudness));
+          played.forEach((d, i) => {
+            if (loud)
+              add(
+                out[part][i].getChannelData(0),
+                d,
+                (LEVEL[id] ?? 0.07) / loud,
+              );
+          });
+        }
       }
       return out;
     }
 
     // ---------- Playing: every sound in step, the ones not chosen silent ----------
     let ctx,
-      gains = {},
-      buffers = null,
+      out,
+      tracks = [], // { part, i, buffer, gain }: every writing of every part, and { part: "original" }
       sources = [],
-      chosen = "today",
+      chosen = "yours",
       at = 0,
       began = 0,
       playing = false,
       opening = 0,
       length = 0,
-      song = null,
-      original = null;
+      every = null, // the open song's versions (local_server.py, /every)
+      keys = [], // their names, one for each that sounds different, in the order they are stepped through
+      pick = []; // the models of your choice, one for each of every.parts
+    let choices = [];
+    const modelsOf = {
+      today: () => every.parts.map(() => "muscriptor"),
+      auto: () =>
+        every.parts.map(
+          (part) => choices.find((c) => c.part === part).options[0].id,
+        ),
+      yours: () => pick,
+    };
+    const nameOf = (part, model) =>
+      choices.find((c) => c.part === part).options.find((o) => o.id === model)
+        .name;
+    const version = (models) => every.versions[models.join("|")];
+    /** Which of `keys` your choice sounds like: two models may write a part alike, or both write nothing. */
+    const place = () => {
+      const heard = version(pick).join();
+      return keys.findIndex((key) => every.versions[key].join() === heard);
+    };
+    const count = (part, i) => {
+      const n = every.writings[part][i].length;
+      return `${n} ${part === "drums" ? "hit" : "note"}${n === 1 ? "" : "s"}`;
+    };
+    const shown = (part) => !$("only").value || part === $("only").value;
+    const press = (b, on) => b.setAttribute("aria-pressed", String(on));
+
+    /** What is heard, and what the page says about it. */
     function choose(v = chosen) {
+      if (!every) return;
       chosen = v;
-      for (const b of $("tracks").children)
-        b.setAttribute("aria-pressed", String(b.dataset.v === v));
-      for (const k in gains)
-        gains[k].gain.setTargetAtTime(
-          k === v ? (k === "original" ? 0.6 : 1) : 0,
+      const heard = v === "original" ? null : version(modelsOf[v]());
+      for (const { part, i, gain } of tracks)
+        gain?.gain.setTargetAtTime(
+          part === "original"
+            ? heard
+              ? 0
+              : 0.6
+            : heard?.[every.parts.indexOf(part)] === i && shown(part)
+              ? 1
+              : 0,
           ctx.currentTime,
           0.01,
         );
+      for (const b of $("tracks").children) press(b, b.dataset.v === v);
+      const mine = v === "yours";
+      for (const b of $("models").querySelectorAll("button")) {
+        const { part, model } = b.dataset,
+          p = every.parts.indexOf(part);
+        press(b, mine && pick[p] === model);
+        // What it wrote, beside the models of your choice for the other parts.
+        const i = version(pick.map((m, k) => (k === p ? model : m)))[p];
+        b.lastChild.textContent = `${count(part, i)}. ${b.dataset.about}`;
+      }
+      const n = place();
+      [...$("versions").children].forEach((b, i) => press(b, mine && i === n));
+      $("which").textContent = `Your choice is ${n + 1} of ${keys.length}`;
+      for (const way of ["today", "auto", "yours"]) {
+        const models = modelsOf[way](),
+          which = version(models);
+        $(way).disabled = !which;
+        $(`${way}-count`).textContent = which
+          ? every.parts
+              .map((part, i) => [part, models[i], which[i]])
+              .filter(([part]) => shown(part))
+              .map(
+                ([part, model, i]) =>
+                  `${PARTS[part]}: ${nameOf(part, model)} (${count(part, i)})`,
+              )
+              .join(", ")
+          : "A model it needs couldn't write this song";
+      }
+    }
+    /** Another version as your choice, heard at once and remembered for this song. */
+    function take(models) {
+      pick = models;
+      localStorage.setItem(`compare:${$("song").value}`, pick.join("|"));
+      choose("yours");
+    }
+    function step(by) {
+      const n = keys.length;
+      take(keys[(place() + by + n) % n].split("|"));
+      // The list moves to it, and the page stays where it is.
+      const list = $("versions"),
+        mine = list.querySelector('[aria-pressed="true"]');
+      if (mine)
+        list.scrollTop =
+          mine.offsetTop -
+          list.offsetTop -
+          (list.clientHeight - mine.offsetHeight) / 2;
     }
     const now = () =>
       playing
@@ -423,25 +575,23 @@
       $("play").textContent = "Play";
     }
     async function play() {
-      if (!buffers) return;
+      if (!tracks.length) return;
       if (!ctx) {
         ctx = new AudioContext();
-        const out = new DynamicsCompressorNode(ctx, {
-          threshold: -6,
-          ratio: 12,
-        });
+        out = new DynamicsCompressorNode(ctx, { threshold: -6, ratio: 12 });
         out.connect(ctx.destination);
-        for (const k of ["original", ...WAYS]) {
-          gains[k] = new GainNode(ctx, { gain: 0 });
-          gains[k].connect(out);
-        }
       }
+      for (const track of tracks)
+        if (!track.gain) {
+          track.gain = new GainNode(ctx, { gain: 0 });
+          track.gain.connect(out);
+        }
       ctx.resume();
       choose();
       began = ctx.currentTime + 0.05;
-      sources = Object.entries(buffers).map(([k, buffer]) => {
+      sources = tracks.map(({ buffer, gain }) => {
         const s = new AudioBufferSourceNode(ctx, { buffer });
-        s.connect(gains[k]);
+        s.connect(gain);
         s.start(began, at);
         return s;
       });
@@ -467,6 +617,14 @@
       const track = $("tracks").children["1234".indexOf(e.key)];
       if (track) track.disabled || choose(track.dataset.v);
       else if (
+        every &&
+        !$("all").hidden &&
+        /^Arrow(Up|Down)$/.test(e.key) &&
+        !e.target.matches("input[type=range]")
+      ) {
+        e.preventDefault();
+        step(e.key === "ArrowUp" ? -1 : 1);
+      } else if (
         e.key === " " &&
         !e.target.matches("button, input[type=checkbox], input[type=file]")
       ) {
@@ -476,14 +634,19 @@
     });
 
     async function open(id) {
-      const mine = ++opening;
+      const mine = ++opening,
+        say = (t) => mine === opening && ($("said").textContent = t);
       if (playing) pause();
-      buffers = null;
+      for (const { gain } of tracks) gain?.disconnect();
+      tracks = [];
+      every = null;
       at = 0;
+      draw();
       $("play").disabled = true;
-      $("said").textContent = "Getting the sounds ready…";
+      $("choices").hidden = true;
+      say("Opening the song…");
       try {
-        const [notes, wav] = await Promise.all([
+        const [song, wav] = await Promise.all([
           json(`/songs/${id}.json`),
           fetch(`/songs/${id}.wav`).then((r) => r.arrayBuffer()),
         ]);
@@ -492,132 +655,139 @@
           1,
           RATE,
         ).decodeAudioData(wav);
-        if (mine !== opening) return;
-        song = notes;
-        original = recording;
-        length = original.duration;
-        $("at").max = length;
-        const parts = new Set(song.instruments.map(partOf));
-        $("only").replaceChildren(
-          new Option("Every part", ""),
-          ...Object.entries(PARTS)
-            .filter(([part]) => parts.has(part))
-            .map(([part, name]) => new Option(`${name} alone`, part)),
-        );
-        for (const row of $("models").children)
-          row.hidden = !parts.has(row.dataset.part);
-        for (const pick of $("models").querySelectorAll("select"))
-          pick.value = song.yours?.chosen[pick.name] ?? "auto";
-        if (!song.yours && chosen === "yours") chosen = "auto";
-        await render();
-      } catch (e) {
-        if (mine === opening)
-          $("said").textContent = `This song couldn't be opened: ${e.message}`;
-      }
-    }
-    /** The open song's sounds again: another part to hear, or another choice written. It goes on from where it was. */
-    async function render() {
-      const mine = ++opening,
-        was = playing;
-      if (playing) pause();
-      $("play").disabled = true;
-      $("said").textContent = "Getting the sounds ready…";
-      const made = await sounds(song, length, $("only").value);
-      if (mine !== opening) return;
-      buffers = { original };
-      for (const [k, d] of Object.entries(made)) {
-        buffers[k] = new AudioBuffer({ length: d.length, sampleRate: RATE });
-        buffers[k].copyToChannel(d, 0);
-      }
-      for (const way of WAYS.filter((way) => song[way])) {
-        const models = song[way].models,
-          only = $("only").value;
-        const counts = INSTRUMENTS.map(([id, name]) => [
-          name,
-          id === "drums"
-            ? song[way].drums.length
-            : by(song[way].notes, id).length,
-          partOf(id),
-        ]).filter(([, n, part]) => n && (!only || part === only));
-        const fell = (song[way].fellBack ?? []).map(
-          ({ part, wanted }) =>
-            `${wanted} couldn't write this part, so another model did: ${PARTS[part].toLowerCase()}.`,
-        );
-        $(`${way}-count`).textContent = [
-          counts
-            .map(
-              ([name, n, part]) =>
-                `${name}: ${n}${models?.[part] ? ` (${models[part]})` : ""}`,
-            )
-            .join(", ") || "Nothing written for this part",
-          ...fell,
-        ].join(". ");
-      }
-      $("yours").disabled = !song.yours;
-      if (!song.yours)
-        $("yours-count").textContent = "Choose models below first";
-      $("play").disabled = false;
-      $("said").textContent = "";
-      choose();
-      was ? play() : draw();
-    }
-    $("only").onchange = () => song && render();
-
-    // ---------- Another model for a part ----------
-    json("/health").then(({ choices }) => {
-      $("models").replaceChildren(
-        ...choices.map(({ part, options }) => {
-          const row = document.createElement("p"),
-            label = document.createElement("label"),
-            pick = document.createElement("select");
-          row.className = "row";
-          row.dataset.part = part;
-          pick.name = pick.id = part;
-          label.htmlFor = part;
-          label.textContent = PARTS[part];
-          options.forEach(({ id, name, about }, i) =>
-            pick.add(
-              new Option(
-                `${i ? name : `Auto (${name})`}: ${about}`,
-                i ? id : "auto",
-              ),
-            ),
+        if (!song.every) {
+          say(
+            "Writing every version of this song. It takes some minutes, once; it opens by itself.",
           );
-          row.append(label, pick);
-          return row;
+          song.every = await json(`/every?${new URLSearchParams({ id })}`, {
+            method: "POST",
+          });
+        }
+        if (mine !== opening) return;
+        const made = await sounds(song.every, recording.duration, (done) =>
+          say(`Getting the sounds ready… ${Math.round(done * 100)}%`),
+        );
+        if (mine !== opening) return;
+        length = recording.duration;
+        $("at").max = length;
+        tracks = [
+          { part: "original", buffer: recording },
+          ...song.every.parts.flatMap((part) =>
+            made[part].map((buffer, i) => ({ part, i, buffer })),
+          ),
+        ];
+        show(song.every, localStorage.getItem(`compare:${id}`));
+        $("play").disabled = false;
+        say(
+          every.failed
+            .map(
+              ({ part, model }) =>
+                `${nameOf(part, model)} couldn't write this song's ${PARTS[part].toLowerCase()}, so it isn't offered.`,
+            )
+            .join(" "),
+        );
+        draw();
+      } catch (e) {
+        say(`This song couldn't be opened: ${e.message}`);
+      }
+    }
+    /** The open song's models and versions, to press. */
+    function show(song, kept) {
+      every = song;
+      const heard = new Set(),
+        all = Object.keys(every.versions);
+      keys = all.filter((key) => {
+        const which = every.versions[key].join();
+        return !heard.has(which) && heard.add(which);
+      });
+      pick = (every.versions[kept] ? kept : keys[0]).split("|");
+      $("only").replaceChildren(
+        new Option("Every part", ""),
+        ...every.parts.map((part) => new Option(`${PARTS[part]} alone`, part)),
+      );
+      $("models").replaceChildren(
+        ...every.parts.map((part) => {
+          const set = document.createElement("fieldset"),
+            title = document.createElement("legend"),
+            row = document.createElement("div");
+          set.dataset.part = part;
+          title.textContent = PARTS[part];
+          row.className = "models";
+          row.append(
+            ...choices
+              .find((c) => c.part === part)
+              .options.filter(
+                (o) =>
+                  !every.failed.some(
+                    (f) => f.part === part && f.model === o.id,
+                  ),
+              )
+              .map(({ id, name, about }) => {
+                const b = document.createElement("button"),
+                  soft = document.createElement("span");
+                b.type = "button";
+                b.dataset.part = part;
+                b.dataset.model = id;
+                soft.className = "soft";
+                b.dataset.about = about;
+                b.append(name, soft);
+                return b;
+              }),
+          );
+          set.append(title, row);
+          return set;
         }),
       );
+      const listed = keys.length <= LISTED;
+      $("all-title").textContent = `Every version (${keys.length})`;
+      $("versions").hidden = !listed;
+      $("many").hidden = listed;
+      $("versions").replaceChildren(
+        ...(listed ? keys : []).map((key, n) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.dataset.key = key;
+          b.textContent = `${n + 1}. ${key
+            .split("|")
+            .map(
+              (model, i) =>
+                `${PARTS[every.parts[i]]}: ${nameOf(every.parts[i], model)}`,
+            )
+            .join(" · ")}`;
+          return b;
+        }),
+      );
+      $("choices").hidden = false;
+      only();
+    }
+    /** One part alone: its models are all there is to choose, so the rest steps aside. */
+    function only() {
+      for (const set of $("models").children)
+        set.hidden = !shown(set.dataset.part);
+      $("all").hidden = !!$("only").value;
+      choose();
+    }
+    $("only").onchange = only;
+    $("models").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (b)
+        take(
+          every.parts.map((part, i) =>
+            part === b.dataset.part ? b.dataset.model : pick[i],
+          ),
+        );
+    };
+    $("versions").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (b) take(b.dataset.key.split("|"));
+    };
+    $("before").onclick = () => step(-1);
+    $("after").onclick = () => step(1);
+
+    json("/health").then((health) => {
+      choices = health.choices;
       list();
     });
-    $("again").onclick = async () => {
-      const mine = song,
-        id = $("song").value;
-      if (!mine) return;
-      const models = [...$("models").querySelectorAll("p:not([hidden]) select")]
-        .filter((pick) => pick.value !== "auto")
-        .map((pick) => `${pick.name}:${pick.value}`)
-        .join(",");
-      if (!models)
-        return ($("chose").textContent =
-          "Everything is on Auto, which is number 3. Choose another model first.");
-      $("again").disabled = true;
-      $("chose").textContent = "Writing the notes…";
-      try {
-        const yours = await json(
-          `/again?${new URLSearchParams({ id, models })}`,
-          { method: "POST" },
-        );
-        $("chose").textContent = "Done: it's number 4 above.";
-        if (song === mine) {
-          song.yours = yours;
-          chosen = "yours";
-          await render();
-        }
-      } catch (e) {
-        $("chose").textContent = `It didn't work: ${e.message}`;
-      }
-      $("again").disabled = false;
-    };
     async function list(id) {
       const { songs } = await json("/songs");
       $("song").replaceChildren(...songs.map((s) => new Option(s.name, s.id)));
@@ -628,7 +798,7 @@
     }
     $("song").onchange = () => open($("song").value);
 
-    // ---------- A new song: separated here (services/stems/local_server.py), then written today's way and with Auto ----------
+    // ---------- A new song: separated here (services/stems/local_server.py) ----------
     $("names").innerHTML = INSTRUMENTS.map(
       ([id, name]) =>
         `<label><input type="checkbox" value="${id}"> ${name}</label>`,
@@ -730,7 +900,6 @@
             return mono;
           }),
         );
-        say("Writing the notes…");
         const query = new URLSearchParams({
           instruments: names.join(","),
           parts: STEMS.join("|"),
@@ -741,9 +910,9 @@
           headers: { "Content-Type": "audio/wav" },
           body: wavOf(parts, 22050),
         });
-        say("Done. It's open above.");
-        await list(id);
+        say("Split. Its versions are being written: see the top of the page.");
         scrollTo({ top: 0 });
+        await list(id);
       } catch (e) {
         say(
           `It didn't work: ${e.message === "Failed to fetch" ? "a server isn't running" : e.message}`,
@@ -751,7 +920,5 @@
       }
       $("write").disabled = false;
     };
-
-    choose();
   </script>
 </html>

@@ -109,7 +109,12 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. Bryan made Tsumugi Auto's bass; `AUTO`'s drums stay
   MuScriptor's, because Tsumugi's upset bar lines in the bench: check that on the written page of this song first.
 
-- **Unfinished:** Tsumugi's drums aren't checked on the written page; Bryan's own band song is trimmed and queued but has no notes yet; the private DeFormer
+- **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and pressing
+  a model or a version switches at once. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
+  Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
+- **Hozier's voice:** both MuScriptor ways, Auto's included, wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
+
+- **Unfinished:** Tsumugi's drums aren't checked on the written page; the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 **Next step:** Bryan listens to a song with guitar, voice or a tune. Yes: the licence questions, a timed Modal run with Bryan's OK to the amount, then the release. No: tag and drop the branch.

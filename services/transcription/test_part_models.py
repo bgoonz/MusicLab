@@ -24,7 +24,8 @@ BAND = ["electric_piano", "electric_bass", "voice", "clean_electric_guitar", "fl
 by = d.parts_of(BAND)
 # Today: as the live service hears it. Auto: MuScriptor's own parts only.
 others = ["electric_piano", "voice", "clean_electric_guitar", "flutes"]
-assert sorted(d.muscriptor_takes(by)[1]) == sorted(others) and d.muscriptor_takes(by)[0] == ["electric_bass"]
+today = d.muscriptor_takes(by, dict.fromkeys(by, "muscriptor"))
+assert sorted(today[1]) == sorted(others) and today[0] == ["electric_bass"]
 assert d.muscriptor_takes(by, d.AUTO) == [[], [], ["drums"]]
 assert d.stems_of("lead", by) == ["rest"] and d.stems_of("lead", d.parts_of(["organ", "electric_bass"])) == ["vocals", "rest"]
 
@@ -103,6 +104,31 @@ s = lambda: d.Song(Notes(), None, "medium", lambda m, p, x, r: ran.append((m, p)
                    ["electric_piano", "electric_bass"])
 s().write(); s().write({"keys": "transkun"})
 assert ran == [("tsumugi", "bass"), ("dettato", "keys"), ("dettato", "left"), ("transkun", "keys")], ran
+
+# Every combination at once: each version is what `write` gives for it, a part that comes out the same is kept once, and a
+# model that fails is left out.
+OFFERED = d.CHOICES
+d.CHOICES = {p: [(m, a) for m, a in o if m != "guitar-fl"] for p, o in d.CHOICES.items() if p in ("keys", "guitar", "bass", "drums")}
+def song(broken=()):
+    def run(model, part, samples, rate):
+        if model in broken:
+            raise RuntimeError("broken")
+        return FOUND.get((model, part), [note(None, 66)])
+    return d.Song(Notes(), None, "medium", run, np.full((22050, 6), 0.5 + len(broken) / 10, np.float32), 22050,
+                  ["electric_piano", "electric_bass", "clean_electric_guitar", "drums"])
+got = song().every()
+assert got["parts"] == ["keys", "guitar", "bass", "drums"] and got["failed"] == [] and len(got["versions"]) == 4 * 3 * 2 * 3
+for key, which in got["versions"].items():
+    one = song().write(dict(zip(got["parts"], key.split("|"))))
+    mine = [n for p, i in zip(got["parts"], which) if p != "drums" for n in got["writings"][p][i]]
+    order = lambda n: (n["time"], n["midi"], n["instrument"])
+    assert sorted(mine, key=order) == sorted(one["notes"], key=order) and got["writings"]["drums"][which[3]] == one["drums"], key
+assert {p: len(w) for p, w in got["writings"].items()} == {"keys": 4, "guitar": 3, "bass": 2, "drums": 2}, got["writings"]
+got = song(broken=("transkun",)).every()
+assert got["failed"] == [{"part": "keys", "model": "transkun"}] and len(got["versions"]) == 3 * 3 * 2 * 3
+d.CHOICES = OFFERED
+a = [note("piano")]
+assert d.same(a, [note("piano", time=1.005)]) and not d.same(a, [note("piano", time=1.05)]) and not d.same(a, [note("piano", 61)]) and not d.same(a, [])
 
 # The same key struck again while it still sounds, from two parts: the earlier note ends there.
 twice = {"keys": [note("piano", 62, 1.0, 2.0)], "left": [note("electric piano", 62, 2.0, 1.0)]}
