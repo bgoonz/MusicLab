@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "../packages/protocol/src/index";
 import { optionValue } from "../packages/protocol/src/settings";
 import { cutScript, runScript } from "./cut-script";
@@ -461,4 +461,18 @@ describe("Standard Metronome: the plain bar's accent", () => {
     expect(after("bossa", 1)).toBe(true);
     expect(after("bossa", 1, true)).toBe(true);
   });
+});
+
+it("Standard Metronome: a tempo chosen while it plays is saved, though Stop is never pressed", () => {
+  const save = vi.fn();
+  runScript(
+    `${cutScript("standard-metronome.html", "function saveTempo() {")} saveTempo();`,
+    {
+      save,
+      tempoSave: 1,
+      clearTimeout: () => {},
+      lab: { clock: { running: true } },
+    },
+  );
+  expect(save).toHaveBeenCalledOnce();
 });

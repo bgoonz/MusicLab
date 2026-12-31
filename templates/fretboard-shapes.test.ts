@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /** Fretboard Shapes: pieces of its script, run with stand-ins for the page. */
@@ -79,5 +79,50 @@ describe("Find notes", () => {
       missed: ["C on the A string"],
       correctItems: ["G on the D string"],
     });
+  });
+});
+
+describe("Find it, listening and playing", () => {
+  it("doesn't take the note a tap on the wrong string played for the musician's", () => {
+    let hear = (_: object) => {};
+    let now = 1000;
+    const settle = vi.fn();
+    const scope: Record<string, any> = {
+      ...{ mode: "find", answered: false, settle },
+      performance: { now: () => now },
+      NAMES: "C C# D D# E F F# G G# A A# B".split(" "),
+      current: { string: 1, fret: 5, midi: 64 },
+      instrument: { sound: "guitar" },
+      stringName: String,
+      $: () => ({ checked: true, textContent: "" }),
+      lab: standIn({
+        mic: { onPitch: (then: typeof hear) => (hear = then) },
+        answer: { text: () => "Right" },
+      }),
+    };
+    const file = "fretboard-shapes.html";
+    const onFret = runScript(
+      `${[
+        "let own = {",
+        "const OWN_NOTE_MS",
+        "let heard = null,",
+        "function onFret(",
+        "lab.mic.onPitch((reading) =>",
+      ]
+        .map((head) =>
+          cutScript(file, head, "/** Find it: a tap on the asked string"),
+        )
+        .join("\n")} return onFret;`,
+      scope,
+    ) as (event: object) => void;
+    const sound = (midi: number) => {
+      for (let i = 0; i < 4; i++) hear({ midi, at: (now += 25) });
+    };
+    onFret({ detail: { string: 2, fret: 9, midi: 64 } });
+    sound(64);
+    expect(settle).not.toHaveBeenCalled();
+    now += 2000;
+    sound(64);
+    expect(settle).toHaveBeenCalledWith(true, expect.any(String));
   });
 });

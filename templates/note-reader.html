@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -1285,7 +1285,7 @@
       if ([find, play].includes($("feedback").textContent.trim()))
         $("feedback").textContent = usesMic() ? play : find;
       showListening();
-      if (!usesMic() && lab.mic.active) lab.mic.stop();
+      if (!usesMic()) lab.mic.stop(); // even while the browser still asks
       const record = bests[raceKey()];
       $("race-best").textContent = record
         ? `${record.perNote.toFixed(2)} s`
@@ -2092,6 +2092,7 @@
       const { lower, upper, way } = current;
       const a = sounding(way === "down" ? upper : lower),
         b = sounding(way === "down" ? lower : upper);
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       if (way === "harmonic") lab.sound.notes([a, b], "2n");
       // In a Challenge the next question comes half a second after a right answer: both notes sound before it.
       else if (challenge)
@@ -2894,7 +2895,9 @@
       staff.show([`${current.notes.join("+")}:4`], [label]);
     }
     function play() {
-      if (current) lab.sound.notes(current.notes.map(sounding), "1n");
+      if (!current) return;
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
+      lab.sound.notes(current.notes.map(sounding), "1n");
     }
 
     function check() {
@@ -3780,6 +3783,7 @@
       if (!current) return;
       const notes = current.notes.filter((n) => n !== "|").map(sounding);
       const gap = Math.min(0.32, seconds / notes.length);
+      lab.sound.cancelScheduled(); // pressed again: from the start, not on top
       lab.sound.sequence(notes, { gap, duration: gap * 1.25 });
     }
 
@@ -4211,7 +4215,8 @@
       for (const part of old.parts)
         if (!stage.contains(part))
           (part.closest(".lab-panel-field") ?? part).remove();
-      if (realLab.mic.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic.stop();
     }
     stage.before(bar);
     stage.replaceChildren(

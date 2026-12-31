@@ -88,7 +88,7 @@ describe("Staff Reader: played after each answer", () => {
     runScript(`${cutScript(FILE, "function play(", after)} ${call}`, {
       sounding: (note: string) => note,
       ...scope,
-      lab: { sound: { sequence } },
+      lab: { sound: { sequence, cancelScheduled: () => {} } },
     });
     const [notes, { gap, duration }] = sequence.mock.lastCall!;
     return { gap, seconds: (notes.length - 1) * gap + duration };

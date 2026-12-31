@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.",
@@ -1080,7 +1080,7 @@
   function saveTempo() {
     window.clearTimeout(tempoSave);
     tempoSave = 0;
-    if (!lab.clock.running) save();
+    save(); // while it plays too: preferences() keeps the tempo chosen, not one the trainer has reached
   }
   // Left before that: saved on the way out.
   for (const leaving of ["beforeunload", "pagehide"])

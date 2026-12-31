@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -1984,7 +1984,7 @@
       $("mode-find").setAttribute("aria-pressed", String(mode === "find"));
       $("names").hidden = mode !== "name";
       $("listen").hidden = mode !== "find";
-      if (mode !== "find" && lab.mic.active) lab.mic.stop();
+      if (mode !== "find") lab.mic.stop(); // even while the browser still asks
       persist();
       next_();
     }
@@ -2097,8 +2097,10 @@
     function onFret(event) {
       if (mode !== "find" || answered) return;
       const { string, fret, midi } = event.detail;
-      if ($("play").checked)
+      if ($("play").checked) {
         lab.sound.note(midi, "4n", undefined, { instrument: instrument.sound });
+        own = { note: midi % 12, until: performance.now() + OWN_NOTE_MS };
+      }
       const name = NAMES[current.midi % 12];
       if (string !== current.string) {
         $("feedback").textContent =
@@ -2132,9 +2134,13 @@
       steady = 0,
       lastReading = 0,
       held = null;
+    // The note a tap just played, coming back from the speaker: not the musician's.
+    let own = { note: -1, until: 0 };
+    const OWN_NOTE_MS = 1500;
     lab.mic.onPitch((reading) => {
       if (mode !== "find" || answered) return;
       const now = performance.now();
+      if (now < own.until && reading.midi % 12 === own.note) return;
       if (now - lastReading > 150) {
         held = null;
         steady = 0;
@@ -2402,7 +2408,8 @@
       realLab.sound?.stopAll?.();
     } catch {}
     try {
-      if (realLab.mic?.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic?.stop?.();
     } catch {}
   }
 

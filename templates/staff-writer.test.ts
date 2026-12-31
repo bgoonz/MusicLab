@@ -105,7 +105,10 @@ describe("Staff Writer: what isn't an answer yet doesn't count", () => {
 
 describe("Staff Writer on the guitar's clef", () => {
   const heard = (clef: string, press: string) => {
-    const sequence = vi.fn();
+    const cancelScheduled = vi.fn();
+    const sequence = vi.fn(() =>
+      expect(cancelScheduled).toHaveBeenCalledOnce(),
+    );
     const clicks: Record<string, () => void> = {};
     runScript(
       `${[
@@ -118,7 +121,7 @@ describe("Staff Writer on the guitar's clef", () => {
         .join("\n")}`,
       {
         Note,
-        lab: { sound: { sequence } },
+        lab: { sound: { sequence, cancelScheduled } },
         current: { mode: "note", answer: ["C4"] },
         entry: { notes: [{ pitches: ["E4"] }, { pitches: ["C4", "G4"] }] },
         $: (id: string) => ({
@@ -128,7 +131,7 @@ describe("Staff Writer on the guitar's clef", () => {
       },
     );
     clicks[press]!();
-    return sequence.mock.lastCall![0];
+    return (sequence.mock.lastCall as unknown[])[0];
   };
   it("plays both answers where a guitar sounds", () => {
     expect(heard("treble-8", "hear-mine")).toEqual([52, [48, 55]]);

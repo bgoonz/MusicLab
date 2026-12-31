@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 
 /** Rhythm Reading: runs cut short, the reading time before a take, and an excerpt's notes at a new tempo. */
@@ -188,4 +188,95 @@ it("Rhythm Reading: an excerpt's tempo and one take aren't saved as the musician
   expect(save({}, kept)).toMatchObject({ bpm: 70, mode: "practice", best: 9 });
   expect(save({}, null)).not.toHaveProperty("bpm");
   expect(save(null, kept)).toMatchObject({ bpm: 132, mode: "one-take" });
+});
+
+describe("Rhythm Reading: the microphone", () => {
+  function tool() {
+    const handlers: Record<string, () => Promise<void>> = {};
+    let changed = (_: boolean) => {};
+    let answer = () => {};
+    const input: any = {
+      value: "mic",
+      addEventListener: (_: string, then: () => Promise<void>) =>
+        (handlers.change = then),
+    };
+    const phase = { textContent: "" };
+    const start = { disabled: false };
+    const clock = { stop: vi.fn() };
+    runScript(
+      `${cut("function holdStart(")} ${cut("function backToPad(")} let micTurn = 0;
+       ${cut('$("input").addEventListener("change"')} ${cut("lab.mic.onChange(")}`,
+      {
+        padLabel: () => {},
+        cancelCountdown: () => {},
+        document: { querySelectorAll: () => [start] },
+        $: (id: string) => (id === "input" ? input : phase),
+        lab: {
+          announce: () => {},
+          clock,
+          mic: {
+            start: () => new Promise<void>((done) => (answer = done)),
+            stop: () => changed(false),
+            onChange: (then: typeof changed) => (changed = then),
+          },
+        },
+      },
+    );
+    return {
+      ...{ input, phase, start, clock },
+      choose: (value: string) => {
+        input.value = value;
+        return handlers.change!();
+      },
+      allow: () => answer(),
+      unplug: () => changed(false),
+    };
+  }
+
+  it("unplugged: the run stops, the pad is back and the page says why", () => {
+    const { input, phase, clock, unplug } = tool();
+    unplug();
+    expect(input.value).toBe("tap");
+    expect(clock.stop).toHaveBeenCalledOnce();
+    expect(phase.textContent).toContain("The microphone went off.");
+  });
+
+  it("says nothing when the pad was chosen", async () => {
+    const { phase, choose } = tool();
+    await choose("tap");
+    expect(phase.textContent).toBe("");
+  });
+
+  it("holds Start back until it is open", async () => {
+    const { start, choose, allow } = tool();
+    const opening = choose("mic");
+    expect(start.disabled).toBe(true);
+    allow();
+    await opening;
+    expect(start.disabled).toBe(false);
+  });
+});
+
+describe("Rhythm Reading: Read changed while a run plays", () => {
+  it("ends the run in the mode it was played in", () => {
+    const root = { dataset: { mode: "one-take" } as Record<string, string> };
+    const ended: boolean[] = [];
+    const scope: Record<string, any> = {
+      $: (id: string) =>
+        id === "root" ? root : standIn({ value: "practice" }),
+      document: { body: { dataset: {} } },
+      cancelCountdown: () => {},
+      lab: standIn({
+        excerpt: null,
+        clock: standIn({ stop: () => ended.push(scope.oneTake()) }),
+      }),
+    };
+    scope.oneTake = runScript(
+      `${cut("const oneTake =")} return oneTake;`,
+      scope,
+    );
+    runScript(`${cut("function setMode() {")} setMode();`, scope);
+    expect(ended).toEqual([true]);
+    expect(scope.oneTake()).toBe(false);
+  });
 });

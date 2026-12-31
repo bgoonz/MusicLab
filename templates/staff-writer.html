@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -890,6 +890,7 @@
 
   function next() {
     clearTimeout(autoNext);
+    lab.sound.cancelScheduled(); // Hear, of the question before
     const all = specs(mode);
     if (!all.length) {
       current = null;
@@ -1227,6 +1228,7 @@
   function play(written, chord) {
     if (!written.length) return;
     const notes = written.map(sounding);
+    lab.sound.cancelScheduled(); // one at a time, to compare them
     if (chord)
       lab.sound.sequence([...notes, notes], { gap: 0.35, duration: 0.5 });
     else
@@ -1248,6 +1250,7 @@
     const heard = chords.map((c) =>
       Array.isArray(c) ? c.map(sounding) : sounding(c),
     );
+    lab.sound.cancelScheduled();
     lab.sound.sequence(heard, {
       gap: chords.length > 4 ? 0.32 : 0.55,
       duration: 0.5,
@@ -1309,6 +1312,18 @@
     renderChallenge();
     entry.querySelector(".lab-staff-input-staff")?.focus();
   }
+  /** When a challenge last ran out of time. The Enter meant for its last answer doesn't press Next and clear the result. */
+  let endedAt = -Infinity;
+  const LATE_KEY_MS = 1500;
+  function ignoreLate(event) {
+    if (
+      ["Enter", " "].includes(event.key) &&
+      performance.now() - endedAt < LATE_KEY_MS
+    )
+      event.preventDefault();
+  }
+  document.addEventListener("keydown", ignoreLate, true);
+  document.addEventListener("keyup", ignoreLate, true);
   function endChallenge(completed) {
     clearInterval(challenge.timer);
     clearTimeout(autoNext);
@@ -1329,6 +1344,7 @@
       $("feedback").className = "lab-feedback lab-feedback-start lab-quiet";
       return;
     }
+    if (run.seconds) endedAt = performance.now();
     const key = challengeKey();
     const old = bests[key];
     const better =

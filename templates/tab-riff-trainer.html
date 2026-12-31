@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -1306,8 +1306,6 @@
     tab.cursor(null);
     const { from, to } = span();
     const meter = perBar();
-    writtenBpm = Number($("tempo").value);
-    lab.clock.bpm = writtenBpm;
     lab.clock.setMeter(meter, 4);
     lab.clock.setRange({
       from: { bar: Math.floor(from / meter), beat: from % meter },
@@ -1320,6 +1318,9 @@
       // Stop pressed, or another riff or loop chosen, while the sound was loading.
       if (turn !== starts || !wanted()) return;
     }
+    // Read now: it may have been changed while the sound was loading.
+    writtenBpm = Number($("tempo").value);
+    lab.clock.bpm = writtenBpm;
     shown = [];
     passes = [];
     climb = pendingBpm = null;
