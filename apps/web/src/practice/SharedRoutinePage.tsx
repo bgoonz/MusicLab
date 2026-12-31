@@ -18,6 +18,7 @@ import {
   copyOf,
   getShared,
   importShared,
+  NothingToAddError,
   listRecaps,
   type SharedRecap,
   type SharedRoutine,
@@ -162,6 +163,10 @@ export function SharedRoutinePage() {
     setBusy(true);
     setError("");
     const leftOut: string[] = [];
+    const whatIsLeftOut = () =>
+      t("Left out, because its tool isn't published any more: {titles}", {
+        titles: leftOut.join(", "),
+      });
     try {
       const routine = await importShared(shared, {
         userId: user.id,
@@ -171,15 +176,14 @@ export function SharedRoutinePage() {
         leftOut: (title) => leftOut.push(title),
         copies,
       });
-      if (leftOut.length)
-        showNotice(
-          t("Left out, because its tool isn't published any more: {titles}", {
-            titles: leftOut.join(", "),
-          }),
-        );
+      if (leftOut.length) showNotice(whatIsLeftOut());
       navigate(`/routines/${routine.id}`);
     } catch (e) {
-      setError(explainActionError(t("Couldn't add it."), e));
+      setError(
+        e instanceof NothingToAddError
+          ? `${t("Couldn't add it.")} ${whatIsLeftOut()}`
+          : explainActionError(t("Couldn't add it."), e),
+      );
       setBusy(false);
     }
   }

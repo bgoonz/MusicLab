@@ -9,6 +9,7 @@ import type { ToolRepository } from "../tools/tools";
 import { newDrill, type RoutineRecord } from "./routines";
 import {
   importShared,
+  NothingToAddError,
   listRecaps,
   recapFrom,
   sharesOfRoutine,
@@ -87,6 +88,38 @@ it("adding a teacher's routine again after a failure doesn't copy its tools twic
     { kind: "tool", id: "copy-1" },
     { kind: "tool", id: "copy-2" },
   ]);
+});
+
+it("a routine whose tools are all unpublished isn't added empty", async () => {
+  const save = vi.fn(async (r: RoutineRecord) => r);
+  const leftOut = vi.fn();
+  const community = (tool: string) => ({
+    title: tool,
+    minutes: 5,
+    source: { kind: "community", publishedId: tool },
+  });
+  const add = (drills: unknown[]) =>
+    importShared(
+      { id: "s", title: "Warm-up", ownerName: "Ana", drills } as never,
+      {
+        userId: "me",
+        tools: {} as never,
+        community: { get: async () => null } as never,
+        routines: { save },
+        leftOut,
+      },
+    );
+  await expect(add([community("One"), community("Two")])).rejects.toThrow(
+    NothingToAddError,
+  );
+  expect(leftOut.mock.calls).toEqual([["One"], ["Two"]]);
+  expect(save).not.toHaveBeenCalled();
+  const template = { kind: "template", file: "looper" };
+  await add([
+    community("One"),
+    { title: "Loop", minutes: 5, source: template },
+  ]);
+  expect(save.mock.calls[0]![0].drills).toHaveLength(1);
 });
 
 it("only an answer that the share is gone means the teacher stopped sharing", async () => {
