@@ -42,7 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
 it counts as a free build. With no room in either, today's rule stays. [The rules, cost and words](docs/plans/finish-from-free-budget.md). At most $125 a month, as before: no new pot. Parts **worker,app**, no migration.
-It is the last part of `claude/ai-builds-31-december`, so it can be left out. No paid call was made. [Its switch](docs/rollback.md#finish-free): `FINISH_FREE`. **Next:** Bryan's yes to the new Terms sentences (in the plan), then it lands.
+Goes out with `claude/ai-builds-31-december`. Bryan's yes to the Terms sentences, 31 December, passed on by the main chat. No paid call was made. [Its switch](docs/rollback.md#finish-free): `FINISH_FREE`. **Next:** land it, `worker,app`; then look at the first finished build in Admin.
 
 ## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
 
@@ -151,7 +151,7 @@ Bryan, by voice: a guide for every template, the tool at the top and again below
 - **The privacy branch** (`claude/brave-hypatia-pncnoy`): Song Studio's guide says a song is sent only on a press and links to the privacy policy for what is kept, so new wording there needs no change here.
 - **Tool texts found not quite true, not changed:** Interval Ear's description says every mode brings misses back (Progressions doesn't); Key Signature Reader says missed keys return (when writing, only in a routine). Staff
   Paper: K presses Save PDF. Groove Pads: after a click on a pad, Space changes that pad and doesn't stop the beat. Rhythm Reading by microphone, on speakers: the click may count as notes. All read in the code, not tried.
-- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
+- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. The guides stay in English until Search Console shows which are found ([E37](docs/human-tasks.md#e37), decided).
 
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 

@@ -1,7 +1,8 @@
 # Our free budget finishes a build whose credits ran out
 
 Bryan, by voice, 31 December 2026: "Can we actually just change it so that if they run out of credits partway through, we spend our
-free budget on finishing their tool?" Built on `claude/finish-build-from-free-budget`, **not landed: the Terms sentence below needs his yes.**
+free budget on finishing their tool?" Built on `claude/finish-build-from-free-budget`, goes out with `claude/ai-builds-31-december`. Bryan's yes to the Terms sentences below (31 December, typed to
+the main chat, which passed it on): "Yes, that can go into the terms. Do whatever you got to do to keep it moving."
 
 Before: the part done was charged, the build stopped, and asked for credits. Now it goes on by itself to the end. The person pays for
 the part their credits did; the rest costs them nothing.
