@@ -689,7 +689,8 @@
   // Expected notes and the player's taps, per voice, for the whole run (lab.score.match pairs them).
   let expected = { a: [], b: [] };
   let played = { a: [], b: [] };
-  let cycle = -1;
+  let cycle = -1; // the one being laid out, a moment before it is heard
+  let shownCycle = -1; // the one heard, whose marks are on screen
   let current = null,
     previous = null; // { start, length } of the cycle being heard and the one before
   let listening = false; // the first cycle of this run is for listening: both voices sound, nothing is scored
@@ -971,7 +972,8 @@
   /** Marks where a clap or tap landed on its note's track, for the cycle on screen. */
   function markHit(voice, note) {
     const cycleAt = starts.get(note.pass);
-    if (note.pass !== cycle || !cycleAt) return;
+    // The cycle on screen, or the one about to come (a hit a little early for its downbeat).
+    if (note.pass < shownCycle || !cycleAt) return;
     // Got it: the circle goes around the note itself, not where the clap fell inside the window.
     const at = note.rating === "good" ? note.time : note.played.time;
     const phase = (at - cycleAt.start) / cycleAt.length;
@@ -979,6 +981,7 @@
     mark.className = `mark${note.rating === "good" ? " good" : note.rating === "ok" ? " ok" : " off"}`;
     mark.style.left = `${4 + Math.min(1, Math.max(0, phase)) * 92}%`;
     mark.title = inWords(note.offsetMs);
+    mark.dataset.pass = note.pass;
     $(`track-${voice}`).append(mark);
     return mark;
   }
@@ -1178,7 +1181,7 @@
   lab.clock.on("start", () => {
     expected = { a: [], b: [] };
     played = { a: [], b: [] };
-    cycle = -1;
+    cycle = shownCycle = -1;
     current = previous = null;
     listening = listenFirst.checked && yours().length > 0;
     cleanRun = 0;
@@ -1286,7 +1289,9 @@
           }
         }
         ui(() => {
-          document.querySelectorAll(".mark").forEach((mark) => mark.remove());
+          shownCycle = bar;
+          for (const mark of document.querySelectorAll(".mark"))
+            if (Number(mark.dataset.pass) !== bar) mark.remove();
           const next = yours();
           $("state").textContent =
             listen && next.length

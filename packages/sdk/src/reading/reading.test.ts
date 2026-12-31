@@ -501,6 +501,32 @@ describe("parseMidi", () => {
     expect(tune.dropped).toContain("chords (the top note is kept)");
   });
 
+  it("says when the metre, key or tempo changes, as only the first is kept", () => {
+    const track = [
+      ...[0, 0xff, 0x58, 4, 3, 2, 24, 8], // 3/4
+      ...[0, 0xff, 0x59, 2, 1, 0], // G
+      ...[0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20], // 120
+      ...[0, 0x90, 60, 80, 0x83, 0x60, 0x80, 60, 0],
+      ...[0, 0xff, 0x58, 4, 4, 2, 24, 8], // 4/4
+      ...[0, 0xff, 0x59, 2, 0, 0], // C
+      ...[0, 0xff, 0x51, 3, 0x0f, 0x42, 0x40], // 60
+      ...[0, 0xff, 0x2f, 0],
+    ];
+    const tune = parseMidi(
+      new Uint8Array([
+        ...[0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0],
+        ...[0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, track.length],
+        ...track,
+      ]),
+    );
+    expect(tune.meter).toEqual({ beats: 3, unit: 4 });
+    expect([...tune.dropped].sort()).toEqual([
+      "key changes (the first key is kept)",
+      "meter changes (the first meter is kept)",
+      "tempo changes (the first tempo is kept)",
+    ]);
+  });
+
   it("steps over a SysEx message whole, so the notes after it stay on their beats", () => {
     const track = [
       ...[0, 0xf0, 5, 0x7e, 0x7f, 9, 1, 0xf7], // "GM on"

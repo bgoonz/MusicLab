@@ -585,6 +585,76 @@ describe("the app's looper", () => {
     expect(Math.max(...seam)).toBeLessThan(0.6 * Math.SQRT2 + 1e-6);
   });
 
+  it.each([
+    ["the app's own Stop, which knows only what the browser reports", false],
+    ["a tool's press, told as the moment it heard", true],
+  ])("ends a free loop in step with headphones: %s", async (_who, told) => {
+    const { host, env, advance } = setup();
+    const { openMic } = env;
+    // 200 ms the browser doesn't report: the samples are placed that much earlier.
+    env.openMic = async (...args) => {
+      const mic = await openMic(...args);
+      return { ...mic, delay: mic.delay + 0.2, extra: 0.2 };
+    };
+    await host.handle(
+      {
+        action: "record",
+        bars: null,
+        bpm: 120,
+        beatsPerBar: 4,
+        quantize: "none",
+        trim: false,
+        startAt: BASE + 500,
+      },
+      true,
+    );
+    advance(2_700);
+    host.finish(false, told ? env.now() - 200 : undefined);
+    advance(600);
+    expect(host.state.length).toBeCloseTo(2, 2);
+  });
+
+  it("starts no layer before a loop that is still to begin", async () => {
+    const { host, advance, sources, chosen } = setup({ signal: () => 0.4 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "stop" }, true);
+    const at = BASE + 2_600 + 2_000;
+    await host.handle({ action: "play", startAt: at }, true);
+    // A layer that arrives during the count-in.
+    chosen.file = {
+      samples: new Float32Array(RATE).fill(0.2),
+      sampleRate: RATE,
+    };
+    await host.loadFile();
+    expect(sources.at(-1)!.started).toEqual({
+      when: (at - BASE) / 1000,
+      offset: 0,
+    });
+  });
+
+  it("replaces a context that won't wake with one at the same rate", async () => {
+    const { host, env, advance, audio } = setup({ signal: () => 0.4 });
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    advance(2_600);
+    await host.handle({ action: "stop" }, true);
+    const rates: (number | undefined)[] = [];
+    const { context } = env;
+    env.context = (rate) => {
+      rates.push(rate);
+      return context();
+    };
+    audio.state = "closed";
+    await host.handle({ action: "play" }, true);
+    expect(rates).toEqual([RATE]);
+  });
+
   it("closes a free loop on finish, rounded to the beat", async () => {
     const { host, advance } = setup();
     await host.handle(

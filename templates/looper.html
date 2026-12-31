@@ -1761,13 +1761,21 @@
   const CLICK_LATER =
     "The click comes in the next time the loop starts from the top (Stop, then Play).";
 
-  /** The click is switched on but was stopped after an overdub: the loop plays on without it. */
-  const clickRested = () =>
-    values.click &&
-    clickMode !== "on" &&
-    lab.clock.running &&
-    lab.looper.state.status === "playing" &&
-    !overdub;
+  /**
+   * The click is switched on, but the loop plays on without it: stopped after an overdub, or with no clock at all
+   * (brought back by Redo, or by the Undo in the app's message).
+   */
+  const clickRested = () => {
+    const { status, speed, reverse } = lab.looper.state;
+    return (
+      values.click &&
+      status === "playing" &&
+      !overdub &&
+      (lab.clock.running
+        ? clickMode !== "on"
+        : !busy && speed === 1 && !reverse)
+    );
+  };
 
   function toggleClick() {
     // After an overdub the click rests: the switch brings it back rather than turning it off.

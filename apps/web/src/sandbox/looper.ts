@@ -131,6 +131,8 @@ export interface MicCapture {
    * input's latency and this device's measured microphone latency.
    */
   delay: number;
+  /** The part of `delay` the browser doesn't report (headphones): `contextTime` doesn't know of it. */
+  extra?: number;
   /** How many channels the input delivers (an audio interface: often 2 or more). */
   channels?: number;
   stop(): void;
@@ -138,8 +140,8 @@ export interface MicCapture {
 export interface LooperEnv {
   /** Wall-clock ms. */
   now(): number;
-  /** The app's AudioContext for the looper, created and resumed on first use. */
-  context(): Promise<LooperContext>;
+  /** The app's AudioContext for the looper, created and resumed on first use; one that replaces another at its rate. */
+  context(sampleRate?: number): Promise<LooperContext>;
   /** The context time whose scheduled sound is heard at wall-clock `ms`. */
   contextTime(context: LooperContext, ms: number): number;
   /** The other way: wall-clock ms at which sound scheduled for `time` is heard. */
@@ -1418,9 +1420,14 @@ export class LooperHost {
     const rate = ctx.sampleRate;
     recording.stopAfter ||= stopAfter;
     const now = this.#o.env.now();
-    const pressed =
-      at !== undefined && at <= now && at >= now - PRESS_WINDOW_MS ? at : now;
-    const heard = Math.round(this.#o.env.contextTime(ctx, pressed) * rate);
+    const told = at !== undefined && at <= now && at >= now - PRESS_WINDOW_MS;
+    // A tool's time is the moment it heard (lab.clock.inputTime), headphones and all. "Now" is only what the
+    // browser reports: less the rest, to be in step with the samples.
+    const heard = Math.round(
+      (this.#o.env.contextTime(ctx, told ? at : now) -
+        (told ? 0 : (recording.mic?.extra ?? 0))) *
+        rate,
+    );
     if (heard <= recording.startFrame) {
       this.#abandon(
         recording,
@@ -2102,6 +2109,8 @@ export class LooperHost {
   #startSource(layer: Layer, time: number, preview = false) {
     const ctx = this.#ctx!;
     if (!this.#play) return;
+    // A loop still to begin (an overdub's count-in): not before it does.
+    time = Math.max(time, this.#play.time);
     if (preview || !layer.forward) layer.forward = this.#buffer(layer.data);
     if (this.#reverse && (preview || !layer.reversed))
       layer.reversed = this.#buffer(layer.data.slice().reverse());
@@ -2741,7 +2750,10 @@ export class LooperHost {
     this.#unwatchContext = null;
     this.#ctx = null;
     void ctx.close?.()?.catch(() => {});
-    const fresh = await this.#createContext();
+    // At the same rate: the layers are counted in it, and would play at another speed and pitch.
+    const fresh = await this.#createContext(
+      this.#layers.length || this.#redo.length ? ctx.sampleRate : undefined,
+    );
     if (playing && this.#frames && this.#layers.length)
       this.#startPlaying(fresh.currentTime + LEAD, 0);
     return fresh;
@@ -2779,8 +2791,8 @@ export class LooperHost {
     if (this.#ctx && !this.#disposed) void this.#context().catch(() => {});
   }
 
-  async #createContext(): Promise<LooperContext> {
-    const ctx = await this.#o.env.context();
+  async #createContext(rate?: number): Promise<LooperContext> {
+    const ctx = await this.#o.env.context(rate);
     if (this.#disposed) {
       void ctx.close?.()?.catch(() => {});
       throw new Error("The tool was closed.");
@@ -3116,8 +3128,16 @@ export function browserLooperEnv(
       delayed = { at, seconds };
       return seconds;
     },
-    async context() {
-      const context = new AudioContext({ latencyHint: "interactive" });
+    async context(sampleRate) {
+      const options = { latencyHint: "interactive" } as const;
+      let context: AudioContext;
+      try {
+        context = new AudioContext(
+          sampleRate ? { ...options, sampleRate } : options,
+        );
+      } catch {
+        context = new AudioContext(options);
+      }
       await context.resume();
       return context as unknown as LooperContext;
     },
@@ -3277,16 +3297,14 @@ export function browserLooperEnv(
       const inputLatency =
         (track?.getSettings() as { latency?: number } | undefined)?.latency ??
         0.01;
-      const delay =
-        outputLatency +
-        inputLatency +
-        micLatency +
-        (Number.isFinite(extra)
-          ? Math.max(-outputLatency, Math.min(0.5, extra))
-          : 0);
+      extra = Number.isFinite(extra)
+        ? Math.max(-outputLatency, Math.min(0.5, extra))
+        : 0;
+      const delay = outputLatency + inputLatency + micLatency + extra;
       const unfollow = followMic(raw, track, asked, listed ?? [], delay * 1000);
       return {
         delay,
+        extra,
         channels,
         stop() {
           unfollow();
@@ -3358,12 +3376,12 @@ export function browserLooperEnv(
         );
         frame += count;
       }, 20);
+      extra = Number.isFinite(extra)
+        ? Math.max(-outputLatency, Math.min(0.5, extra))
+        : 0;
       return {
-        delay:
-          outputLatency +
-          (Number.isFinite(extra)
-            ? Math.max(-outputLatency, Math.min(0.5, extra))
-            : 0),
+        delay: outputLatency + extra,
+        extra,
         stop() {
           stopped = true;
           window.clearInterval(timer);

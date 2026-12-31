@@ -670,7 +670,15 @@
       meter,
       tab: text,
     });
-    own().tab = tab.text(tab.notes, { bar: perBar() });
+    // Bars are counted from the first note: a score's short first bar gets a rest in front, so the rest line up.
+    const first = $("riff").value === "score" ? passage.measures[0] : null;
+    const short =
+      first && passage.measures.length > 1 ? perBar() - first.length : 0;
+    const notes = tab.notes;
+    own().tab = tab.text(
+      short > 1e-6 ? [{ positions: [], beats: short }, ...notes] : notes,
+      { bar: perBar() },
+    );
     setMode("write");
   });
 
@@ -1156,20 +1164,21 @@
         );
       }
       const effective = Math.round(bpm);
+      if (pass > 0) {
+        // Counted here: ui() leaves out what a hidden tab would have drawn.
+        loops += 1;
+        sessionBest = Math.max(sessionBest, effective);
+        if (effective > best()) {
+          bests[riffKey()] = effective;
+          persist();
+        }
+      }
       ui(() => {
         // Keep the end of the last pass falling while the next one comes in.
         const now = lab.clock.inputTime();
         shown = [...shown.filter((n) => n.time > now - 1), ...falling];
         highway.show(shown);
-        if (pass > 0) {
-          loops += 1;
-          sessionBest = Math.max(sessionBest, effective);
-          if (effective > best()) {
-            bests[riffKey()] = effective;
-            persist();
-          }
-          report();
-        }
+        if (pass > 0) report();
         $("tempo").value = effective;
         showShare();
         $("status").textContent =

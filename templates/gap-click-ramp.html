@@ -1084,6 +1084,7 @@
       if (newCycle && bar > 0 && step.value > 0 && bpm < upTo.value) {
         reached = Math.min(upTo.value, Math.round(bpm + step.value));
         lab.clock.setBpm(reached, time);
+        bpm = reached * lab.clock.speed; // this beat's subdivisions too
       }
       if (!silent) {
         // Each beat at its own level (tap a dot to change it); the subdivisions softly in between.
@@ -1112,6 +1113,8 @@
         ui(() => score(ended));
       }
       cycleBeats.push({ time, silent });
+      // Counted here: ui() leaves out what a hidden tab would have drawn.
+      if (newCycle && bar > 0) cycles += 1;
 
       ui(() => {
         beats.highlight(beat, { dim: silent });
@@ -1123,7 +1126,6 @@
             : `Bar ${barInCycle + 1} of ${clicksOn}`;
         // The scheduler looks ahead. Report the milestones when the beat is due, not when queued.
         if (!newCycle) return;
-        if (bar > 0) cycles += 1;
         if (bar === 0 || (gapFinished && !heardGap)) {
           heardStart = true;
           heardGap ||= gapFinished;
@@ -1286,6 +1288,8 @@
         if (supported && step % 4 === 0)
           lab.sound.click(time, { sound: "wood", volume: 0.35 });
         if (step !== 0) return;
+        const finished = home && bar > 0;
+        if (finished) reps += 1; // here, as ui() leaves out a hidden tab's rounds
 
         ui(() => {
           const nextPhase = home
@@ -1300,8 +1304,7 @@
             : supported
               ? "The quiet wood click marks your beat."
               : "Keep playing quarter notes against the offbeat click.";
-          if (home && bar > 0) {
-            reps += 1;
+          if (finished) {
             lab.result({
               summary: `${reps} offbeat ${reps === 1 ? "round" : "rounds"} completed`,
               reps,

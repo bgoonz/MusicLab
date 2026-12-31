@@ -83,6 +83,7 @@ export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
 
   const notes: RawNote[] = [];
   let meter: Meter | null = null;
+  const changes = new Set<string>();
   let fifths: number | null = null;
   let minor = false;
   let tempo: number | null = null;
@@ -103,18 +104,33 @@ export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
         const type = r.u8();
         const len = r.vlq();
         const start = r.pos;
-        if (type === 0x51 && len === 3 && tempo === null) {
+        if (type === 0x51 && len === 3) {
           const us = (r.u8() << 16) | (r.u8() << 8) | r.u8();
-          tempo = Math.round(60_000_000 / us);
-        } else if (type === 0x58 && len >= 2 && meter === null) {
+          const bpm = Math.round(60_000_000 / us);
+          tempo ??= bpm;
+          if (bpm !== tempo)
+            changes.add("tempo changes (the first tempo is kept)");
+        } else if (type === 0x58 && len >= 2) {
           const beats = r.u8();
           const unit = 2 ** r.u8();
-          if (beats >= 1 && beats <= 32 && [1, 2, 4, 8, 16, 32].includes(unit))
-            meter = { beats, unit: unit as Meter["unit"] };
-        } else if (type === 0x59 && len === 2 && fifths === null) {
+          if (
+            beats >= 1 &&
+            beats <= 32 &&
+            [1, 2, 4, 8, 16, 32].includes(unit)
+          ) {
+            meter ??= { beats, unit: unit as Meter["unit"] };
+            if (meter.beats !== beats || meter.unit !== unit)
+              changes.add("meter changes (the first meter is kept)");
+          }
+        } else if (type === 0x59 && len === 2) {
           const sf = r.u8();
-          fifths = sf > 127 ? sf - 256 : sf;
-          minor = r.u8() === 1;
+          const sharps = sf > 127 ? sf - 256 : sf;
+          const isMinor = r.u8() === 1;
+          if (fifths === null) {
+            fifths = sharps;
+            minor = isMinor;
+          } else if (sharps !== fifths)
+            changes.add("key changes (the first key is kept)");
         } else if (type === 0x03) {
           const text = r.text(len).trim();
           if (t === 0 && !title) title = text;
@@ -168,7 +184,7 @@ export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
   }
   const best = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
   if (!best) throw new Error("This MIDI file has no notes to play.");
-  const dropped: string[] = [];
+  const dropped: string[] = [...changes];
   if (counts.size > 1)
     dropped.push("other tracks (only the busiest one is read)");
   const chosen = notes.filter((n) => `${n.track}:${n.channel}` === best);
