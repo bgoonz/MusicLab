@@ -160,7 +160,7 @@ export function PlannerChat({
     abort.current = controller;
     try {
       // What the planner reads: routines, recent sessions, lessons, the next four weeks, your tools.
-      const weekIds = [0, 7, 14, 21].map((days) =>
+      const weekIds = [0, 7, 14, 21, 27].map((days) =>
         weekId(addDays(today, days)),
       );
       const [allRoutines, sessions, lessons, tools, ...weeks] =
@@ -274,9 +274,11 @@ export function PlannerChat({
       text: question.slice(0, 4000),
       at: Date.now(),
     };
-    const history = [...chat, asked];
+    let history = [...chat, asked];
     try {
-      await saveChat(() => history);
+      // On top of the conversation as stored: another device may have gone on with it.
+      const saved = await saveChat((current) => [...current, asked]);
+      history = saved?.chat ?? history;
     } catch (e) {
       // Not sent: give the question back so it isn't lost.
       setText(message);
@@ -298,8 +300,12 @@ export function PlannerChat({
       { status: "accepted" | "skipped" | "failed"; detail?: string }
     >();
     let goTo: { path: string; state?: unknown } | undefined;
+    // Accepted or skipped on another device since this was drawn: not again.
+    const stored = await calendar.get(week.id).catch(() => null);
+    const now =
+      stored?.chat?.find((m) => m.at === messageAt)?.actions ?? message.actions;
     for (const index of indexes) {
-      const proposal = message.actions[index];
+      const proposal = now[index];
       if (!proposal || proposal.status !== "proposed") continue;
       if (!accept) {
         outcomes.set(index, { status: "skipped" });

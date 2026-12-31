@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import {
   WEEKDAYS,
   addDays,
@@ -9,6 +10,7 @@ import {
   weekStart,
   weekdayOf,
   type CalendarWeek,
+  sessionsForSlots,
 } from "../services/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { ROUTINE_TYPE } from "./drag";
@@ -78,9 +80,9 @@ export function MonthView({
   const describe = (date: string) => {
     const sessionsThen = byDate.get(date) ?? [];
     const day = dayOf(date);
-    const doneIds = new Set(sessionsThen.map((s) => s.routineId));
+    const doneBy = sessionsForSlots(day?.slots ?? [], sessionsThen);
     const planned = (day?.slots ?? [])
-      .filter((slot) => !doneIds.has(slot.routineId))
+      .filter((_, i) => !doneBy[i])
       .map((slot) => routineById.get(slot.routineId));
     return {
       sessionsThen,
@@ -242,7 +244,7 @@ export function MonthView({
               ...d.planned.map((r, i) => ({
                 key: `p${i}`,
                 kind: "planned" as const,
-                name: r?.title ?? "Routine",
+                name: r?.title ?? t("Routine no longer available"),
                 minutes: routineMinutes(r),
               })),
             ];

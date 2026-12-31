@@ -121,6 +121,44 @@ export function sessionsByDate(
   return byDate;
 }
 
+/** Whether anything was practiced: a session ended before its first drill leaves every drill skipped. */
+export const wasPracticed = (session: SessionRecord): boolean =>
+  session.drills.some((drill) => !drill.skipped);
+
+/**
+ * For each planned routine of a day, the session that did it, if any. One session does one: a routine planned
+ * twice (morning and evening) is done twice.
+ */
+export function sessionsForSlots(
+  slots: readonly { routineId: string }[],
+  sessions: readonly SessionRecord[],
+): (SessionRecord | undefined)[] {
+  const left = [...sessions].sort((a, b) => a.endedAt - b.endedAt);
+  return slots.map((slot) => {
+    const at = left.findIndex((s) => s.routineId === slot.routineId);
+    return at < 0 ? undefined : left.splice(at, 1)[0];
+  });
+}
+
+/** Planned routines still to do from `today` to the end of its week. Not on a rest day, nor one deleted since. */
+export function plannedLeft(
+  week: CalendarWeek | null,
+  today: string,
+  byDate: ReadonlyMap<string, SessionRecord[]>,
+  routines: ReadonlyMap<string, unknown>,
+): number {
+  let left = 0;
+  for (const date of weekDates(weekStart(today))) {
+    const day = week?.days[weekdayOf(date)];
+    if (date < today || !day || day.rest) continue;
+    const slots = day.slots.filter((slot) => routines.has(slot.routineId));
+    left += sessionsForSlots(slots, byDate.get(date) ?? []).filter(
+      (session) => !session,
+    ).length;
+  }
+  return left;
+}
+
 /** How many of the last `days` days (including today) had at least one finished session. */
 export function practicedDays(
   sessions: SessionRecord[],

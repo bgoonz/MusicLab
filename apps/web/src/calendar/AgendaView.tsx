@@ -2,6 +2,7 @@ import {
   routineMinutes,
   weekdayOf,
   type CalendarWeek,
+  sessionsForSlots,
 } from "../services/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { classes } from "../app/classes";
@@ -53,7 +54,7 @@ export function AgendaView({
             note: "",
           };
           const practiced = byDate.get(date) ?? [];
-          const done = new Set(practiced.map((s) => s.routineId));
+          const doneBy = sessionsForSlots(day.slots, practiced);
           const past = date < today;
           return (
             <Card
@@ -85,9 +86,7 @@ export function AgendaView({
                   const routine = routineById.get(slot.routineId);
                   return (
                     <li key={`${slot.routineId}-${index}`}>
-                      {done.has(slot.routineId) && (
-                        <span aria-label="Done">✓ </span>
-                      )}
+                      {doneBy[index] && <span aria-label="Done">✓ </span>}
                       <strong>
                         {routine?.title ?? "Routine no longer available"}
                       </strong>
@@ -97,20 +96,18 @@ export function AgendaView({
                           · {routineMinutes(routine)} min
                         </span>
                       )}
-                      {routine &&
-                        !done.has(slot.routineId) &&
-                        date >= today && (
-                          <>
-                            {" "}
-                            <ButtonLink
-                              size="sm"
-                              variant="primary"
-                              to={`/routines/${routine.id}/play`}
-                            >
-                              Start
-                            </ButtonLink>
-                          </>
-                        )}
+                      {routine && !doneBy[index] && date >= today && (
+                        <>
+                          {" "}
+                          <ButtonLink
+                            size="sm"
+                            variant="primary"
+                            to={`/routines/${routine.id}/play`}
+                          >
+                            Start
+                          </ButtonLink>
+                        </>
+                      )}
                     </li>
                   );
                 })}

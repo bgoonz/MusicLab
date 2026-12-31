@@ -63,6 +63,13 @@ describe("routine progress (D-3: an interrupted routine picks up again)", () => 
     });
   });
 
+  it("a refresh keeps when practice last counted, and which note was the page's own", () => {
+    const store = new MemoryStorage();
+    const kept = { suggested: "Skipped: Scales.", practicedUntil: NOW - 5000 };
+    saveRoutineProgress("me", progress(kept), store);
+    expect(loadRoutineProgress("me", routine, NOW, store)).toMatchObject(kept);
+  });
+
   it("a full store (quota error) or a blocked one never throws", () => {
     const store = new MemoryStorage();
     store.full = true;

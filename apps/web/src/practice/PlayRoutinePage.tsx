@@ -12,6 +12,7 @@ import { ToolFrame } from "../sandbox/ToolFrame";
 import {
   drillSettings,
   formatSeconds,
+  joinResults,
   loadDrillTool,
   missingDrillMessage,
   newSession,
@@ -211,6 +212,12 @@ export function PlayRoutinePage() {
   const slow = useSlow(routine === undefined && !loadError, attempt);
   const [referencesOpen, setReferencesOpen] = useState(false);
   const startedAt = useRef(Date.now());
+  /** When practice last counted (0: not yet). The recap may wait past midnight; the session ended here. */
+  const practicedUntil = useRef(0);
+  const endedAt = () => practicedUntil.current || Date.now();
+  /** The current drill's result from before its tool last started: that one counts from nothing. */
+  const resultBefore = useRef<SessionResult | undefined>(undefined);
+  const toolStalled = useRef(false);
   /** The id this practice is saved under, kept with it so a second save never adds a second session. */
   const sessionId = useRef("");
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
@@ -280,7 +287,9 @@ export function PlayRoutinePage() {
           setSkipped(new Set(kept.skipped));
           setPhase(kept.phase);
           setPickUp(kept.pickUp);
+          suggested.current = kept.suggested ?? "";
           startedAt.current = kept.startedAt;
+          practicedUntil.current = kept.practicedUntil ?? 0;
           // A drill whose time was already up doesn't chime again.
           kept.seconds.forEach((value, i) => {
             if (value >= (found.drills[i]?.minutes ?? 0) * 60)
@@ -342,6 +351,7 @@ export function PlayRoutinePage() {
     counted.current = now;
     setQuiet(drillQuiet(guard.current, now));
     if (delta <= 0) return;
+    practicedUntil.current = Date.now();
     setSeconds((current) =>
       current.map((value, i) =>
         i === index ? addDrillSeconds(value, delta) : value,
@@ -443,7 +453,9 @@ export function PlayRoutinePage() {
       skipped: [...skipped],
       phase,
       pickUp,
+      suggested: suggested.current,
       startedAt: startedAt.current,
+      practicedUntil: practicedUntil.current,
       savedAt: Date.now(),
       sessionId: sessionId.current,
       sendToTeacher,
@@ -512,6 +524,8 @@ export function PlayRoutinePage() {
     setProof(null);
     setTimer(READY_TIMER);
     startedAt.current = Date.now();
+    practicedUntil.current = 0;
+    resultBefore.current = undefined;
     sessionId.current = newSessionId();
     chimed.current.clear();
     setRestored(false);
@@ -590,8 +604,8 @@ export function PlayRoutinePage() {
     guard.current = { ...guard.current, soundAt: null };
     setQuiet(false);
     setPhase("recap");
-    // More practice after a recap that didn't arrive: the session ends now, not then.
-    setUnsent((now) => now && { ...now, endedAt: Date.now() });
+    // More practice after a recap that didn't arrive: the session ends later than it said.
+    setUnsent((now) => now && { ...now, endedAt: endedAt() });
     if (routine?.sharedFrom && proofStart.current && !proof) {
       const list = outcomes(skippedNow);
       const total = list.reduce((sum, o) => sum + o.seconds, 0);
@@ -620,7 +634,7 @@ export function PlayRoutinePage() {
         ...newSession(user.id, routine),
         id: sessionId.current,
         startedAt: startedAt.current,
-        endedAt: unsent?.endedAt ?? Date.now(),
+        endedAt: unsent?.endedAt ?? endedAt(),
         drills: outcomes(),
         pickUp: pickUp.trim().slice(0, 2000),
       };
@@ -1001,10 +1015,16 @@ export function PlayRoutinePage() {
             settings={drillSettings(drill!)}
             review={reviews[index]}
             onEvent={(event) => {
+              if (event.kind === "status") {
+                // One that stopped answering and goes on still has its count.
+                if (event.status === "running" && !toolStalled.current)
+                  resultBefore.current = results[drill!.id];
+                toolStalled.current = event.status === "unresponsive";
+              }
               if (event.kind === "result")
                 setResults((current) => ({
                   ...current,
-                  [drill!.id]: event.result,
+                  [drill!.id]: joinResults(resultBefore.current, event.result),
                 }));
             }}
             onActivity={toolActivity}

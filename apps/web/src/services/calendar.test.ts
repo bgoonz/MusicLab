@@ -6,7 +6,10 @@ import {
   changeWeek,
   emptyWeek,
   moveCalendarWeeks,
+  plannedLeft,
   practicedDays,
+  sessionsForSlots,
+  wasPracticed,
   weekId,
   weekStart,
   weekdayOf,
@@ -18,6 +21,7 @@ import {
   describeAction,
   mondayOfWeekId,
 } from "./planner";
+import { PLANNER_CONTEXT_MAX_CHARS } from "@practice-lab/protocol";
 import { IndexedDbRecords } from "./records";
 import {
   starterRoutine,
@@ -425,5 +429,88 @@ describe("moving a guest's weeks into an account", () => {
     expect(week.chat.map((m) => m.text)).toEqual(["hi", "plan my week"]);
     expect(await account.get("2026-W50")).not.toBeNull();
     expect(await device.list()).toEqual([]);
+  });
+});
+
+describe("what is done on a day", () => {
+  const session = (routineId: string, endedAt: number, skipped = false) =>
+    ({ routineId, endedAt, drills: [{ skipped }] }) as unknown as SessionRecord;
+  const slots = [
+    { routineId: "scales" },
+    { routineId: "etude" },
+    { routineId: "scales" },
+  ];
+
+  it("one practice does one of a routine planned twice", () => {
+    const morning = session("scales", 1);
+    const evening = session("scales", 2);
+    expect(sessionsForSlots(slots, [morning])).toEqual([
+      morning,
+      undefined,
+      undefined,
+    ]);
+    expect(sessionsForSlots(slots, [evening, morning])).toEqual([
+      morning,
+      undefined,
+      evening,
+    ]);
+  });
+
+  it("a session with every drill skipped is no practice", () => {
+    expect(wasPracticed(session("scales", 1, true))).toBe(false);
+    expect(wasPracticed(session("scales", 1))).toBe(true);
+  });
+
+  it("counts what can still be done this week: no past or rest days, no deleted routines", () => {
+    let week = emptyWeek("2026-W49", "g");
+    for (const date of ["2026-11-30", "2026-12-02", "2026-12-03", "2026-12-04"])
+      week = withDay(week, date, () => ({ slots, rest: false, note: "" }));
+    week = withDay(week, "2026-12-04", (day) => ({ ...day, rest: true }));
+    const done = new Map([["2026-12-02", [session("scales", 1)]]]);
+    const routines = new Map([["scales", {}]]);
+    expect(plannedLeft(week, "2026-12-02", done, routines)).toBe(3);
+  });
+});
+
+describe("the planner's summary", () => {
+  it("stays within what the Worker takes, keeping the newest practice", () => {
+    const at = new Date(2026, 11, 2, 12).getTime();
+    const drills = Array.from({ length: 30 }, (_, i) => ({
+      id: `d${i}`,
+      title: "Interval Ear Trainer",
+      source: { kind: "template" as const, file: "interval-ear.html" },
+      minutes: 5,
+      seconds: 300,
+      skipped: false,
+      goal: "Slow and even, then faster",
+      settings: { focus: "all", direction: "both" },
+      result: { summary: "20 right of 24", missed: Array(8).fill("minor 6th") },
+    }));
+    const text = buildPlannerContext({
+      today: "2026-12-02",
+      settings: {
+        instrument: "",
+        generationInstructions: "",
+        defaultTempo: null,
+      },
+      routines: Array.from({ length: 6 }, (_, i) => ({
+        id: `r${i}`,
+        title: "Daily",
+        drills,
+      })),
+      sessions: Array.from({ length: 30 }, (_, i) => ({
+        id: `s${i}`,
+        routineId: "r0",
+        routineTitle: "Daily",
+        endedAt: at - i * 3_600_000,
+        pickUp: `note ${i}`,
+        drills,
+      })),
+      lessons: [],
+      weeks: [],
+      tools: [],
+    } as unknown as Parameters<typeof buildPlannerContext>[0]);
+    expect(text.length).toBeLessThanOrEqual(PLANNER_CONTEXT_MAX_CHARS);
+    expect(JSON.parse(text).recentSessions[0].pickUp).toBe("note 0");
   });
 });
