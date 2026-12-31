@@ -1,7 +1,7 @@
 # Hosted builds that outlive their page
 
-**31 December 2026. Built, switched off, not live.** The Worker setting `BACKGROUND_BUILDS` is `"off"`. Next: land it, then
-switch it on for staff and try it, then for everyone ([A37](../human-tasks.md#a37)).
+**31 December 2026. Built, and on for everyone who is signed in** from the landing that sets the Worker setting `BACKGROUND_BUILDS` to
+`"everyone"` ([rollback](../rollback.md) has what is live). Next: [the try](../human-tasks.md#a37-try).
 
 A hosted build (free, or paid with credits) now runs to its end when the person closes the page, the tab or the phone's browser
 right after pressing Build, and the tool lands in Your tools on whichever device they open next.

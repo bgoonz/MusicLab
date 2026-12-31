@@ -86,7 +86,7 @@ PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,d
 PAID_MAX_TOKENS = "32000"
 # Builds that carry on after their page is closed (docs/plans/builds-outlive-the-page.md): "everyone", "staff" (only the
 # accounts in STAFF_UIDS), or "off". Off, a build runs inside its request as before; one that already ended still arrives.
-BACKGROUND_BUILDS = "off"
+BACKGROUND_BUILDS = "everyone"
 # Page help, the "?" chat (docs/plans/page-help-chat.md): questions per account a day.
 HELP_DAILY_MAX = "60"
 # Drawn pictures of the tools people build (src/pictures/picture.ts): a text model checks the words and picks what to draw,
