@@ -134,11 +134,11 @@ test("files a doc names in its text open here or on GitHub, and Back returns", a
   await expect(body.locator("a", { hasText: "apps/old/gone.ts" })).toHaveCount(
     0,
   );
-  await expect(body.locator("pre")).toHaveText("docs/features/app/credits.md");
+  await expect(body.locator("pre")).toHaveText("docs/features/credits.md");
   await expect(body.locator("pre a")).toHaveCount(0);
 
   // A doc named in text opens here, at its section, with its own address.
-  await body.getByRole("link", { name: "features/app/credits.md#refunds" }).click();
+  await body.getByRole("link", { name: "features/credits.md#refunds" }).click();
   await expect(page).toHaveURL(/[?&]doc=docs%2Ffeatures%2Fcredits\.md/);
   await expect(title(page)).toHaveText("Credits");
   await expect(body.locator("#refunds")).toBeInViewport();

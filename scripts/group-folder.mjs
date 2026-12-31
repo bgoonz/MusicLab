@@ -21,7 +21,7 @@ const CODE = /\.(swift|java|kt|ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yam
 const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/(code\/)?folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */
 const MADE_UP =
-  /^(scripts\/(checks\/|release\/)?(release-select|e2e-changed|land|land-docs|land-pending|deploy-guard|github-browser|checks|coordination)\.test\.ts|apps\/web\/src\/admin\/(docs\/)?docs\.test\.ts|apps\/web\/src\/admin\/(system\/)?change-log\.test\.ts)$/;
+  /^(scripts\/(checks\/|release\/)?(release-select|e2e-changed|land|land-docs|land-pending|deploy-guard|github-browser|checks|coordination)\.test\.ts|apps\/web\/src\/admin\/(docs\/)?docs\.test\.ts|apps\/web\/src\/admin\/(system\/)?change-log\.test\.ts|apps\/web\/src\/admin\/DevAdminPage\.tsx|tests\/e2e\/(people\/)?admin-docs\.spec\.ts)$/;
 
 /** `KeepScore.module.css` → `KeepScore`: a test, styles and texts go where their file goes. */
 export function stemOf(name) {
