@@ -2,6 +2,7 @@
 import {
   SessionResultSchema,
   describeIssues,
+  joinResults,
   type SessionResult,
 } from "@practice-lab/protocol";
 
@@ -29,4 +30,23 @@ export function sessionResult(result: SessionResult): SessionResult {
       `lab.result: ${describeIssues(parsed.error, "result")}`,
     );
   return parsed.data;
+}
+
+/**
+ * lab.result for one session. A tool of several modes, each counting from nothing, names the one reporting (`part`:
+ * anything that is a new one each time a mode is opened): what the ones before it reported stays in the report.
+ */
+export function createReport(send: (result: SessionResult) => void) {
+  let part: unknown;
+  let before: SessionResult | undefined;
+  let last: SessionResult | undefined;
+  return (result: SessionResult, options?: { part?: unknown }) => {
+    const now = sessionResult(result);
+    if (options?.part !== part) {
+      if (last) before = joinResults(before, last);
+      part = options?.part;
+    }
+    last = now;
+    send(joinResults(before, now));
+  };
 }

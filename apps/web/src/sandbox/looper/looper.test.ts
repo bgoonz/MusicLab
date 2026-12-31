@@ -658,6 +658,54 @@ describe("the app's looper", () => {
     expect(rates).toEqual([RATE]);
   });
 
+  it("saves, keeps and transcribes the loop while the sound won't start again, and brings it back at its own rate", async () => {
+    const one = setup({ signal: () => 0.4 });
+    const { host, env, audio } = one;
+    await host.handle(
+      { action: "record", bars: 1, bpm: 120, beatsPerBar: 4 },
+      true,
+    );
+    one.advance(2_600);
+    const { samples } = host.mix();
+    const rates: (number | undefined)[] = [];
+    const { context } = env;
+    env.context = async (rate) => {
+      rates.push(rate);
+      throw new Error("The sound couldn't start. Press the button again.");
+    };
+    // Back from another app: the old sound is gone, and Safari starts no new one without a press.
+    audio.state = "closed";
+    audio.page!(false);
+    audio.page!(true);
+    await flush();
+    expect(host.state.layers).toHaveLength(1);
+    expect(host.mix()).toEqual({ samples, sampleRate: RATE });
+    await host.handle({ action: "save" }, true);
+    expect(one.files).toHaveLength(1);
+    await host.handle({ action: "transcribe" }, true);
+    expect(one.transcribed[0]!.sampleRate).toBe(RATE);
+    expect((await host.keep("Mine")).ids).toHaveLength(1);
+    expect((await one.takes.all())[0]!.duration).toBe(2);
+    env.context = (rate) => {
+      rates.push(rate);
+      return context();
+    };
+    await host.handle({ action: "play" }, true);
+    expect(host.state).toMatchObject({ status: "playing", length: 2 });
+    // The same for a loop that was cleared and can still come back.
+    await host.handle({ action: "clear" }, true);
+    audio.state = "closed";
+    audio.page!(true);
+    await flush();
+    expect(rates).toEqual([RATE, RATE, RATE]);
+    // With nothing left to match, the device's own.
+    host.releaseAside(one.asides.at(-1)!);
+    audio.state = "closed";
+    audio.page!(true);
+    await flush();
+    expect(rates.at(-1)).toBeUndefined();
+  });
+
   it("closes a free loop on finish, rounded to the beat", async () => {
     const { host, advance } = setup();
     await host.handle(
@@ -1809,6 +1857,119 @@ describe("the app's looper", () => {
     // Nothing going: nothing to say.
     expect(quiet.host.interrupt()).toBe(false);
     expect(states.some((state) => state.status === "recording")).toBe(false);
+  });
+
+  describe("keeps a layer that had ended when its last samples never come", () => {
+    const loop = {
+      action: "record",
+      bars: 1,
+      bpm: 120,
+      beatsPerBar: 4,
+    } as const;
+    /** A call: the phone takes the sound, and the context's clock and the microphone stand still. */
+    const call = (one: ReturnType<typeof setup>) => {
+      const at = one.context.currentTime;
+      const clock = vi
+        .spyOn(one.context, "currentTime", "get")
+        .mockReturnValue(at);
+      one.audio.silent = true;
+      expect(one.host.interrupt()).toBe(true);
+      one.advance(3_000);
+      clock.mockRestore();
+      one.audio.silent = false;
+    };
+
+    it("a first layer in bars, cut off by a call: kept with its length and make-up gain, and nothing plays by itself", async () => {
+      const one = setup({ signal: () => 0.05 });
+      await one.host.handle({ ...loop, trim: false }, true);
+      one.advance(1_000);
+      call(one);
+      expect(one.host.state).toMatchObject({
+        status: "stopped",
+        length: 2,
+        bars: 1,
+        bpm: 120,
+        layers: [{ number: 1 }],
+      });
+      expect(one.host.state.layers[0]!.peak).toBeCloseTo(MAKEUP_TARGET, 2);
+      expect(one.states.some((state) => state.stopped)).toBe(false);
+      expect(one.states.filter((state) => state.finished)).toHaveLength(1);
+      one.advance(3_000);
+      expect(playing(one.sources)).toHaveLength(0);
+      // The end the call made is faded out, not cut: what is there falls to nothing.
+      const { samples } = one.host.mix();
+      const last = samples.findLastIndex((sample) => sample !== 0);
+      expect(last).toBeGreaterThan(900);
+      expect(last).toBeLessThan(1_000);
+      expect(samples[last]!).toBeLessThan(0.1);
+      await one.host.handle({ action: "play" }, true);
+      expect(playing(one.sources)).toHaveLength(1);
+    });
+
+    it("a free first layer, cut off by a call", async () => {
+      const one = setup({ signal: () => 0.6 });
+      await one.host.handle({ action: "record", trim: false }, true);
+      one.advance(1_500);
+      call(one);
+      expect(one.host.state).toMatchObject({
+        status: "stopped",
+        layers: [{ number: 1 }],
+      });
+      expect(one.host.state.length).toBeGreaterThan(1.3);
+      expect(playing(one.sources)).toHaveLength(0);
+    });
+
+    it("an overdub, cut off by a call: both layers stay, and the loop stands still", async () => {
+      const one = setup({ signal: () => 0.6 });
+      await one.host.handle(loop, true);
+      one.advance(2_600);
+      await one.host.handle({ action: "record", passes: null }, true);
+      one.advance(1_000);
+      call(one);
+      expect(one.host.state).toMatchObject({
+        status: "stopped",
+        layers: [{ number: 1 }, { number: 2 }],
+      });
+      expect(playing(one.sources)).toHaveLength(0);
+    });
+
+    it.each([
+      ["the microphone's track ends", "endMic"],
+      ["the app leaves the screen", "hide"],
+    ])("Finish, then %s", async (_what, how) => {
+      const lose = (one: ReturnType<typeof setup>) =>
+        how === "endMic" ? one.audio.endMic() : one.audio.page!(false);
+      const one = setup({ signal: () => 0.6 });
+      await one.host.handle({ action: "record", trim: false }, true);
+      one.advance(1_500);
+      one.host.finish();
+      lose(one);
+      expect(one.host.state.layers).toHaveLength(1);
+      expect(one.mics.every((mic) => !mic.open)).toBe(true);
+      // An overdub of one pass whose end has been reached needs no press.
+      one.advance(100);
+      await one.host.handle({ action: "record", passes: 1 }, true);
+      const { endsAt } = one.host.state.recording!;
+      one.advance(endsAt! + 20 - one.now());
+      expect(one.host.state.recording).not.toBeNull();
+      lose(one);
+      expect(one.host.state.layers).toHaveLength(2);
+      // One still being played goes, as before.
+      await one.host.handle({ action: "record", passes: null }, true);
+      one.advance(500);
+      lose(one);
+      expect(one.host.state.layers).toHaveLength(2);
+      expect(one.states.at(-1)!.stopped).toBeTruthy();
+    });
+
+    it("Stop just as the first sound arrives: nothing was captured, so nothing is kept", async () => {
+      const one = setup({ signal: () => 0.6 });
+      await one.host.handle({ ...loop, startAt: one.now() + 100 }, true);
+      one.advance(120);
+      one.host.stop();
+      one.audio.endMic();
+      expect(one.host.state).toMatchObject({ status: "empty", layers: [] });
+    });
   });
 
   it("drops a free loop that was too short", async () => {

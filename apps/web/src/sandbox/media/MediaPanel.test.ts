@@ -1,5 +1,5 @@
 import type { MediaControl, MediaState } from "@practice-lab/protocol";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { find, mount } from "../../testing/mini-react";
 
 vi.mock("react", async (original) => ({
@@ -37,6 +37,15 @@ vi.mock("./pass-gap", () => ({
   }),
 }));
 
+const { startRecording } = vi.hoisted(() => ({ startRecording: vi.fn() }));
+vi.mock("./media-recorder", async (original) => {
+  const real = await original<typeof import("./media-recorder")>();
+  return {
+    ...real,
+    recordingStarter: () => real.recordingStarter(startRecording),
+  };
+});
+
 import { MediaPanel } from "./MediaPanel";
 
 const sound = (level: number) => ({
@@ -58,7 +67,14 @@ beforeEach(() => {
 });
 
 /** The panel with a player that plays what it is told. */
-function panel(options: { link?: boolean; separator?: boolean } = {}) {
+function panel(
+  options: {
+    link?: boolean;
+    separator?: boolean;
+    record?: boolean;
+    onLeftRecording?: (file: File, seconds: number) => void;
+  } = {},
+) {
   const states: MediaState[] = [];
   let commands: { id: number; command: MediaControl }[] = [];
   const el = {
@@ -77,10 +93,13 @@ function panel(options: { link?: boolean; separator?: boolean } = {}) {
       offer: {
         stems: true,
         ...(options.link ? { open: "link", link: "https://youtu.be/x" } : {}),
+        ...(options.record ? { open: "record", record: true } : {}),
       },
       ...(options.link
         ? { linkAvailable: true, ask: { id: 1, pressed: true } }
         : {}),
+      ...(options.record ? { ask: { id: 1, pressed: true } } : {}),
+      onLeftRecording: options.onLeftRecording,
       mode: "media",
       commands,
       onState: (state: MediaState) => states.push(state),
@@ -294,4 +313,56 @@ it("says Play again when Pause is pressed while a new mix loads", async () => {
   await t.press("Pause");
   await t.press("Play");
   expect(t.el.paused).toBe(false);
+});
+
+describe("Record yourself, while it runs", () => {
+  const file = new File(["sound"], "My recording 1.webm", {
+    type: "audio/webm",
+  });
+  const close = (t: ReturnType<typeof panel>) =>
+    find(
+      t.page.result,
+      ({ type, props }) => type === "button" && props.children === "Close",
+    );
+  async function recording(
+    onLeftRecording?: (file: File, seconds: number) => void,
+  ) {
+    const running = { stop: vi.fn(async () => file), cancel: vi.fn() };
+    startRecording.mockResolvedValue(running);
+    const t = panel({
+      record: true,
+      ...(onLeftRecording && { onLeftRecording }),
+    });
+    await t.page.settle();
+    expect(t.states.at(-1)!.recording).toBeTruthy();
+    return { t, running };
+  }
+
+  it("has no Close beside it, with or without a song open", async () => {
+    const { t } = await recording();
+    expect(close(t)).toBeNull();
+    // Stopped: it opens, and Close is back. (The timer that shows its time goes with it.)
+    await t.send({ action: "stop-recording" });
+    await t.page.settle();
+    expect(t.states.at(-1)!.name).toBe(file.name);
+    expect(close(t)).toBeTruthy();
+    const again = find(
+      t.page.result,
+      ({ props }) => props["data-testid"] === "media-panel-record",
+    )!;
+    (again.props.onClick as () => void)();
+    await t.page.settle();
+    expect(t.states.at(-1)!.recording).toBeTruthy();
+    expect(close(t)).toBeNull();
+    t.page.unmount();
+  });
+
+  it("hands over what it has when the page is left, instead of throwing it away", async () => {
+    const left = vi.fn();
+    const { t, running } = await recording(left);
+    t.page.unmount();
+    await vi.waitFor(() => expect(left).toHaveBeenCalledOnce());
+    expect(left).toHaveBeenCalledWith(file, expect.any(Number));
+    expect(running.cancel).not.toHaveBeenCalled();
+  });
 });

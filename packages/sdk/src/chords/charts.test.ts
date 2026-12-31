@@ -68,6 +68,19 @@ describe("lab.charts.parse", () => {
     ]);
   });
 
+  it("plays a second ending written with no :| before it, instead of leaving its bar out", () => {
+    expect(symbols("| C | F | 2. G |")).toEqual(["C", "F", "G"]);
+    expect(symbols("2. G | C |")).toEqual(["G", "C"]);
+    expect(symbols("| C | 1. F | 2. G | A |")).toEqual(["C", "F", "G", "A"]);
+    // The :| at the end of the second ending: the first still isn't played again.
+    expect(symbols("|: C | 1. F | 2. G :|")).toEqual("C F G C G".split(" "));
+    // Two second endings after the :| are still both second, and may end in a :| of their own.
+    expect(symbols("|: C | 1. F :| 2. G | 2. A |")).toEqual(
+      "C F C G A".split(" "),
+    );
+    expect(symbols("|: C | 1. F :| 2. G :|")).toEqual("C F C G".split(" "));
+  });
+
   it("names sections and takes N.C. and other meters", () => {
     const chart = parseChart("[A] C | F || [B] N.C. | G |", { beatsPerBar: 3 });
     expect(chart.sections).toEqual([

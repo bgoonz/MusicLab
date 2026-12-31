@@ -96,6 +96,19 @@ describe("MusicXML", () => {
     ]);
   });
 
+  it("adds up a time signature written as two, such as 3/8 + 2/8", () => {
+    const meter = (time: string) =>
+      parseMusicXml(
+        `<score-partwise><part-list><score-part id="P1"/></part-list><part id="P1"><measure number="1"><attributes><divisions>2</divisions><time>${time}</time></attributes><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration></note></measure></part></score-partwise>`,
+        "x.musicxml",
+      ).parts[0]!.measures[0]!.meter;
+    const pair = (beats: string, unit: number) =>
+      `<beats>${beats}</beats><beat-type>${unit}</beat-type>`;
+    expect(meter(pair("3", 8) + pair("2", 8))).toEqual({ beats: 5, unit: 8 });
+    expect(meter(pair("3", 4) + pair("3", 8))).toEqual({ beats: 9, unit: 8 });
+    expect(meter(pair("3+2", 8))).toEqual({ beats: 5, unit: 8 });
+  });
+
   it("joins ties, keeps dotted lengths, skips rests and grace notes, and groups chords", () => {
     expect(
       melody.parts[0]!.notes.map((n) => [

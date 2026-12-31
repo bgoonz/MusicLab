@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -848,7 +848,9 @@
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey &&
-      !event.target.closest?.("input, select, textarea, [contenteditable]")
+      !event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     ) {
       event.preventDefault();
       change(-1);
@@ -859,8 +861,9 @@
       event.code !== "Space" ||
       event.repeat ||
       !busy ||
-      event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLSelectElement
+      event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();

@@ -397,7 +397,12 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       />
       {routine.sharedFrom && (
         <p className={c("muted small")}>
-          From {routine.sharedFrom.ownerName}'s shared routine.
+          {/* The teacher's note is only there, and says what they wrote last. */}
+          From{" "}
+          <Link to={`/shared/${routine.sharedFrom.id}`}>
+            {routine.sharedFrom.ownerName}'s shared routine
+          </Link>
+          .
         </p>
       )}
 

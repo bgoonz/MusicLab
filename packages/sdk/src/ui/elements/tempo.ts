@@ -54,6 +54,7 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
       this.#label.addEventListener("keydown", (event) => {
         if (isEnter(event)) this.#label.blur();
         if (event.key === "Escape") {
+          event.preventDefault(); // used here: it doesn't leave full page too
           this.#label.value = String(this.#value);
           this.#label.blur();
         }

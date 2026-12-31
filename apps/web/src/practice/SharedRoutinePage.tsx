@@ -3,7 +3,7 @@ import {
   verifyCode,
 } from "../services/practice/completion-codes";
 import { FREE_API } from "../services/ai/generation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
@@ -18,6 +18,7 @@ import {
   copyOf,
   getShared,
   importShared,
+  NothingToAddError,
   listRecaps,
   type SharedRecap,
   type SharedRoutine,
@@ -81,7 +82,7 @@ export function SharedRoutinePage() {
     { index: false },
   );
   const { shareId = "" } = useParams();
-  const { db, user, auth, tools, community, routines } = useServices();
+  const { db, user, auth, tools, community, routines, device } = useServices();
   const navigate = useNavigate();
   // A failed read says why and offers Retry; it used to leave an empty page for ever (pass 3, B1).
   // The student's own copy comes with it, so the buttons don't change under a finger; not knowing it isn't a failure.
@@ -90,12 +91,17 @@ export function SharedRoutinePage() {
     copy?: RoutineRecord;
   }>(async () => {
     if (!db) return { shared: null };
-    const [found, own] = await Promise.all([
+    const [found, own, here] = await Promise.all([
       getShared(db, shareId),
       readInTime(routines.list(), 2_000).answer,
+      // Added before signing in and not moved yet: its page opens it from here, and offers to move it.
+      user.isGuest ? null : device.routines.list().catch(() => null),
     ]);
-    return { shared: found, copy: copyOf(shareId, own ?? []) };
-  }, [db, shareId, routines]);
+    return {
+      shared: found,
+      copy: copyOf(shareId, own ?? []) ?? copyOf(shareId, here ?? []),
+    };
+  }, [db, shareId, routines, user.isGuest, device]);
   const shared = sharedLoad.value?.shared;
   const copy = sharedLoad.value?.copy;
   const { signIn, error: signInError } = useSignIn();
@@ -115,13 +121,18 @@ export function SharedRoutinePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const pastedNow = useRef(pasted);
+  pastedNow.current = pasted;
+
   async function checkPasted() {
     const result = await verifyCode(
       FREE_API,
       await auth.idToken().catch(() => null),
       pasted,
     );
-    setPastedResult(describeCode(result, shareId));
+    // Another code in the box by now: this answer isn't about it.
+    if (pastedNow.current === pasted)
+      setPastedResult(describeCode(result, shareId));
   }
 
   const mine = Boolean(shared && shared.ownerId === user.id);
@@ -150,9 +161,15 @@ export function SharedRoutinePage() {
   if (!shared)
     return (
       <NotFoundPage
-        detail={t(
-          "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
-        )}
+        detail={
+          copy
+            ? t(
+                "This routine isn't shared any more. Your own copy stays in your routines.",
+              )
+            : t(
+                "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.",
+              )
+        }
         back={back}
       />
     );
@@ -162,6 +179,10 @@ export function SharedRoutinePage() {
     setBusy(true);
     setError("");
     const leftOut: string[] = [];
+    const whatIsLeftOut = () =>
+      t("Left out, because its tool isn't published any more: {titles}", {
+        titles: leftOut.join(", "),
+      });
     try {
       const routine = await importShared(shared, {
         userId: user.id,
@@ -171,15 +192,14 @@ export function SharedRoutinePage() {
         leftOut: (title) => leftOut.push(title),
         copies,
       });
-      if (leftOut.length)
-        showNotice(
-          t("Left out, because its tool isn't published any more: {titles}", {
-            titles: leftOut.join(", "),
-          }),
-        );
+      if (leftOut.length) showNotice(whatIsLeftOut());
       navigate(`/routines/${routine.id}`);
     } catch (e) {
-      setError(explainActionError(t("Couldn't add it."), e));
+      setError(
+        e instanceof NothingToAddError
+          ? `${t("Couldn't add it.")} ${whatIsLeftOut()}`
+          : explainActionError(t("Couldn't add it."), e),
+      );
       setBusy(false);
     }
   }

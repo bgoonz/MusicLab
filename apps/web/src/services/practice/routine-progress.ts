@@ -156,6 +156,24 @@ export function loadRoutineProgress(
   }
 }
 
+/** What was left halfway before signing in goes on in the account, unless this account left the routine halfway too. */
+export function moveRoutineProgress(
+  from: string,
+  to: string,
+  routineId: string,
+  storage: Storage | undefined = globalThis.localStorage,
+) {
+  try {
+    const left = storage!.getItem(key(from, routineId));
+    if (left === null) return;
+    if (storage!.getItem(key(to, routineId)) === null)
+      storage!.setItem(key(to, routineId), left);
+    storage!.removeItem(key(from, routineId));
+  } catch {
+    // Full or blocked: it stays where it is, and the move goes on.
+  }
+}
+
 /** Forget the progress (saved, discarded, or Start over). */
 export function clearRoutineProgress(
   ownerId: string,

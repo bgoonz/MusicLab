@@ -31,6 +31,7 @@ import { AiBar } from "./AiBar";
 import { AiProgress } from "../app/ai/AiProgress";
 import { usePromptImages } from "./PromptPictures";
 import { COST_WAIT_MS, withTotal } from "./run-cost";
+import { oneAtATime } from "./one-at-a-time";
 import { useGeneration } from "./useGeneration";
 import { useLessonLink } from "./useLessonLink";
 import { useToolRun } from "./useToolRun";
@@ -337,8 +338,14 @@ function Workshop() {
       top.current?.scrollIntoView({ block: "start" });
   }, [gen.busy, gen.error]);
 
-  /** Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be. */
-  async function runSource(text = source): Promise<Tool | null> {
+  const [oneRun] = useState(() => oneAtATime<Tool | null>());
+  /**
+   * Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be.
+   * Pressed twice, it is one run: a second save of a template's code would be a second tool.
+   */
+  const runSource = () => oneRun(() => runTyped(source));
+
+  async function runTyped(text: string): Promise<Tool | null> {
     let parsed: Tool;
     try {
       parsed = parseToolFile(text);
@@ -359,11 +366,17 @@ function Workshop() {
     try {
       const saved = await saveEdited(parsed);
       startRun(saved);
-      setCleanSource(text);
+      if (saved.manifest.id === parsed.manifest.id) setCleanSource(text);
+      else {
+        // Saved as a new tool (it was a template's code): the editor has that one now, so the next Run changes it.
+        const own = serializeToolFile(saved);
+        setCleanSource(own);
+        setSource((now) => (now === text ? own : now));
+      }
       setTypedKept(false);
       return saved;
     } catch (error) {
-      setParseError((error as Error).message);
+      setParseError(plainMessage(error));
       return null;
     }
   }
@@ -775,7 +788,11 @@ function Workshop() {
               placeholder="Paste or write a tool file here and press Run."
               onChange={(event) => setSource(event.target.value)}
               onKeyDown={(event) => {
-                if ((event.metaKey || event.ctrlKey) && event.key === "Enter")
+                if (
+                  (event.metaKey || event.ctrlKey) &&
+                  event.key === "Enter" &&
+                  !event.repeat
+                )
                   void runSource();
               }}
             />

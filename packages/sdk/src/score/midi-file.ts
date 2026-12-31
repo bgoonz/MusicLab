@@ -1,4 +1,5 @@
 import { Chord, Note } from "tonal";
+import { plainSymbol } from "../chords/chord-symbol";
 import { pattern, type Pattern, type PatternEvent } from "../music/patterns";
 import { DRUM_KIT, SAMPLED_INSTRUMENTS } from "../sound/sound-catalog";
 import { parseLength } from "./notation";
@@ -90,9 +91,9 @@ function midiOf(pitch: string | number): number {
   return midi;
 }
 
-/** A chord symbol voiced upward from the root in octave 3, as lab.sound.chord plays it. */
+/** A chord symbol ("B♭7", "CΔ7" too) voiced upward from the root in octave 3, as lab.sound.chord plays it. */
 function chordMidis(symbol: string): number[] {
-  const chord = Chord.get(symbol);
+  const chord = Chord.get(plainSymbol(symbol));
   if (chord.empty || chord.notes.length === 0)
     throw new RangeError(`toMidi: unknown chord "${symbol}"`);
   const voiced: number[] = [];

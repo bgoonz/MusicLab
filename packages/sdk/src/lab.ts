@@ -55,7 +55,7 @@ import { matchPerformance, timingWords, DEFAULT_WINDOWS } from "./input/match";
 import { createMic } from "./input/mic";
 import { createMidi } from "./input/midi";
 import { random } from "./theory/random";
-import { sessionResult } from "./saving/result";
+import { createReport } from "./saving/result";
 import { createTally, type TallyOptions } from "./saving/tally";
 import { createRecoverableSound } from "./sound/sound-recovery";
 import { onSampleFailure, setSoundChoices } from "./sound/samples";
@@ -737,10 +737,9 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * { summary, attempts, correct, reps, measurements: { name: number }, missed: [ "item" ],
      * correctItems: [ "item" ] }. Missed items go back to review box 1; correct ones move up a box.
      * Only the first 30 missed items and the last 60 correct ones are kept.
+     * `part`: a tool of several modes names the one reporting (see REFERENCE.md).
      */
-    result(result: SessionResult): void {
-      host.report?.(sessionResult(result));
-    },
+    result: createReport((result) => host.report?.(result)),
 
     /**
      * Tell screen readers about a scored attempt, an error, or a finished session through a polite
@@ -829,9 +828,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
 
     /** Load what this tool last saved, or null. */
     async load<T = unknown>(): Promise<T | null> {
-      // A save still waiting is sent first, so a load reads what the tool last saved.
-      await saver.flush().catch(() => undefined);
-      return ((await host.request("storage.load")) ?? null) as T | null;
+      return (await saver.load(() => host.request("storage.load"))) as T | null;
     },
 
     /**
@@ -978,6 +975,8 @@ declare global {
  * before tool code runs. index.ts has it with every module; lean.ts loads what one tool names first.
  */
 export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
+  // Before lab.view listens: an Escape that stops the tool doesn't leave full page as well.
+  installShortcuts();
   const lab = createLab(host, loaded);
   Object.defineProperty(window, "lab", {
     value: Object.freeze(lab),
@@ -986,7 +985,6 @@ export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
   });
   installStyles();
   defineElements(lab, loaded);
-  installShortcuts();
   filesFor.get(lab)?.install();
 
   // Browsers only start audio after a user gesture; resume on each one. On a touch screen a finger

@@ -38,10 +38,17 @@
   );
 }
 /* No tab bar there (TabBar.module.css). */
-@media (min-width: 961px) and (min-height: 501px) {
+@media (min-width: 1021px), (min-width: 961px) and (min-height: 501px) {
   :global(html.native-app) .saved-toast {
     bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
   }
+}
+/* Inside what covers the window (cover.ts): over a video in full page (10001), under Undo, and no tab bar to clear. */
+.saved-toast.over-cover {
+  z-index: 10002;
+}
+:global(html.native-app) .saved-toast.over-cover {
+  bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
 }
 @keyframes rise {
   from {

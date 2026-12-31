@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 15,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -697,32 +697,10 @@
         : (WRITTEN_ABOVE[transpose] ?? 0);
     };
 
-    // The low saxes get entries of their own, after the ones that share their key.
-    const wind = (id, label, transpose) => ({
-      id,
-      label,
-      group: "Winds",
-      courses: [],
-      transpose,
-    });
-    const INSTRUMENTS = lab.tuning.instruments.flatMap((instrument) => {
-      if (instrument.id === "bb-wind")
-        return [
-          { ...instrument, label: "B♭ trumpet, clarinet, soprano sax" },
-          wind("bb-tenor", "B♭ tenor sax", TENOR_SAX),
-        ];
-      if (instrument.id === "eb-wind")
-        return [
-          { ...instrument, label: "E♭ alto sax" },
-          wind("eb-baritone", "E♭ baritone sax", BARITONE_SAX),
-        ];
-      return [instrument];
-    });
-
     // Instruments, grouped as lab.tuning.instruments groups them.
     let group = "";
     let parent = $("instrument");
-    for (const instrument of INSTRUMENTS) {
+    for (const instrument of lab.tuning.instruments) {
       if (instrument.group !== group) {
         group = instrument.group;
         parent = document.createElement("optgroup");
@@ -761,12 +739,13 @@
     let best = 0;
     let holdStart = null;
     let lastInTune = 0;
+    let holdNote = null; // the note the hold is on: another one, held past the grace period, starts its own
+    let nextHold = null; // that other note so far: { note, start, last }
     let holdTarget = ""; // the target while the hold ran: a new one ends it, and reads differently by then
     const holds = []; // this session's holds of at least two seconds: { seconds, target }
     const heardOn = new Set(); // the instruments and references played on, for the summary
 
-    const chosen = () =>
-      INSTRUMENTS.find(({ id }) => id === $("instrument").value);
+    const chosen = () => lab.tuning.instrument($("instrument").value);
     const holding = () => $("hold").checked;
     const target = () => (holding() ? $("target").value : "");
 
@@ -970,16 +949,10 @@
         relabel($("play"), reference().label);
       }
       if (holding()) {
-        // The hold runs while the tuner says "in tune". A break shorter than the grace period is
-        // forgiven, whether it is silence or a stray reading (a bow change, a breath, one bad frame):
+        // The hold runs while the tuner says "in tune" on one note. A break shorter than the grace period
+        // is forgiven, whether it is silence or a stray reading (a bow change, a breath, one bad frame):
         // the timer below ends the hold once the break has lasted longer than that.
-        if (event.detail.inTune) {
-          if (holdStart === null || now - lastInTune > graceMs())
-            holdStart = now;
-          holdTarget = target();
-          lastInTune = now;
-          showHold((now - holdStart) / 1000);
-        }
+        if (event.detail.inTune) inTuneOn(sounding, now);
       }
       if (now - lastReport > 1000) {
         lastReport = now;
@@ -988,11 +961,39 @@
     });
 
     const graceMs = () => Number($("grace").value) * 1000;
+
+    /** An in-tune reading: more of this hold, or the start of the next one when the note is another. */
+    function inTuneOn(note, now) {
+      endLapsedHold(now);
+      if (holdStart === null) {
+        holdStart = now;
+        holdNote = note;
+      }
+      if (note === holdNote) {
+        lastInTune = now;
+        nextHold = null;
+        holdTarget = target();
+        showHold((now - holdStart) / 1000);
+      } else if (nextHold?.note === note) nextHold.last = now;
+      else nextHold = { note, start: now, last: now };
+    }
+
+    /** Ends a hold whose break outlasted the grace period. A new note played meanwhile counts from its start. */
+    function endLapsedHold(now) {
+      if (holdStart === null || now - lastInTune <= graceMs()) return;
+      const next = nextHold;
+      finishHold();
+      if (!next || now - next.last > graceMs()) return;
+      holdStart = next.start;
+      lastInTune = next.last;
+      holdNote = next.note;
+      showHold((lastInTune - holdStart) / 1000);
+    }
+
     const BEST_MIN_SECONDS = 1;
 
     setInterval(() => {
-      if (holdStart !== null && performance.now() - lastInTune > graceMs())
-        finishHold();
+      endLapsedHold(performance.now());
     }, 100);
 
     function showHold(seconds) {
@@ -1007,6 +1008,7 @@
     function finishHold() {
       const held = (lastInTune - holdStart) / 1000;
       holdStart = null;
+      nextHold = null;
       showHold(0);
       if (held >= 2) {
         holds.push({ seconds: held, target: holdTarget });
@@ -1452,6 +1454,8 @@
     }
 
     function retune() {
+      // The note being held ends here: the rest of it sounds against another drone, and counts as its own.
+      if (tone) finish(true);
       label();
       applyTuning();
       persist();
@@ -1490,7 +1494,7 @@
     // ---------- Measuring: held tones over the drone, mapped note by note ----------
     // A held tone is the same note without a break longer than 0.3 s. The first 0.3 s (the attack) is left out.
     const trace = lab.analysis.pitchTrace({ seconds: 40 });
-    let tone = null; // { midi, start, last }
+    let tone = null; // { midi, start, last, tuning, over }: with the drone and tuning it is held against
     const tones = []; // { midi, offset, wobble, seconds }
 
     lab.mic.onPitch((reading) => {
@@ -1498,7 +1502,13 @@
       const { midi } = lab.score.pitch(reading.hz, tuning());
       if (tone && (midi !== tone.midi || reading.time - tone.last > 0.3))
         finish();
-      if (!tone) tone = { midi, start: reading.time, last: reading.time };
+      tone ??= {
+        midi,
+        start: reading.time,
+        last: reading.time,
+        tuning: tuning(),
+        over: `${$("name").textContent} (${$("tuning").value})`,
+      };
       tone.last = reading.time;
     });
     // The page's own Stop (the listening pill) stops the drone too.
@@ -1509,7 +1519,8 @@
       }
     });
 
-    function finish() {
+    /** The held note is over; `moved`: because the drone (or its tuning) changed under it. */
+    function finish(moved = false) {
       const ended = tone;
       tone = null;
       if (!ended) return;
@@ -1517,8 +1528,9 @@
       if (length < $("hold").value) {
         // Too short to count: say so, unless it was only a note in passing.
         if (length >= 1)
-          $("last").textContent =
-            `Held ${length.toFixed(1)} s. Hold it for ${$("hold").value} s to measure it.`;
+          $("last").textContent = moved
+            ? `The drone changed after ${length.toFixed(1)} s. Hold a note for ${$("hold").value} s to measure it.`
+            : `Held ${length.toFixed(1)} s. Hold it for ${$("hold").value} s to measure it.`;
         return;
       }
       const points = trace
@@ -1530,16 +1542,16 @@
       // measure the average against the drone's tuning instead.
       const hz =
         (lab.tuning.current?.reference ?? 440) * 2 ** ((held.mean - 69) / 12);
-      const offset = Math.round(lab.score.cents(hz, ended.midi, tuning()));
+      const offset = Math.round(lab.score.cents(hz, ended.midi, ended.tuning));
       const entry = {
         midi: ended.midi,
         offset,
         wobble: held.deviationCents,
         seconds: length,
-        over: `${$("name").textContent} (${$("tuning").value})`, // the drone it was held against
+        over: ended.over,
       };
       tones.push(entry);
-      const name = lab.tuning.name(ended.midi, tuning());
+      const name = lab.tuning.name(ended.midi, ended.tuning);
       const where =
         Math.abs(offset) <= 5
           ? "in tune"
@@ -2082,7 +2094,8 @@
       carried: { value: async () => ({}) },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });
@@ -2140,12 +2153,14 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  function choose(name) {
-    if (!MODES[name] || name === stage.dataset.tool) return;
-    store.tool = name;
-    writeStore();
-    start(name);
-  }
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (name) =>
+    loaded.then(() => {
+      if (!MODES[name] || name === stage.dataset.tool) return;
+      store.tool = name;
+      writeStore();
+      start(name);
+    });
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.tool));
   // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).

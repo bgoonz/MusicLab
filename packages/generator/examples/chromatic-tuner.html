@@ -31,8 +31,10 @@
         { "value": "double-bass", "label": "Double bass" },
         { "value": "mandolin", "label": "Mandolin" },
         { "value": "banjo", "label": "Banjo, open G" },
-        { "value": "bb-wind", "label": "B♭ trumpet, clarinet, sax" },
-        { "value": "eb-wind", "label": "E♭ alto or bari sax" },
+        { "value": "bb-wind", "label": "B♭ trumpet, clarinet, soprano sax" },
+        { "value": "bb-tenor", "label": "B♭ tenor sax" },
+        { "value": "eb-wind", "label": "E♭ alto sax" },
+        { "value": "eb-baritone", "label": "E♭ baritone sax" },
         { "value": "f-horn", "label": "Horn in F" }
       ] },
       { "key": "reference", "label": "A4", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz" },
@@ -191,7 +193,7 @@
   </div>
 
   <details class="lab-card" id="advanced">
-    <summary>Advanced</summary>
+    <summary>Settings</summary>
     <div class="lab-settings">
       <lab-slider
         id="reference"
@@ -228,6 +230,13 @@
   const tuner = $("tuner");
   // Written pitch sits this many semitones above sounding pitch (a B♭ trumpet's written D sounds C).
   const WRITTEN_ABOVE = { C: 0, Bb: 2, Eb: 9, F: 7 };
+  // The low saxes give semitones instead (tenor 14, baritone 21).
+  const writtenAbove = () => {
+    const { transpose } = options();
+    return typeof transpose === "number"
+      ? transpose
+      : (WRITTEN_ABOVE[transpose] ?? 0);
+  };
 
   // Instruments, grouped as lab.tuning.instruments groups them.
   let group = "";
@@ -257,6 +266,8 @@
   let best = 0;
   let holdStart = null;
   let lastInTune = 0;
+  let holdNote = null; // the note the hold is on: another one, held past the grace period, starts its own
+  let nextHold = null; // that other note so far: { note, start, last }
   const holds = []; // this session's holds of at least two seconds
 
   const chosen = () => lab.tuning.instrument($("instrument").value);
@@ -274,12 +285,8 @@
 
   function describe(instrument) {
     if (!instrument || !instrument.courses.length) {
-      if (instrument && instrument.transpose === "Bb")
-        return "Written pitch for B♭ trumpet, clarinet, tenor and soprano sax";
-      if (instrument && instrument.transpose === "Eb")
-        return "Written pitch for E♭ alto and baritone sax";
-      if (instrument && instrument.transpose === "F")
-        return "Written pitch for horn in F";
+      if (instrument && instrument.transpose)
+        return `Written pitch for ${instrument.label}`;
       return "Chromatic: the nearest note";
     }
     return instrument.courses
@@ -290,7 +297,7 @@
   /** What Play reference plays now: { label, notes: [sounding MIDI], seconds }. Never nothing. */
   function reference() {
     const instrument = chosen();
-    const shift = WRITTEN_ABOVE[options().transpose] ?? 0;
+    const shift = writtenAbove();
     if (target())
       return {
         label: "Play " + target().replace("#", "♯"),
@@ -318,7 +325,7 @@
     tuner.setAttribute("reference", String(tuning.reference));
     tuner.setAttribute("tolerance", $("tolerance").value);
     if (tuning.transpose !== "C")
-      tuner.setAttribute("transpose", tuning.transpose);
+      tuner.setAttribute("transpose", String(tuning.transpose));
     else tuner.removeAttribute("transpose");
     if (target()) tuner.setAttribute("target", target());
     else tuner.removeAttribute("target");
@@ -329,14 +336,19 @@
     $("play").textContent = reference().label;
   }
 
+  let kept = null; // what the musician had saved: a routine's settings never replace it
   function saved() {
     return {
-      instrument: $("instrument").value,
-      reference: Number($("reference").value),
-      tolerance: Number($("tolerance").value),
-      hold: holding(),
-      target: $("target").value,
-      grace: Number($("grace").value),
+      ...(lab.settings.preset
+        ? kept
+        : {
+            instrument: $("instrument").value,
+            reference: Number($("reference").value),
+            tolerance: Number($("tolerance").value),
+            hold: holding(),
+            target: $("target").value,
+            grace: Number($("grace").value),
+          }),
       best,
     };
   }
@@ -404,19 +416,14 @@
     const cents = Math.abs(event.detail.cents);
     if (closest === null || cents < closest) closest = cents;
     $("session").textContent = (inTuneMs / 1000).toFixed(1) + " s in tune";
-    const sounding =
-      event.detail.written - (WRITTEN_ABOVE[options().transpose] ?? 0);
+    const sounding = event.detail.written - writtenAbove();
     if (sounding !== heard) {
       heard = sounding;
       $("play").textContent = reference().label;
     }
     if (holding()) {
-      // The hold runs while the tuner says "in tune", forgiving breaks up to the grace period.
-      if (event.detail.inTune) {
-        if (holdStart === null || now - lastInTune > graceMs()) holdStart = now;
-        lastInTune = now;
-        showHold((now - holdStart) / 1000);
-      }
+      // The hold runs while the tuner says "in tune" on one note, forgiving breaks up to the grace period.
+      if (event.detail.inTune) inTuneOn(sounding, now);
     }
     if (now - lastReport > 1000) {
       lastReport = now;
@@ -426,9 +433,35 @@
 
   const graceMs = () => Number($("grace").value) * 1000;
 
+  /** An in-tune reading: more of this hold, or the start of the next one when the note is another. */
+  function inTuneOn(note, now) {
+    endLapsedHold(now);
+    if (holdStart === null) {
+      holdStart = now;
+      holdNote = note;
+    }
+    if (note === holdNote) {
+      lastInTune = now;
+      nextHold = null;
+      showHold((now - holdStart) / 1000);
+    } else if (nextHold?.note === note) nextHold.last = now;
+    else nextHold = { note, start: now, last: now };
+  }
+
+  /** Ends a hold whose break outlasted the grace period. A new note played meanwhile counts from its start. */
+  function endLapsedHold(now) {
+    if (holdStart === null || now - lastInTune <= graceMs()) return;
+    const next = nextHold;
+    finishHold();
+    if (!next || now - next.last > graceMs()) return;
+    holdStart = next.start;
+    lastInTune = next.last;
+    holdNote = next.note;
+    showHold((lastInTune - holdStart) / 1000);
+  }
+
   setInterval(() => {
-    if (holdStart !== null && performance.now() - lastInTune > graceMs())
-      finishHold();
+    endLapsedHold(performance.now());
   }, 100);
 
   function showHold(seconds) {
@@ -443,6 +476,7 @@
   function finishHold() {
     const held = (lastInTune - holdStart) / 1000;
     holdStart = null;
+    nextHold = null;
     showHold(0);
     if (held >= 2) {
       holds.push(held);
@@ -492,6 +526,7 @@
   lab.sound.load("strings");
   // A routine opens the tuner with its own settings; otherwise use the player's last choices.
   lab.load().then((saved) => {
+    kept = saved;
     if (saved && saved.best) {
       best = saved.best;
       showBest();

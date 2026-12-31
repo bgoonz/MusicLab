@@ -18,7 +18,10 @@ import type { ToolRecord, ToolVersionRecord } from "../services/tools/tools";
 import { PublishPanel } from "../community/PublishPanel";
 import { Ratings } from "../community/Ratings";
 import { templateKey } from "../services/community/community";
-import { firstPracticeStep, PRACTICE_PAGES } from "../library/practice-pages/seo";
+import {
+  firstPracticeStep,
+  PRACTICE_PAGES,
+} from "../library/practice-pages/seo";
 import { ToolIntro } from "./ToolIntro";
 import { PermissionBadges } from "./PermissionBadges";
 import { useCountOpened } from "./useCountOpened";
@@ -126,11 +129,13 @@ export function ToolPage() {
       };
     }
     if (!id) return;
-    // Another tool, or Retry after a failure, shows the sketch; a re-read of this one keeps it on screen.
+    // Another tool, Retry after a failure, or one not found before signing in shows the sketch; a re-read of this one keeps it on screen.
     const fresh = shownId.current !== id;
     shownId.current = id;
     setLoaded((current) =>
-      fresh || current.kind === "failed" ? { kind: "loading" } : current,
+      fresh || current.kind === "failed" || current.kind === "missing"
+        ? { kind: "loading" }
+        : current,
     );
     // A failed read used to leave an empty page for ever (pass 3, E-4).
     pageRead(() =>

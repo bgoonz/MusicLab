@@ -1,5 +1,6 @@
 import {
   createSheet,
+  NOT_LOADED,
   sheetText,
   type Sheet,
   type SheetInfo,
@@ -508,7 +509,8 @@ export function sheet({
           });
         const inside =
           error instanceof Error &&
-          error.message.includes("inside Practice Lab");
+          (error.message.includes("inside Practice Lab") ||
+            error.message === NOT_LOADED);
         this.#status.textContent = inside
           ? error.message
           : "This file couldn't be drawn as a score. Export it again as MusicXML (.musicxml or .mxl) and try once more.";

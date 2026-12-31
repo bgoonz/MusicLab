@@ -171,6 +171,43 @@ describe("Timing Trainer: a tempo changed while it plays", () => {
   });
 });
 
+/** A routine's Next drill takes the tool away without a Stop. */
+describe.each([
+  ["Timing Trainer", "gap-click-ramp.html", "function gapsMode("],
+  ["its example", "../packages/generator/examples/gap-click-ramp.html", ""],
+])("%s: a new best tempo", (_, file, after) => {
+  it("is saved as the ramp reaches it", () => {
+    const saved: number[] = [];
+    let onBeat: (beat: object) => void = () => {};
+    const scope: Record<string, any> = {
+      best: 100,
+      startBpm: 90,
+      reached: 90,
+      gapCycle: null,
+      cycleBeats: [],
+      pending: null,
+      on: { value: 1 },
+      off: { value: 0 },
+      step: { value: 10 },
+      upTo: { value: 120 },
+      placement: { value: "0" },
+      $: () => ({ value: "1" }),
+      preferences: () => scope.best,
+      lab: standIn({
+        save: (best: number) => saved.push(best),
+        clock: standIn({
+          speed: 1,
+          onBeat: (fn: typeof onBeat) => (onBeat = fn),
+        }),
+      }),
+    };
+    runScript(cutScript(file, "lab.clock.onBeat(", after), scope);
+    for (const [bar, bpm] of [90, 90, 100, 110, 120].entries())
+      onBeat({ time: bar, bar, beat: 0, bpm, writtenBpm: bpm, ui: () => {} });
+    expect(saved).toEqual([110, 120]);
+  });
+});
+
 describe("Timing Trainer: the practice record", () => {
   const summary = (sessionStart: number, sessionTop: number, cycles = 2) => {
     let result = { summary: "" };
@@ -388,4 +425,57 @@ describe("Timing Trainer, Tempo switch: a take's end", () => {
     expect(scope.awaitingRating).toBe(true);
     expect(stops).toBe(1);
   });
+});
+
+describe("Timing Trainer: the microphone goes off while it plays", () => {
+  function goesOff(value: string, running: boolean) {
+    let changed: (on: boolean) => void = () => {};
+    const scope: Record<string, any> = {
+      input: { value },
+      verdict: { textContent: "" },
+      lab: {
+        mic: { onChange: (then: typeof changed) => (changed = then) },
+        clock: { running, stop: () => (scope.lab.clock.running = false) },
+      },
+    };
+    runScript(
+      cutScript(
+        "gap-click-ramp.html",
+        "lab.mic.onChange((on) =>",
+        "function gapsMode(",
+      ),
+      scope,
+    );
+    changed(false);
+    return [scope.lab.clock.running, scope.verdict.textContent];
+  }
+  it("stops and says so", () => {
+    expect(goesOff("mic", true)).toEqual([
+      false,
+      expect.stringContaining("microphone went off"),
+    ]);
+  });
+  it("plays on for someone tapping", () => {
+    expect(goesOff("tap", true)).toEqual([true, ""]);
+  });
+});
+
+it("Timing Trainer: an emptied number box keeps the tempo in use", () => {
+  const bpmInput = { min: "30", max: "200", valueAsNumber: NaN, value: "" };
+  const bars = { min: "2", max: "8", valueAsNumber: 4, value: "4" };
+  const scope: Record<string, any> = {
+    bpmInput,
+    barsInput: bars,
+    config: { bpm: 96, bars: 3 },
+    position: { value: "and" },
+    guide: { value: "off" },
+    lab: { clock: { running: false } },
+  };
+  const cut = (head: string) =>
+    cutScript("gap-click-ramp.html", head, "function offbeatsMode(");
+  runScript(
+    `${cut("function readNumber(")} ${cut("function apply(")} apply();`,
+    scope,
+  );
+  expect([bpmInput.value, bars.value]).toEqual([96, 4]);
 });

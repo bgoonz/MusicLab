@@ -104,6 +104,7 @@ import {
 } from "./save-file";
 import type { TakeHost, TakeReference } from "./recording/takes";
 import { isAndroid, isAppleMobile } from "./sound-check/midi-support";
+import { createLateSettings } from "./tool-view/late-settings";
 import { loadAgain } from "./tool-view/load-again";
 import type { LooperHost } from "./looper/looper";
 import { offerLooperUndo } from "./looper/looper-undo";
@@ -427,10 +428,12 @@ function RunningFrame({
   const reviewKey = review?.length ? JSON.stringify(review) : "";
   const excerptKey = excerpt ? JSON.stringify(excerpt) : "";
   // The musician's usual tempo, clef and sound, where the tool has those settings.
-  const { settings: preferences } = useUserSettings();
-  const defaultsKey = JSON.stringify(
-    settingDefaultsFromPreferences(preferences),
-  );
+  // Read as the tool starts, never a reason to start it again: an account's settings can come late, in the
+  // middle of playing, and would end the sound and the take being recorded. A change reaches the next start.
+  const { settings: preferences, loaded: preferencesLoaded } =
+    useUserSettings();
+  const latestPreferences = useRef(preferences);
+  latestPreferences.current = preferences;
   const container = useRef<HTMLDivElement>(null);
   const controller = useRef<SandboxController | null>(null);
   const memory = useToolMemory();
@@ -623,21 +626,29 @@ function RunningFrame({
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
   // Closing or reloading the tab loses the take being recorded (leaving inside the app keeps it), so the browser asks.
+  // A recording in the media player is lost the same way.
   const takeRunning = takesState.status === "recording" && !!takesState.take;
+  const [mediaRecording, setMediaRecording] = useState(false);
+  const panelRecording = Boolean(mediaOffer) && !failure && mediaRecording;
+  const losesRecording = takeRunning || panelRecording;
   useEffect(() => {
-    if (!takeRunning) return;
+    if (!losesRecording) return;
     const ask = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
-  }, [takeRunning]);
+  }, [losesRecording]);
   const mediaState = useRef<MediaState | null>(null);
   const videoState = useRef<VideoState | null>(null);
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
   const mediaFile = useRef<File | null>(null);
   const services = useOptionalServices();
+  // Signed in, a tool that is ready to start gives the account's settings a moment to come. A guest's are on
+  // this device and are there by then.
+  const preferencesCome = useRef(createLateSettings()).current;
+  preferencesCome.set(preferencesLoaded || !services || services.user.isGuest);
   /** The open song's stems as samples for lab.media.analyze and transcribe; null until separated. */
   const mediaStems = useRef<ReturnType<MediaKit["stemSamples"]> | null>(null);
   // Whether the app's separation service is set up (the Worker's public offer says so).
@@ -908,7 +919,8 @@ function RunningFrame({
         ? (JSON.parse(reviewKey) as (string | ReviewItem)[])
         : null,
       excerpt: excerptKey ? (JSON.parse(excerptKey) as Excerpt) : null,
-      defaults: JSON.parse(defaultsKey) as SettingValues,
+      defaults: () => settingDefaultsFromPreferences(latestPreferences.current),
+      startAfter: () => preferencesCome.wait(),
       saveFile: saveGate(),
       pickFile: { available: () => canPickFromMyFiles(), pick: pickFile },
       ...(tool.manifest.permissions.includes("media") && linkAvailableNow()
@@ -1279,7 +1291,6 @@ function RunningFrame({
     liveSandboxFailed,
     settingsKey,
     reviewKey,
-    defaultsKey,
     excerptKey,
     setPlaying,
     stopPlaying,
@@ -1405,12 +1416,14 @@ function RunningFrame({
   busy.current = () =>
     Object.values(playing.current).some(Boolean) ||
     listening.microphone ||
+    panelRecording ||
     !["empty", "stopped"].includes(looperState.status) ||
     takesState.status !== "idle";
   useEffect(() => watchTool(() => busy.current()), []);
-  // A take or a loop keeps the screen on too, also with the clock stopped: a phone that locks ends both. A
-  // holder of its own, as setPlaying also counts practice.
+  // A take, a loop or the media player's recording keeps the screen on too, also with the clock stopped: a phone
+  // that locks ends each of them. A holder of its own, as setPlaying also counts practice.
   const recordingOrLooping =
+    panelRecording ||
     takesState.status === "waiting" ||
     takesState.status === "recording" ||
     !["empty", "stopped"].includes(looperState.status);
@@ -1530,6 +1543,7 @@ function RunningFrame({
       data-swipe-blocked={
         fullPage.on ||
         panel?.open ||
+        panelRecording ||
         ["waiting", "recording"].includes(takesState.status) ||
         ["waiting", "recording", "overdubbing"].includes(looperState.status) ||
         undefined
@@ -1598,7 +1612,14 @@ function RunningFrame({
           onOwnPause={() => {
             mediaOwnPauseAt.current = performance.now();
           }}
+          onLeftRecording={(file, seconds) =>
+            void mediaKit!.keepRecording(file, seconds, {
+              id: storageKey ?? tool.manifest.id,
+              title: tool.manifest.title,
+            })
+          }
           onState={(state) => {
+            setMediaRecording(Boolean(state.recording));
             const was = mediaState.current?.playing ?? false;
             mediaState.current = state;
             if (was && !state.playing) {
@@ -1689,6 +1710,8 @@ function RunningFrame({
                   }}
                   aria-haspopup="dialog"
                   aria-expanded={panel.open}
+                  // What Android's Back looks for (native/shell.ts).
+                  data-tool-panel-open={panel.open || undefined}
                   data-testid="tool-panel"
                   icon={
                     panel.settings ? (

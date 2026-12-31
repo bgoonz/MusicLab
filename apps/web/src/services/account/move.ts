@@ -6,18 +6,20 @@ import {
   type ToolVersionRecord,
 } from "../tools/tools";
 
-/** Whether `target` already holds every version of `source`, in order (an earlier, interrupted move). */
-function alreadyCopied(
+/** Whether `target` is an earlier, interrupted copy of `source`: every version, in order, or only the first ones. */
+function copiedBefore(
   source: ToolVersionRecord[],
   target: ToolVersionRecord[],
 ) {
   return (
-    target.length >= source.length &&
-    source.every(
-      (version, i) =>
-        target[i]?.tool.html === version.tool.html &&
-        target[i]?.label === version.label,
-    )
+    target.length > 0 &&
+    source
+      .slice(0, target.length)
+      .every(
+        (version, i) =>
+          target[i]!.tool.html === version.tool.html &&
+          target[i]!.label === version.label,
+      )
   );
 }
 
@@ -26,7 +28,7 @@ function alreadyCopied(
  * order, plus what each tool saved. A tool whose id is already in the account gets a new id.
  * Each tool is removed from the device only after it has been copied. Safe to run again after a
  * failure: a tool copied by an earlier attempt (found through `renamed`, or under its own id with
- * the same versions) isn't copied twice.
+ * the same versions) isn't copied twice, and one copied in part gets the versions it still misses.
  */
 export async function moveDeviceTools(
   from: { tools: ToolRepository; progress: ProgressRepository },
@@ -34,6 +36,8 @@ export async function moveDeviceTools(
   onProgress?: (done: number, total: number) => void,
   /** Old id → new id for renamed tools. Pass the map from an earlier attempt to resume it. */
   renamed: Map<string, string> = new Map(),
+  /** A tool got a new id, before anything is copied under it: the time to keep `renamed`. */
+  onRenamed?: () => void,
 ): Promise<number> {
   const account = to.tools.untilSaved?.() ?? to.tools;
   // Deleted tools move too and stay in Recently deleted, keeping the day they were deleted, so the
@@ -48,30 +52,36 @@ export async function moveDeviceTools(
     if (versions.length === 0) continue;
     // Resume an earlier attempt: the copy may already be in the account.
     const earlier = renamed.get(record.id) ?? record.id;
-    const existing =
-      (await account.get(earlier, { includeDeleted: true })) !== null
-        ? await account.versions(earlier)
-        : [];
-    const resumed = existing.length > 0 && alreadyCopied(versions, existing);
+    const copy = await account.get(earlier, { includeDeleted: true });
+    const existing = copy ? await account.versions(earlier) : [];
+    // One in Recently deleted takes no more versions: only a whole copy counts there.
+    const resumed =
+      copiedBefore(versions, existing) &&
+      (existing.length >= versions.length || copy?.deletedAt === undefined);
     const taken =
       !resumed &&
       (await account.get(record.id, { includeDeleted: true })) !== null;
     const id = resumed ? earlier : taken ? newToolId(record.title) : record.id;
-    if (id !== record.id) renamed.set(record.id, id);
+    if (id !== record.id) {
+      renamed.set(record.id, id);
+      onRenamed?.();
+    }
     // The guest's selected version; on a resume, its number in the earlier copy (same order).
     const selected = versions.findIndex(
       (v) => v.id === record.currentVersionId,
     );
     let currentNumber =
-      resumed && selected >= 0 ? existing[selected]!.number : versions.length;
-    for (const version of resumed ? [] : versions) {
+      (resumed && existing[selected]?.number) || versions.length;
+    for (const version of resumed
+      ? versions.slice(existing.length)
+      : versions) {
       const { version: saved } = await account.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
         kind: version.kind,
         usage: version.usage,
         ...(version.madeWith ? { madeWith: version.madeWith } : {}),
-        basedOn: record.basedOn ?? (taken ? record.id : undefined),
+        basedOn: record.basedOn ?? (id !== record.id ? record.id : undefined),
         ...(record.basedOnVersion !== undefined
           ? { basedOnVersion: record.basedOnVersion }
           : {}),
@@ -198,6 +208,14 @@ function mergeTally(
           ).slice(-100)
         : answers;
   }
+  // Reset on this device: only what was answered in the account since stays.
+  if (isPlain(base))
+    for (const [item, answers] of Object.entries(account)) {
+      if (item in device) continue;
+      const added = addedSince(base[item], answers);
+      if (added) out[item] = added;
+      else if (added === "") delete out[item];
+    }
   return out;
 }
 
@@ -212,7 +230,8 @@ function mergeTallies(
   for (const name of Object.keys(out)) {
     const was = isPlain(base) ? base[name] : null;
     // One a Reset took is as an empty one.
-    const [a, d] = [account[name] ?? (was ? {} : undefined), device[name]];
+    const none = was ? {} : undefined;
+    const [a, d] = [account[name] ?? none, device[name] ?? none];
     if (isPlain(a) && isPlain(d)) out[name] = mergeTally(a, d, shared, was);
   }
   return out;

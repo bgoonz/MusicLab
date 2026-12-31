@@ -6,6 +6,7 @@ import {
   withRecovery,
 } from "../services/ai/run-recovery";
 import { heldRuns, holdRun } from "../services/ai/build-history";
+import { afterCancel, noteCancel } from "../services/ai/after-cancel";
 import type { ToolGenerator } from "../services/ai/generation";
 import {
   forgetRequest,
@@ -21,6 +22,7 @@ import {
   startProgress,
   type AiProgressState,
 } from "../app/ai/ai-progress";
+import { focusIfLost } from "../app/interaction/motion";
 import { Icon } from "../app/frame/icons";
 import {
   DEFAULT_PLANNER_EFFORT,
@@ -117,6 +119,27 @@ export function PlannerChat({
     /** The question that got no answer, to ask again. */
     history?: PlannerChatMessage[];
   } | null>(null);
+  // An answer that arrived and couldn't be saved: it stays on screen, to save again without another request.
+  const [unsaved, setUnsaved] = useState<{
+    conversation: string;
+    reply: PlannerChatMessage;
+    message: string;
+    saving?: boolean;
+    /** It is saved: nothing is left to collect. */
+    saved: () => void;
+  } | null>(null);
+  const mounted = useRef(true);
+  // The runs whose answer waits above: held, so another tab doesn't collect one too, until this page is left.
+  const holding = useRef(new Set<() => void>());
+  useEffect(() => {
+    const held = holding.current;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      for (const release of held) release();
+      held.clear();
+    };
+  }, []);
   const abort = useRef<AbortController | null>(null);
   // The Worker request that's running, so Stop also stops it there after its stream broke.
   const running = useRef<{
@@ -152,13 +175,14 @@ export function PlannerChat({
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [chat.length, busy]);
+  }, [chat.length, busy, unsaved?.reply]);
   // Leaving the calendar doesn't stop the planner: its answer is saved in the week's conversation, and this waits
   // for one asked before the page was left.
   const conversation = week ? `${user.id}:${week.id}` : "";
   const setError = (message: string) =>
     setProblem(message ? { conversation, message } : null);
   const shown = problem?.conversation === conversation ? problem : null;
+  const waiting = unsaved?.conversation === conversation ? unsaved : null;
   const latest = useRef(onWeekChange);
   latest.current = onWeekChange;
   useEffect(() => {
@@ -170,6 +194,9 @@ export function PlannerChat({
       if (!live) return;
       setBusy(null);
       if (failed) setProblem({ conversation, message: failed });
+      // The answer came and only saving it failed: collected again.
+      const kept = failed && openRequest(user.id, "plan", conversation);
+      if (kept) return void collectLatest.current(kept.runId);
       const [, id = ""] = conversation.split(":");
       const found = await calendar.get(id).catch(() => null);
       if (live && found) latest.current(found);
@@ -178,7 +205,7 @@ export function PlannerChat({
       live = false;
       setBusy(null);
     };
-  }, [conversation, calendar]);
+  }, [conversation, calendar, user.id]);
 
   // Asked before the page was reloaded (a phone can drop one in the background): the Worker went on with it, and it
   // counts or costs the same, so its answer is collected. Not one another tab still waits for.
@@ -226,29 +253,53 @@ export function PlannerChat({
   ) {
     let answered = (_failed: string) => {};
     let failed = "";
+    let kept = false;
     answering.set(
       conversation,
       new Promise<string>((done) => (answered = done)),
     );
     const release = runId ? holdRun(runId) : () => {};
+    const forget = () => {
+      if (runId) forgetRequest(user.id, runId);
+      release();
+    };
     try {
       const { plan } = await ask();
-      await saveChat((current) => [
-        ...current,
-        {
-          role: "assistant",
-          text: plan.reply,
-          at: Date.now(),
-          ...(plan.actions.length
-            ? {
-                actions: plan.actions.map((action) => ({
-                  action,
-                  status: "proposed" as const,
-                })),
-              }
-            : {}),
-        },
-      ]);
+      const reply: PlannerChatMessage = {
+        role: "assistant",
+        text: plan.reply,
+        at: Date.now(),
+        ...(plan.actions.length
+          ? {
+              actions: plan.actions.map((action) => ({
+                action,
+                status: "proposed" as const,
+              })),
+            }
+          : {}),
+      };
+      try {
+        await saveChat((current) => [...current, reply]);
+        setProblem((now) => (now?.conversation === conversation ? null : now));
+        setUnsaved((now) => (now?.conversation === conversation ? null : now));
+      } catch (e) {
+        // The request is kept too: after a reload, or on coming back, its answer is collected again.
+        kept = true;
+        failed = explainActionError(t("This answer couldn't be saved."), e);
+        setProblem(null);
+        if (mounted.current) {
+          holding.current.add(release);
+          setUnsaved({
+            conversation,
+            reply,
+            message: failed,
+            saved: () => {
+              holding.current.delete(release);
+              forget();
+            },
+          });
+        } else release();
+      }
     } catch (e) {
       failed = controller.signal.aborted
         ? "Cancelled."
@@ -266,8 +317,7 @@ export function PlannerChat({
       setBusy(null);
       abort.current = null;
       running.current = null;
-      if (runId) forgetRequest(user.id, runId);
-      release();
+      if (!kept) forget();
       answering.delete(conversation);
       answered(failed);
     }
@@ -284,6 +334,36 @@ export function PlannerChat({
     }));
     onWeekChange(saved);
     return saved;
+  }
+
+  /** The conversation with the answer that couldn't be saved, once. */
+  const withWaiting = (current: PlannerChatMessage[]) =>
+    waiting && !current.some((m) => m.at === waiting.reply.at)
+      ? [...current, waiting.reply]
+      : current;
+  function waitingSaved() {
+    if (!waiting) return;
+    waiting.saved();
+    setUnsaved((now) => (now?.reply === waiting.reply ? null : now));
+  }
+
+  /** Save the answer that couldn't be saved; nothing is asked again. */
+  async function saveAgain() {
+    if (!waiting || waiting.saving) return;
+    const change = (to: Partial<typeof waiting>) =>
+      setUnsaved((now) =>
+        now?.reply === waiting.reply ? { ...now, ...to } : now,
+      );
+    change({ saving: true });
+    try {
+      await saveChat(withWaiting);
+      waitingSaved();
+    } catch (e) {
+      change({
+        saving: false,
+        message: explainActionError(t("This answer couldn't be saved."), e),
+      });
+    }
   }
 
   async function ask(history: PlannerChatMessage[], replace = false) {
@@ -345,27 +425,29 @@ export function PlannerChat({
         }
         return withRecovery(
           (signal) =>
-            generator.plan(
-              {
-                messages: history
-                  .slice(-20)
-                  .map((m) => ({ role: m.role, text: m.text })),
-                context,
-                ...modelFields(model, DEFAULT_PLANNER_MODEL),
-                effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
-              },
-              (event) => {
-                if (event.type === "status") setBusy(event.message);
-                setProgress((p) => progressAfter(p, event, Date.now()));
-              },
-              signal,
-              {
-                ...(replace ? { replace: true } : {}),
-                ...(runId ? { runId } : {}),
-                onOwnKey: () => {
-                  if (runId) forgetRequest(user.id, runId);
+            afterCancel(signal, () =>
+              generator.plan(
+                {
+                  messages: history
+                    .slice(-20)
+                    .map((m) => ({ role: m.role, text: m.text })),
+                  context,
+                  ...modelFields(model, DEFAULT_PLANNER_MODEL),
+                  effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
                 },
-              },
+                (event) => {
+                  if (event.type === "status") setBusy(event.message);
+                  setProgress((p) => progressAfter(p, event, Date.now()));
+                },
+                signal,
+                {
+                  ...(replace ? { replace: true } : {}),
+                  ...(runId ? { runId } : {}),
+                  onOwnKey: () => {
+                    if (runId) forgetRequest(user.id, runId);
+                  },
+                },
+              ),
             ),
           {
             runId,
@@ -385,7 +467,7 @@ export function PlannerChat({
 
   async function send(message = text) {
     const question = message.trim();
-    if (!question || !week || busy) return;
+    if (!question || !week || busy || waiting?.saving) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
     const model = settings.plannerModel ?? AUTO_MODEL;
@@ -403,10 +485,14 @@ export function PlannerChat({
       text: question.slice(0, 4000),
       at: Date.now(),
     };
-    let history = [...chat, asked];
+    let history = [...withWaiting(chat), asked];
     try {
       // On top of the conversation as stored: another device may have gone on with it.
-      const saved = await saveChat((current) => [...current, asked]);
+      const saved = await saveChat((current) => [
+        ...withWaiting(current),
+        asked,
+      ]);
+      waitingSaved();
       history = saved?.chat ?? history;
     } catch (e) {
       // Not sent: give the question back so it isn't lost.
@@ -482,6 +568,14 @@ export function PlannerChat({
       setError(explainActionError(t("Couldn't save the conversation."), e));
     }
     setBusy(null);
+    // Accept and Skip have gone: the message's next suggestion, else the conversation.
+    focusIfLost(
+      () =>
+        list.current?.querySelector<HTMLElement>(
+          `[data-message="${messageAt}"] button`,
+        ) ?? list.current,
+      { preventScroll: true },
+    );
     if (accept) onDataChange();
     if (goTo) navigate(goTo.path, { state: goTo.state });
   }
@@ -501,7 +595,12 @@ export function PlannerChat({
         </h2>
         <AiOptions kind="assist" model="planner" />
       </div>
-      <ol className={c("planner-messages")} ref={list} aria-live="polite">
+      <ol
+        className={c("planner-messages")}
+        ref={list}
+        tabIndex={-1}
+        aria-live="polite"
+      >
         {chat.length === 0 && (
           <li className={c("muted small")}>
             Ask me to plan your week, work toward a recital, or fit practice
@@ -509,7 +608,11 @@ export function PlannerChat({
           </li>
         )}
         {chat.map((message) => (
-          <li key={message.at} className={c(`planner-message ${message.role}`)}>
+          <li
+            key={message.at}
+            className={c(`planner-message ${message.role}`)}
+            data-message={message.at}
+          >
             <p>{message.text}</p>
             {message.actions && (
               <div className={c("proposals")}>
@@ -575,6 +678,23 @@ export function PlannerChat({
             )}
           </li>
         ))}
+        {waiting && (
+          <li
+            className={c("planner-message assistant")}
+            data-testid="planner-unsaved"
+          >
+            <p>{waiting.reply.text}</p>
+            {waiting.reply.actions && (
+              <div className={c("proposals")}>
+                {waiting.reply.actions.map(({ action }, index) => (
+                  <div key={index} className={c("proposal")}>
+                    <span>{describeAction(action, routines, toolTitles)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </li>
+        )}
         {busy && (
           <li>
             <span role="status" className="ai-progress-block">
@@ -593,6 +713,18 @@ export function PlannerChat({
           </li>
         )}
       </ol>
+      {waiting && (
+        <p className={c("error small")} role="alert">
+          {waiting.message}{" "}
+          <TryAgain
+            variant="link"
+            reads={false}
+            disabled={waiting.saving || busy !== null}
+            data-testid="planner-save-again"
+            onRetry={() => void saveAgain()}
+          />
+        </p>
+      )}
       {shown && (
         <p className={c("error small")} role="alert">
           <RequestError
@@ -661,7 +793,9 @@ export function PlannerChat({
                 onClick={() => {
                   abort.current?.abort();
                   const run = running.current;
-                  if (run?.cancel) void run.cancel(run.runId);
+                  if (!run?.cancel) return;
+                  noteCancel();
+                  void run.cancel(run.runId);
                 }}
               >
                 Cancel

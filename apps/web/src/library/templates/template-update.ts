@@ -1,6 +1,9 @@
 import { t } from "../../i18n";
 import type { Tool } from "@practice-lab/protocol";
-import type { ProgressRepository } from "../../services/tools/progress";
+import {
+  peekProgress,
+  type ProgressRepository,
+} from "../../services/tools/progress";
 import {
   asNewTool,
   type ToolRecord,
@@ -146,7 +149,7 @@ export async function updateToLatest(
   const oldCopy = made.oldCopy ?? null;
   if (keepOld && oldCopy) {
     // The old copy keeps the settings it ran with.
-    const saved = await progress.load(record.id);
+    const saved = await peekProgress(progress, record.id);
     if (saved !== null) await progress.save(oldCopy.id, saved);
     // Its offer was answered by this update: don't ask again on the old copy at this version.
     dismiss(oldCopy.id, template.manifest.version);

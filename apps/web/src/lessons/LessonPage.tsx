@@ -1,6 +1,8 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { leaveRow } from "../app/interaction/keep-place";
+import { focusIfLost } from "../app/interaction/motion";
 import { useServices } from "../app/services";
 import { templateManifest } from "../library/templates/templates";
 import {
@@ -13,7 +15,10 @@ import {
   type LessonRecord,
   type PlanItem,
 } from "../services/lessons/lessons";
-import { planItemSource, routineFromLesson } from "../services/practice/routines";
+import {
+  planItemSource,
+  routineFromLesson,
+} from "../services/practice/routines";
 import { sentOrQueued } from "../services/queued-write";
 import { useLeaveWarning } from "../app/frame/leave-warning";
 import { ActionError, useAction } from "../app/interaction/action";
@@ -359,6 +364,16 @@ function LessonDetail({
       navigate(`/routines/${made.id}`);
   }
 
+  /** Save and Cancel give way to Edit: the keyboard goes there (to Save after one that failed). */
+  const backToEdit = () =>
+    focusIfLost(
+      () =>
+        document.querySelector<HTMLElement>(
+          '[data-testid="edit-lesson"], [data-testid="save-lesson"]',
+        ),
+      { preventScroll: true },
+    );
+
   async function saveDraft() {
     if (!draft || savingDraft) return;
     const edited = {
@@ -385,6 +400,7 @@ function LessonDetail({
     );
     setSavingDraft(false);
     if (done) setDraft(null);
+    backToEdit();
   }
 
   return (
@@ -441,7 +457,15 @@ function LessonDetail({
               >
                 Save
               </Button>
-              <Button disabled={savingDraft} onClick={() => setDraft(null)}>
+              <Button
+                // Its own, or the keyboard would be on "Clean up with AI", which takes its place.
+                key="cancel"
+                disabled={savingDraft}
+                onClick={() => {
+                  setDraft(null);
+                  backToEdit();
+                }}
+              >
                 Cancel
               </Button>
             </>
@@ -604,12 +628,14 @@ function LessonDetail({
                 <div className={c("row")}>
                   <Button
                     variant="danger"
-                    onClick={() =>
+                    onClick={(event) => {
+                      const leave = leaveRow(event.currentTarget);
                       setDraft({
                         ...view,
                         plan: view.plan.filter((p) => p.id !== item.id),
-                      })
-                    }
+                      });
+                      leave();
+                    }}
                   >
                     Remove item
                   </Button>

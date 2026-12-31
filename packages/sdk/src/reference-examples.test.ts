@@ -1,7 +1,7 @@
 // REFERENCE.md's own examples, run with stand-ins: the AI builder copies them, so they have to work.
 import { readFileSync } from "node:fs";
 import type { Excerpt } from "@practice-lab/protocol";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { runScript, standIn } from "../../../templates/cut-script";
 import { arrange, toTracks } from "./music";
 import { createExcerpt } from "./score/excerpt";
@@ -36,6 +36,91 @@ describe("REFERENCE.md: sections from markers", () => {
     expect(drawn).toBe(1);
     onChange({ markers: [verse, { name: "Chorus", time: 20 }], position: 1.2 });
     expect(drawn).toBe(2);
+  });
+});
+
+describe("REFERENCE.md: judging a run", () => {
+  it("judges each run on its own, by Space alone, without stopping the clock", () => {
+    const on: Record<string, () => void> = {};
+    let onBeat = (_beat: unknown) => {};
+    let press = (_event: unknown) => {};
+    const judged: number[][] = [];
+    runScript(codeAfter("`lab.score.windows` has the defaults"), {
+      document: {
+        addEventListener: (_: string, fn: typeof press) => (press = fn),
+      },
+      show: () => {},
+      lab: {
+        clock: {
+          running: true,
+          inputTime: () => 1,
+          onBeat: (fn: typeof onBeat) => (onBeat = fn),
+          on: (name: string, fn: () => void) => (on[name] = fn),
+        },
+        mic: { onOnset: () => {} },
+        score: {
+          words: () => "",
+          match: (expected: unknown[], played: unknown[]) => {
+            judged.push([expected.length, played.length]);
+            return { results: [] };
+          },
+        },
+        result: () => {},
+      },
+    });
+    const preventDefault = vi.fn();
+    on.start!();
+    onBeat({ time: 1, bar: 1, beat: 0 });
+    onBeat({ time: 2, bar: 1, beat: 1 });
+    press({ code: "Space", preventDefault });
+    press({ code: "Space", repeat: true, preventDefault });
+    press({ code: "KeyA", preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    on.stop!();
+    expect(judged.at(-1)).toEqual([2, 1]);
+    on.start!();
+    on.stop!();
+    expect(judged.at(-1)).toEqual([0, 0]);
+  });
+
+  it("forgets the last try at a passage when another starts", () => {
+    const clear = vi.fn();
+    const on: Record<string, () => void> = {};
+    runScript(codeAfter("for a melody written as data"), {
+      score: standIn(),
+      lab: {
+        reading: {
+          listen: () => ({ clear }),
+          abc: () => ({ notes: [], toAbc: () => "" }),
+        },
+        clock: {
+          onBeat: () => {},
+          on: (name: string, fn: () => void) => (on[name] = fn),
+        },
+      },
+    });
+    on.start!();
+    expect(clear).toHaveBeenCalled();
+  });
+
+  it("keeps the musician's own settings when a routine opened the tool", async () => {
+    const own = { bpm: 91, level: "hard", best: 4 };
+    const saves: unknown[] = [];
+    const save = runScript(
+      `${codeAfter("Apply them at startup")} return save;`,
+      {
+        levelSelect: {},
+        lab: {
+          load: async () => own,
+          clock: {},
+          settings: { preset: true, values: { bpm: 60, level: "easy" } },
+          save: (data: unknown) => void saves.push(data),
+        },
+      },
+    ) as () => void;
+    await Promise.resolve();
+    save();
+    expect(saves).toEqual([own]);
   });
 });
 

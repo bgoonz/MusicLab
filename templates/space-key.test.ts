@@ -78,6 +78,36 @@ describe("Space while stopped is left to the Start shortcut", () => {
   }
 });
 
+describe("Polyrhythm Trainer: the keys after a control was used", () => {
+  it("tap on from a tick box or the tempo slider, not from a box or a list", () => {
+    const run = (tag: string, type = "") => {
+      let taps = 0;
+      const handler = listener("polyrhythm-trainer.html", {
+        lab: { clock: { running: true } },
+        yours: () => ["b"],
+        inputSelect: { value: "tap" },
+        tap: () => taps++,
+      });
+      const target = {
+        // "input:not([type=range], …), select, …" as the browser reads it, for one element.
+        closest: (selector: string) => {
+          const [, not = ""] = /^input:not\((.*?)\)/.exec(selector) ?? [];
+          return tag === "input"
+            ? !not.includes(`[type=${type}]`)
+            : selector.includes(tag);
+        },
+      };
+      handler({ code: "Space", target, preventDefault: () => {} });
+      handler({ code: "KeyJ", target, preventDefault: () => {} });
+      return taps;
+    };
+    expect(run("input", "checkbox")).toBe(2);
+    expect(run("input", "range")).toBe(2);
+    expect(run("input", "number")).toBe(0);
+    expect(run("select")).toBe(0);
+  });
+});
+
 describe("Space with nothing to tap stays Start and Stop", () => {
   const lab = { clock: { running: true } };
   const tap = () => {

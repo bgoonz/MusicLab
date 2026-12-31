@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 15,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -332,6 +332,10 @@
   :root[data-source="recording"] #changes small {
     color: var(--lab-muted);
     font-variant-numeric: tabular-nums;
+  }
+  :root[data-source="recording"] .bars li.away,
+  :root[data-source="recording"] #changes .away {
+    opacity: 0.5;
   }
   :root[data-source="recording"] #changes [aria-current="true"] {
     border-color: var(--lab-accent);
@@ -821,12 +825,13 @@
         !event.altKey &&
         (!event.shiftKey || /^[1-9.]$/.test(key));
     if (event.metaKey || !typed) return null;
+    // A tick box keeps the focus after a press and takes no letters: the keys go on from it.
     const target = event.target;
     if (
       target &&
       typeof target.closest === "function" &&
       target.closest(
-        "input, select, textarea, [contenteditable]:not([contenteditable='false']), lab-keyboard, lab-lanes",
+        "input:not([type=checkbox]), select, textarea, [contenteditable]:not([contenteditable='false']), lab-keyboard, lab-lanes",
       )
     )
       return null;
@@ -844,6 +849,19 @@
     const digit = !event.shiftKey && /^Digit([1-9])$/.exec(event.code);
     if (digit) return { do: "phrase", n: Number(digit[1]) };
     return null;
+  }
+
+  /**
+   * Draw a list of buttons again with the keyboard still on the same one. After a click the focus goes, as
+   * before, so Space plays and stops.
+   */
+  function redraw(list, draw) {
+    const on = document.activeElement;
+    const at = [...list.querySelectorAll("button")].indexOf(on);
+    const keyed = at >= 0 && on.matches(":focus-visible");
+    draw();
+    if (keyed)
+      list.querySelectorAll("button")[at]?.focus({ preventScroll: true });
   }
 
   // The loop with one end moved to `at` seconds, inside the file and at least 0.1 s long. A key that puts
@@ -886,6 +904,7 @@
     let info = null;
     let reps = 0;
     let passesAtReset = 0;
+    let earlier = 0; // passes of the videos open before this one, since Reset
     let passes = 0;
     let loaded = false;
     let autoShow = 0;
@@ -1169,6 +1188,10 @@
       if (info && read.ok && !offered(read)) {
         $("start").value = 0;
         $("end").value = "";
+        // And from the speed chosen, not the one the last video had climbed to.
+        rung = 0;
+        repsAtRung = 0;
+        beforeRep = null;
       }
       return show(true, true);
     }
@@ -1180,13 +1203,18 @@
         : info
           ? `Load the ${info.name} video above to count reps.`
           : "Load a video to count reps.";
-      $("reset").disabled = reps === 0 && passes - passesAtReset <= 0;
+      $("reset").disabled = reps === 0 && passesHeard() <= 0;
       $("undo").disabled = !canUndo;
+    }
+
+    /** Since Reset, in every video opened. */
+    function passesHeard() {
+      return earlier + Math.max(0, passes - passesAtReset);
     }
 
     function render() {
       const goal = Number($("goal").value) || 10;
-      const heard = Math.max(0, passes - passesAtReset);
+      const heard = passesHeard();
       $("reps").textContent = `${reps} / ${goal}`;
       $("progress").style.width = `${Math.min(100, (100 * reps) / goal)}%`;
       $("passes").textContent = `Passes heard: ${heard}`;
@@ -1196,7 +1224,7 @@
 
     function report() {
       const goal = Number($("goal").value) || 10;
-      const heard = Math.max(0, passes - passesAtReset);
+      const heard = passesHeard();
       // Nothing yet; but a rep already reported and then undone is taken back.
       if (!reps && !heard && !reported) return;
       // A rep pressed before the loop comes round is a pass not counted yet.
@@ -1264,8 +1292,12 @@
         updateButtons();
       }
       if (state.passes !== passes) {
+        if (state.passes < passes) {
+          // Another video: its player counts from 0 again.
+          earlier = passesHeard();
+          passesAtReset = 0;
+        }
         passes = state.passes;
-        if (passes < passesAtReset) passesAtReset = 0;
         render();
         report();
       }
@@ -1380,6 +1412,7 @@
       const wasUp = rung > 0;
       reps = 0;
       passesAtReset = passes;
+      earlier = 0;
       rung = 0;
       repsAtRung = 0;
       topSpeed = ladderOn() ? currentSpeed() : 0;
@@ -1391,6 +1424,7 @@
         });
     });
     $("goal").addEventListener("change", () => {
+      if (!Number($("goal").value)) $("goal").value = 10; // what an empty box counts as
       render();
       saveSoon();
     });
@@ -1521,9 +1555,12 @@
       lab.announce(`Deleted "${p.name}".`);
     }
     function undoDelete() {
-      passages.splice(dropped.at, 0, dropped.passage);
+      const { at, passage } = dropped;
+      const keyed = document.activeElement?.matches(":focus-visible");
+      passages.splice(at, 0, passage);
       dropped = null;
       passagesChanged();
+      if (keyed) $("saved").children[at]?.querySelector("button")?.focus();
     }
     /** Shown and saved at once: switching to My recording would drop a save still waiting. */
     function passagesChanged() {
@@ -1633,10 +1670,10 @@
     let selection = null; // { start, end } being dragged on the waveform
     let guessing = false;
     let guessText = ""; // the last guess, for Add to my notes
-    let chart = []; // the passage's chord changes: { time, end, root, quality, bass } from lab.theory.chordTimeline
+    let chart = []; // the chord changes found, at the recording's times: { time, end, root, quality, bass } from lab.theory.chordTimeline
     let analysis = null; // lab.media.analyze's beats and pitch classes for the chart, or null (older apps: notes only)
     let picks = {}; // chart spots where the musician picked the runner-up: { "bar.half": true }
-    let finding = 0; // the chord request running (a newer passage makes an older answer stale), or 0
+    let finding = 0; // the chord request running (another recording makes an older answer stale), or 0
     let playingChord = -1; // the change sounding now, highlighted
     let playingBar = -1; // the chart's bar sounding now, highlighted
 
@@ -1695,15 +1732,16 @@
     let kept = null; // what the musician had saved
     function save() {
       // Saved data is capped at 100 KB: keep the 25 most recent recordings.
-      const names = Object.keys(files);
-      if (names.length > 25)
-        for (const name of names.slice(0, names.length - 25))
-          delete files[name];
+      // The open one goes last first, so it is never the one dropped.
       if (current && files[openId]) {
         const mine = files[openId];
         delete files[openId];
         files[openId] = mine;
       }
+      const names = Object.keys(files);
+      if (names.length > 25)
+        for (const name of names.slice(0, names.length - 25))
+          delete files[name];
       const now = {
         files,
         speed: Math.round(startRate * 100),
@@ -1811,22 +1849,21 @@
     function renderMarkers() {
       const markers = state.markers;
       shown = JSON.stringify([markers, active]);
-      $("markers").replaceChildren(
-        ...markers.map((marker, i) => {
-          const end = markers[i + 1]?.time ?? state.duration;
-          const li = document.createElement("li");
-          const phrase = document.createElement("button");
-          phrase.type = "button";
-          phrase.className = "phrase";
-          phrase.textContent = `${marker.name} · ${time(marker.time)} – ${time(end)}`;
-          phrase.setAttribute("aria-pressed", String(marker.id === active));
-          phrase.addEventListener("click", () =>
-            loopPhrase(marker).catch(showError),
-          );
-          li.append(phrase);
-          return li;
-        }),
-      );
+      const items = markers.map((marker, i) => {
+        const end = markers[i + 1]?.time ?? state.duration;
+        const li = document.createElement("li");
+        const phrase = document.createElement("button");
+        phrase.type = "button";
+        phrase.className = "phrase";
+        phrase.textContent = `${marker.name} · ${time(marker.time)} – ${time(end)}`;
+        phrase.setAttribute("aria-pressed", String(marker.id === active));
+        phrase.addEventListener("click", () =>
+          loopPhrase(marker).catch(showError),
+        );
+        li.append(phrase);
+        return li;
+      });
+      redraw($("markers"), () => $("markers").replaceChildren(...items));
     }
 
     async function loopPhrase(marker) {
@@ -1930,6 +1967,9 @@
       $("start").hidden = next.loaded;
       // Recording in the app's player (open "record"): its time here too, with a Stop.
       $("recording-now").hidden = !next.recording;
+      // Online video closes the app's player, and what it records with it: Stop first.
+      document.querySelector('#source-switch [data-switch="video"]').disabled =
+        Boolean(next.recording);
       if (!next.recording) $("stop-failed").textContent = "";
       if (next.recording)
         $("recording-time").textContent =
@@ -2095,6 +2135,8 @@
     });
     for (const id of ["to", "step"])
       $(id).addEventListener("change", () => {
+        // What an empty box counts as.
+        if (!Number($(id).value)) $(id).value = id === "to" ? 100 : 5;
         void save();
         if (state.trainer)
           lab.media
@@ -2201,6 +2243,47 @@
         key: sheet?.key,
       });
     }
+    /** Whether any of this stretch of the recording is in the passage: the player plays nothing outside it. */
+    const inPassage = (from, to) =>
+      to > state.start + 0.05 && from < state.end - 0.05;
+    const AWAY =
+      "That's outside the passage. Drag across the waveform to take it in, then tap it again.";
+    let chartHint = ""; // what the line under Find the chords said before that
+    /** Go to a bar or a change of the chart; one outside the passage says how to reach it. */
+    function jumpTo(from, to) {
+      const line = $("chord-status");
+      if (!inPassage(from, to)) {
+        if (line.textContent === AWAY) return;
+        chartHint = line.textContent;
+        // As tall as it was: the chart under it stays where it is.
+        line.style.minHeight = `${line.offsetHeight}px`;
+        line.textContent = AWAY;
+        return;
+      }
+      if (line.textContent === AWAY) line.textContent = chartHint;
+      lab.media.seek(Math.max(from, state.start)).catch(showError);
+    }
+    // A tap on the timeline goes there the same way: outside the passage it says so.
+    $("timeline").addEventListener("seek", (event) => {
+      event.preventDefault();
+      const item = chart.findLast((c) => c.time <= event.detail.time + 0.01);
+      if (item) jumpTo(item.time, item.end);
+    });
+    /** Where bar `b` of the chart ends. */
+    const barEnd = (b) =>
+      sheet.bars[b + 1]?.time ?? chart.at(-1)?.end ?? Infinity;
+    /** The bars and changes outside the passage are dimmed. */
+    function markAway() {
+      [...$("bars").children].forEach((li, b) =>
+        li.classList.toggle("away", !inPassage(sheet.bars[b].time, barEnd(b))),
+      );
+      [...$("changes").children].forEach((button, i) =>
+        button.classList.toggle(
+          "away",
+          !!chart[i] && !inPassage(chart[i].time, chart[i].end),
+        ),
+      );
+    }
     function drawChords() {
       playingChord = -1;
       // First: the changes are named in the chart's key.
@@ -2215,12 +2298,11 @@
           const at = document.createElement("small");
           at.textContent = time(item.time);
           button.append(item.text, at);
-          button.addEventListener("click", () =>
-            lab.media.seek(item.time).catch(showError),
-          );
+          button.addEventListener("click", () => jumpTo(item.time, item.end));
           return button;
         }),
       );
+      markAway();
       followChords();
     }
     /** The chart: bars in rows of four, a chord a bar or two, the key and tempo; unsure spots read "C or Am7?". */
@@ -2247,8 +2329,8 @@
       ]
         .filter(Boolean)
         .join(" · ");
-      $("bars").replaceChildren(
-        ...sheet.bars.map((bar, b) => {
+      const drawn = () =>
+        sheet.bars.map((bar, b) => {
           const li = document.createElement("li");
           li.setAttribute("aria-label", `Bar ${b + 1}`);
           bar.chords.forEach((chord, h) => {
@@ -2276,14 +2358,15 @@
                   namePlayAlong();
                   drawChart();
                 }
-                lab.media.seek(bar.time).catch(showError);
+                jumpTo(bar.time, barEnd(b));
               });
             }
             li.append(button);
           });
           return li;
-        }),
-      );
+        });
+      redraw($("bars"), () => $("bars").replaceChildren(...drawn()));
+      markAway();
     }
     /** The chart's chords as they read now (the musician's picks applied). */
     function chartBars() {
@@ -2316,6 +2399,8 @@
         sheet.bars.forEach((b, i) => {
           if (b.time <= state.time) bar = i;
         });
+        // Past the chart's end (the loop can move on from it), none of its bars is sounding.
+        if (chart.length && state.time >= chart.at(-1).end) bar = -1;
         if (bar !== playingBar) {
           $("bars").children[playingBar]?.removeAttribute("aria-current");
           $("bars").children[bar]?.setAttribute("aria-current", "true");
@@ -2351,14 +2436,15 @@
       $("chord-progress").hidden = !on || !lab.media.canAnalyze;
       $("chord-progress").style.setProperty("--lab-progress", "0%");
     }
-    /** A new recording or passage clears the chart; a new key renames it; otherwise it follows the playhead. */
+    /**
+     * A new recording clears the chart; a new key renames it; otherwise it follows the playhead. A new passage
+     * keeps it, with the chords the musician picked: its times are the recording's.
+     */
     function chordsChanged(before, next) {
       const moved =
         next.loaded !== before.loaded ||
         next.name !== before.name ||
-        next.duration !== before.duration ||
-        next.start !== before.start ||
-        next.end !== before.end;
+        next.duration !== before.duration;
       if (moved && (chart.length || analysis || finding)) {
         if (finding && lab.media.canAnalyze)
           lab.media.cancelAnalysis().catch(() => {});
@@ -2371,7 +2457,14 @@
         drawChords();
       } else if (next.transpose !== before.transpose && chart.length)
         drawChords();
-      else if (chart.length) followChords();
+      else if (chart.length) {
+        if (next.start !== before.start || next.end !== before.end) {
+          markAway();
+          if ($("chord-status").textContent === AWAY)
+            $("chord-status").textContent = chartHint;
+        }
+        followChords();
+      }
       $("find-chords").disabled = !next.loaded || finding > 0;
     }
     let chordRequests = 0;
@@ -2541,7 +2634,7 @@
       $("guess-detail").textContent = "";
       $("keys").clear();
       try {
-        const { notes } = await lab.media.transcribe();
+        const { notes, truncated } = await lab.media.transcribe();
         if (openId !== heardIn) return; // another recording is open now
         // As they sound: the app hears the file itself, without the player's Transpose.
         const clear = notes
@@ -2570,13 +2663,15 @@
           const low = Math.min(...clear.map((n) => n.midi));
           const high = Math.max(...clear.map((n) => n.midi));
           $("guess-detail").textContent =
-            `${clear.length} ${clear.length === 1 ? `note, ${name(low)}` : `notes from ${name(low)} to ${name(high)}`}, lit on the keyboard. A guess from the recording: check each one by ear.`;
+            `${clear.length} ${clear.length === 1 ? `note, ${name(low)}` : `notes from ${name(low)} to ${name(high)}`}, lit on the keyboard. A guess from the recording: check each one by ear.${truncated ? " Only the start of the loop: a shorter one is heard whole." : ""}`;
           $("keys").highlight(
             [...new Set(clear.map((n) => name(n.midi)))],
             "hint",
           );
           $("keep").hidden = false;
-          lab.announce(`Heard ${clear.length} note${clear.length === 1 ? "" : "s"}.`);
+          lab.announce(
+            `Heard ${clear.length} note${clear.length === 1 ? "" : "s"}.`,
+          );
         }
       } catch (error) {
         $("guess-main").textContent = error.message;
@@ -2953,7 +3048,8 @@
       carried: { value: async () => ({}) },
       result: {
         value: (result) => {
-          if (mode.alive) realLab.result(result);
+          // With what the modes before it reported.
+          if (mode.alive) realLab.result(result, { part: mode });
         },
       },
     });
@@ -3011,12 +3107,14 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  function choose(name) {
-    if (!MODES[name] || name === stage.dataset.source) return;
-    store.source = name;
-    writeStore();
-    start(name);
-  }
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (name) =>
+    loaded.then(() => {
+      if (!MODES[name] || name === stage.dataset.source) return;
+      store.source = name;
+      writeStore();
+      start(name);
+    });
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.source));
   // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).

@@ -26,9 +26,30 @@ vi.mock("firebase/firestore", () => ({
     return answer();
   },
   deleteDoc: removed,
+  query: () => ({}),
+  where: () => ({}),
+  getDocs: async () => {
+    written("read");
+    return {
+      empty: stored === null,
+      metadata: { fromCache: false },
+      docs: stored ? [{ id: "room", ref: {}, data: () => stored }] : [],
+    };
+  },
+  writeBatch: () => ({
+    delete: () => written("delete"),
+    update: () => {},
+    commit: async () => {},
+  }),
 }));
 
-import { addSegment, createRoom, joinRoom, savedTitle } from "./live";
+import {
+  addSegment,
+  createRoom,
+  deleteMyRooms,
+  joinRoom,
+  savedTitle,
+} from "./live";
 
 const person = (id: string, name: string) =>
   ({ id, name, isGuest: false }) as AppUser;
@@ -98,4 +119,21 @@ it("a lesson without a title is saved under the other person's name", async () =
 it("a phrase keeps the time it's given, in the host's clock", async () => {
   await addSegment(db, "room", person("ben", "Ben"), "Yes", 40_000);
   expect(written.mock.calls[0]![0]).toMatchObject({ text: "Yes", at: 40_000 });
+});
+
+it("deleting the host's account ends a lesson still open before its transcript goes", async () => {
+  await deleteMyRooms(db, "ana");
+  const steps = written.mock.calls.map(([step]) => step as unknown);
+  const end = steps.findIndex(
+    (step) => (step as { status?: string }).status === "ended",
+  );
+  expect(end).toBeGreaterThan(-1);
+  expect(steps.indexOf("delete")).toBeGreaterThan(end);
+
+  written.mockClear();
+  stored = { ...stored, status: "ended" };
+  await deleteMyRooms(db, "ana");
+  expect(written).not.toHaveBeenCalledWith(
+    expect.objectContaining({ status: "ended" }),
+  );
 });

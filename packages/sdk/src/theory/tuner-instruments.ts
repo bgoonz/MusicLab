@@ -21,8 +21,11 @@ export interface TunerInstrument {
   label: string;
   group: "Chromatic" | "Guitar" | "Bass" | "Ukulele" | "Strings" | "Winds";
   courses: readonly TunerCourse[];
-  /** Written pitch. Omitted for concert-pitch instruments. */
-  transpose?: "Bb" | "Eb" | "F";
+  /**
+   * Written pitch: a key, or semitones for the low saxes, written an octave above the others in their key.
+   * Omitted for concert-pitch instruments.
+   */
+  transpose?: "Bb" | "Eb" | "F" | number;
 }
 
 const strings = (
@@ -215,17 +218,31 @@ export const TUNER_INSTRUMENTS: readonly TunerInstrument[] = [
   },
   {
     id: "bb-wind",
-    label: "B♭ trumpet, clarinet, sax",
+    label: "B♭ trumpet, clarinet, soprano sax",
     group: "Winds",
     courses: [],
     transpose: "Bb",
   },
   {
+    id: "bb-tenor",
+    label: "B♭ tenor sax",
+    group: "Winds",
+    courses: [],
+    transpose: 14,
+  },
+  {
     id: "eb-wind",
-    label: "E♭ alto or bari sax",
+    label: "E♭ alto sax",
     group: "Winds",
     courses: [],
     transpose: "Eb",
+  },
+  {
+    id: "eb-baritone",
+    label: "E♭ baritone sax",
+    group: "Winds",
+    courses: [],
+    transpose: 21,
   },
   {
     id: "f-horn",

@@ -117,6 +117,7 @@ export function MediaPanel({
   onState,
   onFile,
   onOwnPause,
+  onLeftRecording,
   onClose,
   separator,
   stemsQuote,
@@ -149,6 +150,8 @@ export function MediaPanel({
    * passage's end. A pause without it may be the phone's (headphones going away; ToolFrame, M7).
    */
   onOwnPause?: () => void;
+  /** The panel closed while "Record yourself" ran: what it has, and its seconds. It is the musician's playing. */
+  onLeftRecording?: (file: File, seconds: number) => void;
   onClose: () => void;
   /**
    * Separates a song into stems at the app's service (stems.ts); absent where that isn't set up.
@@ -190,6 +193,8 @@ export function MediaPanel({
   const media = useRef<HTMLVideoElement>(null);
   const ownPause = useRef(onOwnPause);
   ownPause.current = onOwnPause;
+  const leftRecording = useRef(onLeftRecording);
+  leftRecording.current = onLeftRecording;
   const graph = useRef<MediaGraph | null>(null);
   const [file, setFile] = useState<{
     url: string;
@@ -213,6 +218,7 @@ export function MediaPanel({
   /** Record yourself (offer `record`): the recording running now and when it started. */
   const recorder = useRef<Recording | null>(null);
   const [recordingSince, setRecordingSince] = useState<number | null>(null);
+  const recordedFrom = useRef(0);
   const [recordedSeconds, setRecordedSeconds] = useState(0);
   const [peaks, setPeaks] = useState<number[]>([]);
   const [duration, setDuration] = useState(0);
@@ -420,7 +426,7 @@ export function MediaPanel({
     const gap = passGap.current;
     return () => gap.cancel();
   }, []);
-  // A recording still running when the panel closes is thrown away, and the microphone let go.
+  // A recording still running when the panel closes ends there and is handed over, and the microphone let go.
   // One still waiting for the permission prompt is thrown away when the answer comes (record).
   const starter = useRef(recordingStarter());
   const mounted = useRef(true);
@@ -428,9 +434,10 @@ export function MediaPanel({
     mounted.current = true;
     return () => {
       mounted.current = false;
-      recorder.current?.cancel();
-      recorder.current = null;
+      void stopRecording();
     };
+    // stopRecording reads refs only. -- why: once, as the panel closes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     if (recordingSince === null) return;
@@ -466,7 +473,8 @@ export function MediaPanel({
         if (recorder.current === started) void stopRecording();
       };
       setRecordedSeconds(0);
-      setRecordingSince(Date.now());
+      recordedFrom.current = Date.now();
+      setRecordingSince(recordedFrom.current);
     } catch (error) {
       recorder.current = null;
       setError(recordError(error));
@@ -479,8 +487,14 @@ export function MediaPanel({
     const running = recorder.current;
     if (!running) return;
     recorder.current = null;
+    const seconds = (Date.now() - recordedFrom.current) / 1000;
     setRecordingSince(null);
     const recorded = await running.stop();
+    // Left meanwhile: there is no player to open it in.
+    if (!mounted.current) {
+      if (recorded.size) leftRecording.current?.(recorded, seconds);
+      return;
+    }
     if (!recorded.size) {
       setError(t("Nothing was recorded. Check the microphone and try again."));
       return;
@@ -1268,7 +1282,7 @@ export function MediaPanel({
     setRange(clampLoop(next.start, next.end, duration));
   }
 
-  /** A recording under way keeps the player: a file dropped then would throw it away, or be replaced by it. */
+  /** A recording under way keeps the player: its Stop is there, and Close or a dropped file would end it. */
   const capturing = recordingSince !== null || linkSeconds !== null;
 
   function drop(event: DragEvent) {
@@ -1339,9 +1353,11 @@ export function MediaPanel({
                 ? t("Open a recording to practice with")
                 : t("Open a song or video to practice with"))}
           </strong>
-          <button type="button" className={c("link small")} onClick={onClose}>
-            {t("Close")}
-          </button>
+          {!capturing && (
+            <button type="button" className={c("link small")} onClick={onClose}>
+              {t("Close")}
+            </button>
+          )}
         </div>
       )}
       {!file && !busy && (
@@ -1502,13 +1518,15 @@ export function MediaPanel({
                 })}
               </span>
             )}
-            <button
-              type="button"
-              className={c("link small media-close")}
-              onClick={onClose}
-            >
-              {t("Close")}
-            </button>
+            {!capturing && (
+              <button
+                type="button"
+                className={c("link small media-close")}
+                onClick={onClose}
+              >
+                {t("Close")}
+              </button>
+            )}
           </div>
           <video
             key={file.url}

@@ -263,6 +263,54 @@ describe("moveDeviceTools", () => {
     expect(moved?.currentVersionId).toBe(versions[0]!.id);
   });
 
+  it("goes on with a tool that was copied in part, under a new id too", async () => {
+    for (const taken of [false, true]) {
+      const device = store("guest-part");
+      const account = store("uid-part");
+      for (const body of ["v1", "v2", "v3"])
+        await device.tools.addVersion({
+          tool: tool("part", "Part", body),
+          label: body,
+          kind: "changed",
+        });
+      if (taken)
+        await account.tools.addVersion({
+          tool: tool("part", "Another one"),
+          label: "Built",
+          kind: "created",
+        });
+      const add = account.tools.addVersion.bind(account.tools);
+      let copied = 0;
+      account.tools.addVersion = async (input) => {
+        if (copied === 2) throw new Error("offline");
+        copied += 1;
+        return add(input);
+      };
+      const renamed = new Map<string, string>();
+      let kept: [string, string][] = [];
+      const keep = () => (kept = [...renamed]);
+      await expect(
+        moveDeviceTools(device, account, undefined, renamed, keep),
+      ).rejects.toThrow("offline");
+      // The page was closed: only what was kept is known.
+      account.tools.addVersion = add;
+      await moveDeviceTools(device, account, undefined, new Map(kept));
+      const tools = await account.tools.list();
+      expect(tools).toHaveLength(taken ? 2 : 1);
+      const id = taken ? kept[0]![1] : "part";
+      expect((await account.tools.versions(id)).map((v) => v.label)).toEqual([
+        "v1",
+        "v2",
+        "v3",
+      ]);
+      expect((await account.tools.current(id))?.label).toBe("v3");
+      expect((await account.tools.get(id))?.basedOn).toBe(
+        taken ? "part" : undefined,
+      );
+      expect(await device.tools.list()).toEqual([]);
+    }
+  });
+
   it("recognizes a copy under the same id from an earlier attempt", async () => {
     const device = store("guest-4");
     const account = store("uid-4");
@@ -545,6 +593,28 @@ describe("bestOfBoth (C-1)", () => {
         tally(was),
       ),
     ).toEqual(tally((was + "11" + "000").slice(-100)));
+  });
+
+  it("a Reset on this device stays when another one changed something else", () => {
+    const base = { bpm: 80, tally: { fifth: "110", sixth: "01" } };
+    expect(
+      bestOfBoth(
+        { bpm: 90, tally: { fifth: "110", sixth: "011" } },
+        { bpm: 80, tally: { octave: "1" } },
+        "",
+        true,
+        base,
+      ),
+    ).toEqual({ bpm: 90, tally: { octave: "1", sixth: "1" } });
+    expect(
+      bestOfBoth(
+        { bpm: 90, tallies: { note: { C: "1" } } },
+        { bpm: 80, tallies: {} },
+        "",
+        true,
+        { bpm: 80, tallies: { note: { C: "1" } } },
+      ),
+    ).toEqual({ bpm: 90, tallies: { note: {} } });
   });
 
   it("takes whichever side has data", () => {

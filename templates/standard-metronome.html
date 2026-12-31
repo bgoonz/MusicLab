@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.",
@@ -1101,7 +1101,11 @@
   document.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.target.closest?.("input, select, textarea, [contenteditable]"))
+    if (
+      event.target.closest?.(
+        "input:not([type=checkbox]), select, textarea, [contenteditable]",
+      )
+    )
       return;
     event.preventDefault();
     const step = (event.key === "ArrowUp" ? 1 : -1) * (event.shiftKey ? 5 : 1);

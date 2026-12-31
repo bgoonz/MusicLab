@@ -104,6 +104,9 @@ export function PostPage() {
       setPost(undefined);
       setComments([]);
       setTools([]);
+      // Nor what was being written to it.
+      setDraft("");
+      setReplyTo(null);
     }
     shownPost.current = postId;
     setLoadError(null);
@@ -184,7 +187,8 @@ export function PostPage() {
       setHasProfile(false);
       return null;
     });
-    if (!added) return;
+    // Sent, but another post is open by now.
+    if (!added || shownPost.current !== postId) return;
     setComments((list) => [...list, added]);
     setDraft("");
     setReplyTo(null);

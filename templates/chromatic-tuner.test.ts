@@ -8,7 +8,7 @@ import {
   noteName,
   type TuningOptions,
 } from "../packages/sdk/src/theory/tuning";
-import { TUNER_INSTRUMENTS } from "../packages/sdk/src/theory/tuner-instruments";
+import { tunerInstrument } from "../packages/sdk/src/theory/tuner-instruments";
 
 /**
  * The Drone's Measure my notes: its finish() (cut out of the template and run with stand-ins for the
@@ -53,10 +53,16 @@ function measure(
     "tuning",
     "draw",
     "reportTones",
-    `${cut(drone, "function finish()")}; return finish;`,
+    `${cut(drone, "function finish(")}; return finish;`,
   )(
     { points: () => points },
-    { midi: 69, start: 1, last: 1 + 39 * 0.05 },
+    {
+      midi: 69,
+      start: 1,
+      last: 1 + 39 * 0.05,
+      tuning: droneTuning,
+      over: "A (just)",
+    },
     tones,
     element,
     {
@@ -92,6 +98,80 @@ describe("Drone: Measure my notes", () => {
       drone,
     )![1]!;
     expect(stop).toContain("trace.stop()");
+  });
+});
+
+/** A long tone held while Move through the keys (or a hand on Note) changes the drone under it. */
+describe.each([
+  ["the Drone", "chromatic-tuner.html", "function droneMode("],
+  [
+    "its example",
+    "../packages/generator/examples/intonation-drone.html",
+    "function retune()",
+  ],
+])("%s: a note held as the drone moves on", (_, file, after) => {
+  it("is measured against the drone it was held over, and the rest by itself", () => {
+    const fields: Record<string, any> = {
+      root: { value: "A" },
+      tuning: { value: "just" },
+      hold: { value: 2 },
+      name: { textContent: "A" },
+      last: { textContent: "" },
+    };
+    let hear: (reading: { hz: number; time: number }) => void = () => {};
+    let now = 0;
+    const third = 220 * 1.25; // a pure third over A
+    const tones: { midi: number; offset: number; over?: string }[] = [];
+    const scope: Record<string, any> = {
+      $: (id: string) => (fields[id] ??= standIn()),
+      measuring: () => true,
+      tones,
+      drones: [],
+      tuning: () => ({
+        reference: 440,
+        temperament: "just",
+        key: fields.root.value,
+      }),
+      label: () => (fields.name.textContent = fields.root.value),
+      trace: {
+        points: () =>
+          Array.from({ length: Math.round(now * 20) }, (_, i) => ({
+            time: i / 20,
+            pitch: exactPitch(third),
+            clarity: 0.95,
+          })),
+      },
+      lab: {
+        analysis: { stability },
+        mic: { onPitch: (fn: typeof hear) => (hear = fn) },
+        score: {
+          pitch: (hz: number) => ({ midi: Math.round(exactPitch(hz)) }),
+          cents: centsFromNote,
+        },
+        tuning: { current: null, name: () => "C♯" },
+        announce: () => {},
+      },
+    };
+    const { retune, finish } = runScript(
+      `let tone = null;
+       ${cutScript(file, "function retune()", after)}
+       ${cutScript(file, "function finish(", after)}
+       ${cutScript(file, "lab.mic.onPitch(", "const trace = lab.analysis")}
+       return { retune, finish };`,
+      scope,
+    );
+    const holdTo = (end: number) => {
+      for (; now < end; now += 0.05) hear({ hz: third, time: now });
+    };
+    holdTo(3);
+    fields.root.value = "Bb";
+    retune();
+    expect(tones).toHaveLength(1);
+    expect(Math.abs(tones[0]!.offset)).toBeLessThanOrEqual(1);
+    if (tones[0]!.over) expect(tones[0]!.over).toBe("A (just)");
+    holdTo(4); // the rest: too short to count
+    finish();
+    expect(tones).toHaveLength(1);
   });
 });
 
@@ -349,9 +429,9 @@ describe("Tuner: what it listens for and what it says", () => {
     const set: Record<string, string | undefined> = {};
     const tool = runScript(
       `const TENOR_SAX = 14, BARITONE_SAX = 21;
-       ${cutTuner("const WRITTEN_ABOVE =", "const writtenAbove =", "const wind =", "const INSTRUMENTS =", "const spell =", "const accidentals =", "const chosen =", "const holding =", "const target =", "function options(", "function describe(", "function showTuning(", "function apply(")}
+       ${cutTuner("const WRITTEN_ABOVE =", "const writtenAbove =", "const spell =", "const accidentals =", "const chosen =", "const holding =", "const target =", "function options(", "function describe(", "function showTuning(", "function apply(")}
        const nameTargets = () => {}, relabel = () => {}, reference = () => ({});
-       apply(); return { options, writtenAbove, INSTRUMENTS };`,
+       apply(); return { options, writtenAbove };`,
       {
         $: (id: string) => (fields[id] ??= {}),
         targetName: () => "",
@@ -361,7 +441,7 @@ describe("Tuner: what it listens for and what it says", () => {
           removeAttribute: (name: string) => (set[name] = undefined),
         },
         lab: {
-          tuning: { instruments: TUNER_INSTRUMENTS, name: noteName, set() {} },
+          tuning: { instrument: tunerInstrument, name: noteName, set() {} },
         },
       },
     );
@@ -544,5 +624,61 @@ describe("Drone: its result", () => {
     expect(last.textContent).toBe("");
     short(5.2);
     expect(last.textContent).toBe("Held 5.2 s. Hold it for 8 s to measure it.");
+  });
+});
+
+describe.each([
+  ["Tuner", "chromatic-tuner.html"],
+  [
+    "the builder's example",
+    "../packages/generator/examples/chromatic-tuner.html",
+  ],
+])("%s: the hold timer with Any note", (_, file) => {
+  /** Plays [note or null for silence, milliseconds] in tune, a reading every 50 ms; the holds in seconds. */
+  function play(notes: [number | null, number][]) {
+    const holds: (number | { seconds: number })[] = [];
+    const tool = runScript(
+      `let holdStart = null, lastInTune = 0, holdNote = null, nextHold = null, holdTarget = "", best = 99;
+       ${["const graceMs =", "function inTuneOn(", "function endLapsedHold(", "function finishHold("].map((head) => cutScript(file, head)).join("\n")}
+       return { inTuneOn, endLapsedHold };`,
+      {
+        $: () => ({ value: "0.3" }),
+        target: () => "",
+        holds,
+        BEST_MIN_SECONDS: 1,
+      },
+    );
+    let now = 1000;
+    for (const [note, length] of [...notes, [null, 1000] as const])
+      for (let at = 0; at < length; at += 50, now += 50) {
+        if (note !== null) tool.inTuneOn(note, now);
+        if (now % 100 === 0) tool.endLapsedHold(now);
+      }
+    return holds.map((hold) =>
+      typeof hold === "number" ? hold : hold.seconds,
+    );
+  }
+  it("starts again on another note, counted from where that note began", () => {
+    expect(
+      play([
+        [60, 3000],
+        [62, 2500],
+        [64, 4000],
+      ]),
+    ).toEqual([2.95, 2.45, 3.95]);
+    expect(play([60, 62, 64, 65, 67].map((note) => [note, 1000]))).toEqual([]);
+  });
+  it("forgives a stray reading, a wobble and a breath inside the grace period", () => {
+    expect(
+      play([
+        [60, 1500],
+        [72, 50],
+        [60, 1000],
+        [61, 150],
+        [60, 1000],
+        [null, 200],
+        [60, 1100],
+      ]),
+    ).toEqual([4.95]);
   });
 });

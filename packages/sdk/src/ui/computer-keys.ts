@@ -12,6 +12,8 @@
  * The pure helpers at the top are unit-tested; `createComputerKeys` wires them to the page.
  */
 
+import { isTyping } from "./typing";
+
 /** Physical key → semitones above the octave's C. */
 export const PIANO_CODES: Readonly<Record<string, number>> = {
   KeyA: 0,
@@ -110,8 +112,6 @@ export interface PlayableKeyboard extends HTMLElement {
   computerBase: number;
 }
 
-const EDITABLE =
-  "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 const shown = (element: Element) =>
   element.isConnected &&
   element.getClientRects().length > 0 &&
@@ -196,7 +196,7 @@ export function createComputerKeys() {
     )
       return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest(EDITABLE)) return;
+    if (isTyping(target)) return;
     const keyboard = refresh();
     if (!keyboard) return;
     event.preventDefault();
@@ -315,7 +315,7 @@ export function createComputerKeys() {
     claims(event: KeyboardEvent) {
       if (!(event.code in PIANO_CODES)) return false;
       const target = event.target instanceof Element ? event.target : null;
-      if (target?.closest(EDITABLE)) return false;
+      if (isTyping(target)) return false;
       return refresh() !== null;
     },
   };

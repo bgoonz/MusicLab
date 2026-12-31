@@ -489,3 +489,62 @@ describe("Sing Back: what it reports", () => {
     expect(mixed).toMatch(/^2 of 2 sung in tune/);
   });
 });
+
+describe("Sing-Back: the microphone goes off", () => {
+  function goesOff(over: Record<string, unknown>, answered = false) {
+    let changed: (on: boolean) => void = () => {};
+    const scope: Record<string, any> = {
+      $: page(),
+      current: { notes: [60] },
+      asked: 1,
+      listening: true,
+      segment: [],
+      micError: "",
+      buttons: vi.fn(),
+      endTake: vi.fn(),
+      lab: {
+        mic: { onChange: (then: typeof changed) => (changed = then) },
+        sound: { cancelScheduled: vi.fn() },
+      },
+      ...over,
+    };
+    scope.$("start").playing = true;
+    scope.$("skip").disabled = answered;
+    runScript(cut("lab.mic.onChange((on) =>"), scope);
+    changed(false);
+    return scope;
+  }
+  it("closes the open question without counting it", () => {
+    const scope = goesOff({});
+    expect([scope.listening, scope.asked]).toEqual([false, 2]);
+    expect(scope.buttons).toHaveBeenCalledWith("idle");
+    expect(scope.$("verdict").textContent).toContain("doesn't count");
+  });
+  it("leaves an answered question's verdict, and Hear it again doesn't listen", () => {
+    const scope = goesOff({ listening: false }, true);
+    expect(scope.asked).toBe(1);
+    expect(scope.micError).not.toBe("");
+  });
+  it("says nothing when Stop turned it off", () => {
+    expect(goesOff({ current: null }).micError).toBe("");
+  });
+});
+
+it("Sing-Back: a wrong note doesn't make the right ones around it wrong", () => {
+  const judge = runScript(`${cut("function judge(")} return judge;`, {}) as (
+    targets: number[],
+    notes: number[],
+    tolerance: number,
+  ) => { ok: boolean; sung: number | null }[];
+  const right = (targets: number[], notes: number[]) =>
+    judge(targets, notes, 25).map((r) => r.ok);
+  // E4 C4 G4 asked: A3 C4 G4 sung, there and an octave down.
+  expect(right([64, 60, 67], [57, 60, 67])).toEqual([false, true, true]);
+  expect(right([64, 60, 67], [45, 48, 55])).toEqual([false, true, true]);
+  expect(right([60, 67], [67, 67])).toEqual([false, true]);
+  // One octave for the whole answer, the first note's when nothing else tells.
+  expect(right([60, 72], [60, 60])).toEqual([true, false]);
+  expect(judge([60, 67], [49, 49], 25).map((r) => r.sung)).toEqual([61, 61]);
+  expect(judge([60, 67], [48], 25)[1]).toMatchObject({ sung: null, ok: false });
+  expect(right([60, 67], [])).toEqual([false, false]);
+});

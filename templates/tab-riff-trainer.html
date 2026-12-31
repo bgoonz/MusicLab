@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -388,6 +388,19 @@
     bass: "E1 A1 D2 G2",
   };
 
+  /**
+   * Whether a part without tab is for a bass: by its name, else by its notes, as they sound. A guitar tuned
+   * down reaches D2, one with seven strings B1, and a bass goes up past the C of a guitar's 5th string.
+   */
+  function forBass({ part = "", clef }, sounding) {
+    const lowest = Math.min(...sounding);
+    if (/\bbass\b|contrabass/i.test(part)) return true;
+    if (/guitar/i.test(part) && lowest >= 35) return false;
+    const highest = Math.max(...sounding);
+    if (highest < 48) return true;
+    return lowest < (clef === "bass" ? 40 : 35) && highest <= 67;
+  }
+
   // A passage of the musician's own score. Without tab of its own, its notes go on the highest string that
   // can play them, moved by octaves onto the neck.
   function tabOf(passage) {
@@ -396,7 +409,10 @@
       return { tab: text, tuning, capo };
     }
     const sounding = (pitch) => pitch + (passage.transpose ?? 0);
-    const bass = passage.notes.every((n) => sounding(n.pitches[0]) < 48);
+    const bass = forBass(
+      passage,
+      passage.notes.flatMap((n) => n.pitches.map(sounding)),
+    );
     const [low, high] = bass ? [28, 67] : [40, 88];
     const onNeck = (pitch) => {
       while (pitch < low) pitch += 12;

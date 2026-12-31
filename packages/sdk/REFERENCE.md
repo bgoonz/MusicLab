@@ -41,9 +41,8 @@ own: the SDK pieces share one clock, one audio engine and one look, and they wor
 | **The parts every tool has** (use them, don't hand-write them): the Start button with words, the mode switch, the Settings section, the Score / Streak / Best row, the answer words | `<lab-play-button kind>`, `<lab-mode-switch>`, `<lab-settings-section>`, `<lab-progress-row>`, `lab.answer` | — |
 
 Tools never fetch, download or embed media themselves (no network, no `<iframe>`): the app shows
-videos and files for them through `lab.video` and `lab.media`. `lab.youtube` and `lab.audio` are
-older, smaller versions of these two; they still work, but new tools use `lab.video` and
-`lab.media`.
+videos and files for them through `lab.video` and `lab.media` (`lab.youtube` and `lab.audio` are their
+older, smaller versions: not for new tools).
 
 ## Combining capabilities
 
@@ -239,7 +238,7 @@ controls musicians expect from slow-downer apps, and the tool can set all of the
 | `loopBetween(a, b?)` | Loop the passage between two markers (or ids, names or times in seconds), in either order; leave out `b` to loop up to the next marker (or the end). Turns looping on and jumps to the start, in one request. |
 | `state` | `{ loaded, kind: "none" \| "audio" \| "video", name, duration, time, playing, rate, start, end, loop, gap, transpose, focus, trainer, mirror, passes, markers, recorded?, source?, recording? }`. `recording` is `{ seconds, source: "microphone" \| "video" }` while the player records (null otherwise), so the tool can show its own state; `source` is where the open file came from: `"file"`, `"recorded"`, `"saved"` or `"link"`. A `"link"` recording is kept in memory only: the app never saves, separates or exports it, so hide your own saving and sharing for it. |
 | `peaks` | Loudest level (0–1) in each of up to 400 slices of the file, for drawing your own waveform (empty for very large files). |
-| `await transcribe({ from?, to?, lines?, onProgress? })` | The notes the app hears in the open file: `{ notes: [{ midi, time, duration, velocity }], seconds, truncated }`, several at once (chords too; Spotify's Basic Pitch). Leave out `from` and `to` for the passage the player loops. Times are seconds in the file. At most 90 s per call (it rejects a whole long file with no loop); the first call loads the model (a few seconds, once). Not exact on a full band mix: treat it as a guess to check by ear. Name chords with `lab.theory.chordsIn(notes)`. With `lines: true` it hears up to 6 minutes in one call and adds `lines: { solo, melody, bass, struck? }`, the same sound decoded one note at a time (`solo` for one instrument alone, `melody` and `bass` for a band), which holds long notes and hears repeated ones better: give them to `lab.notation.songScore`. `struck` is everything heard, but only the notes whose attacks are sure (fewer, and few that were never played): `songScore` writes each strum of one instrument's chords from it. Older apps leave `lines`, and apps from before `struck` leave `struck`, out. From a separated song each note also has `loudness`: how loud it was in its own part (1: as loud as the whole recording usually is). `songScore` plays its notes back by it. `onProgress(0–1)` follows the work. |
+| `await transcribe({ from?, to?, lines?, onProgress? })` | The notes the app hears in the open file: `{ notes: [{ midi, time, duration, velocity }], seconds, truncated }`, several at once (chords too; Spotify's Basic Pitch). Leave out `from` and `to` for the passage the player loops. Times are seconds in the file. At most 90 s per call (it rejects a whole long file with no loop, and hears the start of a longer passage: `truncated`); the first call loads the model (a few seconds, once). Not exact on a full band mix: treat it as a guess to check by ear. Name chords with `lab.theory.chordsIn(notes)`. With `lines: true` it hears up to 6 minutes in one call and adds `lines: { solo, melody, bass, struck? }`, the same sound decoded one note at a time (`solo` for one instrument alone, `melody` and `bass` for a band), which holds long notes and hears repeated ones better: give them to `lab.notation.songScore`. `struck` is everything heard, but only the notes whose attacks are sure (fewer, and few that were never played): `songScore` writes each strum of one instrument's chords from it. Older apps leave `lines`, and apps from before `struck` leave `struck`, out. From a separated song each note also has `loudness`: how loud it was in its own part (1: as loud as the whole recording usually is). `songScore` plays its notes back by it. `onProgress(0–1)` follows the work. |
 | `onChange(listener)` | Called when a file opens, playback starts or stops, any setting changes, a pass finishes, and about ten times a second while playing. Returns an unsubscribe function. |
 
 ```js
@@ -606,17 +605,7 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
 - A range set while paused plays from its start at the next `start()`.
 
-Scoring a tap against the beat:
-
-```js
-const expected = [];
-lab.clock.onBeat(({ time }) => expected.push(time));
-document.addEventListener("keydown", () => {
-  const now = lab.clock.inputTime();
-  const nearest = expected.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a));
-  console.log(`${Math.round((now - nearest) * 1000)} ms`); // negative = early
-});
-```
+To judge taps against the beat, use `lab.score.match` with `lab.clock.inputTime()` (its example below).
 
 ## `lab.timing`: how late the sound reaches the musician
 
@@ -673,7 +662,7 @@ Durations are Tone times (`"8n"`, `"2n"`) or seconds. `time` defaults to now.
 | `cancelScheduled()` | Silence the music now: drop notes queued ahead, release playing ones, fade tails and echoes. Drones carry on. `lab.clock`'s stop and pause call it. |
 | `stopAll()` | Silence everything: `cancelScheduled()` and stop every drone. |
 
-**Sampled instruments** (real recordings: the Salamander Grand Piano, the rest from MuseScore's SoundFont): `piano`, `electric-piano`,
+**Sampled instruments** (real recordings: the Salamander Grand Piano, VSCO 2's orchestra, guitars and basses from free libraries, the rest MuseScore's SoundFont): `piano`, `electric-piano`,
 `organ`, `vibraphone`, `marimba`, `nylon-guitar`, `steel-guitar`, `electric-guitar`,
 `acoustic-bass`, `electric-bass`, `violin`, `cello`, `strings`, `choir`, `trumpet`, `trombone`,
 `alto-sax`, `clarinet`, `flute`, `piccolo`, `oboe`, `bassoon`, `soprano-sax`, `tenor-sax`,
@@ -705,7 +694,7 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 | `melody(["C4", "E4", null, "G4"], { step: 0.5 })` | Notes in a row; `null` is a rest. |
 | `pattern(events, { beats })` | Anything else. `chord: true` means "the current chord" (comping). |
 | `grooves.rock` … `pop`, `ballad`, `swing`, `bossa`, `funk`, `"hip-hop"`, `samba`, `reggae`, `train`, `shuffle`, `"afro 6/8"`, `waltz`, `gospel`, `"12/8 blues"`, `motown`, `disco`, `"cha-cha"`, `"jazz waltz"`, `country`, `fusion` | One bar of drums: 4/4, except `waltz` and `"jazz waltz"` (3 beats, for `setMeter(3)`); `shuffle`, `"afro 6/8"`, `gospel` and `"12/8 blues"` are in triplets. |
-| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk`, `fusion` | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
+| `comping.sustain` … `pulse`, `charleston`, `"half notes"`, `anticipation`, `skank`, `bossa`, `shuffle`, `waltz`, `gospel`, `"12/8 blues"`, `offbeats`, `"cha-cha"`, `"jazz waltz"`, `country`, `funk`, `fusion`, `"hip-hop"`, `ballad` | One bar of chord rhythm (`skank`: 2 and 4; `country`: 2, 4 and a push; `funk`: sixteenth stabs; `waltz`: beats 2 and 3, 3/4; `"jazz waltz"`: 1 and the off-beat of 2). |
 | `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz`, `fusion`, `blues` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
 | `readStyle("medium swing, comping=pulse")` | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
@@ -878,8 +867,8 @@ the start of a bar (`| 3/4 Am / G |`, `| 6/8 C |`) changes the meter from there.
 `{ bars: [{ chords: [{ symbol, beat, beats }], section?, style?, meter? }], beatsPerBar,
 sections: [{ name, bar, style? }], chordAt(bar, beat), styleAt(bar), meterAt(bar), meterMap }` with
 repeats written out (bars in playing order; `chordAt` loops). `styleAt` is the style written for the
-bar's section (or null); `meterMap` is the time-signature changes as `lab.clock.setTempoMap` marks
-(empty when the meter never changes). Anything it
+bar's section (or null); `meterMap` is the time-signature changes, once through, as `lab.clock.setTempoMap` marks
+(empty when the meter never changes; add `bars.length` to each `bar` for the next time round). Anything it
 can't read throws a RangeError naming the bar, e.g. `bar 2: "Q7" isn't a chord symbol`: show it.
 
 ## `lab.theory`: music theory
@@ -1177,7 +1166,7 @@ button while it's on.
 | `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50) at A4 = 440, equal temperament; after `lab.tuning.set(…)` they follow that tuning and readings also carry `name` (written pitch, named as asked) and `written` (MIDI). `note` and `midi` stay sounding pitch. |
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level, bright }`; `bright` 0–1 is how much of it is above about 1 kHz (a clap is bright, a marimba or piano note dull; missing from an older app). |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
-| `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
+| `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user or an unplugged microphone: end a run scored by microphone then, unscored, and say so. |
 | `lab.mic.latency` | Seconds subtracted from mic times to correct this device's delay. Starts at what the app's sound check found (0 until it has run). Don't set it yourself unless you offer a manual nudge. |
 | `await lab.mic.calibrate()` | Run the app's sound check again (about 4 s). You rarely need it: it runs by itself. Resolves `{ ok: true, latencyMs, spreadMs, heard, clicks }` or `{ ok: false, reason: "not-heard", message, heard, clicks }`. A good result is saved for every tool on the device and applied at once. |
 
@@ -1219,7 +1208,7 @@ always stops receiving notes, even if `lab.midi.active` is false.
 Tuning options, taken by `lab.score.pitch`, `lab.score.cents`, these helpers and `<lab-tuner>`:
 `{ reference = 440 (A4 in Hz, 400–499), temperament = "equal" | "just" | "pythagorean" | [12 cent
 offsets, tonic first], key = "C" (concert pitch; the tonic for the temperament and movable do),
-transpose = 0 | "Bb" | "Eb" | "F" (written vs sounding: a B♭ trumpet's written D sounds C), accidentals = "key" | "sharp" | "flat" (**set `accidentals: "key"` for any name a musician reads**: real ♯ and ♭ signs, spelled as the written key spells them, or C♯ E♭ F♯ A♭ B♭ with no `key`; left out, letter names are plain-text sharps like "A#4", for comparing in code), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
+transpose = 0 | "Bb" | "Eb" | "F" | semitones (written vs sounding: a B♭ trumpet's written D sounds C; tenor sax 14, baritone sax 21), accidentals = "key" | "sharp" | "flat" (**set `accidentals: "key"` for any name a musician reads**: real ♯ and ♭ signs, spelled as the written key spells them, or C♯ E♭ F♯ A♭ B♭ with no `key`; left out, letter names are plain-text sharps like "A#4", for comparing in code), names = "letter" | "solfege" (fixed do: Re4) | "movable-do" (Do = the key) | any other
 `lab.theory.noteLabel` system (`"german"`, `"solfege-ti"`, `"ut"`, `"movable-do-la"`, `"chromatic-do"`,
 `"degree"`, `"degree-name"`, `"integer"`) }`. The other systems name written pitch in the written key
 (a B♭ trumpet in concert E♭ reads F major: sounding B♭ is `"5"` in `degree`); fixed ones keep the
@@ -1228,7 +1217,7 @@ octave, relative ones drop it. An unknown `names` throws `RangeError`.
 - `lab.tuning.frequency(midi, options)`: the frequency of a (sounding) note.
 - `lab.tuning.name(midi, options)`: its name as the player reads it.
 - `lab.tuning.temperaments`: the cent offsets for each named temperament.
-- `lab.tuning.instruments`: tunings for a chromatic tuner, `{ id, label, group, courses: [{ name, midi }], transpose? }`. `courses` are sounding MIDI notes in string order (empty for chromatic, and for B♭, E♭ and F winds, which set `transpose`). `lab.tuning.instrument(id)` is one of them, or null.
+- `lab.tuning.instruments`: tunings for a chromatic tuner, `{ id, label, group, courses: [{ name, midi }], transpose? }`. `courses` are sounding MIDI notes in string order (empty for chromatic and for winds, which set `transpose`). `lab.tuning.instrument(id)` is one of them, or null.
 - `lab.tuning.course(hz, id, heldName?)`: the nearest open string, `{ name, midi, note, cents }` with whole cents, or null for a chromatic instrument. Pass the previous `name` as `heldName` so it stays put until another string is clearly closer.
 - `lab.tuning.set(options)`: make these the tool's own tuning (throws `RangeError` on bad ones).
   From then on `lab.mic` readings (`note`, `midi`, `cents`, plus `name` and `written`),
@@ -1290,15 +1279,6 @@ tool only starts the mic. Without `live`, feed it with `.show(trace.points())` o
   `msPerBeat` is how much earlier (−) or later (+) they got each silent beat, `returnMs` where they
   were on the first beat after the silence, and `tendency` `"rushing"`, `"dragging"` or `"steady"`.
 
-```js
-const beats = [];
-lab.clock.onBeat(({ time }) => { beats.push(time); lab.sound.click(time); });
-lab.mic.onOnset(({ time }) => {
-  const { meanError } = lab.score.timing(beats, [time]);
-  if (meanError !== null) show(`${Math.round(meanError * 1000)} ms`);
-});
-```
-
 ### `lab.score.match`: early, late, missed, extra
 
 Compare what the player was meant to play with what they played. Each played event pairs with at
@@ -1340,8 +1320,13 @@ function onInput(time) {
   const note = result.results.find((r) => r.played?.index === played.length - 1);
   show(note ? lab.score.words(note.offsetMs) : "extra note");   // "You got it", or "42 ms late" when well off
 }
-document.addEventListener("keydown", () => onInput(lab.clock.inputTime()));
+document.addEventListener("keydown", (event) => {
+  if (event.code !== "Space" || event.repeat || !lab.clock.running) return;
+  event.preventDefault();   // or Space stops the clock
+  onInput(lab.clock.inputTime());
+});
 lab.mic.onOnset(({ time }) => onInput(time));
+lab.clock.on("start", () => { expected.length = played.length = 0; });   // each run is judged on its own
 lab.clock.on("stop", () => {
   const { score, bars, tendency } = lab.score.match(expected, played);   // final: unplayed notes are missed
   lab.result({ summary: `Score ${score}, ${tendency}`, measurements: { score } });
@@ -1399,6 +1384,7 @@ const tune = lab.reading.abc("T:Lightly Row\nM:4/4\nL:1/4\nK:G\nd B B2 | c A A2 
 score.setAttribute("abc", tune.toAbc());              // <lab-score>: note i is tune.notes[i]
 const written = tune.notes.map((n, i) => ({ pitch: n.pitches.at(-1), start: n.start, id: i }));
 let first = 0, bpm = 0;
+lab.clock.on("start", () => listener.clear());         // each try is judged on its own
 lab.clock.onBeat(({ time, bar, beat, bpm: played }) => { if (bar === 0 && beat === 0) [first, bpm] = [time, played]; });
 lab.clock.on("stop", () => setTimeout(() => {
   listener.flush();
@@ -1516,7 +1502,7 @@ Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there,
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
 changed setting), not on every frame. Saves close together (every step of a slider) are merged:
 the newest data is sent, at most a few times a second, and anything waiting is sent when the page
-is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
+is hidden. Call `load` once at startup: a save made before it answers is sent only if nothing was saved. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
 the failure. The app tells the musician once when the device can't keep it. Data over 100 KB isn't saved
 at all, and only the tool can say why: if its list can grow, `catch` that and ask the musician to delete something.
 
@@ -1736,9 +1722,8 @@ them as a form and passes chosen values back when it opens the tool.
 
 Keys are letters, digits and `_`. Use the same keys as the matching controls in the tool.
 
-The same form is behind **Link with settings** on a tool's page: a teacher picks values and copies a
-link (`?settings=…`) that opens the tool with them, as musictheory.net's exercise customizer does.
-The tool sees them exactly as a routine's values, so declaring settings is all it takes.
+**Link with settings** on a tool's page uses the same form: a teacher copies a link that opens the tool
+with chosen values, which the tool sees exactly as a routine's.
 
 | | |
 |---|---|
@@ -1746,14 +1731,20 @@ The tool sees them exactly as a routine's values, so declaring settings is all i
 | `lab.settings.preset` | `true` when a routine, or a shared link, opened the tool with values. |
 | `lab.settings.get(key)` | One value. |
 
-Apply them at startup, preferring the routine's values over what the tool saved for itself:
+Apply them at startup, preferring the routine's values over what the tool saved for itself. A routine's
+values never replace the musician's own: with a preset, save only progress over what was there.
 
 ```js
+let kept = null, best = 0;
 lab.load().then((saved) => {
+  kept = saved;
+  best = saved?.best ?? 0;
   const start = lab.settings.preset ? lab.settings.values : { ...lab.settings.values, ...saved };
   lab.clock.bpm = start.bpm;
   levelSelect.value = start.level;
 });
+const save = () => lab.save(lab.settings.preset
+  ? { ...kept, best } : { best, bpm: lab.clock.bpm, level: levelSelect.value });
 ```
 
 ## `lab.result(result)`: what happened this session
@@ -1772,6 +1763,9 @@ lab.result({
   correctItems: ["major 3rd ascending", "Bb"],    // answered right (the last 60 are kept): they move up a review box
 });
 ```
+
+A tool with several modes that each count from nothing passes `lab.result(result, { part })`, with a new value (an object
+or a number) each time a mode is opened: what the modes before it reported stays in the report.
 
 Keep results separate from `lab.save`: results describe this session, saved data is what the
 tool restores next time.
@@ -1957,7 +1951,7 @@ Every Practice Lab tool works the same way, so a musician learns it once. The fu
 ## UI components
 
 **Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
-visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
+visible `button.lab-primary`); Space does the same when no button, box, list or tick box has focus. 1–9 answer in `.lab-choices`.
 Enter presses the visible `button.lab-next` (also straight after an answer button was clicked), and Escape
 stops a running `<lab-play-button escape-stops>`.
 They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
@@ -1981,7 +1975,7 @@ letters to notes yourself, and don't add a "use your computer keyboard" mode: it
   tablet), the keyboard that plays shows a faint letter on each key it reaches and a line under it with
   the range and Z / X; **Hide letters** there turns the letters off (remembered on the device). Phones
   show neither.
-- **What it leaves alone:** keys typed in an `input`, `textarea`, `select` or contenteditable (and in
+- **What it leaves alone:** keys typed in a text or number box, a `select` or contenteditable (and in
   `<lab-staff-input>`), keys with Ctrl / Cmd / Alt, and any key your own handler already took: a tool that
   uses a letter itself (say R to roll) listens on `document` and calls `event.preventDefault()`. Space,
   digits, arrows and Enter are never piano keys. K plays C while a keyboard is on screen (Space still
@@ -2056,7 +2050,7 @@ changed attribute, with no `change` event.
 | `<lab-tab notes="3@6 G3@4 \| C3@5+E3+G3:2 z 5@3h 7@3" tab="guitar" tuning capo written scale bars-per-line numbers rhythm open>` | Guitar or bass tab on its own, each note on the string given, with bends, slides, hammer-ons, pull-offs, vibrato, dead notes, palm mutes and harmonics, wrapped into numbered lines (below) | `.show(notes)`, `.notes` → `[{ positions: [{ string, fret, midi, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, held?, bar }]`, `.bars`, `.lines`, `.highlight(i, mark)`, `.clear()`, `.loop(from, to)`, `.playing(bar)` (soft shading on the bar being played; `null` clears), `.barElement(bar)` (that shading, to scroll to), `.cursor(i, string)`, `.room(px)`, `.roomTop`, `.noteElement(i)`, `pick` event |
 | `<lab-score abc="…" clock start-bar="0" selectable hide="current" layout="line" tab="guitar">` (or `notes`, `clef`, `key`, `meter`, `length`, `tuning`, `capo` like `<lab-staff>`) | Interactive score (below) | `.notes`, `.expected()`, `.mark(result)`, `.highlight()`, `.clear()`, `.select()`, `.selection`, `.measureBox(m)`; `select` → `{ from, to }`, `render` |
 | `<lab-sheet controls picker wait scrolls look-ahead tap="bars" no-title instrument="piano">` | A whole MusicXML score from a notation program (several parts, pages, repeats), drawn properly and played with a cursor (below). For short generated passages use `<lab-score>` | `await .load(text \| File \| bytes)` → `{ title, bars, parts, staves, bpm }`, `.play({ from, to, loop, countIn, click, rate, ramp, rampTo })`, `.stop()`, `.configure(options)`, `.options`, `.wait({ from, to, loop, parts, staves })`, `.expected`, `.adjust({ rate, click, loop, ramp })`, `.mute(part, on, staff)`, `.showBar(bar)`, `.lineBox(bar)` → `{ top, bottom }`, `.bpmAt(bar)`, `.following`, `.markBars({ from, to } | null)`, `.textOf(file)`, `.isolate({ part, staff } | null)`, `.isolated`, `.zoom`, `.layout`, `.setFullPage(on)`, `.fullPage`, `.info`, `.xml`, `.fileName`, `.playing`; `load`, `layout`, `move` → `{ bar, pass, rate, bpm, notes }`, `follow` → `{ following }`, `played` → `{ midi, result }`, `isolate` → `{ isolated, name }`, `bar` → `{ bar, to }` with `tap="bars"`, `stop` → `{ right, wrong }` after wait mode |
-| `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`, whose time is the seconds played since the count-in; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }`, `change` → `{ lanes }` (save them with `lab.save`) |
+| `<lab-lanes source="media" seconds="8" editable>` (`source` is `media`, `video` or `clock`, whose time is the seconds played since the count-in; without one, set `.time`) | Timed chords, lyrics or cues in named lanes, sliding past a playhead a quarter of the way in; what's sounding is highlighted (`aria-current`). Tapping an item seeks the player there. With `editable`, a focused item moves with ← → (Shift: a second) and Delete removes it | `.show([{ name, items: [{ time, end?, text, words? }] }])` (seconds; an item lasts until the next unless it has `end`; a lyric line can add `words: [{ time, text }]`, each word's start in seconds, and the word being sung lights up karaoke-style, `.lab-lane-word-current`, with those already sung `.lab-lane-word-sung`; screen readers hear the line, not each word), `.place(lane, text, time = now)` to tap chords in while listening, `.seek(s)`, `.time`, `.lanes`; `seek` → `{ time }` (`preventDefault()`: the player stays put), `change` → `{ lanes }` (save them with `lab.save`) |
 | `<lab-note-highway for="keys" lead="3">` (or `from`/`to` like `<lab-keyboard>`) | Notes fall onto a line and land when they should be played, Synthesia-style. Put it right above a `<lab-keyboard id="keys">`: with `for`, each note falls over its own key (and follows the keyboard's octave window on a phone). Or put it right above a `<lab-fretboard id="neck">` with `for="neck"`: each note falls onto its fret, shows the fret number (and the string number in its corner) and is coloured by string; give `{ string, fret }` (string 0 is the lowest, as `<lab-fretboard>`'s `mark` takes it) or just a pitch, which goes on the highest string that reaches it (notes off the neck are left out). Moves while `lab.clock` runs; screen readers hear the next note ("G2, string 6 fret 3") | `.show([{ time, pitch, duration?, id?, string?, fret? }])` (audio-clock times, as `score.expected()` and clock callbacks give), `.mark(result)` colours by `lab.score.match` id, `.clear()`, `.notes` |
 | `<lab-pitch-trace live seconds="6" targets="A4 C5" tolerance="20" from="G3" to="D5">` | Pitch over time, newest at the right: a line on every semitone, target notes with a shaded band of ± `tolerance` cents, the trace green where it sits on a target. `live` follows `lab.mic` (needs the microphone permission and `lab.mic.start()`); `from`/`to` fix the range (otherwise it fits the targets and what was heard). Screen readers hear the last note and how far off it was | `.add({ time, pitch, clarity? })` (pitch as fractional MIDI, as in `lab.analysis`), `.show(points)`, `.clear()`, `.points` |
 | `<lab-shelf shelf="riffs" empty="Nothing kept yet" current="mem-…" no-rename no-delete no-size>` | One `lab.memory` shelf for the musician, last changed first: each item's name, date and file size (`no-size` leaves the size out; or "file on another device"), with Rename (Enter saves, Escape cancels) and Delete (at once, with Undo for 8 seconds; it asks first only when the file is on another device and couldn't come back). The open item (`current`) is highlighted. Updates itself when the tool changes the shelf | `open` → `{ item }`, `delete` → `{ item }`, `change` → `{ items }`; `.items`, `.current` (id), `.refresh()` |

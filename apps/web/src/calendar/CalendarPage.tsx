@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings/settings";
 import { usePageMeta } from "../app/page-meta";
+import { MoveBanner } from "../app/account/move-to-account";
 import { RoutinesSection } from "../practice/RoutinesSection";
 import {
   addDays,
@@ -480,6 +481,9 @@ export function CalendarPage() {
             : ""}
         </p>
       ) : null}
+
+      {/* Practiced before signing in: this account's calendar doesn't have it yet. */}
+      <MoveBanner onMoved={() => void saveQueue.current.then(reload)} />
 
       {(saveError || error) && (
         <Notice

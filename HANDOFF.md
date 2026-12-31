@@ -38,16 +38,21 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 5, the other shares (`claude/bug-hunt-round-5`, 31 December)
+## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
-About 180 fixes from round 5, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. The kinds of fault, why they were missed and
-what behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-5). No migration, rule, limit or stored data changes.
-If the page tips' "?" stays away on a page, look at `app/frame/PageTip.tsx`: its texts now load after the page works.
-
-**Next step:** land it, then round 6, a full pass with fresh eyes. The fixes in files the builds branch has open wait for that branch (listed in the plan).
+The light pass: seven faults, none serious. A routine's recap keeps the score of every mode of a tool; what a pupil did before signing in is still found after it (shared link, Calendar, a routine left
+halfway); Chord Play-Along's keys go on after another chart is picked. Parts **sandbox, worker, app** (the Worker only for one example the AI learns from); not live until `land` writes its rollback row.
+Go back all together, the app first, to `17071b4e`. No Worker code, migration, rule, limit or stored data changes.
+What was found and why it was missed: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+**Next:** another pass, as this one found something; the hunt ends with a full broad pass that finds nothing new.
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
+- 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
+- 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
+- 31 Dec — Live lessons (`claude/live-lesson-camera-stays-off`): a reload keeps the microphone and camera off when they were (not known: both off), and after Leave the lesson opens at the sound check. `apps/web/src/live/this-tab.ts`. App only; live when its rollback row says so.
+- 31 Dec — Bug hunt, round 5, about 180 fixes, live (`2a3448c4`); go back all together, the app first. If the page tips' "?" stays away, look at `app/frame/PageTip.tsx`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-5).
 - 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
@@ -133,7 +138,7 @@ builder spends those first, for anyone, and is as today once they are gone.
   pool nor their free builds can pay; a signed-out visitor's key works the same way (`free-then-key.ts`).
 - **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
   [how](docs/plans/monthly-build-pool.md#if-0027-is-taken).
-- **Later on 31 December:** bug hunt round 5 merged in; only the translation files overlapped.
+- **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
 
 **Next step:** **ask Bryan** and land `sandbox,worker,app` with the words of that answer in `--bryan-ok`. The cloud session noted a yes on
 30 December to migration 0027 (two new, empty tables) and to switching on, but no later session could confirm it, so don't use that one. The migration hasn't run.
