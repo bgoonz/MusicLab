@@ -125,6 +125,50 @@ test("the pool running out as a build starts asks for an account or a key", asyn
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
+for (const known of [true, false])
+  test(`a free fix there's no room for gets a plain word, not an error (${known ? "the app knows" : "the Worker says so"})`, async ({
+    page,
+  }) => {
+    await mockWorker(page, { open: true });
+    const asked: unknown[] = [];
+    // The build works; its tool reports an error, and the fix after it can't be paid.
+    await page.route("**/free/generate", (route) => {
+      const { mode } = route.request().postDataJSON() as { mode: string };
+      asked.push(mode);
+      if (mode === "repair")
+        return route.fulfill({
+          status: 401,
+          json: { error: "Free AI needs an account.", code: "signed_out" },
+        });
+      const broken = {
+        ...tool,
+        html: `${tool.html}<script>throw new Error("Boom")</script>`,
+      };
+      return route.fulfill({
+        contentType: "application/x-ndjson",
+        body: `${JSON.stringify({ type: "tool", tool: broken, summary: "Here it is.", cost: { paid: false, kind: "build" } })}\n`,
+      });
+    });
+    await page.route("**/free/pool", (route) =>
+      route.fulfill({
+        json: known
+          ? { open: asked.length === 0, fixes: false }
+          : { open: true, fixes: true },
+      }),
+    );
+    await buildFromHome(page);
+    await expect(page.getByTestId("ai-notice")).toContainText(
+      "This tool can't be fixed for free right now. It stays as it is.",
+      { timeout: 20_000 },
+    );
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(".request-error")).toHaveCount(0);
+    await expect(toolFrame(page).locator("#ok")).toHaveText(
+      "Tap Trainer works",
+    );
+    expect(asked).toEqual(known ? ["create"] : ["create", "repair"]);
+  });
+
 test("Pricing says what's free without an account only when it's offered", async ({
   page,
 }) => {
