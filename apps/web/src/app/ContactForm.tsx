@@ -159,7 +159,8 @@ export function ContactForm({
       return;
     }
     setState({ kind: "sent", delivery });
-    setMessage("");
+    // What was typed while it was on its way stays.
+    setMessage((now) => (now === message ? "" : now));
     if (delivery.pictures) picturesDone(delivery.pictures.ok, message);
   }
 

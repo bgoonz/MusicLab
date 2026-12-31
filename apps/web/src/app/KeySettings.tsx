@@ -4,7 +4,7 @@ import type {
   FreeStatus,
   ServerStatus,
 } from "@practice-lab/protocol";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { Payer } from "./ai-payer";
 import { maskKey } from "../services/secrets";
 import { FreeAiNote } from "./free-ai";
@@ -48,6 +48,8 @@ export function KeySettings({
   onClose,
   inline,
 }: KeySettingsProps) {
+  // Settings can show the form twice: in the page, and in the dialog over it.
+  const inputId = useId();
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<{
     tone: "good" | "bad" | "info";
@@ -229,12 +231,12 @@ export function KeySettings({
           void save();
         }}
       >
-        <label className="field-label" htmlFor="key-input">
+        <label className="field-label" htmlFor={inputId}>
           {savedKey ? t("Replace with a new key") : t("Your key")}
         </label>
         <div className={c("row")}>
           <input
-            id="key-input"
+            id={inputId}
             data-help-private
             type="password"
             autoComplete="off"

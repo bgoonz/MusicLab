@@ -427,6 +427,15 @@ const catalog: Catalog = {
   "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "Os créditos que você recebe aparecem em [Configurações › Plano e cobrança](/settings#billing).",
 
   // app/SettingsPage.messages.ts
+  "{count} tools": { one: "{count} ferramenta", other: "{count} ferramentas" },
+  "{count} setups": { one: "{count} configuração", other: "{count} configurações" },
+  "{count} lessons": { one: "{count} aula", other: "{count} aulas" },
+  "{count} routines": { one: "{count} rotina", other: "{count} rotinas" },
+  "{count} practice sessions": { one: "{count} sessão de prática", other: "{count} sessões de prática" },
+  "{count} planned weeks": { one: "{count} semana planejada", other: "{count} semanas planejadas" },
+  "{count} saved passages": { one: "{count} trecho salvo", other: "{count} trechos salvos" },
+  "{count} saved YouTube videos": { one: "{count} vídeo do YouTube salvo", other: "{count} vídeos do YouTube salvos" },
+  "{count} playlists": { one: "{count} playlist", other: "{count} playlists" },
   "Settings | Practice Lab": "Configurações | Practice Lab",
   "Your Practice Lab preferences.": "Suas preferências do Practice Lab.",
   "Saved in this browser.": "Salvo neste navegador.",
@@ -538,23 +547,26 @@ const catalog: Catalog = {
   "Adds what's in the file, except its settings. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.": "Adiciona o que está no arquivo, menos as configurações. Ferramentas com um id que você já usa entram como cópias; aulas e rotinas que você já tem são ignoradas.",
   "Import file": "Importar arquivo",
   "Reading the file…": "Lendo o arquivo…",
-  "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists ({skipped} already here, skipped).": "Importados: {tools} ferramentas, {lessons} aulas, {routines} rotinas, {sessions} sessões, {weeks} semanas planejadas, {videos} vídeos do YouTube e {playlists} playlists ({skipped} já existiam e foram ignorados).",
-  "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists.": "Importados: {tools} ferramentas, {lessons} aulas, {routines} rotinas, {sessions} sessões, {weeks} semanas planejadas, {videos} vídeos do YouTube e {playlists} playlists.",
+  "Imported {list} ({skipped} already here, skipped).": "Importado: {list} ({skipped} já existiam e foram ignorados).",
+  "Imported {list}.": "Importado: {list}.",
   "Clear this device": "Limpar este dispositivo",
   "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "Remove o que este navegador guardou de antes de você entrar (depois de mover para a sua conta, você não vai precisar).",
   "Clear device data": "Limpar dados do dispositivo",
   "Clear this device's guest data?": "Limpar os dados de visitante deste dispositivo?",
-  "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "Isso remove {tools} ferramentas, {lessons} aulas, {routines} rotinas, {passages} trechos salvos, {videos} vídeos do YouTube e {playlists} playlists que este navegador guardou antes de você entrar. O histórico de prática, o calendário, as partituras salvas e as configurações e o progresso das suas ferramentas dessa época também são apagados. Não é possível desfazer.",
+  "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "Isso remove o que este navegador guardou antes de você entrar: {list}. O histórico de prática, o calendário, as partituras salvas e as configurações e o progresso das suas ferramentas dessa época também são apagados. Não é possível desfazer.",
   "Clearing…": "Limpando…",
   "Cleared this device's guest data.": "Os dados de visitante deste dispositivo foram limpos.",
   "These can't be undone. Each one asks first and says exactly what goes.": "Não é possível desfazer. Cada opção pergunta antes e diz exatamente o que será apagado.",
   "Delete in bulk": "Apagar em massa",
   "Clear one area and keep the rest.": "Limpe uma área e mantenha o resto.",
-  "all your tools and their saved progress": "todas as suas ferramentas e o progresso salvo",
+  "all your tools and setups, and what every tool saved or kept for you (built-in tools too)": "todas as suas ferramentas e configurações, e o que qualquer ferramenta guardou para você (inclusive as que já vêm no app)",
+  "Any tools you published leave the Community too.": "As ferramentas que você publicou também saem da comunidade.",
+  "The export doesn't hold the files tools kept: “Download your files” does.": "A exportação não inclui os arquivos que as ferramentas guardaram: “Baixe seus arquivos” inclui.",
   "Delete all tools": "Apagar todas as ferramentas",
-  "all your lessons": "todas as suas aulas",
+  "all your lessons and their scores": "todas as suas aulas e as partituras delas",
   "Delete all lessons": "Apagar todas as aulas",
   "all your routines, practice history and calendar": "todas as suas rotinas, seu histórico de prática e seu calendário",
+  "Links you shared with students stop working, and the recaps sent back are deleted.": "Os links que você compartilhou com alunos param de funcionar, e os resumos que eles enviaram são apagados.",
   "Delete all routines": "Apagar todas as rotinas",
   "This deletes {what} from this browser. It can't be undone. Export first if you might want it back.": "Isso apaga {what} deste navegador. Não é possível desfazer. Exporte antes se talvez quiser de volta.",
   "This deletes {what} from your account on every device. It can't be undone. Export first if you might want it back.": "Isso apaga {what} da sua conta em todos os dispositivos. Não é possível desfazer. Exporte antes se talvez quiser de volta.",
@@ -565,9 +577,7 @@ const catalog: Catalog = {
   "Delete account…": "Apagar conta…",
   "Delete your account?": "Apagar sua conta?",
   "This deletes your account and everything in it:": "Isso apaga sua conta e tudo o que há nela:",
-  "{tools} tools with all their versions and saved progress": "{tools} ferramentas com todas as versões e o progresso salvo",
-  "{lessons} lessons, {routines} routines and {sessions} practice sessions": "{lessons} aulas, {routines} rotinas e {sessions} sessões de prática",
-  "{videos} saved YouTube videos and {playlists} playlists": "{videos} vídeos do YouTube salvos e {playlists} playlists",
+  "{count} tools with all their versions and saved progress": { one: "{count} ferramenta com todas as versões e o progresso salvo", other: "{count} ferramentas com todas as versões e o progresso salvo" },
   "Your settings, and the ratings and reviews you wrote in the Community": "Suas configurações, e as notas e avaliações que você escreveu na comunidade",
   "Routines you shared with students (their links stop working) and the recaps sent back": "As rotinas que você compartilhou com alunos (os links deixam de funcionar) e os resumos enviados de volta",
   "Recaps you sent to a teacher, and live lessons you hosted": "Os resumos que você enviou a um professor e as aulas ao vivo que você organizou",
@@ -926,7 +936,7 @@ const catalog: Catalog = {
   "Not published. Share it in the Community so other musicians can use it.": "Não publicada. Compartilhe na comunidade para que outros músicos possam usar.",
 
   // community/Ratings.tsx
-  "Your rating out of {max}": "Sua nota de 0 a {max}",
+  "Your rating out of {max}": "Sua nota de 1 a {max}",
   "{rating} out of {max}": "{rating} de {max}",
   "Couldn't save your review.": "Não foi possível salvar sua avaliação.",
   "Couldn't delete your review.": "Não foi possível apagar sua avaliação.",
@@ -1345,6 +1355,10 @@ const catalog: Catalog = {
   "This lesson may have been deleted.": "Esta aula pode ter sido excluída.",
   "Couldn't delete the lesson.": "Não foi possível excluir a aula.",
 
+  // lessons/LessonScores.tsx
+  "Couldn't remove the score.": "Não foi possível remover a partitura.",
+  "Removed \"{name}\".": "\"{name}\" removido.",
+
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**Quer uma ferramenta feita só para você?** Descreva um exercício em practicelabmusic.com e o Practice Lab cria. Entre com a mesma conta e ela aparece aqui em Suas ferramentas.",
   "Build your own on the website": "Crie a sua no site",
@@ -1454,6 +1468,7 @@ const catalog: Catalog = {
   "Filter by category": "Filtrar por categoria",
   "Find a saved video": "Buscar um vídeo salvo",
   "No saved videos match.": "Nenhum vídeo salvo corresponde.",
+  "{count} videos": { one: "{count} vídeo", other: "{count} vídeos" },
   "Uncategorized": "Sem categoria",
   "Edit": "Editar",
   "Add to lesson or routine": "Adicionar a uma aula ou rotina",
@@ -1487,7 +1502,6 @@ const catalog: Catalog = {
   "Every practice tool in your account.": "Todas as ferramentas de prática da sua conta.",
   "Every practice tool you've built, customized or imported.": "Todas as ferramentas de prática que você criou, personalizou ou importou.",
   "{shown} of {total}": "{shown} de {total}",
-  "{count} tools": { one: "{count} ferramenta", other: "{count} ferramentas" },
   "Search your tools": "Pesquisar suas ferramentas",
   "Open a tool file (.html) someone shared, or one you exported": "Abra um arquivo de ferramenta (.html) que alguém compartilhou, ou um que você exportou",
   "Import tool file": "Importar arquivo de ferramenta",
@@ -1542,10 +1556,8 @@ const catalog: Catalog = {
 
   // library/home/YourSetups.tsx
   "Your setups didn't load.": "Suas configurações não carregaram.",
-  "Removed \"{name}\".": "\"{name}\" removido.",
   "Couldn't remove the setup. Try again.": "Não foi possível remover a configuração. Tente de novo.",
   "Your setups": "Suas configurações",
-  "{count} setups": { one: "{count} configuração", other: "{count} configurações" },
   "{tool} · saved {when}": "{tool} · salva {when}",
   "Remove \"{name}\"": "Remover \"{name}\"",
 
@@ -1579,6 +1591,10 @@ const catalog: Catalog = {
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Seu microfone não captou o som de teste, então a outra pessoa não vai ouvir a si mesma. Se você também não ouviu, aumente o volume.",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Não deu para saber se seu microfone captou o som. Toque de novo quando não houver nenhum outro som.",
 
+  // live/remove-recording.ts
+  "Deleted the recording.": "Gravação excluída.",
+  "Couldn't delete the recording.": "Não foi possível excluir a gravação.",
+
   // practice/PlayRoutinePage.tsx
   "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher} não compartilha mais esta rotina, então o resumo não pode ser enviado. Sua prática foi salva.",
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "O armazenamento deste dispositivo está cheio, então esta prática não poderá ser retomada depois de recarregar a página. Salve quando terminar.",
@@ -1594,14 +1610,12 @@ const catalog: Catalog = {
   "Couldn't load this drill's tool.": "Não foi possível carregar a ferramenta deste exercício.",
 
   // practice/RoutinePage.tsx
+  "Couldn't save the routine.": "Não foi possível salvar a rotina.",
   "Removed \"{title}\" from the routine.": "\"{title}\" foi removido da rotina.",
   "A routine holds {count} steps. Take one out before bringing this one back.": "Uma rotina comporta {count} etapas. Remova uma antes de trazer esta de volta.",
   "Couldn't delete the routine.": "Não foi possível excluir a rotina.",
   "Add steps": "Adicionar etapas",
   "Add to the routine": "Adicionar à rotina",
-
-  // practice/RoutinesSection.tsx
-  "Couldn't save the routine.": "Não foi possível salvar a rotina.",
 
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Não foi possível compartilhar a rotina.",
@@ -1978,8 +1992,8 @@ const catalog: Catalog = {
   "Your audio: you choose a recording on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file.": "Seu áudio: você escolhe uma gravação deste dispositivo; o app toca e a ferramenta só vê em que ponto está e uma forma de onda aproximada, nunca o arquivo.",
   "Online video: nothing loads until you choose to. Then the player connects to the video's site (YouTube, TikTok, Facebook or Instagram), which sees that request like any embedded video. Nothing is downloaded.": "Vídeo online: nada carrega até você escolher. Então o player se conecta ao site do vídeo (YouTube, TikTok, Facebook ou Instagram), que vê esse pedido como o de qualquer vídeo incorporado. Nada é baixado.",
   "Your audio and video: you open a file on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file. It stays on this device unless you ask to separate a song's instruments or to write each one apart: then the song is sent to Practice Lab's service for that.": "Seu áudio e vídeo: você abre um arquivo deste dispositivo; o app toca e a ferramenta só vê em que ponto está e uma forma de onda aproximada, nunca o arquivo. Ele fica neste dispositivo, a menos que você peça para separar os instrumentos de uma música ou escrever cada um à parte: aí a música é enviada ao serviço do Practice Lab que faz isso.",
-  "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). It is saved to this device only when you press Save: in Practice Lab's own tools that press is enough, and for any other tool the app asks you first. Nothing is uploaded.": "Salvar arquivos: a ferramenta pode oferecer um arquivo que criou (um arquivo MIDI, uma gravação do som, um gráfico ou um registro). Ele só é salvo neste dispositivo quando você toca em Salvar: nas ferramentas do próprio Practice Lab isso basta, e em qualquer outra o app pergunta antes. Nada é enviado.",
-  "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound and nothing is uploaded.": "Gravar takes: quando você toca em gravar, o app grava você e mostra um aviso vermelho de Gravando com Parar. Os takes ficam neste dispositivo, listados abaixo da ferramenta, onde você pode tocar, renomear, salvar ou apagar; a ferramenta nunca recebe o som e nada é enviado.",
+  "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). It is saved to this device only when you press Save: in Practice Lab's own tools that press is enough, and for any other tool the app asks you first. Nothing is uploaded, unless you connected your own cloud storage in My files: then the file is saved there too.": "Salvar arquivos: a ferramenta pode oferecer um arquivo que criou (um arquivo MIDI, uma gravação do som, um gráfico ou um registro). Ele só é salvo neste dispositivo quando você toca em Salvar: nas ferramentas do próprio Practice Lab isso basta, e em qualquer outra o app pergunta antes. Nada é enviado, a menos que você tenha conectado seu próprio armazenamento na nuvem em Meus arquivos: nesse caso, o arquivo também é salvo lá.",
+  "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound. Nothing is uploaded, unless you connected your own cloud storage in My files: then a take you save goes there too.": "Gravar takes: quando você toca em gravar, o app grava você e mostra um aviso vermelho de Gravando com Parar. Os takes ficam neste dispositivo, listados abaixo da ferramenta, onde você pode tocar, renomear, salvar ou apagar; a ferramenta nunca recebe o som. Nada é enviado, a menos que você tenha conectado seu próprio armazenamento na nuvem em Meus arquivos: nesse caso, um take que você salvar também vai para lá.",
   "How to practice": "Como praticar",
   "What this tool uses": "O que esta ferramenta usa",
 
@@ -2045,7 +2059,6 @@ const catalog: Catalog = {
   "Playlist name": "Nome da playlist",
   "Create playlist": "Criar playlist",
   "No playlists yet.": "Ainda não há playlists.",
-  "{count} videos": { one: "{count} vídeo", other: "{count} vídeos" },
   "Done editing": "Concluir edição",
   "Edit playlist": "Editar playlist",
   "Rename playlist": "Renomear playlist",

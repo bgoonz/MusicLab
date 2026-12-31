@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { focusIfLost } from "../app/motion";
 import { useNavigate } from "react-router";
 import { explainError } from "../app/load-state";
 import { useServices } from "../app/services";
@@ -54,6 +55,10 @@ export function TodayStart({
   }
 
   const pickedRoutine = routines.find((r) => r.id === picked);
+  const chips = useRef<HTMLDivElement>(null);
+  /** Days take the routines' place after a press, and the other way round: the keyboard goes to one of the new ones. */
+  const toChip = (at: number) =>
+    focusIfLost(() => chips.current?.querySelectorAll("button")[at]);
   return (
     <Card
       as="section"
@@ -85,7 +90,7 @@ export function TodayStart({
         </p>
       )}
       {routines.length > 0 && planDates.length > 0 && (
-        <div className={c("plan-row")} data-testid="plan-week">
+        <div ref={chips} className={c("plan-row")} data-testid="plan-week">
           <span className={c("plan-label")}>Plan this week:</span>
           {pickedRoutine ? (
             <>
@@ -97,6 +102,7 @@ export function TodayStart({
                   className={c("chip")}
                   data-testid={`plan-day-${date}`}
                   onClick={() => {
+                    toChip(routines.indexOf(pickedRoutine));
                     onPlan(pickedRoutine.id, date);
                     setPlanned(
                       `${pickedRoutine.title} planned for ${date === today ? "today" : label(date, { weekday: "long" })}.`,
@@ -110,7 +116,10 @@ export function TodayStart({
               <Button
                 variant="link"
                 className={c("small")}
-                onClick={() => setPicked(null)}
+                onClick={() => {
+                  toChip(routines.indexOf(pickedRoutine));
+                  setPicked(null);
+                }}
               >
                 Cancel
               </Button>
@@ -123,6 +132,7 @@ export function TodayStart({
                 className={c("chip")}
                 data-testid="plan-routine"
                 onClick={() => {
+                  toChip(0);
                   setPicked(r.id);
                   setPlanned(null);
                 }}

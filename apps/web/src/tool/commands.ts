@@ -46,24 +46,3 @@ export function orderCommands(
     )
     .map(({ command }) => command);
 }
-
-/** Where a key moves the focus in an open menu of `count` commands, from `at` (-1: none yet); null for any other key. */
-export function menuStep(
-  key: string,
-  at: number,
-  count: number,
-): number | null {
-  if (count === 0) return null;
-  switch (key) {
-    case "ArrowDown":
-      return (at + 1) % count;
-    case "ArrowUp":
-      return at <= 0 ? count - 1 : at - 1;
-    case "Home":
-      return 0;
-    case "End":
-      return count - 1;
-    default:
-      return null;
-  }
-}

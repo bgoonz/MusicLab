@@ -64,6 +64,7 @@ import {
   useSlow,
 } from "../app/load";
 import { ActionError, useAction, useSignIn } from "../app/action";
+import { CopyButton } from "../app/CopyButton";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
@@ -236,7 +237,6 @@ export function PlayRoutinePage() {
   const proofToken = useRef<string | undefined>(undefined);
   /** The code asked for at the last finish, until it comes. */
   const proofAsked = useRef<Promise<typeof proof> | null>(null);
-  const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
   const shownRoutine = useRef<string | undefined>(undefined);
   // The routine in progress is kept on this device as it goes (D-3): a reload picks it up again.
@@ -860,17 +860,7 @@ export function PlayRoutinePage() {
               <code className={c("proof-code")}>
                 {proof.code.slice(0, 24)}…
               </code>
-              <button
-                type="button"
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(proof.code)
-                    .then(() => setCopied(true))
-                    .catch(() => {})
-                }
-              >
-                {copied ? "Copied" : "Copy code"}
-              </button>
+              <CopyButton text={proof.code} />
             </div>
           </div>
         )}

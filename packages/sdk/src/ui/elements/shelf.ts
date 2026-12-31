@@ -1,3 +1,4 @@
+import { composing } from "@practice-lab/protocol";
 import type { Memory, MemoryItem } from "../../saving/memory";
 import { LabElement, emit, escapeHtml } from "./shared";
 
@@ -96,6 +97,8 @@ export function shelf(deps: { memory: Memory }) {
       this.addEventListener("click", (event) => this.#click(event));
       // Not a form submit: tool frames are sandboxed without forms.
       this.addEventListener("keydown", (event) => {
+        // Enter and Escape for a word being composed (Japanese, Chinese…) don't end the name.
+        if (composing(event)) return;
         if (
           event.key === "Enter" &&
           (event.target as HTMLElement).matches("input[name=name]")

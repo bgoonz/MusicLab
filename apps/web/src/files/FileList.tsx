@@ -1,9 +1,13 @@
-import { FILE_PICK_MAX_BYTES } from "@practice-lab/protocol";
+import { focusIfLost } from "../app/motion";
 import { cloudName } from "./cloud-name";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
-import { ToolFileError } from "@practice-lab/protocol";
+import {
+  FILE_PICK_MAX_BYTES,
+  ToolFileError,
+  composing,
+} from "@practice-lab/protocol";
 import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Icon, type IconName } from "../app/icons";
@@ -124,11 +128,28 @@ export function FileList({
       : undefined;
     return found ? keyOf(found) : null;
   });
+  const rows = useRef<HTMLUListElement>(null);
+  const followed = useRef<{ from: string; to: string; at: number } | null>(
+    null,
+  );
+  // A renamed or moved file is another row once the list is read again: the keyboard goes along, or stays at its place.
+  useEffect(() => {
+    const next = followed.current;
+    if (!next) return;
+    const at = list.findIndex((file) => keyOf(file) === next.to);
+    if (at < 0 && list.some((file) => keyOf(file) === next.from)) return;
+    followed.current = null;
+    focusIfLost(() =>
+      rows.current?.children[
+        at < 0 ? Math.min(next.at, list.length - 1) : at
+      ]?.querySelector("button"),
+    );
+  }, [list]);
   const state = useFilesState();
   const uploading = useStatus("sync" in state ? state.sync : null)?.uploading;
   return (
-    <ul className={c("file-list")} data-testid="file-list">
-      {list.map((file) => {
+    <ul ref={rows} className={c("file-list")} data-testid="file-list">
+      {list.map((file, at) => {
         const key = keyOf(file);
         return (
           <FileRow
@@ -148,7 +169,10 @@ export function FileList({
             }
             onToggle={() => setOpen(open === key ? null : key)}
             onChange={(next) => {
-              if (next) setOpen(keyOf(next));
+              if (next) {
+                setOpen(keyOf(next));
+                followed.current = { from: key, to: keyOf(next), at };
+              }
               onChange();
             }}
           />
@@ -330,6 +354,8 @@ function FileDetails({
   const { confirm, choose, dialog } = useConfirm();
   const inBrowser = useFilesState().status === "cloud";
   const [mode, setMode] = useState<"actions" | "rename" | "move">("actions");
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const moveButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const kind = kindOf(file.name);
@@ -451,7 +477,10 @@ function FileDetails({
         <RenameForm
           file={file}
           busy={busy}
-          onCancel={() => setMode("actions")}
+          onCancel={() => {
+            setMode("actions");
+            focusIfLost(() => renameButton.current);
+          }}
           onSave={(name) =>
             void run(async () => {
               const renamed = await store.rename(file, name);
@@ -537,6 +566,7 @@ function FileDetails({
           )}
           <span className={c("file-actions-end")}>
             <Button
+              ref={renameButton}
               size="sm"
               variant="ghost"
               disabled={busy}
@@ -545,6 +575,7 @@ function FileDetails({
               {t("Rename")}
             </Button>
             <Button
+              ref={moveButton}
               size="sm"
               variant="ghost"
               disabled={busy}
@@ -575,13 +606,13 @@ function FileDetails({
           files={files}
           store={store}
           onClose={() => setMode("actions")}
-          onMove={(to) =>
-            void run(async () => {
-              const moved = await store.move(file, to);
-              setMode("actions");
-              onChange(moved);
-            })
-          }
+          onMove={(to) => {
+            // Closed first: the row shows it is busy, and why a move didn't work.
+            setMode("actions");
+            void run(async () => onChange(await store.move(file, to))).then(
+              () => focusIfLost(() => moveButton.current),
+            );
+          }}
         />
       )}
       {dialog}
@@ -623,7 +654,7 @@ function RenameForm({
           autoFocus
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Escape") onCancel();
+            if (event.key === "Escape" && !composing(event)) onCancel();
           }}
         />
         {ext && <span className={c("muted")}>.{ext}</span>}

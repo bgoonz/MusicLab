@@ -4,6 +4,8 @@ import { Link, useNavigate } from "react-router";
 import { ActionError, useAction } from "../app/action";
 import { LoadFailed, useLoad } from "../app/load";
 import { useServices } from "../app/services";
+import { focusIfLost } from "../app/motion";
+import { composing } from "@practice-lab/protocol";
 import { t } from "../i18n";
 import { timeAgo } from "../library/files";
 import {
@@ -61,6 +63,12 @@ export function RoutinesSection({
   // A new routine is named first and only saved once it has a name.
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
+  const newButton = useRef<HTMLButtonElement>(null);
+  const cancelNaming = () => {
+    setNaming(false);
+    setName("");
+    focusIfLost(() => newButton.current);
+  };
 
   useEffect(() => {
     let live = true;
@@ -95,6 +103,7 @@ export function RoutinesSection({
       action={
         !naming && (
           <Button
+            ref={newButton}
             variant="primary"
             data-testid="new-routine"
             onClick={() => setNaming(true)}
@@ -125,10 +134,7 @@ export function RoutinesSection({
               data-testid="new-routine-name"
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setNaming(false);
-                  setName("");
-                }
+                if (event.key === "Escape" && !composing(event)) cancelNaming();
               }}
             />
           </Field>
@@ -140,14 +146,7 @@ export function RoutinesSection({
           >
             Create
           </Button>
-          <Button
-            onClick={() => {
-              setNaming(false);
-              setName("");
-            }}
-          >
-            Cancel
-          </Button>
+          <Button onClick={cancelNaming}>Cancel</Button>
         </form>
       )}
       <ActionError error={making.error} />

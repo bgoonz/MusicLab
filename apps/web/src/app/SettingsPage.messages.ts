@@ -7,6 +7,24 @@ import type {
   THEME_MODES,
 } from "@practice-lab/protocol";
 
+/** How many of each thing, "1 tool" and "2 tools" alike. */
+const COUNTED = {
+  tools: (n: number) => tn(n, "{count} tool", "{count} tools"),
+  setups: (n: number) => tn(n, "{count} setup", "{count} setups"),
+  lessons: (n: number) => tn(n, "{count} lesson", "{count} lessons"),
+  routines: (n: number) => tn(n, "{count} routine", "{count} routines"),
+  sessions: (n: number) =>
+    tn(n, "{count} practice session", "{count} practice sessions"),
+  weeks: (n: number) => tn(n, "{count} planned week", "{count} planned weeks"),
+  passages: (n: number) =>
+    tn(n, "{count} saved passage", "{count} saved passages"),
+  videos: (n: number) =>
+    tn(n, "{count} saved YouTube video", "{count} saved YouTube videos"),
+  playlists: (n: number) => tn(n, "{count} playlist", "{count} playlists"),
+};
+const listed = (parts: string[]) =>
+  new Intl.ListFormat(intlLocale()).format(parts);
+
 /**
  * The words of Settings (SettingsPage.tsx); Plan & billing has its own in Credits.messages.ts.
  * Markup inside strings is described in rich-text.ts. Text that depends on a value is a function.
@@ -259,13 +277,26 @@ export const SETTINGS = {
       weeks: number;
       videos: number;
       playlists: number;
+      setups: number;
       skipped: number;
     }) =>
       t(
         n.skipped
-          ? "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists ({skipped} already here, skipped)."
-          : "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists.",
-        { ...n },
+          ? "Imported {list} ({skipped} already here, skipped)."
+          : "Imported {list}.",
+        {
+          skipped: n.skipped,
+          list: listed([
+            COUNTED.tools(n.tools),
+            COUNTED.lessons(n.lessons),
+            COUNTED.routines(n.routines),
+            COUNTED.sessions(n.sessions),
+            COUNTED.weeks(n.weeks),
+            COUNTED.videos(n.videos),
+            COUNTED.playlists(n.playlists),
+            COUNTED.setups(n.setups),
+          ]),
+        },
       ),
     clearTitle: msg("Clear this device"),
     clearBody: msg(
@@ -283,14 +314,16 @@ export const SETTINGS = {
         passages: number;
       }) =>
         t(
-          "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.",
+          "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.",
           {
-            tools: n.tools,
-            lessons: n.lessons,
-            routines: n.routines,
-            passages: n.passages,
-            videos: n.videos,
-            playlists: n.playlists,
+            list: listed([
+              COUNTED.tools(n.tools),
+              COUNTED.lessons(n.lessons),
+              COUNTED.routines(n.routines),
+              COUNTED.passages(n.passages),
+              COUNTED.videos(n.videos),
+              COUNTED.playlists(n.playlists),
+            ]),
           },
         ),
       action: msg("Clear device data"),
@@ -308,15 +341,24 @@ export const SETTINGS = {
     bulkBody: msg("Clear one area and keep the rest."),
     bulk: {
       tools: {
-        what: msg("all your tools and their saved progress"),
+        what: msg(
+          "all your tools and setups, and what every tool saved or kept for you (built-in tools too)",
+        ),
+        published: msg("Any tools you published leave the Community too."),
+        files: msg(
+          "The export doesn't hold the files tools kept: “Download your files” does.",
+        ),
         action: msg("Delete all tools"),
       },
       lessons: {
-        what: msg("all your lessons"),
+        what: msg("all your lessons and their scores"),
         action: msg("Delete all lessons"),
       },
       routines: {
         what: msg("all your routines, practice history and calendar"),
+        shared: msg(
+          "Links you shared with students stop working, and the recaps sent back are deleted.",
+        ),
         action: msg("Delete all routines"),
       },
     },
@@ -348,17 +390,17 @@ export const SETTINGS = {
         videos: number;
         playlists: number;
       }) => [
-        t("{tools} tools with all their versions and saved progress", {
-          tools: n.tools,
-        }),
-        t(
-          "{lessons} lessons, {routines} routines and {sessions} practice sessions",
-          { lessons: n.lessons, routines: n.routines, sessions: n.sessions },
+        tn(
+          n.tools,
+          "{count} tool with all its versions and saved progress",
+          "{count} tools with all their versions and saved progress",
         ),
-        t("{videos} saved YouTube videos and {playlists} playlists", {
-          videos: n.videos,
-          playlists: n.playlists,
-        }),
+        listed([
+          COUNTED.lessons(n.lessons),
+          COUNTED.routines(n.routines),
+          COUNTED.sessions(n.sessions),
+        ]),
+        listed([COUNTED.videos(n.videos), COUNTED.playlists(n.playlists)]),
         t(
           "Your settings, and the ratings and reviews you wrote in the Community",
         ),

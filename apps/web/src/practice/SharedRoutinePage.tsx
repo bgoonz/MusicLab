@@ -184,7 +184,10 @@ export function SharedRoutinePage() {
             {drill.goal && <div className={c("small")}>Goal: {drill.goal}</div>}
             {drill.settings && (
               <div className={c("muted small")}>
-                Opens with {Object.keys(drill.settings).length} preset settings
+                Opens with {Object.keys(drill.settings).length} preset{" "}
+                {Object.keys(drill.settings).length === 1
+                  ? "setting"
+                  : "settings"}
               </div>
             )}
           </li>

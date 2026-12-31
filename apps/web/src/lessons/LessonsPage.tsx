@@ -90,7 +90,8 @@ export function LessonsPage() {
         </Notice>
       )}
       {list === null ? (
-        <LoadingStatus>Loading your lessons…</LoadingStatus>
+        // Not beside the reason it failed.
+        !error && <LoadingStatus>Loading your lessons…</LoadingStatus>
       ) : list.length === 0 ? (
         <section className={c("first")} aria-labelledby="first-lesson">
           <Art drawing={lessonsScene} className={c("first-art")} />

@@ -12,6 +12,7 @@ import {
   HELP_MAX_TURNS,
   HELP_NEEDS_CREDITS,
   type HelpRequest,
+  isEnter,
 } from "@practice-lab/protocol";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings";
@@ -344,12 +345,7 @@ export function HelpPanel() {
             data-testid="help-input"
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
-              // Enter while composing (Japanese, Chinese…) chooses the characters.
-              if (
-                event.key === "Enter" &&
-                !event.shiftKey &&
-                !event.nativeEvent.isComposing
-              ) {
+              if (isEnter(event) && !event.shiftKey) {
                 event.preventDefault();
                 void send(draft);
               }

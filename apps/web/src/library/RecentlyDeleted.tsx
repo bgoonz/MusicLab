@@ -3,6 +3,7 @@ import { t, tn } from "../i18n";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useConfirm } from "../app/ConfirmDialog";
+import { focusIfLost } from "../app/motion";
 import { useServices } from "../app/services";
 import { classes } from "../app/classes";
 import {
@@ -43,6 +44,18 @@ export function RecentlyDeleted({
   const [busy, setBusy] = useState<string | null>(null);
   const [restored, setRestored] = useState<ToolRecord | null>(null);
   const [error, setError] = useState("");
+  /** The row acted on is gone or greyed out: the keyboard goes to the row in its place, or up to the heading. */
+  const stayInList = (at: number) =>
+    focusIfLost(() => {
+      const list = document.getElementById("recently-deleted");
+      const rows = list?.querySelectorAll<HTMLElement>(
+        '[data-testid="restore-tool"]',
+      );
+      return (
+        rows?.[Math.min(at, rows.length - 1)] ??
+        document.getElementById("deleted-title")
+      );
+    });
   const { hash } = useLocation();
   const shown = deleted.length > 0;
 
@@ -74,6 +87,7 @@ export function RecentlyDeleted({
   }, [tools, progress, version, attempt]);
 
   async function restore(record: ToolRecord) {
+    const at = deleted.indexOf(record);
     setBusy(record.id);
     setError("");
     try {
@@ -91,6 +105,7 @@ export function RecentlyDeleted({
       );
     } finally {
       setBusy(null);
+      stayInList(at);
     }
   }
 
@@ -110,6 +125,7 @@ export function RecentlyDeleted({
       }))
     )
       return;
+    const at = deleted.indexOf(record);
     setBusy(record.id);
     setError("");
     try {
@@ -125,6 +141,7 @@ export function RecentlyDeleted({
       );
     } finally {
       setBusy(null);
+      stayInList(at);
     }
   }
 
@@ -148,7 +165,9 @@ export function RecentlyDeleted({
     >
       {dialog}
       <div className={c("deleted-head")}>
-        <h2 id="deleted-title">{t("Recently deleted")}</h2>
+        <h2 id="deleted-title" tabIndex={-1}>
+          {t("Recently deleted")}
+        </h2>
         <p>
           {t(
             "Tools you delete wait here for {count} days, then they're gone for good. Restoring a tool doesn't publish it to the community again, even if it was published before.",

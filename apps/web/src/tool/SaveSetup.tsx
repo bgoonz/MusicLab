@@ -1,6 +1,6 @@
 import { RetryNotice } from "../app/RetryNotice";
-import type { SettingValues } from "@practice-lab/protocol";
-import { useEffect, useMemo, useState } from "react";
+import { composing, isEnter, type SettingValues } from "@practice-lab/protocol";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
 import { useLoad } from "../app/load";
@@ -164,8 +164,14 @@ function SetupNotice({
   const [name, setName] = useState(setup.name);
   useEffect(() => setName(setup.name), [setup.name]);
   const base = setupToolPath(setup.tool);
+  /** Escape was pressed: leaving the field, which comes before the old name is drawn, keeps nothing. */
+  const cancelled = useRef(false);
 
   async function keep() {
+    if (cancelled.current) {
+      cancelled.current = false;
+      return;
+    }
     const clean = cleanSetupName(name);
     if (!clean || clean === setup.name) {
       setName(setup.name);
@@ -204,8 +210,9 @@ function SetupNotice({
           onChange={(event) => setName(event.target.value)}
           onBlur={() => void keep()}
           onKeyDown={(event) => {
-            if (event.key === "Enter") event.currentTarget.blur();
-            if (event.key === "Escape") {
+            if (isEnter(event)) event.currentTarget.blur();
+            if (event.key === "Escape" && !composing(event)) {
+              cancelled.current = true;
               setName(setup.name);
               event.currentTarget.blur();
             }

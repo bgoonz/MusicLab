@@ -1,5 +1,5 @@
 import { backToRow } from "../app/motion";
-import type { Marker } from "@practice-lab/protocol";
+import { composing, type Marker } from "@practice-lab/protocol";
 import { useState } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
@@ -94,6 +94,8 @@ export function MarkerList({
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => finish(m)}
                   onKeyDown={(event) => {
+                    // Enter and Escape for a word being composed don't end the name.
+                    if (composing(event)) return;
                     if (event.key === "Enter" || event.key === "Escape")
                       backToRow(event.currentTarget);
                     if (event.key === "Enter") finish(m);

@@ -204,10 +204,19 @@ export function SettingsPage() {
     what: string,
     action: string,
     task: () => Promise<void>,
+    /** What else goes with it, or isn't in an export. */
+    also: string[] = [],
   ) {
     const ok = await confirm({
       title: `${action}?`,
-      body: <p>{T.danger.confirmBulk(what, user.isGuest)}</p>,
+      body: (
+        <>
+          <p>{T.danger.confirmBulk(what, user.isGuest)}</p>
+          {also.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </>
+      ),
       action,
     });
     if (!ok) return;
@@ -1014,6 +1023,15 @@ export function SettingsPage() {
                                 repository: services.community,
                                 uid: user.id,
                               }),
+                            [
+                              ...(user.isGuest
+                                ? []
+                                : [T.danger.bulk.tools.published]),
+                              // As long as that button is there.
+                              ...(files?.count
+                                ? [T.danger.bulk.tools.files]
+                                : []),
+                            ],
                           )
                         }
                       >
@@ -1040,6 +1058,9 @@ export function SettingsPage() {
                             T.danger.bulk.routines.what,
                             T.danger.bulk.routines.action,
                             () => deleteAllRoutines(stores, unshareAllRoutines),
+                            unshareAllRoutines
+                              ? [T.danger.bulk.routines.shared]
+                              : [],
                           )
                         }
                       >

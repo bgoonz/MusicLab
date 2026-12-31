@@ -16,6 +16,8 @@ import { useSignIn } from "../app/action";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { showNotice } from "../app/undo";
+import { focusIfLost } from "../app/motion";
+import { composing } from "@practice-lab/protocol";
 import { t, tn } from "../i18n";
 import { timeAgo } from "../library/files";
 import { SearchField } from "../library/SearchField";
@@ -695,6 +697,12 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const { add, busy } = useAddFiles(store, refresh);
   const { pick, problem } = usePick();
   const [naming, setNaming] = useState(false);
+  const newFolderButton = useRef<HTMLButtonElement>(null);
+  /** The form goes, and the button it came from is back: the keyboard goes there. */
+  const doneNaming = () => {
+    setNaming(false);
+    focusIfLost(() => newFolderButton.current);
+  };
   const input = useRef<HTMLInputElement>(null);
   /** Where a drag is over: the page ("page"), a folder's path, or nothing. */
   const [dropOn, setDropOn] = useState<string | null>(null);
@@ -756,7 +764,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       const folder = folderName(name);
       await store.makeFolder?.([...path, folder]);
       setMade((all) => new Set(all).add(folderKey([...path, folder])));
-      setNaming(false);
+      doneNaming();
       refresh();
     } catch (error) {
       showNotice(
@@ -815,6 +823,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
         </Button>
         {store.makeFolder && !naming && (
           <Button
+            ref={newFolderButton}
             size="sm"
             variant="ghost"
             icon={<Icon name="folder" size={16} />}
@@ -847,13 +856,13 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
               maxLength={60}
               autoFocus
               onKeyDown={(event) => {
-                if (event.key === "Escape") setNaming(false);
+                if (event.key === "Escape" && !composing(event)) doneNaming();
               }}
             />
             <Button size="sm" type="submit">
               {t("Make folder")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setNaming(false)}>
+            <Button size="sm" variant="ghost" onClick={doneNaming}>
               {t("Cancel")}
             </Button>
           </form>
@@ -903,17 +912,24 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
 
       {!atTop && !searching && <Crumbs path={path} />}
 
-      {searching ? (
-        <section aria-labelledby="files-results">
+      {/* Here before the first letter is typed, so a screen reader says what a search finds. */}
+      <div aria-live="polite" className={searching ? c("found") : "sr-only"}>
+        {searching && (
           <h2 id="files-results" className={c("section-title")}>
             {tn(matches.length, "{count} file found", "{count} files found")}
           </h2>
-          {matches.length ? (
+        )}
+        {searching && !matches.length && (
+          <p className={c("muted")}>{t("No file matches that.")}</p>
+        )}
+      </div>
+
+      {searching ? (
+        matches.length > 0 && (
+          <section aria-labelledby="files-results">
             <FileList {...props} list={sorted(matches)} showPlace />
-          ) : (
-            <p className={c("muted")}>{t("No file matches that.")}</p>
-          )}
-        </section>
+          </section>
+        )
       ) : opening ? (
         <div className={c("opening")} data-testid="files-opening">
           <Opening />

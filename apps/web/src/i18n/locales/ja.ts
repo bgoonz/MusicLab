@@ -427,6 +427,15 @@ const catalog: Catalog = {
   "Credits you're given show in [Settings › Plan & billing](/settings#billing).": "受け取ったクレジットは[設定 › プランとお支払い](/settings#billing)に表示されます。",
 
   // app/SettingsPage.messages.ts
+  "{count} tools": "{count} 個のツール",
+  "{count} setups": "{count} 件のセットアップ",
+  "{count} lessons": "レッスン {count} 件",
+  "{count} routines": "ルーティン {count} 件",
+  "{count} practice sessions": "練習セッション {count} 件",
+  "{count} planned weeks": "計画した週 {count} 件",
+  "{count} saved passages": "保存したパッセージ {count} 件",
+  "{count} saved YouTube videos": "保存した YouTube 動画 {count} 件",
+  "{count} playlists": "再生リスト {count} 件",
   "Settings | Practice Lab": "設定 | Practice Lab",
   "Your Practice Lab preferences.": "Practice Lab の設定です。",
   "Saved in this browser.": "このブラウザに保存されます。",
@@ -538,23 +547,26 @@ const catalog: Catalog = {
   "Adds what's in the file, except its settings. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.": "設定以外のファイルの内容を追加します。すでに使っている ID のツールはコピーとして追加され、すでにあるレッスンとルーティンはスキップされます。",
   "Import file": "ファイルを読み込む",
   "Reading the file…": "ファイルを読み込んでいます…",
-  "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists ({skipped} already here, skipped).": "ツール {tools} 件、レッスン {lessons} 件、ルーティン {routines} 件、セッション {sessions} 件、計画した週 {weeks} 件、YouTube 動画 {videos} 件、再生リスト {playlists} 件を読み込みました（{skipped} 件は既存のためスキップ）。",
-  "Imported {tools} tools, {lessons} lessons, {routines} routines, {sessions} sessions, {weeks} planned weeks, {videos} YouTube videos and {playlists} playlists.": "ツール {tools} 件、レッスン {lessons} 件、ルーティン {routines} 件、セッション {sessions} 件、計画した週 {weeks} 件、YouTube 動画 {videos} 件、再生リスト {playlists} 件を読み込みました。",
+  "Imported {list} ({skipped} already here, skipped).": "{list}を読み込みました（{skipped} 件は既存のためスキップ）。",
+  "Imported {list}.": "{list}を読み込みました。",
   "Clear this device": "このデバイスのデータを消去",
   "Removes what this browser kept from before you signed in (after moving it into your account, you won't need it).": "ログイン前にこのブラウザが保存していたデータを削除します（アカウントに移した後は不要です）。",
   "Clear device data": "デバイスのデータを消去",
   "Clear this device's guest data?": "このデバイスのゲストデータを消去しますか？",
-  "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "ログイン前にこのブラウザが保存していたツール {tools} 件、レッスン {lessons} 件、ルーティン {routines} 件、保存したパッセージ {passages} 件、YouTube 動画 {videos} 件、再生リスト {playlists} 件を削除します。そのころの練習履歴、カレンダー、保存した楽譜、ツールのセットアップと進み具合も削除されます。元に戻せません。",
+  "This removes {list}, kept by this browser from before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.": "ログイン前にこのブラウザが保存していた{list}を削除します。そのころの練習履歴、カレンダー、保存した楽譜、ツールのセットアップと進み具合も削除されます。元に戻せません。",
   "Clearing…": "消去中…",
   "Cleared this device's guest data.": "このデバイスのゲストデータを消去しました。",
   "These can't be undone. Each one asks first and says exactly what goes.": "元に戻せません。どれも実行前に確認し、削除される内容をはっきり示します。",
   "Delete in bulk": "まとめて削除",
   "Clear one area and keep the rest.": "1つの分野だけを消去し、ほかは残します。",
-  "all your tools and their saved progress": "すべてのツールと保存した進み具合",
+  "all your tools and setups, and what every tool saved or kept for you (built-in tools too)": "すべてのツールとセットアップ、各ツールが保存したもの（最初からあるツールも含む）",
+  "Any tools you published leave the Community too.": "公開したツールはコミュニティからも削除されます。",
+  "The export doesn't hold the files tools kept: “Download your files” does.": "ツールが保存したファイルはエクスポートに含まれません。「ファイルをダウンロード」には含まれます。",
   "Delete all tools": "すべてのツールを削除",
-  "all your lessons": "すべてのレッスン",
+  "all your lessons and their scores": "すべてのレッスンとその楽譜",
   "Delete all lessons": "すべてのレッスンを削除",
   "all your routines, practice history and calendar": "すべてのルーティン、練習履歴、カレンダー",
+  "Links you shared with students stop working, and the recaps sent back are deleted.": "生徒と共有したリンクは無効になり、返ってきた振り返りも削除されます。",
   "Delete all routines": "すべてのルーティンを削除",
   "This deletes {what} from this browser. It can't be undone. Export first if you might want it back.": "このブラウザから{what}を削除します。元に戻せません。あとで必要になりそうなら、先にエクスポートしてください。",
   "This deletes {what} from your account on every device. It can't be undone. Export first if you might want it back.": "すべてのデバイスで、アカウントから{what}を削除します。元に戻せません。あとで必要になりそうなら、先にエクスポートしてください。",
@@ -565,9 +577,7 @@ const catalog: Catalog = {
   "Delete account…": "アカウントを削除…",
   "Delete your account?": "アカウントを削除しますか？",
   "This deletes your account and everything in it:": "アカウントとその中身をすべて削除します：",
-  "{tools} tools with all their versions and saved progress": "ツール {tools} 件（すべてのバージョンと保存した進み具合を含む）",
-  "{lessons} lessons, {routines} routines and {sessions} practice sessions": "レッスン {lessons} 件、ルーティン {routines} 件、練習セッション {sessions} 件",
-  "{videos} saved YouTube videos and {playlists} playlists": "保存した YouTube 動画 {videos} 件と再生リスト {playlists} 件",
+  "{count} tools with all their versions and saved progress": "ツール {count} 件（すべてのバージョンと保存した進み具合を含む）",
   "Your settings, and the ratings and reviews you wrote in the Community": "設定と、コミュニティで書いた評価やレビュー",
   "Routines you shared with students (their links stop working) and the recaps sent back": "生徒と共有したルーティン（リンクは無効になります）と、返ってきた振り返り",
   "Recaps you sent to a teacher, and live lessons you hosted": "先生に送った振り返りと、あなたが開いたライブレッスン",
@@ -1345,6 +1355,10 @@ const catalog: Catalog = {
   "This lesson may have been deleted.": "このレッスンは削除された可能性があります。",
   "Couldn't delete the lesson.": "レッスンを削除できませんでした。",
 
+  // lessons/LessonScores.tsx
+  "Couldn't remove the score.": "楽譜を削除できませんでした。",
+  "Removed \"{name}\".": "「{name}」を削除しました。",
+
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**自分専用のツールが欲しいですか？** practicelabmusic.com でドリルを説明すると、Practice Lab が作ります。同じアカウントでログインすると、ここの「マイツール」に表示されます。",
   "Build your own on the website": "ウェブサイトで自分のツールを作る",
@@ -1454,6 +1468,7 @@ const catalog: Catalog = {
   "Filter by category": "カテゴリで絞り込む",
   "Find a saved video": "保存した動画を検索",
   "No saved videos match.": "一致する動画はありません。",
+  "{count} videos": "動画 {count} 本",
   "Uncategorized": "未分類",
   "Edit": "編集",
   "Add to lesson or routine": "レッスンやルーティンに追加",
@@ -1487,7 +1502,6 @@ const catalog: Catalog = {
   "Every practice tool in your account.": "アカウント内のすべての練習ツール。",
   "Every practice tool you've built, customized or imported.": "作成・カスタマイズ・読み込みしたすべての練習ツール。",
   "{shown} of {total}": "{total} 件中 {shown} 件",
-  "{count} tools": "{count} 個のツール",
   "Search your tools": "マイツールを検索",
   "Open a tool file (.html) someone shared, or one you exported": "誰かが共有した、または自分でエクスポートしたツールファイル（.html）を開きます",
   "Import tool file": "ツールファイルを読み込む",
@@ -1542,10 +1556,8 @@ const catalog: Catalog = {
 
   // library/home/YourSetups.tsx
   "Your setups didn't load.": "セットアップを読み込めませんでした。",
-  "Removed \"{name}\".": "「{name}」を削除しました。",
   "Couldn't remove the setup. Try again.": "セットアップを削除できませんでした。もう一度お試しください。",
   "Your setups": "あなたのセットアップ",
-  "{count} setups": "{count} 件のセットアップ",
   "{tool} · saved {when}": "{tool} · {when}に保存",
   "Remove \"{name}\"": "「{name}」を削除",
 
@@ -1579,6 +1591,10 @@ const catalog: Catalog = {
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "マイクはテスト音を拾わなかったので、相手に自分の音が返ることはありません。あなたにも聞こえなかった場合は、音量を上げてください。",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "マイクが拾ったかどうか判断できませんでした。ほかに音が鳴っていないときに、もう一度再生してください。",
 
+  // live/remove-recording.ts
+  "Deleted the recording.": "録画を削除しました。",
+  "Couldn't delete the recording.": "録画を削除できませんでした。",
+
   // practice/PlayRoutinePage.tsx
   "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher}さんはこのルーティンの共有をやめたため、振り返りを送れません。練習は保存されました。",
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
@@ -1594,14 +1610,12 @@ const catalog: Catalog = {
   "Couldn't load this drill's tool.": "このドリルのツールを読み込めませんでした。",
 
   // practice/RoutinePage.tsx
+  "Couldn't save the routine.": "ルーティンを保存できませんでした。",
   "Removed \"{title}\" from the routine.": "「{title}」をルーティンから削除しました。",
   "A routine holds {count} steps. Take one out before bringing this one back.": "ルーティンに入るステップは{count}個までです。戻す前にどれか1つ外してください。",
   "Couldn't delete the routine.": "ルーティンを削除できませんでした。",
   "Add steps": "ステップを追加",
   "Add to the routine": "ルーティンに追加",
-
-  // practice/RoutinesSection.tsx
-  "Couldn't save the routine.": "ルーティンを保存できませんでした。",
 
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
@@ -1978,8 +1992,8 @@ const catalog: Catalog = {
   "Your audio: you choose a recording on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file.": "音声：このデバイスの録音を選ぶと、アプリが再生します。ツールに見えるのは再生位置とおおまかな波形だけで、ファイルそのものは見えません。",
   "Online video: nothing loads until you choose to. Then the player connects to the video's site (YouTube, TikTok, Facebook or Instagram), which sees that request like any embedded video. Nothing is downloaded.": "オンライン動画：選ぶまで何も読み込みません。選ぶとプレーヤーが動画のサイト（YouTube、TikTok、Facebook、Instagram）に接続し、そのサイトからは通常の埋め込み動画と同じように見えます。ダウンロードはしません。",
   "Your audio and video: you open a file on this device; the app plays it and the tool sees only where it's playing and a rough waveform, never the file. It stays on this device unless you ask to separate a song's instruments or to write each one apart: then the song is sent to Practice Lab's service for that.": "音声と動画：このデバイスのファイルを開くと、アプリが再生します。ツールに見えるのは再生位置とおおまかな波形だけで、ファイルそのものは見えません。ファイルはこのデバイスに残ります。ただし、曲の楽器の分離や、楽器ごとの採譜を頼んだときは、そのために曲を Practice Lab のサービスへ送信します。",
-  "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). It is saved to this device only when you press Save: in Practice Lab's own tools that press is enough, and for any other tool the app asks you first. Nothing is uploaded.": "ファイルの保存：ツールは作ったファイル（MIDI ファイル、音の録音、表、ログなど）の保存を提案できます。「保存」を押したときだけこのデバイスに保存します。Practice Lab 自身のツールではそれだけで保存され、ほかのツールではアプリが先に確認します。アップロードはしません。",
-  "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound and nothing is uploaded.": "テイクの録音：録音を押すとアプリが録音し、赤い「録音中」の表示と停止ボタンが出ます。テイクはこのデバイスに残り、ツールの下に一覧表示されます。再生、名前の変更、保存、削除ができます。ツールが音を受け取ることはなく、アップロードもしません。",
+  "Saving files: the tool can offer a file it made (a MIDI file, a recording of its sound, a chart or a log). It is saved to this device only when you press Save: in Practice Lab's own tools that press is enough, and for any other tool the app asks you first. Nothing is uploaded, unless you connected your own cloud storage in My files: then the file is saved there too.": "ファイルの保存：ツールは作ったファイル（MIDI ファイル、音の録音、表、ログなど）の保存を提案できます。「保存」を押したときだけこのデバイスに保存します。Practice Lab 自身のツールではそれだけで保存され、ほかのツールではアプリが先に確認します。マイファイルで自分のクラウドストレージを接続している場合だけ、ファイルはそこにも保存されます。それ以外のアップロードはしません。",
+  "Recording takes: when you press record, the app records you and shows a red Recording sign with Stop. Takes stay on this device, listed under the tool, where you can play, rename, save or delete them; the tool never gets the sound. Nothing is uploaded, unless you connected your own cloud storage in My files: then a take you save goes there too.": "テイクの録音：録音を押すとアプリが録音し、赤い「録音中」の表示と停止ボタンが出ます。テイクはこのデバイスに残り、ツールの下に一覧表示されます。再生、名前の変更、保存、削除ができます。ツールが音を受け取ることはありません。マイファイルで自分のクラウドストレージを接続している場合だけ、保存したテイクはそこにも入ります。それ以外のアップロードはしません。",
   "How to practice": "練習のしかた",
   "What this tool uses": "このツールが使うもの",
 
@@ -2045,7 +2059,6 @@ const catalog: Catalog = {
   "Playlist name": "プレイリスト名",
   "Create playlist": "プレイリストを作成",
   "No playlists yet.": "プレイリストはまだありません。",
-  "{count} videos": "動画 {count} 本",
   "Done editing": "編集を終了",
   "Edit playlist": "プレイリストを編集",
   "Rename playlist": "プレイリスト名を変更",

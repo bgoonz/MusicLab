@@ -659,8 +659,11 @@ function Workshop() {
               <AiProgress progress={gen} testId="stage-progress" />
             ) : (
               <p className={c("muted")}>
-                Describe a tool to build it with AI,{" "}
-                <Link to="/">start from a template</Link>, or{" "}
+                {aiOff ? "" : "Describe a tool to build it with AI, "}
+                <Link to="/templates">
+                  {aiOff ? "Start from a template" : "start from a template"}
+                </Link>
+                {aiOff ? " or " : ", or "}
                 <Button variant="link" onClick={() => setShowCode(true)}>
                   paste a tool file
                 </Button>
@@ -675,9 +678,14 @@ function Workshop() {
       {aiOff ? (
         <Notice data-testid="ai-off-note">
           AI is off
-          {tool
-            ? ": change this tool by editing its code (Show code), or export it."
-            : ". Start from a ready-made tool in the Library or import a tool file there."}{" "}
+          {tool ? (
+            ": change this tool by editing its code (Show code), or export it."
+          ) : (
+            <>
+              . Start from a <Link to="/templates">ready-made tool</Link> or{" "}
+              <Link to="/tools">import a tool file</Link>.
+            </>
+          )}{" "}
           <Link to="/settings#ai">Turn AI back on</Link>
         </Notice>
       ) : (
