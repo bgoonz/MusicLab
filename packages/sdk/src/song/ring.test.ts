@@ -5,7 +5,10 @@ import { songScore, toMusicXML } from "./score";
 import type { ScoreNote, SongScore } from "./types";
 
 // 120 BPM, 12 ticks a quarter: a second is 24 ticks.
-const rhythm = { ticksAt: (t: number) => t * 24 };
+const rhythm = {
+  ticksAt: (t: number) => t * 24,
+  timeOf: (tick: number) => tick / 24,
+};
 const heard = (
   midi: number,
   time: number,
@@ -26,22 +29,44 @@ const note = (
 
 describe("gather", () => {
   it("moves a note written a sixteenth away but played together onto the stronger tick, keeping its end", () => {
-    const out = gather([note(0, 12, 60, 0), note(3, 9, 64, 0.05)]);
+    const out = gather([note(0, 12, 60, 0), note(3, 9, 64, 0.05)], rhythm);
     expect(out.map((n) => [n.start, n.midi, n.start + n.length])).toEqual([
       [0, 60, 12],
       [0, 64, 12],
     ]);
   });
   it("leaves notes alone when their ticks are more than 3 apart", () => {
-    const out = gather([note(0, 12, 60, 0), note(4, 8, 64, 0.05)]);
+    const out = gather([note(0, 12, 60, 0), note(4, 8, 64, 0.05)], rhythm);
     expect(out.map((n) => [n.start, n.length])).toEqual([
       [0, 12],
       [4, 8],
     ]);
   });
   it("leaves notes alone when they were not played together", () => {
-    const out = gather([note(0, 12, 60, 0), note(3, 9, 64, 0.3)]);
+    const out = gather([note(0, 12, 60, 0), note(3, 9, 64, 0.3)], rhythm);
     expect(out.map((n) => n.start)).toEqual([0, 3]);
+  });
+  it("leaves a run of sixteenths alone when they come closer than a slow song's rolled chord", () => {
+    // 120 BPM: a sixteenth is 0.125 s.
+    const run = [60, 62, 64, 65].map((midi, i) =>
+      note(i * 3, 3, midi, i * 0.125),
+    );
+    expect(gather(run, rhythm).map((n) => n.start)).toEqual([0, 3, 6, 9]);
+    // At 60 BPM, 0.125 s is half a sixteenth: a rolled chord.
+    const slow = {
+      ticksAt: (t: number) => t * 12,
+      timeOf: (tick: number) => tick / 12,
+    };
+    const roll = [note(0, 12, 60, 0), note(3, 9, 64, 0.125)];
+    expect(gather(roll, slow).map((n) => n.start)).toEqual([0, 0]);
+  });
+  it("keeps a strum whole in a very fast song", () => {
+    const fast = {
+      ticksAt: (t: number) => t * 48,
+      timeOf: (tick: number) => tick / 48,
+    };
+    const strum = [note(0, 12, 60, 0), note(3, 9, 64, 0.045)];
+    expect(gather(strum, fast).map((n) => n.start)).toEqual([0, 0]);
   });
 });
 
@@ -113,6 +138,35 @@ describe("topLine", () => {
       [0, 12],
       [12, 12],
     ]);
+  });
+});
+
+describe("a run of sixteenths, written through songScore", () => {
+  it("keeps every note of it on a place of its own at any speed, on guitar and piano", () => {
+    const scale = [
+      60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60, 59,
+    ];
+    for (const bpm of [80, 110, 140]) {
+      const step = 15 / bpm;
+      const notes = Array.from({ length: 64 }, (_, i) =>
+        heard(scale[i % 16]!, 1 + i * step, step * 0.95),
+      );
+      const beats = Array.from({ length: 17 }, (_, b) => 1 + (b * 60) / bpm);
+      const grid = { beats, downbeats: beats.filter((_, b) => b % 4 === 0) };
+      for (const id of ["clean_electric_guitar", "acoustic_piano"]) {
+        const score = songScore([], null, null, {
+          instruments: [{ id, notes }],
+          grid,
+        });
+        const places = new Set(score.parts[0]!.notes.map((n) => n.start));
+        expect(`${id} ${bpm}: ${places.size}`).toBe(`${id} ${bpm}: 64`);
+      }
+      const page = songScore(notes, null, null, { layout: "piano", grid });
+      const places = new Set(
+        page.parts.flatMap((p) => p.notes.map((n) => n.start)),
+      );
+      expect(places.size).toBe(64);
+    }
   });
 });
 

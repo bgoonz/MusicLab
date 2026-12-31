@@ -42,7 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Bryan's yes of 31 December: name, date, size and Delete (with Undo) for each, the total, and a warning from 500 MB, there and in Song Studio before another song is separated.
 Nothing is deleted by itself. [How it works, and why 500 MB](docs/features/song-studio.md). Built on `claude/song-studio-score-staves`. Parts **sandbox,app** (and **worker** for the list of SDK names).
-Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. **Next:** the browser tests, then land.
+Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. **Next:** the browser tests, then land.
 
 ## Latest — Scores: every instrument its own staff with its name; a clef shows one staff, a press on a bar goes there (`claude/song-studio-score-staves`, 31 December)
 

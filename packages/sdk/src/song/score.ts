@@ -506,6 +506,7 @@ export function songScore(
               };
             }),
           ),
+        rhythm,
       )
     : null;
   const placedNotes = (line: (typeof lines)[number]): ScoreNote[] =>
@@ -582,7 +583,7 @@ export function songScore(
     // instrument's notes are each struck (MuScriptor writes attacks), so none are joined: a chord struck
     // again an eighth later is two chords.
     const together = heard;
-    const struck = gather(placedNotes({ name, notes: together }));
+    const struck = gather(placedNotes({ name, notes: together }), rhythm!);
     if (instrument.role === "chords") {
       const rang = ring(struck, together, rhythm!, beatTicks);
       return {

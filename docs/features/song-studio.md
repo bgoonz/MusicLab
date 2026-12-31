@@ -198,6 +198,9 @@ is; it now answers `symbol`, "C", beside tonal's own `names`, "CM"). Each engine
 were tuned on different recordings. A tool writes a chord in another key with `lab.theory.chordSymbol(root,
 quality, { key, bass, transpose })` instead of a table of its own (the Looper, Loop a Passage and the Transcribe
 Helper example each had one).
+- **Struck together or a run** (`ring.ts` `gather`): notes within 0.14 s share a place on the page, but never more than
+  0.6 of a sixteenth at the song's speed (31 December), or a fast run on guitar or keys is written as pairs. On 336
+  GuitarSet clips the fast neighbours joined wrongly went from 62 % to 8 %, and split strums from 2.3 % to 1.3 %.
 
 Simple chords (Settings) takes every seventh, sixth and ninth off again. An app from before 19 December sends
 no middle, and its chords keep their plain names. The tempo is settled by how well it holds over two bars, so a
