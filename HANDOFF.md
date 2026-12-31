@@ -109,19 +109,17 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ### 30 December 2026 — Every crowded folder is grouped by subject (`claude/group-services`, Claude Opus, two sessions)
 
-Bryan asked for all the folders, not only `services`. **Not landed.** Moves, the paths that follow them, comments and docs; no code changed. Parts
+Bryan asked for all the folders, not only `services`. Moves, the paths that follow them, comments and docs; no code changed. Parts
 **sandbox,worker,app** (the protocol's paths reach all three).
 
 - **What:** `services`, `library`, `files`, `app` and `sandbox` in `apps/web/src`, `packages/protocol/src`, `scripts` and `tests/e2e`.
   Commands people type stay where they were (`scripts/land.mjs`, `checks.mjs`, `heavy.sh`). Where a file went, and the proof: [the plan](docs/plans/folder-grouping.md).
-- **`main` moved?** `sh scripts/group-folder-redo.sh main` on this branch merges it and groups what is new, about a minute; then the checks again.
-  Tried on `main` `d15d2c6c` and on bug hunt round 2 (`e44c9906`).
-- **Unfinished branches, once this is on `main`:** don't merge `main` into them. A new branch from `main`, then
+- **Unfinished branches:** don't merge `main` into them. A new branch from `main`, then
   `sh scripts/group-folder-redo.sh branch <old branch>` ([how](docs/plans/folder-grouping.md#a-branch-from-before)). Tried with bug hunt rounds 3 and 4.
-- **Not run yet:** any browser test on the result.
+- **Checked before landing:** compared file by file, only paths differ; the same tests are found. `land` runs the full browser suite.
 
-**Next step:** after page polish 2 has landed, run the redo on the `main` of that moment, `pnpm install`, `npm run checks`, then with no other landing
-under way `npm run land -- sandbox,worker,app "Every crowded folder grouped by subject"`.
+**Next step:** bug hunt round 3, free builds and the other unfinished branches come over as above. Once none has files in the old places, delete the
+three `scripts/group-folder*` files.
 
 ### 30 December 2026 — Page polish, second batch (`claude/page-polish-batch-2`, Claude Opus, side session)
 
