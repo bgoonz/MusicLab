@@ -967,6 +967,37 @@ describe.each([
       expect(left.cancelled).not.toHaveBeenCalled();
     }
   });
+  it("jumps to what is in the passage only, and says how to reach the rest", () => {
+    const seek = vi.fn(async () => {});
+    const line = standIn({
+      textContent: "Tap to jump there.",
+      offsetHeight: 40,
+    });
+    const scope = {
+      state: { start: 10, end: 20 },
+      $: () => line,
+      lab: { media: { seek } },
+    };
+    const jump = runScript(
+      `${cutScript(file, "const inPassage =")} ${cutScript(file, "const AWAY =")}
+       let chartHint = ""; ${cutScript(file, "function jumpTo(")} return jumpTo;`,
+      scope,
+    );
+    for (const [from, to] of [
+      [4, 8],
+      [20, 22],
+      [24, 26],
+    ])
+      jump(from, to);
+    expect(seek).not.toHaveBeenCalled();
+    expect(line.textContent).toContain("outside the passage");
+    jump(12, 14);
+    expect(seek).toHaveBeenLastCalledWith(12);
+    expect(line.textContent).toBe("Tap to jump there.");
+    // It began before the passage does: from where the passage starts.
+    jump(9, 11);
+    expect(seek).toHaveBeenLastCalledWith(10);
+  });
   it("clears it for another recording, or none", () => {
     for (const next of [{ name: "B" }, { duration: 61 }, { loaded: false }]) {
       const left = change(next);
