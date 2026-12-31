@@ -2251,7 +2251,7 @@
       $("next").focus({ preventScroll: true });
     }
     // Leaving just after the last answer: the challenge is over, only its result was still to show.
-    __mode.leave = () => {
+    mode.leave = () => {
       if (challenge?.asked >= 20) endChallenge(true);
     };
 
@@ -3072,7 +3072,7 @@
       $("next").focus({ preventScroll: true });
     }
     // Leaving just after the last answer: the challenge is over, only its result was still to show.
-    __mode.leave = () => {
+    mode.leave = () => {
       if (challenge?.asked >= 20) endChallenge(true);
     };
 
