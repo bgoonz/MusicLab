@@ -277,10 +277,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
       };
       // The monthly pool pays first, for anyone; what it doesn't take goes on below as if it weren't there.
       if (deps.pool && !c.env?.withoutPool) {
-        const who =
-          !madeWith && mayUsePool(config, read.data)
-            ? await poolWho(c, ctx, read.data.device)
-            : null;
+        const who = madeWith ? null : await poolWho(c, ctx, read.data.device);
         const fixOf =
           who && read.data.mode === "repair"
             ? await deps.pool.store
@@ -289,6 +286,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
             : null;
         const pooled =
           who &&
+          mayUsePool(config, read.data, Boolean(fixOf)) &&
           (await poolBuild(c, ctx, {
             who,
             ...(fixOf ? { fixOf } : {}),

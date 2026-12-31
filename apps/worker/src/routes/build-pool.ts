@@ -10,10 +10,23 @@ import { toMicro, type FreeConfig } from "../config";
 
 /**
  * Whether a request asks for no more than the pool gives. Somebody on their credits gets it too, unless they chose
- * something it doesn't do: another model, more effort, or the gear's other choices.
+ * something it doesn't do: another model, more effort, or the gear's other choices. `made`: a fix of a tool the pool
+ * made.
  */
-export function mayUsePool(config: FreeConfig, request: GenerateRequest) {
-  if (request.payWith !== "credits") return true;
+export function mayUsePool(
+  config: FreeConfig,
+  request: GenerateRequest,
+  made: boolean,
+) {
+  // A fix that names no purse is free when free AI made the tool, and otherwise paid with credits on the model they
+  // chose (apps/web ai-payer.ts payWithFor).
+  const theirChoice =
+    request.payWith === "credits" ||
+    (request.payWith === undefined &&
+      !made &&
+      request.model &&
+      !request.autoModel);
+  if (!theirChoice) return true;
   const { model, effort } = config.pool.tier;
   const levels = ["low", "medium", "high"];
   const gear =

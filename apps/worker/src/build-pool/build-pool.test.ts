@@ -508,6 +508,22 @@ describe("the pool and paid credits", () => {
     expect(await left()).toBeLessThan(5_000_000);
   });
 
+  it("leaves a fix that names no purse, on a model they chose, to their credits, unless the pool made the tool", async () => {
+    const { build, left, anthropic, rows } = await paying();
+    const chosen = { model: "openai/gpt-6.2-sol" };
+    // The pool's own tool: its fix is free, as the app says.
+    const tool = toolOf(await build({ user: "u1" }, CREDITS));
+    await build({ user: "u1" }, { ...fix(tool), ...chosen });
+    expect((await rows()).map((r) => r.kind).sort()).toEqual([
+      "build",
+      "repair",
+    ]);
+    expect(await left()).toBe(5_000_000);
+    // Nothing free made this one: today's rules, not a free build from the pool on another model.
+    await build({ user: "u1" }, { ...fix(BASE_TOOL), ...chosen });
+    expect(anthropic.asked).toHaveLength(2);
+  });
+
   it("goes on to an account's own free builds, then its credits, when Anthropic is down", async () => {
     const { build, left, status } = await paying({
       answers: [refuses(529, "overloaded_error", "Overloaded")],

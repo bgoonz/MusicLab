@@ -270,7 +270,7 @@ export function AiUsage({
           <button
             type="button"
             className={c("link")}
-            onClick={() => void auth.signIn()}
+            onClick={() => void signIn()}
           >
             {t("sign in")}
           </button>

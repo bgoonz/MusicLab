@@ -16,6 +16,8 @@ import {
   freshRepos,
   pending,
   record,
+  repo,
+  sh,
 } from "./test-kit/push-repo.ts";
 import { keysIn } from "./push-check.mjs";
 
@@ -239,6 +241,228 @@ describe("a private/ branch", SLOW, () => {
     );
     landed(git("rev-parse", "HEAD"), "live");
     expect(push(MAIN, { was: first })).toEqual(GOES);
+  });
+  describe("that repeats a line main already had", () => {
+    const shared = "const room = { host: 'Ana' };";
+    /** Main has work GitHub hasn't; a private branch made on it adds its fix and repeats one of main's lines. */
+    const repeats = (message = "Fix the hole") => {
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "room.test.ts": `${shared}\n` });
+      landed(git("rev-parse", "HEAD"), "live");
+      onBranch("private/hole", "main");
+      commit(message, { "hole.test.ts": `${shared}\ncheck the owner\n` });
+      git("checkout", "-q", "main");
+    };
+
+    it("lets main go, and still holds the private lines in a copy", () => {
+      repeats();
+      expect(push(MAIN, { was: first })).toEqual(GOES);
+      onBranch("claude/fine");
+      commit("Uses the room", { "b.ts": `first\n${shared}\n` });
+      expect(push("refs/heads/claude/fine")).toEqual(GOES);
+      onBranch("claude/copy");
+      commit("Copy", { "c.ts": `${shared}\ncheck the owner\n` });
+      expect(push("refs/heads/claude/copy").out).toContain("holds text from");
+    });
+    it("lets main go when the whole file is the same as one main had", () => {
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "room.test.ts": `${shared}\n` });
+      landed(git("rev-parse", "HEAD"), "live");
+      onBranch("private/hole", "main");
+      commit("Fix the hole", { "again.test.ts": `${shared}\n` });
+      git("checkout", "-q", "main");
+      expect(push(MAIN, { was: first })).toEqual(GOES);
+    });
+    it("holds a line that main got only after the private branch left it", () => {
+      onBranch("private/hole");
+      commit("Fix the hole", { "hole.ts": "check the owner\n" });
+      git("checkout", "-q", "main");
+      commit("Merge a copy", { "copy.ts": "first\ncheck the owner\n" });
+      landed(git("rev-parse", "HEAD"), "live");
+      expect(push(MAIN, { was: first }).out).toContain("holds text from");
+    });
+    it("holds it while main still waits to go live", () => {
+      repeats();
+      record("land-pending.json", pending(git("rev-parse", "HEAD")));
+      onBranch("claude/fine");
+      commit("Uses the room", { "b.ts": `first\n${shared}\n` });
+      expect(push("refs/heads/claude/fine").out).toContain("holds text from");
+    });
+    it("holds it when the private commit is marked Keep-Private", () => {
+      repeats("Fix the hole\n\nKeep-Private: not live yet");
+      expect(push(MAIN, { was: first }).out).toContain("holds text from");
+    });
+  });
+  describe("whose work got into main as a copy", () => {
+    const line = "check the owner";
+    // Nothing in it that counts as a line, so only the whole file gives it away.
+    const sound = Buffer.from([0, 1, 2, 255, 0, 3]);
+    const kinds = [
+      ["a line", { "hole.ts": `${line}\n` }, { "copy.ts": `first\n${line}\n` }],
+      [
+        "a whole file with no lines",
+        { "hole.bin": sound },
+        { "copy.bin": sound },
+      ],
+    ] as const;
+    const live = () => landed(git("rev-parse", "HEAD"), "live");
+    const mergeInto = (branch: string, from: string) => {
+      git("checkout", "-q", branch);
+      git("merge", "-q", "--no-ff", "-m", `Merge ${from}`, from);
+    };
+    /** The private commit first, then main's copy of it, landed and live. */
+    const copied = (
+      work: Record<string, string | Buffer>,
+      copy: Record<string, string | Buffer>,
+    ) => {
+      onBranch("private/hole");
+      commit("Fix the hole", work);
+      git("checkout", "-q", "main");
+      commit("Merge a copy", copy);
+      live();
+    };
+    const mainIsHeld = () => {
+      git("checkout", "-q", "main");
+      expect(push(MAIN, { was: first }).out).toContain("holds text from");
+    };
+    const branchIsHeld = (copy: Record<string, string | Buffer>) => {
+      onBranch("claude/copy");
+      commit("Copy", copy);
+      expect(push("refs/heads/claude/copy").out).toContain("holds text from");
+      onBranch("claude/from-main", "main");
+      commit("More", { "b.ts": "b" });
+      expect(push("refs/heads/claude/from-main").out).toContain(
+        "holds text from",
+      );
+    };
+
+    for (const [what, work, copy] of kinds) {
+      it(`holds ${what}`, () => {
+        copied(work, copy);
+        mainIsHeld();
+        branchIsHeld(copy);
+      });
+      it(`holds ${what} after the private branch merges that main`, () => {
+        copied(work, copy);
+        mergeInto("private/hole", "main");
+        commit("More on the hole", { "more.ts": "something else" });
+        mainIsHeld();
+        branchIsHeld(copy);
+      });
+      it(`holds ${what} after another private branch is cut from that main`, () => {
+        copied(work, copy);
+        onBranch("private/other", "main");
+        commit("Another hole", { "other.ts": "something else" });
+        mainIsHeld();
+        branchIsHeld(copy);
+      });
+      it(`holds ${what} after another private branch merges that main`, () => {
+        onBranch("private/other");
+        commit("Another hole", { "other.ts": "something else" });
+        copied(work, copy);
+        mergeInto("private/other", "main");
+        mainIsHeld();
+        branchIsHeld(copy);
+      });
+      it(`holds ${what} that a later private commit, made on that main, repeats`, () => {
+        copied(work, copy);
+        mergeInto("private/hole", "main");
+        commit(
+          "Repeat it",
+          Object.fromEntries(
+            Object.entries(work).map(([k, v]) => [`again-${k}`, v]),
+          ),
+        );
+        mainIsHeld();
+        branchIsHeld(copy);
+      });
+      it(`holds ${what} after the private commit is rebased onto that main`, () => {
+        copied(work, copy);
+        git("checkout", "-q", "private/hole");
+        git("commit", "-q", "--amend", "--no-edit", "--date=2020-01-01T00:00Z");
+        git("rebase", "-q", "main");
+        mainIsHeld();
+        branchIsHeld(copy);
+      });
+    }
+
+    it("lets main go when rebased private work repeats a line main had before that work was first made", () => {
+      const at = (date: string) => [
+        "-q",
+        "--amend",
+        "--no-edit",
+        "--date",
+        date,
+      ];
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "room.ts": "a room for two\n" });
+      const env = { GIT_COMMITTER_DATE: "2020-01-01T00:00Z" };
+      expect(sh(["commit", ...at("2020-01-01T00:00Z")], repo, env).status).toBe(
+        0,
+      );
+      onBranch("private/hole", "main");
+      commit("Fix the hole", { "hole.ts": "a room for two\n" });
+      git("commit", ...at("2020-02-01T00:00Z"));
+      git("checkout", "-q", "main");
+      commit("Merge more work", { "more.ts": "more work\n" });
+      live();
+      git("rebase", "-q", "main", "private/hole");
+      git("checkout", "-q", "main");
+      expect(push(MAIN, { was: first })).toEqual(GOES);
+    });
+
+    /** Main and a private branch both change notes.md; the private branch then merges main and settles it with `answer`. */
+    const settled = (answer: string) => {
+      git("checkout", "-q", "main");
+      onGitHub("main", commit("Notes", { "notes.md": "the old note\n" }));
+      const base = git("rev-parse", "HEAD");
+      onBranch("private/hole", "main");
+      commit("Fix the hole", { "notes.md": `${line}\n` });
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "notes.md": "note from main\n" });
+      live();
+      git("checkout", "-q", "private/hole");
+      expect(sh(["merge", "-q", "--no-ff", "main"]).status).toBe(1);
+      commit("Merge main", { "notes.md": answer });
+      git("checkout", "-q", "main");
+      return base;
+    };
+    // Main's line comes twice, so git counts one of them as the merge's own.
+    const both = `note from main\n${line}\nnote from main\n`;
+
+    it("lets main go when a merge of main repeats main's lines to settle a conflict", () => {
+      const was = settled(both);
+      expect(push(MAIN, { was })).toEqual(GOES);
+    });
+    it("still holds the private lines in such an answer, the branch's own and the merge's", () => {
+      const was = settled(`${both}only the merge says this\n`);
+      expect(push(MAIN, { was })).toEqual(GOES);
+      for (const text of [line, "only the merge says this"]) {
+        git("checkout", "-q", "main");
+        const before = git("rev-parse", "HEAD");
+        commit("Merge a copy", { "copy.ts": `first\n${text}\n` });
+        live();
+        mergeInto("private/hole", "main");
+        git("checkout", "-q", "main");
+        expect(push(MAIN, { was }).out, text).toContain("holds text from");
+        git("reset", "-q", "--hard", before);
+        git("checkout", "-q", "private/hole");
+        git("reset", "-q", "--hard", "HEAD^1");
+      }
+    });
+    it("holds a file with no lines that a merge on the private branch wrote itself", () => {
+      onBranch("private/hole");
+      commit("Fix the hole", { "hole.ts": line });
+      git("checkout", "-q", "main");
+      commit("Merge other work", { "other.ts": "other work" });
+      live();
+      git("checkout", "-q", "private/hole");
+      git("merge", "-q", "--no-ff", "--no-commit", "main");
+      commit("Merge main", { "hole.bin": sound });
+      onBranch("claude/copy");
+      commit("Copy", { "copy.bin": sound });
+      expect(push("refs/heads/claude/copy").out).toContain("holds text from");
+    });
   });
   it("stays in after landing until it is live, on a claude/ branch cut from main or a copy made elsewhere", () => {
     onBranch("private/hole");
