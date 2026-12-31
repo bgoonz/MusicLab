@@ -58,7 +58,7 @@ leftover notes by instrument (see Joining).
 The listening page can make hundreds of versions of a song (864 of one with six parts). `best` in `services/transcription/part_models.py` picks
 ten: a part's writing scores a third what its model measured on the real songs, and two thirds how far the other models agree with it on
 this song; the ten are the likeliest version, then those that change one part of it. `pick.py` tests it (30 December), a song's own result left out. Auto here is the one of that day, before Bryan chose
-another by ear (0.637, 0.764 and 0.893 on the same songs):
+another by ear (0.666, 0.764 and 0.893 on the same songs):
 
 | Songs               | Number | Auto  | First of ten | Best of ten | Best parts of the ten, joined | Best of all |
 | ------------------- | ------ | ----- | ------------ | ----------- | ----------------------------- | ----------- |

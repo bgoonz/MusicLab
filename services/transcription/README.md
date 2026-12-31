@@ -141,7 +141,7 @@ services/transcription/trial.sh
 | Guitar | Dettato | Guitar-FL, Tsumugi, MuScriptor |
 | Tune and other instruments | Tsumugi (0.59, Dettato 0.60) | Dettato, MuScriptor |
 | Bass | Tsumugi (Bryan, 30 December, by ear; 0.83 on real songs, MuScriptor 0.78) | MuScriptor |
-| Voice | Dettato (0.54; MuScriptor on the whole song 0.69, but it wrote nothing for Hozier) | MuScriptor on the whole song or on the parts, Tsumugi |
+| Voice | MuScriptor on the whole song (0.69), and Dettato (0.54) when it hears no singer, as on the Hozier song | MuScriptor on the parts, Dettato, Tsumugi |
 | Drums | Tsumugi (0.79, MuScriptor 0.76; it can shift the bar lines) | MuScriptor, ADTOF |
 
 - **A new measurement changes one line:** `AUTO` in `part_models.py` (and that model goes first in `CHOICES`, which

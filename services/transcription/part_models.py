@@ -22,14 +22,15 @@ SHORTEST = 0.03
 MUSCRIPTOR = "muscriptor"
 WHOLE = "muscriptor-song"
 
-AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026; F1 on the bench's real songs beside it
+AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voice by our tests; F1 on the bench's real songs
     "keys": "tsumugi",  # 0.53, Dettato 0.55
     "guitar": "dettato",  # 0.50, Tsumugi 0.52
     "lead": "tsumugi",  # 0.59, Dettato 0.60; with it, Dettato's keyboard notes in the leftover sound aren't used
     "bass": "tsumugi",  # 0.83, MuScriptor 0.78; what Tsumugi learned from isn't stated
-    "voice": "dettato",  # 0.54, MuScriptor on the whole song 0.69, which wrote nothing for Hozier
+    "voice": WHOLE,  # 0.69, Dettato 0.54, which writes it when MuScriptor hears no singer, as on the Hozier song (SILENT)
     "drums": "tsumugi",  # 0.79, MuScriptor 0.76; it can shift the bar lines
 }
+SILENT = {"voice": "dettato"}  # who writes a part that Auto's model left empty
 NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
          "tsumugi": "Tsumugi", "guitar-fl": "Guitar-FL", "adtof": "ADTOF"}
 # What each is good at, as Song Studio's settings say it. The first is Auto's.
@@ -43,7 +44,7 @@ CHOICES = {
     "lead": [("tsumugi", "Close to Dettato in our tests"), ("dettato", "Best for winds, strings and synths"),
              (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
     "bass": [("tsumugi", "The most exact in our tests"), (MUSCRIPTOR, "Steady, a little less exact")],
-    "voice": [("dettato", "Best for a singer alone"), (WHOLE, "Best for a singer in a band"),
+    "voice": [(WHOLE, "Best for a singer in a band"), ("dettato", "Best for a singer alone"),
               (MUSCRIPTOR, "Hears the band without its bass and drums"), ("tsumugi", "Made for the voice")],
     "drums": [("tsumugi", "Good on full songs; can shift the bar lines"), (MUSCRIPTOR, "Steady on most kits"),
               ("adtof", "Made for the drums: best on real kits")],
@@ -338,6 +339,12 @@ class Song:
             except Exception as e:  # noqa: BLE001
                 fall("voice", e)
                 base = self.muscriptor(muscriptor_takes(self.by, models))
+            other = SILENT["voice"]
+            if models["voice"] == WHOLE and not heard["voice"] and "voice" not in (chosen or {}):
+                try:
+                    heard["voice"], models["voice"] = self.hear(other, "voice"), other
+                except Exception as e:  # noqa: BLE001
+                    print(f"{other} failed on voice too: {e!r}", flush=True)
         if "drums" in heard:
             heard["drums"] = [{"drum": self.notes.DRUMS[n["midi"]], "time": n["time"], "strength": 1.0}
                               for n in sorted(heard["drums"], key=lambda n: n["time"]) if n["midi"] in self.notes.DRUMS]

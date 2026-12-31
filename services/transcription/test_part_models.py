@@ -53,7 +53,7 @@ FOUND = {("dettato", "keys"): [note("piano", 62), note("piano", 63, duration=0.0
          ("tsumugi", "bass"): [note(None, 41), note(None, 80)], ("tsumugi", "drums"): [note(None, 35)]}
 
 
-def write(chosen=None, broken=(), song=[0]):
+def write(chosen=None, broken=(), song=[0], sung=(71,)):
     song[0] += 1  # another song each time, so nothing is remembered
 
     def run(model, part, samples, rate):
@@ -62,7 +62,7 @@ def write(chosen=None, broken=(), song=[0]):
         return FOUND[model, part]
 
     s = d.Song(Notes(), None, "medium", run, np.full((22050, 6), song[0] / 1000, np.float32), 22050, BAND)
-    s.whole_song_voice = lambda delay: [note("voice", 71)]
+    s.whole_song_voice = lambda delay: [note("voice", m) for m in sung]
     got = s.write(chosen)
     return {(n["midi"], n["instrument"]) for n in got["notes"]}, got
 
@@ -99,6 +99,14 @@ assert got["drums"][0]["drum"] == "kick" and got["models"]["drums"] == "Tsumugi"
 got = write({"drums": "adtof"}, broken=("adtof", "tsumugi"))[1]
 assert got["drums"] == [{"drum": "snare", "time": 1}] and [f["wanted"] for f in got["fellBack"] if f["part"] == "drums"] == ["ADTOF", "Tsumugi"]
 d.AUTO["drums"] = "muscriptor"
+
+# On Auto, a voice MuScriptor doesn't hear in the whole song is Dettato's; MuScriptor chosen by the musician stays, silent.
+FOUND["dettato", "voice"] = [note("voice", 72)]
+have, got = write(sung=())
+assert (72, "voice") in have and got["models"]["voice"] == "Dettato" and got["fellBack"] == []
+have, got = write({"voice": "muscriptor-song"}, sung=())
+assert not any(i == "voice" for _, i in have) and got["models"]["voice"] == "MuScriptor, whole song"
+assert write()[1]["models"]["voice"] == "MuScriptor, whole song"
 
 # The same song again: only the model newly chosen runs.
 ran = []
