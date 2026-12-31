@@ -107,8 +107,9 @@ Branch `claude/sleepy-carson-vj6q64`, docs only. Bryan asked for a report on tur
 - **The report:** [lesson-notes-from-a-picture.md](docs/investigations/lesson-notes-from-a-picture.md). In short: one vision model returns data, our code
   draws and checks the diagrams, and the musician checks the doubtful spots beside a cut-out of the original. Website first; the iPhone app only shows the result.
 - **Found on the way:** `parseTab` skips words it can't read without saying so, and `chordParts` can't read ø, △ or a real ♭ or ♯ (`chart-font.ts` can).
-- **Not checked:** some prices and privacy terms (OpenAI, DeepSeek, Mistral, OpenRouter, Google's AI site) were seen only as search extracts; the report
-  marks each. The lesson code was read at `23e84ac3`, before the live lesson fixes.
+- **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule were seen only as search extracts; the report marks each. The
+  lesson code was read at `23e84ac3`, before the live lesson fixes.
+- **For cloud sessions:** `npm run checks` needs Node 26 there (one unit test fails on 24), the full git history and `PRACTICE_LAB_HEAVY_HELD=1`.
 
 **Next step:** Bryan answers [the four questions](docs/investigations/lesson-notes-from-a-picture.md#questions-for-bryan). With a yes to the first, build step 1, the
 test set and the trial.

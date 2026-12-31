@@ -17,7 +17,7 @@ Research only. Nothing is built, no AI was called for it, and no real person's n
    the model said it was sure.
 4. **Start the trial with GPT-6.2 Sol, with Claude Sonnet 5.5 as the runner-up.** Both cost about the same, roughly 4 cents for one picture. We found no
    published test of handwritten chord names, grids or tab, so [our own test](#7-how-to-measure-it) decides, not this page.
-5. **Pictures stay on the musician's device.** They pass through our Worker or go straight to OpenRouter, and we don't keep them.
+5. **We don't keep the pictures.** The originals stay on the musician's device, and OpenRouter is asked to use only services that keep nothing.
 6. **Handwritten look: yes,** in the free font Shantell Sans, with a plain-text switch.
 7. **The iPhone app shows these lessons but doesn't read pictures.** That keeps the decision to leave AI out of the app.
 
@@ -25,10 +25,10 @@ About 9 to 13 working sessions in all; the first useful version is steps 1 to 6 
 
 ## How sure the facts are
 
-- **Read:** the maker's own page or the paper itself was opened. Claude's and Google Cloud's prices, Claude's privacy terms, both research papers,
-  and the font files.
-- **Extract:** the site was blocked in this cloud session, so only a search tool's summary of the maker's page was seen. OpenAI,
-  DeepSeek, Mistral, OpenRouter and Google's `ai.google.dev`. **Check these again before building.**
+- **Read:** the maker's own page or the paper itself was opened, on 30 December: the prices, OpenAI's and Claude's privacy terms, OpenRouter's
+  guides and price list, the research papers and the font files. For all five models in the trial, OpenRouter charges the maker's own price.
+- **Extract:** only a search tool's summary of the page was seen: Google's Gemini API terms, Mistral's training terms and Apple's rule. **Check these
+  again before building.**
 - **Worked out:** our own sums. They are marked.
 
 ## 1. Reading the picture
@@ -40,19 +40,21 @@ is a guess until the trial. Prices are per million tokens, in and out.
 
 | Way | Price | One picture (worked out) | Reading music, [OmniScore](https://arxiv.org/abs/2611.17870) (read) | Privacy | Verdict |
 |---|---|---|---|---|---|
-| **GPT-6.2 Sol** | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6.2-sol) (extract) | $0.04 | Version 6.1: finds 91% of notes and rests; 31% error copying a page | [Not trained on; logs up to 30 days](https://developers.openai.com/api/docs/guides/your-data) (extract) | **Try first** |
+| **GPT-6.2 Sol** | [$2 / $10](https://developers.openai.com/api/docs/models/gpt-6.2-sol) (read) | $0.04 | Version 6.1: finds 91% of notes and rests; 31% error copying a page | [Not trained on; logs up to 30 days](https://developers.openai.com/api/docs/guides/your-data) (read) | **Try first** |
 | **Claude Sonnet 5.5** | [$2 / $10](https://platform.claude.com/docs/en/about-claude/pricing) (read) | $0.04 | Not tested | [Not trained on; not kept by default](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) (read) | **Runner-up** |
+| GPT-6.2 Astra | [$8 / $40](https://developers.openai.com/api/docs/models/gpt-6.2-astra) (read) | $0.17 | Version 6: finds 90%; 27% error, the lowest | As Sol | Only if Sol just misses |
 | Claude Opus 5.5 | $4 / $20 (read) | $0.09 | Finds 8% of notes and rests; 44% error | As Sonnet 5.5 | Trial only, to see what more money buys |
 | Claude Haiku 5.5 | $0.10 / $0.50 (read) | $0.002 | Not tested | As Sonnet 5.5 | In the trial: 20 times cheaper |
 | Gemini 4 Hydrogen | [$1.50 / $7.50](https://cloud.google.com/vertex-ai/generative-ai/pricing) (read) | $0.03 | Not tested | [Paid use not trained on; kept "for a limited period"](https://ai.google.dev/gemini-api/terms) (extract) | In the trial |
 | Gemini 3.8 Flash | $0.75 / $3.75, **double from 1 January 2027** (read) | $0.03 | Finds 0.2% of notes and rests; 86% error | As Hydrogen | No |
 | Gemini 4 Argon | $4 / $20 (read) | $0.08 | Finds 75% of notes and rests; 52% error | As Hydrogen | No: twice the price |
-| DeepSeek V4.1 Flash, today's free lesson model | [$0.30 / $1.20 at peak](https://api-docs.deepseek.com/quick_start/pricing/) (extract) | $0.005 | Finds 0.4% of notes and rests; 86% error | Not found | No, until its privacy terms are read |
+| DeepSeek V4.1 Flash, today's free lesson model | [$0.30 / $1.20 at peak, half off-peak](https://api-docs.deepseek.com/quick_start/pricing/) (read); OpenRouter $0.05 / $0.24 | under $0.01 | Finds 0.4% of notes and rests; 86% error | Not checked | No: among the weakest at reading music, and its privacy terms weren't checked |
 | Google Cloud Vision (OCR), then a text model | [$1.50 per 1,000 pictures](https://cloud.google.com/vision/pricing), first 1,000 a month free (read) | $0.002 plus the text model | None found | Not checked | No |
-| Mistral OCR 4.1, then a text model | [$4 per 1,000 pages](https://docs.mistral.ai/models/ocr-4-1) (extract) | $0.004 plus the text model | None found | Can opt out of training (extract) | No |
+| Mistral OCR 4.1, then a text model | [$4 per 1,000 pages](https://docs.mistral.ai/models/ocr-4-1) (read) | $0.004 plus the text model | None found | Can opt out of training (extract) | No |
 
 Not chosen on purpose: Claude Opus 5.6 and Fable 5.2, because [Anthropic keeps what they are sent for 30
-days](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) (read). Kimi K3: no price found. Claude Sonnet 5.6 costs the
+days](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) (read). Kimi K3: OpenRouter lists $0.19 / $15.90, but it read music
+worse than Opus 5.5 when copying a page (71% error). Claude Sonnet 5.6 costs the
 same as 5.5 and isn't on that 30-day list, but it isn't in our `PAID_MODELS` yet; add it to the trial if it is by then.
 
 ### What the evidence says
@@ -64,7 +66,7 @@ same as 5.5 and isn't on that 30-day list, but it isn't in our `PAID_MODELS` yet
   against 49% for people. So "Gm" may come back as a neat, wrong "G7". This is why doubts, checks and the original matter more
   than which model we pick.
 - **Staff notation isn't ready.** In OmniScore (read; 3,000 questions, 12 models) the best model on handwritten pages still got 18% wrong when copying one
-  page out. It was GPT-6 Astra, whose price we didn't find. A specialist reader trained only on lead sheets got [7% of symbols wrong by
+  page out. It was GPT-6 Astra. A specialist reader trained only on lead sheets got [7% of symbols wrong by
   hand, 0.3% in print](https://arxiv.org/abs/2612.32153) (read); worth another look one day, but nobody hosts it for us.
 - **Why Sol first:** a cut-out needs the model to say *where* something is. In OmniScore, Sol 6.1 was far better at that than Opus 5.5. Three
   cautions: that was version 6.1, it was printed and handwritten *scores*, not lesson notes, and Sonnet wasn't tested.
@@ -74,7 +76,7 @@ same as 5.5 and isn't on that 30-day list, but it isn't in our `PAID_MODELS` yet
 
 **How to ask.** Send the picture larger than the tool builder does now: 2,000 px on the long side instead of 1,280, so small
 writing survives. Claude 4.7 and later take up to [2,576 px without shrinking](https://platform.claude.com/docs/en/build-with-claude/vision) (read). Ask
-for a fixed data shape (`response_format` on [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs), extract), and still check it with zod: it promises the
+for a fixed data shape (`response_format` on [OpenRouter](https://openrouter.ai/docs/guides/features/structured-outputs), read; all five trial models take it), and still check it with zod: it promises the
 shape, not the truth. Don't use the Auto picker: choosing a model costs $0.01 to $0.03, about as much as the reading.
 
 ## 2. Diagrams
@@ -251,7 +253,9 @@ Cloudflare's paid plan (Bryan's call; price not checked).
 
 **Where the picture lives:** drawn again as a new JPEG in the browser, which removes the location and camera details. Then sent, read, and not kept by our
 Worker. Originals and cut-outs stay in the browser on that device, like a lesson's scores, until the lesson or its pictures are deleted. OpenRouter and the
-model's maker see the picture; ask OpenRouter for makers that don't store or train ([`data_collection: "deny"`](https://openrouter.ai/docs/guides/routing/provider-selection), extract).
+company running the model see the picture. **Send `provider: { zdr: true }`**, which asks OpenRouter to use only services that keep nothing
+([guide](https://openrouter.ai/docs/guides/routing/provider-selection), read). [Its list](https://openrouter.ai/api/v1/endpoints/zdr) has all five trial models at the
+normal price. One gap: services that keep requests only to stop abuse still count, unless our OpenRouter account is set to "ZDR only".
 
 **Other people's names:** the model replaces private people's names, phone numbers, emails and addresses with `[name]` and so on, and keeps composers, artists
 and song titles. This will sometimes miss one, so the check step is also where to look for it. The picture itself still goes to the AI with the names
