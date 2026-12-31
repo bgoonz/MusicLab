@@ -42,6 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 `LAUNCH_CAP_USD` and `LAUNCH_ENDS` do nothing from 1 January UTC, so they are out of the Worker, its tests and the docs: two of its settings are free again. Free AI stays $30 each UTC month
 (`MONTHLY_CAP_USD`); the pool's limits never read them. Part **worker**, no migration. **Land it only after 19:00 on 31 December (midnight UTC):** any earlier, December would start a second $30.
+**Left on purpose,** so the next train merges cleanly: the old name in `docs/spend.md` (the free AI row) and one ignored line in `apps/worker/src/test-app.ts`. Take both out afterwards.
 
 ## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
 
