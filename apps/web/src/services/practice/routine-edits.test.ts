@@ -134,6 +134,50 @@ describe("a routine edited with no connection (R5-1-7)", () => {
     expect(kept.size).toBe(0);
   });
 
+  it("a routine made offline keeps its steps: they go again once it has reached the account (R10-5-1)", async () => {
+    const { account, opened, kept, store, goals } = await setup();
+    let arrive = (_: boolean) => {};
+    const settled = vi.fn(
+      () => new Promise<boolean>((resolve) => (arrive = resolve)),
+    );
+    const here = new RoutinesWithEdits(account, "u", store, 20, settled);
+    offline();
+    const edited = { ...opened, drills: [...opened.drills, drill("c")] };
+    await here.edit(opened.id, opened, edited);
+    vi.unstubAllGlobals();
+    // Firestore's answer while the creation is still queued: this device has the routine, the account doesn't.
+    const update = vi.spyOn(account, "update");
+    const gone = new Error("This item is no longer available.");
+    update.mockRejectedValueOnce(gone).mockRejectedValueOnce(gone);
+    await here.flush();
+    const shown = await here.edit(opened.id, edited, edited);
+    expect(shown.drills.map((d) => d.id)).toEqual(["a", "b", "c"]);
+    expect(kept.size).toBe(1);
+    expect(settled).toHaveBeenCalledOnce();
+
+    arrive(true);
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+    expect((await goals()).map(([id]) => id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("asks once more, not for ever, and drops the edit when the routine turns out to be gone", async () => {
+    const { account, opened, kept, store } = await setup();
+    const settled = vi.fn(async () => true);
+    const here = new RoutinesWithEdits(account, "u", store, 20, settled);
+    const update = vi
+      .spyOn(account, "update")
+      .mockRejectedValue(new Error("This item is no longer available."));
+    // Deleted on another device, but this one still answers with its own copy.
+    await here.edit(opened.id, opened, { ...opened, title: "Evening" });
+    await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(kept.size).toBe(1);
+    await account.remove(opened.id);
+    await here.flush();
+    expect(kept.size).toBe(0);
+  });
+
   it("an Undo goes on top of the waiting edit; deleting the routine drops it", async () => {
     const { opened, kept, here, goals } = await setup();
     offline();

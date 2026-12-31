@@ -4,13 +4,18 @@ import {
   TRANSCRIBE_LIMITS,
   type ChordAnalysis,
   type DrumHit,
+  type MediaModelChoice,
   type MediaState,
   type StemSource,
   type Transcription,
 } from "@practice-lab/protocol";
 import { roomToDecode } from "../../services/recordings/decode-audio";
-import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "../chord-chart/chord-analysis";
 import {
+  CANCELLED_MESSAGE,
+  MEMORY_MESSAGE,
+} from "../chord-chart/chord-analysis";
+import {
+  STEMS_SENT,
   namedOf,
   type HeardParts,
   type PartsRange,
@@ -83,6 +88,11 @@ export interface MediaTranscribeEnv {
    * the app's own templates on their own pages (ToolFrame.tsx). Left out, it may.
    */
   mayHearParts?: () => boolean;
+  /**
+   * Send a separated song as its six parts, for a model for each part (services/transcription/part_models.py): this
+   * computer's trial, or the app's service once the Worker says it takes them. Otherwise it is sent as `takes`.
+   */
+  sixParts?: () => boolean;
   /** The rate `decode` gives (Basic Pitch's). */
   rate?: number;
 }
@@ -144,6 +154,16 @@ async function readTakes(
   }
 }
 
+/** A separated band's six parts (STEMS_SENT), or null when it isn't one or has only the four stems. */
+async function readSix(
+  stems: StemReader,
+  instruments: readonly string[],
+): Promise<Float32Array[] | null> {
+  const read = stems();
+  if (!read || !separatedTakes(instruments)) return null;
+  return Promise.all(STEMS_SENT.map((stem) => read(stem))).catch(() => null);
+}
+
 export function createMediaTranscriber(
   file: () => Blob | null,
   state: () => MediaState | null,
@@ -169,6 +189,7 @@ export function createMediaTranscriber(
       stem?: StemSource;
       lines?: boolean;
       instruments?: readonly string[];
+      models?: MediaModelChoice;
     },
     onProgress?: (fraction: number) => void,
   ): Promise<Transcription> {
@@ -211,12 +232,19 @@ export function createMediaTranscriber(
       }
       onProgress?.(0);
       // A separated song: each part written with the instruments it holds.
-      const takes = await readTakes(stems, range.instruments);
+      const six = env.sixParts?.()
+        ? await readSix(stems, range.instruments)
+        : null;
+      const takes = six ? null : await readTakes(stems, range.instruments);
       const heard = await env.parts(samples, env.rate ?? DECODED_RATE, {
         from,
         to,
         instruments: range.instruments,
-        ...(takes ? { takes } : {}),
+        ...(six
+          ? { six, ...(range.models ? { models: range.models } : {}) }
+          : takes
+            ? { takes }
+            : {}),
       });
       // A separated song: how loud each note was in its own part, for playing them back.
       const read = stems();
@@ -238,6 +266,7 @@ export function createMediaTranscriber(
         truncated: all.length > TRANSCRIBE_LIMITS.songNotes,
         parts,
         drums,
+        ...(heard.fellBack?.length ? { fellBack: heard.fellBack } : {}),
         grid: {
           beats: heard.beats.slice(0, 4000),
           downbeats: heard.downbeats.slice(0, 4000),

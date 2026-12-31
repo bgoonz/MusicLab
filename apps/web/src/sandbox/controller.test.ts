@@ -750,6 +750,22 @@ describe("the answer on writing instruments apart, late (a slow connection, 31 D
     expect(partsSent(posted)).toBe(1);
   });
 
+  it("says who writes the notes with it, when it isn't MuScriptor alone", () => {
+    let offered = false;
+    const { controller, send, posted } = fakeController(() => 0, {
+      transcribeMedia: async () => ({}),
+      partsMedia: () => offered,
+      mediaNotesBy: () => "MuScriptor and Dettato",
+    });
+    send({ type: "ready", sdkVersion: "1" });
+    offered = true;
+    controller.sendMediaParts();
+    expect(posted).toContainEqual({
+      type: "input",
+      event: { kind: "media-parts", notesBy: "MuScriptor and Dettato" },
+    });
+  });
+
   it("says nothing more to a tool whose init said it", () => {
     const { controller, send, posted } = fakeController(() => 0, {
       transcribeMedia: async () => ({}),

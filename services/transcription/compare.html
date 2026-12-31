@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Song Studio: a model for each part</title>
+  <!-- Served by local_server.py --trial on this computer only; never deployed. -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#fff, #120e18);
+      --ink: light-dark(#17121f, #f1ecf7);
+      --soft: light-dark(#5d5568, #b3aabf);
+      --panel: light-dark(#f6f2fa, #1c1625);
+      --line: light-dark(#d9d0e4, #3a3049);
+      --gold: #f2a93b;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 820px;
+      margin: auto;
+      padding: 28px 16px 48px;
+    }
+    h1 {
+      font-size: 28px;
+      line-height: 1.15;
+      margin: 0 0 6px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 32px 0 8px;
+    }
+    p {
+      margin: 6px 0;
+    }
+    .soft {
+      color: var(--soft);
+      font-size: 14px;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    select {
+      min-height: 44px;
+      padding: 8px 16px;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      cursor: pointer;
+    }
+    select {
+      max-width: 100%;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    :is(button, select, input):focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+    .main {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #231a31;
+      font-weight: 600;
+      min-width: 110px;
+    }
+    [aria-pressed="true"] {
+      border-color: var(--gold);
+      box-shadow: inset 0 0 0 1px var(--gold);
+    }
+    #tracks {
+      display: grid;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    #tracks button {
+      text-align: left;
+      padding: 12px 16px;
+    }
+    #tracks b {
+      display: block;
+    }
+    #tracks .soft {
+      display: block;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      align-items: center;
+    }
+    #at {
+      flex: 1 1 220px;
+      accent-color: var(--gold);
+      min-height: 44px;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    label {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      min-height: 32px;
+    }
+    fieldset {
+      border: 0;
+      margin: 14px 0 0;
+      padding: 0;
+    }
+    legend {
+      padding: 0;
+      font-weight: 600;
+    }
+    .models {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .models button {
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .models .soft,
+    #versions .soft {
+      display: block;
+    }
+    #versions {
+      display: grid;
+      gap: 6px;
+    }
+    summary {
+      min-height: 44px;
+      margin-top: 18px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #versions button {
+      text-align: left;
+    }
+    #names {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 2px 12px;
+      margin: 8px 0 12px;
+    }
+  </style>
+  <main>
+    <h1>Hear who writes each part best</h1>
+    <p class="soft">
+      The ten versions most likely to be right, already written and played with
+      Practice Lab's sounds. The first is the likeliest; each after it changes
+      one part, or two. Press one and it changes at the same moment. The closer
+      to your recording, the better.
+    </p>
+    <p class="row">
+      <label for="song">Song</label>
+      <select id="song"></select>
+    </p>
+    <div id="tracks" role="group" aria-label="What to hear">
+      <button type="button" data-v="original">
+        <b>Your recording</b><span class="soft">The song itself</span>
+      </button>
+      <button type="button" data-v="yours">
+        <b id="yours-name"></b><span class="soft" id="yours-count"></span>
+      </button>
+    </div>
+    <div class="row">
+      <button type="button" id="play" class="main" disabled>Play</button>
+      <input
+        type="range"
+        id="at"
+        min="0"
+        max="1"
+        step="0.1"
+        value="0"
+        aria-label="Position in the song"
+      /><output id="clock">0:00</output>
+    </div>
+    <p class="row">
+      <label for="only">Listen to</label>
+      <select id="only"></select>
+    </p>
+    <p class="soft">
+      Press R to go between your recording and the notes, the up and down arrows
+      for the version before or after, Space to play or pause.
+    </p>
+    <p id="said" role="status"></p>
+
+    <div id="choices" hidden>
+      <div id="ten">
+        <h2 id="ten-title">Versions to choose from</h2>
+        <div id="versions" role="group" aria-labelledby="ten-title"></div>
+      </div>
+      <details id="more">
+        <summary>Change one part yourself</summary>
+        <div id="models"></div>
+      </details>
+    </div>
+
+    <h2>Try another song</h2>
+    <p class="soft">
+      Up to 6 and a half minutes. It stays on this computer. Tick what is
+      playing: a bass and at least one other.
+    </p>
+    <div id="names"></div>
+    <div class="row">
+      <input
+        type="file"
+        id="file"
+        accept="audio/*"
+        aria-label="Song file"
+      /><button type="button" id="write">Write it</button>
+    </div>
+    <p id="work" role="status"></p>
+
+    <h2>In Song Studio on this computer</h2>
+    <p class="soft">
+      The same choices are in its Settings, under Who writes each part, once a
+      song is separated.
+    </p>
+  </main>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const RATE = 22050, // as the songs are kept
+      STEMS = ["bass", "vocals", "guitar", "piano", "rest", "drums"];
+    const STEMS_SERVER = "http://127.0.0.1:8791";
+    // [the app's instrument, its name here, the sound it plays with]
+    const INSTRUMENTS = [
+      ["voice", "Voice", "choir"],
+      ["acoustic_piano", "Piano", "piano"],
+      ["electric_piano", "Electric piano", "electric-piano"],
+      ["organ", "Organ", "organ"],
+      ["acoustic_guitar", "Acoustic guitar", "steel-guitar"],
+      ["clean_electric_guitar", "Electric guitar, clean", "electric-guitar"],
+      [
+        "distorted_electric_guitar",
+        "Electric guitar, distorted",
+        "electric-guitar",
+      ],
+      ["electric_bass", "Bass guitar", "electric-bass"],
+      ["acoustic_bass", "Double bass", "acoustic-bass"],
+      ["drums", "Drums"],
+      ["violin", "Violin", "violin"],
+      ["cello", "Cello", "cello"],
+      ["string_ensemble", "Strings", "strings"],
+      ["flutes", "Flute", "flute"],
+      ["clarinet", "Clarinet", "clarinet"],
+      ["soprano_and_alto_sax", "Alto or soprano sax", "alto-sax"],
+      ["tenor_sax", "Tenor sax", "tenor-sax"],
+      ["trumpet", "Trumpet", "trumpet"],
+      ["trombone", "Trombone", "trombone"],
+      ["chromatic_percussion", "Vibraphone, bells", "vibraphone"],
+      ["synth_lead", "Synth lead", "flute"],
+      ["synth_pad", "Synth pad", "strings"],
+    ];
+    const PARTS = {
+      keys: "Piano and keys",
+      guitar: "Guitar",
+      lead: "Tune and other instruments",
+      bass: "Bass",
+      voice: "Voice",
+      drums: "Drums",
+    };
+    const partOf = (id) =>
+      id === "voice" || id === "drums"
+        ? id
+        : /bass$/.test(id)
+          ? "bass"
+          : /guitar$/.test(id)
+            ? "guitar"
+            : /piano$|^organ$/.test(id)
+              ? "keys"
+              : "lead";
+    const LEVEL = {
+      electric_bass: 0.1,
+      acoustic_bass: 0.1,
+      contrabass: 0.1,
+      drums: 0.06,
+    };
+    const json = async (url, init) => {
+      const r = await fetch(url, init),
+        body = await r.json();
+      if (!r.ok) throw new Error(body.error);
+      return body;
+    };
+    const clock = (t) =>
+      `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+
+    // ---------- The notes as sound ----------
+    const manifest = json("/sounds/manifest.json"),
+      samples = new Map();
+    const sample = (file) => {
+      if (!samples.has(file))
+        samples.set(
+          file,
+          fetch(`/sounds/${file}`)
+            .then((r) => r.arrayBuffer())
+            .then((b) =>
+              new OfflineAudioContext(1, 1, RATE).decodeAudioData(b),
+            ),
+        );
+      return samples.get(file);
+    };
+    const loudness = (d) => {
+      let s = 0,
+        n = 0;
+      for (const v of d)
+        if (Math.abs(v) > 1e-4) {
+          s += v * v;
+          n++;
+        }
+      return n ? Math.sqrt(s / n) : 0;
+    };
+
+    /** One struck sound mixed in from `at`, `speed` times as fast, fading out over 80 ms from `end`. Mixed by hand: thousands
+     * of scheduled sources in one OfflineAudioContext take over a minute for a long song, this a moment. */
+    function strike(into, buffer, at, speed, end) {
+      const from = buffer.getChannelData(0),
+        first = Math.round(at * RATE),
+        fade = 0.08 * RATE,
+        off = Math.round(end * RATE);
+      const last = Math.min(
+        into.length,
+        off + fade,
+        first + (from.length - 1) / speed,
+      );
+      for (let i = first; i < last; i++) {
+        const x = (i - first) * speed,
+          k = Math.floor(x);
+        const v = from[k] + (from[k + 1] - from[k]) * (x - k);
+        into[i] += i < off ? v : v * (1 - (i - off) / fade);
+      }
+    }
+    async function playNotes(notes, instrument, seconds) {
+      const { instruments } = await manifest,
+        name = INSTRUMENTS.find(([id]) => id === instrument)?.[2] ?? "piano",
+        entry = instruments[name];
+      const loud =
+        entry.layers &&
+        entry.layers.reduce((a, b) => (b.velocity > a.velocity ? b : a));
+      const named = loud ? Object.keys(loud.files).map(Number) : entry.notes;
+      const into = new Float32Array(Math.ceil(seconds * RATE));
+      for (const n of notes) {
+        const near = named.reduce((a, b) =>
+          Math.abs(b - n.midi) < Math.abs(a - n.midi) ? b : a,
+        );
+        const buffer = await sample(
+          loud
+            ? loud.files[near][0]
+            : (entry.files?.[near] ?? `${name}/${near}.mp3`),
+        );
+        strike(
+          into,
+          buffer,
+          n.time,
+          2 ** ((n.midi - near) / 12),
+          n.time + n.duration,
+        );
+      }
+      return into;
+    }
+    async function playDrums(hits, seconds) {
+      const into = new Float32Array(Math.ceil(seconds * RATE));
+      for (const h of hits)
+        strike(
+          into,
+          await sample(`drums/${h.drum}-v80.mp3`),
+          h.time,
+          1,
+          Infinity,
+        );
+      return into;
+    }
+    const add = (into, from, gain) => {
+      for (let i = 0; i < into.length; i++) into[i] += from[i] * gain;
+    };
+    /** Every writing of every part, as sound: { part: [its samples] }. A part's are made at one level, so none sounds better for being louder. */
+    async function sounds({ parts, writings }, seconds, told) {
+      const out = {},
+        all = parts.flatMap((part) => writings[part]).length;
+      let made = 0;
+      for (const part of parts) {
+        out[part] = writings[part].map(
+          () =>
+            new AudioBuffer({
+              length: Math.ceil(seconds * RATE),
+              sampleRate: RATE,
+            }),
+        );
+        const ids =
+          part === "drums"
+            ? ["drums"]
+            : new Set(writings[part].flat().map((n) => n.instrument));
+        for (const id of ids) {
+          const played = [];
+          for (const notes of writings[part]) {
+            played.push(
+              id === "drums"
+                ? await playDrums(notes, seconds)
+                : await playNotes(
+                    notes.filter((n) => n.instrument === id),
+                    id,
+                    seconds,
+                  ),
+            );
+            told((made += 1 / (ids.size ?? 1)) / all);
+          }
+          const loud = Math.max(...played.map(loudness));
+          played.forEach((d, i) => {
+            if (loud)
+              add(
+                out[part][i].getChannelData(0),
+                d,
+                (LEVEL[id] ?? 0.07) / loud,
+              );
+          });
+        }
+      }
+      return out;
+    }
+
+    // ---------- Playing: every sound in step, the ones not chosen silent ----------
+    let ctx,
+      out,
+      tracks = [], // { part, i, buffer, gain }: every writing of every part, and { part: "original" }
+      sources = [],
+      chosen = "yours",
+      at = 0,
+      began = 0,
+      playing = false,
+      opening = 0,
+      length = 0,
+      every = null, // the open song's versions (local_server.py, /every)
+      pick = []; // the models heard, one for each of every.parts
+    let choices = [];
+    const nameOf = (part, model) =>
+      choices.find((c) => c.part === part).options.find((o) => o.id === model)
+        .name;
+    const version = (models) => every.versions[models.join("|")];
+    const count = (part, i) => {
+      const n = every.writings[part][i].length;
+      return `${n} ${part === "drums" ? "hit" : "note"}${n === 1 ? "" : "s"}`;
+    };
+    const shown = (part) => !$("only").value || part === $("only").value;
+    const press = (b, on) => b.setAttribute("aria-pressed", String(on));
+
+    /** What is heard, and what the page says about it. */
+    function choose(v = chosen) {
+      if (!every) return;
+      chosen = v;
+      const which = version(pick),
+        heard = v === "original" ? null : which;
+      for (const { part, i, gain } of tracks)
+        gain?.gain.setTargetAtTime(
+          part === "original"
+            ? heard
+              ? 0
+              : 0.6
+            : heard?.[every.parts.indexOf(part)] === i && shown(part)
+              ? 1
+              : 0,
+          ctx.currentTime,
+          0.01,
+        );
+      for (const b of $("tracks").children) press(b, b.dataset.v === v);
+      for (const b of $("models").querySelectorAll("button")) {
+        const { part, model } = b.dataset,
+          p = every.parts.indexOf(part);
+        press(b, !!heard && pick[p] === model);
+        // What it wrote, beside the models heard for the other parts.
+        const i = version(pick.map((m, k) => (k === p ? model : m)))[p];
+        b.lastChild.textContent = `${count(part, i)}. ${b.dataset.about}`;
+      }
+      const n = every.best.indexOf(pick.join("|"));
+      [...$("versions").children].forEach((b, i) =>
+        press(b, !!heard && i === n),
+      );
+      $("yours-name").textContent = n < 0 ? "Your own mix" : `Version ${n + 1}`;
+      $("yours-count").textContent = every.parts
+        .map((part, i) => [part, pick[i], which[i]])
+        .filter(([part]) => shown(part))
+        .map(
+          ([part, model, i]) =>
+            `${PARTS[part]}: ${nameOf(part, model)} (${count(part, i)})`,
+        )
+        .join(", ");
+    }
+    /** Another version, heard at once and remembered for this song. */
+    function take(models) {
+      pick = models;
+      localStorage.setItem(`compare:${$("song").value}`, pick.join("|"));
+      choose("yours");
+    }
+    function step(by) {
+      const n = every.best.length,
+        from = every.best.indexOf(pick.join("|"));
+      take(every.best[from < 0 ? 0 : (from + by + n) % n].split("|"));
+    }
+    /** One of the ten as a button: the likeliest whole, any other by the parts it changes. */
+    function versionButton(key, n) {
+      const top = every.best[0].split("|"),
+        b = document.createElement("button"),
+        name = document.createElement("b"),
+        soft = document.createElement("span");
+      const parts = key
+        .split("|")
+        .map((model, i) => [
+          every.parts[i],
+          model,
+          every.versions[key][i],
+          every.versions[every.best[0]][i],
+        ])
+        .filter(([, model], i) => !n || model !== top[i]);
+      b.type = "button";
+      b.dataset.key = key;
+      soft.className = "soft";
+      name.textContent = n
+        ? `${n + 1}. ${parts.map(([part, model]) => `${PARTS[part]} by ${nameOf(part, model)}`).join(", ")}`
+        : "1. The likeliest";
+      soft.textContent = n
+        ? `${parts.map(([part, , i, was]) => `${count(part, i)} instead of ${every.writings[part][was].length}`).join(", ")}. The rest as in version 1.`
+        : parts
+            .map(([part, model]) => `${PARTS[part]}: ${nameOf(part, model)}`)
+            .join(", ");
+      b.append(name, soft);
+      return b;
+    }
+    const now = () =>
+      playing
+        ? Math.min(at + Math.max(0, ctx.currentTime - began), length)
+        : at;
+    function draw() {
+      $("at").value = now();
+      $("clock").textContent = `${clock(now())} / ${clock(length)}`;
+      if (playing && now() >= length) {
+        pause();
+        at = 0;
+        draw();
+      } else if (playing) requestAnimationFrame(draw);
+    }
+    function pause() {
+      at = now();
+      playing = false;
+      for (const s of sources) s.stop();
+      sources = [];
+      $("play").textContent = "Play";
+    }
+    async function play() {
+      if (!tracks.length) return;
+      if (!ctx) {
+        ctx = new AudioContext();
+        out = new DynamicsCompressorNode(ctx, { threshold: -6, ratio: 12 });
+        out.connect(ctx.destination);
+      }
+      for (const track of tracks)
+        if (!track.gain) {
+          track.gain = new GainNode(ctx, { gain: 0 });
+          track.gain.connect(out);
+        }
+      ctx.resume();
+      choose();
+      began = ctx.currentTime + 0.05;
+      sources = tracks.map(({ buffer, gain }) => {
+        const s = new AudioBufferSourceNode(ctx, { buffer });
+        s.connect(gain);
+        s.start(began, at);
+        return s;
+      });
+      playing = true;
+      $("play").textContent = "Pause";
+      draw();
+    }
+    function seek(t) {
+      const was = playing;
+      if (was) pause();
+      at = Math.max(0, Math.min(length, t));
+      was ? play() : draw();
+    }
+    $("tracks").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (b) choose(b.dataset.v);
+    };
+    $("play").onclick = () => (playing ? pause() : play());
+    $("at").oninput = () => seek(+$("at").value);
+    addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches("select"))
+        return;
+      if (!every) return;
+      if (e.key.toLowerCase() === "r")
+        choose(chosen === "original" ? "yours" : "original");
+      else if (
+        !$("ten").hidden &&
+        /^Arrow(Up|Down)$/.test(e.key) &&
+        !e.target.matches("input[type=range]")
+      ) {
+        e.preventDefault();
+        step(e.key === "ArrowUp" ? -1 : 1);
+      } else if (
+        e.key === " " &&
+        !e.target.matches("button, input[type=checkbox], input[type=file]")
+      ) {
+        e.preventDefault();
+        playing ? pause() : play();
+      }
+    });
+
+    async function open(id) {
+      const mine = ++opening,
+        say = (t) => mine === opening && ($("said").textContent = t);
+      if (playing) pause();
+      for (const { gain } of tracks) gain?.disconnect();
+      tracks = [];
+      every = null;
+      at = 0;
+      draw();
+      $("play").disabled = true;
+      $("choices").hidden = true;
+      say("Opening the song…");
+      try {
+        const [song, wav] = await Promise.all([
+          json(`/songs/${id}.json`),
+          fetch(`/songs/${id}.wav`).then((r) => r.arrayBuffer()),
+        ]);
+        const recording = await new OfflineAudioContext(
+          1,
+          1,
+          RATE,
+        ).decodeAudioData(wav);
+        if (!song.every?.best) {
+          say(
+            "Writing this song with every model and picking the ten likeliest. It takes some minutes, once; it opens by itself.",
+          );
+          song.every = await json(`/every?${new URLSearchParams({ id })}`, {
+            method: "POST",
+          });
+        }
+        if (mine !== opening) return;
+        const made = await sounds(song.every, recording.duration, (done) =>
+          say(`Getting the sounds ready… ${Math.round(done * 100)}%`),
+        );
+        if (mine !== opening) return;
+        length = recording.duration;
+        $("at").max = length;
+        tracks = [
+          { part: "original", buffer: recording },
+          ...song.every.parts.flatMap((part) =>
+            made[part].map((buffer, i) => ({ part, i, buffer })),
+          ),
+        ];
+        show(song.every, localStorage.getItem(`compare:${id}`));
+        $("play").disabled = false;
+        say(
+          every.failed
+            .map(
+              ({ part, model }) =>
+                `${nameOf(part, model)} couldn't write this song's ${PARTS[part].toLowerCase()}, so it isn't offered.`,
+            )
+            .join(" "),
+        );
+        draw();
+      } catch (e) {
+        say(`This song couldn't be opened: ${e.message}`);
+      }
+    }
+    /** The open song's models and versions, to press. */
+    function show(song, kept) {
+      every = song;
+      pick = (every.versions[kept] ? kept : every.best[0]).split("|");
+      $("only").replaceChildren(
+        new Option("Every part", ""),
+        ...every.parts.map((part) => new Option(`${PARTS[part]} alone`, part)),
+      );
+      $("models").replaceChildren(
+        ...every.parts.map((part) => {
+          const set = document.createElement("fieldset"),
+            title = document.createElement("legend"),
+            row = document.createElement("div");
+          set.dataset.part = part;
+          title.textContent = PARTS[part];
+          row.className = "models";
+          row.append(
+            ...choices
+              .find((c) => c.part === part)
+              .options.filter(
+                (o) =>
+                  !every.failed.some(
+                    (f) => f.part === part && f.model === o.id,
+                  ),
+              )
+              .map(({ id, name, about }) => {
+                const b = document.createElement("button"),
+                  soft = document.createElement("span");
+                b.type = "button";
+                b.dataset.part = part;
+                b.dataset.model = id;
+                soft.className = "soft";
+                b.dataset.about = about;
+                b.append(name, soft);
+                return b;
+              }),
+          );
+          set.append(title, row);
+          return set;
+        }),
+      );
+      $("ten-title").textContent =
+        `The ${every.best.length} likeliest versions`;
+      $("versions").replaceChildren(...every.best.map(versionButton));
+      $("choices").hidden = false;
+      only();
+    }
+    /** One part alone: its models are all there is to choose, so the rest steps aside. */
+    function only() {
+      for (const set of $("models").children)
+        set.hidden = !shown(set.dataset.part);
+      $("ten").hidden = !!$("only").value;
+      $("more").open = !!$("only").value;
+      choose();
+    }
+    $("only").onchange = only;
+    $("models").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (b)
+        take(
+          every.parts.map((part, i) =>
+            part === b.dataset.part ? b.dataset.model : pick[i],
+          ),
+        );
+    };
+    $("versions").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (b) take(b.dataset.key.split("|"));
+    };
+
+    json("/health").then((health) => {
+      choices = health.choices;
+      list();
+    });
+    async function list(id) {
+      const { songs } = await json("/songs");
+      $("song").replaceChildren(...songs.map((s) => new Option(s.name, s.id)));
+      if (!songs.length)
+        return ($("said").textContent = "No songs yet: add one below.");
+      $("song").value = id ?? songs[0].id;
+      await open($("song").value);
+    }
+    $("song").onchange = () => open($("song").value);
+
+    // ---------- A new song: separated here (services/stems/local_server.py) ----------
+    $("names").innerHTML = INSTRUMENTS.map(
+      ([id, name]) =>
+        `<label><input type="checkbox" value="${id}"> ${name}</label>`,
+    ).join("");
+    function wavOf(channels, rate) {
+      const n = channels[0].length,
+        c = channels.length,
+        view = new DataView(new ArrayBuffer(44 + n * c * 2));
+      const word = (o, s) =>
+        [...s].forEach((ch, i) => view.setUint8(o + i, ch.charCodeAt(0)));
+      word(0, "RIFF");
+      view.setUint32(4, 36 + n * c * 2, true);
+      word(8, "WAVEfmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, c, true);
+      view.setUint32(24, rate, true);
+      view.setUint32(28, rate * c * 2, true);
+      view.setUint16(32, c * 2, true);
+      view.setUint16(34, 16, true);
+      word(36, "data");
+      view.setUint32(40, n * c * 2, true);
+      const pcm = new Int16Array(view.buffer, 44);
+      channels.forEach((d, k) => {
+        for (let i = 0; i < n; i++)
+          pcm[i * c + k] = Math.round(
+            Math.max(-1, Math.min(1, d[i] ?? 0)) * 32767,
+          );
+      });
+      return new Blob([view.buffer], { type: "audio/wav" });
+    }
+    /** The files of a zip stored without compression, as the separation server answers: { name: bytes }. */
+    function unzip(bytes) {
+      const v = new DataView(bytes),
+        files = {},
+        text = new TextDecoder();
+      let end = bytes.byteLength - 22;
+      while (end > 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+      for (
+        let i = 0, p = v.getUint32(end + 16, true);
+        i < v.getUint16(end + 10, true);
+        i++
+      ) {
+        const size = v.getUint32(p + 20, true),
+          n = v.getUint16(p + 28, true),
+          local = v.getUint32(p + 42, true);
+        const start =
+          local +
+          30 +
+          v.getUint16(local + 26, true) +
+          v.getUint16(local + 28, true);
+        files[text.decode(new Uint8Array(bytes, p + 46, n)).split(".")[0]] =
+          bytes.slice(start, start + size);
+        p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+      }
+      return files;
+    }
+    $("write").onclick = async () => {
+      const file = $("file").files[0],
+        names = [...$("names").querySelectorAll(":checked")].map(
+          (b) => b.value,
+        ),
+        say = (t) => ($("work").textContent = t);
+      if (!file) return say("Choose a song first.");
+      if (
+        !names.some((n) => n.endsWith("_bass")) ||
+        !names.some((n) => !n.endsWith("_bass") && n !== "drums")
+      )
+        return say(
+          "Tick a bass and at least one other instrument besides the drums.",
+        );
+      $("write").disabled = true;
+      try {
+        say("Separating the instruments… This takes a few minutes.");
+        const song = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(
+          await file.arrayBuffer(),
+        );
+        if (song.duration > 390)
+          throw new Error("songs up to 6 and a half minutes only");
+        const left = song.getChannelData(0),
+          right = song.numberOfChannels > 1 ? song.getChannelData(1) : left;
+        const reply = await fetch(`${STEMS_SERVER}/separate`, {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: wavOf([left, right], 44100),
+        });
+        if (!reply.ok) throw new Error((await reply.json()).error);
+        const files = unzip(await reply.arrayBuffer());
+        const parts = await Promise.all(
+          STEMS.map(async (s) => {
+            const b = await new OfflineAudioContext(
+                1,
+                1,
+                22050,
+              ).decodeAudioData(files[s]),
+              mono = new Float32Array(b.length);
+            for (let c = 0; c < b.numberOfChannels; c++)
+              add(mono, b.getChannelData(c), 1 / b.numberOfChannels);
+            return mono;
+          }),
+        );
+        const query = new URLSearchParams({
+          instruments: names.join(","),
+          parts: STEMS.join("|"),
+          name: file.name.replace(/\.\w+$/, ""),
+        });
+        const { id } = await json(`/compare?${query}`, {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: wavOf(parts, 22050),
+        });
+        say("Split. Its versions are being written: see the top of the page.");
+        scrollTo({ top: 0 });
+        await list(id);
+      } catch (e) {
+        say(
+          `It didn't work: ${e.message === "Failed to fetch" ? "a server isn't running" : e.message}`,
+        );
+      }
+      $("write").disabled = false;
+    };
+  </script>
+</html>

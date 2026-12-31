@@ -5,7 +5,10 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { SDK_ELEMENTS, SDK_NAMESPACES } from "../../generator/src/checks/sdk-names";
+import {
+  SDK_ELEMENTS,
+  SDK_NAMESPACES,
+} from "../../generator/src/checks/sdk-names";
 
 /** A stand-in for anything: every property, call and `new` gives another one. */
 function anything(): any {
@@ -28,20 +31,23 @@ function anything(): any {
 }
 
 // No audio in Node: Tone becomes a stand-in. Nothing here plays; we only list what `lab` has.
-vi.mock("tone", () =>
-  new Proxy(
-    {},
-    {
-      has: () => true,
-      get: (_target, key) =>
-        key === "then" ? undefined : key === "__esModule" ? true : anything(),
-    },
-  ),
+vi.mock(
+  "tone",
+  () =>
+    new Proxy(
+      {},
+      {
+        has: () => true,
+        get: (_target, key) =>
+          key === "then" ? undefined : key === "__esModule" ? true : anything(),
+      },
+    ),
 );
 
 /** Deliberately not in REFERENCE.md: tools don't need them. Each entry says why. */
 const UNDOCUMENTED: Record<string, string> = {
-  "lab.version": "the SDK version string; tools declare sdkVersion in the manifest instead",
+  "lab.version":
+    "the SDK version string; tools declare sdkVersion in the manifest instead",
   "lab.carried":
     "saved progress of built-in templates merged into another; an AI-built tool never has any",
   "lab.canOpenTool":
@@ -51,19 +57,31 @@ const UNDOCUMENTED: Record<string, string> = {
   "lab.sound.unlock": "the SDK resumes audio on every press itself",
   "lab.media.canHearParts":
     "MuScriptor on a developer's computer only, while its licence is asked about (services/transcription); false on the live site",
+  "lab.media.partModels":
+    "the note models a developer's computer offers for each part (services/transcription --trial); empty on the live site",
+  "lab.media.notesBy":
+    "the credit Song Studio shows for the note models; nothing where canHearParts is false",
   "lab.sound.pressTime":
     "internal: <lab-keyboard> and <lab-fretboard> play a press at it; tools time sound with the clock's time",
-  "lab.sound.effects": "the effects bus behind part.effects / band.effects, which are documented",
-  "lab.sound.effectsReady": "as lab.sound.effects; part.effectsReady() is documented",
-  "lab.voicings.STANDARD_TUNING": "a constant guitar() uses by default; tunings are documented as strings",
-  "lab.music.arrangeBar": "one bar of lab.music.arrange, for the engine's own streaming",
-  "lab.timing.setPresenter": "internal: the SDK wires its own measuring dialog to lab.timing.measure()",
-  "lab.timing.onMeasureRequest": "the SDK answers the app's Measure button itself by opening the dialog",
-  "lab.timing.unreported": "internal: lab.mic takes it off microphone times itself",
+  "lab.sound.effects":
+    "the effects bus behind part.effects / band.effects, which are documented",
+  "lab.sound.effectsReady":
+    "as lab.sound.effects; part.effectsReady() is documented",
+  "lab.voicings.STANDARD_TUNING":
+    "a constant guitar() uses by default; tunings are documented as strings",
+  "lab.music.arrangeBar":
+    "one bar of lab.music.arrange, for the engine's own streaming",
+  "lab.timing.setPresenter":
+    "internal: the SDK wires its own measuring dialog to lab.timing.measure()",
+  "lab.timing.onMeasureRequest":
+    "the SDK answers the app's Measure button itself by opening the dialog",
+  "lab.timing.unreported":
+    "internal: lab.mic takes it off microphone times itself",
   "lab.looper.counted":
     "internal: the built-in Looper tells the app how a count-in was drawn, for the Looper sound report",
   "part.bus": "internal: which effects bus a part plays through",
-  "part.stateAt": "internal: the mute/solo state lab.parts schedules on the downbeat",
+  "part.stateAt":
+    "internal: the mute/solo state lab.parts schedules on the downbeat",
 };
 
 /** Namespaces whose members aren't listed one by one: the manifest fields, and tonal's own API. */
@@ -78,7 +96,10 @@ async function installForTest() {
   const noop = () => {};
   const g = globalThis as any;
   g.HTMLElement ??= class {};
-  g.customElements = { define: (name: string) => elements.push(name), get: () => undefined };
+  g.customElements = {
+    define: (name: string) => elements.push(name),
+    get: () => undefined,
+  };
   g.window = globalThis;
   g.addEventListener = noop;
   g.document = anything();
@@ -105,7 +126,15 @@ async function installForTest() {
       clef: "treble",
       tempo: 96,
       tempoMarks: [{ start: 0, bpm: 96 }],
-      measures: [{ number: "1", start: 0, length: 4, meter: { beats: 4, unit: 4 }, key: "G" }],
+      measures: [
+        {
+          number: "1",
+          start: 0,
+          length: 4,
+          meter: { beats: 4, unit: 4 },
+          key: "G",
+        },
+      ],
       notes: [{ start: 0, length: 1, measure: 0, pitches: [67] }],
       tuning: [40, 45, 50, 55, 59, 64],
       capo: 0,
@@ -118,11 +147,20 @@ const tonal = new Set(Object.keys(await import("tonal")));
 
 /** Own and inherited method names, without Object's. */
 function membersOf(value: unknown): string[] {
-  if (!value || (typeof value !== "object" && typeof value !== "function") || Array.isArray(value))
+  if (
+    !value ||
+    (typeof value !== "object" && typeof value !== "function") ||
+    Array.isArray(value)
+  )
     return [];
   const names = new Set(Object.keys(value));
-  for (let proto = Object.getPrototypeOf(value); proto && proto !== Object.prototype && proto !== Function.prototype; proto = Object.getPrototypeOf(proto))
-    for (const name of Object.getOwnPropertyNames(proto)) if (name !== "constructor") names.add(name);
+  for (
+    let proto = Object.getPrototypeOf(value);
+    proto && proto !== Object.prototype && proto !== Function.prototype;
+    proto = Object.getPrototypeOf(proto)
+  )
+    for (const name of Object.getOwnPropertyNames(proto))
+      if (name !== "constructor") names.add(name);
   return [...names];
 }
 
@@ -132,7 +170,10 @@ function sectionsAbout(name: string): string {
   const matching = (sections: string[]) =>
     sections.filter((section) => pattern.test(section.split("\n", 1)[0]!));
   // A ## section with its ### subsections, and any ### section on its own.
-  return [...matching(reference.split(/^(?=## )/m)), ...matching(reference.split(/^(?=#{2,3} )/m))].join("\n");
+  return [
+    ...matching(reference.split(/^(?=## )/m)),
+    ...matching(reference.split(/^(?=#{2,3} )/m)),
+  ].join("\n");
 }
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const word = (name: string) => new RegExp(`\\b${escape(name)}\\b`);
@@ -148,11 +189,15 @@ function allMembers(value: unknown): string[] {
     object && object !== Object.prototype && object !== Function.prototype;
     object = Object.getPrototypeOf(object)
   )
-    for (const name of Object.getOwnPropertyNames(object)) if (name !== "constructor") names.add(name);
+    for (const name of Object.getOwnPropertyNames(object))
+      if (name !== "constructor") names.add(name);
   return [...names];
 }
 
-function renderNames(names: { namespaces: Record<string, string[] | "*">; elements: string[] }) {
+function renderNames(names: {
+  namespaces: Record<string, string[] | "*">;
+  elements: string[];
+}) {
   return `// Generated from the SDK by packages/sdk/src/reference-coverage.test.ts; don't edit by hand.
 // After an SDK change: UPDATE_SDK_NAMES=1 npx vitest run packages/sdk/src/reference-coverage.test.ts
 // then npx prettier --write packages/generator/src/checks/sdk-names.ts
@@ -166,16 +211,26 @@ export const SDK_ELEMENTS: readonly string[] = ${JSON.stringify(names.elements, 
 }
 
 /** `member` of `lab.<space>` is documented if named in full anywhere, or as a word in its own section. */
-function documented(space: string, member: string, section = sectionsAbout(`lab.${space}`)) {
-  return word(`lab.${space}.${member}`).test(reference) || word(member).test(section);
+function documented(
+  space: string,
+  member: string,
+  section = sectionsAbout(`lab.${space}`),
+) {
+  return (
+    word(`lab.${space}.${member}`).test(reference) || word(member).test(section)
+  );
 }
 
 describe("REFERENCE.md covers the SDK the AI builds with", () => {
   it("names every top-level lab API", () => {
     const missing = Object.keys(lab).filter(
-      (key) => !word(`lab.${key}`).test(reference) && !UNDOCUMENTED[`lab.${key}`],
+      (key) =>
+        !word(`lab.${key}`).test(reference) && !UNDOCUMENTED[`lab.${key}`],
     );
-    expect(missing, "add these to packages/sdk/REFERENCE.md (or UNDOCUMENTED with a reason)").toEqual([]);
+    expect(
+      missing,
+      "add these to packages/sdk/REFERENCE.md (or UNDOCUMENTED with a reason)",
+    ).toEqual([]);
   });
 
   it("names every member of each lab namespace", () => {
@@ -186,10 +241,14 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
         if (space === "theory" && tonal.has(member)) continue; // "All of tonal" is documented as such
         if (space === "review" && /^\d+$/.test(member)) continue; // the items themselves
         const name = `lab.${space}.${member}`;
-        if (!documented(space, member) && !UNDOCUMENTED[name]) missing.push(name);
+        if (!documented(space, member) && !UNDOCUMENTED[name])
+          missing.push(name);
       }
     }
-    expect(missing, "add these to packages/sdk/REFERENCE.md (or UNDOCUMENTED with a reason)").toEqual([]);
+    expect(
+      missing,
+      "add these to packages/sdk/REFERENCE.md (or UNDOCUMENTED with a reason)",
+    ).toEqual([]);
   });
 
   it("names the methods of the objects tools make (tally, shelf, band, part, PDF)", () => {
@@ -204,7 +263,8 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
     for (const [label, heading, made_] of made) {
       const section = sectionsAbout(heading);
       for (const member of membersOf(made_))
-        if (!word(member).test(section) && !UNDOCUMENTED[`${label}.${member}`]) missing.push(`${label}.${member}`);
+        if (!word(member).test(section) && !UNDOCUMENTED[`${label}.${member}`])
+          missing.push(`${label}.${member}`);
     }
     expect(missing).toEqual([]);
   });
@@ -219,24 +279,43 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
 
   it("shows every <lab-*> element", () => {
     expect(elements.length).toBeGreaterThan(10);
-    const missing = elements.filter((name) => !new RegExp(`<${escape(name)}[\\s>]`).test(reference));
-    expect(missing, "add these elements to the UI components table in REFERENCE.md").toEqual([]);
+    const missing = elements.filter(
+      (name) => !new RegExp(`<${escape(name)}[\\s>]`).test(reference),
+    );
+    expect(
+      missing,
+      "add these elements to the UI components table in REFERENCE.md",
+    ).toEqual([]);
   });
 
   it("names nothing that doesn't exist (reference, template guide, prompt, templates)", () => {
     const templates = readdirSync(root + "templates")
       .filter((file) => file.endsWith(".html"))
       .map((file) => `templates/${file}`);
-    const files = ["packages/sdk/REFERENCE.md", "templates/README.md", "packages/generator/src/prompt/prompt.ts", ...templates];
+    const files = [
+      "packages/sdk/REFERENCE.md",
+      "templates/README.md",
+      "packages/generator/src/prompt/prompt.ts",
+      ...templates,
+    ];
     const wrong: string[] = [];
     for (const file of files) {
-      for (const [, space, member] of read(file).matchAll(/\blab\.([A-Za-z]+)(?:\.([A-Za-z_]\w*))?/g)) {
+      for (const [, space, member] of read(file).matchAll(
+        /\blab\.([A-Za-z]+)(?:\.([A-Za-z_]\w*))?/g,
+      )) {
         if (!(space! in lab)) wrong.push(`${file}: lab.${space}`);
-        else if (member && !MEMBERS_NOT_CHECKED.has(space!) && !(member in Object(lab[space!])))
+        else if (
+          member &&
+          !MEMBERS_NOT_CHECKED.has(space!) &&
+          !(member in Object(lab[space!]))
+        )
           wrong.push(`${file}: lab.${space}.${member}`);
       }
     }
-    expect([...new Set(wrong)], "these don't exist in the SDK: fix the text or the API").toEqual([]);
+    expect(
+      [...new Set(wrong)],
+      "these don't exist in the SDK: fix the text or the API",
+    ).toEqual([]);
   });
 
   // The AI builder checks every lab.x.y and <lab-*> in a generated tool against this list
@@ -251,12 +330,16 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
       const checkable =
         !MEMBERS_NOT_CHECKED.has(space) &&
         value !== null &&
-        ((typeof value === "object" && !Array.isArray(value)) || typeof value === "function");
+        ((typeof value === "object" && !Array.isArray(value)) ||
+          typeof value === "function");
       namespaces[space] = checkable ? allMembers(value).sort() : "*";
     }
     const current = { namespaces, elements: [...new Set(elements)].sort() };
     if (process.env.UPDATE_SDK_NAMES) {
-      writeFileSync(root + "packages/generator/src/checks/sdk-names.ts", renderNames(current));
+      writeFileSync(
+        root + "packages/generator/src/checks/sdk-names.ts",
+        renderNames(current),
+      );
       return;
     }
     expect(
@@ -266,11 +349,19 @@ describe("REFERENCE.md covers the SDK the AI builds with", () => {
   });
 
   it("keeps UNDOCUMENTED to things that still exist and are still undocumented", () => {
-    for (const name of Object.keys(UNDOCUMENTED).filter((n) => n.startsWith("lab."))) {
+    for (const name of Object.keys(UNDOCUMENTED).filter((n) =>
+      n.startsWith("lab."),
+    )) {
       const [, space, member] = name.split(".");
       if (member) {
-        expect(member in Object(lab[space!]), `${name} is gone: remove it from UNDOCUMENTED`).toBe(true);
-        expect(documented(space!, member), `${name} is documented now: remove it from UNDOCUMENTED`).toBe(false);
+        expect(
+          member in Object(lab[space!]),
+          `${name} is gone: remove it from UNDOCUMENTED`,
+        ).toBe(true);
+        expect(
+          documented(space!, member),
+          `${name} is documented now: remove it from UNDOCUMENTED`,
+        ).toBe(false);
       } else expect(space! in lab, `${name} is gone`).toBe(true);
     }
   });

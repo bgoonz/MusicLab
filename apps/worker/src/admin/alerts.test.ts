@@ -17,6 +17,7 @@ const quiet: AdminOverview = {
   lastStripeEventAt: null,
   relay7d: { holds: 0, chargedMicro: 0 },
   disputes: { open: 0 },
+  dropbox: { connected: 0 },
 };
 const budget = {
   period: "2026-12",

@@ -1,8 +1,9 @@
 # My files sync: through the musician's own Google Drive or Dropbox
 
 **Status, 30 December 2026:** Google Drive works on the website for every account, live since 30 December, tried by Bryan with the real one.
-[How to switch it off](../rollback.md#how-to-roll-back). Steps 3 (iPhone) and 4 (Dropbox, on the website and the iPhone) are live switched off since
-30 December. Dropbox for staff on the website is prepared on `claude/eloquent-mayer-3zinw7`, approved for staff and not landed yet.
+[How to switch it off](../rollback.md#how-to-roll-back). Step 3 (iPhone) is live switched off since 30 December.
+**Dropbox, 31 December:** tried by Bryan with the real one ("It works") and approved for everyone on the website ("Have it go live for everyone", both by voice, passed on by
+the main chat). The switch is on `claude/dropbox-for-everyone`, and **Enable additional users** is on at Dropbox ([A35](../human-tasks.md#a35-everyone)). In the iPhone app it stays off.
 
 **Moving everything from one to the other, and using both at once:** [planned](move-between-clouds.md) on 30 December, not built.
 
@@ -346,14 +347,18 @@ a pretend Dropbox (`fake-dropbox.ts`), `files/dropbox.ts` in the Worker, and the
 
 **To switch Dropbox on**, in this order:
 
-Steps 1 to 3 are done on `claude/eloquent-mayer-3zinw7` (30 December), not landed.
+Steps 1 to 3 are live since 30 December. Step 4: Bryan's try and yes came on 31 December.
 
 1. Bryan approves the [privacy text](#privacy-dropbox), and it goes on the page.
 2. [A35](../human-tasks.md#a35): the Dropbox app, its key in `src/settings.ts` and its secret.
 3. Staff first, in one landing, parts worker and app: `CLOUD_SYNC_DROPBOX = "web"` with `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and
    `https://api.dropboxapi.com https://content.dropboxapi.com` in `connect-src` in `firebase.json`. `hosting-csp.test.ts` fails when only one of the two
    is done. A page that was open before keeps the old policy: reload it.
-4. [Bryan's try](../human-tasks.md#a35-try) with the real Dropbox, made from the list below. Then Bryan's yes for everyone (`CLOUD_SYNC_DROPBOX_EVERYONE = "true"`).
+4. [Bryan's try](../human-tasks.md#a35-try) with the real Dropbox, made from the list below. Then Bryan's yes for everyone (`CLOUD_SYNC_DROPBOX_EVERYONE = "true"`),
+   with **Enable additional users** pressed first: until then Dropbox lets only the app's owner connect.
+5. **Watch the count.** Admin › Home shows how many Dropbox accounts are connected now, a number and nothing else, and warns from 35 people on and again at 50
+   (`DROPBOX_PEOPLE` in `apps/web/src/admin/home.ts`; take it out once Dropbox has approved the app). People who disconnected aren't in it, and Dropbox may count them: the
+   app's own page at Dropbox has the number that decides.
 
 **To switch it off** once people use it: only `CLOUD_SYNC_DROPBOX = ""`. Keep `DROPBOX_APP_SECRET` and never go back to a Worker from before Dropbox
 ([why](../rollback.md#dropbox-off)).
@@ -472,7 +477,7 @@ Not done. In this order (checked against the code on 30 December):
    a staff-only stage, the Worker first needs a setting of its own for `ios`.
 3. **Bryan tries it on his iPhone:** [iphone-sync](../test-later.md#iphone-sync). It also answers what no test here can: whether Google lets
    `capacitor://localhost` read a resumable upload's answers, and the memory a 200 MB take needs.
-4. **Dropbox** (a session, then Bryan): after the staff try on the website, Enable additional users and the icon ([A35](../human-tasks.md#a35)). The iPhone
+4. **Dropbox** (a session, then Bryan): after the website, the icon ([A35](../human-tasks.md#a35)). The iPhone
    needs `ios` in `CLOUD_SYNC_DROPBOX` too, and everyone needs `CLOUD_SYNC_DROPBOX_EVERYONE`.
 5. **Guests in the app** (a session): offer them signing in, as on the website (`NotConnected` in `MyFilesPage.tsx` leaves the app out). That
    needs another build, so best before the release build.
@@ -570,7 +575,7 @@ fails, the change is inside the Drive class.
 **Step 2 also touches:** `location.ts` (wrap the store), `flags.ts` (My files opens in Safari, and a
 save there stops being a plain download, once connected), the delete question in `FileList.tsx` ("This can't be undone"
 becomes "It goes to your Drive's trash"), sign-out in `account-cache.ts`, the CSP in `firebase.json`
-(`*.googleapis.com` is allowed already; Dropbox's two hosts go in when it is [switched on](#dropbox-second)).
+(`*.googleapis.com` and, since 30 December, Dropbox's two hosts).
 
 ## Tests
 

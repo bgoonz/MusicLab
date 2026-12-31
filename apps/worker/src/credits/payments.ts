@@ -270,6 +270,32 @@ export class PaymentRecords {
       .run();
   }
 
+  /** What an open dispute couldn't take back, because it was spent. */
+  async disputeShortfallMicro(paymentIntent: string): Promise<number> {
+    const row = await this.db
+      .prepare(
+        "SELECT COALESCE(SUM(amount_micro), 0) AS total FROM credit_shortfalls WHERE payment_intent = ? AND resolved_at IS NULL AND reason LIKE 'Dispute:%'",
+      )
+      .bind(paymentIntent)
+      .first<{ total: number }>();
+    return row?.total ?? 0;
+  }
+
+  /** A refund took over `micro` of what an open dispute is short of: it is owed for the refund now, however the dispute ends. */
+  async lowerDisputeShortfall(
+    paymentIntent: string,
+    micro: number,
+    now: number,
+  ) {
+    await this.db
+      .prepare(
+        `UPDATE credit_shortfalls SET amount_micro = MAX(0, amount_micro - ?2), resolved_at = CASE WHEN amount_micro <= ?2 THEN ?3 END
+         WHERE payment_intent = ?1 AND resolved_at IS NULL AND reason LIKE 'Dispute:%'`,
+      )
+      .bind(paymentIntent, micro, now)
+      .run();
+  }
+
   async openShortfalls(): Promise<
     {
       uid: string;

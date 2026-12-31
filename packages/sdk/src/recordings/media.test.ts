@@ -67,6 +67,9 @@ describe("lab.media", () => {
     emit({ kind: "media-parts" });
     expect(api.canHearParts).toBe(true);
     expect(seen).toEqual([true]);
+    expect(api.notesBy).toBe("MuScriptor (Kyutai, Mirelo)");
+    emit({ kind: "media-parts", notesBy: "MuScriptor and Dettato" });
+    expect(api.notesBy).toBe("MuScriptor and Dettato");
     const barred = setup<ReturnType<typeof createMedia>>(createMedia, false);
     barred.emit({ kind: "media-parts" });
     expect(barred.api.canHearParts).toBe(false);

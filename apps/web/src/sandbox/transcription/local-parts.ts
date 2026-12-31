@@ -1,10 +1,15 @@
 import {
   DRUM_HITS_MAX,
   MEDIA_PART_INSTRUMENTS,
+  MediaModelsSchema,
   TRANSCRIBE_LIMITS,
+  TranscriptionSchema,
   type DrumHit,
+  type MediaModelChoice,
   type MediaPartInstrument,
+  type MediaPartModels,
   type TranscribedPart,
+  type Transcription,
 } from "@practice-lab/protocol";
 import { localOrigin } from "../local-origin";
 import { wavBlob } from "../media/stems";
@@ -36,7 +41,42 @@ export interface PartsRange {
   to: number;
   instruments: readonly string[];
   takes?: readonly Take[];
+  /** A separated song's six parts, in STEMS_SENT's order, instead of takes, where the server or service knows them. */
+  six?: readonly Float32Array[];
+  /** With `six`: the parts not left on Auto. */
+  models?: MediaModelChoice;
 }
+
+/** The six parts, in the order they are sent (services/transcription/part_models.py, STEMS). */
+export const STEMS_SENT = [
+  "bass",
+  "vocals",
+  "guitar",
+  "piano",
+  "rest",
+  "drums",
+] as const;
+
+let models: readonly MediaPartModels[] = [];
+let asking: Promise<void> | null = null;
+/** The models the server at `origin` offers for each part (its --trial): asked once a page, again if it was down. */
+export function askLocalModels(
+  origin: string,
+  send: typeof fetch = (...a) => fetch(...a),
+): Promise<void> {
+  asking ??= send(`${origin}/health`)
+    .then((r) => r.json())
+    .then((health: { choices?: unknown } | null) => {
+      const offered = MediaModelsSchema.safeParse(health?.choices);
+      models = offered.success ? offered.data : [];
+    })
+    .catch(() => {
+      asking = null;
+    });
+  return asking;
+}
+/** What it answered: empty until then, and where it offers no choice. */
+export const localModels = () => models;
 
 /** What the private model answers, in the file's timeline. */
 export interface HeardParts {
@@ -47,9 +87,12 @@ export interface HeardParts {
   downbeats: number[];
   meter: number | null;
   seconds: number;
+  /** The parts whose chosen model failed, so another wrote them. */
+  fellBack?: NonNullable<Transcription["fellBack"]>;
 }
 
 interface Answer {
+  fellBack?: unknown;
   notes?: unknown;
   drums?: unknown;
   beats?: unknown;
@@ -106,16 +149,17 @@ export interface Take {
 }
 
 /**
- * The query for MuScriptor: the instruments named and, for a separated song, each take's. A service from before
+ * The query for MuScriptor: the instruments named and, for a separated song, its six parts or each take's. A service from before
  * takes reads only `instruments` and hears the channels together, which is the whole song.
  */
 export function partsQuery(
   named: readonly MediaPartInstrument[],
-  takes?: readonly Take[],
+  { six, takes }: Pick<PartsRange, "six" | "takes"> = {},
 ): string {
   const query = new URLSearchParams();
   if (named.length) query.set("instruments", named.join(","));
-  if (takes?.length)
+  if (six) query.set("parts", STEMS_SENT.join("|"));
+  else if (takes?.length)
     query.set(
       "takes",
       takes
@@ -126,20 +170,16 @@ export function partsQuery(
   return text ? `?${text}` : "";
 }
 
-/** The WAV MuScriptor is sent: the passage, or each take's part of it as a channel. */
+/** The WAV MuScriptor is sent: the passage, or each of the six parts or takes as a channel of it. */
 export function partsWav(
   samples: Float32Array,
   rate: number,
-  range: { from: number; to: number; takes?: readonly Take[] },
+  range: Pick<PartsRange, "from" | "to" | "six" | "takes">,
 ): Blob {
-  return range.takes?.length
-    ? passageWavOf(
-        range.takes.map((t) => t.samples),
-        rate,
-        range.from,
-        range.to,
-      )
-    : passageWav(samples, rate, range.from, range.to);
+  const channels =
+    range.six ??
+    (range.takes?.length ? range.takes.map((t) => t.samples) : [samples]);
+  return passageWavOf(channels, rate, range.from, range.to);
 }
 
 /** The instruments named that MuScriptor knows (MEDIA_PART_INSTRUMENTS), in the order named. */
@@ -196,6 +236,7 @@ export function readHeard(
   }
   const times = (x: unknown) =>
     Array.isArray(x) ? x.filter(isTime).map(at) : [];
+  const fell = TranscriptionSchema.shape.fellBack.safeParse(answer.fellBack);
   // The parts in the order the musician named them; anything else after.
   const order = (name: string) => {
     const i = named.indexOf(name as MediaPartInstrument);
@@ -215,6 +256,7 @@ export function readHeard(
         ? (answer.meter as number)
         : null,
     seconds: Math.max(0, range.to - range.from),
+    ...(fell.data?.length ? { fellBack: fell.data } : {}),
   };
 }
 
@@ -232,10 +274,15 @@ export function createLocalParts(
     range: PartsRange,
   ): Promise<HeardParts> {
     const named = namedOf(range.instruments);
+    const chosen = Object.entries(range.models ?? {})
+      .map(([part, model]) => `${part}:${model}`)
+      .join(",");
+    const models =
+      range.six && chosen ? `&models=${encodeURIComponent(chosen)}` : "";
     let response: Response;
     try {
       response = await send(
-        `${origin}/transcribe${partsQuery(named, range.takes)}`,
+        `${origin}/transcribe${partsQuery(named, range)}${models}`,
         {
           method: "POST",
           headers: { "Content-Type": "audio/wav" },

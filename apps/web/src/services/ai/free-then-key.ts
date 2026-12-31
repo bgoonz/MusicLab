@@ -15,6 +15,8 @@ export function freeThenKey(
   key: ToolGenerator,
   /** Free AI said no: what the app shows of the allowance is out of date. */
   onRefused: () => void = () => {},
+  /** Signed out, only the month's shared pool is free: once it can't pay, the Worker says to sign in. */
+  visitor = false,
 ): ToolGenerator {
   async function run<R extends object, T>(
     request: R,
@@ -27,7 +29,9 @@ export function freeThenKey(
       return await first({ ...request, ownKey: true });
     } catch (error) {
       const refused =
-        error instanceof ServerError && FREE_CANT_PAY.has(error.code ?? "");
+        error instanceof ServerError &&
+        (FREE_CANT_PAY.has(error.code ?? "") ||
+          (visitor && error.code === "signed_out"));
       if (!refused || signal.aborted) throw error;
     }
     onRefused();

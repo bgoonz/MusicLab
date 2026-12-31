@@ -34,6 +34,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 
 ## AI builds and money
 
+- [A monthly pool of free builds for anyone](monthly-build-pool.md), on the Claude plan's API credits
 - [Cheaper and faster AI builds](ai-build-cost-and-speed.md)
 - [AI build reliability and quality](build-reliability.md)
 - [Credit reconciliation](credit-reconciliation.md)

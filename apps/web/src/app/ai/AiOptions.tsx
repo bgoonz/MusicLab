@@ -1,3 +1,4 @@
+import { useServices } from "../services";
 import {
   DEFAULT_PLANNER_EFFORT,
   EFFORTS,
@@ -60,6 +61,7 @@ export function AiOptions({
   madeWith?: MadeWith;
 }) {
   const ai = useAi();
+  const { user } = useServices();
   const models = useModels();
   const { settings, update } = useUserSettings();
   const [open, setOpen] = useState(false);
@@ -325,6 +327,8 @@ export function AiOptions({
             </button>
           )}
           {payer === "free" &&
+            // The pool's builds aren't an account's once-only allowance.
+            !(kind === "build" && user.isGuest) &&
             (kind === "build" ? (
               <p className={c("hint")}>
                 {t(

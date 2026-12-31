@@ -1,4 +1,4 @@
-/* The chooser for opening a file from My files (pick.tsx). Layout only; the look comes from the design system. */
+/* The chooser for opening a file from My files (pick-dialog.tsx). Layout only; the look comes from the design system. */
 .pick-dialog {
   width: min(560px, calc(100% - 24px));
   max-height: calc(100dvh - 32px);

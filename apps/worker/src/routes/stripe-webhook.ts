@@ -123,7 +123,9 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
           if (dispute && !disputed && (await payments.disputeEndedForUs(pi)))
             return await done("Already closed for us.");
           const disputeTook = -(disputed?.amountMicro ?? 0);
-          const already = (await ledger.refundedFor(pi)) - disputeTook;
+          // What the dispute has isn't refunded: it goes back if the dispute is closed for us.
+          const held = await ledger.disputeHeldMicro(pi);
+          const already = (await ledger.refundedFor(pi)) - held;
           const back = refundCredit(
             purchase.amountMicro,
             paidCents,
@@ -168,6 +170,30 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
                 now: at,
               });
           }
+          // An open dispute may have this credit already (a bank's inquiry settled with a refund). What of it doesn't fit
+          // beside the refund in the one purchase is the refund's: put back, to be taken below under the refund's ref,
+          // so that closing the dispute doesn't give back credit whose money was refunded.
+          let overlap = 0;
+          if (!dispute) {
+            overlap = Math.max(
+              0,
+              back +
+                held +
+                (await payments.disputeShortfallMicro(pi)) -
+                purchase.amountMicro,
+            );
+            const returned = Math.min(held, overlap, owed - matched);
+            overlap -= returned;
+            if (returned > 0)
+              await ledger.credit({
+                uid: purchase.uid,
+                kind: "refund",
+                amountMicro: returned,
+                ref: `${pi}:dispute-returned:${backCents}`,
+                note: "Disputed credit matched to its card refund",
+                now: at,
+              });
+          }
           const { availableMicro } = await ledger.balance(purchase.uid);
           const take = disputed ? disputeTook : Math.min(owed, availableMicro);
           const ref = dispute ? `${pi}:dispute` : `${pi}:${backCents}`;
@@ -190,6 +216,8 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
                 "The balance changed while taking back refunded credit.",
               );
           }
+          if (overlap > 0)
+            await payments.lowerDisputeShortfall(pi, overlap, at);
           // Stripe's refunded amount is a running total, so what earlier refunds of this payment left is still in
           // `owed`: only what is new is written up.
           const short =
@@ -250,12 +278,14 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
           // The dispute was decided for us, or never became one: give back the credit it took. A positive refund under the
           // payment's "pi:" prefix, like the ":undo" entries, so refundedFor() nets the dispute to zero
           // and a later refund (dashboard or in-app) can take this credit back.
+          // Less what a refund made meanwhile has taken over.
           const taken = await ledger.refundEntry(`${pi}:dispute`);
-          if (taken)
+          const held = await ledger.disputeHeldMicro(pi);
+          if (taken && held > 0)
             await ledger.credit({
               uid: taken.uid,
               kind: "refund",
-              amountMicro: -taken.amountMicro,
+              amountMicro: held,
               ref: `${pi}:dispute-won`,
               note:
                 object.status === "won"

@@ -9,6 +9,7 @@ import {
   separatedTakes,
   type MediaTranscribeEnv,
 } from "./media-transcribe";
+import type { PartsRange } from "./local-parts";
 
 const player = (over: Partial<MediaState> = {}): MediaState => ({
   loaded: true,
@@ -226,6 +227,43 @@ describe("lab.media.transcribe with the instruments named, on a separated song",
     expect([...takes[0]!.samples]).toEqual([1, 1, 1, 1]);
     expect([...takes[1]!.samples]).toEqual([0.75, 0.75, 0.25]); // vocals and other together
     expect([...takes[2]!.samples]).toEqual([2, 2, 2, 2]);
+  });
+
+  it("sends the six parts apart to this computer's server, and the usual takes when a song has only four", async () => {
+    const band = ["electric_piano", "electric_bass"];
+    const fine = {
+      ...stems,
+      guitar: new Float32Array([3]),
+      piano: new Float32Array([4]),
+      rest: new Float32Array([5]),
+    };
+    for (const [set, six] of [
+      [fine, true],
+      [stems, false],
+    ] as const) {
+      const parts = vi.fn(heardNothing);
+      const run = createMediaTranscriber(
+        () => new Blob(["x"]),
+        () => player(),
+        {
+          decode: async () => new Float32Array(8),
+          transcribe: vi.fn(),
+          parts,
+          sixParts: () => true,
+        },
+        () => async (stem) => {
+          const part = (set as Record<string, Float32Array>)[stem];
+          if (!part) throw new Error(`no ${stem}`);
+          return part;
+        },
+      );
+      await run({ from: 0, to: 200, instruments: band });
+      const sent = (parts.mock.calls[0] as unknown[])[2] as PartsRange;
+      expect(sent.six?.map((p) => p[0])).toEqual(
+        six ? [1, 0.5, 3, 4, 5, 2] : undefined,
+      );
+      expect(Boolean(sent.takes)).toBe(!six);
+    }
   });
 
   it("hears the drums part for the beat only when the drums weren't named", async () => {

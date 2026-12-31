@@ -123,7 +123,8 @@ export class StemsUses {
       this.everyone(now),
     ]);
     const taken = Math.max(mine, net);
-    if (taken >= limits.visitorDaily) return { pay: "none", code: "stems_sign_in" };
+    if (taken >= limits.visitorDaily)
+      return { pay: "none", code: "stems_sign_in" };
     const tickets =
       limits.visitorDaily * TICKETS_PER_SONG - Math.max(mineGiven, netGiven);
     if (tickets <= 0) return { pay: "none", code: "stems_tries" };
@@ -151,7 +152,8 @@ export class StemsUses {
       this.count("uid = ? AND created_at >= ?", uid, dayStart(now)),
       this.everyone(now),
     ]);
-    if (mine >= limits.accountDaily) return { pay: "none", code: "stems_daily" };
+    if (mine >= limits.accountDaily)
+      return { pay: "none", code: "stems_daily" };
     const tickets = limits.accountDaily * TICKETS_PER_SONG - given;
     if (tickets <= 0) return { pay: "none", code: "stems_tries" };
     if (all >= limits.allDaily) return { pay: "none", code: "stems_all" };
@@ -296,10 +298,12 @@ export async function stemsToken(
   secret: string,
   now: number,
   nonce: string = crypto.randomUUID(),
+  // A ticket for something else than sending a recording says so in `use` (notes.ts, notesAgainToken).
+  other: { seconds: number; use?: string } = { seconds: TICKET_SECONDS },
 ): Promise<{ token: string; expires: number }> {
-  const expires = Math.floor(now / 1000) + TICKET_SECONDS;
+  const expires = Math.floor(now / 1000) + other.seconds;
   const body = b64url(
-    text.encode(JSON.stringify({ v: 1, exp: expires, nonce })),
+    text.encode(JSON.stringify({ v: 1, exp: expires, nonce, use: other.use })),
   );
   return { token: `${body}.${b64url(await hmac(secret, body))}`, expires };
 }

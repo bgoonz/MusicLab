@@ -12,7 +12,9 @@ import {
   connectFirestoreEmulator,
   deleteDoc,
   deleteField,
+  disableNetwork,
   doc,
+  enableNetwork,
   getDoc,
   getDocs,
   increment,
@@ -21,11 +23,12 @@ import {
   setDoc,
   terminate,
   updateDoc,
+  waitForPendingWrites,
   where,
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics/analytics";
 import { addToCounters, readDocs } from "./public-docs";
@@ -49,6 +52,8 @@ import { emptyWeek } from "./practice/calendar";
 import { deleteEverything } from "./data";
 import { deleteAccountInOrder } from "./account/delete-account";
 import { freePlayRecord } from "./practice/free-play";
+import { RoutinesWithEdits } from "./practice/routine-edits";
+import { newDrill, newRoutine } from "./practice/routines";
 import {
   addComment,
   anonymizeComments,
@@ -1606,6 +1611,115 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         expect(deleted).toBe(true);
       });
 
+      describe("a ban and what someone writes on profiles (Bryan, 31 December 2026)", () => {
+        const standing = (status: string) =>
+          seedValues(`moderation/${OWNER}`, {
+            uid: OWNER,
+            status,
+            note: "",
+            by: "admin@example.test",
+            at: 1,
+          });
+        const say = (postId: string) =>
+          addComment(alice, postId, {
+            uid: OWNER,
+            text: "Nice",
+            parentId: null,
+          });
+        const stored = async (id: string) =>
+          (await getDoc(doc(alice, "posts", id))).data() as Post;
+        const banned = { code: "banned" };
+
+        beforeEach(async () => {
+          await saveProfile(alice, input("alice-plays"));
+          await savePost(alice, post());
+          await savePost(alice, post({ id: "draft-1", status: "draft" }));
+          await seedValues("posts/bobs", {
+            ...post({ id: "bobs", uid: OTHER, username: "bob" }),
+          });
+          await say("bobs");
+          await say("post-1");
+        });
+
+        it("a banned account can't write or change a post or a comment, and is told why", async () => {
+          await standing("banned");
+          const opened = await stored("post-1");
+          await expect(
+            savePost(alice, post({ id: "post-2" })),
+          ).rejects.toMatchObject(banned);
+          await expect(
+            savePost(alice, { ...opened, body: "Spam" }, opened),
+          ).rejects.toMatchObject(banned);
+          await expect(say("bobs")).rejects.toMatchObject(banned);
+          await expect(say("post-1")).rejects.toMatchObject(banned);
+          // Past the app's own code too: nothing new, no other words, no draft made public, no names with a word beside them.
+          const ref = doc(alice, "posts", "post-1");
+          await denied(
+            setDoc(doc(alice, "posts", "post-3"), post({ id: "post-3" })),
+          );
+          await denied(updateDoc(ref, { title: "Spam" }));
+          await denied(updateDoc(ref, { youtube: "https://youtu.be/x" }));
+          await denied(updateDoc(ref, { displayName: "Alice", body: "Spam" }));
+          await denied(
+            updateDoc(doc(alice, "posts", "draft-1"), { status: "published" }),
+          );
+          expect(await stored("post-1")).toEqual(opened);
+          expect(await pastRules("posts")).toBe(3);
+          expect(await pastRules("posts/bobs/comments")).toBe(1);
+        });
+
+        it("a warned account, and one whose ban was lifted, still can", async () => {
+          await standing("warned");
+          const opened = await stored("post-1");
+          await savePost(alice, { ...opened, body: "Slower." }, opened);
+          await say("bobs");
+          await standing("banned");
+          await expect(say("bobs")).rejects.toMatchObject(banned);
+          await deleteDoc(doc(await listedAdmin(), "moderation", OWNER));
+          await say("bobs");
+          await savePost(alice, post({ id: "post-2" }));
+        });
+
+        it("a banned account's new name still goes on its posts, and only its profile's", async () => {
+          await standing("banned");
+          const ref = doc(alice, "posts", "post-1");
+          await denied(updateDoc(ref, { displayName: "Bob" }));
+          await denied(updateDoc(ref, { username: "bob" }));
+          await saveProfile(alice, input("alice-bows"));
+          for (const id of ["post-1", "draft-1"])
+            expect(await stored(id)).toMatchObject({
+              username: "alice-bows",
+              body: "Slowly.",
+            });
+        });
+
+        it("a banned account can still delete its own things, and itself", async () => {
+          await standing("banned");
+          await deleteOwnComments();
+          expect(await pastRules("posts/post-1/comments")).toBe(0);
+          await deletePost(alice, "post-1");
+          await deletePublicProfile(alice, OWNER);
+          await anonymizeComments(alice, OWNER);
+          expect(await pastRules("publicProfiles")).toBe(0);
+          expect(await pastRules("posts")).toBe(1);
+          const left = await getDocs(
+            collection(guest, "posts", "bobs", "comments"),
+          );
+          expect(left.docs.map((d) => d.data())).toMatchObject([
+            { uid: "former-member", name: "Deleted user", text: "Nice" },
+          ]);
+        });
+
+        /** Its own comment on its own post, deleted by hand. */
+        async function deleteOwnComments() {
+          const mine = await getDocs(
+            collection(alice, "posts", "post-1", "comments"),
+          );
+          for (const comment of mine.docs)
+            await deleteComment(alice, "post-1", comment.id);
+        }
+      });
+
       it("deleting an account takes the name off its comments elsewhere and keeps the words (E2)", async () => {
         await saveProfile(alice, input("alice-plays"));
         await savePost(alice, post());
@@ -1826,4 +1940,43 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       );
     });
   });
+});
+
+describe.skipIf(!HOST)("a routine made with no connection (R10-5-1)", () => {
+  it("keeps the steps added to it before the connection came back", async () => {
+    const uid = "offline-routine";
+    const db = as(uid);
+    const kept = new Map<string, string>();
+    const here = new RoutinesWithEdits(
+      createAccountStorage(db).repositories(uid).routines,
+      uid,
+      {
+        getItem: (key) => kept.get(key) ?? null,
+        setItem: (key, value) => void kept.set(key, value),
+        removeItem: (key) => void kept.delete(key),
+      },
+      undefined,
+      () => waitForPendingWrites(db).then(() => true),
+    );
+    const routine = newRoutine(uid, "Morning", []);
+    vi.stubGlobal("navigator", { onLine: false });
+    await disableNetwork(db);
+    const made = here.save(routine);
+    const step = newDrill({ kind: "template", file: "interval-ear" }, "Ear");
+    await here.edit(routine.id, routine, { ...routine, drills: [step] });
+
+    vi.unstubAllGlobals();
+    const online = enableNetwork(db);
+    await here.flush();
+    await Promise.all([online, made]);
+    const other = createAccountStorage(as(uid)).repositories(uid).routines;
+    await vi.waitFor(
+      async () => {
+        const there = await other.get(routine.id);
+        expect(there?.drills.map((d) => d.id)).toEqual([step.id]);
+      },
+      { timeout: 4_000, interval: 100 },
+    );
+    expect(kept.size).toBe(0);
+  }, 20_000);
 });

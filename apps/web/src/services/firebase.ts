@@ -146,7 +146,7 @@ export function onDatabaseEnded(listener: () => void): () => void {
 export const SETTLE_WRITES_MS = 3_000;
 
 /**
- * Whether everything the signed-in account wrote has reached Firestore, waiting up to `ms`. A write
+ * Whether everything the signed-in account wrote has reached Firestore, waiting up to `ms` (Infinity: however long). A write
  * still queued (offline) lives in the cache, so the cache is kept for it: it is sent the next time this
  * account signs in here. True without Firebase (nothing to wait for).
  */
@@ -160,7 +160,8 @@ export async function accountWritesSettled(
   ]);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), ms);
+    // setTimeout would take Infinity for 0.
+    if (ms !== Infinity) timer = setTimeout(() => resolve(false), ms);
   });
   try {
     return await Promise.race([

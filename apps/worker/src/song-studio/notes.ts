@@ -1,7 +1,8 @@
 /**
  * Song Studio notes (services/transcription/app.py): MuScriptor writing a band's parts on a GPU at Modal. The
  * Worker never sees the song: it hands out a short-lived ticket, the app posts the recording straight to the
- * service, which checks the ticket, keeps nothing, and reports to `POST /notes/settle` how it ended.
+ * service, which checks the ticket, deletes the recording when it is written, and reports to `POST /notes/settle` how
+ * it ended. The finished notes stay there about 10 minutes, for an app that lost them on the way: `notesAgainToken`.
  *
  * Who pays (Bryan, 20 December 2026): nobody. Free for everyone, signed in or not, up to a monthly number of songs
  * (the budget: about a cent a song on a T4), with brakes so one browser, network or day can't use it up. When it
@@ -19,7 +20,7 @@ export interface NotesLimits {
   monthly: number;
   /** Songs for everyone together in 24 hours, so one day can't spend the month. */
   daily: number;
-  /** Songs one account, or one signed-out browser, may start in 24 hours, failed ones too. */
+  /** Songs one account, or one signed-out browser, may start in 24 hours. Failed ones don't count, up to as many again. */
   perDay: number;
   /** Songs one network may start signed out in 24 hours (a browser cleared starts no new count). */
   networkDaily: number;
@@ -45,8 +46,21 @@ type D1 = {
 export type NotesWho = { uid: string } | { device: string; network: string };
 
 /**
- * The notes_uses table (migration 0024): one row per ticket. Every ticket counts, failed ones too, so a song that
- * fails over and over (or reports that stop arriving) still can't pass the budget: what the GPU did costs the same.
+ * One person's songs against their limit `max`: those the service says gave no notes are left out (31 December 2026),
+ * until there are `max` of them, so that one browser can't spend everyone's day on songs that fail.
+ */
+const counted = (max: string) =>
+  `MAX(COUNT(CASE WHEN outcome = 'failed' THEN NULL ELSE 1 END), COUNT(*) - ${max})`;
+
+/** How long after its ticket a song's notes may be asked for again: the longest job, a wait before it, 10 minutes kept. */
+export const NOTES_AGAIN_MS = 30 * 60 * 1000;
+/** A ticket for that outlasts the longest job (JOB_SECONDS in services/transcription/app.py). */
+const AGAIN_SECONDS = 15 * 60;
+
+/**
+ * The notes_uses table (migration 0024): one row per ticket. Every ticket counts against everyone's month and day,
+ * failed ones too, so a song that fails over and over (or reports that stop arriving) still can't pass the budget:
+ * what the GPU did costs the same.
  */
 export class NotesUses {
   constructor(private readonly db: D1) {}
@@ -68,32 +82,44 @@ export class NotesUses {
       return "notes_monthly";
     if ((await count("created_at > ?", now - DAY_MS)) >= limits.daily)
       return "notes_daily_all";
-    if ("uid" in who) {
-      return (await count(
-        "uid = ? AND created_at > ?",
-        who.uid,
-        now - DAY_MS,
-      )) >= limits.perDay
+    const spent = async (where: string, value: string, max: number) =>
+      ((
+        await this.db
+          .prepare(
+            `SELECT ${counted("?1")} AS n FROM notes_uses WHERE ${where} AND created_at > ?3`,
+          )
+          .bind(max, value, now - DAY_MS)
+          .first<{ n: number }>()
+      )?.n ?? 0) >= max;
+    if ("uid" in who)
+      return (await spent("uid = ?2", who.uid, limits.perDay))
         ? "notes_daily"
         : null;
-    }
-    if (
-      (await count(
-        "device = ? AND created_at > ?",
-        who.device,
-        now - DAY_MS,
-      )) >= limits.perDay
-    )
+    if (await spent("device = ?2", who.device, limits.perDay))
       return "notes_daily";
     if (
-      (await count(
-        "network = ? AND uid IS NULL AND created_at > ?",
+      await spent(
+        "network = ?2 AND uid IS NULL",
         who.network,
-        now - DAY_MS,
-      )) >= limits.networkDaily
+        limits.networkDaily,
+      )
     )
       return "notes_network";
     return null;
+  }
+
+  /** Whether this song was asked for by `who`, lately enough for its notes to be there still. */
+  async asked(nonce: string, who: NotesWho, now: number): Promise<boolean> {
+    const [column, value] =
+      "uid" in who ? ["uid", who.uid] : ["device", who.device];
+    return (
+      (await this.db
+        .prepare(
+          `SELECT id FROM notes_uses WHERE id = ? AND ${column} = ? AND created_at > ?`,
+        )
+        .bind(nonce, value, now - NOTES_AGAIN_MS)
+        .first<{ id: string }>()) !== null
+    );
   }
 
   /** One song, if every limit allows it, in one statement so two requests can't both pass. Else why not. */
@@ -112,9 +138,9 @@ export class NotesUses {
          SELECT ?1, ?2, ?3, ?4, ?5
          WHERE (SELECT COUNT(*) FROM notes_uses WHERE created_at > ?6) < ?7
            AND (SELECT COUNT(*) FROM notes_uses WHERE created_at > ?8) < ?9
-           AND (?2 IS NULL OR (SELECT COUNT(*) FROM notes_uses WHERE uid = ?2 AND created_at > ?8) < ?10)
-           AND (?3 IS NULL OR (SELECT COUNT(*) FROM notes_uses WHERE device = ?3 AND created_at > ?8) < ?10)
-           AND (?4 IS NULL OR (SELECT COUNT(*) FROM notes_uses WHERE network = ?4 AND uid IS NULL AND created_at > ?8) < ?11)`,
+           AND (?2 IS NULL OR (SELECT ${counted("?10")} FROM notes_uses WHERE uid = ?2 AND created_at > ?8) < ?10)
+           AND (?3 IS NULL OR (SELECT ${counted("?10")} FROM notes_uses WHERE device = ?3 AND created_at > ?8) < ?10)
+           AND (?4 IS NULL OR (SELECT ${counted("?11")} FROM notes_uses WHERE network = ?4 AND uid IS NULL AND created_at > ?8) < ?11)`,
       )
       .bind(
         nonce,
@@ -173,6 +199,18 @@ export async function notesKey(secret: string): Promise<string> {
 /** A ticket for one song: `{ token, expires }`, as stemsToken makes them, under the notes key. */
 export async function notesToken(secret: string, now: number, nonce: string) {
   return stemsToken(await notesKey(secret), now, nonce);
+}
+
+/** A ticket to the same song's finished notes. It says what it is for, so it can't start a song. */
+export async function notesAgainToken(
+  secret: string,
+  now: number,
+  nonce: string,
+) {
+  return stemsToken(await notesKey(secret), now, nonce, {
+    seconds: AGAIN_SECONDS,
+    use: "again",
+  });
 }
 
 /** The service's report is signed with the notes key. */

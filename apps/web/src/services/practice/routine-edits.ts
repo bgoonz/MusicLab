@@ -1,4 +1,5 @@
 import type { EditableRecords, MapEntries } from "../records";
+import { accountWritesSettled } from "../firebase";
 import { WRITE_WAIT_MS, sentOrQueued } from "../queued-write";
 import { routineEditsKey } from "./routine-edits-key";
 import {
@@ -39,7 +40,12 @@ export class RoutinesWithEdits
     private readonly uid: string,
     private readonly store: KeyValueStore = localStorage,
     private readonly waitMs = WRITE_WAIT_MS,
+    /** Once what Firestore still holds here has reached the account; false when that can't be known. */
+    private readonly settled = () => accountWritesSettled(Infinity),
   ) {}
+
+  /** Routines whose edit goes again once they have reached the account themselves. */
+  readonly #waiting = new Set<string>();
 
   #all(): Record<string, Kept> {
     try {
@@ -156,18 +162,41 @@ export class RoutinesWithEdits
   /** Null: no connection, or no answer in time; the edit stays kept. One that can never go throws. */
   async #send(id: string): Promise<RoutineRecord | null> {
     if (globalThis.navigator?.onLine === false) return null;
-    const step = this.update(id, (record) => record);
-    try {
-      return (await sentOrQueued(step, this.waitMs)) ? await step : null;
-    } catch (error) {
-      const code = codeOf(error);
-      const never = ["gone", "not-found", "invalid-argument"].includes(
-        String(code),
-      );
-      if (never) this.#keep(id, null);
-      if (never || code === "permission-denied") throw error;
+    const step = this.update(id, (record) => record).catch((error: unknown) =>
+      this.#refused(id, error),
+    );
+    return (await sentOrQueued(step, this.waitMs)) ? step : null;
+  }
+
+  /** Null: the edit stays kept, for later. Throws what is final. */
+  async #refused(id: string, error: unknown): Promise<null> {
+    const code = codeOf(error);
+    const gone = code === "gone" || code === "not-found";
+    if (gone && (await this.#stillHere(id))) {
+      this.#sendOnceThere(id);
       return null;
     }
+    const never = gone || code === "invalid-argument";
+    if (never) this.#keep(id, null);
+    if (never || code === "permission-denied") throw error;
+    return null;
+  }
+
+  /**
+   * Whether this device has the routine though the account said it doesn't: one made offline, still on its way there.
+   * One deleted on another device is gone here too, as soon as the account answers.
+   */
+  #stillHere(id: string): Promise<boolean> {
+    return this.account.get(id).then(Boolean, () => true);
+  }
+
+  #sendOnceThere(id: string) {
+    if (this.#waiting.has(id)) return;
+    this.#waiting.add(id);
+    void this.settled()
+      .then((there) => (there ? this.#send(id) : null))
+      .catch(() => {})
+      .finally(() => this.#waiting.delete(id));
   }
 
   /** Send what is waiting. */

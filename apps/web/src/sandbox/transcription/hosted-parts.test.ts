@@ -117,6 +117,33 @@ describe("createHostedParts", () => {
     expect(t.asked).toHaveLength(1);
   });
 
+  it("sends a separated song's six parts as one WAV, for a model for each, and takes the same answer", async () => {
+    const t = setup();
+    const six = Array.from({ length: 6 }, () => new Float32Array(22_050 * 4));
+    const heard = await t.hear(samples, 22_050, { ...range, six });
+    const [post] = t.sent;
+    expect(post!.url).toBe(
+      "https://notes.test/transcribe?instruments=electric_bass%2Cdrums&parts=bass%7Cvocals%7Cguitar%7Cpiano%7Crest%7Cdrums",
+    );
+    expect((post!.init.body as Blob).size).toBe(44 + 6 * 2 * 22_050 * 2);
+    expect(t.asked).toHaveLength(1);
+    expect(heard.parts[0]!.notes).toHaveLength(1);
+  });
+
+  it("passes on the parts whose model failed, and leaves out a list it can't read", async () => {
+    const fellBack = [{ part: "keys", wanted: "Tsumugi" }];
+    const told = setup({ replies: [json({ ...answer, fellBack })] });
+    expect((await told.hear(samples, 22_050, range)).fellBack).toEqual(
+      fellBack,
+    );
+    for (const odd of [[], "keys", [{ part: "kazoo", wanted: "Tsumugi" }]]) {
+      const t = setup({ replies: [json({ ...answer, fellBack: odd })] });
+      expect(await t.hear(samples, 22_050, range)).not.toHaveProperty(
+        "fellBack",
+      );
+    }
+  });
+
   it("says why when the Worker gives no ticket (the month's budget spent), and sends nothing", async () => {
     const t = setup({
       ticket: json(

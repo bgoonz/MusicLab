@@ -69,7 +69,9 @@ Versions under a tool are create-once. A client cannot rewrite history in place.
 
 ## 3. Authorization in the Worker
 
-Every `/free/*` route except `GET /free/offer` and CORS preflight requires:
+Every `/free/*` route except `GET /free/offer` and CORS preflight requires the layers below. While the
+[monthly build pool](../plans/monthly-build-pool.md) is switched on, `/free/pool`, `/free/generate` and `/free/run/*` also take a request with no
+ID token: it must pass App Check, and only the pool can pay for it.
 
 ### Layer 1 — origin
 
