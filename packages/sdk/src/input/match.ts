@@ -287,51 +287,63 @@ export function matchPerformance(
   const n = notes.length;
   const m = inputs.length;
   const window = missMs / 1000;
-  const cost = new Float64Array((n + 1) * (m + 1));
-  const move = new Uint8Array((n + 1) * (m + 1)); // 1 = miss, 2 = extra, 3 = match
-  const at = (i: number, j: number) => i * (m + 1) + j;
-  for (let i = 0; i <= n; i++) {
-    for (let j = 0; j <= m; j++) {
-      if (i === 0 && j === 0) continue;
-      let best = Infinity;
-      let how = 0;
-      if (i > 0 && cost[at(i - 1, j)]! + 1 < best) {
-        best = cost[at(i - 1, j)]! + 1;
-        how = 1;
-      }
-      if (j > 0 && cost[at(i, j - 1)]! + 1 < best) {
-        best = cost[at(i, j - 1)]! + 1;
-        how = 2;
-      }
-      if (i > 0 && j > 0) {
+  // A note can only be matched inside its own window, so each row holds just those columns: `from[i]`
+  // inputs come before note i's window, `to[i]` before its end. The rest follows without a table: left of
+  // the row the note is missed, right of it the inputs are extras. That keeps long takes quick.
+  const from = new Uint32Array(n + 1);
+  const to = new Uint32Array(n + 1);
+  const row = new Uint32Array(n + 2); // where each row starts in `cost` and `move`
+  row[1] = 1;
+  for (let i = 1; i <= n; i++) {
+    const time = notes[i - 1]!.time;
+    let first = from[i - 1]!;
+    let last = to[i - 1]!;
+    while (first < m && time - inputs[first]!.time > window) first++;
+    while (last < m && inputs[last]!.time - time <= window) last++;
+    from[i] = first;
+    to[i] = last;
+    row[i + 1] = row[i]! + last - first + 1;
+  }
+  const cost = new Float64Array(row[n + 1]!);
+  const move = new Uint8Array(row[n + 1]!); // 1 = miss, 2 = extra, 3 = match
+  /** The cost at a row's column, from its first on. */
+  const costAt = (i: number, j: number) =>
+    cost[row[i]! + Math.min(j, to[i]!) - from[i]!]! + Math.max(0, j - to[i]!);
+  for (let i = 1; i <= n; i++) {
+    for (let j = from[i]!; j <= to[i]!; j++) {
+      const cell = row[i]! + j - from[i]!;
+      let best = costAt(i - 1, j) + 1;
+      let how = 1;
+      if (j > from[i]!) {
+        if (cost[cell - 1]! + 1 < best) {
+          best = cost[cell - 1]! + 1;
+          how = 2;
+        }
         const error = Math.abs(inputs[j - 1]!.time - notes[i - 1]!.time);
-        if (error <= window) {
-          const wrong =
-            pitchOk(notes[i - 1]!.pitch, inputs[j - 1]!.pitch) === false;
-          const c =
-            cost[at(i - 1, j - 1)]! +
-            0.5 * (error / window) +
-            (wrong ? 0.45 : 0);
-          if (c < best) {
-            best = c;
-            how = 3;
-          }
+        const wrong =
+          pitchOk(notes[i - 1]!.pitch, inputs[j - 1]!.pitch) === false;
+        const c =
+          costAt(i - 1, j - 1) + 0.5 * (error / window) + (wrong ? 0.45 : 0);
+        if (c < best) {
+          best = c;
+          how = 3;
         }
       }
-      cost[at(i, j)] = best;
-      move[at(i, j)] = how;
+      cost[cell] = best;
+      move[cell] = how;
     }
   }
 
   const pairs = new Map<number, number>(); // note position → input position
-  for (let i = n, j = m; i > 0 || j > 0;) {
-    const how = move[at(i, j)];
+  for (let i = n, j = m; i > 0; ) {
+    if (j > to[i]!) j = to[i]!;
+    const how = j < from[i]! ? 1 : move[row[i]! + j - from[i]!];
     if (how === 3) {
       pairs.set(i - 1, j - 1);
       i--;
       j--;
-    } else if (how === 1) i--;
-    else j--;
+    } else if (how === 2) j--;
+    else i--;
   }
 
   // A chord's notes have no order of their own, but the alignment above gave them one. Pair each
@@ -419,16 +431,26 @@ export function matchPerformance(
     };
   });
 
-  const nearest = (time: number) => {
-    let found = { bar: 0, pass: 0 };
-    let distance = Infinity;
-    for (const note of notes) {
-      if (Math.abs(note.time - time) < distance) {
-        distance = Math.abs(note.time - time);
-        found = note;
-      }
+  /** The first note at `time` or later. */
+  const firstFrom = (time: number) => {
+    let low = 0;
+    let high = n;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (notes[middle]!.time < time) low = middle + 1;
+      else high = middle;
     }
-    return { bar: found.bar, pass: found.pass };
+    return low;
+  };
+  const nearest = (time: number) => {
+    const next = firstFrom(time);
+    const after = notes[next];
+    const before = next ? notes[firstFrom(notes[next - 1]!.time)] : undefined;
+    const found =
+      before && (!after || time - before.time <= after.time - time)
+        ? before
+        : after;
+    return { bar: found?.bar ?? 0, pass: found?.pass ?? 0 };
   };
   const extras: ExtraNote[] = extraPositions.map((position) => {
     const input = inputs[position]!;

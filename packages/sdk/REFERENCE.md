@@ -1500,7 +1500,8 @@ resolves to the saved value or `null`. Save at meaningful moments (a new best sc
 changed setting), not on every frame. Saves close together (every step of a slider) are merged:
 the newest data is sent, at most a few times a second, and anything waiting is sent when the page
 is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
-the failure. The app tells the musician once when the device can't keep it.
+the failure. The app tells the musician once when the device can't keep it. Data over 100 KB isn't saved
+at all, and only the tool can say why: if its list can grow, `catch` that and ask the musician to delete something.
 
 ## `lab.memory`: things kept between visits
 

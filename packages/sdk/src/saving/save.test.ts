@@ -125,4 +125,14 @@ describe("lab.save, coalesced (C1, T-4)", () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(sent).toHaveLength(2);
   });
+
+  it("tells of a save too big to send, without an uncaught error", async () => {
+    const send = vi.fn(async () => {});
+    const onFail = vi.fn();
+    const error = new RangeError("too big");
+    const refused = createSaver(send, { onFail }).refuse(error);
+    expect(onFail).toHaveBeenCalledWith(error);
+    expect(send).not.toHaveBeenCalled();
+    await expect(refused).rejects.toBe(error);
+  });
 });

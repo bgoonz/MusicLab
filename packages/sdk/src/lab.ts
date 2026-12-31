@@ -724,7 +724,8 @@ function createLab(host: LabHost, loaded: LoadedModules) {
      * Save JSON-serializable progress or settings for this tool (≤ 100 KB). Replaces what was saved.
      * Call it as often as you like (every slider step): calls close together are merged and only the
      * newest data is sent. It never throws an uncaught error: await it to know it landed or to catch
-     * a failure; the app tells the musician once when this device can't keep it.
+     * a failure; the app tells the musician once when this device can't keep it. Data over the limit isn't
+     * saved, and only the tool can say so on screen: catch it.
      */
     save(data: unknown): Promise<void> {
       const size = jsonByteLength(data);
@@ -733,7 +734,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
           new TypeError("lab.save: data must be JSON-serializable"),
         );
       if (size > LIMITS.stateBytes)
-        return Promise.reject(
+        return saver.refuse(
           new RangeError(
             `lab.save: data is ${size} bytes; the limit is ${LIMITS.stateBytes}`,
           ),
