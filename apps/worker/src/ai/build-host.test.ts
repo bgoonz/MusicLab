@@ -417,6 +417,19 @@ describe("the setting and what is left behind", () => {
     ).toBe(0);
     await t.store.forgetRunResults("ann");
     expect(await t.run("run-b-0123456789")).toEqual({ status: "unknown" });
+
+    // The account went while one was still going: what it makes waits for nobody.
+    await t.store.startRunResult("ann", "run-d-0123456789", false, at, keep);
+    await t.store.forgetRunResults("ann");
+    await t.store.finishRunResult(
+      "ann",
+      "run-d-0123456789",
+      { ok: true, result: "{}" },
+      at,
+    );
+    expect(await t.store.countWaitingBuilds("ann", at)).toBe(0);
+    await t.store.sweepRunResults(at + RUN_RESULT_KEEP_MS + 1);
+    expect(await t.run("run-d-0123456789")).toEqual({ status: "unknown" });
   });
 
   it("the used run id is forgotten a day after the build", async () => {

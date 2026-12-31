@@ -28,7 +28,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 
 | Work                                    | Branch                                  | State on 28 December                          | Next step                                                              | Focus             |
 | --------------------------------------- | --------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- | ----------------- |
-| Hosted builds that finish after the page is closed | `claude/brave-hypatia-pncnoy` | 31 December: built, switched off ([plan](plans/builds-outlive-the-page.md)) | Land `worker,app`, then [A36](human-tasks.md#a36) | |
+| Hosted builds that finish after the page is closed | `claude/brave-hypatia-pncnoy` | 31 December: built, switched off, Bryan's OK to land it so ([plan](plans/builds-outlive-the-page.md)) | Land `worker,app`, then [A36](human-tasks.md#a36) | |
 | Looper: AirPods microphone and count-in | `claude/looper-airpods-mic-countin*`    | Live 29 December, passed on Bryan's iPhone    | None                                                                   | 1                 |
 | Phone interface, nine items             | `claude/phone-interface-nine-items-bf4833` | Built, tests cleared, not live               | Bryan's yes to it going live, then land; then his C32                  | 1, 3              |
 | Cheaper AI builds                       | `claude/ai-call-savings-326e94`         | Live 29 December; paid check done ($2.05)     | None; `lean-v2` stays off by default                                   | 2                 |

@@ -177,6 +177,23 @@ describe("a tool another tab or device changes meanwhile", () => {
     expect(await labels()).toEqual(["newer"]);
   });
 
+  it("a build another device saved first is shown as it is there, not saved over it", async () => {
+    const { tools, page, labels } = await opened();
+    const build = { versionId: "run-1", tool: tool("built"), label: "built" };
+    await tools.addVersion({ ...build, kind: "changed" });
+    await tools.addVersion({
+      tool: tool("edited there"),
+      label: "edited there",
+      kind: "edited",
+    });
+    await page.result.save(build.tool, "built", "changed", {
+      versionId: "run-1",
+    });
+    await page.settle();
+    expect(await labels()).toEqual(["v1", "built", "edited there"]);
+    expect(page.result.version?.label).toBe("edited there");
+  });
+
   it("an ordinary edit still replaces the version shown", async () => {
     const { page, labels } = await opened();
     await page.result.save(tool("mine"), "mine", "edited");

@@ -226,13 +226,11 @@ export function useToolVersions({
           return now.kind === "saved" && now.record.id === toolId;
         };
         if (!open()) return;
-        void readStored(toolId).then(
-          (stored) => {
-            const current = stored?.list.find(
-              (v) => v.id === stored.record.currentVersionId,
-            );
-            if (!stored || !current || !open()) return;
-            showStored(stored.record, stored.list);
+        void Promise.all([tools.get(toolId), tools.versions(toolId)]).then(
+          ([record, list]) => {
+            const current = list.find((v) => v.id === record?.currentVersionId);
+            if (!record || !current || !open()) return;
+            showStored(record, list);
             showResult(current.tool);
           },
           // Not read: the notice still says the tool is ready, with its link.

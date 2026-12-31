@@ -659,7 +659,6 @@ it("doesn't save again what another device saved and may have changed", async ()
     }),
   });
   react.effects = [];
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- as in setup(), once the build can be looked up
   useGeneration(deps);
   for (const effect of react.effects) effect();
   await flush();
