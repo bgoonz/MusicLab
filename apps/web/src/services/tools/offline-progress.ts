@@ -244,8 +244,14 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     // it takes (Firestore answers from its own cache when offline), or as long as a tool waits.
     if (!local) {
       // Saved while the account was asked: what the tool has is that, and its save is joined with what the account has.
-      const savedMeanwhile = () =>
-        this.#read(toolId) !== null && this.#view.has(toolId);
+      // An empty copy is no save: the same tool, opened just before, gave up waiting and left it.
+      const savedMeanwhile = () => {
+        const kept = this.#read(toolId);
+        return (
+          Boolean(kept?.pending || (kept && kept.data !== null)) &&
+          this.#view.has(toolId)
+        );
+      };
       this.#unsure.add(toolId);
       try {
         const answer = await (within ? withTimeout(remote, within) : remote);

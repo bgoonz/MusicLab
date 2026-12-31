@@ -37,9 +37,12 @@ export function notesAreOffered(): Promise<boolean> {
     .catch(() => null)
     .then((offer) => {
       // No answer (offline, a passing error) isn't a no: ask again next time.
-      if (!offer) offered = null;
-      six = Boolean(offer?.notes?.parts);
-      return (known = Boolean(offer?.notes));
+      if (!offer) {
+        offered = null;
+        return known ?? false;
+      }
+      six = Boolean(offer.notes?.parts);
+      return (known = Boolean(offer.notes));
     });
   return offered;
 }

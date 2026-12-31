@@ -849,6 +849,22 @@ describe("practice progress offline", () => {
     await expect(repo.list({ whole: true })).rejects.toThrow("no answer");
   });
 
+  it("opens a tool on the account's progress the second time, after a first try that gave up", async () => {
+    const { account, repo } = setup();
+    account.data.set("t", { best: 7 });
+    const answers: (() => void)[] = [];
+    const load = account.load.bind(account);
+    account.load = async (id: string) => {
+      await new Promise<void>((done) => answers.push(done));
+      return load(id);
+    };
+    const first = repo.load("t", { within: 20 });
+    const second = repo.load("t", { within: 5_000 });
+    expect(await first).toBeNull();
+    answers.forEach((answer) => answer());
+    expect(await second).toEqual({ best: 7 });
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });
