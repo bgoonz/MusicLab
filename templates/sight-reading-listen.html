@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 20,
+    "version": 21,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -819,16 +819,23 @@
           stopListening();
           say("Read it through, then press Start.");
         }
-        if (drill && (key === "timing" || key === "speed")) endDrill();
-        else if (key === "timing" || key === "speed") {
-          offer = null;
-          $("loop").hidden = true;
-        }
         if (key === "reads") {
           octaveShift = 0; // the musician's own choice, not the file's
           ownReads = el.value;
         }
+        const timing = setting.timing.value;
         showInput(key);
+        // The keys on screen can change the timing too: at your own pace a loop never speeds up or ends.
+        if (
+          ["timing", "speed"].includes(key) ||
+          setting.timing.value !== timing
+        ) {
+          if (drill) endDrill();
+          else {
+            offer = null;
+            $("loop").hidden = true;
+          }
+        }
         showTempo();
         save();
       });
