@@ -1531,7 +1531,8 @@
       '<p class="lab-muted">Each instrument you tick is written on its own staff. Tick none for the usual way. ' +
       `Notes by ${notesBy()}.</p>` +
       '<p class="lab-muted" id="heard-sends">With two or more ticked, each change here sends the song to ' +
-      "Practice Lab's notes service, which writes the notes and deletes the song straight after.</p>" +
+      "Practice Lab's notes service, which deletes it when the job is done. Modal, the company whose computers it " +
+      "runs on, can hold a copy of the song and the result for up to 7 days.</p>" +
       '<div class="checks" id="heard-instruments"></div>';
     document.querySelector(".set-actions").before(set);
     for (const [id, name] of INSTRUMENTS) {
@@ -1646,8 +1647,8 @@
         `knowing them makes the notes much more accurate. Notes by ${notesBy()}.</p>` +
         '<div class="checks" id="ask-list"></div>' +
         '<p class="lab-muted" id="ask-sends">With two or more ticked, Write it down sends the song to Practice ' +
-        "Lab's notes service, which writes the notes and deletes the song straight after. The usual way keeps " +
-        "the song on this device.</p>" +
+        "Lab's notes service, which deletes it when the job is done. Modal, the company whose computers it runs on, " +
+        "can hold a copy of the song and the result for up to 7 days. The usual way keeps the song on this device.</p>" +
         '<div class="lab-row"><button type="button" class="lab-primary" id="ask-write">Write it down</button>' +
         '<button type="button" id="ask-skip">Not sure: the usual way</button></div>';
       document.body.append(dialog);
@@ -4382,8 +4383,8 @@
       status === "working"
         ? "Separating the song… about a minute, up to two for a long song. Then each part is written down by itself."
         : inStems
-          ? `Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest. Each gets its own track to hear alone, mute or save.${status === "off" ? "" : " The song is sent to Practice Lab's separation service for this and deleted there straight after."}`
-          : "Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this and deleted there straight after.";
+          ? `Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest. Each gets its own track to hear alone, mute or save.${status === "off" ? "" : " The song is sent to Practice Lab's separation service for this, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days."}`
+          : "Vocals, drums, bass and the other instruments each get a staff of their own in the score, and you can hear any part alone. The song is sent to Practice Lab's separation service for this, which deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days.";
     $("parts-status").textContent =
       stems.message ||
       (status === "asking"
