@@ -42,7 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works with the Worker and
 service of `song-studio-notes-kept`, both live since 31 December (a test there: fetched twice the same, and gone after 10 minutes). No song is sent or counted twice. The privacy page already says that the notes stay about 10
-minutes. Built on `claude/song-studio-stored-songs`, so it lands with or after it. Part **app**. **Next:** land it. Not tried: a real dropped connection on the live site.
+minutes. Built on `claude/song-studio-stored-songs`, so it lands with or after it. Part **app**. **Next:** land it, with all of `claude/song-studio-stored-songs`. Not tried: a real dropped connection on the live site.
 
 ## Latest — Settings lists the separated songs on this device (`claude/song-studio-stored-songs`, 31 December)
 
