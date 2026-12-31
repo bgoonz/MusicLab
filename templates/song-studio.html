@@ -1163,7 +1163,7 @@
         aria-labelledby="set-piano-name"
         hidden
       >
-        <h3 id="set-piano-name">Playing the piano page</h3>
+        <h3 id="set-piano-name">Playing the score</h3>
         <div class="lab-settings">
           <label
             ><span class="lab-label">Play what is written</span>
@@ -2922,7 +2922,7 @@
     // The two staves, by the names they have on the page: as written (an older SDK says nothing: as asked).
     const as = (written && written.layout) || laid;
     $("strums-choice").hidden = as !== "chords";
-    $("set-piano").hidden = !pianoWritten();
+    $("set-piano").hidden = !pianoWritten() && !bandHeard();
     $("melody-name").textContent =
       as === "chords"
         ? "Upper staff"
@@ -3453,12 +3453,29 @@
     const performance = lab.notation.songPerformance(score, { held: true });
     return performance ? { performance } : {};
   }
+  // Play on a band's page sounds as the band played it. False: at one steady tempo, as before 31 December 2026.
+  const BAND_AS_PLAYED = true;
+  /** The page is a band's, each instrument heard by itself: only then is it known when each one played. */
+  const bandHeard = () =>
+    BAND_AS_PLAYED &&
+    !!lab.notation.songPerformance &&
+    !!(stemLines && stemLines.instruments) &&
+    !chosenOne() &&
+    !!score &&
+    score.layout === "band";
+  /** The same for a band: every note as long as it was heard, no longer (a page fills the gap after a short one). */
+  function bandPlayed() {
+    if (!bandHeard() || $("piano-play").value === "steady") return {};
+    const performance = lab.notation.songPerformance(score);
+    return performance ? { performance } : {};
+  }
   /** The full score as written: the loop's bars round and round, or on from measure `from`. */
   function playScore(from = 1, countIn) {
     const loop = pageLoop();
     return $("sheet").play({
       rate: state.rate || 1,
       ...pianoPlayed(),
+      ...bandPlayed(),
       ...(loop
         ? { from: measureOf(loop[0]), to: measureOf(loop[1] - 1), loop: true }
         : from > 1
