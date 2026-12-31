@@ -2,7 +2,7 @@ import type { SessionResult, Tool } from "@practice-lab/protocol";
 import { SignInNudge } from "../app/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { useServices } from "../app/services";
+import { useServices, type Services } from "../app/services";
 import { useUserSettings } from "../app/settings";
 import { useTheme } from "../app/theme";
 import { VideoResources } from "../videos/VideoResources";
@@ -19,8 +19,10 @@ import {
   routineSessions,
   suggestPickUp,
   type DrillOutcome,
+  type DrillSource,
   type RoutineRecord,
 } from "../services/routines";
+import { guestUser } from "../services/auth";
 import { dueReview, type ScheduledItem } from "../services/review";
 import {
   QUIET_STATUS,
@@ -57,6 +59,7 @@ import {
   useSlow,
 } from "../app/load";
 import { ActionError, useAction } from "../app/action";
+import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/ConfirmDialog";
 import { showNotice } from "../app/undo";
@@ -95,23 +98,64 @@ function chime() {
   }
 }
 
+/** The storage a routine is played from (Services, or this device's while signed in). */
+type Home = Pick<Services, "routines" | "sessions" | "tools" | "progress"> & {
+  ownerId: string;
+  guest: boolean;
+};
+
+/** The person's routine; or, signed in, one still on this device, made or practiced before signing in. */
+async function findRoutine(
+  id: string,
+  services: Services,
+): Promise<{ found: RoutineRecord | null; home: Home }> {
+  const { user, device, routines, sessions, tools, progress } = services;
+  const own: Home = {
+    routines,
+    sessions,
+    tools,
+    progress,
+    ownerId: user.id,
+    guest: user.isGuest,
+  };
+  const found = await routines.get(id);
+  if (found || user.isGuest) return { found, home: own };
+  const local = await device.routines.get(id).catch(() => null);
+  return local
+    ? {
+        found: local,
+        home: { ...device, ownerId: guestUser().id, guest: true },
+      }
+    : { found: null, home: own };
+}
+
+async function readDrillTool(
+  source: DrillSource,
+  { tools }: Home,
+): Promise<DrillTool> {
+  try {
+    const [tool, record] = await Promise.all([
+      loadDrillTool(source, tools),
+      source.kind === "tool" ? tools.get(source.id) : null,
+    ]);
+    return { tool, copy: record?.fromCommunity === true };
+  } catch (error) {
+    return { error };
+  }
+}
+
+/** A drill's tool, once asked for: null when it's gone, or why it couldn't be read. */
+type DrillTool = { tool: Tool | null; copy: boolean } | { error: unknown };
+
 /** Practice a routine: each drill in turn with its settings and a timer, then a recap. */
 export function PlayRoutinePage() {
   usePageMeta("Practicing | Practice Lab", "Play through a practice routine.", {
     index: false,
   });
   const { routineId } = useParams();
-  const {
-    routines,
-    sessions,
-    tools,
-    progress,
-    user,
-    analytics,
-    profiles,
-    db,
-    auth,
-  } = useServices();
+  const services = useServices();
+  const { routines, sessions, tools, user, analytics, profiles, db, auth } =
+    services;
   // For a routine a teacher shared: whether to send them this recap (the student chooses; off by default).
   const [sendToTeacher, setSendToTeacher] = useState(false);
   /** The session is saved but its recap didn't reach the teacher: when it ended, and what to say. */
@@ -126,9 +170,13 @@ export function PlayRoutinePage() {
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
     undefined,
   );
-  const [drillTools, setDrillTools] = useState<(Tool | null)[]>([]);
-  /** Per drill: whether its tool is a copy of someone else's Community tool (ToolRecord.fromCommunity). */
-  const [communityCopies, setCommunityCopies] = useState<boolean[]>([]);
+  /**
+   * Whose storage the routine on screen is in. Someone who signs in part way (the recap asks them to) goes on
+   * with the guest's routine, tools and progress until they leave; what they practiced is saved to the account.
+   */
+  const [home, setHome] = useState<Home | null>(null);
+  /** Per drill, once read: its tool, and whether that's a copy of a Community tool (ToolRecord.fromCommunity). */
+  const [drillTools, setDrillTools] = useState<(DrillTool | undefined)[]>([]);
   /** Per drill: what to bring back this time, with each item's review box. */
   const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
   const [index, setIndex] = useState(0);
@@ -152,6 +200,8 @@ export function PlayRoutinePage() {
   const [results, setResults] = useState<Record<string, SessionResult>>({});
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [pickUp, setPickUp] = useState("");
+  /** The note this page last suggested: only that one is replaced by a newer suggestion. */
+  const suggested = useRef("");
   // Save and finish: busy while it saves, and a failure is said beside it (pass 3, E-15).
   const saving = useAction();
   // A failed read says why and offers Retry, never an empty page (pass 3, B1).
@@ -182,20 +232,26 @@ export function PlayRoutinePage() {
 
   useEffect(() => {
     if (!routineId) return;
+    // Signed in with the guest's routine on screen: it stays, and so does what was just practiced.
+    if (home?.guest && routine?.id === routineId) return;
     let live = true;
     // Nothing is kept until this routine's own copy has been read.
     keeping.current = false;
     // Another routine shows the sketch; a re-read of this one keeps it on screen.
-    if (shownRoutine.current !== routineId) setRoutine(undefined);
+    if (shownRoutine.current !== routineId) {
+      setRoutine(undefined);
+      setDrillTools([]);
+    }
     shownRoutine.current = routineId;
     setLoadError(null);
-    pageRead(() => routines.get(routineId)).then(
-      async (found) => {
+    pageRead(() => findRoutine(routineId, services)).then(
+      async ({ found, home: at }) => {
         if (!live) return;
+        setHome(at);
         setRoutine(found);
         if (!found) return;
-        owner.current = user.id;
-        const kept = loadRoutineProgress(user.id, found);
+        owner.current = at.ownerId;
+        const kept = loadRoutineProgress(at.ownerId, found);
         sessionId.current = kept?.sessionId ?? newSessionId();
         if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
@@ -233,28 +289,23 @@ export function PlayRoutinePage() {
           setRestored(true);
         }
         keeping.current = true;
-        const [loadedTools, history, copies] = await Promise.all([
-          Promise.all(found.drills.map((d) => loadDrillTool(d.source, tools))),
-          sessions.list(),
-          Promise.all(
-            found.drills.map(
-              async ({ source }) =>
-                source.kind === "tool" &&
-                (await tools.get(source.id))?.fromCommunity === true,
-            ),
-          ),
+        // One tool that can't be read says so on its own drill; an unread history only means nothing to bring back.
+        const [loaded, history] = await Promise.all([
+          Promise.all(found.drills.map((d) => readDrillTool(d.source, at))),
+          at.sessions.list().catch(() => []),
         ]);
+        if (!live) return;
         setReviews(
-          found.drills.map((d, i) =>
-            loadedTools[i]?.manifest.review && d.review !== false
+          found.drills.map((d, i) => {
+            const read = loaded[i]!;
+            return "tool" in read &&
+              read.tool?.manifest.review &&
+              d.review !== false
               ? dueReview(routineSessions(history), d.source)
-              : [],
-          ),
+              : [];
+          }),
         );
-        if (live) {
-          setCommunityCopies(copies);
-          setDrillTools(loadedTools);
-        }
+        setDrillTools(loaded);
       },
       (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
     );
@@ -264,6 +315,15 @@ export function PlayRoutinePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- adding user.isGuest would load again at sign-in and count the start twice
   }, [routineId, routines, tools, sessions, attempt]);
 
+  /** Read the current drill's tool again after it couldn't be. */
+  function retryDrill(i: number, source: DrillSource) {
+    if (!home) return;
+    const put = (read: DrillTool | undefined) =>
+      setDrillTools((now) => now.map((old, n) => (n === i ? read : old)));
+    put(undefined);
+    void readDrillTool(source, home).then(put);
+  }
+
   // Practicing one of your tools counts as using it, the same as opening its page.
   useEffect(() => {
     if (phase !== "practice" || !routine) return;
@@ -272,8 +332,32 @@ export function PlayRoutinePage() {
       rememberOpened(user.id, `/t/${drill.source.id}`, drill.title);
   }, [phase, routine, index, user.id]);
 
+  // Count practice time for the current drill while its timer runs, never on the recap. `counted` is up to when.
+  const counted = useRef<number | null>(null);
+  const count = useRef(() => {});
+  count.current = () => {
+    if (counted.current === null) return;
+    const now = performance.now();
+    const delta = guardedSeconds(guard.current, counted.current, now);
+    counted.current = now;
+    setQuiet(drillQuiet(guard.current, now));
+    if (delta <= 0) return;
+    setSeconds((current) =>
+      current.map((value, i) =>
+        i === index ? addDrillSeconds(value, delta) : value,
+      ),
+    );
+    // Skipped, then practiced after all.
+    const id = routine?.drills[index]?.id;
+    if (id && skipped.has(id))
+      setSkipped((now) => new Set([...now].filter((other) => other !== id)));
+  };
+
   useEffect(() => {
     const onVisibility = () => {
+      // First the time up to now, under the guard that held: a browser that froze the hidden page would
+      // otherwise count the whole time away on its next tick.
+      count.current();
       guard.current = {
         ...guard.current,
         hiddenAt:
@@ -320,25 +404,20 @@ export function PlayRoutinePage() {
     setTimer((t) => drillTimer(t, event));
   }
 
-  // Count practice time for the current drill while its timer runs, never on the recap.
   useEffect(() => {
     if (phase !== "practice" || !counting || !routine) return;
-    let last = performance.now();
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      const delta = guardedSeconds(guard.current, last, now);
-      last = now;
-      setQuiet(drillQuiet(guard.current, now));
-      if (delta > 0)
-        setSeconds((current) =>
-          current.map((value, i) =>
-            i === index ? addDrillSeconds(value, delta) : value,
-          ),
-        );
-    }, 250);
-    return () => window.clearInterval(timer);
+    counted.current = performance.now();
+    const timer = window.setInterval(() => count.current(), 250);
+    return () => {
+      window.clearInterval(timer);
+      counted.current = null;
+    };
   }, [phase, counting, index, routine]);
 
+  const toolAt = (i: number) => {
+    const read = drillTools[i];
+    return read && "tool" in read ? read.tool : null;
+  };
   const drill = routine?.drills[index];
   const spent = seconds[index] ?? 0;
   const planned = (drill?.minutes ?? 0) * 60;
@@ -427,6 +506,7 @@ export function PlayRoutinePage() {
     setSkipped(new Set());
     setPhase("practice");
     setPickUp("");
+    suggested.current = "";
     setSendToTeacher(false);
     setUnsent(null);
     setProof(null);
@@ -476,7 +556,7 @@ export function PlayRoutinePage() {
   const outcomes = (skippedNow: Set<string> = skipped): DrillOutcome[] =>
     routine.drills.map((d, i) => ({
       drillId: d.id,
-      title: drillTools[i]?.manifest.title ?? d.title,
+      title: toolAt(i)?.manifest.title ?? d.title,
       source: d.source,
       plannedMinutes: d.minutes,
       seconds: Math.round(seconds[i] ?? 0),
@@ -499,8 +579,16 @@ export function PlayRoutinePage() {
   }
 
   function finish(skippedNow = skipped) {
-    // A note written for a recap that didn't arrive stays.
-    if (!unsent) setPickUp(suggestPickUp(outcomes(skippedNow)));
+    // A note the musician wrote stays, as does one written for a recap that didn't arrive.
+    if (!unsent && (!pickUp.trim() || pickUp === suggested.current)) {
+      suggested.current = suggestPickUp(outcomes(skippedNow));
+      setPickUp(suggested.current);
+    }
+    // Back at the drills, the timer waits for the tool again: this one has gone from the page.
+    setTimer(READY_TIMER);
+    keptGoing.current = { tool: false, musician: false };
+    guard.current = { ...guard.current, soundAt: null };
+    setQuiet(false);
     setPhase("recap");
     // More practice after a recap that didn't arrive: the session ends now, not then.
     setUnsent((now) => now && { ...now, endedAt: Date.now() });
@@ -538,7 +626,7 @@ export function PlayRoutinePage() {
       };
       const sent = await sentOrQueued(sessions.save(session));
       // The routine may have been deleted while it was played; the session is saved either way.
-      const dated = routines
+      const dated = (home ?? services).routines
         .patch(routine.id, { lastPracticedAt: session.endedAt })
         .catch(() => {});
       if (!unsent) {
@@ -787,7 +875,8 @@ export function PlayRoutinePage() {
     );
   }
 
-  const tool = drillTools[index];
+  const tool = toolAt(index);
+  const read = drillTools[index];
   return (
     <main className={c("page play-routine")}>
       <div className={c("play-head")}>
@@ -906,8 +995,8 @@ export function PlayRoutinePage() {
             key={drill!.id}
             tool={tool}
             theme={theme}
-            progress={progress}
-            fromCommunity={communityCopies[index] === true}
+            progress={(home ?? services).progress}
+            fromCommunity={read !== undefined && "copy" in read && read.copy}
             ownTemplate={templateSource(tool) !== undefined}
             settings={drillSettings(drill!)}
             review={reviews[index]}
@@ -920,7 +1009,19 @@ export function PlayRoutinePage() {
             }}
             onActivity={toolActivity}
           />
-        ) : drillTools.length ? (
+        ) : read && "error" in read ? (
+          <div className={c("pg-stopped")} data-testid="drill-failed">
+            <ActionError
+              error={explainActionError(
+                t("Couldn't load this drill's tool."),
+                read.error,
+              )}
+            />
+            <Button onClick={() => retryDrill(index, drill!.source)}>
+              {t("Try again")}
+            </Button>
+          </div>
+        ) : read ? (
           <div className={c("pg-stopped")}>
             <p data-testid="missing-drill">
               {missingDrillMessage(drill!.source)}

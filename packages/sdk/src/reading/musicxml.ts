@@ -67,6 +67,32 @@ const num = (n: Node | undefined, name: string) => {
   return t === undefined || t === "" ? null : Number(t);
 };
 
+/**
+ * The measures (by index) of every ending that another follows: played once, a tune goes straight to its
+ * last ending, as in the ABC reader.
+ */
+function skippedEndings(measures: Node[]): Set<number> {
+  const endings: { first: number; last: number; number: number }[] = [];
+  let open = false;
+  measures.forEach((measure, i) => {
+    if (open) endings.at(-1)!.last = i;
+    for (const ending of kids(measure, "barline").flatMap((b) => kids(b, "ending"))) {
+      const starts = ending.attrs.type === "start";
+      // One left without its end stops where the next begins.
+      if (starts && open && endings.at(-1)!.first < i) endings.at(-1)!.last = i - 1;
+      open = starts;
+      if (open) endings.push({ first: i, last: i, number: parseInt(ending.attrs.number ?? "", 10) });
+    }
+  });
+  const skipped = new Set<number>();
+  endings.forEach((ending, k) => {
+    const after = endings[k + 1];
+    if (after && after.first === ending.last + 1 && after.number > ending.number)
+      for (let i = ending.first; i <= ending.last; i++) skipped.add(i);
+  });
+  return skipped;
+}
+
 const STEP: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 export function parseMusicXml(source: string): MusicXmlMelody {
@@ -81,7 +107,7 @@ export function parseMusicXml(source: string): MusicXmlMelody {
   if (!parts.length) throw new Error("This MusicXML score has no parts.");
   const part = parts[0]!;
   const dropped = new Set<string>();
-  if (parts.length > 1) dropped.add("other parts (only the first is read; use Choose a passage above the tool to pick one)");
+  if (parts.length > 1) dropped.add("other parts (only the first is read; use Import score or tab in the Music menu to pick one)");
   const partName = kids(child(score, "part-list"), "score-part")
     .find((p) => p.attrs.id === part.attrs.id)
     ?.children.find((c) => c.name === "part-name")
@@ -105,6 +131,8 @@ export function parseMusicXml(source: string): MusicXmlMelody {
   let tempo: number | null = null;
   // G-4: a transposing part (a B♭ clarinet's is written a whole step above how it sounds).
   let transpose: number | null = null;
+  // The octaves a clef with a small 8 adds (guitar and tenor: -1). The file gives those notes as they sound.
+  let clefOctave = 0;
   let staffWanted = "1";
   let voiceWanted: string | null = null;
   const notes: MelodyNote[] = [];
@@ -115,12 +143,17 @@ export function parseMusicXml(source: string): MusicXmlMelody {
   // tied too, so the next chord's bottom note (which no longer matches open.midi) still continues it.
   let openPitches = new Set<number>();
 
-  for (const measure of kids(part, "measure")) {
-    barStarts.push(measureStart);
+  const measures = kids(part, "measure");
+  const skipped = skippedEndings(measures);
+  for (const [index, measure] of measures.entries()) {
+    const skip = skipped.has(index);
+    if (skip) dropped.add("repeats (played once)");
+    else barStarts.push(measureStart);
     let cursor = 0; // divisions from the measure's start
     let longest = 0;
     let lastStart = 0;
-    for (const el of measure.children) {
+    // A skipped ending can still change how the bars after it are written.
+    for (const el of skip ? kids(measure, "attributes") : measure.children) {
       if (el.name === "attributes") {
         divisions = num(el, "divisions") ?? divisions;
         const time = child(el, "time");
@@ -146,6 +179,7 @@ export function parseMusicXml(source: string): MusicXmlMelody {
           staffWanted = c.attrs.number ?? "1";
           const sign = text(c, "sign");
           const line = num(c, "line");
+          clefOctave = Math.round(num(c, "clef-octave-change") ?? 0);
           clef = sign === "F" ? "bass" : sign === "C" ? (line === 4 ? "tenor" : "alto") : sign === "percussion" ? "percussion" : "treble";
           if (clefs.length > 1) dropped.add("the lower staff (only the top staff is read)");
         }
@@ -179,7 +213,7 @@ export function parseMusicXml(source: string): MusicXmlMelody {
         const pitch = child(el, "pitch");
         if (!pitch) continue; // a rest (or an unpitched note)
         const midi =
-          ((num(pitch, "octave") ?? 4) + 1) * 12 + (STEP[text(pitch, "step") ?? "C"] ?? 0) + Math.round(num(pitch, "alter") ?? 0);
+          ((num(pitch, "octave") ?? 4) + 1) * 12 + (STEP[text(pitch, "step") ?? "C"] ?? 0) + Math.round(num(pitch, "alter") ?? 0) - 12 * clefOctave;
         const at = measureStart + start / divisions;
         const length = duration / divisions;
         const ties = kids(el, "tie").map((t) => t.attrs.type);
@@ -208,9 +242,11 @@ export function parseMusicXml(source: string): MusicXmlMelody {
       }
       if (el.name === "barline" && kids(el, "repeat").length) dropped.add("repeats (played once)");
     }
+    if (skip) continue;
     measureStart += Math.max(longest, 0) / divisions || (meter ? (meter.beats * 4) / meter.unit : 4);
   }
   if (!notes.length) throw new Error("This MusicXML score has no notes in its first part.");
+  const sounds = (transpose ?? 0) + 12 * clefOctave;
   return {
     title,
     composer,
@@ -222,7 +258,7 @@ export function parseMusicXml(source: string): MusicXmlMelody {
     notes,
     barStarts,
     length: measureStart,
-    ...(transpose ? { transpose: Math.max(-48, Math.min(48, transpose)) } : {}),
+    ...(sounds ? { transpose: Math.max(-48, Math.min(48, sounds)) } : {}),
     dropped: [...dropped],
   };
 }

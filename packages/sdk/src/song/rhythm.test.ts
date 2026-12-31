@@ -122,6 +122,52 @@ describe("findRhythm", () => {
     const r = written(play(line, 96, { jitter: 0.01, legato: 0.8 }));
     expect(r.lengths).toEqual(line.filter((l) => l > 0));
   });
+
+  it("ends short notes on the beat's own grid: sixteenths in 6/8, thirds in a triplet", () => {
+    // Dotted quarter = 80, so an eighth is 0.25 s. A staccato note on the beat, then a quarter or more of nothing.
+    const eighth = 0.25;
+    for (const held of [0.13, 0.15, 0.18, 0.2, 0.25]) {
+      const notes = Array.from({ length: 8 }, (_, bar) =>
+        [0, 3, 4, 5].map((e, i) => ({
+          midi: 60 + i,
+          time: 1 + (bar * 6 + e) * eighth,
+          duration: i ? eighth * 0.9 : held,
+          velocity: i ? 0.6 : 0.9,
+        })),
+      ).flat();
+      const beats = Array.from({ length: 49 }, (_, i) => 1 + i * eighth);
+      const r = findRhythm(notes, {
+        grid: { beats, downbeats: beats.filter((_, i) => i % 6 === 0) },
+      })!;
+      expect(r.meter).toEqual({ beats: 6, beatType: 8 });
+      for (const n of r.notes) expect(n.length % 3).toBe(0);
+    }
+    // Triplets at 60: the middle one is the last of its beat, let go early, with a rest after it.
+    for (const held of [0.25, 0.28, 0.35, 0.6]) {
+      const notes = Array.from({ length: 8 }, (_, bar) =>
+        [
+          [0, 0.3],
+          [1 / 3, held],
+          [2, 0.3],
+          [2 + 1 / 3, 0.3],
+          [2 + 2 / 3, 0.3],
+          [3, 0.9],
+        ].map(([at, duration], i) => ({
+          midi: 60 + i,
+          time: 1 + bar * 4 + at!,
+          duration: duration!,
+          velocity: i ? 0.6 : 0.9,
+        })),
+      ).flat();
+      const beats = Array.from({ length: 33 }, (_, i) => 1 + i);
+      const r = findRhythm(notes, {
+        grid: { beats, downbeats: beats.filter((_, i) => i % 4 === 0) },
+      })!;
+      const second = r.notes.filter((n) => n.start % 48 === 4);
+      expect(second).toHaveLength(8);
+      for (const n of second) expect(n.length).toBe(held > 0.5 ? 8 : 4);
+    }
+  });
 });
 
 describe("findRhythm with known beats (grid)", () => {

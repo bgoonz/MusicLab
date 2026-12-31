@@ -33,9 +33,21 @@ export function TodayStart({
   const [planned, setPlanned] = useState<string | null>(null);
   const warmUp = routines.find((r) => r.title === "10-minute warm-up");
 
+  // One press, one routine: a second press while the first is being saved made a copy.
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState("");
   async function start() {
-    const routine = warmUp ?? (await repository.save(starterRoutine(user.id)));
-    navigate(`/routines/${routine.id}/play`);
+    if (starting) return;
+    setStarting(true);
+    setError("");
+    try {
+      const routine =
+        warmUp ?? (await repository.save(starterRoutine(user.id)));
+      navigate(`/routines/${routine.id}/play`);
+    } catch (e) {
+      setError(`Couldn't start: ${(e as Error).message}`);
+      setStarting(false);
+    }
   }
 
   const pickedRoutine = routines.find((r) => r.id === picked);
@@ -64,6 +76,11 @@ export function TodayStart({
         Intervals, rhythm, then chord changes, each with a timer. You'll get a
         recap at the end.
       </p>
+      {error && (
+        <p className={c("error small")} role="alert">
+          {error}
+        </p>
+      )}
       {routines.length > 0 && planDates.length > 0 && (
         <div className={c("plan-row")} data-testid="plan-week">
           <span className={c("plan-label")}>Plan this week:</span>

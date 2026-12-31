@@ -124,6 +124,20 @@ export function writeOutcome(shared, branch, outcome) {
 }
 
 /**
+ * What a landing finds when it gets the lock: whether it has to land alone, and the result a train left for it.
+ * Its sign-up comes down with it, and the solo mark goes too, so the mark is read first.
+ * @param {string} shared @param {string} branch @param {number} pid 0 when it never signed up
+ * @returns {{ solo: boolean, done: Outcome | null }}
+ */
+export function takeTurn(shared, branch, pid) {
+  const solo = isSolo(shared, branch);
+  if (!pid) return { solo, done: null };
+  const done = takeOutcome(shared, branch, pid);
+  unregister(shared, branch, pid);
+  return { solo, done };
+}
+
+/**
  * The result a train left for this landing (its pid), removed once read; null if none.
  * @param {string} shared @param {string} branch @param {number} pid @returns {Outcome | null}
  */

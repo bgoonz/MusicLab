@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
+import { t } from "../i18n";
 import styles from "./ToolFrame.module.css";
 
 const c = classes(styles);
@@ -14,7 +15,7 @@ export function RecordingNow({
   limit,
   level,
   title,
-  stopLabel = "Stop",
+  stopLabel = t("Stop"),
   onStop,
   children,
 }: {
@@ -41,6 +42,8 @@ export function RecordingNow({
     }, 50);
     return () => clearInterval(timer);
   }, []);
+  const time = formatTime(seconds).replace(/\.\d$/, "");
+  const most = formatTime(limit).replace(/\.\d$/, "");
   return (
     <div
       className={c("media-recording")}
@@ -55,10 +58,12 @@ export function RecordingNow({
         <span
           className={c("media-recording-time")}
           role="timer"
-          aria-label={`${Math.floor(seconds)} seconds recorded, at most ${Math.round(limit / 60)} minutes`}
+          aria-label={t("{time} recorded, at most {limit}", {
+            time,
+            limit: most,
+          })}
         >
-          {formatTime(seconds).replace(/\.\d$/, "")} of{" "}
-          {formatTime(limit).replace(/\.\d$/, "")}
+          {t("{time} of {total}", { time, total: most })}
         </span>
         <span
           className={c("media-level")}

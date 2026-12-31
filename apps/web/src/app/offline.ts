@@ -8,13 +8,27 @@ import { msg, t } from "../i18n";
 
 const ONLINE_ONLY: { test: RegExp; what: string }[] = [
   { test: /^\/(community|discover)(\/|$)/, what: msg("Community") },
-  { test: /^\/(u|posts)(\/|$)/, what: msg("Community") },
+  { test: /^\/(u|profile|posts)(\/|$)/, what: msg("Community") },
   { test: /^\/live(\/|$)/, what: msg("Live lessons") },
 ];
 
 /** The feature a page belongs to if it needs the internet, or null if it works offline. */
 export function onlineOnlyFeature(pathname: string): string | null {
   return ONLINE_ONLY.find((page) => page.test.test(pathname))?.what ?? null;
+}
+
+/**
+ * The address whose page may show now, or null when it needs a connection there isn't. `shown` is the one
+ * showing already: a page opened while online stays when the connection drops, with what was typed in it.
+ */
+export function pageToShow(
+  pathname: string,
+  online: boolean,
+  shown: string | null,
+): string | null {
+  return online || !onlineOnlyFeature(pathname) || shown === pathname
+    ? pathname
+    : null;
 }
 
 /** English: show it with t(). */

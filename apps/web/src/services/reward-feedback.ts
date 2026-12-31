@@ -26,11 +26,16 @@ export interface AdminRewardFeedback extends RewardFeedback {
   uid: string;
 }
 
+/** The Worker's own answer to a refused request, already plain; any other failure isn't one of these. */
+export class RewardFeedbackError extends Error {}
+
 async function readJson<T>(response: Response): Promise<T> {
   const json = (await response.json().catch(() => null)) as
-    (T & { error?: string }) | null;
+    | (T & { error?: string })
+    | null;
+  if (!response.ok && json?.error) throw new RewardFeedbackError(json.error);
   if (!response.ok || !json)
-    throw new Error(json?.error ?? `The Worker answered ${response.status}.`);
+    throw new Error(`The Worker answered ${response.status}.`);
   return json;
 }
 

@@ -112,7 +112,7 @@ function shortForm(lang, english) {
 const SHORT = {
   "Compact templates": "Compact templates (a list instead of cards)",
   "Page tips":
-    "Page tips (a short note at the top of each page: what it's for and what it works with)",
+    "Page tips (the ? in the page's corner: what the page is for and what it works with)",
 };
 
 function word(lang, english) {

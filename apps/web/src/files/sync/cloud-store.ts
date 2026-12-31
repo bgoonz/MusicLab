@@ -57,10 +57,15 @@ export class CloudStore implements FileStore {
   }
 
   onChange(listener: () => void): () => void {
-    let { heard } = this.engine.status;
+    let { heard, news } = this.engine.status;
     return this.engine.onStatus((status) => {
-      if (status.state !== "syncing" || status.heard !== heard) listener();
-      heard = status.heard;
+      if (
+        status.state !== "syncing" ||
+        status.heard !== heard ||
+        status.news !== news
+      )
+        listener();
+      ({ heard, news } = status);
     });
   }
 
@@ -121,20 +126,25 @@ export class CloudStore implements FileStore {
     });
   }
 
-  /** A downloaded copy shows when the music was saved, not when it was downloaded. */
+  /**
+   * A downloaded copy shows when the music was saved, not when it was downloaded. One the cloud doesn't have so
+   * (new, edited, or kept after it went there) is marked `unsent`.
+   */
   #dated(files: FileEntry[], records: readonly SyncRecord[]): FileEntry[] {
     const synced = new Map(
       records.flatMap((record) =>
-        record.local && record.cloud && !record.edited && !record.behind
+        record.local && record.cloud && !record.edited
           ? [[placeKey(record.local), record] as const]
           : [],
       ),
     );
     return files.map((file) => {
       const record = synced.get(placeKey(file));
-      return record && record.local!.modified === file.modified
-        ? { ...file, modified: record.cloud!.modified }
-        : file;
+      if (!record || !sameBytes(record.local!, file))
+        return { ...file, unsent: true };
+      return record.behind
+        ? file
+        : { ...file, modified: record.cloud!.modified };
     });
   }
 

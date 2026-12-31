@@ -13,7 +13,9 @@ import {
   type VideoPlaylist,
   type VideoReference,
 } from "../services/youtube-library";
+import { sentOrQueued } from "../services/queued-write";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
+import { explainVideoError } from "./video-rules";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { PlaylistTracks } from "./VideoResources";
 import type { VideoQueue } from "./YouTubePlayer";
@@ -74,10 +76,7 @@ export function PlaylistLibrary({
       await action();
       return true;
     } catch (cause) {
-      setError(
-        (cause as Error).message ||
-          t("Couldn't update the playlist. Try again."),
-      );
+      setError(explainVideoError(t("Couldn't update the playlist."), cause));
       return false;
     } finally {
       setBusy(false);
@@ -110,7 +109,7 @@ export function PlaylistLibrary({
     )
       return;
     await run(async () => {
-      await playlists.remove(playlist.id);
+      await sentOrQueued(playlists.remove(playlist.id));
       setItems((list) => list?.filter(({ id }) => id !== playlist.id) ?? []);
       setEditing((id) => (id === playlist.id ? null : id));
     });
@@ -150,9 +149,8 @@ export function PlaylistLibrary({
               busy={busy}
               onSave={(title) =>
                 run(async () => {
-                  const saved = await playlists.save(
-                    newVideoPlaylist(user.id, title),
-                  );
+                  const saved = newVideoPlaylist(user.id, title);
+                  await sentOrQueued(playlists.save(saved));
                   show(saved);
                   setShowCreate(false);
                   setEditing(saved.id);

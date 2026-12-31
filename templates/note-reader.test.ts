@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from "vitest";
+import { fullTheory } from "../packages/sdk/src/theory/theory-full";
+import { cutScript, runScript } from "./cut-script";
+
+const FILE = "note-reader.html";
+const theory = fullTheory();
+
+describe("Staff Reader, Notes", () => {
+  it("reports the notes read right first time, so routines stop bringing them back", () => {
+    const result = vi.fn();
+    const scope: Record<string, any> = {
+      lab: { result, theory },
+      missed: new Map(),
+      rightItems: new Set(),
+      select: { clef: { value: "treble" }, octave: { value: "any" } },
+      attempts: 0,
+      firstTry: 0,
+      sessionBest: 0,
+      streak: 0,
+      best: 9,
+      times: [],
+      races: [],
+      racing: false,
+      running: false,
+      sameNote: (midi: number) => midi === 1,
+      setTimeout: () => 0,
+    };
+    const answer = runScript(
+      `${["const label =", "function report(", "function answer("]
+        .map((head) => cutScript(FILE, head, "function notesMode("))
+        .join("\n")} return answer;`,
+      scope,
+    );
+    const ask = (target: string) =>
+      Object.assign(scope, { target, waiting: false, missedThis: false });
+    ask("F5");
+    answer(1);
+    ask("C4");
+    answer(0);
+    answer(1);
+    expect(result.mock.lastCall![0]).toMatchObject({
+      missed: ["C4 treble clef"],
+      correctItems: ["F5 treble clef"],
+    });
+  });
+
+  it("asks for the note to be played when the microphone is listening", () => {
+    const feedback = { textContent: "\n  Find this note on the keyboard.\n" };
+    const options = (mic: boolean) => {
+      runScript(
+        `${cutScript(FILE, "function applyOptions(", "function notesMode(")} applyOptions();`,
+        {
+          $: (id: string) => (id === "feedback" ? feedback : {}),
+          usesMic: () => mic,
+          racing: true,
+        },
+      );
+      return feedback.textContent;
+    };
+    expect(options(true)).toBe("Play this note.");
+    expect(options(false)).toBe("Find this note on the keyboard.");
+    feedback.textContent = "Race stopped. Back to practice.";
+    expect(options(true)).toBe("Race stopped. Back to practice.");
+  });
+});
+
+/** In a Challenge the next question, which stops all sound, comes 0.5 s after a right answer, 2.2 s after a wrong one. */
+describe("Staff Reader: played after each answer", () => {
+  const played = (after: string, call: string, scope: Record<string, any>) => {
+    const sequence = vi.fn();
+    runScript(`${cutScript(FILE, "function play(", after)} ${call}`, {
+      sounding: (note: string) => note,
+      ...scope,
+      lab: { sound: { sequence } },
+    });
+    const [notes, { gap, duration }] = sequence.mock.lastCall!;
+    return { gap, seconds: (notes.length - 1) * gap + duration };
+  };
+  it("both notes of an interval sound before the next question of a Challenge", () => {
+    const current = { lower: "C4", upper: "E4", way: "up" };
+    const run = (challenge: object | null) =>
+      played("function intervalsMode(", "play();", { current, challenge });
+    expect(run({}).seconds).toBeLessThanOrEqual(0.5);
+    expect(run(null).gap).toBe(0.7);
+  });
+  it("a scale fits the time after a wrong answer, up and back down too", () => {
+    const run = (count: number, call: string) =>
+      played("function scalesMode(", call, {
+        current: { notes: Array(count).fill("C4") },
+      });
+    expect(run(8, "play(2);").seconds).toBeLessThan(2.2);
+    expect(run(15, "play(2);").seconds).toBeLessThan(2.2);
+    expect(run(8, "play();").gap).toBe(0.32);
+  });
+});

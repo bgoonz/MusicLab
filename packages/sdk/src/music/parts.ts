@@ -1,9 +1,9 @@
 import * as Tone from "tone";
-import { splitSlash } from "../chords/chord-symbol";
+import { plainSymbol, splitSlash } from "../chords/chord-symbol";
 import type { BeatInfo, Clock } from "../timing/clock";
 import { walkingBass } from "./bass";
 import { parseChart, type Chart } from "../chords/charts";
-import { COMPING, GROOVES, STYLES, type Pattern } from "./patterns";
+import { COMPING, fitBar, GROOVES, STYLES, type Pattern } from "./patterns";
 import type { Effects, EffectsInput } from "../sound/effects";
 import {
   SOUND_INTERNAL,
@@ -551,9 +551,9 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       const own = expandStyle(next, "band", free);
       // A new style without an instrument of its own goes back to the band's default.
       if (free && next.style !== undefined) own.instrument ??= "piano";
-      const chords = (next.chords ?? options.chords).filter(
-        (symbol) => !Chord.get(splitSlash(symbol)[0]).empty,
-      );
+      const chords = (next.chords ?? options.chords)
+        .map(plainSymbol)
+        .filter((symbol) => !Chord.get(splitSlash(symbol)[0]).empty);
       const chart =
         next.chart === undefined
           ? options.chart
@@ -1056,17 +1056,18 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
         return;
       }
       if (isDownbeat) {
-        if (groove) named.drums.play(groove.slice(0, beats), time, bpm);
+        if (groove) named.drums.play(fitBar(groove, beats), time, bpm);
         if (comping) {
+          const rhythm = fitBar(comping, beats);
           for (const segment of segments(bar, beats)) {
             if (!segment.symbol) continue;
-            const own = comping.slice(
+            const own = rhythm.slice(
               segment.beat,
               Math.min(beats, segment.beat + segment.beats),
             );
             named.chords.play(
               // A rhythm with nothing under this chord (one held for the bar) starts again for it.
-              own.events.length ? own : comping.slice(0, segment.beats),
+              own.events.length ? own : rhythm.slice(0, segment.beats),
               time + segment.beat * perBeat,
               bpm,
               { chord: segment.symbol, instrument: settings.instrument },
@@ -1110,14 +1111,14 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       } else if (
         settings.bass &&
         symbol &&
-        (beat === 0 || (beats === 4 && beat === 2))
+        (beat === 0 || (beats >= 4 && beat % 2 === 0))
       ) {
         const chord = Chord.get(splitSlash(symbol)[0]);
         const root = splitSlash(symbol)[1] ?? chord.tonic!;
         const rootMidi = Note.midi(`${root}2`) ?? 36;
         // "two-beat" answers the root with the fifth below (above when that's too low).
         const note =
-          settings.bass === "two-beat" && beat !== 0
+          settings.bass === "two-beat" && beat % 4 === 2
             ? answerBelow(symbol, rootMidi, 28)
             : rootMidi;
         named.bass.note(note, "4n", time, {

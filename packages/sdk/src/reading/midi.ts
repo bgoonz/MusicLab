@@ -147,18 +147,26 @@ export function parseMidi(bytes: Uint8Array, name = "Untitled"): MidiMelody {
   const snap = (tick: number) => Math.round(tick / sixteenth) / 4;
   const melody: MelodyNote[] = [];
   let chords = false;
+  // Played by hand, a note is never exactly on the grid: only what moves by a 64th or more is told.
+  let rounded = false;
   for (const n of chosen.sort((a, b) => a.tick - b.tick || b.midi - a.midi)) {
     const start = snap(n.tick);
+    if (Math.abs(n.tick / division - start) > 1 / 16 - 1e-6) rounded = true;
     const length = Math.max(0.25, snap(n.end) - start);
     const last = melody.at(-1);
     if (last && last.start === start) {
       chords = true;
+      // A hand rarely strikes a chord at once: the top note may come after the others.
+      if (n.midi > last.midi) {
+        last.midi = n.midi;
+        last.length = length;
+      }
       continue;
     }
     melody.push({ start, length, midi: n.midi });
   }
   if (chords) dropped.push("chords (the top note is kept)");
-  dropped.push("rhythms finer than a sixteenth note (rounded)");
+  if (rounded) dropped.push("rhythms finer than a sixteenth note (rounded)");
   const trackName = trackNames[Number(best.split(":")[0])];
   // A melody that starts after silence keeps it as rests, unless it's a whole bar or more.
   const m = meter ?? { beats: 4, unit: 4 };

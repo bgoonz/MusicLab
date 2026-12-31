@@ -9,7 +9,7 @@ import {
   type CalibrationResult,
   type OutputKind,
 } from "../input/calibration";
-import type { TapMeasurement, Timing } from "../timing/timing";
+import type { MeasureOptions, TapMeasurement, Timing } from "../timing/timing";
 import { escapeHtml } from "./elements/shared";
 
 /** How the copy names each output. */
@@ -73,6 +73,9 @@ export function openTimingDialog(
     let last: CalibrationResult | null = null;
     let chosen: OutputKind | null = null;
     let closed = false;
+    /** What was asked for while the sound is still starting, and whether Stop was pressed meanwhile. */
+    let waiting: MeasureOptions | null = null;
+    let stopped = false;
     const win = doc.defaultView ?? window;
 
     const button = (label: string, action: string, primary = false) =>
@@ -156,9 +159,15 @@ export function openTimingDialog(
         return;
       }
       running();
+      stopped = false;
+      if (waiting) {
+        // Stopped and started again before the sound was ready: the measurement on its way is the one.
+        if (asked && chosen) waiting.kind = chosen;
+        return;
+      }
       let started: TapMeasurement;
       try {
-        started = await timing.begin({
+        waiting = {
           ...(asked && chosen ? { kind: chosen } : {}),
           onClick(index, counts) {
             const progress = body.querySelector(".lab-timing-progress");
@@ -167,17 +176,20 @@ export function openTimingDialog(
               ? `Tap! ${index - TAP_LEAD_IN} of ${TAP_CLICKS}`
               : `Listen… ${index} of ${TAP_LEAD_IN}`;
           },
-        });
+        };
+        started = await timing.begin(waiting);
       } catch (error) {
-        if (!closed)
+        if (!closed && !stopped)
           failed(
             error instanceof Error && error.message
               ? error.message
               : "The sound couldn't start. Try again.",
           );
         return;
+      } finally {
+        waiting = null;
       }
-      if (closed) {
+      if (closed || stopped) {
         started.cancel();
         return;
       }
@@ -233,7 +245,13 @@ export function openTimingDialog(
         if (action === "start") void start();
         return;
       }
-      if (action === "stop") measurement?.cancel();
+      if (action === "stop") {
+        if (measurement) measurement.cancel();
+        else {
+          stopped = true;
+          intro();
+        }
+      }
       if (action === "close") finish();
     });
     // The backdrop (the dialog itself, outside its body) and Escape close it.

@@ -782,12 +782,23 @@ export function sheet({
             const entry = entries.find((e) => e.id === select.value);
             select.value = "";
             if (!entry) return;
+            // The newest choice wins: a slower one before it is dropped when it arrives.
+            const mine = ++this.#loads;
+            let file: File;
             try {
-              await this.load(
-                await defaultLibrary().open(entry),
-                entry.file.split("/").pop(),
-              );
-              this.#status.textContent = `${entry.title}, ${entry.composer}. ${entry.credit} (${entry.license}).`;
+              file = await defaultLibrary().open(entry);
+            } catch {
+              if (mine !== this.#loads) return;
+              this.#status.textContent = `“${entry.title}” couldn't be opened. Check your connection and choose it again.`;
+              this.#status.classList.remove("lab-busy");
+              this.#status.classList.add("lab-bad");
+              return;
+            }
+            if (mine !== this.#loads) return;
+            try {
+              await this.load(file, entry.file.split("/").pop());
+              if (this.#loads === mine + 1)
+                this.#status.textContent = `${entry.title}, ${entry.composer}. ${entry.credit} (${entry.license}).`;
             } catch {
               // load() has already said what went wrong.
             }

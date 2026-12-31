@@ -26,8 +26,8 @@ export interface PromptImageControls {
   busy: boolean;
   add: (files: File[]) => void;
   remove: (index: number) => void;
-  /** Forgets every picture, once they are sent. */
-  clear: () => void;
+  /** Forgets every picture, or just the ones in `sent`, once they are sent. */
+  clear: (sent?: readonly string[]) => void;
   onPaste: (event: ClipboardEvent) => void;
   onDragOver: (event: DragEvent) => void;
   onDrop: (event: DragEvent) => void;
@@ -49,9 +49,15 @@ export function usePromptImages(initial?: string[]): PromptImageControls {
     setError("");
     chain.current = chain.current.then(async () => {
       try {
-        const result = await addPromptImages(imagesRef.current, files);
-        imagesRef.current = result.images;
-        setImages(result.images);
+        const before = imagesRef.current;
+        const result = await addPromptImages(before, files);
+        // Added to the list as it is now: a picture may have been removed or sent meanwhile.
+        const next = [
+          ...imagesRef.current,
+          ...result.images.slice(before.length),
+        ];
+        imagesRef.current = next;
+        setImages(next);
         setError(result.error ?? "");
       } finally {
         pending.current -= 1;
@@ -61,17 +67,16 @@ export function usePromptImages(initial?: string[]): PromptImageControls {
   }, []);
 
   const remove = useCallback((index: number) => {
-    setImages((current) => {
-      const next = current.filter((_, i) => i !== index);
-      imagesRef.current = next;
-      return next;
-    });
+    imagesRef.current = imagesRef.current.filter((_, i) => i !== index);
+    setImages(imagesRef.current);
     setError("");
   }, []);
 
-  const clear = useCallback(() => {
-    imagesRef.current = [];
-    setImages([]);
+  const clear = useCallback((sent?: readonly string[]) => {
+    imagesRef.current = sent
+      ? imagesRef.current.filter((image) => !sent.includes(image))
+      : [];
+    setImages(imagesRef.current);
     setError("");
   }, []);
 

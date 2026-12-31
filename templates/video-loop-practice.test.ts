@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { cutScript } from "./cut-script";
+import { describe, expect, it, vi } from "vitest";
+import { readVideoLink } from "@practice-lab/protocol";
+import { chordSymbol } from "../packages/sdk/src/chords/chord-names";
+import { cutScript, runScript } from "./cut-script";
 
 /**
  * Loop a Passage (My recording): where Play starts, from the block between `rate-math:start` and
@@ -148,5 +150,231 @@ describe("Loop a Passage: best full pass", () => {
   });
   it("is right when the last step is a short one", () => {
     expect(played(0.98, 1)).toBe(98);
+  });
+});
+
+const FILE = "video-loop-practice.html";
+/** The page's elements by id, each just a value and some text. */
+function page(values: Record<string, unknown> = {}) {
+  const elements: Record<string, any> = {};
+  const $ = (id: string) =>
+    (elements[id] ??= { value: values[id] ?? "", textContent: "" });
+  return { $, elements };
+}
+
+describe("Loop a Passage: a link pasted or typed", () => {
+  const OLD = { provider: "youtube", source: { id: "M7lc1UVf-VE" } };
+  /** Start and End after `link` is pasted with 1:23 to 1:40 set, and what show() was asked. */
+  const paste = (link: string, info: unknown) => {
+    const { $, elements } = page({ link, start: 83, end: 100 });
+    const show = vi.fn();
+    runScript(
+      `${cutScript(FILE, "function offered(")} ${cutScript(FILE, "function showLinked(")} showLinked();`,
+      {
+        $,
+        info,
+        show,
+        lab: { video: { read: readVideoLinkAsLab } },
+      },
+    );
+    expect(show).toHaveBeenCalledWith(true, true);
+    return [elements.start?.value ?? 83, elements.end?.value ?? 100];
+  };
+  const readVideoLinkAsLab = (link: string) => {
+    const read = readVideoLink(link);
+    return read.ok ? { ...read, provider: read.source.provider } : read;
+  };
+
+  it("starts another video whole, without the last one's passage", () => {
+    expect(paste("https://youtu.be/dQw4w9WgXcQ", OLD)).toEqual([0, ""]);
+  });
+  it("keeps the passage for the same video, however its link is written", () => {
+    expect(
+      paste("https://www.youtube.com/watch?v=M7lc1UVf-VE", OLD),
+    ).toEqual([83, 100]);
+  });
+  it("keeps times set before the first video", () => {
+    expect(paste("https://youtu.be/dQw4w9WgXcQ", null)).toEqual([83, 100]);
+  });
+  it("a saved passage opens with its own times", () => {
+    const open = cutScript(FILE, "async function openPassage(");
+    expect(open).toContain("show(true, true)");
+    expect(open).not.toContain("showLinked");
+  });
+});
+
+describe("Loop a Passage: Undo", () => {
+  it("takes back the speed the rep moved up to", async () => {
+    const listeners: Record<string, () => void> = {};
+    const { $ } = page({ goal: 10 });
+    const speeds: number[] = [];
+    const scope: Record<string, any> = {
+      $: (id: string) =>
+        Object.assign($(id), {
+          addEventListener: (_: string, fn: () => void) =>
+            void (listeners[id] = fn),
+        }),
+      loaded: true,
+      reps: 1,
+      rung: 0,
+      repsAtRung: 1,
+      topSpeed: 0.75,
+      canUndo: false,
+      beforeRep: null,
+      ladder: () => [0.75, 0.85, 1],
+      ladderOn: () => true,
+      repsPerStep: () => 2,
+      currentSpeed: () => [0.75, 0.85, 1][scope.rung],
+      applySpeed: async () => void speeds.push(scope.currentSpeed()),
+    };
+    await runScript(
+      `${cutScript(FILE, "async function cleanRep(")} ${cutScript(FILE, '$("undo").addEventListener(')} return cleanRep();`,
+      scope,
+    );
+    expect(scope).toMatchObject({ reps: 2, rung: 1, repsAtRung: 0 });
+    listeners.undo!();
+    expect(scope).toMatchObject({
+      reps: 1,
+      rung: 0,
+      repsAtRung: 1,
+      topSpeed: 0.75,
+    });
+    expect(speeds).toEqual([0.85, 0.75]);
+  });
+});
+
+describe("Loop a Passage: Save passage", () => {
+  it("saves at once, so switching mode can't drop it", () => {
+    let press = () => {};
+    const { $ } = page({ link: "https://youtu.be/M7lc1UVf-VE", name: "Solo" });
+    const saveNow = vi.fn(async () => {});
+    runScript(cutScript(FILE, '$("save").addEventListener('), {
+      $: (id: string) =>
+        Object.assign($(id), {
+          addEventListener: (_: string, fn: () => void) => void (press = fn),
+        }),
+      lab: { video: { read: () => ({ ok: true }) } },
+      options: () => ({ start: 65, end: 72.5, gap: 1 }),
+      passages: [],
+      clearTimeout: () => {},
+      saveNow,
+    });
+    press();
+    expect(saveNow).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Loop a Passage: the changes' names", () => {
+  /** A change as chordTimeline gives it in E major. */
+  const change = { root: 1, quality: "m", bass: null, text: "C#m" };
+  const name = (transpose: number, key: unknown) =>
+    runScript(`${cutScript(FILE, "function chordName(")} return chordName(item);`, {
+      item: change,
+      state: { transpose },
+      sheet: { key },
+      lab: { theory: { chordSymbol } },
+    });
+
+  it("are the chart's: C#m in E, not Dbm", () => {
+    expect(name(0, { tonic: 4, mode: "major" })).toBe("C#m");
+  });
+  it("follow Transpose in the key it moves to", () => {
+    expect(name(7, { tonic: 11, mode: "major" })).toBe("G#m");
+    expect(name(1, { tonic: 5, mode: "major" })).toBe("Dm");
+  });
+});
+
+describe("Loop a Passage: times", () => {
+  const show = (head: string, seconds: number) =>
+    new Function(
+      `${cutScript(FILE, head)} return ${head.split(" ")[1]}(${seconds});`,
+    )();
+  it("roll over to the next minute when they round up", () => {
+    for (const head of ["const formatTime = (s)", "const time = (seconds)"]) {
+      expect(show(head, 59.96)).toBe("1:00.0");
+      expect(show(head, 65.04)).toBe("1:05.0");
+      expect(show(head, 0)).toBe("0:00.0");
+    }
+    expect(show("const fine = (seconds)", 59.996)).toBe("1:00.00");
+    expect(show("const fine = (seconds)", 72.35)).toBe("1:12.35");
+  });
+});
+
+describe("Loop a Passage: Guess the notes", () => {
+  it("names the notes as they sound with Transpose", async () => {
+    let press = async () => {};
+    const highlight = vi.fn();
+    const keys = { clear: () => {}, highlight };
+    const { $ } = page();
+    runScript(cutScript(FILE, '$("guess").addEventListener('), {
+      $: (id: string) =>
+        id === "keys"
+          ? keys
+          : Object.assign($(id), {
+              addEventListener: (_: string, fn: () => Promise<void>) =>
+                void (press = fn),
+            }),
+      guessing: false,
+      state: { loaded: true, transpose: 2 },
+      lab: {
+        media: {
+          transcribe: async () => ({ notes: [{ midi: 60, velocity: 1 }] }),
+        },
+        theory: {
+          chordsIn: (notes: { midi: number }[]) =>
+            notes.map(({ midi }) => ({ midi: [midi] })),
+          noteName: (midi: number) => String(midi),
+        },
+        announce: () => {},
+      },
+    });
+    await press();
+    expect(highlight).toHaveBeenCalledWith(["62"], "hint");
+  });
+});
+
+describe("Loop a Passage: a drag the browser cancels", () => {
+  it("stops choosing", () => {
+    const scope: Record<string, any> = {
+      dragFrom: 3,
+      selection: { start: 3, end: 5 },
+      draw: vi.fn(),
+      $: () => ({ addEventListener: (_: string, fn: () => void) => fn() }),
+    };
+    runScript(
+      cutScript(FILE, '$("wave").addEventListener("pointercancel"'),
+      scope,
+    );
+    expect(scope).toMatchObject({ dragFrom: null, selection: null });
+    expect(scope.draw).toHaveBeenCalled();
+  });
+});
+
+describe("Loop a Passage: the player opened again", () => {
+  it("starts from the pause, Hear and Transpose it was closed with", () => {
+    let changed = (_: Record<string, unknown>) => {};
+    const scope: Record<string, any> = {
+      state: { rate: 1, focus: "full", gap: 1, transpose: 0 },
+      start: { focus: "full", gap: 1, transpose: 0, to: 90 },
+      openId: "Take|10",
+      files: {},
+      lab: { media: { onChange: (fn: typeof changed) => void (changed = fn) } },
+    };
+    runScript(cutScript(FILE, "lab.media.onChange((next) =>"), scope);
+    changed({
+      loaded: true,
+      name: "Take",
+      duration: 10,
+      rate: 1,
+      focus: "bass",
+      gap: 2,
+      transpose: -3,
+    });
+    expect(scope.start).toEqual({
+      focus: "bass",
+      gap: 2,
+      transpose: -3,
+      to: 90,
+    });
   });
 });

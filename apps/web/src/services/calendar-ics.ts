@@ -5,7 +5,7 @@ import { totalMinutes, type RoutineRecord } from "./routines";
  * The practice calendar as an iCalendar file (RFC 5545), for "Add to my calendar". Each planned day
  * is one event at the time the person picked, in floating local time (no Z, no time zone), lasting
  * the sum of that day's routine minutes. Rest days and days with no routine are left out. The uid
- * depends only on the date and the routines, so importing the file again updates the same events.
+ * depends only on the date, so importing a newer file updates the same day, whatever is planned on it now.
  */
 
 export const ICS_FILE_NAME = "practice-lab.ics";
@@ -99,10 +99,8 @@ function utcStamp(now: Date): string {
     .replace(/\.\d{3}/, "");
 }
 
-export function eventUid(
-  event: Pick<PracticeEvent, "date" | "routines">,
-): string {
-  return `practice-lab-${event.date}-${event.routines.map((r) => r.id).join("-")}@practicelabmusic.com`;
+export function eventUid(event: Pick<PracticeEvent, "date">): string {
+  return `practice-lab-${event.date}@practicelabmusic.com`;
 }
 
 /** The whole .ics file, with CRLF line endings. `now` is the DTSTAMP (UTC), passed in to keep this pure. */

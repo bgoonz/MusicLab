@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -261,7 +261,10 @@
       small::before {
       content: "✗ " / "Not quite: ";
     }
-    :root[data-read="intervals"] .reader:has(#pairHint:not(:empty)) #feedback .how {
+    :root[data-read="intervals"]
+      .reader:has(#pairHint:not(:empty))
+      #feedback
+      .how {
       display: none;
     }
     :root[data-read="intervals"] #pairHint {
@@ -549,7 +552,9 @@
     }
     /* The staff's height follows its notes (C♯ minor starts on a ledger line), which moved the answers between
        scales and pushed the tallest off the screen. It keeps one height; a taller scale is drawn a little smaller. */
-    :root[data-read="scales"] .staff-card lab-staff:not([hidden], [clef="grand"]) {
+    :root[data-read="scales"]
+      .staff-card
+      lab-staff:not([hidden], [clef="grand"]) {
       height: 27vw;
     }
     :root[data-read="scales"] .staff-card lab-staff:not([clef="grand"]) svg {
@@ -1182,25 +1187,36 @@
       sessionBest = 0,
       missedThis = false;
     const missed = new Map();
+    const rightItems = new Set();
 
     const label = (note) => `${note} ${select.clef.value} clef`;
     const pretty = (name) => name.replace("#", "♯").replace(/^([A-G])b/, "$1♭");
     const raceKey = () =>
       `${select.clef.value}-${select.range.value}-20${$("accidentals").checked ? "-acc" : ""}`;
     const usesMic = () => select.input.value === "mic";
+    // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+    let kept = null;
     const persist = () =>
-      lab.save({
-        best,
-        bests,
-        accidentals: $("accidentals").checked,
-        ...Object.fromEntries(
-          Object.entries(select).map(([key, element]) => [key, element.value]),
-        ),
-      });
+      lab.save(
+        lab.settings.preset
+          ? { ...kept, best, bests }
+          : {
+              best,
+              bests,
+              accidentals: $("accidentals").checked,
+              ...Object.fromEntries(
+                Object.entries(select).map(([key, element]) => [
+                  key,
+                  element.value,
+                ]),
+              ),
+            },
+      );
 
     // A routine opens the reader with its own settings; otherwise use the player's last choices.
     // Settings from the old Note-Reading Race (range, race, input, octave) use the same keys.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       bests = saved?.bests ?? {};
       const start = lab.settings.preset
@@ -1255,6 +1271,12 @@
         exact ? lab.theory.Note.fromMidi(high - (high % 12) + 11) : "B5",
       );
       keys.hidden = usesMic();
+      const [find, play] = [
+        "Find this note on the keyboard.",
+        "Play this note.",
+      ];
+      if ([find, play].includes($("feedback").textContent.trim()))
+        $("feedback").textContent = usesMic() ? play : find;
       showListening();
       if (!usesMic() && lab.mic.active) lab.mic.stop();
       const record = bests[raceKey()];
@@ -1333,6 +1355,9 @@
           .sort((a, b) => b[1] - a[1])
           .slice(0, 30)
           .map(([item]) => item),
+        correctItems: [...rightItems]
+          .filter((item) => !missed.has(item))
+          .slice(-60),
       });
     }
 
@@ -1343,6 +1368,7 @@
         if (!missedThis) {
           attempts += 1;
           firstTry += 1;
+          rightItems.add(label(target));
         }
         keys.highlight(midi, "good");
         if (running) {
@@ -1642,10 +1668,7 @@
     // The feedback sits in the line with Hear it and Next there (the same node, moved back on a wider screen).
     const fitPhone = () => {
       const grand = $("clef").value === "grand";
-      staff.setAttribute(
-        "scale",
-        !phone.matches ? "2" : grand ? "1.1" : "1.2",
-      );
+      staff.setAttribute("scale", !phone.matches ? "2" : grand ? "1.1" : "1.2");
       staff.style.minHeight = !phone.matches ? "" : grand ? "194px" : "119px";
       if (phone.matches) $("hear").before($("feedback"));
       else document.querySelector(".staff-card").after($("feedback"));
@@ -1933,19 +1956,27 @@
     // Intervals missed in recent sessions come back about half the time.
     const REVIEW = lab.review.map((item) => byName.get(item)).filter(Boolean);
 
-    const preferences = () => ({
-      best,
-      bests,
-      numbers,
-      tally: tally.toJSON(),
-      clef: $("clef").value,
-      direction: $("direction").value,
-      qualities: $("qualities").value,
-      compound: $("compound").checked,
-      keysig: $("keysig").value !== "0",
-      keyMost: Number($("keysig").value) || 4,
-      hearAfter: $("hearAfter").checked,
-    });
+    // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+    let kept = null;
+    const preferences = () => {
+      const own = {
+        best,
+        bests,
+        tally: tally.toJSON(),
+        hearAfter: $("hearAfter").checked,
+      };
+      if (lab.settings.preset) return { ...kept, ...own };
+      return {
+        ...own,
+        numbers,
+        clef: $("clef").value,
+        direction: $("direction").value,
+        qualities: $("qualities").value,
+        compound: $("compound").checked,
+        keysig: $("keysig").value !== "0",
+        keyMost: Number($("keysig").value) || 4,
+      };
+    };
     const persist = () => lab.save(preferences());
 
     function report() {
@@ -2052,6 +2083,9 @@
       const a = sounding(way === "down" ? upper : lower),
         b = sounding(way === "down" ? lower : upper);
       if (way === "harmonic") lab.sound.notes([a, b], "2n");
+      // In a Challenge the next question comes half a second after a right answer: both notes sound before it.
+      else if (challenge)
+        lab.sound.sequence([a, b], { gap: 0.2, duration: 0.3 });
       else lab.sound.sequence([a, b], { gap: 0.7, duration: 0.65 });
     }
 
@@ -2101,8 +2135,9 @@
       const how = document.createElement("span");
       how.className = "how";
       how.textContent = ` (${want.n} letter names, ${halfSteps} half steps)`;
-      if (isRight) $("feedback").textContent = `Right: ${from} is a ${want.name}.`;
-      else $("feedback").replaceChildren(`${from} is a ${want.name}`, how, ".");
+      const what = `${/^[aeiou]/.test(want.name) ? "an" : "a"} ${want.name}`;
+      if (isRight) $("feedback").textContent = `Right: ${from} is ${what}.`;
+      else $("feedback").replaceChildren(`${from} is ${what}`, how, ".");
       $("feedback").className =
         `lab-feedback ${isRight ? "lab-good" : "lab-bad"}`;
       showPairHint(() =>
@@ -2248,6 +2283,7 @@
 
     // A routine opens the reader with its own settings; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       bests =
         saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
@@ -2616,12 +2652,28 @@
     const rowButtons = (row) => [
       ...choiceList(row).querySelectorAll(":scope > button"),
     ];
-    function pick(row, value) {
+    // A letter key waits a moment for a # or - before it's checked (Enter checks at once); a click doesn't.
+    const TYPED_WAIT = 600;
+    let typing = 0; // the wait's timer; -1: held until Enter
+    function stopTyping() {
+      clearTimeout(typing);
+      typing = 0;
+    }
+    function checkTyped() {
+      stopTyping();
+      typing = setTimeout(() => {
+        typing = 0;
+        check();
+      }, TYPED_WAIT);
+    }
+    function pick(row, value, typed = false) {
       if (answered || !current) return;
+      stopTyping();
       picks[row] = value;
       for (const b of rowButtons(row))
         b.setAttribute("aria-pressed", String(b.dataset.value === value));
-      if (activeRows().every((r) => picks[r] !== undefined)) check();
+      if (activeRows().every((r) => picks[r] !== undefined))
+        typed ? checkTyped() : check();
     }
     function resetRows() {
       for (const row of Object.keys(rows)) {
@@ -2643,9 +2695,16 @@
       )
         return;
       const key = event.key;
+      if (typing && key === "Enter") {
+        event.preventDefault();
+        stopTyping();
+        return check();
+      }
+      // Shift is on its way to a #.
+      if (typing > 0 && key === "Shift") return checkTyped();
       if (!answered && current && /^[a-g]$/i.test(key)) {
         event.preventDefault();
-        pick("root", key.toUpperCase());
+        pick("root", key.toUpperCase(), true);
       } else if (
         !answered &&
         current &&
@@ -2653,6 +2712,8 @@
         picks.root
       ) {
         event.preventDefault();
+        const waiting = typing;
+        stopTyping();
         const letter = picks.root[0],
           alt = picks.root.slice(1);
         const next =
@@ -2664,6 +2725,8 @@
               ? letter
               : `${letter}b`;
         if (ROOTS.includes(next)) pick("root", next);
+        // No such button (E♯): the letter alone isn't what was typed, so it waits for Enter or another key.
+        else if (waiting) typing = -1;
       } else if (/^[1-9]$/.test(key) && !answered && current) {
         const row =
           activeRows()
@@ -2709,21 +2772,29 @@
       .map((item) => typeByName.get(item.slice(0, -CHORD_ITEM.length)))
       .filter(Boolean);
 
-    const preferences = () => ({
-      best,
-      bests,
-      custom,
-      tally: tally.toJSON(),
-      clef: $("clef").value,
-      types: $("types").value,
-      inversions: $("inversions").value !== "off",
-      figures: figured(),
-      keysig: $("keysig").value !== "0",
-      keyMost: Number($("keysig").value) || 4,
-      voicing: $("voicing").value,
-      names: $("names").value,
-      hearAfter: $("hearAfter").checked,
-    });
+    // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+    let kept = null;
+    const preferences = () => {
+      const own = {
+        best,
+        bests,
+        custom,
+        tally: tally.toJSON(),
+        hearAfter: $("hearAfter").checked,
+      };
+      if (lab.settings.preset) return { ...kept, ...own };
+      return {
+        ...own,
+        clef: $("clef").value,
+        types: $("types").value,
+        inversions: $("inversions").value !== "off",
+        figures: figured(),
+        keysig: $("keysig").value !== "0",
+        keyMost: Number($("keysig").value) || 4,
+        voicing: $("voicing").value,
+        names: $("names").value,
+      };
+    };
     const persist = () => lab.save(preferences());
 
     function report() {
@@ -2770,6 +2841,7 @@
     // ---------- Questions ----------
     function next() {
       clearTimeout(pending);
+      stopTyping();
       lab.sound.stopAll();
       $("next").textContent = "Next";
       const types = pool();
@@ -3037,6 +3109,7 @@
 
     // A routine opens the reader with its own settings; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       bests =
         saved?.bests && typeof saved.bests === "object" ? saved.bests : {};
@@ -3445,12 +3518,28 @@
     const rowButtons = (row) => [
       ...choiceList(row).querySelectorAll(":scope > button"),
     ];
-    function pick(row, value) {
+    // A letter key waits a moment for a # or - before it's checked (Enter checks at once); a click doesn't.
+    const TYPED_WAIT = 600;
+    let typing = 0; // the wait's timer; -1: held until Enter
+    function stopTyping() {
+      clearTimeout(typing);
+      typing = 0;
+    }
+    function checkTyped() {
+      stopTyping();
+      typing = setTimeout(() => {
+        typing = 0;
+        check();
+      }, TYPED_WAIT);
+    }
+    function pick(row, value, typed = false) {
       if (answered || !current) return;
+      stopTyping();
       picks[row] = value;
       for (const b of rowButtons(row))
         b.setAttribute("aria-pressed", String(b.dataset.value === value));
-      if (picks.tonic !== undefined && picks.type !== undefined) check();
+      if (picks.tonic !== undefined && picks.type !== undefined)
+        typed ? checkTyped() : check();
     }
     function resetRows() {
       for (const row of Object.keys(rows)) {
@@ -3472,10 +3561,17 @@
       )
         return;
       const key = event.key;
+      if (typing && key === "Enter") {
+        event.preventDefault();
+        stopTyping();
+        return check();
+      }
+      // Shift is on its way to a #.
+      if (typing > 0 && key === "Shift") return checkTyped();
       const shown = rowButtons("tonic").map((b) => b.dataset.value);
       if (!answered && current && /^[a-g]$/i.test(key)) {
         event.preventDefault();
-        pick("tonic", key.toUpperCase());
+        pick("tonic", key.toUpperCase(), true);
       } else if (
         !answered &&
         current &&
@@ -3483,6 +3579,8 @@
         picks.tonic
       ) {
         event.preventDefault();
+        const waiting = typing;
+        stopTyping();
         const letter = picks.tonic[0],
           alt = picks.tonic.slice(1);
         const next =
@@ -3494,6 +3592,8 @@
               ? letter
               : `${letter}b`;
         if (shown.includes(next)) pick("tonic", next);
+        // No such button (E♯): the letter alone isn't what was typed, so it waits for Enter or another key.
+        else if (waiting) typing = -1;
       } else if (/^[1-9]$/.test(key) && !answered && current) {
         event.preventDefault();
         rowButtons("type")[Number(key) - 1]?.click();
@@ -3532,19 +3632,27 @@
       .map((item) => typeByName.get(item))
       .filter(Boolean);
 
-    const preferences = () => ({
-      best,
-      bests,
-      custom,
-      tally: tally.toJSON(),
-      clef: $("clef").value,
-      types: $("types").value,
-      direction: $("direction").value,
-      keysig: $("keysig").checked,
-      keyMost: Number($("keyMost").value),
-      names: $("names").value,
-      hearAfter: $("hearAfter").checked,
-    });
+    // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
+    let kept = null;
+    const preferences = () => {
+      const own = {
+        best,
+        bests,
+        custom,
+        tally: tally.toJSON(),
+        hearAfter: $("hearAfter").checked,
+      };
+      if (lab.settings.preset) return { ...kept, ...own };
+      return {
+        ...own,
+        clef: $("clef").value,
+        types: $("types").value,
+        direction: $("direction").value,
+        keysig: $("keysig").checked,
+        keyMost: Number($("keyMost").value),
+        names: $("names").value,
+      };
+    };
     const persist = () => lab.save(preferences());
 
     function report() {
@@ -3590,6 +3698,7 @@
     // ---------- Questions ----------
     function next() {
       clearTimeout(pending);
+      stopTyping();
       lab.sound.stopAll();
       $("next").textContent = "Next";
       const types = pool().filter((t) => tonicsFor(t).length);
@@ -3650,12 +3759,12 @@
       if (split) show($("staffDown"), current.notes.slice(bar + 1));
       $("staffDown").hidden = !split;
     }
-    function play() {
+    /** Plays the scale, within `seconds` if given. */
+    function play(seconds = Infinity) {
       if (!current) return;
-      lab.sound.sequence(current.notes.filter((n) => n !== "|").map(sounding), {
-        gap: 0.32,
-        duration: 0.4,
-      });
+      const notes = current.notes.filter((n) => n !== "|").map(sounding);
+      const gap = Math.min(0.32, seconds / notes.length);
+      lab.sound.sequence(notes, { gap, duration: gap * 1.25 });
     }
 
     function check() {
@@ -3705,7 +3814,9 @@
               `${picks.tonic} ${picks.type}`,
             ),
       );
-      if ($("hearAfter").checked) play();
+      // In a Challenge there's no time for it after a right answer, and about two seconds after a wrong one.
+      if ($("hearAfter").checked && !(challenge && isRight))
+        play(challenge ? 2 : undefined);
       showStats();
       showProgress();
       report();
@@ -3833,7 +3944,7 @@
       $(id).addEventListener("change", optionsChanged);
     $("keyMost").addEventListener("change", optionsChanged);
     $("hearAfter").addEventListener("change", persist);
-    $("hear").addEventListener("click", play);
+    $("hear").addEventListener("click", () => play());
     $("next").addEventListener("click", next);
     $("challenge").addEventListener("click", () =>
       challenge ? endChallenge(false) : startChallenge(),
@@ -3853,6 +3964,7 @@
     __mode.on(phone, "change", fitPhone);
 
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       bests =
         saved?.bests && typeof saved.bests === "object" ? saved.bests : {};

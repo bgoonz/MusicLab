@@ -499,6 +499,24 @@ export const COMPING: Record<string, Pattern> = {
   }),
 };
 
+const OWN_PATTERNS = new Set<Pattern>([
+  ...Object.values(GROOVES),
+  ...Object.values(COMPING),
+]);
+
+/**
+ * One bar of a groove or comping rhythm, cut to a shorter bar. Those above are written for three or four
+ * beats: in a bar of more than four (5/4, 6/8, 7/8) they begin again to fill it. A tool's own pattern is
+ * played as it was written, silence and all.
+ */
+export function fitBar(bar: Pattern, beats: number): Pattern {
+  const whole =
+    beats > 4 && beats > bar.beats && OWN_PATTERNS.has(bar)
+      ? bar.repeat(Math.ceil(beats / bar.beats))
+      : bar;
+  return whole.slice(0, beats);
+}
+
 /** A named band style: a groove, comping and bass that go together (lab.band({ style })). */
 export interface Style {
   groove: string;

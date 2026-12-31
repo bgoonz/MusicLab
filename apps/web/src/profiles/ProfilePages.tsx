@@ -6,8 +6,12 @@ import type { PublishedTool } from "../services/community";
 import {
   LEVELS,
   PROFILE_LIMITS,
+  ProfileProblem,
+  RECENT_PROFILES,
   getProfileByUid,
   getProfileByUsername,
+  instrumentsProblem,
+  linksProblem,
   matchesProfile,
   postsBy,
   publicLinkHost,
@@ -15,6 +19,7 @@ import {
   recentPosts,
   recentProfiles,
   saveProfile,
+  typedLinks,
   usernameProblem,
   renameProblem,
   type Level,
@@ -220,6 +225,12 @@ export function EditProfilePage() {
   const [baseline, setBaseline] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // What Save found wrong with one field, shown on it until it's changed. The username's is about that name.
+  const [refused, setRefused] = useState<{
+    username?: { name: string; why: string };
+    instruments?: string | null;
+    links?: string | null;
+  }>({});
   const { dialog: leaveDialog } = useLeaveWarning(
     form !== null &&
       !busy &&
@@ -313,24 +324,33 @@ export function EditProfilePage() {
 
   const nameProblem = form.username
     ? (usernameProblem(form.username.toLowerCase()) ??
-      renameProblem(original, form.username.toLowerCase()))
+      renameProblem(original, form.username.toLowerCase()) ??
+      (refused.username?.name === form.username ? refused.username.why : null))
     : null;
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
     setForm({ ...form, [key]: value });
 
   async function save() {
     if (!db || !form) return;
-    setBusy(true);
     setError("");
+    const typed = {
+      instruments: instruments.split(","),
+      links: typedLinks(links),
+    };
+    const problems = {
+      instruments: instrumentsProblem(typed.instruments),
+      links: linksProblem(typed.links),
+    };
+    setRefused(problems);
+    if (problems.instruments || problems.links) return;
+    setBusy(true);
     try {
-      const saved = await saveProfile(db, {
-        ...form,
-        instruments: instruments.split(","),
-        links: links.split(/\s+/),
-      });
+      const saved = await saveProfile(db, { ...form, ...typed });
       navigate(`/u/${saved.username}`);
     } catch (e) {
-      setError(explainActionError(t("Couldn't save your profile."), e));
+      if (e instanceof ProfileProblem)
+        setRefused({ username: { name: form.username, why: e.message } });
+      else setError(explainActionError(t("Couldn't save your profile."), e));
       setBusy(false);
     }
   }
@@ -389,12 +409,18 @@ export function EditProfilePage() {
             onChange={(event) => set("bio", event.target.value)}
           />
         </Field>
-        <Field label="Instruments (comma-separated)">
+        <Field
+          label="Instruments (comma-separated)"
+          error={refused.instruments}
+        >
           <input
             type="text"
             value={instruments}
             placeholder="bass, guitar"
-            onChange={(event) => setInstruments(event.target.value)}
+            onChange={(event) => {
+              setInstruments(event.target.value);
+              setRefused((all) => ({ ...all, instruments: null }));
+            }}
           />
         </Field>
         <Field label="Level">
@@ -422,12 +448,16 @@ export function EditProfilePage() {
         </Field>
         <Field
           label={<>Links (https, up to {PROFILE_LIMITS.links}, one per line)</>}
+          error={refused.links}
         >
           <textarea
             rows={3}
             value={links}
             placeholder="https://youtube.com/@you"
-            onChange={(event) => setLinks(event.target.value)}
+            onChange={(event) => {
+              setLinks(event.target.value);
+              setRefused((all) => ({ ...all, links: null }));
+            }}
           />
         </Field>
         <div className={c("row")}>
@@ -551,7 +581,11 @@ export function DiscoverPage() {
       ) : profiles === null ? (
         <LoadingStatus>{t("Loading…")}</LoadingStatus>
       ) : shown.length === 0 ? (
-        <p className={c("muted")}>No musicians match yet.</p>
+        <p className={c("muted")}>
+          {profiles.length >= RECENT_PROFILES
+            ? `No match among the ${RECENT_PROFILES} most recently updated profiles.`
+            : "No musicians match yet."}
+        </p>
       ) : (
         <div className={c("cards")} data-testid="discover-list">
           {shown.map((profile) => (

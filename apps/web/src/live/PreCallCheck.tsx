@@ -79,7 +79,11 @@ export function PreCallCheck({
             video: list.filter((d) => d.kind === "videoinput" && d.label),
           });
       })
-      .catch((e: unknown) => live && setError(mediaProblem(e)));
+      .catch((e: unknown) => {
+        if (!live) return;
+        setStream(null);
+        setError(mediaProblem(e));
+      });
     return () => {
       live = false;
       for (const track of opened?.getTracks() ?? []) track.stop();
@@ -148,7 +152,8 @@ export function PreCallCheck({
     }
   }
 
-  const otherHere =
+  // They joined and didn't press Leave since; whether their page is still open isn't known.
+  const otherJoined =
     role === "host" ? Boolean(room.guestSession) : Boolean(room.hostSession);
   const other = role === "host" ? room.guestName : room.hostName;
   const hasVideo = Boolean(stream?.getVideoTracks().length);
@@ -161,8 +166,8 @@ export function PreCallCheck({
     >
       <h2 id="precall-heading">Check your sound and picture</h2>
       <p className={c("muted small")} data-help-private>
-        {otherHere && other
-          ? `${other} is already here.`
+        {otherJoined && other
+          ? `${other} has already joined.`
           : role === "host"
             ? "Nobody else is here yet."
             : "The host hasn't opened the lesson yet; you can join and wait."}
@@ -174,7 +179,9 @@ export function PreCallCheck({
             <div className={c("stage-empty")}>
               {stream
                 ? "No camera: the lesson works with sound only."
-                : "Starting your camera…"}
+                : error
+                  ? "Your camera and microphone are off."
+                  : "Starting your camera…"}
             </div>
           )}
           <LevelMeter stream={stream} />

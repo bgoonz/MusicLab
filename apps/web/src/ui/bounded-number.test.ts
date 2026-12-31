@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { boundedOnCommit, boundedWhileTyping } from "./bounded-number";
+import {
+  boundedOnCommit,
+  boundedWhileTyping,
+  settingWhileTyping,
+} from "./bounded-number";
 
 describe("bounded numbers", () => {
   it("lets a tempo be typed a digit at a time when the minimum is 40", () => {
@@ -23,5 +27,14 @@ describe("bounded numbers", () => {
     expect(boundedOnCommit("", 40, 300, 70)).toBe(70);
     expect(boundedOnCommit("  ", 1, 120, 5)).toBe(5);
     expect(boundedWhileTyping("", 40, 300)).toBeNull();
+  });
+
+  it("takes a tool setting's decimals and open ends, and waits for a number in range", () => {
+    expect(settingWhileTyping("1", { min: 40, max: 300 })).toBeNull();
+    expect(settingWhileTyping("120", { min: 40, max: 300 })).toBe(120);
+    expect(settingWhileTyping("0.5", { max: 1 })).toBe(0.5);
+    expect(settingWhileTyping("-12", {})).toBe(-12);
+    expect(settingWhileTyping("-", {})).toBeNull();
+    expect(settingWhileTyping("", {})).toBeNull();
   });
 });

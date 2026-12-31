@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Icon } from "../../app/icons";
 import { classes } from "../../app/classes";
+import { LoadFailed } from "../../app/load";
 import { useServices } from "../../app/services";
 import { t, tn } from "../../i18n";
 import { StepPicker, type PickedStep } from "../../practice/StepPicker";
@@ -13,6 +14,7 @@ import {
   totalMinutes,
   type RoutineRecord,
 } from "../../services/routines";
+import { sentOrQueued } from "../../services/queued-write";
 import type { ToolRecord } from "../../services/tools";
 import { hasVideoResources } from "../../services/youtube-library";
 import { Button, ButtonLink, Section } from "../../ui";
@@ -116,12 +118,16 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
   const { routines, user } = useServices();
   const navigate = useNavigate();
   const [list, setList] = useState<RoutineRecord[] | null>(null);
+  // Kept apart from an empty list: the starter routine is only for someone who has none.
+  const [listError, setListError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let live = true;
+    setListError(null);
     routines.list().then(
       (all) =>
         live &&
@@ -132,22 +138,26 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
               (a.lastPracticedAt ?? a.updatedAt),
           ),
         ),
-      () => live && setList([]),
+      (e: unknown) => {
+        if (!live) return;
+        setList(null);
+        setListError(e ?? new Error("No answer"));
+      },
     );
     return () => {
       live = false;
     };
-  }, [routines]);
+  }, [routines, attempt]);
 
   async function create(routine: RoutineRecord, then: "edit" | "play") {
     setBusy(true);
     setError("");
     try {
-      const saved = await routines.save(routine);
+      await sentOrQueued(routines.save(routine));
       navigate(
         then === "edit"
-          ? `/routines/${saved.id}`
-          : `/routines/${saved.id}/play`,
+          ? `/routines/${routine.id}`
+          : `/routines/${routine.id}/play`,
       );
     } catch {
       setBusy(false);
@@ -191,6 +201,13 @@ export function HomeRoutines({ myTools }: { myTools: readonly ToolRecord[] }) {
           {error}
         </p>
       )}
+      {listError ? (
+        <LoadFailed
+          error={listError}
+          onRetry={() => setAttempt((n) => n + 1)}
+          what={t("Your routines didn't load.")}
+        />
+      ) : null}
       {list === null ? (
         // The same height as one row, so nothing below moves when the list arrives.
         <div className={c("routine-placeholder")} aria-hidden="true" />

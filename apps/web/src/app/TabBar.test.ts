@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TAB_PATHS, labelFit, tabFor, tabTap } from "./TabBar";
 
@@ -48,6 +49,28 @@ describe("the app's tab bar", () => {
     expect(tabFor("/filesystem")).toBe("/");
     expect(tabFor("/templates-old")).toBe("/");
     expect(tabFor("/aboutface")).toBe("/");
+  });
+});
+
+describe("what floats above the tab bar", () => {
+  const css = (file: string) =>
+    readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+  it("clears it at every size that shows it", () => {
+    expect(css("app/TabBar.module.css")).toContain(
+      "@media (max-width: 960px), (max-height: 500px) {\n  .tab-bar {",
+    );
+    // Dropped to the bottom of the screen only where there is no tab bar.
+    for (const [file, name] of [
+      ["app/UndoMessage.module.css", "undo-region"],
+      ["files/SavedToast.module.css", "saved-toast"],
+    ])
+      expect(css(file!), file).toContain(
+        `@media (min-width: 961px) and (min-height: 501px) {\n  :global(html.native-app) .${name} {`,
+      );
+    expect(css("app/SettingsPage.module.css")).toMatch(
+      /@media \(max-width: 960px\), \(max-height: 500px\) \{\s*:global\(html\.native-app\) \.settings-status \{\s*bottom: calc\(\s*var\(--tab-bar-height\)/,
+    );
   });
 });
 

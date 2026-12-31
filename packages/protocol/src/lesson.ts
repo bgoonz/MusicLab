@@ -49,7 +49,7 @@ export const DigestLessonRequestSchema = z.object({
   effort: z.enum(EFFORTS).optional(),
   /** About the musician (instrument, level), from their settings. */
   about: z.string().max(600).optional(),
-  /** Free allowance or paid credits. Omitted, free is used first. */
+  /** "credits": only paid credits. "free", or omitted: free AI first, then credits when it can't pay. */
   payWith: z.enum(["free", "credits"]).optional(),
   /** No model chosen ("Auto"): a short call picks one first. */
   autoModel: z.boolean().optional(),

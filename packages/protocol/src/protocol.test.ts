@@ -98,6 +98,23 @@ describe("tool files", () => {
     expect(wrapped).not.toContain("</script>\n</script>");
     expect(parseToolFile(wrapped)).toEqual(tool);
   });
+
+  it("keeps a closing tag the tool's own code writes with a backslash", () => {
+    const tool = parseToolFile(
+      file(
+        manifest,
+        String.raw`<script>const page = "<script>1<\/script>";</script>`,
+      ),
+    );
+    const embedded = embedToolSource(serializeToolFile(tool));
+    // Nothing inside the wrapper may end it early.
+    expect(embedded).not.toMatch(/<\/script/i);
+    expect(
+      parseToolFile(
+        `<script type="application/lab-tool">\n${embedded}\n</script>`,
+      ),
+    ).toEqual(tool);
+  });
 });
 
 describe("YouTube player requests", () => {
