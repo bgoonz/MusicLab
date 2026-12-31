@@ -13,7 +13,7 @@ import { eligibleFiles } from "./eligible";
 import { storeOf } from "./pick";
 import { cloudProblem, readEntry } from "./read-entry";
 import { partKey, type FileEntry } from "../store";
-import { useAllFiles, useFilesState } from "../useFiles";
+import { useAllFiles, useAtMost, useFilesState } from "../useFiles";
 import styles from "./pick.module.css";
 
 const c = classes(styles);
@@ -55,7 +55,9 @@ export function PickFileDialog({
 }) {
   const state = useFilesState();
   const store = storeOf(state);
-  const { files, error, refresh } = useAllFiles(store);
+  const { files, error, waiting, refresh } = useAllFiles(store);
+  // The cloud's first list still on its way: nothing yet isn't nothing there (as on the My files page).
+  const firstList = useAtMost(waiting, 30_000);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -167,7 +169,7 @@ export function PickFileDialog({
         >
           {t("Your files couldn't be listed.")}
         </Notice>
-      ) : eligible === null ? (
+      ) : eligible === null || (firstList && eligible.length === 0) ? (
         <p className={c("muted")} role="status">
           {t("Opening your files…")}
         </p>

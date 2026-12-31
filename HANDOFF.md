@@ -38,18 +38,18 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+## Latest — Bug hunt, round 10 (`claude/bug-hunt-round-10`, 31 December)
 
-- **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
-  (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
-- **A payment refunded while a bank's inquiry on it is open** no longer comes back as credit too when the inquiry closes (Bryan's yes, 31 December).
-  `routes/stripe-webhook.ts`, `credits/ledger.ts`, `credits/payments.ts`; tried with simulated payments, not in Stripe. No migration.
-
-Parts **worker, app**, independent of each other: either can go back alone. Not live until `land` writes its rollback row.
-**Next:** land it before free builds, background builds and Song Studio's models, which each add to the start-up code. The bug hunt's deciding broad pass (twelve readers) follows.
+The full broad pass, twelve readers: about 28 faults, one serious (a routine made offline lost its steps; that fix is also on `claude/offline-routine-steps`, to go ahead by itself). Beside it: a routine's percentage with a tool of two modes, scrolling over the
+writing staff on a phone, tap pads without a mouse, held notes over the bar line, guitar tab an octave low, live lesson words that came back, lessons changed offline, and AI builds that make their own sound engine are sent back (new builds and changes only).
+Parts **sandbox, worker, app**; not live until `land` writes its rollback row. Go back all together, the app first, to the row before it. No migration, rule, limit or stored data changes.
+If a lesson's or routine's change made offline goes missing, look at `services/kept-edits.ts`; if a setting won't stay, at `app/settings/settings-sync.ts`.
+What was found, why it was missed and what waits for the builds branch: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
+**Next:** the browser tests and the full release check, land, then another broad pass, as this one found something.
 
 ## Recent
 
+- 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 

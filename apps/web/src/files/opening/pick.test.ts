@@ -14,6 +14,7 @@ vi.mock("../storage/location", async (original) => ({
 }));
 
 import { FromMyFiles, usePickFile } from "./pick";
+import { PickFileDialog } from "./pick-dialog";
 
 const song: FileEntry = {
   name: "song.mp3",
@@ -90,4 +91,27 @@ it("shows the list, not the browser's chooser, while the cloud's first list is o
   expect(await after.result.pick("audio/*")).toBeNull();
   expect(choosers).toBe(1);
   expect(after.result.dialog).toBeNull();
+});
+
+it("the chooser doesn't say there is nothing before the cloud's first list has come", async () => {
+  vi.stubGlobal("window", globalThis);
+  const says = async (waiting: boolean) => {
+    now.state = { status: "cloud", store: store([], waiting) };
+    const page = mount(() =>
+      PickFileDialog({
+        accept: "audio/*",
+        onPick: () => {},
+        onClose: () => {},
+      }),
+    );
+    await page.settle();
+    const empty = find(
+      page.result,
+      ({ props }) => props.title === "No files this can open yet",
+    );
+    page.unmount();
+    return Boolean(empty);
+  };
+  expect(await says(true)).toBe(false);
+  expect(await says(false)).toBe(true);
 });
