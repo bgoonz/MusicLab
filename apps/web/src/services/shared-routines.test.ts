@@ -1,16 +1,29 @@
-import { describe, expect, it } from "vitest";
+import type { Firestore } from "firebase/firestore";
+import { describe, expect, it, vi } from "vitest";
 import type { CommunityRepository, PublishedTool } from "./community";
 import { publishedId } from "./community";
 import { newDrill } from "./routines";
 import {
+  listRecaps,
   recapFrom,
   stopSharing,
+  toRecap,
   toSharedDrills,
   unshareAll,
   unshareRoutine,
   UnpublishedToolsError,
   type ShareStore,
 } from "./shared-routines";
+
+/** The recap documents listRecaps finds. */
+const sent = vi.hoisted(() => ({
+  recaps: [] as { id: string; data: () => Record<string, unknown> }[],
+}));
+vi.mock("firebase/firestore", async (original) => ({
+  ...(await original<object>()),
+  collection: () => ({}),
+  getDocs: async () => ({ docs: sent.recaps }),
+}));
 
 /** A ShareStore in memory; `denyRecaps` acts like rules that don't let the teacher delete recaps. */
 function fakeShares(
@@ -191,5 +204,53 @@ describe("recapFrom", () => {
       ],
       pickUp: "6ths shaky",
     });
+  });
+
+  it("reads a recap as it was sent, and any other shape without a gap", () => {
+    const sent = {
+      id: "student_s1",
+      uid: "student",
+      name: "Sam",
+      routineTitle: "Warm-up",
+      endedAt: 600_000,
+      seconds: 290,
+      drills: [
+        { title: "Intervals", seconds: 290, skipped: false, summary: "8/10" },
+      ],
+      pickUp: "6ths shaky",
+      proof: "signed",
+    };
+    expect(toRecap("student_s1", sent)).toEqual(sent);
+    expect(
+      toRecap("x", {
+        uid: "student",
+        name: "Sam",
+        drills: [null, "Scales", { title: "Scales", summary: {} }],
+        endedAt: "today",
+        pickUp: 5,
+      }),
+    ).toEqual({
+      id: "x",
+      uid: "student",
+      name: "Sam",
+      routineTitle: "",
+      endedAt: 0,
+      seconds: 0,
+      drills: [{ title: "Scales", seconds: 0, skipped: false, summary: "" }],
+      pickUp: "",
+    });
+    expect(toRecap("y", {}).drills).toEqual([]);
+  });
+
+  it("lists every recap that way, newest first", async () => {
+    sent.recaps = [
+      { id: "a_1", data: () => ({ name: "Ann", endedAt: 1, drills: [null] }) },
+      { id: "b_1", data: () => ({ name: "Bo", endedAt: 2 }) },
+    ];
+    const listed = await listRecaps({} as Firestore, "share-1");
+    expect(listed).toEqual([
+      toRecap("b_1", { name: "Bo", endedAt: 2 }),
+      toRecap("a_1", { name: "Ann", endedAt: 1 }),
+    ]);
   });
 });
