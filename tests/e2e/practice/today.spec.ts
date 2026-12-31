@@ -68,6 +68,35 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await expect(page.getByTestId("routines")).toContainText("Practiced");
 });
 
+test("what one mode of a tool scored stays in the recap when another mode is opened", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  const frame = toolFrame(page);
+  await expect(frame.locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
+  await pressStart(frame);
+  await answerFirst(frame);
+  await expect(frame.locator("#score")).toHaveText(/^[01] \/ 1$/);
+  await frame
+    .getByRole("button", { name: "Chords", exact: true })
+    .press("Enter");
+  await pressStart(frame);
+  await answerFirst(frame);
+  await expect(frame.locator("#score")).toHaveText(/^[01] \/ 1$/);
+  await practiceOverASecond(page);
+  for (const next of ["Rhythm Reading", "Chord Play-Along"]) {
+    await page.getByTestId("next-drill").click();
+    await expect(page.getByTestId("drill-title")).toHaveText(next);
+  }
+  await page.getByTestId("next-drill").click();
+  const recap = page.getByTestId("recap");
+  await expect(recap).toContainText(/of 1 interval/);
+  await expect(recap).toContainText(/of 1 chord/);
+});
+
 test("routine settings reach the tool, and edits are saved", async ({
   page,
 }) => {
