@@ -81,3 +81,62 @@ describe("Find notes", () => {
     });
   });
 });
+
+describe("Find notes: what lights after an answer", () => {
+  const part = (head: string) => cutScript(FILE, head, "function finderMode(");
+  /** Asked for C on the A string (fret 3): the marks left on the neck. */
+  function marksAfter(mode: string, code: string) {
+    let marks: [string, string][] = [];
+    runScript(
+      `${part("function settle(")} ${part("function onFret(")} ${part("const NAMES =")} ${code}`,
+      {
+        mode,
+        current: { string: 5, fret: 3, midi: 48 },
+        answered: false,
+        streak: 0,
+        attempts: 0,
+        correct: 0,
+        sessionBest: 0,
+        best: 0,
+        missed: new Map(),
+        rightItems: new Set(),
+        neck: {
+          clear: () => (marks = []),
+          mark: (at: string | { string: number; fret: number }, mark: string) =>
+            marks.push([
+              typeof at === "string" ? at : `${at.string}:${at.fret}`,
+              mark,
+            ]),
+        },
+      },
+    );
+    return marks;
+  }
+  const press = (fret: number) =>
+    `onFret({ detail: { string: 5, fret: ${fret}, midi: ${45 + fret} } });`;
+
+  it("marks a wrong fret pressed red and the right one green", () => {
+    expect(marksAfter("find", press(2))).toEqual([
+      ["C", "hint"],
+      ["5:3", "good"],
+      ["5:2", "bad"],
+    ]);
+  });
+  it("marks a right one green, an octave up too", () => {
+    expect(marksAfter("find", press(3)).slice(1)).toEqual([
+      ["5:3", "good"],
+      ["5:3", "good"],
+    ]);
+    expect(marksAfter("find", press(15)).slice(1)).toEqual([
+      ["5:3", "good"],
+      ["5:15", "good"],
+    ]);
+  });
+  it("keeps the place asked about red when it is named wrong", () => {
+    expect(marksAfter("name", `settle(false, "");`)).toEqual([
+      ["C", "hint"],
+      ["5:3", "bad"],
+    ]);
+    expect(marksAfter("name", `settle(true, "");`)[1]).toEqual(["5:3", "good"]);
+  });
+});

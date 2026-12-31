@@ -110,3 +110,89 @@ describe("Staff Reader: played after each answer", () => {
     expect(run(8, "play();").gap).toBe(0.32);
   });
 });
+
+describe("Staff Reader, Chords: inversions as figured bass", () => {
+  const after = "function chordsMode(";
+  const part = (head: string) => cutScript(FILE, head, after);
+  const setup = [
+    "const TYPES =",
+    "const INVERSION_NAMES =",
+    "const FIGURES =",
+    "const figuresOf =",
+    "const kindOf =",
+    "const inversionText =",
+    "function buildAnswers(",
+  ]
+    .map(part)
+    .join("\n");
+  /** The figure buttons offered for a set of chords, and each chord's own figure in root position. */
+  function figures(symbols: string[]) {
+    const shown: Record<string, { value: string; words: string }[]> = {};
+    const own = runScript(
+      `${setup}
+       types = TYPES.filter((t) => symbols.includes(t.symbol));
+       buildAnswers();
+       return Object.fromEntries(types.map((type) => [type.symbol, inversionText({ type, inversion: 0 })]));`,
+      {
+        symbols,
+        types: [],
+        pool() {
+          return this.types;
+        },
+        current: null,
+        figured: () => true,
+        button: (row: string, value: string, _: string, words: string) => ({
+          row,
+          value,
+          words,
+        }),
+        choiceList: (row: string) => ({
+          replaceChildren: (...buttons: { value: string; words: string }[]) =>
+            (shown[row] = buttons),
+        }),
+      },
+    ) as Record<string, string>;
+    return { own, offered: shown.inversion!.map((b) => b.value) };
+  }
+
+  it("gives sus chords their own figures, never a triad's or a seventh's", () => {
+    const { own, offered } = figures(["M", "m", "sus2", "sus4", "7sus4"]);
+    expect(own).toEqual({
+      M: "5/3",
+      m: "5/3",
+      sus2: "5/2",
+      sus4: "5/4",
+      "7sus4": "7/4",
+    });
+    expect(offered).toEqual(["5/3", "6", "6/4", "5/2", "5/4", "7/4"]);
+  });
+
+  it("reads a figure pressed as its inversion, another kind of chord's too", () => {
+    const inversionOf = runScript(
+      `${part("const FIGURES =")} ${part("const inversionOf =")} return inversionOf;`,
+      {},
+    ) as (figure: string) => number;
+    const all = ["5/3 7 5/2 5/4 7/4", "6 6/5", "6/4 4/3", "4/2"];
+    all.forEach((figures, inversion) => {
+      for (const figure of figures.split(" "))
+        expect(inversionOf(figure), figure).toBe(inversion);
+    });
+  });
+
+  it("offers only the figures of the chords asked", () => {
+    expect(figures(["M", "dim"]).offered).toEqual(["5/3", "6", "6/4"]);
+    expect(figures(["7", "m7b5"]).offered).toEqual(["7", "6/5", "4/3", "4/2"]);
+    const { own, offered } = figures(["M", "7", "sus4"]);
+    expect(offered).toEqual([
+      "5/3",
+      "6",
+      "6/4",
+      "7",
+      "6/5",
+      "4/3",
+      "4/2",
+      "5/4",
+    ]);
+    expect(own).toEqual({ M: "5/3", "7": "7", sus4: "5/4" });
+  });
+});

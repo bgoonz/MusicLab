@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -2463,7 +2463,16 @@
     const FIGURES = {
       triad: ["5/3", "6", "6/4"],
       seventh: ["7", "6/5", "4/3", "4/2"],
+      // No third in these: the figures say what's there instead.
+      sus2: ["5/2"],
+      sus4: ["5/4"],
+      "7sus4": ["7/4"],
     };
+    const figuresOf = (type) =>
+      FIGURES[type.group === "sus" ? type.symbol : type.group];
+    /** The inversion a figure stands for, whichever chord it belongs to (6/4 and 4/3 are both the 2nd). */
+    const inversionOf = (figure) =>
+      Math.max(...Object.values(FIGURES).map((all) => all.indexOf(figure)));
     const kindOf = (type) =>
       type.group === "sus"
         ? type.symbol === "7sus4"
@@ -2643,15 +2652,13 @@
       const kinds = new Set(types.map(kindOf));
       const inversions = [];
       if (figured()) {
-        // Figured bass: the figures for the chords in the set (5/3 and 6 for triads, 7 and 6/5 for sevenths…).
-        if (kinds.has("triad"))
-          FIGURES.triad.forEach((f, i) =>
-            inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
-          );
-        if (kinds.has("seventh"))
-          FIGURES.seventh.forEach((f, i) =>
-            inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
-          );
+        // Figured bass: the figures for the chords in the set (5/3 and 6 for triads, 7 and 6/5 for sevenths, 5/4 for sus4…).
+        const asked = new Set(types.map(figuresOf));
+        for (const figures of Object.values(FIGURES))
+          if (asked.has(figures))
+            figures.forEach((f, i) =>
+              inversions.push(button("inversion", f, f, INVERSION_NAMES[i])),
+            );
       } else {
         const most = kinds.has("seventh") ? 4 : 3;
         for (let i = 0; i < most; i++)
@@ -2881,9 +2888,7 @@
 
     const symbolOf = (q) => `${noteText(q.root)}${q.type.short.slice(1)}`;
     const inversionText = (q) =>
-      figured()
-        ? FIGURES[kindOf(q.type)][q.inversion]
-        : INVERSION_NAMES[q.inversion];
+      figured() ? figuresOf(q.type)[q.inversion] : INVERSION_NAMES[q.inversion];
     function draw(withName) {
       staff.setAttribute("clef", $("clef").value);
       staff.setAttribute("key", signatureOn(current.key));
@@ -2903,7 +2908,7 @@
       const rootRight = picks.root === q.root;
       const typeRight = picks.quality === q.type.symbol;
       const wantInversion = figured()
-        ? FIGURES[kindOf(q.type)][q.inversion]
+        ? figuresOf(q.type)[q.inversion]
         : String(q.inversion);
       const inversionRight =
         !askInversion() || picks.inversion === wantInversion;
@@ -2956,7 +2961,7 @@
                 quality: picks.quality,
                 inversion: askInversion()
                   ? figured()
-                    ? FIGURES[kindOf(q.type)].indexOf(picks.inversion)
+                    ? inversionOf(picks.inversion)
                     : Number(picks.inversion)
                   : q.inversion,
               },

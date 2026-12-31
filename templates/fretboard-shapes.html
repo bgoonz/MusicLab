@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -2050,8 +2050,8 @@
       showProgress();
     }
 
-    /** Score an answer (once per question), light every place the note is, and wait for Next. */
-    function settle(right, message) {
+    /** Score an answer (once per question), light every place the note is and the fret pressed, and wait for Next. */
+    function settle(right, message, pressed) {
       answered = true;
       streak = right ? streak + 1 : 0;
       attempts += 1;
@@ -2067,7 +2067,9 @@
       const name = NAMES[current.midi % 12];
       neck.clear();
       neck.mark(name, "hint");
-      neck.mark(current, right ? "good" : "bad");
+      // Naming it, the place shown was answered wrong; finding it, a press elsewhere was.
+      neck.mark(current, right || mode === "find" ? "good" : "bad");
+      if (pressed) neck.mark(pressed, right ? "good" : "bad");
       $("feedback").textContent =
         `${message} Here is every ${name} on the neck.`;
       $("feedback").className =
@@ -2106,12 +2108,12 @@
         return;
       }
       const right = midi % 12 === current.midi % 12;
-      if (!right) neck.mark({ string, fret }, "bad");
       settle(
         right,
         right
           ? `${lab.answer.text(true)}: ${name} is fret ${fret} on the ${stringName(string)}.`
           : `${lab.answer.text(false, `fret ${current.fret}`)} That was ${NAMES[midi % 12]}.`,
+        { string, fret },
       );
       if (!right)
         showPairHint(() =>
