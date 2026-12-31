@@ -25,6 +25,7 @@ import { templatesScene } from "../../art/scenes";
 import { TEMPLATE_ART } from "../../art/templates";
 import { Icon } from "../../app/frame/icons";
 import { classes } from "../../app/interaction/classes";
+import { focusIfLost } from "../../app/interaction/motion";
 import {
   Badge,
   Button,
@@ -216,7 +217,15 @@ export function TemplatesPage() {
           {shownGroups.length === 0 ? (
             <EmptyState>
               {t("No templates match “{query}”.", { query })}{" "}
-              <Button variant="link" onClick={() => search("")}>
+              <Button
+                variant="link"
+                data-testid="clear-search"
+                onClick={() => {
+                  search("");
+                  // The button goes with these words.
+                  focusIfLost(() => document.getElementById("template-search"));
+                }}
+              >
                 {t("Clear the search")}
               </Button>
             </EmptyState>

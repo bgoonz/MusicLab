@@ -151,6 +151,7 @@ describe("buying and spending credits", () => {
     const t = live(new CreditLedger(d1()), fetcher);
     for (const returnTo of [
       "/t/abc123/edit",
+      "/templates/looper/edit",
       "https://evil.example/",
       "//evil.example",
       "/settings",
@@ -169,7 +170,10 @@ describe("buying and spending credits", () => {
     expect(success[0]).toBe(
       `${APP}/t/abc123/edit?credits=bought&order=ID&pack=small&cents=500`,
     );
-    for (const url of success.slice(1))
+    expect(success[1]).toBe(
+      `${APP}/templates/looper/edit?credits=bought&order=ID&pack=small&cents=500`,
+    );
+    for (const url of success.slice(2))
       expect(url).toBe(
         `${APP}/settings?credits=bought&order=ID&pack=small&cents=500#billing`,
       );

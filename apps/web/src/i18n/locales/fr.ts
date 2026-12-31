@@ -2542,6 +2542,9 @@ const catalog: Catalog = {
   "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab vient d'être mis à jour. Rechargez pour obtenir la nouvelle version. Si un outil est en cours de création, attendez d'abord qu'il soit terminé.",
   "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "Cette page a besoin de la nouvelle version. {reload} pour l'obtenir. Si un outil est en cours de création, attendez d'abord qu'il soit terminé.",
   "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "Votre outil est encore en cours de création. Laissez Practice Lab ouvert\u00a0: un message s'affichera ici quand il sera prêt, et vous le trouverez dans [Vos outils](/tools).",
+  "“{title}” couldn't be exported.": "Impossible d'exporter « {title} ».",
+  "The tool couldn't be reset.": "Impossible de réinitialiser l'outil.",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "Trop peu pour lancer une requête\u00a0: {needed} sont mis de côté pendant qu'elle s'exécute. Les crédits n'expirent jamais.",
 };
 
 export default catalog;

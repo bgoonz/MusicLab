@@ -2542,6 +2542,9 @@ const catalog: Catalog = {
   "Practice Lab was just updated. Reload to get the new version. If a tool is being built, wait for it to finish first.": "Practice Lab が更新されました。再読み込みすると新しいバージョンになります。ツールを作成中の場合は、完成してから再読み込みしてください。",
   "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.": "このページには新しいバージョンが必要です。{reload}して取得してください。ツールを作成中の場合は、完成してからにしてください。",
   "Your tool is still being built. Keep Practice Lab open: a note will show here when it's ready, and it will be in [Your tools](/tools).": "ツールはまだ作成中です。Practice Lab を開いたままにしてください。完成するとここにお知らせが表示され、[マイツール](/tools)に追加されます。",
+  "“{title}” couldn't be exported.": "「{title}」をエクスポートできませんでした。",
+  "The tool couldn't be reset.": "ツールをリセットできませんでした。",
+  "Too few to start a request: {needed} are set aside while one runs. Credits never expire.": "リクエストを始めるには足りません。実行中は {needed} クレジットが確保されます。クレジットに有効期限はありません。",
 };
 
 export default catalog;

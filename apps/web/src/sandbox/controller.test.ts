@@ -238,6 +238,24 @@ describe("saving (pass 3, C1)", () => {
     expect(saved).toEqual([{ bpm: 132 }]);
   });
 
+  it("drops that save on a reset, which has just forgotten it, also when closed once more", async () => {
+    const saved: unknown[] = [];
+    const progress = {
+      save: async (_id: string, data: unknown) => {
+        saved.push(data);
+      },
+    };
+    const { send, controller } = fakeController(() => 0, { progress });
+    // The page hears nothing from a controller that stopped listening.
+    const heard = vi.spyOn(window, "addEventListener");
+    send({ type: "ready", sdkVersion: "1" });
+    heard.mockClear();
+    controller.dispose({ lastSave: false });
+    controller.dispose();
+    expect(heard).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+  });
+
   it("keeps that save when the page took the frame out before closing the tool", async () => {
     const saved: unknown[] = [];
     const progress = {
@@ -266,7 +284,12 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
 
   /** A controller whose frame's load event and timers are run by hand. */
   function startingController(extra: Record<string, unknown> = {}) {
-    vi.spyOn(performance, "now").mockImplementation(() => 0);
+    const clock = { now: 0 };
+    vi.spyOn(performance, "now").mockImplementation(() => clock.now);
+    const page = {
+      createElement: () => iframe,
+      visibilityState: "visible",
+    };
     const messages: Record<string, (event: unknown) => void> = {};
     let onLoad: () => void = () => {};
     const timers = new Map<number, { fn: () => void; ms: number }>();
@@ -286,7 +309,7 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
         srcs.push(value);
       },
     };
-    vi.stubGlobal("document", { createElement: () => iframe });
+    vi.stubGlobal("document", page);
     vi.stubGlobal("window", {
       addEventListener: (type: string, fn: (event: unknown) => void) => {
         messages[type] = fn;
@@ -323,7 +346,20 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
       events.flatMap((e) => (e.kind === "status" ? [e.status] : []));
     const send = (data: unknown) =>
       messages.message!({ source: contentWindow, origin: "null", data });
-    return { onLoad: () => onLoad(), elapse, srcs, statuses, send };
+    /** The app goes out of sight, or comes back. */
+    const show = (visible: boolean) => {
+      page.visibilityState = visible ? "visible" : "hidden";
+      messages.visibilitychange!({});
+    };
+    return {
+      onLoad: () => onLoad(),
+      elapse,
+      srcs,
+      statuses,
+      send,
+      clock,
+      show,
+    };
   }
 
   it("loads the page once more, with a full start limit, before saying the tool couldn't start", () => {
@@ -338,6 +374,21 @@ describe("a sandbox page that loaded but never said ready (mixed sandbox rollout
     frame.elapse(READY_AFTER_LOAD_MS);
     expect(frame.srcs).toHaveLength(2);
     expect(frame.statuses()).toEqual([]);
+    frame.elapse(15_000);
+    expect(frame.statuses()).toEqual(["unavailable"]);
+  });
+
+  it("doesn't count the time the app was away while the tool starts", () => {
+    const frame = startingController();
+    frame.show(false);
+    frame.elapse(15_000);
+    expect(frame.statuses()).toEqual([]);
+    frame.show(true);
+    // Suspended without a word: its timer runs long after it was due.
+    frame.clock.now = 60_000;
+    frame.elapse(15_000);
+    expect(frame.statuses()).toEqual([]);
+    frame.clock.now = 75_000;
     frame.elapse(15_000);
     expect(frame.statuses()).toEqual(["unavailable"]);
   });

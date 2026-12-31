@@ -75,6 +75,14 @@ export function AdminChat() {
           ? adminChatInfo(token)
           : ({ enabled: false, reason: "staff_only" } as const),
       )
+      .catch(
+        (error: Error) =>
+          ({
+            enabled: false,
+            reason: "error",
+            message: error.message,
+          }) as const,
+      )
       .then((answer) => live && setInfo(answer));
     return () => {
       live = false;

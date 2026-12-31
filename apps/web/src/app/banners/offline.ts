@@ -39,7 +39,9 @@ const HAS_COPY = OFFLINE_SANDBOX_ORIGIN !== null;
 export const offlineNote = (hasCopy = HAS_COPY): string =>
   hasCopy
     ? t("Offline. Templates and your saved tools still work.")
-    : t("Offline. An open tool still works; opening another needs a connection.");
+    : t(
+        "Offline. An open tool still works; opening another needs a connection.",
+      );
 
 export function needsConnection(what: string, hasCopy = HAS_COPY): string {
   const feature = t(what);
