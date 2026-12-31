@@ -2481,6 +2481,7 @@ const catalog: Catalog = {
   "Its replies go too. It can't be undone.": "Ses réponses sont supprimées aussi. Cette action est irréversible.",
   "Delete comment": "Supprimer le commentaire",
   "No match among the {count} newest tools.": "Aucun résultat parmi les {count} outils les plus récents.",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "L'exportation est enregistrée, mais l'importation ne l'accepterait pas : ne supprimez rien en comptant dessus. {why}",
 };
 
 export default catalog;

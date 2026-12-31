@@ -4,6 +4,7 @@ import {
   MemoryIdSchema,
   MemoryNameSchema,
   MemoryShelfSchema,
+  newMemoryId,
   parseUserSettings,
   type MemoryRecord,
   type UserSettings,
@@ -15,12 +16,14 @@ import type { ExcerptRecord } from "./excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons";
 import type { MemoryFileStore, MemoryRepository } from "./memory";
 import type { ProgressRepository } from "./progress";
+import { needConnection } from "./queued-write";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { ScoreRecord } from "./scores";
 import {
   cleanSetupName,
   isSetupId,
+  newSetupId,
   setupKey,
   type SetupRecord,
 } from "./setups";
@@ -99,6 +102,10 @@ export interface DataExport {
   settings: UserSettings | null;
 }
 
+function withoutThumbnail({ thumbnail: _, ...record }: ToolRecord): ToolRecord {
+  return record;
+}
+
 /** Tools in Recently deleted are left out, with what they saved: the export is your library as it is. */
 export async function exportAll(stores: DataStores): Promise<DataExport> {
   const records = await stores.tools.list();
@@ -116,7 +123,8 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
   ] = await Promise.all([
     Promise.all(
       records.map(async (record) => ({
-        record,
+        // An import doesn't bring the card's picture back (the tool gets a new one), and it is most of the file.
+        record: withoutThumbnail(record),
         versions: await stores.tools.versions(record.id),
       })),
     ),
@@ -170,11 +178,25 @@ export async function exportAll(stores: DataStores): Promise<DataExport> {
 export const exportFileName = (exportedAt: string) =>
   `practice-lab-${toDateKey(new Date(exportedAt))}.json`;
 
-export function downloadExport(data: DataExport) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], {
-    type: "application/json",
-  });
-  downloadBlob(exportFileName(data.exportedAt), blob);
+/** Why Import wouldn't take this export (a very big one), or null when it would. */
+export function whyNotRestorable(data: DataExport, text: string) {
+  try {
+    checkSize(text);
+    validateExport(data);
+    return null;
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
+/** Download it, and say so when Import wouldn't take it back: people delete things because they have it. */
+export function downloadExport(data: DataExport): string | null {
+  const text = JSON.stringify(data, null, 2);
+  downloadBlob(
+    exportFileName(data.exportedAt),
+    new Blob([text], { type: "application/json" }),
+  );
+  return whyNotRestorable(data, text);
 }
 
 export interface ImportCounts {
@@ -191,7 +213,8 @@ export interface ImportCounts {
 
 /** The most an account restore accepts, so a damaged or hostile file can't stall the browser. */
 export const RESTORE_LIMITS = {
-  textChars: 60 * 1024 * 1024,
+  /** Two of the largest scores a lesson may hold (SCORE_FILE_LIMITS) pass 100 MB, and an export holds every one. */
+  textChars: 256 * 1024 * 1024,
   tools: 1_000,
   versionsPerTool: 300,
   lessons: 3_000,
@@ -419,9 +442,13 @@ function isMemoryRecord(value: unknown): value is MemoryRecord {
   );
 }
 
-export function parseExport(text: string): DataExport {
+function checkSize(text: string) {
   if (text.length > RESTORE_LIMITS.textChars)
     throw new Error("That export file is too large to restore.");
+}
+
+export function parseExport(text: string): DataExport {
+  checkSize(text);
   let data: Partial<DataExport>;
   try {
     data = JSON.parse(text) as Partial<DataExport>;
@@ -471,7 +498,10 @@ export async function importAll(
   const renamed = new Map<string, string>();
 
   const tools = stores.tools.untilSaved?.() ?? stores.tools;
-  for (const [index, { record, versions }] of data.tools.entries()) {
+  // The export lists the newest first: the oldest goes in first, so the library keeps its order.
+  for (const [index, { record, versions }] of [...data.tools]
+    .reverse()
+    .entries()) {
     onProgress?.(`Importing tool ${index + 1} of ${data.tools.length}…`);
     if (!versions?.length) {
       counts.skipped += 1;
@@ -505,6 +535,15 @@ export async function importAll(
     counts.tools += 1;
   }
 
+  // A tool that came in as a copy gets its own setups and kept items: the ids it had are the other one's.
+  for (const { id, tool } of data.setups ?? [])
+    if (
+      tool.kind === "saved" &&
+      renamed.has(tool.id) &&
+      (await stores.setups?.get(id))
+    )
+      renamed.set(setupKey(id), setupKey(newSetupId()));
+
   for (const { toolId, data: saved } of data.progress) {
     const id = renamed.get(toolId) ?? toolId;
     if ((await stores.progress.load(id)) === null)
@@ -516,12 +555,14 @@ export async function importAll(
   // Setups after progress (which brought their state, under setup:<id>); one already here is kept.
   if (stores.setups) {
     for (const setup of data.setups ?? []) {
-      if (await stores.setups.get(setup.id)) {
+      const copy = renamed.get(setupKey(setup.id));
+      const id = copy ? copy.slice(setupKey("").length) : setup.id;
+      if (await stores.setups.get(id)) {
         counts.skipped += 1;
         continue;
       }
       await stores.setups.save({
-        id: setup.id,
+        id,
         ownerId: "",
         updatedAt: Date.now(),
         createdAt: setup.createdAt,
@@ -667,11 +708,13 @@ export async function importAll(
   // Items tools kept come back without their files (an export doesn't carry files); one already here is kept.
   if (stores.memory) {
     for (const item of data.memory ?? []) {
-      if (await stores.memory.get(item.id)) {
+      const taken = (await stores.memory.get(item.id)) !== null;
+      if (taken && !renamed.has(item.tool)) {
         counts.skipped += 1;
         continue;
       }
-      const { id, tool, shelf, name, json, size, createdAt, updatedAt } = item;
+      const { tool, shelf, name, json, size, createdAt, updatedAt } = item;
+      const id = taken ? newMemoryId() : item.id;
       await stores.memory.save({
         id,
         tool: renamed.get(tool) ?? tool,
@@ -724,7 +767,10 @@ export async function deleteAllTools(
 /** Every lesson, and the score files attached to them (kept on this device). */
 export async function deleteAllLessons(
   stores: Pick<DataStores, "lessons" | "scores">,
+  /** They are in an account: offline each deletion would wait for ever, so it is told at once instead. */
+  { account = false } = {},
 ) {
+  if (account) needConnection();
   for (const lesson of await stores.lessons.list())
     await stores.lessons.remove(lesson.id);
   for (const score of (await stores.scores?.list()) ?? [])
@@ -787,7 +833,7 @@ export async function deleteEverything(
 ) {
   if (account) await account.repository.removeAllBy(account.uid);
   await deleteAllTools(stores);
-  await deleteAllLessons(stores);
+  await deleteAllLessons(stores, { account: Boolean(account) });
   await deleteAllRoutines(stores, account?.unshare);
   await deleteAllVideos(stores);
   await deleteAllExcerpts(stores);

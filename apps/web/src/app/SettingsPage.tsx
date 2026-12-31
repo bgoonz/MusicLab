@@ -868,7 +868,8 @@ export function SettingsPage() {
                       data-testid="export-all"
                       onClick={() =>
                         void run(T.data.exporting, async () => {
-                          downloadExport(await exportAll(stores));
+                          const why = downloadExport(await exportAll(stores));
+                          if (why) throw new Error(T.data.exportedTooBig(why));
                           return savesToMyFiles()
                             ? T.data.exportedToFiles
                             : T.data.exported;
@@ -1044,7 +1045,10 @@ export function SettingsPage() {
                           void confirmDelete(
                             T.danger.bulk.lessons.what,
                             T.danger.bulk.lessons.action,
-                            () => deleteAllLessons(stores),
+                            () =>
+                              deleteAllLessons(stores, {
+                                account: !user.isGuest,
+                              }),
                           )
                         }
                       >

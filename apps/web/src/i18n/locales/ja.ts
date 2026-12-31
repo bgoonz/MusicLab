@@ -2481,6 +2481,7 @@ const catalog: Catalog = {
   "Its replies go too. It can't be undone.": "返信も一緒に削除されます。元に戻すことはできません。",
   "Delete comment": "コメントを削除",
   "No match among the {count} newest tools.": "新しい順の{count}件のツールには一致するものがありません。",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "エクスポートは保存されましたが、インポートでは受け付けられません。これを頼りに何かを削除しないでください。{why}",
 };
 
 export default catalog;

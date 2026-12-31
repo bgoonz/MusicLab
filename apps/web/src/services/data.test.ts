@@ -14,6 +14,8 @@ import {
   exportFileName,
   importAll,
   parseExport,
+  RESTORE_LIMITS,
+  whyNotRestorable,
 } from "./data";
 import { DeviceCommunity, publishedId } from "./community";
 import type { ScoreRecord } from "./scores";
@@ -169,6 +171,54 @@ describe("export and import", () => {
     await importAll(target, data);
     const copy = (await target.tools.list()).find((t) => t.id !== "drill")!;
     expect((await target.tools.current(copy.id))?.tool.html).toContain("v1");
+  });
+
+  it("keeps the library's order, and leaves out the card pictures an import wouldn't read", async () => {
+    const { version } = await source.tools.addVersion({
+      tool: tool("newer", "v1"),
+      label: "Built",
+      kind: "created",
+    });
+    await source.tools.setThumbnail("newer", {
+      image: "data:image/jpeg;base64,AA==",
+      versionId: version.id,
+      takenAt: 1,
+    });
+    const order = async (from: typeof source) =>
+      (await from.tools.list()).map((t) => t.id);
+    const data = await exportAll(source);
+    expect(data.tools.some((t) => t.record.thumbnail)).toBe(false);
+    const target = stores("b");
+    // Each save a moment after the one before, as on a real device.
+    let now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => ++now);
+    await importAll(target, data);
+    clock.mockRestore();
+    expect(await order(target)).toEqual(await order(source));
+  });
+
+  it("says when an import wouldn't take the export back", async () => {
+    const data = await exportAll(source);
+    expect(whyNotRestorable(data, JSON.stringify(data))).toBeNull();
+    const huge = { ...data, lessons: Array(3_001).fill(data.lessons[0]) };
+    expect(whyNotRestorable(huge, "{}")).toMatch(/more lessons/);
+    const text = { length: RESTORE_LIMITS.textChars + 1 } as string;
+    expect(whyNotRestorable(data, text)).toMatch(/too large/);
+  });
+
+  it("deleting an account's lessons offline says so at once, before any goes", async () => {
+    vi.stubGlobal("navigator", { onLine: false });
+    try {
+      await expect(
+        deleteAllLessons(source, { account: true }),
+      ).rejects.toMatchObject({ code: "unavailable" });
+      expect(await source.lessons.list()).toHaveLength(1);
+      // A guest's are on this device: no connection needed.
+      await deleteAllLessons(source);
+      expect(await source.lessons.list()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("exports lesson scores and brings them back with their lesson (bug hunt B)", async () => {

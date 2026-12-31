@@ -1,8 +1,9 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
-import type { UserSettings } from "@practice-lab/protocol";
+import { parseToolFile, type UserSettings } from "@practice-lab/protocol";
 import { deleteAllTools, exportAll, importAll, parseExport } from "./data";
 import { IndexedDbLessonRepository } from "./lessons";
+import { DeviceMemoryRepository } from "./memory";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
@@ -226,6 +227,51 @@ describe("setups in an export", () => {
 
     await deleteAllTools(target);
     expect(await target.setups.list()).toEqual([]);
+  });
+
+  it("a tool that comes in as a copy brings its own setups and kept items", async () => {
+    const source = {
+      ...stores("a"),
+      memory: new DeviceMemoryRepository("a"),
+    };
+    await source.tools.addVersion({
+      tool: parseToolFile(
+        `<script type="application/lab-manifest">{"id":"mine","version":1,"sdkVersion":"0","title":"Mine","category":"Rhythm"}</script><p></p>`,
+      ),
+      label: "Built",
+      kind: "created",
+    });
+    await source.progress.save("mine", { bpm: 70 });
+    const setup = await createSetup(source, {
+      name: "Slow",
+      tool: { kind: "saved", id: "mine" },
+      toolTitle: "Mine",
+      fromKey: "mine",
+      settings: null,
+    });
+    await source.memory.save({
+      id: "mem-aaaaaaaa",
+      tool: "mine",
+      shelf: "riffs",
+      name: "Riff",
+      json: "1",
+      size: 1,
+      file: null,
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await importAll(source, await exportAll(source));
+    const copy = (await source.tools.list()).find((t) => t.id !== "mine")!.id;
+    const setups = await source.setups.list();
+    expect(setups).toHaveLength(2);
+    const theirs = setups.find((s) => s.id !== setup.id)!;
+    expect(theirs.tool).toEqual({ kind: "saved", id: copy });
+    expect(await source.progress.load(setupKey(theirs.id))).toEqual({
+      bpm: 70,
+    });
+    expect(
+      (await source.memory.list()).map((item) => item.tool).sort(),
+    ).toEqual([copy, "mine"].sort());
   });
 
   it("refuses an export whose setup is damaged", async () => {
