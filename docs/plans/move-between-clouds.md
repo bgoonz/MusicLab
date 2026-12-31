@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 30 December 2026: planned, nothing built.** Bryan asked for both by voice on 30 December. Builds on
+**Status, 30 December 2026: planned, nothing built.** Bryan asked for both by voice on 30 December, and decided on 31 December: move first, split later. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -298,7 +298,7 @@ Sizes: S is under 200 lines, M 200 to 500, L more, tests not counted. Each step 
 
 ## Questions for Bryan
 
-1. **Move first, and the split only once people run out of room?** Suggestion: yes.
+1. **Move first, and the split only once people run out of room?** Decided by Bryan, 31 December 2026: move first, split later.
 2. **The move brings people to Dropbox sooner, and at 50 we have two weeks to be approved. Is that fine once Dropbox is open to everyone?** Suggestion: yes, with the icon and the approval text ready beforehand.
 3. **Should we ask Dropbox for free space?** It needs a permission that also shows us the person's name and email. Adding it later makes everyone connected allow again, so the cheap moment is before Dropbox opens to everyone. Suggestion: no. Say how much room is needed, and stop cleanly when it's full.
 4. **Is the [privacy paragraph](#privacy-and-safety) all right?** Suggestion: yes. Needed only before step 6.

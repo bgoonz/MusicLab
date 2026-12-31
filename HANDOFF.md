@@ -107,7 +107,9 @@ files between the two. [The plan](docs/plans/move-between-clouds.md).
 - **Found in the code, a fault today:** the Worker can hold both connections and doesn't say which is in use, so a new device may open the other one. Step 1 fixes it.
 - **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages on 31 December; the plan lists what only a try can show.
 
-**Next step:** Bryan's answers to the [four questions](docs/plans/move-between-clouds.md#questions-for-bryan). Then step 1, once the sync fixes of 30 December and Dropbox for staff are live.
+**Decided (Bryan, 31 December):** move first, split later.
+
+**Next step:** step 1. Questions 2 to 4 of the [four](docs/plans/move-between-clouds.md#questions-for-bryan) are still open and don't hold it up. Start once the sync fixes of 30 December and Dropbox for staff are live.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
