@@ -90,6 +90,12 @@ describe("Loop a Passage: keys", () => {
       closest: (s: string) => (s.includes("input") ? {} : null),
     };
     expect(key("ArrowLeft", { target: inField })).toBeNull();
+    // The Speed up each pass box, just ticked, takes no letters.
+    const ticked = {
+      closest: (s: string) =>
+        s.startsWith("input:not([type=checkbox])") ? null : {},
+    };
+    expect(key("[", { target: ticked })).toEqual({ do: "start" });
   });
 });
 
@@ -502,17 +508,58 @@ describe("Loop a Passage: what the results count", () => {
   it("online: a rep pressed before the loop comes round is a pass too", () => {
     const report = (reps: number, passes: number) => {
       let sent: any;
-      runScript(`${cutScript(FILE, "function report(", LINK)} report();`, {
-        ...{ reps, passes, passesAtReset: 0 },
-        $: () => ({ value: "20" }),
-        ladderOn: () => false,
-        lab: { result: (result: object) => (sent = result) },
-      });
+      runScript(
+        `${cutScript(FILE, "function passesHeard(")} ${cutScript(FILE, "function report(", LINK)} report();`,
+        {
+          ...{ reps, passes, passesAtReset: 0, earlier: 0 },
+          $: () => ({ value: "20" }),
+          ladderOn: () => false,
+          lab: { result: (result: object) => (sent = result) },
+        },
+      );
       return [sent.summary, sent.attempts, sent.correct];
     };
     expect(report(10, 9)).toEqual(["10 clean of 10 passes", 10, 10]);
     expect(report(1, 1)).toEqual(["1 clean of 1 pass", 1, 1]);
     expect(report(0, 3)).toEqual(["0 clean of 3 passes", 3, 0]);
+  });
+
+  it("online: opening another video keeps the passes already played", () => {
+    let changed = (_: object) => {};
+    const press: Record<string, () => void> = {};
+    let sent: any;
+    const scope: Record<string, any> = {
+      ...{ reps: 5, passes: 0, passesAtReset: 0, earlier: 0, loaded: true },
+      ...{ info: null, reported: false },
+      $: () =>
+        standIn({
+          value: "20",
+          addEventListener: (_: string, then: () => void) =>
+            (press.reset = then),
+        }),
+      ladderOn: () => false,
+      lab: {
+        result: (result: object) => (sent = result),
+        video: { onChange: (then: typeof changed) => (changed = then) },
+      },
+    };
+    runScript(
+      `${cutScript(FILE, "function passesHeard(")} ${cutScript(FILE, "function report(", LINK)}
+       ${cutScript(FILE, "lab.video.onChange(")} ${cutScript(FILE, '$("reset").addEventListener(')}`,
+      scope,
+    );
+    const at = (passes: number) => changed({ loaded: true, passes });
+    at(12);
+    at(0);
+    expect(sent.summary).toBe("5 clean of 12 passes");
+    at(3);
+    expect(sent.summary).toBe("5 clean of 15 passes");
+    press.reset!();
+    at(4);
+    expect(sent.summary).toBe("0 clean of 1 pass");
+    at(0); // a third video, after Reset
+    at(2);
+    expect(sent.summary).toBe("0 clean of 3 passes");
   });
 
   it("a recording: this session's passes, and nothing before the first", () => {
@@ -770,6 +817,7 @@ describe("Loop a Passage: clean reps taken back or started over", () => {
     const results: Record<string, any>[] = [];
     const scope: Record<string, any> = {
       ...{ reps: 0, passes: 0, passesAtReset: 0, rung: 0, repsAtRung: 0 },
+      earlier: 0,
       ...{ topSpeed: 0, canUndo: true, beforeRep: null, reported: false },
       ladderOn: () => true,
       currentSpeed: () => [0.5, 0.75, 1][scope.rung],
@@ -783,7 +831,7 @@ describe("Loop a Passage: clean reps taken back or started over", () => {
       ...state,
     };
     const report = runScript(
-      `${cutScript(FILE, "function report(", "function videoMode(")} ${['$("undo")', '$("reset")'].map((id) => cutScript(FILE, `${id}.addEventListener("click"`)).join("\n")} return report;`,
+      `${cutScript(FILE, "function passesHeard(")} ${cutScript(FILE, "function report(", "function videoMode(")} ${['$("undo")', '$("reset")'].map((id) => cutScript(FILE, `${id}.addEventListener("click"`)).join("\n")} return report;`,
       scope,
     );
     return { scope, press, results, report };

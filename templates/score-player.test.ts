@@ -327,3 +327,36 @@ describe("Score Player: Wait for me results", () => {
     expect(sent[0]!.summary).toContain("1 right note, 0 wrong");
   });
 });
+
+it("Score Player: Wait for me unticked while the browser asks for MIDI leaves the timed run playing", async () => {
+  let answer = (_: boolean) => {};
+  const scope: Record<string, any> = {
+    ...{ press: 0, loop: null, once: null, start: 1, rate: 1, running: false },
+    waitFor: () => new Promise<boolean>((then) => (answer = then)),
+    sheet: { info: { bars: 8 }, play: async () => {} },
+    wait: { checked: true, value: "0" },
+    $: (id: string) => (id === "wait" ? scope.wait : { value: "0" }),
+  };
+  const { play, stop } = runScript(
+    `${["async function play(", "function stop("].map((head) => cutScript("score-player.html", head)).join("\n")} return { play, stop };`,
+    scope,
+  );
+  const waiting = play();
+  scope.wait.checked = false;
+  await play();
+  answer(false);
+  await waiting;
+  expect(scope.running).toBe(true);
+
+  // Left alone, the answer decides; stopped meanwhile, it starts nothing.
+  scope.wait.checked = true;
+  let asked = play();
+  answer(false);
+  await asked;
+  expect(scope.running).toBe(false);
+  asked = play();
+  stop();
+  answer(true);
+  await asked;
+  expect(scope.running).toBe(false);
+});

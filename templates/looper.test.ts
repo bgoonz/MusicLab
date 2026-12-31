@@ -554,3 +554,30 @@ describe("Looper: drawing what the loop is", () => {
     expect(tapped(false)).toBe(96);
   });
 });
+
+it("Looper: an emptied Tempo or Beats per bar box keeps the number it had", () => {
+  const change: Record<string, () => void> = {};
+  const boxes: Record<string, any> = {};
+  const box = (id: string) =>
+    (boxes[id] ??= {
+      value: "",
+      addEventListener: (_: string, then: () => void) => (change[id] = then),
+    });
+  const scope: Record<string, any> = {
+    ...{ values: { bpm: 96, beats: 3 }, $: box, changed: () => {} },
+  };
+  runScript(
+    ["const number =", "const options =", '$("bpm").addEventListener("change"']
+      .concat('$("beats-per-bar").addEventListener("change"')
+      .map((head) => cutScript("looper.html", head))
+      .join("\n"),
+    scope,
+  );
+  change.bpm!();
+  change["beats-per-bar"]!();
+  expect([scope.values.bpm, scope.values.beats]).toEqual([96, 3]);
+  expect([boxes.bpm.value, boxes["beats-per-bar"].value]).toEqual([96, 3]);
+  boxes.bpm.value = "10";
+  change.bpm!();
+  expect(boxes.bpm.value).toBe(40);
+});

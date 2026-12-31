@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -821,12 +821,13 @@
         !event.altKey &&
         (!event.shiftKey || /^[1-9.]$/.test(key));
     if (event.metaKey || !typed) return null;
+    // A tick box keeps the focus after a press and takes no letters: the keys go on from it.
     const target = event.target;
     if (
       target &&
       typeof target.closest === "function" &&
       target.closest(
-        "input, select, textarea, [contenteditable]:not([contenteditable='false']), lab-keyboard, lab-lanes",
+        "input:not([type=checkbox]), select, textarea, [contenteditable]:not([contenteditable='false']), lab-keyboard, lab-lanes",
       )
     )
       return null;
@@ -844,6 +845,19 @@
     const digit = !event.shiftKey && /^Digit([1-9])$/.exec(event.code);
     if (digit) return { do: "phrase", n: Number(digit[1]) };
     return null;
+  }
+
+  /**
+   * Draw a list of buttons again with the keyboard still on the same one. After a click the focus goes, as
+   * before, so Space plays and stops.
+   */
+  function redraw(list, draw) {
+    const on = document.activeElement;
+    const at = [...list.querySelectorAll("button")].indexOf(on);
+    const keyed = at >= 0 && on.matches(":focus-visible");
+    draw();
+    if (keyed)
+      list.querySelectorAll("button")[at]?.focus({ preventScroll: true });
   }
 
   // The loop with one end moved to `at` seconds, inside the file and at least 0.1 s long. A key that puts
@@ -886,6 +900,7 @@
     let info = null;
     let reps = 0;
     let passesAtReset = 0;
+    let earlier = 0; // passes of the videos open before this one, since Reset
     let passes = 0;
     let loaded = false;
     let autoShow = 0;
@@ -1180,13 +1195,18 @@
         : info
           ? `Load the ${info.name} video above to count reps.`
           : "Load a video to count reps.";
-      $("reset").disabled = reps === 0 && passes - passesAtReset <= 0;
+      $("reset").disabled = reps === 0 && passesHeard() <= 0;
       $("undo").disabled = !canUndo;
+    }
+
+    /** Since Reset, in every video opened. */
+    function passesHeard() {
+      return earlier + Math.max(0, passes - passesAtReset);
     }
 
     function render() {
       const goal = Number($("goal").value) || 10;
-      const heard = Math.max(0, passes - passesAtReset);
+      const heard = passesHeard();
       $("reps").textContent = `${reps} / ${goal}`;
       $("progress").style.width = `${Math.min(100, (100 * reps) / goal)}%`;
       $("passes").textContent = `Passes heard: ${heard}`;
@@ -1196,7 +1216,7 @@
 
     function report() {
       const goal = Number($("goal").value) || 10;
-      const heard = Math.max(0, passes - passesAtReset);
+      const heard = passesHeard();
       // Nothing yet; but a rep already reported and then undone is taken back.
       if (!reps && !heard && !reported) return;
       // A rep pressed before the loop comes round is a pass not counted yet.
@@ -1264,8 +1284,12 @@
         updateButtons();
       }
       if (state.passes !== passes) {
+        if (state.passes < passes) {
+          // Another video: its player counts from 0 again.
+          earlier = passesHeard();
+          passesAtReset = 0;
+        }
         passes = state.passes;
-        if (passes < passesAtReset) passesAtReset = 0;
         render();
         report();
       }
@@ -1380,6 +1404,7 @@
       const wasUp = rung > 0;
       reps = 0;
       passesAtReset = passes;
+      earlier = 0;
       rung = 0;
       repsAtRung = 0;
       topSpeed = ladderOn() ? currentSpeed() : 0;
@@ -1391,6 +1416,7 @@
         });
     });
     $("goal").addEventListener("change", () => {
+      if (!Number($("goal").value)) $("goal").value = 10; // what an empty box counts as
       render();
       saveSoon();
     });
@@ -1521,9 +1547,12 @@
       lab.announce(`Deleted "${p.name}".`);
     }
     function undoDelete() {
-      passages.splice(dropped.at, 0, dropped.passage);
+      const { at, passage } = dropped;
+      const keyed = document.activeElement?.matches(":focus-visible");
+      passages.splice(at, 0, passage);
       dropped = null;
       passagesChanged();
+      if (keyed) $("saved").children[at]?.querySelector("button")?.focus();
     }
     /** Shown and saved at once: switching to My recording would drop a save still waiting. */
     function passagesChanged() {
@@ -1811,22 +1840,21 @@
     function renderMarkers() {
       const markers = state.markers;
       shown = JSON.stringify([markers, active]);
-      $("markers").replaceChildren(
-        ...markers.map((marker, i) => {
-          const end = markers[i + 1]?.time ?? state.duration;
-          const li = document.createElement("li");
-          const phrase = document.createElement("button");
-          phrase.type = "button";
-          phrase.className = "phrase";
-          phrase.textContent = `${marker.name} · ${time(marker.time)} – ${time(end)}`;
-          phrase.setAttribute("aria-pressed", String(marker.id === active));
-          phrase.addEventListener("click", () =>
-            loopPhrase(marker).catch(showError),
-          );
-          li.append(phrase);
-          return li;
-        }),
-      );
+      const items = markers.map((marker, i) => {
+        const end = markers[i + 1]?.time ?? state.duration;
+        const li = document.createElement("li");
+        const phrase = document.createElement("button");
+        phrase.type = "button";
+        phrase.className = "phrase";
+        phrase.textContent = `${marker.name} · ${time(marker.time)} – ${time(end)}`;
+        phrase.setAttribute("aria-pressed", String(marker.id === active));
+        phrase.addEventListener("click", () =>
+          loopPhrase(marker).catch(showError),
+        );
+        li.append(phrase);
+        return li;
+      });
+      redraw($("markers"), () => $("markers").replaceChildren(...items));
     }
 
     async function loopPhrase(marker) {
@@ -2095,6 +2123,8 @@
     });
     for (const id of ["to", "step"])
       $(id).addEventListener("change", () => {
+        // What an empty box counts as.
+        if (!Number($(id).value)) $(id).value = id === "to" ? 100 : 5;
         void save();
         if (state.trainer)
           lab.media
@@ -2247,8 +2277,8 @@
       ]
         .filter(Boolean)
         .join(" · ");
-      $("bars").replaceChildren(
-        ...sheet.bars.map((bar, b) => {
+      const drawn = () =>
+        sheet.bars.map((bar, b) => {
           const li = document.createElement("li");
           li.setAttribute("aria-label", `Bar ${b + 1}`);
           bar.chords.forEach((chord, h) => {
@@ -2282,8 +2312,8 @@
             li.append(button);
           });
           return li;
-        }),
-      );
+        });
+      redraw($("bars"), () => $("bars").replaceChildren(...drawn()));
     }
     /** The chart's chords as they read now (the musician's picks applied). */
     function chartBars() {
@@ -2576,7 +2606,9 @@
             "hint",
           );
           $("keep").hidden = false;
-          lab.announce(`Heard ${clear.length} note${clear.length === 1 ? "" : "s"}.`);
+          lab.announce(
+            `Heard ${clear.length} note${clear.length === 1 ? "" : "s"}.`,
+          );
         }
       } catch (error) {
         $("guess-main").textContent = error.message;
