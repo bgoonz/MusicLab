@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 18,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -2537,9 +2537,9 @@
   slide($("volume"), (volume) => lab.looper.setVolume(volume));
   $("save").addEventListener("click", () =>
     press(async () => {
-      const tempo = tempoOf(lab.looper.state);
+      const bpm = heardBpm(lab.looper.state);
       const { saved, name } = await lab.looper.save({
-        name: `Loop at ${tempo ? Math.round(tempo) + " BPM" : "free tempo"}`,
+        name: `Loop at ${bpm ? bpm + " BPM" : "free tempo"}`,
         passes: 4,
       });
       message(saved ? `Saved ${name}.` : "Not saved.");
@@ -2757,6 +2757,8 @@
 
   /** The loop's tempo, when it has one (a free loop played to no click doesn't). */
   const tempoOf = (state) => (state.bars && state.bpm ? state.bpm : null);
+  // Its tempo as it sounds, in whole BPM: half at half speed. 0 without one.
+  const heardBpm = (state) => Math.round((tempoOf(state) ?? 0) * state.speed);
   /** Waiting for the musician's first note (record at "sound"), not counting in. */
   const listening = (state) =>
     state.status === "waiting" &&
@@ -3128,7 +3130,7 @@
         ? `${state.bars} ${state.bars === 1 ? "bar" : "bars"} · `
         : "";
       $("numbers").textContent =
-        `${bars}${position.toFixed(1)} / ${state.length.toFixed(1)} s · pass ${state.pass + 1}${tempoOf(state) ? ` · ${Math.round(tempoOf(state) * state.speed)} BPM` : ""}`;
+        `${bars}${position.toFixed(1)} / ${state.length.toFixed(1)} s · pass ${state.pass + 1}${heardBpm(state) ? ` · ${heardBpm(state)} BPM` : ""}`;
     } else if (state.status === "recording") {
       // A free loop being recorded has no end to count down to: the ring goes round once a bar at
       // the tempo when By sound rounds to bars, else once every 4 seconds, like a second hand, and
@@ -3142,7 +3144,7 @@
     } else {
       if (state.length)
         $("numbers").textContent =
-          `${state.bars ? `${state.bars} ${state.bars === 1 ? "bar" : "bars"} · ` : ""}${state.length.toFixed(1)} s${tempoOf(state) ? ` · ${Math.round(tempoOf(state))} BPM` : ""}`;
+          `${state.bars ? `${state.bars} ${state.bars === 1 ? "bar" : "bars"} · ` : ""}${state.length.toFixed(1)} s${heardBpm(state) ? ` · ${heardBpm(state)} BPM` : ""}`;
     }
     if (state.status !== "recording") recordingSince = null;
     if (progress !== null)
