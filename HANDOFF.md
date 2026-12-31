@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Community rules (`private/community-rules`, 31 December)
+
+`firestore.rules` for posts and comments, with their tests (`npm run test:rules`, 62 pass). Part **rules** only: the app already says why a write was refused (`services/community/public-write.ts`).
+Going back is the rules alone, to the version before it. **Next:** land it.
+
 ## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
 The light pass: seven faults, none serious. A routine's recap keeps the score of every mode of a tool; what a pupil did before signing in is still found after it (shared link, Calendar, a routine left
