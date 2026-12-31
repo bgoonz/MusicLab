@@ -425,7 +425,13 @@
           (chosen === "mixed" && ["up", "down"].includes(item.direction))),
     );
     const review =
-      due.length && lab.random.chance(0.5) ? lab.random.pick(due) : null;
+      due.length && lab.random.chance(0.5)
+        ? lab.random.pickOther(
+            due,
+            current?.interval,
+            (item, last) => item.interval === last,
+          )
+        : undefined;
     // The ones missed lately come up more often, unless the player turned that off.
     const interval =
       review?.interval ??

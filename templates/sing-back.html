@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -626,10 +626,15 @@
 
   function makeNote() {
     const [low, high] = bounds();
+    // Any octave counts, so the note just sung in another one is the same question.
     let note =
-      REVIEW_NOTES.length && lab.random.chance(0.5)
-        ? lab.random.pick(REVIEW_NOTES)
-        : lab.random.int(low, high);
+      (REVIEW_NOTES.length && lab.random.chance(0.5)
+        ? lab.random.pickOther(
+            REVIEW_NOTES,
+            current?.mode === "note" ? current.notes[0] : null,
+            (midi, last) => (midi - last) % 12 === 0,
+          )
+        : undefined) ?? lab.random.int(low, high);
     // A note to review is moved by octaves into the range (any octave counts anyway).
     while (note < low) note += 12;
     while (note > high && note - 12 >= low) note -= 12;
@@ -677,13 +682,16 @@
   function makeInterval() {
     const [low, high] = bounds();
     const spec = INTERVAL_LEVELS[level() - 1];
-    const asked =
-      REVIEW.length && lab.random.chance(0.5)
-        ? lab.random.pick(REVIEW)
-        : {
-            semis: lab.random.pick(spec.semis),
-            dir: lab.random.pick(spec.dirs),
-          };
+    const asked = (REVIEW.length && lab.random.chance(0.5)
+      ? lab.random.pickOther(
+          REVIEW,
+          current?.label,
+          ({ semis, dir }, last) => intervalLabel(semis, dir) === last,
+        )
+      : undefined) ?? {
+      semis: lab.random.pick(spec.semis),
+      dir: lab.random.pick(spec.dirs),
+    };
     // Both notes inside the range: an octave leap in a small range still fits by widening it.
     const top = Math.max(high, low + asked.semis);
     const first =
@@ -738,11 +746,15 @@
         .find((name) => lab.theory.Note.midi(name) === midi);
     });
     // One note raised or lowered a semitone (a chromatic neighbour) at the top level, never onto the notes
-    // beside it or out of the range.
+    // beside it, out of the range or more than an octave from the one before.
     if (spec.chromatic && lab.random.chance(spec.chromatic)) {
       const i = lab.random.int(1, notes.length - 2);
       const changes = [notes[i] + 1, notes[i] - 1].filter(
-        (note) => note !== notes[i - 1] && note >= low && note <= top,
+        (note) =>
+          note !== notes[i - 1] &&
+          Math.abs(note - notes[i - 1]) <= 12 &&
+          note >= low &&
+          note <= top,
       );
       if (notes[i - 1] === notes[i + 1] && changes.length) {
         notes[i] = lab.random.pick(changes);
@@ -1080,7 +1092,7 @@
             ? `${nameOf(i)} wasn't heard`
             : Math.abs(r.cents) >= 50
               ? `${nameOf(i)} came out as ${sungName(r.sung, i)}`
-              : `${nameOf(i)} was ${Math.abs(r.cents)} cents ${r.cents > 0 ? "sharp" : "flat"}`,
+              : `${nameOf(i)} was ${Math.abs(r.cents)} cent${Math.abs(r.cents) === 1 ? "" : "s"} ${r.cents > 0 ? "sharp" : "flat"}`,
       )
       .join("; ");
     // A note too short to measure counts as not heard: say how to fix that, not just that it happened.
@@ -1125,13 +1137,13 @@
       ? Math.round(centsOff.reduce((a, b) => a + b, 0) / centsOff.length)
       : null;
     const things = {
-      note: "notes ",
-      interval: "intervals ",
-      melody: "melodies ",
+      note: tries === 1 ? "note " : "notes ",
+      interval: tries === 1 ? "interval " : "intervals ",
+      melody: tries === 1 ? "melody " : "melodies ",
     };
     const what = kinds.size === 1 ? things[[...kinds][0]] : "";
     lab.result({
-      summary: `${right} of ${tries} ${what}${verb() === "play" ? "played" : "sung"} in tune (within ${select.tolerance.value} cents)${levelled() ? `, now at level ${level()}` : ""}${average !== null ? `, ${average} cents off on average` : ""}`,
+      summary: `${right} of ${tries} ${what}${verb() === "play" ? "played" : "sung"} in tune (within ${select.tolerance.value} cents)${levelled() ? `, now at level ${level()}` : ""}${average !== null ? `, ${average} ${average === 1 ? "cent" : "cents"} off on average` : ""}`,
       attempts: tries,
       correct: right,
       measurements: {
@@ -1140,6 +1152,7 @@
       },
       missed: [...missed.entries()]
         .sort((a, b) => b[1] - a[1])
+        .slice(0, 30)
         .map(([label]) => label),
       correctItems: [...answeredRight]
         .filter((label) => !missed.has(label))

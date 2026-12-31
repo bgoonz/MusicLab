@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -1315,9 +1315,9 @@
     function next() {
       const review = reviewFor(select.clef.value);
       target =
-        review.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(review, target)
-          : lab.random.pickNew(pool, target);
+        (review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(review, target)
+          : undefined) ?? lab.random.pickNew(pool, target);
       missedThis = false;
       waiting = false;
       staff.show(target);
@@ -1345,7 +1345,7 @@
         ? `; ${races.length} ${races.length === 1 ? "race" : "races"}, best ${Number.isFinite(fastest) ? fastest.toFixed(2) : "–"} s a note, ${topStars} ${topStars === 1 ? "star" : "stars"}`
         : "";
       lab.result({
-        summary: `${firstTry} of ${attempts} notes right first time${avg !== null ? `, ${avg}s average` : ""}${raced}`,
+        summary: `${firstTry} of ${attempts} note${attempts === 1 ? "" : "s"} right first time${avg !== null ? `, ${avg}s average` : ""}${raced}`,
         attempts,
         correct: firstTry,
         measurements: {
@@ -1991,7 +1991,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} intervals right`,
+        `${correct} of ${attempts} interval${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -2041,8 +2041,8 @@
       const due = REVIEW.filter((i) => items.includes(i));
       const review =
         due.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(due, current?.interval)
-          : null;
+          ? lab.random.pickOther(due, current?.interval)
+          : undefined;
       let interval =
         review ?? tally.pick(items, (i) => i.name, current?.interval);
       let question = makeQuestion(interval);
@@ -2147,7 +2147,7 @@
       // The counts in brackets go on a phone when the hint below says them (it names both counts).
       const how = document.createElement("span");
       how.className = "how";
-      how.textContent = ` (${want.n} letter names, ${halfSteps} half steps)`;
+      how.textContent = ` (${want.n} letter names, ${halfSteps} half ${halfSteps === 1 ? "step" : "steps"})`;
       const what = `${/^[aeiou]/.test(want.name) ? "an" : "a"} ${want.name}`;
       if (isRight) $("feedback").textContent = `Right: ${from} is ${what}.`;
       else $("feedback").replaceChildren(`${from} is ${what}`, how, ".");
@@ -2250,6 +2250,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildChips() {
@@ -2829,7 +2833,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} chords right`,
+        `${correct} of ${attempts} chord${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -2879,8 +2883,8 @@
       const due = REVIEW.filter((t) => types.includes(t));
       const review =
         due.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(due, current?.type)
-          : null;
+          ? lab.random.pickOther(due, current?.type)
+          : undefined;
       let type = review ?? tally.pick(types, (t) => t.name, current?.type);
       let question = makeQuestion(type);
       for (let tries = 0; !question && tries < 20; tries++)
@@ -3067,6 +3071,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildPicker() {
@@ -3453,6 +3461,14 @@
           chosen === "any" ? lab.random.pick(["up", "down", "updown"]) : chosen;
         // Melodic minor comes down as natural minor, so going down on its own it can't be told apart: show it up and back down.
         if (way === "down" && type.scale === "melodic minor") way = "updown";
+        // Going down was chosen: some of the others go up and back as well, or the shape alone would say
+        // which one is melodic minor.
+        else if (
+          chosen === "down" &&
+          pool().some((t) => t.scale === "melodic minor") &&
+          lab.random.chance(1 / 3)
+        )
+          way = "updown";
         const up = placeUp(pcs, clef);
         if (!up) continue;
         let notes = up;
@@ -3698,7 +3714,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} scales right`,
+        `${correct} of ${attempts} scale${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -3751,9 +3767,9 @@
       }
       const review = REVIEW.filter((t) => types.includes(t));
       let type =
-        review.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(review, current?.type)
-          : tally.pick(types, (t) => t.name, current?.type);
+        (review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(review, current?.type)
+          : undefined) ?? tally.pick(types, (t) => t.name, current?.type);
       let question = makeQuestion(type);
       for (let tries = 0; !question && tries < 20; tries++)
         question = makeQuestion((type = lab.random.pick(types)));
@@ -3945,6 +3961,10 @@
       $("next").textContent = "Practice";
       $("next").focus({ preventScroll: true });
     }
+    // Leaving just after the last answer: the challenge is over, only its result was still to show.
+    __mode.leave = () => {
+      if (challenge?.asked >= 20) endChallenge(true);
+    };
 
     // ---------- Controls ----------
     function buildPicker() {
@@ -4226,6 +4246,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

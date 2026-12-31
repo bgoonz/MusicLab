@@ -1071,7 +1071,8 @@ with `<lab-keyboard>` (`highlight(notes)`); play them with `lab.sound.notes(voic
 ## `lab.random`
 
 `next()`, `int(min, max)`, `float(min, max)`, `chance(p)`, `pick(list)`, `pickNew(list, previous)`,
-`shuffle(list)`, `sample(list, n)`.
+`shuffle(list)`, `sample(list, n)`, and `pickOther(list, previous, same?)`: as `pickNew`, but undefined when
+there is no other.
 
 `lab.random.seeded(seed)` returns the same helpers driven by a seed (text or number), so an
 exercise can be repeated exactly: a benchmark, an assignment, a drill a teacher shares. Offer a
@@ -1817,7 +1818,9 @@ review. Ask those items more often, for example half the time:
 ```js
 const REVIEW = INTERVALS.filter((i) => lab.review.includes(i.name));
 function next() {
-  current = REVIEW.length && lab.random.chance(0.5) ? lab.random.pick(REVIEW) : lab.random.pick(pool);
+  // Never the one just asked.
+  const due = lab.random.chance(0.5) ? lab.random.pickOther(REVIEW, current) : undefined;
+  current = due ?? lab.random.pickNew(pool, current);
 }
 ```
 

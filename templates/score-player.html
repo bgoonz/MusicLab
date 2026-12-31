@@ -1176,13 +1176,20 @@
     waited.right += run?.right ?? 0;
     waited.wrong += run?.wrong ?? 0;
   }
+  /** The passes of the run still going, the one it is in too: none once countRun has added them. */
+  const passesNow = () =>
+    runPass < 0 ? 0 : loop || drill ? runPass + 1 : Number(firstBar !== leftAt);
   sheet.addEventListener("move", (event) => {
     const { bar, pass, rate: speed, bpm, notes } = event.detail;
+    const newBar = runPass < 0 || bar !== lastBar || pass !== runPass;
     played = true;
     if (runPass < 0) firstBar = bar;
     runPass = pass;
     lastBar = bar;
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
+    // In time (waiting has no speed), told at every bar and not only at Stop: a routine's Next drill takes
+    // the tool away without one.
+    if (speed && newBar) report();
     if (!loop && !drill && !dragging) {
       start = bar;
       $("position").value = bar;
@@ -1424,9 +1431,10 @@
       });
       return;
     }
+    const count = passes + passesNow();
     lab.result({
-      summary: `${title}: ${passes} pass${passes === 1 ? "" : "es"}, up to ${bestSpeed}% speed`,
-      attempts: passes,
+      summary: `${title}: ${count} pass${count === 1 ? "" : "es"}, up to ${bestSpeed}% speed`,
+      attempts: count,
       measurements: { "top speed": bestSpeed },
     });
   }

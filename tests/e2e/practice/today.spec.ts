@@ -56,7 +56,7 @@ test("a routine opens each drill with its settings, collects results and ends wi
   await page.getByTestId("next-drill").click();
 
   const recap = page.getByTestId("recap");
-  await expect(recap).toContainText(/of 1 intervals, best streak/);
+  await expect(recap).toContainText(/of 1 interval, best streak/);
   await page.getByTestId("pick-up-note").fill("Try descending next time");
   await page.getByTestId("save-session").click();
 

@@ -230,6 +230,47 @@ describe("Score Player: counting passes", () => {
   });
 });
 
+it("Score Player: a looped score is told at every bar, before any Stop", () => {
+  const FILE = "score-player.html";
+  let move = (_: object) => {};
+  const said: string[] = [];
+  const scope: Record<string, any> = {
+    ...{ loop: { from: 1, to: 4 }, drill: null, dragging: false },
+    keys: { hidden: true },
+    sheet: {
+      info: { bars: 8, bpm: 100 },
+      addEventListener: (_: string, then: typeof move) => (move = then),
+    },
+    shortTitle: () => "Minuet",
+    lab: { result: (r: { summary: string }) => said.push(r.summary) },
+  };
+  runScript(
+    [
+      "let passes =",
+      "let runPass =",
+      "const passesNow =",
+      'sheet.addEventListener("move"',
+      "function report(",
+    ]
+      .map((head) => cutScript(FILE, head))
+      .join("\n"),
+    scope,
+  );
+  const at = (bar: number, pass: number, rate = 0.8) =>
+    move({ detail: { bar, pass, rate, notes: [] } });
+  at(1, 0);
+  at(1, 0); // the next note of the same bar
+  at(4, 0);
+  at(1, 1);
+  expect(said).toEqual([
+    "Minuet: 1 pass, up to 80% speed",
+    "Minuet: 1 pass, up to 80% speed",
+    "Minuet: 2 passes, up to 80% speed",
+  ]);
+  at(2, 1, 0); // waiting for the musician: its notes are told when it stops
+  expect(said).toHaveLength(3);
+});
+
 it("Score Player: a very long title is cut to what can be kept and reported", () => {
   let summary = "";
   runScript(

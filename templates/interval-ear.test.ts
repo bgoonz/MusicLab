@@ -564,6 +564,7 @@ describe("Ear Trainer: due reviews", () => {
             random: {
               chance: () => true,
               pick: (list: unknown[]) => list[0],
+              pickOther: (list: unknown[]) => list[0],
               int: () => 0,
             },
           }),
@@ -846,4 +847,26 @@ it("Ear Trainer, Scales: melodic minor comes back down as natural minor", () => 
   ]);
   expect(down("melodic minor")).toBe("G F E D C B A");
   expect(down("harmonic minor")).toBe("G# F E D C B A");
+});
+
+describe("Ear Trainer: the answer's root", () => {
+  it.each([
+    ["chordsMode", "quality"],
+    ["scalesMode", "scale"],
+  ])("%s writes E♭, not Eb", (mode, kind) => {
+    const asked = { name: "Major", symbol: "M", scale: "major" };
+    const feedback = { textContent: "" };
+    runScript(
+      `${cutScript("interval-ear.html", "const rootName =")} ${cutScript("interval-ear.html", "function answer(", `function ${mode}(`)} answer(asked, {});`,
+      {
+        asked,
+        answered: false,
+        current: { root: "Eb", [kind]: asked },
+        enabled: () => [],
+        $: (id: string) =>
+          id === "feedback" ? feedback : standIn({ children: [] }),
+      },
+    );
+    expect(feedback.textContent).toBe("Correct: E♭ major.");
+  });
 });

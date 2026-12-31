@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createPdf } from "../packages/sdk/src/score/pdf";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "staff-paper.html";
 
@@ -57,4 +57,25 @@ describe("Staff Paper: the title", () => {
     expect(long.width).toBeLessThanOrEqual(532.5);
     expect(long.width).toBeGreaterThan(525);
   });
+});
+
+it("Staff Paper: a saved page is told in words, never as a score", async () => {
+  let save = async () => {};
+  let sent = {};
+  const button = {
+    addEventListener: (_: string, press: typeof save) => (save = press),
+  };
+  runScript(cutScript(FILE, '$("save").addEventListener("click"'), {
+    $: (id: string) => (id === "save" ? button : {}),
+    options: () => ({ title: "", paper: "staff", page: "a4", pages: 2 }),
+    PAPER_NAMES: { staff: "staff" },
+    pageMarkup: () => ({ markup: "" }),
+    lab: {
+      pdf: () => standIn(),
+      export: async () => ({ saved: true, name: "Staff paper.pdf" }),
+      result: (result: object) => (sent = result),
+    },
+  });
+  await save();
+  expect(sent).toEqual({ summary: "Saved 2 pages of staff paper" });
 });

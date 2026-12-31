@@ -69,6 +69,21 @@ describe("Random Chord Progression: rolling", () => {
   });
 });
 
+it("Random Chord Progression: rolls looked at are no attempts", () => {
+  let sent: Record<string, unknown> = {};
+  runScript(`${cut("function report() {")} report();`, {
+    current: mix(),
+    reps: 1,
+    rolls: 5,
+    whole: true,
+    passage: 7,
+    pretty: String,
+    lab: { result: (result: typeof sent) => (sent = result) },
+  });
+  expect(sent.reps).toBe(1);
+  expect(sent).not.toHaveProperty("attempts");
+});
+
 describe("Random Chord Progression: playing it", () => {
   it("lets the clock alone click the count-in", () => {
     let beat = (_: object) => {};
