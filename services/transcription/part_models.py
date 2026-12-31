@@ -297,20 +297,21 @@ class Song:
     def whole_song_voice(self, delay: float) -> list:
         """The voice as MuScriptor writes it from the whole song, told of every instrument in it."""
         import numpy as np
-        import torch
         from muscriptor.events import NoteEndEvent, NoteStartEvent
 
         def work():
-            mono = torch.from_numpy(np.ascontiguousarray(self.sound(list(STEMS)), dtype="float32"))
-            starts, sung = {}, []
-            for e in self.model.transcribe((mono, self.rate), instruments=self.instruments):
+            def heard(e):
+                if getattr(e, "instrument", None) == "voice" and not told:
+                    told.append(self.on_voice())
+
+            mono = np.ascontiguousarray(self.sound(list(STEMS)), dtype="float32")
+            starts, sung, told = {}, [], []
+            for e in self.notes.hear(self.model, mono, self.rate, self.instruments, heard):
                 if isinstance(e, NoteStartEvent):
                     starts[e.index] = e
                 elif isinstance(e, NoteEndEvent) and starts[e.start_event_index].instrument == "voice":
                     s = starts[e.start_event_index]
                     sung.append((int(s.pitch), s.start_time, e.end_time))
-                    if len(sung) == 1:
-                        self.on_voice()
             return sung
 
         return [{"midi": midi, "time": round(max(0.0, start - delay), 4), "duration": round(max(0.0, end - start), 4),

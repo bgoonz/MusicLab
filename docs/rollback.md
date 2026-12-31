@@ -55,7 +55,7 @@ or deleting an account it would send a Dropbox key to Google's cancel address, a
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
 
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
-with the models is v3 (31 December, 17:12 UTC, `e6db4d70`); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
+with the models is v3 (31 December, 17:12 UTC, `e6db4d70`), also the one to go back to from the version that keeps finished notes 10 minutes (the app then can't fetch them again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
 
 ```bash
 git worktree add --detach .claude/worktrees/notes-rollback f171c4d

@@ -191,6 +191,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       (c.req.path === "/free/stems/ticket" ||
         c.req.path === "/free/stems/status" ||
         c.req.path === "/free/notes/ticket" ||
+        c.req.path === "/free/notes/again" ||
         c.req.path === "/free/notes/status")
     ) {
       c.set("uid", "");
