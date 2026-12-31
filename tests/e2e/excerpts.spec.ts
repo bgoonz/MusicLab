@@ -183,13 +183,15 @@ test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Ri
   await frame.locator("lab-tempo .lab-tempo-number").fill("60");
   await frame.locator("lab-tempo .lab-tempo-number").press("Enter");
   await expect(frame.locator("#of-song")).toHaveText("60% of the song's 100");
+  // Written an octave up, as guitar is read; the frets are what is played.
+  await inTool(page, "lab.excerpt.transpose").toBe(-12);
   await inTool(
     page,
     "lab.excerpt.notes.slice(0, 6).map((n) => [n.start, n.pitches, n.frets, n.fingers ?? null])",
   ).toEqual([
     [
       0,
-      [45, 49, 69],
+      [57, 61, 81],
       [
         { string: 6, fret: 3 },
         { string: 5, fret: 2 },
@@ -197,11 +199,11 @@ test("a Guitar Pro file's tracks, strings, frets and techniques reach the Tab Ri
       ],
       [2, 1, 3],
     ],
-    [1, [64], [{ string: 3, fret: 7, bend: 2 }], null],
-    [2, [66], [{ string: 2, fret: 5, hammer: true }], null],
-    [2.5, [68], [{ string: 2, fret: 7, pull: true }], null],
-    [3, [66], [{ string: 2, fret: 5 }], null],
-    [3.5, [71], [{ string: 1, fret: 5, slide: true }], null],
+    [1, [76], [{ string: 3, fret: 7, bend: 2 }], null],
+    [2, [78], [{ string: 2, fret: 5, hammer: true }], null],
+    [2.5, [80], [{ string: 2, fret: 7, pull: true }], null],
+    [3, [78], [{ string: 2, fret: 5 }], null],
+    [3.5, [83], [{ string: 1, fret: 5, slide: true }], null],
   ]);
   await inTool(
     page,
@@ -319,29 +321,30 @@ E|---------|---------|`);
   });
   await inTool(
     page,
-    "[lab.excerpt.part, lab.excerpt.tuning, lab.excerpt.meter, lab.excerpt.notes.map((n) => [n.start, n.length, n.pitches, n.frets])]",
+    "[lab.excerpt.part, lab.excerpt.tuning, lab.excerpt.meter, lab.excerpt.transpose, lab.excerpt.notes.map((n) => [n.start, n.length, n.pitches, n.frets])]",
   ).toEqual([
     "Text tab",
     [40, 45, 50, 55, 59, 64],
     { beats: 4, unit: 4 },
+    -12, // Written an octave up, as guitar is read.
     [
       [
         0,
         1,
-        [45, 52, 57],
+        [57, 64, 69],
         [
           { string: 5, fret: 0 },
           { string: 4, fret: 2 },
           { string: 3, fret: 2 },
         ],
       ],
-      [1, 1, [60], [{ string: 2, fret: 1 }]],
-      [2, 1, [64], [{ string: 1, fret: 0 }]],
-      [3, 1, [60], [{ string: 2, fret: 1 }]],
-      [4, 1, [62], [{ string: 2, fret: 3, hammer: true }]],
-      [5, 1, [64], [{ string: 2, fret: 5, pull: true }]],
-      [6, 1, [62], [{ string: 2, fret: 3 }]],
-      [7, 1, [57], [{ string: 3, fret: 2 }]],
+      [1, 1, [72], [{ string: 2, fret: 1 }]],
+      [2, 1, [76], [{ string: 1, fret: 0 }]],
+      [3, 1, [72], [{ string: 2, fret: 1 }]],
+      [4, 1, [74], [{ string: 2, fret: 3, hammer: true }]],
+      [5, 1, [76], [{ string: 2, fret: 5, pull: true }]],
+      [6, 1, [74], [{ string: 2, fret: 3 }]],
+      [7, 1, [69], [{ string: 3, fret: 2 }]],
     ],
   ]);
   await expect(frame.getByRole("button", { name: "Start" })).toBeEnabled();
@@ -423,13 +426,11 @@ test("only tools that declare it get an excerpt, and a bad file is explained", a
   );
   await expect(page.getByTestId("excerpt-picker")).toBeVisible();
   await expect(toolFrame(page).locator("#out")).toHaveText("none");
-  await page
-    .getByTestId("excerpt-file")
-    .setInputFiles({
-      name: "notes.musicxml",
-      mimeType: "text/xml",
-      buffer: Buffer.from("<html><body>not music</body></html>"),
-    });
+  await page.getByTestId("excerpt-file").setInputFiles({
+    name: "notes.musicxml",
+    mimeType: "text/xml",
+    buffer: Buffer.from("<html><body>not music</body></html>"),
+  });
   await expect(page.getByTestId("excerpt-error")).toHaveText(
     /Couldn't read notes.musicxml: This doesn't look like a MusicXML score/,
   );
