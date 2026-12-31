@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 17,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -1702,7 +1702,8 @@
      * same name as one the tool is sounding then (from just before its start to a little after it ends). A
      * note the player is meant to play then still counts, unless it began within `attack` seconds of the
      * tool's note (in wait mode the other hand starts right after the player's note, so that attack is the
-     * tool's).
+     * tool's). `struck`: it began with an attack of its own, not one of the tool's; in an octave the tool
+     * isn't playing, that is the player, such as a C played again just as the left hand's low C starts.
      */
     function isBleed(note, sounding, expectedPitches, attack) {
       const heard = pitchClass(note.pitch);
@@ -1711,7 +1712,8 @@
         if (note.time < s.start - 0.05 || note.time > s.end + 0.3) continue;
         if (!s.pitches.some((p) => pitchClass(p) === heard)) continue;
         if (!wanted.includes(heard)) return true;
-        if (Math.abs(note.time - s.start) < attack) return true;
+        const own = note.struck && !s.pitches.includes(Math.round(note.pitch));
+        if (!own && Math.abs(note.time - s.start) < attack) return true;
       }
       return false;
     }
@@ -2077,10 +2079,15 @@
     let micRefused = false; // the microphone wasn't allowed: a MIDI keyboard or the keys on screen take over
     let micFrom = 0; // notes heard before this (clock time) belong to before Start
     const judged = new Set(); // start times of heard notes already judged
+    const struck = new Set(); // times of the attacks that aren't the tool's: a note begun by one starts then
     const listener = lab.reading.listen({
-      ignoreOnset: (time) =>
-        bleedOnset(time, sounding) ||
-        clicks.some((click) => Math.abs(click - time) < 0.05),
+      ignoreOnset(time) {
+        const own =
+          bleedOnset(time, sounding) ||
+          clicks.some((click) => Math.abs(click - time) < 0.05);
+        if (!own) struck.add(time);
+        return own;
+      },
     });
     const micInput = () => select.input.value === "mic" && !micRefused;
 
@@ -2109,6 +2116,7 @@
       if (turn !== asked) return; // called off, or the other mode is on screen
       listener.clear();
       judged.clear();
+      struck.clear();
       sounding = [];
       clicks = [];
       micFrom = lab.clock.inputTime();
@@ -2121,7 +2129,7 @@
       for (const note of listener.notes()) {
         if (judged.has(note.time) || note.time < micFrom) continue;
         judged.add(note.time);
-        heard(note);
+        heard({ ...note, struck: struck.has(note.time) });
       }
     });
 
@@ -2342,7 +2350,8 @@
       if (!notes.length) return;
       const perBeat = rh.beatSeconds(lab.clock.bpm);
       const base = Number.isFinite(from) ? from : notes[0].beat;
-      const now = lab.clock.now() + 0.03;
+      // With the note it answers, not the clock's look-ahead later: there it could cover the player's next one.
+      const now = lab.sound.pressTime();
       for (const note of notes) {
         const seconds = Math.max(
           0.2,
