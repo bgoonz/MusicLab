@@ -6,6 +6,7 @@ import {
   withRecovery,
 } from "../services/ai/run-recovery";
 import { heldRuns, holdRun } from "../services/ai/build-history";
+import { afterCancel, noteCancel } from "../services/ai/after-cancel";
 import type { ToolGenerator } from "../services/ai/generation";
 import {
   forgetRequest,
@@ -345,27 +346,29 @@ export function PlannerChat({
         }
         return withRecovery(
           (signal) =>
-            generator.plan(
-              {
-                messages: history
-                  .slice(-20)
-                  .map((m) => ({ role: m.role, text: m.text })),
-                context,
-                ...modelFields(model, DEFAULT_PLANNER_MODEL),
-                effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
-              },
-              (event) => {
-                if (event.type === "status") setBusy(event.message);
-                setProgress((p) => progressAfter(p, event, Date.now()));
-              },
-              signal,
-              {
-                ...(replace ? { replace: true } : {}),
-                ...(runId ? { runId } : {}),
-                onOwnKey: () => {
-                  if (runId) forgetRequest(user.id, runId);
+            afterCancel(signal, () =>
+              generator.plan(
+                {
+                  messages: history
+                    .slice(-20)
+                    .map((m) => ({ role: m.role, text: m.text })),
+                  context,
+                  ...modelFields(model, DEFAULT_PLANNER_MODEL),
+                  effort: settings.effort ?? DEFAULT_PLANNER_EFFORT,
                 },
-              },
+                (event) => {
+                  if (event.type === "status") setBusy(event.message);
+                  setProgress((p) => progressAfter(p, event, Date.now()));
+                },
+                signal,
+                {
+                  ...(replace ? { replace: true } : {}),
+                  ...(runId ? { runId } : {}),
+                  onOwnKey: () => {
+                    if (runId) forgetRequest(user.id, runId);
+                  },
+                },
+              ),
             ),
           {
             runId,
@@ -661,7 +664,9 @@ export function PlannerChat({
                 onClick={() => {
                   abort.current?.abort();
                   const run = running.current;
-                  if (run?.cancel) void run.cancel(run.runId);
+                  if (!run?.cancel) return;
+                  noteCancel();
+                  void run.cancel(run.runId);
                 }}
               >
                 Cancel

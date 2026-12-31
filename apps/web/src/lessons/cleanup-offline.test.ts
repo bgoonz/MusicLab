@@ -6,6 +6,7 @@ vi.mock("react", async (original) => ({
   ...(await import("../testing/mini-react")).hooks,
 }));
 const digestLesson = vi.hoisted(() => vi.fn());
+const cancelRun = vi.hoisted(() => vi.fn());
 vi.mock("../app/ai/ai", () => ({
   useAi: () => ({
     model: "auto",
@@ -15,6 +16,7 @@ vi.mock("../app/ai/ai", () => ({
     assistGenerator: () => ({
       kind: "free",
       digestLesson,
+      cancelRun,
       runStatus: async () => ({ status: "unknown" }),
     }),
     runLookup: () => null,
@@ -25,6 +27,7 @@ vi.mock("../app/services", () => ({
   useServices: () => ({ analytics: { count: () => {} }, user: { id: "u1" } }),
 }));
 
+import { ServerError } from "../services/credits/paid-limit";
 import { useLessonCleanup } from "./useCleanup";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -39,4 +42,37 @@ it("offline, says so at once instead of waiting for notes that were never asked 
     busy: false,
     error: "You're offline. Connect to the internet, then try again.",
   });
+});
+
+it("after Cancel, notes asked for again wait until the Worker has stopped the first request", async () => {
+  vi.stubGlobal(
+    "document",
+    Object.assign(new EventTarget(), { visibilityState: "visible" }),
+  );
+  vi.useFakeTimers();
+  try {
+    const cleanup = mount(() => useLessonCleanup());
+    digestLesson.mockImplementationOnce(
+      (_request: unknown, _onEvent: unknown, signal: AbortSignal) =>
+        new Promise((_, reject) =>
+          signal.addEventListener("abort", () => reject(new Error("aborted"))),
+        ),
+    );
+    const first = cleanup.result.run("We worked on scales.");
+    await vi.waitFor(() => expect(digestLesson).toHaveBeenCalledTimes(1));
+    cleanup.result.cancel();
+    expect(await first).toBeNull();
+    expect(cancelRun).toHaveBeenCalledTimes(1);
+
+    digestLesson.mockRejectedValueOnce(
+      new ServerError("Another paid request of yours is running.", "busy"),
+    );
+    const notes = { digest: { summary: "Scales" } };
+    digestLesson.mockResolvedValueOnce(notes);
+    const second = cleanup.result.run("We worked on scales, slowly.");
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(await second).toEqual(notes);
+  } finally {
+    vi.useRealTimers();
+  }
 });
