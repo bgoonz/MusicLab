@@ -1320,8 +1320,22 @@
     else stopped(); // its sound was still loading
   });
   lab.clock.on("stop", stopped);
-  lab.clock.onBeat(({ time, beat }) => {
-    if (clicks()) lab.sound.click(time, { accent: beat === 0 });
+  /** Whether a beat of the clock begins a bar: a score's own bars, whose first can be a short pickup. */
+  function accented(bar, beat) {
+    if ($("riff").value !== "score") return beat === 0;
+    const { measures } = passage;
+    const at = bar * perBar() + beat;
+    return measures.some(
+      ({ start, length }, i) =>
+        Math.abs(start - measures[0].start - at) < 1e-3 &&
+        !(i === 0 && measures.length > 1 && length < perBar() - 1e-6),
+    );
+  }
+  lab.clock.onBeat(({ time, bar, beat, countingIn }) => {
+    if (clicks())
+      lab.sound.click(time, {
+        accent: countingIn ? beat === 0 : accented(bar, beat),
+      });
   });
 
   // Keep the linked riff on opening, but make the passage picked above the tool easy to find.

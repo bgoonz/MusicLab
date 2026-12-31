@@ -853,6 +853,10 @@
       if (transpose && reads) {
         setting.reads.value = reads;
         octaveShift = -transpose - shiftOf(reads);
+      } else if (transpose) {
+        // One the menu doesn't have (a clarinet in A, a trumpet in D).
+        setting.reads.value = "C";
+        octaveShift = -transpose;
       }
     }
 
@@ -2331,7 +2335,7 @@
     // ---- Play in time -----------------------------------------------------------------------------
 
     const missMs = () => {
-      const perBeat = 60 / lab.clock.bpm / lab.clock.speed;
+      const perBeat = rh.beatSeconds(lab.clock.bpm * lab.clock.speed);
       const gaps = steps.slice(1).map((s, i) => s.beat - steps[i].beat);
       return Math.min(150, (Math.min(1, ...gaps) * perBeat * 1000) / 2);
     };
@@ -2348,7 +2352,8 @@
           return;
         }
         if (bar === 0 && beat === 0) {
-          const perBeat = 60 / bpm;
+          // The score counts a 6/8 bar in dotted quarters, the tempo in quarters.
+          const perBeat = rh.beatSeconds(bpm);
           expected = [];
           refs = [];
           stepTimes = steps.map((step) => time + step.beat * perBeat);
@@ -2392,7 +2397,7 @@
             }
           }
           passageEnd =
-            time + passageBeats() * (4 / lab.clock.meter.unit) * perBeat;
+            time + (passageBeats() * (4 / lab.clock.meter.unit) * 60) / bpm;
           listening = true;
         }
         if (bar * lab.clock.meter.beats + beat + 1 >= passageBeats())
@@ -2583,7 +2588,7 @@
     $("hear").addEventListener("click", () => {
       if (hearing) return quietHearing();
       if ($("go").playing) stop();
-      const perBeat = 60 / lab.clock.bpm;
+      const perBeat = rh.beatSeconds(lab.clock.bpm);
       const start = lab.clock.now() + 0.1;
       let end = start;
       for (const score of select.passage.value === "excerpt" ? [rh] : [rh, lh])

@@ -1249,7 +1249,14 @@
         .filter((item) => item.endsWith(` ${clef} clef`))
         .map((item) => item.split(" ")[0])
         .filter((note) => lab.theory.Note.midi(note) !== null)
-        .filter((note) => $("accidentals").checked || !/^[A-G][#b]/.test(note));
+        .filter((note) => $("accidentals").checked || !/^[A-G][#b]/.test(note))
+        // Only what the range now chosen asks: the keys on screen stop where it does.
+        .filter((note) =>
+          pool.some(
+            (asked) =>
+              lab.theory.Note.midi(asked) === lab.theory.Note.midi(note),
+          ),
+        );
 
     function applyOptions() {
       staff.setAttribute("clef", select.clef.value);

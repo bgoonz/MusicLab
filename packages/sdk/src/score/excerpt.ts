@@ -102,13 +102,42 @@ function splitLength(sixteenths: number): number[] {
   }
   return parts.length ? parts : [Math.max(0.25, sixteenths)];
 }
+const isPiece = (sixteenths: number) =>
+  PIECES.some((p) => Math.abs(p - sixteenths) < 1e-3);
+/** Notes in the time of others: triplets, quintuplets, septuplets. */
+const TUPLETS = [
+  { notes: 3, time: 2 },
+  { notes: 5, time: 4 },
+  { notes: 7, time: 4 },
+];
 /**
- * A triplet length (2/3, 4/3, 8/3 of a sixteenth…): not a single note as written, but one inside a
- * "(3:2" tuplet, where notes play at 2/3 of their written length.
+ * The tuplet a length belongs to (2/3, 4/3, 8/3 of a sixteenth… a triplet's): not a single note as written, but
+ * one inside a "(3:2" tuplet, where notes play at 2/3 of their written length.
  */
-const isTriplet = (sixteenths: number) =>
-  !PIECES.some((p) => Math.abs(p - sixteenths) < 1e-3) &&
-  PIECES.some((p) => Math.abs(p - sixteenths * 1.5) < 1e-3);
+const tupletOf = (sixteenths: number) =>
+  isPiece(sixteenths)
+    ? undefined
+    : TUPLETS.find((t) => isPiece((sixteenths * t.notes) / t.time));
+/** Whether plain notes, tied, make up the length exactly. */
+const isPlain = (sixteenths: number) =>
+  Math.abs(sixteenths * 4 - Math.round(sixteenths * 4)) < 4e-3;
+/**
+ * Where to cut a length starting `at` sixteenths into its bar that is neither: a note held into a triplet (or out
+ * of one) changes on a beat. Null when no beat in it helps.
+ */
+function cutAt(at: number, sixteenths: number): number | null {
+  if (isPlain(sixteenths) || tupletOf(sixteenths)) return null;
+  const writes = (length: number) => isPlain(length) || tupletOf(length);
+  for (
+    let beat = Math.ceil((at + sixteenths) / 4) * 4 - 4;
+    beat > at + 1e-3;
+    beat -= 4
+  ) {
+    const before = beat - at;
+    if (writes(before) && writes(sixteenths - before)) return before;
+  }
+  return null;
+}
 const lengthText = (sixteenths: number) => {
   if (sixteenths === 1) return "";
   if (Number.isInteger(sixteenths)) return String(sixteenths);
@@ -192,24 +221,41 @@ export function excerptToAbc(
         ? `[${unique.map(spell).join("")}]`
         : spell(unique[0]!);
     };
-    // Triplet notes gather here, written at 3/2 of their length, until they fill a whole beat
+    // A tuplet's notes gather here, written longer (a triplet's at 3/2), until they fill a whole beat
     // (bug hunt S; the same "(3:2:n" form lab.notation writes).
     let tuplet: string[] = [];
     let tupletLength = 0;
+    let tupletKind = TUPLETS[0]!;
     const endTuplet = () => {
       if (tuplet.length)
-        tokens.push(`(3:2:${tuplet.length} ${tuplet.join(" ")}`);
+        tokens.push(
+          `(${tupletKind.notes}:${tupletKind.time}:${tuplet.length} ${tuplet.join(" ")}`,
+        );
       tuplet = [];
       tupletLength = 0;
     };
+    let at = 0; // sixteenths written of this bar
     const write = (
       pitches: number[],
       sixteenths: number,
       tieAfter: boolean,
       isRest: boolean,
     ) => {
-      if (isTriplet(sixteenths)) {
-        const written = lengthText(Math.round(sixteenths * 1.5 * 1000) / 1000);
+      const cut = cutAt(at, sixteenths);
+      if (cut !== null) {
+        write(pitches, cut, true, isRest);
+        write(pitches, sixteenths - cut, tieAfter, isRest);
+        return;
+      }
+      at += sixteenths;
+      const kind = tupletOf(sixteenths);
+      if (kind) {
+        if (kind !== tupletKind) endTuplet();
+        tupletKind = kind;
+        const longer = (sixteenths * kind.notes) / kind.time;
+        const written = lengthText(
+          PIECES.find((p) => Math.abs(p - longer) < 1e-3)!,
+        );
         tuplet.push(
           isRest
             ? `z${written}`
