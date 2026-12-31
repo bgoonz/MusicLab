@@ -5,12 +5,15 @@ import type {
   PublishedTool,
 } from "../community/community";
 import { publishedId } from "../community/community";
-import { newDrill } from "./routines";
+import type { ToolRepository } from "../tools/tools";
+import { newDrill, type RoutineRecord } from "./routines";
 import {
   importShared,
   listRecaps,
   recapFrom,
   sharesOfRoutine,
+  copyOf,
+  olderPublished,
   sharingStopped,
   stopSharing,
   toRecap,
@@ -144,6 +147,7 @@ it("says a failed lookup failed, not that a published tool needs publishing", as
       [newDrill({ kind: "tool", id: "t1" }, "Mine", 5)],
       "teacher",
       community,
+      noTools,
     ),
   ).rejects.toThrow("no connection");
 });
@@ -206,6 +210,13 @@ const communityWith = (ids: string[]) =>
       ids.includes(id) ? ({ id } as PublishedTool) : null,
   }) as unknown as CommunityRepository;
 
+const noTools = { get: async () => null };
+const toolsWith = (record: object) =>
+  ({
+    get: async () => ({ id: "tool-1", title: "Mine", ...record }),
+    versions: async () => [{ id: "v3", number: 3 }],
+  }) as unknown as ToolRepository;
+
 describe("toSharedDrills", () => {
   const template = newDrill(
     { kind: "template", file: "interval-ear" },
@@ -227,6 +238,7 @@ describe("toSharedDrills", () => {
       [template, mine],
       "teacher",
       communityWith([publishedId("teacher", "tool-1")]),
+      noTools,
     );
     expect(drills[0]).toMatchObject({
       source: { kind: "template", file: "interval-ear" },
@@ -240,12 +252,63 @@ describe("toSharedDrills", () => {
     });
   });
 
+  it("shares an unchanged copy of someone's published tool as that tool", async () => {
+    const copy = { fromCommunity: true, basedOn: "other_x", versionCount: 1 };
+    const share = (record: object, published = ["other_x"]) =>
+      toSharedDrills(
+        [mine],
+        "teacher",
+        communityWith(published),
+        toolsWith(record),
+      );
+    expect((await share(copy))[0]!.source).toEqual({
+      kind: "community",
+      publishedId: "other_x",
+    });
+    // Changed since, or gone from the Community: it has to be published.
+    await expect(share({ ...copy, versionCount: 2 })).rejects.toThrow(
+      UnpublishedToolsError,
+    );
+    await expect(share(copy, [])).rejects.toThrow(UnpublishedToolsError);
+  });
+
+  it("finds the tools whose published version is older than the teacher's", async () => {
+    const older = (version: number) =>
+      olderPublished(
+        [template, mine, mine],
+        "teacher",
+        { get: async () => ({ version }) } as unknown as CommunityRepository,
+        toolsWith({ currentVersionId: "v3" }),
+      );
+    expect(await older(2)).toEqual([
+      { toolId: "tool-1", title: "Mine", published: 2, current: 3 },
+    ]);
+    expect(await older(3)).toEqual([]);
+  });
+
+  it("finds the copy a student already has, the newest first", () => {
+    const routine = (id: string, from: string | null, createdAt: number) =>
+      ({
+        id,
+        createdAt,
+        ...(from ? { sharedFrom: { id: from, ownerName: "Ana" } } : {}),
+      }) as RoutineRecord;
+    const mineNow = [
+      routine("a", "s1", 1),
+      routine("b", "s1", 2),
+      routine("c", "s2", 3),
+      routine("d", null, 4),
+    ];
+    expect(copyOf("s1", mineNow)?.id).toBe("b");
+    expect(copyOf("s9", mineNow)).toBeUndefined();
+  });
+
   it("names the personal tools that need publishing first", async () => {
     await expect(
-      toSharedDrills([template, mine], "teacher", communityWith([])),
+      toSharedDrills([template, mine], "teacher", communityWith([]), noTools),
     ).rejects.toBeInstanceOf(UnpublishedToolsError);
     await expect(
-      toSharedDrills([mine], "teacher", communityWith([])),
+      toSharedDrills([mine], "teacher", communityWith([]), noTools),
     ).rejects.toThrow(/My comping drill/);
   });
 });
