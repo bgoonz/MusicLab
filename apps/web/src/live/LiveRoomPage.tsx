@@ -19,6 +19,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import {
   setLiveCallInProgress,
+  useLessonStopped,
   useLiveDock,
   type DockView,
 } from "../app/live-dock";
@@ -31,9 +32,11 @@ import {
   addSegment,
   claimSession,
   clearSignals,
+  displayName,
   endRoom,
   joinRoom,
   newSessionId,
+  releaseSession,
   setRecordingBy,
   transcriptText,
   transcriptVtt,
@@ -49,7 +52,7 @@ import { LESSONS } from "../files/layout";
 import { toDateKey } from "../services/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
-import { useCall } from "./useCall";
+import { useCall, type CallStatus } from "./useCall";
 import { closeLiveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
@@ -62,7 +65,14 @@ import { useEchoWatch } from "./useEchoWatch";
 import { EchoNotice } from "./EchoNotice";
 import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
-import { shouldAutoSave, withWholeTranscript } from "./auto-save";
+import {
+  lessonIdForRoom,
+  shouldAutoSave,
+  withWholeTranscript,
+} from "./auto-save";
+import { noticeIsMine, whoRecords } from "./recording";
+import { nameSpeakers } from "./side-names";
+import { sentOrQueued } from "../services/queued-write";
 import { ActionError, useSignOut } from "../app/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
@@ -107,6 +117,8 @@ function RoomSlot({
   const dock = useLiveDock();
   const key = `${roomId}:${user.id}`;
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const stopped = useLessonStopped(key);
+  const [opened, setOpened] = useState(0);
   useLayoutEffect(() => {
     if (!dock) return;
     dock.open({
@@ -117,7 +129,7 @@ function RoomSlot({
       ),
     });
     return () => dock.leave(key);
-  }, [dock, key, db, roomId, user]);
+  }, [dock, key, db, roomId, user, opened]);
   useLayoutEffect(() => {
     dock?.setSlot(key, slot);
     return () => dock?.setSlot(key, null);
@@ -125,6 +137,29 @@ function RoomSlot({
   // Without the dock (a test rendering the page alone), the lesson lives and ends with the page.
   if (!dock)
     return <Room key={key} db={db} roomId={roomId} user={user} view={null} />;
+  if (stopped)
+    return (
+      <main className={c("page narrow")}>
+        <PageHeader
+          art={liveScene}
+          crumbs={[{ label: "Live lessons", to: "/live" }]}
+          title="Live lesson"
+        />
+        <Notice
+          tone="bad"
+          role="alert"
+          data-testid="live-stopped"
+          action={
+            <Button onClick={() => setOpened((n) => n + 1)}>
+              Open it again
+            </Button>
+          }
+        >
+          The lesson stopped working on this page. The other person can stay:
+          the call comes back when you open it again.
+        </Notice>
+      </main>
+    );
   return <div ref={setSlot} style={{ display: "contents" }} />;
 }
 
@@ -143,6 +178,24 @@ function rememberSession(roomId: string, userId: string, session: string) {
     sessionStorage.setItem(sessionKey(roomId, userId), session);
   } catch {
     // Without storage a reload asks once before taking over; nothing else changes.
+  }
+}
+
+/** Set in this browser once this person has been in the call here, so the end of it is saved from here. */
+const joinedKey = (roomId: string, userId: string) =>
+  `practice-lab:live-joined:${roomId}:${userId}`;
+function joinedHere(roomId: string, userId: string) {
+  try {
+    return localStorage.getItem(joinedKey(roomId, userId)) !== null;
+  } catch {
+    return false;
+  }
+}
+function rememberJoined(roomId: string, userId: string) {
+  try {
+    localStorage.setItem(joinedKey(roomId, userId), "1");
+  } catch {
+    // Without storage a lesson that ended while this page was closed is saved with the button.
   }
 }
 
@@ -189,7 +242,7 @@ function Room({
   const [music, setMusic] = useState(true);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
   const [transcribe, setTranscribe] = useState(false);
-  const [segments, setSegments] = useState<TranscriptSegment[]>([]);
+  const [written, setWritten] = useState<TranscriptSegment[]>([]);
 
   // Join (or come back to) the room and claim this side of the call for this tab.
   useEffect(() => {
@@ -228,6 +281,10 @@ function Room({
         if (result.room.status === "open") {
           await claimSession(db, roomId, result.role, session);
           rememberSession(roomId, user.id, session);
+          rememberJoined(roomId, user.id);
+          // Reloaded or closed while recording: nothing is recorded from here now, so the notice goes.
+          if (noticeIsMine(result.room, result.role, displayName(user)))
+            void setRecordingBy(db, roomId, null).catch(() => {});
         }
         if (live) setClaimed(true);
       })
@@ -248,7 +305,7 @@ function Room({
           explainActionError(t("Lost the connection to the lesson."), e),
         ),
     );
-    const stopTranscript = watchTranscript(db, roomId, setSegments, () => {});
+    const stopTranscript = watchTranscript(db, roomId, setWritten, () => {});
     return () => {
       stopRoom();
       stopTranscript();
@@ -256,10 +313,15 @@ function Room({
   }, [db, roomId, role]);
 
   const mySession = role === "host" ? room?.hostSession : room?.guestSession;
+  // After Leave the seat is given back, which isn't another page taking it.
   const superseded =
-    claimed && room?.status === "open" && mySession !== session;
+    claimed && !left && room?.status === "open" && mySession !== session;
   const ended = room?.status === "ended" || left;
   const active = Boolean(role && claimed && room && !ended && !superseded);
+  const [wasActive, setWasActive] = useState(false);
+  useEffect(() => {
+    if (active) setWasActive(true);
+  }, [active]);
 
   const relay = useIceServers(roomId);
   const call = useCall({
@@ -357,28 +419,53 @@ function Room({
   // Recording starts only once the other person has been told: the notice is written first, and if
   // it can't be, nothing is recorded. When recording stops, the notice is cleared.
   const [recordError, setRecordError] = useState("");
+  const myName = displayName(user);
+  const noticeRef = useRef(room?.recordingBy);
+  noticeRef.current = room?.recordingBy;
+  /** Unless the line names the other person by now: they are recording too. */
+  const clearNotice = useCallback(() => {
+    if (noticeRef.current === myName)
+      void setRecordingBy(db, roomId, null).catch(() => {});
+  }, [db, roomId, myName]);
+  const startingRecording = useRef(false);
   const startRecording = useCallback(
     async (mode: "folder" | "browser") => {
+      if (startingRecording.current || recorder.recording) return;
+      startingRecording.current = true;
       setRecordError("");
       // One press does it: the line beside the button says the other person sees it and should be asked.
       try {
-        await setRecordingBy(db, roomId, user.name);
-      } catch {
-        setRecordError(
-          "Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again.",
-        );
-        return;
+        // Offline the notice only waits to be sent: not told in time is not told.
+        const told = await sentOrQueued(
+          setRecordingBy(db, roomId, myName),
+        ).catch(() => false);
+        if (!told) {
+          setRecordError(
+            "Couldn't tell the other person you're recording, so recording didn't start. Check your connection and try again.",
+          );
+          clearNotice();
+          return;
+        }
+        // The folder picker was closed, or it failed: nobody is being recorded.
+        if (!(await recorder.start(mode))) clearNotice();
+      } finally {
+        startingRecording.current = false;
       }
-      await recorder.start(mode);
     },
-    [db, roomId, user.name, recorder],
+    [db, roomId, myName, recorder, clearNotice],
   );
   const wasRecording = useRef(false);
   useEffect(() => {
-    if (wasRecording.current && !recorder.recording)
-      void setRecordingBy(db, roomId, null).catch(() => {});
+    if (wasRecording.current && !recorder.recording) clearNotice();
     wasRecording.current = recorder.recording;
-  }, [recorder.recording, db, roomId]);
+  }, [recorder.recording, clearNotice]);
+  // Both can record at once, and the room has one line for it. When the other person stops, theirs is cleared:
+  // this one says again that it's still recording. Only on an empty line, or the two would replace each other for ever.
+  const noNotice = room !== null && !room.recordingBy;
+  useEffect(() => {
+    if (active && recorder.recording && noNotice)
+      void setRecordingBy(db, roomId, myName).catch(() => {});
+  }, [active, recorder.recording, noNotice, db, roomId, myName]);
 
   // Full screen ends with the call, so the lesson's end isn't hidden behind it.
   const exitFullScreen = fullScreen.exit;
@@ -398,30 +485,61 @@ function Room({
   );
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  /** One lesson per room, whichever device saves it. Set when it was already there, saved somewhere else. */
+  const roomLessonId = lessonIdForRoom(roomId);
+  const foundSaved = useRef(false);
+  const [joined] = useState(() => joinedHere(roomId, user.id));
   // Worked out once per change, not on every render (the call re-renders often while it runs).
+  const { hostId, hostName, guestName = null } = room ?? {};
+  const segments = useMemo(
+    () =>
+      hostId && hostName
+        ? nameSpeakers(written, { hostId, hostName, guestName })
+        : [],
+    [written, hostId, hostName, guestName],
+  );
   const text = useMemo(() => transcriptText(segments), [segments]);
   const lessonDate = room
     ? toDateKey(new Date(room.createdAt))
     : toDateKey(new Date());
   const lessonTitle = room?.title ?? "Live lesson";
 
+  /** The AI's notes, kept until they are saved: a save that failed doesn't cost a second request. */
+  const digested = useRef<{
+    text: string;
+    result: NonNullable<Awaited<ReturnType<typeof cleanup.run>>>;
+  } | null>(null);
   const save = useCallback(
-    async (withAi: boolean) => {
+    async (withAi: boolean, replace = false) => {
       if (saving || !text.trim()) return;
       setSaving(true);
       setSaveError("");
       try {
-        const result = withAi ? await cleanup.run(text) : null;
+        // Undefined when that can't be looked up (offline): then it's saved beside it, never over it.
+        const there = await lessons.get(roomLessonId).catch(() => undefined);
+        if (there) {
+          foundSaved.current = true;
+          localStorage.setItem(savedKey, roomLessonId);
+          setLessonId(roomLessonId);
+          return;
+        }
+        const result = withAi
+          ? digested.current?.text === text
+            ? digested.current.result
+            : await cleanup.run(text, replace)
+          : null;
         if (withAi && !result) return;
+        if (result) digested.current = { text, result };
+        const fresh = newLesson({
+          ownerId: user.id,
+          transcript: text,
+          lessonDate,
+          title: lessonTitle,
+          digest: result?.digest,
+          usage: result?.usage,
+        });
         const lesson = await lessons.save(
-          newLesson({
-            ownerId: user.id,
-            transcript: text,
-            lessonDate,
-            title: lessonTitle,
-            digest: result?.digest,
-            usage: result?.usage,
-          }),
+          there === null ? { ...fresh, id: roomLessonId } : fresh,
         );
         localStorage.setItem(savedKey, lesson.id);
         setLessonId(lesson.id);
@@ -440,6 +558,7 @@ function Room({
       lessonDate,
       lessonTitle,
       savedKey,
+      roomLessonId,
     ],
   );
 
@@ -451,6 +570,7 @@ function Room({
       !shouldAutoSave({
         ended,
         saving,
+        here: wasActive || joined,
         done: autoSaved.current,
         lessonId,
         text,
@@ -459,9 +579,28 @@ function Room({
       return;
     autoSaved.current = true;
     void save(false);
-  }, [ended, saving, lessonId, text, save]);
+  }, [ended, saving, wasActive, joined, lessonId, text, save]);
 
-  // Saved before the end ("Save to Lessons now", or left and rejoined): what was said since is added to
+  // A lesson that was only ever open on another device: the notes saved there open from here too. If there
+  // are none (or they were deleted), saving is up to the buttons.
+  const elsewhereOnly = ended && !lessonId && !wasActive && !joined;
+  useEffect(() => {
+    if (!elsewhereOnly) return;
+    let live = true;
+    lessons
+      .get(roomLessonId)
+      .then((lesson) => {
+        if (!live || !lesson) return;
+        foundSaved.current = true;
+        setLessonId(roomLessonId);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [elsewhereOnly, lessons, roomLessonId]);
+
+  // Saved before the end (a button during the lesson, or left and rejoined): what was said since is added to
   // that lesson, one change after another (the last phrases can arrive after the end). A lesson deleted
   // since stays deleted.
   const topUps = useRef(Promise.resolve());
@@ -471,6 +610,8 @@ function Room({
       try {
         const lesson = await lessons.get(lessonId);
         if (!lesson || !withWholeTranscript(lesson, text)) return;
+        // Saved from "Edit first" or another device: words the musician changed there stay as they are.
+        if (foundSaved.current && !text.startsWith(lesson.transcript)) return;
         await changeLesson(
           lessons,
           lesson,
@@ -491,16 +632,22 @@ function Room({
   }
 
   async function end() {
-    if (recorder.recording) await recorder.stop();
+    // It stops at once; putting the file together carries on after the call, which must not wait for it.
+    if (recorder.recording) void recorder.stop();
     metronome.stop();
+    // The last words go in before the lesson ends and takes no more.
+    transcriber.finish();
     if (role === "host") {
-      await endRoom(db, roomId).catch((e: unknown) =>
-        setProblem(explainActionError(t("Couldn't end the lesson."), e)),
-      );
+      await endRoom(db, roomId).catch((e: unknown) => {
+        setTranscribe(false);
+        setProblem(explainActionError(t("Couldn't end the lesson."), e));
+      });
       void clearSignals(db, roomId).catch(() => {});
     } else {
       call.hangUp();
       setLeft(true);
+      if (role && mySession === session)
+        void releaseSession(db, roomId, role).catch(() => {});
     }
   }
 
@@ -508,11 +655,8 @@ function Room({
   // A call that has started keeps going in a small window while you use the rest of the site (and
   // stays there after it ends, until closed, so the end isn't a surprise). Anything before that (the
   // sound check, a link that didn't work) just closes.
-  const [wasActive, setWasActive] = useState(false);
-  useEffect(() => {
-    if (active) setWasActive(true);
-  }, [active]);
-  const inProgress = active || recorder.recording;
+  // A recording still being put together counts: a reload would leave it in pieces.
+  const inProgress = active || recorder.recording || recorder.busy;
   useEffect(() => {
     setLiveCallInProgress(inProgress);
     return () => setLiveCallInProgress(false);
@@ -538,6 +682,25 @@ function Room({
     await end();
   }
 
+  // Taking the call back (Reconnect, Rejoin) isn't the end of it.
+  const status: CallStatus =
+    active || ended || superseded
+      ? call.status
+      : openError
+        ? "failed"
+        : "starting";
+  const reconnect =
+    call.status === "failed"
+      ? rejoin
+      : status === "failed"
+        ? () => setAttempt((n) => n + 1)
+        : null;
+  // Someone who has gone isn't recording any more, even if their page closed before it could say so.
+  const othersNotice =
+    room && role && !recorder.recording && call.status !== "left"
+      ? whoRecords(room, role)
+      : null;
+
   if (!onPage) {
     if (!floating || !room || !role) return null;
     const otherName = role === "host" ? room.guestName : room.hostName;
@@ -549,7 +712,7 @@ function Room({
           title={room.title}
           other={otherName}
           role={role}
-          call={call}
+          call={{ ...call, status }}
           active={active}
           ended={
             room.status === "ended"
@@ -562,9 +725,7 @@ function Room({
           }
           volume={volume}
           recording={recorder.recording}
-          otherRecording={
-            room.recordingBy && !recorder.recording ? room.recordingBy : null
-          }
+          otherRecording={othersNotice}
           metronome={
             metronome.running
               ? { bpm: metronome.bpm, stop: metronome.stop }
@@ -572,6 +733,7 @@ function Room({
           }
           echo={echo.leaking ? { musicOff, dismiss: echo.dismiss } : null}
           onEnd={() => void endFromWindow()}
+          onReconnect={reconnect}
           onClose={() => closeRef.current?.()}
         />
       </>,
@@ -621,35 +783,34 @@ function Room({
           <PageHeader
             art={liveScene}
             crumbs={[{ label: "Live lessons", to: "/live" }]}
-            title="This lesson is already open with your account"
+            title="This lesson was already opened with your account"
           />
           <p>
             You're signed in as{" "}
             <strong data-help-private>{user.email ?? user.name}</strong>, {side}{" "}
-            of this lesson, and it's open on another device or tab with this
-            account.
+            of this lesson. It's open, or was left open, on another device or
+            tab with this account.
           </p>
           <p>
-            Joining as the other person? Each person needs their own account:
-            sign out here, then sign in with yours. If you just moved to this
-            device, use it here instead.
+            If that was you, use this device: the lesson moves here. Joining as
+            the other person? Each person needs their own account: sign out
+            here, then sign in with yours.
           </p>
           <p className={c("row")}>
             <Button
               variant="primary"
+              data-testid="live-elsewhere-take-over"
+              onClick={() => setTakeOver(true)}
+            >
+              Use this device
+            </Button>
+            <Button
               data-testid="live-elsewhere-sign-out"
               disabled={signingOut.busy}
               onClick={() => void signingOut.signOut()}
             >
               Sign out to join as someone else
             </Button>
-            <button
-              type="button"
-              data-testid="live-elsewhere-take-over"
-              onClick={() => setTakeOver(true)}
-            >
-              Use this device instead
-            </button>
           </p>
           <ActionError error={signingOut.error} />
         </main>
@@ -754,7 +915,7 @@ function Room({
           {!ended && (
             <div className={c("page-header-actions")}>
               <StatusLine
-                status={call.status}
+                status={status}
                 stats={call.stats}
                 other={other}
                 everConnected={call.everConnected}
@@ -762,8 +923,39 @@ function Room({
             </div>
           )}
         </header>
+        {!ended && call.status === "failed" && (
+          <Notice
+            tone="warn"
+            data-testid="live-reconnect"
+            action={
+              <Button
+                variant={call.everConnected ? "primary" : "secondary"}
+                onClick={rejoin}
+              >
+                Reconnect
+              </Button>
+            }
+          >
+            {call.everConnected
+              ? "The call was working, so it's worth trying again first."
+              : "Trying again sometimes helps."}
+          </Notice>
+        )}
         {!ended && (
           <RelayNote relay={relay} failed={call.status === "failed"} />
+        )}
+        {openError !== null && !claimed && (
+          <Notice
+            tone="bad"
+            role="alert"
+            action={
+              <Button onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
+          >
+            {explainActionError("Couldn't reconnect.", openError)}
+          </Notice>
         )}
         {!ended &&
           call.canSmooth &&
@@ -812,14 +1004,14 @@ function Room({
           </Notice>
         )}
 
-        {room.recordingBy && !recorder.recording && !ended && (
+        {othersNotice && !ended && (
           <Notice
             className={c("rec-notice")}
             role="status"
             data-testid="other-recording"
           >
             <span className={c("rec-dot")} aria-hidden="true" />{" "}
-            <span data-help-private>{room.recordingBy}</span> is recording this
+            <span data-help-private>{othersNotice}</span> is recording this
             lesson.
           </Notice>
         )}
@@ -863,26 +1055,27 @@ function Room({
                       Exit full screen
                     </Button>
                   )}
-                  {fullScreen.on && room.recordingBy && !recorder.recording && (
+                  {fullScreen.on && othersNotice && (
                     <Notice
                       className={c("rec-notice full-notice")}
                       role="status"
                     >
                       <span className={c("rec-dot")} aria-hidden="true" />{" "}
-                      <span data-help-private>{room.recordingBy}</span> is
-                      recording this lesson.
+                      <span data-help-private>{othersNotice}</span> is recording
+                      this lesson.
                     </Notice>
                   )}
                   <Stage
                     remote={call.remote}
                     local={call.local}
                     cameraOn={call.cameraOn}
-                    status={call.status}
+                    status={status}
                     other={other}
                     sharing={call.sharing}
                     volume={volume}
                     micOn={call.micOn}
                     onUnmute={call.toggleMic}
+                    keys
                   />
                   {echo.leaking && (
                     <EchoNotice
@@ -894,26 +1087,19 @@ function Room({
                   <div className={c("controls")}>
                     <button
                       type="button"
-                      aria-pressed={!call.micOn}
                       title="M"
                       data-testid="live-mute"
                       onClick={call.toggleMic}
                     >
                       {call.micOn ? "Mute" : "Unmute"}
                     </button>
-                    <button
-                      type="button"
-                      aria-pressed={!call.cameraOn}
-                      title="V"
-                      onClick={call.toggleCamera}
-                    >
+                    <button type="button" title="V" onClick={call.toggleCamera}>
                       {call.cameraOn ? "Camera off" : "Camera on"}
                     </button>
                     {call.canShare && (
                       <button
                         type="button"
                         className={c(call.sharing && "on")}
-                        aria-pressed={call.sharing}
                         data-testid="live-share"
                         title="Show your screen (sheet music, a score, a DAW) instead of your camera"
                         disabled={
@@ -927,7 +1113,6 @@ function Room({
                     <button
                       type="button"
                       className={c(music && "on")}
-                      aria-pressed={music}
                       title="Music mode sends full-range stereo without the speech filters that mute sustained notes. Both people need headphones."
                       onClick={() => setMusic(!music)}
                     >
@@ -935,7 +1120,6 @@ function Room({
                     </button>
                     <button
                       type="button"
-                      aria-pressed={transcribe}
                       onClick={() => setTranscribe(!transcribe)}
                       disabled={!transcriber.supported}
                     >
@@ -1040,6 +1224,7 @@ function Room({
               </>
             ) : (
               <Notice
+                role="status"
                 action={
                   room.status === "open" && (
                     <Button onClick={rejoin}>Rejoin</Button>
@@ -1166,9 +1351,7 @@ function Room({
                         data-testid="live-save-lesson"
                         onClick={() => void save(true)}
                       >
-                        {ended
-                          ? "Save to Lessons with AI"
-                          : "Save to Lessons now"}
+                        Save to Lessons with AI
                       </Button>
                     )}
                     <Button
@@ -1189,6 +1372,7 @@ function Room({
                         transcript: text,
                         title: lessonTitle,
                         lessonDate,
+                        lessonId: roomLessonId,
                       },
                     })
                   }
@@ -1199,13 +1383,14 @@ function Room({
               {!lessonId && text && (
                 <p className={c("small")} data-testid="live-keep-note">
                   The transcript here is deleted after {LIVE_KEEP_DAYS} days.{" "}
-                  <strong>Save it to Lessons</strong> to keep it, with notes and
-                  a practice plan you can turn into a routine.
+                  <strong>Save it to Lessons</strong> to keep it.
+                  {!aiOff &&
+                    " With AI, you also get notes and a practice plan you can turn into a routine."}
                 </p>
               )}
               <CleanupStatus
                 state={cleanup.state}
-                onReplace={cleanup.replaceRunning}
+                onReplace={() => void save(true, true)}
               />
               {saveError && (
                 <Notice tone="bad" role="alert">
@@ -1252,7 +1437,6 @@ const TranscriptLines = memo(function TranscriptLines({
       ref={box}
       className={c("lines")}
       data-testid="transcript-lines"
-      aria-live="polite"
       data-help-private
       onScroll={(event) => {
         const el = event.currentTarget;

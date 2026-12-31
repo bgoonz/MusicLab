@@ -5,6 +5,7 @@ import type { Locks } from "./sync-locks";
 import {
   CloudError,
   atPlace,
+  placeFor,
   placeKey,
   reasonOf,
   safePlace,
@@ -81,6 +82,8 @@ export interface SyncStatus {
   syncedAt: number | null;
   /** The cloud's list has arrived, or the first try for it has ended: what My files shows now is what there is. */
   heard: boolean;
+  /** Goes up each time something from the cloud was written down here. */
+  news: number;
 }
 
 export type SyncEvent =
@@ -192,6 +195,7 @@ export class SyncEngine {
     full: false,
     syncedAt: null,
     heard: false,
+    news: 0,
   };
 
   constructor(options: EngineOptions) {
@@ -474,10 +478,14 @@ export class SyncEngine {
         } else drop.push(record.key);
       }
       const cloudOnly = new Map<string, SyncRecord>();
-      for (const record of records) {
-        const place = record.cloud && !record.local && shownPlace(record);
-        if (place) cloudOnly.set(placeKey(place), record);
-      }
+      const absent = records.filter(
+        (record) => record.cloud && !record.local && !record.trash,
+      );
+      for (const record of absent)
+        cloudOnly.set(placeKey(shownPlace(record)!), record);
+      // Under the cloud's own name too, which a file that comes back here may have, safe for every disk or not.
+      for (const record of absent)
+        cloudOnly.set(placeKey(cloudPlace(record)!), record);
       for (const file of found.values()) {
         const copy = copyOf(file);
         // A download cut off before it was written down, or a file put back: the same one, not a new one.
@@ -587,7 +595,7 @@ export class SyncEngine {
   async #pull(): Promise<void> {
     const { index } = this.#options;
     const { latest, cursor, whole } = await this.#changes();
-    await this.change(async () => {
+    const news = await this.change(async () => {
       const records = new Map(
         (await index.all()).map((record) => [record.key, record]),
       );
@@ -637,14 +645,15 @@ export class SyncEngine {
       }
       await this.#settleNames(records);
       await this.#lineUp(records);
-      await index.write({
-        put: [...records.values()].filter(
-          (record) => before.get(record.key) !== record,
-        ),
-        drop: [...before.keys()].filter((key) => !records.has(key)),
-        cursor,
-      });
+      const put = [...records.values()].filter(
+        (record) => before.get(record.key) !== record,
+      );
+      const drop = [...before.keys()].filter((key) => !records.has(key));
+      await index.write({ put, drop, cursor });
+      return put.length + drop.length > 0;
     });
+    // Shown now: what comes next may be an upload of many minutes. The first time, `heard` says it.
+    if (news && this.#status.heard) this.#set({ news: this.#status.news + 1 });
   }
 
   /** A file we hadn't heard of: the same one is already here, or it is only in the cloud so far. */
@@ -652,10 +661,11 @@ export class SyncEngine {
     file: CloudFile,
     records: Iterable<SyncRecord>,
   ): Promise<SyncRecord> {
-    const key = placeKey(safePlace(file));
+    // Here it may have the cloud's own name, or the safe one.
+    const keys = [placeKey(file), placeKey(safePlace(file))];
     for (const record of records) {
       if (record.cloud || !record.local || record.trash) continue;
-      if (placeKey(record.local) !== key) continue;
+      if (!keys.includes(placeKey(record.local))) continue;
       if (await this.#holds(record.local, file))
         return { ...record, cloud: file, kept: false, ...DONE };
     }
@@ -705,19 +715,27 @@ export class SyncEngine {
   /** Moves the copy here to where the cloud's file went; it stays put if that can't be done. */
   async #follow(copy: LocalCopy, place: Place): Promise<LocalCopy> {
     const { local } = this.#options;
-    const to = safePlace(place);
+    const to = placeFor(copy, place);
     let at = copy;
     // Edited since the folder was looked at: moving it now would hide that from the next look.
     if (!(await this.#unchanged(copy))) return copy;
     try {
-      if (!samePath(at.path, to.path))
+      if (!samePath(at.path, to.path)) {
         at = copyOf(await local.move(entryOf(at), to.path));
+        await this.#emptied(copy.path);
+      }
       if (at.name !== to.name)
         at = copyOf(await local.rename(entryOf(at), to.name));
     } catch {
       // Another name here than in the cloud does no harm: they are matched by id.
     }
     return at;
+  }
+
+  /** The last file went from a folder because it did in the cloud: the folder is gone there too. */
+  async #emptied(path: readonly string[]) {
+    // One that stays does no harm.
+    await this.#options.local.dropIfEmpty?.(path).catch(() => {});
   }
 
   /** The same file under another id, only in the cloud, when two browsers uploaded one copy. */
@@ -752,6 +770,7 @@ export class SyncEngine {
       try {
         if (!(await this.#unchanged(record.local))) return alone;
         await this.#options.local.remove(entryOf(record.local));
+        await this.#emptied(record.local.path);
         return null;
       } catch {
         // Couldn't be deleted: kept.
@@ -807,7 +826,7 @@ export class SyncEngine {
     for (const record of records.values()) {
       if (!record.local || !record.cloud || record.want || record.trash)
         continue;
-      const to = safePlace(record.cloud);
+      const to = placeFor(record.local, record.cloud);
       if (placeKey(to) === placeKey(record.local)) continue;
       const taken =
         [...records.values()].some((other) => {
@@ -818,7 +837,7 @@ export class SyncEngine {
           (name) => placeKey({ path: to.path, name }) === placeKey(to),
         );
       if (taken) continue;
-      const local = await this.#follow(record.local, to);
+      const local = await this.#follow(record.local, record.cloud);
       records.set(record.key, { ...record, local });
     }
   }

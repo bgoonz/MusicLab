@@ -178,7 +178,12 @@ export function createMediaTranscriber(
       ...(onProgress ? { onProgress } : {}),
     };
     if (range.instruments) {
-      if (!env.parts || env.mayHearParts?.() === false)
+      // A video link's sound stays on this device: never sent to be written, as it's never sent to be separated.
+      if (
+        !env.parts ||
+        env.mayHearParts?.() === false ||
+        player.source === "link"
+      )
         throw new Error(NO_PARTS_MESSAGE);
       if (to - from > TRANSCRIBE_LIMITS.songSeconds)
         throw new Error(

@@ -23,6 +23,7 @@ export interface BassNote {
 /** Bass register: E1 (28) to G3 (55). */
 const LOW = 28;
 const HIGH = 55;
+const EPS = 1e-6;
 
 /**
  * A degree in a rhythm cell: R root, 5 fifth, 8 octave, 3 third, 7 seventh, 6 sixth, b7 flat seventh
@@ -274,14 +275,23 @@ export function chordParts(symbol: string) {
 }
 
 /**
+ * The chord's own third and fifth, as semitones above its root: a sus chord's fourth or second stands in
+ * for the third, a power chord has only its fifth, and the fifth is flat or sharp when the chord's is.
+ */
+export function chordSteps({ semis }: { semis: ReadonlySet<number> }) {
+  const fifth = [7, 6, 8].find((s) => semis.has(s)) ?? 7;
+  const third = [4, 3, 5, 2].find((s) => semis.has(s)) ?? fifth;
+  return { third, fifth };
+}
+
+/**
  * The note that answers the root in a two-beat bass: the chord's own fifth (flat or sharp when the chord
  * has it so), or, over a slash bass (A7/C#), the chord's root. Below `root`, or above it when that would
  * go under `low`. Pure.
  */
 export function answerBelow(symbol: string, root: number, low = LOW): number {
   const p = chordParts(symbol);
-  const fifth =
-    !p || p.semis.has(7) ? 7 : p.semis.has(6) ? 6 : p.semis.has(8) ? 8 : 7;
+  const fifth = p ? chordSteps(p).fifth : 7;
   const pc = !p || p.bass === p.tonic ? root + fifth : p.tonic;
   const up = (((pc - root) % 12) + 12) % 12;
   return root - (12 - up) >= low ? root - (12 - up) : root + up;
@@ -307,8 +317,30 @@ export interface BassBarOptions {
 }
 
 /**
+ * A cell in a longer segment (5/4, 6/8): it begins again after its four beats, and its approach into the
+ * next chord waits for the end (the root holds its place in the middle).
+ */
+function longCell(cell: BassCell[], beats: number): BassCell[] {
+  const lead = cell.find(([, degree]) => degree === "A");
+  const leadAt = lead ? beats - 4 + lead[0] : beats;
+  const notes: BassCell[] = [];
+  for (let from = 0; from < beats; from += 4)
+    for (const [beat, degree, ...rest] of cell)
+      if (from + beat < leadAt - EPS)
+        notes.push([from + beat, degree === "A" ? "R" : degree, ...rest]);
+  if (lead) notes.push([leadAt, "A", lead[2], lead[3]]);
+  // Nothing rings into the note after it.
+  return notes.map(([beat, degree, duration, ...rest], i) => [
+    beat,
+    degree,
+    Math.min(duration, (notes[i + 1]?.[0] ?? beats) - beat),
+    ...rest,
+  ]);
+}
+
+/**
  * The bass notes for one chord segment in a style. Cells are written for 4/4: a shorter segment keeps
- * the notes that fit and ends on an approach. Pure.
+ * the notes that fit and ends on an approach, a longer one begins the cell again. Pure.
  */
 export function bassLine(
   style: BassStyle,
@@ -348,11 +380,15 @@ export function bassLine(
         velocity: 0.8,
       },
     ];
-    if (beats >= 4) {
+    // Every second beat, to the end of a longer bar (5/4, 6/8).
+    for (let beat = 2; beats >= 4 && beat < beats - EPS; beat += 2) {
       notes.push({
-        beat: 2,
-        midi: style === "two-beat" ? answerBelow(symbol, root) : root,
-        duration: 1.9,
+        beat,
+        midi:
+          style === "two-beat" && beat % 4 === 2
+            ? answerBelow(symbol, root)
+            : root,
+        duration: Math.min(1.9, (beats - beat) * 0.95),
         velocity: 0.62,
       });
     }
@@ -362,14 +398,7 @@ export function bassLine(
   const n = chordParts(next) ?? p;
   const changes = n.bass !== p.bass || next !== symbol;
   const target = nearestInBass(n.bass, root);
-  const third = p.semis.has(4) ? 4 : p.semis.has(3) ? 3 : 4;
-  const fifth = p.semis.has(7)
-    ? 7
-    : p.semis.has(6)
-      ? 6
-      : p.semis.has(8)
-        ? 8
-        : 7;
+  const { third, fifth } = chordSteps(p);
   const seventh = p.semis.has(10) ? 10 : p.semis.has(11) ? 11 : 10;
   // Over a slash chord (C/G) the bass is already a chord tone: it stays on it, as a pedal.
   const pedal = p.bass !== p.tonic;
@@ -428,7 +457,12 @@ export function bassLine(
   const chosen = options.choose ? options.choose(cells) : bar;
   const cell =
     cells[((Math.floor(chosen) % cells.length) + cells.length) % cells.length]!;
-  const fitted = beats >= 4 ? cell : cell.filter(([b]) => b < beats - 1e-6);
+  const fitted =
+    beats > 4
+      ? longCell(cell, beats)
+      : beats === 4
+        ? cell
+        : cell.filter(([b]) => b < beats - 1e-6);
   const notes = fitted.map(([beat, degree, duration, velocity, muted]) => ({
     beat,
     midi: resolve(degree, beat),

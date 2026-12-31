@@ -72,7 +72,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     name: "Claude Haiku 5.5",
     tag: msg("Small and cheap"),
     bestFor:
-      "Simple tools and quick fixes. The calendar planner uses it by default.",
+      "Simple tools and quick fixes. The calendar planner uses it when Auto can't choose.",
     watchOut:
       "Not in our comparison yet; may struggle with large or tricky tools.",
   },

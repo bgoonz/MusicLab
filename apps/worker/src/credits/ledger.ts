@@ -756,6 +756,16 @@ export class CreditLedger {
     return row?.n ?? 0;
   }
 
+  /** Ask all of an account's running paid requests to stop, as Cancel does for one (FreeStore.cancelRunResult). */
+  async stopPaidRuns(uid: string) {
+    await this.db
+      .prepare(
+        "UPDATE run_results SET cancel = 1 WHERE uid = ? AND paid = 1 AND status = 'running'",
+      )
+      .bind(uid)
+      .run();
+  }
+
   /** Release holds whose requests never settled, without charging. */
   async expireStale(now: number) {
     for (;;) {

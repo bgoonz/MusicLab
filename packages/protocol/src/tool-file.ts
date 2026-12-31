@@ -20,16 +20,24 @@ export const LAB_TOOL_TYPE = "application/lab-tool";
 const TOOL_TAG =
   /<script\s+type=["']application\/lab-tool["']\s*>([\s\S]*?)<\/script>/i;
 
-/** Hide a closing script tag so the tool source can sit inside the export wrapper. */
+/**
+ * Hide a closing script tag so the tool source can sit inside the export wrapper. A tag the tool's own code
+ * already writes with backslashes gets one more, so extractEmbeddedTool gives back exactly what went in.
+ */
 export function embedToolSource(source: string): string {
-  return source.replace(/<\/script/gi, "<\\/script");
+  return source.replace(/<(\\*\/script)/gi, "<\\$1");
 }
 
-/** Undo {@link embedToolSource}. */
+/** Undo {@link embedToolSource}: also what the player in a downloaded tool runs (packages/sdk standalone.ts). */
+export function unembedToolSource(source: string): string {
+  return source.replace(/<\\(\\*\/script)/gi, "<$1");
+}
+
+/** The tool file inside a downloaded tool's page, or null when `source` isn't one. */
 export function extractEmbeddedTool(source: string): string | null {
   const wrapped = TOOL_TAG.exec(source);
   if (!wrapped) return null;
-  return (wrapped[1] ?? "").replace(/<\\\/script/gi, "</script");
+  return unembedToolSource(wrapped[1] ?? "");
 }
 
 export class ToolFileError extends Error {

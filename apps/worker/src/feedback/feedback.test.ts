@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createFeedbackApp,
   FEEDBACK_LIMITS,
+  forgetOldSends,
   issueBody,
   issueTitle,
   messageHasSecret,
@@ -9,12 +10,13 @@ import {
 } from "./feedback";
 import { d1 } from "../test-d1";
 
-function setup(token = "t0ken", db = d1()) {
+function setup(token = "t0ken", db = d1(), hashSecret = "s3cret") {
   const calls: { url: string; init: RequestInit }[] = [];
   const app = createFeedbackApp({
     appOrigins: ["https://practicelabmusic.com"],
     repo: "owner/repo",
     token,
+    hashSecret,
     db,
     now: () => new Date("2026-12-01T10:00:00Z"),
     fetch: (async (url: string, init: RequestInit) => {
@@ -68,11 +70,51 @@ describe("feedback issues", () => {
     const { calls, post } = setup();
     for (let i = 0; i < FEEDBACK_LIMITS.perSenderPerHour; i++)
       expect((await post({ message: `idea ${i}` })).status).toBe(200);
-    expect((await post({ message: "one more" })).status).toBe(429);
+    const refused = await post({ message: "one more" });
+    expect(refused.status).toBe(429);
+    // Nothing files it later, and the Worker can't know whether the email was sent.
+    expect(await refused.text()).not.toMatch(/later|email/);
     expect((await post({ message: "someone else" }, "5.6.7.8")).status).toBe(
       200,
     );
     expect(calls).toHaveLength(FEEDBACK_LIMITS.perSenderPerHour + 1);
+  });
+
+  it("keeps nothing a sender's address can be found from without the Worker's secret", async () => {
+    const kept = async (secret: string) => {
+      const db = d1();
+      await setup("t0ken", db, secret).post({ message: "Hi" });
+      const row = await db
+        .prepare("SELECT sender FROM feedback_sends")
+        .first<{ sender: string }>();
+      return row!.sender;
+    };
+    const plain = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode("practice-lab-feedback:1.2.3.4"),
+    );
+    const sender = await kept("s3cret");
+    expect(sender).toMatch(/^[0-9a-f]{24}$/);
+    expect(Buffer.from(plain).toString("hex").slice(0, 24)).not.toBe(sender);
+    expect(await kept("s3cret")).toBe(sender);
+    expect(await kept("another")).not.toBe(sender);
+    // Without a secret it still isn't the plain hash.
+    expect(Buffer.from(plain).toString("hex").slice(0, 24)).not.toBe(
+      await kept(""),
+    );
+  });
+
+  it("forgets who sent what after two days, without another message", async () => {
+    const db = d1();
+    await setup("t0ken", db).post({ message: "Hi" });
+    const left = async () =>
+      (await db
+        .prepare("SELECT COUNT(*) AS n FROM feedback_sends")
+        .first<{ n: number }>())!.n;
+    await forgetOldSends(db, new Date("2026-12-03T09:00:00Z"));
+    expect(await left()).toBe(1);
+    await forgetOldSends(db, new Date("2026-12-03T11:00:00Z"));
+    expect(await left()).toBe(0);
   });
 
   it("keeps to the limit when messages arrive at the same moment", async () => {

@@ -1,6 +1,7 @@
 import { intlLocale, msg, t, tn } from "../i18n";
 import { apiFetch, parseToolFile, type Tool } from "@practice-lab/protocol";
 import { downloadBlob } from "../services/download";
+import { explainError } from "../app/load-state";
 import { showNotice, showUndo } from "../app/undo";
 import {
   asNewTool,
@@ -13,11 +14,18 @@ import { zipStored } from "./zip";
 const PLAIN_TOOL_BYTES = 300_000;
 const EXPORTED_TOOL_BYTES = 8_000_000;
 
+/** A failure already in the musician's words, shown as it is; any other is explained (whyFileFailed). */
+export class PlainFileError extends Error {}
+
+/** Why an import or export failed, never in the browser's or Firebase's own words. */
+export const whyFileFailed = (error: unknown): string =>
+  error instanceof PlainFileError ? error.message : explainError(error);
+
 const PLAYER_ERROR = msg("The tool player didn't load. Try the export again.");
 
 async function loadToolRuntime() {
   const runtime = await apiFetch("read", "/lab-standalone.js");
-  if (!runtime.ok) throw new Error(t(PLAYER_ERROR));
+  if (!runtime.ok) throw new PlainFileError(t(PLAYER_ERROR));
   return runtime.text();
 }
 
@@ -35,9 +43,7 @@ export async function downloadTool(tool: Tool) {
       new Blob([html], { type: "text/html" }),
     );
   } catch (error) {
-    showNotice(
-      error instanceof Error ? error.message : t("The export didn't finish."),
-    );
+    showNotice(`${t("The export didn't finish.")} ${whyFileFailed(error)}`);
   }
 }
 
@@ -75,7 +81,8 @@ export function buildToolsZip(
   render: (tool: Tool) => string,
   modified = new Date(),
 ): Uint8Array {
-  if (entries.length === 0) throw new Error(t("There are no tools to export."));
+  if (entries.length === 0)
+    throw new PlainFileError(t("There are no tools to export."));
   const used = new Set<string>();
   return zipStored(
     entries.map(({ title, tool }) => ({
@@ -165,10 +172,10 @@ export async function importToolFile(
   choose?: (existing: ToolRecord) => Promise<ImportChoice>,
 ): Promise<ToolRecord | null> {
   if (file.size > EXPORTED_TOOL_BYTES)
-    throw new Error(t("That file is too large to be a tool file."));
+    throw new PlainFileError(t("That file is too large to be a tool file."));
   const text = await file.text();
   if (file.size > PLAIN_TOOL_BYTES && !text.includes("application/lab-tool")) {
-    throw new Error(t("That file is too large to be a tool file."));
+    throw new PlainFileError(t("That file is too large to be a tool file."));
   }
   const parsed = parseToolFile(text);
   const found = templateIds.has(parsed.manifest.id)

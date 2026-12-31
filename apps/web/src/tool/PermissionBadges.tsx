@@ -26,10 +26,10 @@ const TITLES: Partial<Record<Permission, string>> = {
     "You open a file on this device; it plays in the app and is never uploaded.",
   ),
   media: msg(
-    "You open a file on this device; it plays in the app and is never uploaded.",
+    "You open a file on this device; it plays in the app. It stays on this device unless you ask to separate a song's instruments or to write each one apart: then the song is sent to Practice Lab's service for that.",
   ),
   export: msg(
-    "The app asks you before saving each file, and names the file and its kind.",
+    "A file is saved only when you press Save. For a tool that isn't Practice Lab's own, the app asks first and names the file and its kind.",
   ),
   record: msg(
     "The app records and shows a red indicator while it does; takes stay on this device.",

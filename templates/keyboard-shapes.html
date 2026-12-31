@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 6,
+    "version": 7,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -551,8 +551,9 @@
   );
   const bestKey = () => `${mode}-${mode === "scales" ? "name" : direction}`;
 
+  let kept = null; // what the musician had saved
   function preferences() {
-    return {
+    const now = {
       mode,
       direction,
       intervalSet: setValue("intervals"),
@@ -568,6 +569,10 @@
       bests,
       tally: tally.toJSON(),
     };
+    // A routine's own settings never replace the musician's: only what a routine can't set is saved then.
+    if (lab.settings.preset)
+      for (const key of Object.keys(lab.settings.values)) delete now[key];
+    return lab.settings.preset ? { ...kept, ...now } : now;
   }
   const chosenSets = { intervals: "all", scales: "majmin", chords: "triads" };
   const setValue = (kind) =>
@@ -778,7 +783,10 @@
 
   function pickItem() {
     const pool = allowed();
-    const review = REVIEW.filter((item) => item.kind === mode);
+    // Only those that can be answered: a choice added for one would give it away.
+    const review = REVIEW.filter(
+      (item) => item.kind === mode && pool.includes(item),
+    );
     if (!challenge && review.length && lab.random.chance(0.5))
       return lab.random.pick(review);
     return tally.pick(pool, (item) => item.label, current?.item);
@@ -860,6 +868,7 @@
   // ---------- Asking ----------
   function play(q = current) {
     if (!q) return;
+    lab.sound.cancelScheduled(); // the last shape may still be sounding
     const notes = q.midis;
     if (q.item.kind === "scales") {
       lab.sound.sequence(notes, { gap: 0.28, duration: 0.4 });
@@ -1125,13 +1134,9 @@
       // Show a right one, near where they played.
       const near =
         pressed[0] - ((((pressed[0] - current.rootPc) % 12) + 12) % 12);
-      const fit =
-        near + current.item.semis[current.item.semis.length - 1] <= high &&
-        near >= low
-          ? near
-          : current.midis[0];
+      const fits = near >= low && near + current.item.semis.at(-1) <= high;
       keys.highlight(
-        current.item.semis.map((s) => fit + s),
+        fits ? current.item.semis.map((s) => near + s) : current.midis,
         "hint",
       );
     }
@@ -1232,7 +1237,7 @@
     $("best").textContent = bests[bestKey()] ?? 0;
     $("feedback").textContent = record
       ? `New best: ${score} in 60 seconds!`
-      : `${score} in 60 seconds. Best: ${bests[bestKey()]}.`;
+      : `${score} in 60 seconds. Best: ${bests[bestKey()] ?? 0}.`;
     $("feedback").className = `lab-feedback ${record ? "lab-good" : ""}`;
     lab.announce($("feedback").textContent);
     lab.sound.sequence(record ? ["C5", "E5", "G5", "C6"] : ["G4", "C5"], {
@@ -1393,6 +1398,7 @@
   // A routine opens it with its own settings; otherwise the player's last ones.
   apply(lab.settings.values);
   lab.load().then((saved) => {
+    kept = saved;
     tally = lab.tally(saved?.tally);
     if (saved?.bests && typeof saved.bests === "object") bests = saved.bests;
     if (saved?.custom && typeof saved.custom === "object") {

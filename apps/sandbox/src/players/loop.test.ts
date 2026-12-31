@@ -47,7 +47,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function player(gap: number) {
+async function player(gap: number, slow = false) {
   const { createLoopPlayer } = await import("./loop");
   const controls = createLoopPlayer("youtube", {
     source: { provider: "youtube", id: "abcdefghijk" },
@@ -69,8 +69,16 @@ async function player(gap: number) {
     rate: () => 1,
     setRate() {},
   };
+  if (slow)
+    controls.status(
+      "YouTube took too long to respond. Try reopening it.",
+      true,
+    );
+  const early = app.state;
   controls.attach(driver);
   return {
+    controls,
+    early,
     at(seconds: number) {
       time = seconds;
     },
@@ -97,4 +105,23 @@ it("still repeats the passage after a pause during the gap", async () => {
   expect(app.state).toMatchObject({ passes: 2, playing: false });
   vi.advanceTimersByTime(2_000);
   expect(app.state).toMatchObject({ time: 10, playing: true });
+});
+
+it("a slow start's error goes once the player is here", async () => {
+  const { early } = await player(0, true);
+  expect(early).toMatchObject({
+    loaded: false,
+    error: expect.stringMatching(/too long/),
+  });
+  expect(app.state).toMatchObject({ loaded: true });
+  expect(app.state).not.toHaveProperty("error");
+});
+
+it("a player's error goes once it plays after all", async () => {
+  const { controls } = await player(0);
+  controls.status("YouTube couldn't play this video here.", true);
+  expect(app.state).toHaveProperty("error");
+  command({ action: "play" });
+  expect(app.state).toMatchObject({ playing: true });
+  expect(app.state).not.toHaveProperty("error");
 });

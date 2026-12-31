@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Role } from "../services/live";
-import { liveAudio, outputDelay, resumeLiveAudio } from "./audio";
+import { liveAudio, resumeLiveAudio } from "./audio";
+import { ClickTrack } from "./click-track";
 
 /**
  * A metronome both people hear at the same moment, played locally on each side, so the network
@@ -31,6 +32,52 @@ export interface MetronomeState {
 }
 
 const LEAD_MS = 800;
+/** The tempo box's range (LiveRoomPage) and the bars a click can count. */
+const BPM = { min: 30, max: 260 };
+const MAX_BEATS = 16;
+/** A clock can be hours out until it is lined up, never days. */
+const DAY_MS = 24 * 60 * 60_000;
+
+/** A time in ms since 1970, small enough to count on from. */
+const isTime = (value: unknown): value is number =>
+  typeof value === "number" && value > 0 && value < 1e14;
+
+/**
+ * A metronome message from the other side, or null for anything else. It comes straight from their browser, and
+ * one odd number (a tempo below zero, a start in the year 30000) would keep this tab counting clicks for ever.
+ */
+export function readMessage(data: unknown): Message | null {
+  let value: Record<string, unknown> | null;
+  try {
+    value = JSON.parse(String(data)) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+  switch (value?.t) {
+    case "ping":
+      return isTime(value.a) ? { t: "ping", a: value.a } : null;
+    case "pong":
+      return isTime(value.a) && isTime(value.b)
+        ? { t: "pong", a: value.a, b: value.b }
+        : null;
+    case "start": {
+      const { bpm, beats, at } = value;
+      return typeof bpm === "number" &&
+        bpm >= BPM.min &&
+        bpm <= BPM.max &&
+        Number.isInteger(beats) &&
+        (beats as number) >= 1 &&
+        (beats as number) <= MAX_BEATS &&
+        isTime(at)
+        ? { t: "start", bpm, beats: beats as number, at }
+        : null;
+    }
+    case "stop":
+      return { t: "stop" };
+    default:
+      return null;
+  }
+}
 
 /** One NTP-style sample: how far the remote clock is ahead, given send, remote and receive times. */
 export function clockOffset(
@@ -78,60 +125,34 @@ export function useSharedMetronome(
   /** The running pattern in this side's clock, so a tempo change can land on its next beat. */
   const pattern = useRef<{ start: number; beatMs: number } | null>(null);
 
+  const clicks = useRef<ClickTrack | null>(null);
+
   const stopLocal = useCallback(() => {
     clearInterval(timer.current);
     timer.current = undefined;
+    clicks.current?.takeBack();
+    clicks.current = null;
     pattern.current = null;
     setState((s) => ({ ...s, running: false, startedAt: null }));
   }, []);
 
-  /**
-   * Click from `hostStart` (host clock, ms) at `bpm`. The start is turned into a time on the audio
-   * clock once and every beat is counted from there, so the clicks never drift or jitter with the
-   * main thread; they are played early by the output delay (Bluetooth headphones add 150 ms or more),
-   * so both people hear the beat at the agreed moment rather than when their speakers get round to it.
-   */
+  /** Click from `hostStart` (host clock, ms) at `bpm` (ClickTrack). */
   const startLocal = useCallback(
     (bpm: number, beats: number, hostStart: number) => {
       clearInterval(timer.current);
       const { context, clickBus } = liveAudio();
       resumeLiveAudio();
       const localStart = hostStart - offset.current;
-      const beatMs = 60_000 / bpm;
-      const beatSec = beatMs / 1000;
-      const anchor =
-        context.currentTime +
-        (localStart - Date.now()) / 1000 -
-        outputDelay(context);
-      let next = Math.max(
-        0,
-        Math.ceil((context.currentTime - anchor) / beatSec),
-      );
-      const schedule = () => {
-        // A wider window while the tab is hidden, where timers run late.
-        const horizon =
-          context.currentTime +
-          (document.visibilityState === "hidden" ? 1.2 : 0.25);
-        for (
-          let when = anchor + next * beatSec;
-          when < horizon;
-          when = anchor + ++next * beatSec
-        ) {
-          if (when < context.currentTime) continue;
-          const osc = context.createOscillator();
-          const gain = context.createGain();
-          osc.frequency.value = next % beats === 0 ? 1600 : 1000;
-          gain.gain.setValueAtTime(0.0001, when);
-          gain.gain.exponentialRampToValueAtTime(0.8, when + 0.002);
-          gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);
-          osc.connect(gain).connect(clickBus);
-          osc.start(when);
-          osc.stop(when + 0.08);
-        }
-      };
+      const track = new ClickTrack(context, clickBus, localStart, bpm, beats);
+      // The old tempo's clicks give way where the new one starts (the same beat isn't heard twice).
+      clicks.current?.takeBack(track.startsAt - 0.02);
+      clicks.current = track;
+      // A wider window while the tab is hidden, where timers run late.
+      const schedule = () =>
+        track.schedule(document.visibilityState === "hidden" ? 1.2 : 0.25);
       schedule();
       timer.current = setInterval(schedule, 50);
-      pattern.current = { start: localStart, beatMs };
+      pattern.current = { start: localStart, beatMs: 60_000 / bpm };
       setState((s) => ({
         ...s,
         running: true,
@@ -156,12 +177,8 @@ export function useSharedMetronome(
       if (channel.readyState === "open") channel.send(JSON.stringify(message));
     };
     const onMessage = (event: MessageEvent) => {
-      let message: Message;
-      try {
-        message = JSON.parse(String(event.data)) as Message;
-      } catch {
-        return;
-      }
+      const message = readMessage(event.data);
+      if (!message) return;
       if (message.t === "ping")
         send({ t: "pong", a: message.a, b: Date.now() });
       else if (message.t === "pong") {
@@ -181,9 +198,10 @@ export function useSharedMetronome(
             ? s
             : { ...s, offsetMs, synced },
         );
-      } else if (message.t === "start")
-        startLocal(message.bpm, message.beats, message.at);
-      else if (message.t === "stop") stopLocal();
+      } else if (message.t === "start") {
+        if (Math.abs(message.at - offset.current - Date.now()) < DAY_MS)
+          startLocal(message.bpm, message.beats, message.at);
+      } else if (message.t === "stop") stopLocal();
     };
     channel.addEventListener("message", onMessage);
     // The other side stops hearing our ticks when the channel closes, so stop ours too.

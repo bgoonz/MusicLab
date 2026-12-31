@@ -133,6 +133,20 @@ describe("tool tokens", () => {
     expect(lab.get("--lab-font")).toContain('"Inter Variable"');
   });
 
+  it("draw falling notes and marked keys in high-contrast mode, and slide no keys with reduced motion", () => {
+    const forced = BASE_CSS.slice(
+      BASE_CSS.indexOf("@media (forced-colors: active)"),
+    );
+    expect(forced).toMatch(
+      /\.lab-highway-note \{ forced-color-adjust: none; background: Highlight/,
+    );
+    expect(forced).toMatch(/\.lab-key:is\(\.active, \.pressed, \.good\)/);
+    expect(forced).toMatch(/\.lab-key\.bad \{ outline/);
+    expect(BASE_CSS).toMatch(
+      /prefers-reduced-motion: reduce\) \{ lab-keyboard \.lab-keys \{ transition: none; \} \}/,
+    );
+  });
+
   // White text on the dark theme's light green and red was about 2:1. Text on good, bad and warn uses their ink.
   it("keep text on good, bad and warn readable (4.5:1) in both themes", () => {
     for (const selector of [":root", ':root[data-theme="dark"]']) {

@@ -2,11 +2,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   cleanProfile,
+  instrumentsProblem,
+  linksProblem,
   matchesProfile,
   publicLinkHost,
   renameProblem,
   stampProblem,
   threadComments,
+  typedLinks,
   usernameProblem,
   youtubeId,
   type PublicProfile,
@@ -20,6 +23,68 @@ describe("usernameProblem", () => {
     expect(usernameProblem("sam--x")).toMatch(/3–24/);
     expect(usernameProblem("Sam")).toMatch(/3–24/);
     expect(usernameProblem("admin")).toMatch(/reserved/);
+  });
+
+  it("agrees with the rules' validUsername on every shape", () => {
+    const rules = readFileSync(
+      new URL("../../../../firestore.rules", import.meta.url),
+      "utf8",
+    );
+    const inRules = new RegExp(
+      /name\.size\(\) <= 24 && name\.matches\('([^']+)'\)/.exec(rules)![1]!,
+    );
+    for (const name of [
+      "a-b",
+      "a-bc",
+      "a_b-c",
+      "abc",
+      "ab-",
+      "a--bc",
+      "a".repeat(24),
+      "a".repeat(25),
+      "a-".repeat(11) + "ab",
+      "a-".repeat(12) + "a",
+    ])
+      expect(!usernameProblem(name), name).toBe(
+        name.length <= 24 && inRules.test(name),
+      );
+  });
+});
+
+describe("what a profile can't show", () => {
+  it("puts https:// in front of a bare address", () => {
+    expect(
+      typedLinks(" youtube.com/@me\nHTTPS://a.example  münchen.example?x "),
+    ).toEqual([
+      "https://youtube.com/@me",
+      "https://a.example",
+      "https://münchen.example?x",
+    ]);
+    expect(linksProblem(typedLinks("youtube.com/@me"))).toBeNull();
+    expect(linksProblem(typedLinks(""))).toBeNull();
+  });
+
+  it("names a link that would have been left out", () => {
+    for (const link of [
+      "http://a.example",
+      "javascript:alert(1)",
+      "https:a.example",
+      "me@a.example",
+      "@me",
+    ])
+      expect(linksProblem(typedLinks(link)), link).toContain(link);
+    expect(linksProblem([`https://a.example/${"x".repeat(200)}`])).toMatch(
+      /200 characters/,
+    );
+  });
+
+  it("says so over the limits, counting what would be kept", () => {
+    const links = [1, 2, 3, 4, 5].map((n) => `https://a.example/${n}`);
+    expect(linksProblem(links.slice(1))).toBeNull();
+    expect(linksProblem(links)).toMatch(/Up to 4 links.*Take 1 out/);
+    const six = ["bass", "guitar", "piano", "drums", "voice", "flute"];
+    expect(instrumentsProblem([...six, " Bass", ""])).toBeNull();
+    expect(instrumentsProblem([...six, "oboe"])).toMatch(/Up to 6/);
   });
 });
 

@@ -6,6 +6,15 @@ import { t } from "../i18n";
 
 const SHOWN = "practice-lab:sign-in-nudge";
 
+/** Whether this device has had it. With storage blocked it can't be known, so it shows. */
+function alreadyShown() {
+  try {
+    return localStorage.getItem(SHOWN) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The one sign-in prompt, at a moment of value (the first saved tool, the first finished routine).
  * Shown once per device: dismissing it or signing in retires it. The rest of the time the sidebar's
@@ -13,12 +22,16 @@ const SHOWN = "practice-lab:sign-in-nudge";
  */
 export function SignInNudge() {
   const { auth, user } = useServices();
-  const [done, setDone] = useState(() => localStorage.getItem(SHOWN) === "1");
+  const [done, setDone] = useState(alreadyShown);
   const { signIn, error: signInError } = useSignIn();
   if (done || !user.isGuest || !auth.canSignIn) return null;
   const retire = () => {
-    localStorage.setItem(SHOWN, "1");
     setDone(true);
+    try {
+      localStorage.setItem(SHOWN, "1");
+    } catch {
+      // Storage full or blocked: it goes for now.
+    }
   };
   return (
     <Notice

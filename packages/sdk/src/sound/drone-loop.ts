@@ -29,6 +29,39 @@ export function loopPlan(duration: number): LoopPlan {
   return { from, length, overlap, every: length - overlap };
 }
 
+/** The part of a gain a copy's fades use. */
+interface FadeGain {
+  setValueAtTime(value: number, time: number): unknown;
+  linearRampToValueAtTime(value: number, time: number): unknown;
+}
+
+/** Straight pieces each fade is drawn with. */
+const FADE_STEPS = 16;
+
+/**
+ * One copy's level, from when it starts (`at`) to its end, for a sample played at `rate`. The gain starts
+ * at 0. The loop is cut at set times, not at whole vibrations, so at a join the two copies are out of step
+ * with each other (measured on the real samples: hardly correlated) and their powers add. So the fades are
+ * equal-power, a quarter sine: straight ones would dip 3 dB halfway, a slow pulse just like the one a player
+ * listens for when tuning to the drone.
+ */
+export function fadeCopy(gain: FadeGain, plan: LoopPlan, at: number, rate = 1) {
+  const heard = (seconds: number) => at + seconds / rate;
+  const level = (step: number) => Math.sin((step / FADE_STEPS) * (Math.PI / 2));
+  gain.setValueAtTime(0, at);
+  for (let i = 1; i <= FADE_STEPS; i++)
+    gain.linearRampToValueAtTime(
+      level(i),
+      heard((plan.overlap * i) / FADE_STEPS),
+    );
+  gain.setValueAtTime(1, heard(plan.every));
+  for (let i = 1; i <= FADE_STEPS; i++)
+    gain.linearRampToValueAtTime(
+      level(FADE_STEPS - i),
+      heard(plan.every + (plan.overlap * i) / FADE_STEPS),
+    );
+}
+
 /**
  * The rendered note to play `frequency` from, and the playback rate that makes it sound at exactly
  * that frequency (not the nearest equal-tempered note, so pure intervals stay pure).

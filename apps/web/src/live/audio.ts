@@ -29,7 +29,9 @@ export function liveAudio(): LiveAudio {
 
 /** Resume the context (browsers start it suspended until a click). Safe to call often. */
 export function resumeLiveAudio() {
-  if (shared?.context.state === "suspended")
+  // "interrupted" is Safari's own state (a phone call, Siri), outside the TypeScript type.
+  const state = shared?.context.state as string | undefined;
+  if (shared && (state === "suspended" || state === "interrupted"))
     void shared.context.resume().catch(() => {});
 }
 

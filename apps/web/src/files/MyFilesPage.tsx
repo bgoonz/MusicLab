@@ -30,7 +30,6 @@ import { FileList, sizeText } from "./FileList";
 import { FOLDERS, TOP_FOLDERS, isKnownFolder, placeAdded } from "./layout";
 import {
   allowAccess,
-  chooseFolder,
   driveKnown,
   forgetFolder,
   type Connect,
@@ -167,7 +166,7 @@ function Body({ state }: { state: FilesState }) {
     case "ready":
       return (
         <>
-          <FolderBar folder={state.folder} />
+          <FolderBar folder={state.folder} sync={state.sync ?? null} />
           <DriveBar state={state} />
           <Browser store={state.store} folder={state.folder} />
         </>
@@ -455,6 +454,7 @@ function ChooseNew() {
 
 function Locked({ folder }: { folder: FolderName }) {
   const [refused, setRefused] = useState(false);
+  const { pick, problem } = usePick();
   return (
     <Card pad="lg" className={c("intro")} data-testid="allow-folder-card">
       <div className={c("intro-text")}>
@@ -474,15 +474,15 @@ function Locked({ folder }: { folder: FolderName }) {
           >
             {t("Allow access")}
           </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              void chooseFolder();
-            }}
-          >
+          <Button variant="ghost" onClick={pick}>
             {t("Choose another folder")}
           </Button>
         </div>
+        {problem && (
+          <Notice tone="bad" role="alert">
+            {problem}
+          </Notice>
+        )}
         {refused && (
           <Notice tone="warn" role="status">
             {t(
@@ -532,8 +532,18 @@ function Unavailable({ why }: { why: "browser" | "app" }) {
 }
 
 /** The website's folder, with Change and Stop using. */
-function FolderBar({ folder }: { folder: FolderName }) {
+function FolderBar({
+  folder,
+  sync,
+}: {
+  folder: FolderName;
+  sync: FilesState["sync"] | null;
+}) {
   const { update } = useUserSettings();
+  const { pick, problem } = usePick();
+  useEffect(() => {
+    if (problem) showNotice(problem);
+  }, [problem]);
   return (
     <Card
       tone="sunken"
@@ -553,9 +563,7 @@ function FolderBar({ folder }: { folder: FolderName }) {
           size="sm"
           variant="ghost"
           data-testid="change-folder"
-          onClick={() => {
-            void chooseFolder();
-          }}
+          onClick={pick}
         >
           {t("Change folder")}
         </Button>
@@ -571,10 +579,15 @@ function FolderBar({ folder }: { folder: FolderName }) {
             void forgetFolder().then(() => {
               update({ filesFolder: null });
               showNotice(
-                t(
-                  "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
-                  { folder: text },
-                ),
+                sync
+                  ? t(
+                      "The files stay in {folder} on this computer. New saves go to My files in this browser and to {cloud}.",
+                      { folder: text, cloud: cloudName(sync.service) },
+                    )
+                  : t(
+                      "The files stay in {folder} on this computer. New saves go to your Downloads folder until you choose a folder again.",
+                      { folder: text },
+                    ),
               );
             });
           }}
@@ -677,6 +690,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   const firstList = useAtMost(waiting, FIRST_LIST_MS);
   const empty = useEmptyFolders(store, path, files);
   const { add, busy } = useAddFiles(store, refresh);
+  const { pick, problem } = usePick();
   const [naming, setNaming] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   /** Where a drag is over: the page ("page"), a folder's path, or nothing. */
@@ -686,24 +700,21 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   useEffect(() => setQuery(""), [path]);
 
   if (error)
-    return store.backing === "folder" ? (
+    return folder ? (
       <Notice
         tone="bad"
         role="alert"
         action={
-          <Button size="sm" onClick={() => void chooseFolder()}>
+          <Button size="sm" onClick={pick}>
             {t("Choose a folder")}
           </Button>
         }
       >
-        {folder
-          ? t(
-              "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
-              {
-                folder: folderText(folder),
-              },
-            )
-          : t("Your files couldn't be listed. Try again.")}
+        {t(
+          "Practice Lab can't open {folder} any more. It may have been moved or deleted.",
+          { folder: folderText(folder) },
+        )}
+        {problem && ` ${problem}`}
       </Notice>
     ) : (
       <RetryNotice
@@ -818,6 +829,7 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
           >
             <input
               name="name"
+              data-help-name={t("Folder name")}
               aria-label={
                 atTop
                   ? t("Folder name")
@@ -840,7 +852,10 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
             </Button>
           </form>
         )}
-        <span className={c("muted", "add-hint")}>
+        <span
+          className={c("muted", "add-hint")}
+          data-help-private={!atTop || undefined}
+        >
           {atTop
             ? t("or drop files here: each goes in the folder for its kind.")
             : t("or drop files here, into {folder}.", {
@@ -939,7 +954,13 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
                         <Icon name={item.icon} size={atTop ? 22 : 18} />
                       </span>
                       <span className={c("folder-text")}>
-                        <strong>{shownName(item.name)}</strong>
+                        <strong
+                          data-help-private={
+                            !isKnownFolder(item.name) || undefined
+                          }
+                        >
+                          {shownName(item.name)}
+                        </strong>
                         <span className={c("muted")}>
                           {item.count === 0
                             ? t("Empty")
@@ -1012,7 +1033,11 @@ function Crumbs({ path }: { path: string[] }) {
     >
       <Link to="/files">{t("My files")}</Link>
       {path.map((part, i) => (
-        <span key={i} className={c("crumb")}>
+        <span
+          key={i}
+          className={c("crumb")}
+          data-help-private={!isKnownFolder(part) || undefined}
+        >
           <span aria-hidden="true">›</span>
           {i === path.length - 1 ? (
             <span aria-current="page">{shownName(part)}</span>

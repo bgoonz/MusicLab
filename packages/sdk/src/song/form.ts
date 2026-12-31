@@ -1,5 +1,9 @@
 import type { ChordAnalysis } from "@practice-lab/protocol";
-import { chordChart, type ChartBar, type ChordKey } from "../recordings/chord-beats";
+import {
+  chordChart,
+  type ChartBar,
+  type ChordKey,
+} from "../recordings/chord-beats";
 
 /**
  * A song's map from lab.media.analyze (Song Studio, docs/plans/song-studio.md): the chart's bars grouped
@@ -231,7 +235,7 @@ export function romanNumeral(symbol: string, key: ChordKey | null): string {
   else if (quality === "m7") text += "7";
   else if (quality === "maj7") text += "maj7";
   else if (quality === "7") text += "7";
-  else if (quality) text += quality.replace(/^m/, "");
+  else if (quality) text += quality.replace(/^m(?!aj)/, "");
   return text;
 }
 

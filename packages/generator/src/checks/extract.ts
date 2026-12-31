@@ -5,6 +5,7 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { fencedBlocks, manifestSpan, nextScript } from "./html-scan";
+import { toolCode } from "./sdk-check";
 import { structureProblems } from "./structure";
 
 function hasScriptElement(html: string): boolean {
@@ -157,6 +158,8 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
   let manifest: Record<string, unknown>;
   try {
     manifest = JSON.parse(match.body) as Record<string, unknown>;
+    if (!manifest || typeof manifest !== "object" || Array.isArray(manifest))
+      throw new Error("it must be a JSON object.");
   } catch (error) {
     return {
       ok: false,
@@ -187,7 +190,9 @@ export function finalizeTool(file: string, base?: Tool): Finalized {
       kinds: ["manifest"],
     };
   }
-  const lint = lintToolHtml(tool.html).map((problem) => problem.message);
+  const lint = lintToolHtml(tool.html, toolCode(tool.html)).map(
+    (problem) => problem.message,
+  );
   if (!hasScriptElement(tool.html))
     lint.push("The tool has no <script>; it needs code to do anything.");
   const structure = structureProblems(tool.html);

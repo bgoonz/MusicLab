@@ -2,7 +2,7 @@ import { Notice } from "../ui/Notice";
 import { AiProgress, PickedModel } from "../app/AiProgress";
 import type { AiProgressState } from "../app/ai-progress";
 import type { GenerateUsage, ModelInfo, RunCost } from "@practice-lab/protocol";
-import { describeCost } from "./run-cost";
+import { describeCost, totalCost, type RunSpend } from "./run-cost";
 import { useEffect, useState } from "react";
 
 import { Link } from "react-router";
@@ -42,6 +42,8 @@ export interface GenerationState extends AiProgressState {
   costRun?: string;
   /** Its tool's picture is part of the cost and still being drawn: the line waits for the total. */
   costPending?: boolean;
+  /** What the build and automatic fixes before it cost: the line adds them up. */
+  earlierCosts?: RunSpend[];
   /** Stopped for credits and kept: the bar offers Add credits and Continue. */
   paused?: boolean;
   /** Built, but the save failed and the build is kept (E-2): the bar offers Save again. */
@@ -303,7 +305,10 @@ export function AiBar(props: AiBarProps) {
         )}
         {!state.busy && state.paused && (
           <PausedForCredits
-            message={state.error ?? "This build ran out of credits."}
+            message={
+              state.error ??
+              "There weren't enough credits left to finish this build."
+            }
             onContinue={props.onContinue}
             onDiscard={props.onDiscardPaused}
           />
@@ -314,9 +319,9 @@ export function AiBar(props: AiBarProps) {
         {!state.busy &&
           !state.error &&
           !state.costPending &&
-          describeCost(state.cost) && (
+          describeCost(totalCost(state)) && (
             <span className={c("muted usage")} data-testid="ai-cost">
-              {describeCost(state.cost)}
+              {describeCost(totalCost(state))}
             </span>
           )}
 

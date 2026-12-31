@@ -277,10 +277,18 @@ describe("voice leading", () => {
 });
 
 describe("keyboard voicings spell notes in the chord", () => {
+  it("plays a slash chord in close position from its bass", () => {
+    expect(keyboard("C/E")).toEqual(["E4", "G4", "C5"]);
+    expect(keyboard("C/G")).toEqual(["G4", "C5", "E5"]);
+    expect(keyboard("Cmaj7/G")).toEqual(["G4", "B4", "C5", "E5"]);
+    expect(keyboard("Eb7/Db")).toEqual(["Db4", "Eb4", "G4", "Bb4"]);
+    // A bass outside the chord goes under its root position.
+    expect(keyboard("C/D")).toEqual(["D4", "C5", "E5", "G5"]);
+  });
   it("uses the chord's own sharps and flats", () => {
     expect(keyboard("A")).toEqual(["A4", "C#5", "E5"]);
     expect(keyboard("Bb")).toEqual(["Bb4", "D5", "F5"]);
-    expect(keyboard("D/F#")).toEqual(["F#4", "D5", "A5"]);
+    expect(keyboard("D/F#")).toEqual(["F#4", "A4", "D5"]);
     expect(guitar("E")[0]!.notes).toContain("G#3");
   });
 });

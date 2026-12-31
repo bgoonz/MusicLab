@@ -75,6 +75,34 @@ test("a control keeps its place but not the private words in its name", async ({
   expect(text).not.toContain("Jordan");
 });
 
+test("messages, headings and aria-labels keep private words out too", async ({
+  page,
+}) => {
+  const text = await outline(
+    page,
+    `
+    <main>
+      <p role="status"><span data-help-private>Jordan Lee</span> is recording this lesson.</p>
+      <p role="alert">Couldn't open <b data-help-private>Jordan's song.mid</b></p>
+      <div class="banner">From <span data-help-private>Jordan</span>: hello</div>
+      <h2>Move <span data-help-private>Jordan's take</span></h2>
+      <h3><span data-help-private>Jordan only</span></h3>
+      <button aria-label="Jordan's video"><span data-help-private>Jordan's video</span></button>
+      <button aria-label="Move Jordan's video up" data-help-name="Move up">↑</button>
+      <input type="checkbox" aria-label="Practiced: Jordan's scale" data-help-name="Practiced">
+      <button aria-label="Close">x</button>
+    </main>`,
+  );
+  expect(text).not.toContain("Jordan");
+  expect(text).toContain("! is recording this lesson.");
+  expect(text).toContain("! Couldn't open");
+  expect(text).toContain("! From : hello");
+  expect(text).toContain("## Move");
+  expect(text).toContain('button "Move up"');
+  expect(text).toContain('checkbox "Practiced": off');
+  expect(text).toContain('button "Close"');
+});
+
 test("a dialog or menu inside a private area isn't read first, or at all", async ({
   page,
 }) => {
@@ -105,6 +133,8 @@ test("typed text, passwords, hidden elements and the help panel stay out; keys a
       <label>Notes <textarea>my private thoughts</textarea></label>
       <label>Sound <select><option>Wood block</option><option selected>Beep</option></select></label>
       <label>Key <input type="password" value="sk-or-v1-abcdef123456"></label>
+      <label>Tempo <input type="number" value="90"></label>
+      <label>Day <input type="date" value="2031-04-05"></label>
       <p hidden>Hidden words</p>
       <p style="display:none">Undisplayed words</p>
       <p>Write to sam@example.com with sk-or-v1-zzzzzz999999</p>
@@ -114,10 +144,13 @@ test("typed text, passwords, hidden elements and the help panel stay out; keys a
   // A label wrapping its field names it without the field's text (React keeps a textarea's value as its text).
   expect(text).toContain('text box "Notes": 19 characters typed');
   expect(text).toContain('password field "Key" (not read)');
+  expect(text).toContain('number "Tempo": 90');
+  expect(text).toContain('date "Day": filled in');
   expect(text).toContain('menu "Sound": Beep (options: Wood block, Beep)');
   expect(text).toContain("Write to [email] with [key]");
   for (const secret of [
     "private thoughts",
+    "2031",
     "abcdef",
     "Hidden words",
     "Undisplayed",

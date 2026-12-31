@@ -44,6 +44,8 @@ export interface AdminOverview {
   };
   paidKey: { limitUsd: number; expiresOn: string };
   billingLive: boolean;
+  /** For cardUsd; absent on an older Worker. */
+  creditsPerUsd?: number;
   setup: Partial<Record<SetupKey, boolean>>;
   /** The Worker's staff list (STAFF_UIDS): Firebase uids that see payments and Worker numbers. */
   staff?: string[];
@@ -188,6 +190,25 @@ const DAY = 86_400_000;
 export const usd = (micro: number) =>
   `${micro < 0 ? "−" : ""}$${(Math.abs(micro) / 1e6).toFixed(2)}`;
 
+/**
+ * What credit cost on the card: what to give back for it. Credit is counted in dollars of AI
+ * spend, and one credit is one cent of the price.
+ */
+export const cardUsd = (micro: number, creditsPerUsd: number) =>
+  usd((micro * creditsPerUsd) / 100);
+
+/** What Home couldn't read, so it never says "All clear" over it; null when everything was read. */
+export function unreadText(unread: {
+  overview: boolean;
+  reports: boolean;
+}): string | null {
+  const what = [
+    unread.overview && "money and Worker items",
+    unread.reports && "open reports",
+  ].filter(Boolean);
+  return what.length ? `Couldn't read ${what.join(" or ")}.` : null;
+}
+
 /** Whole days from `now` to the end of `isoDay` (UTC); negative once it has passed. */
 export function daysUntil(isoDay: string, now: number): number {
   return Math.ceil((Date.parse(`${isoDay}T23:59:59Z`) - now) / DAY);
@@ -232,7 +253,7 @@ export function attentionItems({
       add(
         "refunds",
         "danger",
-        `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${usd(r.refunds.openMicro)} of credit).`,
+        `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${overview.creditsPerUsd ? `${cardUsd(r.refunds.openMicro, overview.creditsPerUsd)} to cards` : `${usd(r.refunds.openMicro)} of credit`}).`,
         "/admin/money#refunds",
       );
     if (r?.disputes?.open)

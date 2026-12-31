@@ -109,6 +109,7 @@ describe("Stop while the browser asks for the microphone", () => {
       start: vi.fn(),
       stop: vi.fn(),
       setRange() {},
+      meter: { beats: 4, unit: 4 },
     };
     const scope: Record<string, any> = {
       lab: standIn({ mic, clock }),
@@ -160,7 +161,7 @@ describe("Stop while the browser asks for the microphone", () => {
       select: { mode: { value: "wait" }, input: { value: "mic" } },
     };
     const parts = [
-      "async function connectInput() {",
+      "async function connectInput(turn) {",
       "async function connected() {",
       "async function start() {",
       "function stopAll() {",

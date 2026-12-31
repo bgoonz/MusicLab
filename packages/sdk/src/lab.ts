@@ -71,6 +71,7 @@ import { createMemory } from "./saving/memory";
 import { createFiles, type Files } from "./saving/files";
 import { createLooper } from "./recordings/looper";
 import { createView } from "./view";
+import { clockShift } from "./input/output-time";
 import { audioTimeToWallClock, wallClockToAudioTime } from "./input/time";
 import { announce } from "./ui/announce";
 import { createSaver } from "./saving/save";
@@ -278,6 +279,7 @@ const SOUNDING = [
   "drum",
   "drone",
   "click",
+  "hold",
 ] as const;
 
 function createLab(host: LabHost, loaded: LoadedModules) {
@@ -549,7 +551,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
         now: () => clock.now(),
         toWall: audioTimeToWallClock,
         fromWall: wallClockToAudioTime,
-        wallNow: () => performance.timeOrigin + performance.now(),
+        wallNow: () => performance.timeOrigin + performance.now() + clockShift(),
         // Tempo in the meter's own beats (a 6/8 bar is six eighths), as played.
         bpm: () => clock.bpm * clock.speed * (clock.meter.unit / 4),
         beatsPerBar: () => Math.min(16, Math.max(1, clock.meter.beats)),
@@ -972,6 +974,9 @@ export function installLabWith(host: LabHost, loaded: LoadedModules): Lab {
       ?.flush()
       .catch(() => undefined);
   };
+  // On a reload of the whole site the page around the tool is already going at `pagehide`, and what is sent
+  // then can be lost; `beforeunload` comes while it still listens (computers; the iPhone never sends it).
+  window.addEventListener("beforeunload", flushSave);
   window.addEventListener("pagehide", flushSave);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushSave();

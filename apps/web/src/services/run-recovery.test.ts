@@ -203,6 +203,64 @@ describe("a streamed request with recovery", () => {
     expect(streamSignal?.aborted).toBe(true);
   });
 
+  const hanging = (lookup: ReturnType<typeof statuses>) =>
+    withRecovery(() => new Promise<typeof tool>(() => {}), {
+      runId: "r",
+      lookup,
+      result,
+      signal: new AbortController().signal,
+      pollMs: 1,
+    });
+
+  it("keeps asking after coming back before the run ended, while the stream hangs (10-12)", async () => {
+    const lookup = statuses(
+      { status: "running" },
+      new TypeError("Load failed"),
+      { status: "running" },
+      { status: "done", event: tool },
+    );
+    const pending = hanging(lookup);
+    comeBack();
+    expect((await pending).summary).toBe("Done.");
+    expect(lookup.calls()).toBe(4);
+  });
+
+  it("says a run failed while the stream hung (10-12)", async () => {
+    const pending = hanging(
+      statuses(
+        { status: "running" },
+        { status: "failed", error: "Generation failed.", paid: true },
+      ),
+    );
+    comeBack();
+    await expect(pending).rejects.toThrow(
+      "Generation failed. No credits were used.",
+    );
+  });
+
+  it("asks once and leaves a stream that is still talking alone (10-12)", async () => {
+    const lookup = statuses({ status: "running" }, { status: "unknown" });
+    let finish = (_: typeof tool) => {};
+    const pending = withRecovery(
+      (_signal, alive) => {
+        alive();
+        return new Promise<typeof tool>((resolve) => (finish = resolve));
+      },
+      {
+        runId: "r",
+        lookup,
+        result,
+        signal: new AbortController().signal,
+        pollMs: 1,
+      },
+    );
+    comeBack();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(lookup.calls()).toBe(1);
+    finish(tool);
+    expect((await pending).summary).toBe("Done.");
+  });
+
   it("passes other errors through, and needs a run id to recover", async () => {
     const lookup = statuses({ status: "done", event: tool });
     await expect(

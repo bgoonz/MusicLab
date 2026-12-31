@@ -82,7 +82,7 @@ export const PlannerRequestSchema = z.object({
   context: z.string().max(80_000),
   model: ModelIdSchema.optional(),
   effort: z.enum(EFFORTS).optional(),
-  /** Free allowance or paid credits. Omitted, free is used first. */
+  /** "credits": only paid credits. "free", or omitted: free AI first, then credits when it can't pay. */
   payWith: z.enum(["free", "credits"]).optional(),
   /** No model chosen ("Auto"): a short call picks one first. */
   autoModel: z.boolean().optional(),

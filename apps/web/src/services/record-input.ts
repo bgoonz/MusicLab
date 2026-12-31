@@ -1,5 +1,6 @@
 import { INPUT_CHANNELS_MAX } from "@practice-lab/protocol";
 import { countingMicFailures, type MicFailureReport } from "./failures";
+import { openDefaultInput, phoneMicEnv } from "./phone-mic";
 import { mediaDevicesOrThrow, rawAudio, stopTracks } from "./raw-mic";
 
 /**
@@ -88,6 +89,19 @@ export interface OpenInput {
 }
 
 /**
+ * The device's own stream for `input`: as chosen, or with none chosen the default one, but never the
+ * headphones' own microphone when the phone or computer has one (phone-mic.ts).
+ */
+async function openStream(input: Pick<RecordInput, "deviceId" | "channel">) {
+  const devices = mediaDevicesOrThrow();
+  const audio = (deviceId?: string) =>
+    inputConstraints(deviceId, input.channel);
+  return input.deviceId
+    ? devices.getUserMedia({ audio: audio(input.deviceId) })
+    : openDefaultInput(phoneMicEnv(devices), audio);
+}
+
+/**
  * Open `input` as a mono stream. A one-channel microphone is used as it is; a device with more
  * channels goes through the app's own audio graph, which picks the chosen input or mixes them all
  * (a chosen input the device doesn't have is mixed too).
@@ -97,10 +111,7 @@ export async function openRecordInput(
   options: { meter?: boolean; onMicError?: MicFailureReport } = {},
 ): Promise<OpenInput> {
   const raw = await countingMicFailures(
-    async () =>
-      mediaDevicesOrThrow().getUserMedia({
-        audio: inputConstraints(input.deviceId || undefined, input.channel),
-      }),
+    () => openStream(input),
     options.onMicError,
   );
   const track = raw.getAudioTracks()[0];
@@ -119,7 +130,14 @@ export async function openRecordInput(
     stopRaw();
     throw error;
   }
-  const source = context.createMediaStreamSource(raw);
+  let source: MediaStreamAudioSourceNode;
+  try {
+    source = context.createMediaStreamSource(raw);
+  } catch (error) {
+    stopRaw();
+    void context.close().catch(() => {});
+    throw error;
+  }
   const mono = context.createGain();
   mono.channelCount = 1;
   mono.channelCountMode = "explicit";
@@ -179,10 +197,7 @@ export async function listRecordInputs(
   if (ask) {
     stopTracks(
       await countingMicFailures(
-        async () =>
-          mediaDevicesOrThrow().getUserMedia({
-            audio: inputConstraints(undefined, 0),
-          }),
+        () => openStream(DEFAULT_RECORD_INPUT),
         onMicError,
       ),
     );

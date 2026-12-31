@@ -575,3 +575,228 @@ describe("Ear Trainer: due reviews", () => {
       expect(asked([off, due])).toBe(due);
     });
 });
+
+describe("Ear Trainer: Chords", () => {
+  const FILE = "interval-ear.html";
+  const part = (head: string) => cutScript(FILE, head, "function chordsMode(");
+  type Quality = { name: string; symbol: string; on: boolean };
+  const QUALITIES = runScript(
+    `${part("const QUALITIES =")} return QUALITIES;`,
+    {},
+  ) as Quality[];
+  const TWINS = runScript(
+    `${part("const TWINS =")} return TWINS;`,
+    {},
+  ) as Record<string, string>;
+  const pick = (...symbols: string[]) =>
+    QUALITIES.filter((q) => symbols.includes(q.symbol));
+  /** Half steps above the root. */
+  const steps = (symbol: string) =>
+    Chord.get(`C${symbol}`).notes.map((note) => Note.chroma(note)!);
+  /** The same pitch classes counted from each of them in turn, but the first. */
+  const upsideDown = (symbol: string) =>
+    steps(symbol)
+      .slice(1)
+      .map((from) =>
+        String(
+          steps(symbol)
+            .map((n) => (n - from + 12) % 12)
+            .sort((a, b) => a - b),
+        ),
+      );
+
+  it("knows every chord that is another one upside down", () => {
+    const found: Record<string, string> = {};
+    for (const a of QUALITIES)
+      for (const b of QUALITIES)
+        if (
+          a !== b &&
+          upsideDown(a.symbol).includes(
+            String(steps(b.symbol).sort((x, y) => x - y)),
+          )
+        )
+          found[a.symbol] = b.symbol;
+    expect(TWINS).toEqual(found);
+    // By hand: Csus2 is C D G, Gsus4 is G C D; C6 is C E G A, Am7 is A C E G; Cm6 is C E♭ G A, Am7♭5 is A C E♭ G.
+    expect(found).toEqual({
+      sus2: "sus4",
+      sus4: "sus2",
+      6: "m7",
+      m7: "6",
+      m6: "m7b5",
+      m7b5: "m6",
+    });
+  });
+
+  /** The inversion asked, with chance always taking the highest one offered. */
+  const inversion = (asked: string, set: string[], fixed = false) =>
+    runScript(
+      `${part("const TWINS =")} ${part("function next()")} next(); return current.inversion;`,
+      {
+        current: null,
+        REVIEW: [],
+        enabled: () => pick(...set),
+        tally: { pick: () => pick(asked)[0] },
+        $: (id: string) =>
+          standIn(
+            id === "voicing" ? { value: "inversions" } : { checked: fixed },
+          ),
+        lab: {
+          random: {
+            int: (_: number, to: number) => to,
+            pick: ([first]: string[]) => first,
+          },
+          theory: { chordNotes: (name: string) => Chord.get(name).notes },
+        },
+      },
+    ) as number;
+
+  it("asks a chord in root position when its twin could be answered too", () => {
+    for (const [a, b] of Object.entries(TWINS))
+      expect(inversion(a, [a, b]), a).toBe(0);
+  });
+  it("inverts the others, a chord without its twin, and any on a known root", () => {
+    expect(inversion("M", ["M", "m"])).toBe(2);
+    expect(inversion("7", ["7", "m7", "6"])).toBe(3);
+    expect(inversion("m7", ["maj7", "7", "m7", "m7b5"])).toBe(3);
+    expect(inversion("sus2", ["sus2", "sus4"], true)).toBe(2);
+  });
+});
+
+describe("Ear Trainer: the set a musician chose", () => {
+  const FILE = "interval-ear.html";
+  /** One mode's sets, with `review` brought back: opened on `chosen`, then what `then` does. */
+  const run = (
+    [mode, list, sets]: [string, string, string],
+    chosen: string[],
+    review: string[],
+    then: string,
+    over: Record<string, unknown> = {},
+  ) => {
+    const part = (head: string) => cutScript(FILE, head, `function ${mode}(`);
+    const saved: { enabled: string[] }[] = [];
+    let asked = 0;
+    runScript(
+      `${part(`const ${list} =`)} ${part(`const ${sets} =`)}
+       const REVIEW = ${list}.filter((one) => review.includes(one.symbol ?? one.scale));
+       ${part("const borrowed =")} ${part("function turnOn(")} ${part("const enabled =")}
+       ${part("function keepAnswerable()")} ${part("function useSet(")} ${part("function persist()")}
+       const find = (id) => ${list}.find((one) => (one.symbol ?? one.scale) === id);
+       turnOn(chosen); ${then}`,
+      {
+        chosen,
+        review,
+        kept: null,
+        answered: true,
+        next: () => (asked += 1),
+        lab: {
+          settings: { preset: false },
+          save: (value: { enabled: string[] }) => saved.push(value),
+        },
+        ...over,
+      },
+    );
+    return { enabled: saved.at(-1)?.enabled, asked };
+  };
+  const CHORDS: [string, string, string] = [
+    "chordsMode",
+    "QUALITIES",
+    "TYPE_SETS",
+  ];
+  const SCALES: [string, string, string] = [
+    "scalesMode",
+    "SCALES",
+    "SCALE_SETS",
+  ];
+
+  it("doesn't take in what review brought back", () => {
+    expect(run(CHORDS, ["M", "m"], ["dim"], "persist()").enabled).toEqual([
+      "M",
+      "m",
+    ]);
+    expect(run(CHORDS, ["M", "m"], ["7"], 'useSet("triads")').enabled).toEqual([
+      "M",
+      "m",
+      "dim",
+      "aug",
+    ]);
+    expect(
+      run(SCALES, ["major", "dorian"], ["locrian"], "persist()").enabled,
+    ).toEqual(["major", "dorian"]);
+  });
+  it("keeps a review item the musician's own set has", () => {
+    expect(
+      run(CHORDS, ["M", "m", "dim"], ["dim"], "persist()").enabled,
+    ).toEqual(["M", "m", "dim"]);
+  });
+  it("asks a new question only when the open one's answer leaves the set", () => {
+    const on = (id: string, answered = false) => ({
+      answered,
+      current: {
+        get quality() {
+          return { on: id === "in" };
+        },
+        get scale() {
+          return { on: id === "in" };
+        },
+      },
+    });
+    for (const [mode, set] of [
+      [CHORDS, "major-minor"],
+      [SCALES, "basics"],
+    ] as const) {
+      const change = `useSet("${set}")`;
+      expect(run(mode, [], [], change, on("out")).asked).toBe(1);
+      expect(run(mode, [], [], change, on("in")).asked).toBe(0);
+      expect(run(mode, [], [], change, on("out", true)).asked).toBe(0);
+    }
+    const intervals = (semitones: number, answered: boolean) => {
+      let asked = 0;
+      runScript(
+        `${cutScript(FILE, "function keepAnswerable()", "function intervalsMode(")} keepAnswerable();`,
+        {
+          answered,
+          current: { interval: { semitones } },
+          allowed: () => [5, 7, 12],
+          next: () => (asked += 1),
+        },
+      );
+      return asked;
+    };
+    expect([
+      intervals(4, false),
+      intervals(7, false),
+      intervals(4, true),
+    ]).toEqual([1, 0, 0]);
+  });
+  it("leaves the choices live after an answer, so they can still be compared", () => {
+    for (const [mode, list] of [CHORDS, SCALES]) {
+      const disabled = (answered: boolean, playing: boolean) => {
+        const button = standIn();
+        runScript(
+          `${cutScript(FILE, "function buildChoices()", `function ${mode}(`)} buildChoices();`,
+          {
+            answered,
+            enabled: () => [{ name: list }],
+            document: { createElement: () => button },
+            $: () => standIn({ playing }),
+          },
+        );
+        return button.disabled;
+      };
+      expect(disabled(true, false), "before Start").toBe(true);
+      expect(disabled(false, true), "asked").toBe(false);
+      expect(disabled(true, true), "answered").toBe(false);
+    }
+  });
+});
+
+it("Ear Trainer says two octaves, a minor 3rd and an octave", () => {
+  const an = runScript(
+    `${cutScript("interval-ear.html", "const an =")} return an;`,
+    {},
+  );
+  expect(
+    ["two octaves", "minor 3rd", "octave", "augmented 11th"].map(an),
+  ).toEqual(["two octaves", "a minor 3rd", "an octave", "an augmented 11th"]);
+});

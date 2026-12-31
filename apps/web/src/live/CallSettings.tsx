@@ -1,9 +1,16 @@
+import { useState } from "react";
 import { classes } from "../app/classes";
 import { SMOOTH_BUFFER_MS, useCall } from "./useCall";
 import { DevicePicker } from "./MicLevel";
 import styles from "./Live.module.css";
 
 const c = classes(styles);
+
+/** An iPhone or iPad keeps a video's volume at full (the side buttons set it), so a slider there does nothing. */
+export function canSetVolume(video: Pick<HTMLVideoElement, "volume">) {
+  video.volume = 0.5;
+  return video.volume === 0.5;
+}
 
 /** Microphone and camera pickers (an audio interface is often not the default), detail mode and their volume. */
 export function CallSettings({
@@ -15,6 +22,9 @@ export function CallSettings({
   volume: number;
   setVolume: (v: number) => void;
 }) {
+  const [volumeWorks] = useState(() =>
+    canSetVolume(document.createElement("video")),
+  );
   return (
     <details className={c("call-settings")} data-testid="live-settings">
       <summary>Microphone, camera and sound</summary>
@@ -33,17 +43,19 @@ export function CallSettings({
           value={call.videoInput}
           onChange={call.setVideoInput}
         />
-        <label className={c("small")}>
-          Their volume
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={volume}
-            onChange={(event) => setVolume(Number(event.target.value))}
-          />
-        </label>
+        {volumeWorks && (
+          <label className={c("small")}>
+            Their volume
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={volume}
+              onChange={(event) => setVolume(Number(event.target.value))}
+            />
+          </label>
+        )}
         {call.canSmooth && (
           <label className={c("small row")}>
             <input

@@ -131,3 +131,15 @@ describe("6/9 chords", () => {
     expect(Note.chroma(Note.fromMidi(line[0]!))).toBe(Note.chroma("D"));
   });
 });
+
+describe("scales over altered dominants (bug hunt, 30 December)", () => {
+  it("keeps the written #9, with the b9 and not the natural 9th", () => {
+    expect(chordScale("C7#9")).toEqual([0, 1, 3, 4, 5, 7, 9, 10]);
+    // The altered scale: b9 #9 3 #11 b13 b7.
+    expect(chordScale("C7alt")).toEqual([0, 1, 3, 4, 6, 8, 10]);
+    expect(chordScale("C7#5#9")).toEqual(chordScale("C7alt"));
+    expect(chordScale("C7")).toEqual([0, 2, 4, 5, 7, 9, 10]);
+    expect(chordScale("C7b9")).toEqual([0, 1, 4, 5, 7, 9, 10]);
+    expect(chordScale("Cm7")).toEqual([0, 2, 3, 5, 7, 9, 10]);
+  });
+});

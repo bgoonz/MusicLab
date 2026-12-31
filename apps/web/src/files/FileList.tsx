@@ -8,6 +8,7 @@ import { classes } from "../app/classes";
 import { useConfirm } from "../app/ConfirmDialog";
 import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
+import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
 import { t, tn } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
@@ -24,10 +25,11 @@ import {
   isKnownFolder,
   kindOf,
   typeFor,
+  typedName,
 } from "./layout";
 import { useStatus } from "./DriveBar";
 import { defaultToolFor, handToTool, type DefaultTool } from "./open-in";
-import { readEntry } from "./read-entry";
+import { cloudProblem, readEntry } from "./read-entry";
 import { placeText } from "./SavedToast";
 import {
   samePath,
@@ -39,6 +41,9 @@ import { useFilesState } from "./useFiles";
 import styles from "./MyFilesPage.module.css";
 
 const c = classes(styles);
+
+/** How big a deleted file may be to wait in memory for Undo. */
+const UNDO_BYTES = 50 * 1024 * 1024;
 
 const keyOf = (file: FileEntry) => [...file.path, file.name].join("/");
 
@@ -187,9 +192,13 @@ function FileRow({
           <Icon name={iconFor(file)} size={20} />
         </span>
         <span className={c("file-text")}>
-          <strong className={c("file-name")}>{file.name}</strong>
+          <strong className={c("file-name")} data-help-private>
+            {file.name}
+          </strong>
           <span className={c("muted")}>
-            {showPlace && file.path.length > 0 && `${placeText(file.path)} · `}
+            {showPlace && file.path.length > 0 && (
+              <span data-help-private>{placeText(file.path)} · </span>
+            )}
             {sizeText(file.size)} ·{" "}
             {/* In place of its age, so the line stays one line. */}
             {uploading === null
@@ -220,30 +229,64 @@ function FileRow({
 function Preview({ file, store }: { file: FileEntry; store: FileStore }) {
   const kind = kindOf(file.name);
   const [opened, setOpened] = useState<OpenedFile | null>(null);
+  const [failed, setFailed] = useState<{ file: FileEntry; why: string } | null>(
+    null,
+  );
+  const [tries, setTries] = useState(0);
+  // It comes from the cloud first: that takes a while, and its place says so.
+  const [comes] = useState(file.away);
+  const latest = useRef(file);
+  latest.current = file;
+  // Not the entry itself: each reading of the list makes a new one, and opening the file again stops what plays.
+  // Whole seconds, as some clouds keep them.
+  const same = `${keyOf(file)} ${file.size} ${Math.floor(file.modified / 1_000)}`;
+  // What couldn't be opened is tried again with the next reading of the list.
+  useEffect(() => {
+    if (failed && failed.file !== file) setTries((n) => n + 1);
+  }, [failed, file]);
   useEffect(() => {
     if (kind !== "audio" && kind !== "video" && kind !== "image") return;
     let live = true;
     let mine: OpenedFile | null = null;
-    store.open(file).then(
+    const { current } = latest;
+    store.open(current).then(
       (result) => {
         if (live) {
           mine = result;
           setOpened(result);
+          setFailed(null);
         } else result.release();
       },
-      () => {},
+      (error: unknown) => {
+        if (!live) return;
+        const why =
+          cloudProblem(error, current.name) ??
+          t("“{name}” couldn't be opened. It may have been moved.", {
+            name: current.name,
+          });
+        setFailed({ file: current, why });
+      },
     );
     return () => {
       live = false;
       mine?.release();
     };
-  }, [file, store, kind]);
-  if (!opened) return null;
+  }, [same, store, kind, tries]);
+  if (!opened)
+    return failed || (comes && kind !== "tool" && kind !== "other") ? (
+      <p
+        className={c("preview-wait", "muted")}
+        role="status"
+        data-help-private={failed ? true : undefined}
+      >
+        {failed ? failed.why : t("Opening…")}
+      </p>
+    ) : null;
   // A lesson recording is a video; a take saved as .webm is sound, which <audio> plays without a black box.
   const asVideo =
     kind === "video" &&
     (file.path.some((part) => part.toLowerCase() === LESSONS.toLowerCase()) ||
-      ["mp4", "mov"].includes(extensionOf(file.name)));
+      ["mp4", "m4v", "mov"].includes(extensionOf(file.name)));
   if (kind === "image")
     return (
       <img className={c("preview-image")} src={opened.url} alt={file.name} />
@@ -313,9 +356,10 @@ function FileDetails({
       setProblem(
         error instanceof ToolFileError
           ? t("That isn't a valid tool file. {error}", { error: error.message })
-          : error instanceof Error && error.message
-            ? error.message
-            : t("That didn't work. Try again."),
+          : (cloudProblem(error, file.name) ??
+              (error instanceof Error && error.message
+                ? error.message
+                : t("That didn't work. Try again."))),
       );
     } finally {
       setBusy(false);
@@ -362,13 +406,26 @@ function FileDetails({
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     });
 
-  const remove = () =>
+  const remove = () => {
+    // The question whether it should go everywhere is behind us, and Undo brings it back.
+    if (file.kept && file.size <= UNDO_BYTES && store.removeKept)
+      return void run(async () => {
+        const putBack = await store.removeKept!(file);
+        onChange();
+        showUndo({
+          message: t("Deleted {what}.", { what: file.name }),
+          onUndo: () => putBack().then(() => onChange()),
+        });
+      });
     void confirm({
       title: t("Delete {name}?", { name: file.name }),
+      privateTitle: true,
       body:
         store.synced && store.cloud
           ? t(
-              "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.",
+              file.unsent
+                ? "It goes from My files on all your devices. It isn't in {cloud} as it is here, so this can't be undone."
+                : "It goes from My files on all your devices and from {cloud}, where you can still get it back for 30 days.",
               { cloud: cloudName(store.cloud) },
             )
           : store.backing === "app"
@@ -390,6 +447,7 @@ function FileDetails({
           onChange();
         });
     });
+  };
 
   return (
     <div id={id} className={c("file-details")}>
@@ -512,7 +570,7 @@ function FileDetails({
         </div>
       )}
       {problem && (
-        <Notice tone="bad" role="alert">
+        <Notice tone="bad" role="alert" data-help-private>
           {problem}
         </Notice>
       )}
@@ -551,9 +609,9 @@ function RenameForm({
   const [value, setValue] = useState(base);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const name = value.trim();
-    if (!name || name === base) return onCancel();
-    onSave(ext ? `${name}.${ext}` : name);
+    const name = typedName(file.name, value);
+    if (name === file.name) return onCancel();
+    onSave(name);
   };
   return (
     <form className={c("rename")} onSubmit={submit}>
@@ -628,7 +686,9 @@ function MoveDialog({
       aria-labelledby="move-title"
       onClose={onClose}
     >
-      <h2 id="move-title">{t("Move {name}", { name: file.name })}</h2>
+      <h2 id="move-title" data-help-private>
+        {t("Move {name}", { name: file.name })}
+      </h2>
       <ul className={c("move-list")}>
         {places.map((path) => (
           <li key={path.join("/")}>
@@ -638,7 +698,11 @@ function MoveDialog({
               onClick={() => onMove(path)}
             >
               <Icon name="folder" size={18} />
-              <span>
+              <span
+                data-help-private={
+                  path.length > 1 || !isKnownFolder(path[0]!) || undefined
+                }
+              >
                 {path.length > 1
                   ? path[path.length - 1]
                   : isKnownFolder(path[0]!)

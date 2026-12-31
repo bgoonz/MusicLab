@@ -71,6 +71,12 @@ it("a note not given keeps the link's own; an emptied one is taken off", async (
   expect((await share("")).note).toBe("");
 });
 
+it("still finds a drill's link once the drill is out of the routine", async () => {
+  const last = await share("", drills.at(-1)!.id);
+  const found = await sharesOfRoutine(db, teacher.id, { id: routine.id });
+  expect(found.map((s) => s.id)).toEqual([last.id]);
+});
+
 it("finds every link made from a full routine, and nobody else's", async () => {
   const last = await share("", drills.at(-1)!.id);
   const whole = await share("");

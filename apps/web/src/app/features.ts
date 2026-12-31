@@ -1,4 +1,5 @@
-import { cachedFlag, useFlag } from "./flags";
+import { cachedFlag, flagsKnown, useFlag } from "./flags";
+import { useServices } from "./services";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -62,8 +63,21 @@ export function useFeature(name: UnfinishedFeature): boolean {
 }
 
 /**
+ * useFeature for the pages a feature owns. "waiting" on a first visit until the flags have been read, so a
+ * shared link opened directly doesn't say "Not found" first.
+ */
+export function useFeaturePage(
+  name: UnfinishedFeature,
+): "on" | "off" | "waiting" {
+  const on = useFeature(name);
+  const { loadDb } = useServices();
+  if (on) return "on";
+  return !IS_NATIVE && loadDb && !flagsKnown() ? "waiting" : "off";
+}
+
+/**
  * The same as useFeature, read once outside React (a tool frame's start-up): the flag as last loaded on
- * this page, or previewed here. Off in the apps.
+ * this device, or previewed here. Off in the apps.
  */
 export function featureNow(name: UnfinishedFeature): boolean {
   return !IS_NATIVE && (cachedFlag(name) || previewed(name));

@@ -210,3 +210,12 @@ describe("edits in a build", () => {
     );
   });
 });
+
+it("applies a multi-line edit to a file with Windows line ends (10-21)", () => {
+  const windows = "<p>\r\n  one\r\n  two\r\n</p>\r\n";
+  const { blocks } = parseEdits(block("  one\n  two", "  three"))!;
+  expect(applyEdits(windows, blocks)).toEqual({
+    ok: true,
+    text: "<p>\n  three\n</p>\n",
+  });
+});

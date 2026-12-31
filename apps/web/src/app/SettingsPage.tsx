@@ -49,6 +49,8 @@ import {
   deletePublicProfile,
 } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
+import { noteAccountDeleted } from "./account-deleted";
+import { explainError } from "./load-state";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
@@ -178,6 +180,16 @@ export function SettingsPage() {
     }
   }
 
+  /** What a question is asked about: when it can't be read the press says so, and nothing is asked. */
+  async function orSay<T>(read: () => Promise<T>): Promise<T | null> {
+    try {
+      return await read();
+    } catch (error) {
+      setStatus({ kind: "error", message: explainError(error) });
+      return null;
+    }
+  }
+
   async function confirmDelete(
     what: string,
     action: string,
@@ -210,13 +222,15 @@ export function SettingsPage() {
     // Deleting needs a fresh Google sign-in; set its popup up now so it opens on the confirming click.
     auth.preparePopup();
     // Files that are only in this browser, when Google Drive is or was connected.
-    const stop = await whyNotDelete();
-    if (stop) {
-      showNotice(stop.message);
-      if (stop.openFiles) navigate("/files");
+    const files = await orSay(async () => ({ stop: await whyNotDelete() }));
+    if (!files) return;
+    if (files.stop) {
+      showNotice(files.stop.message);
+      if (files.stop.openFiles) navigate("/files");
       return;
     }
-    const counts = await countAll(stores);
+    const counts = await orSay(() => countAll(stores));
+    if (!counts) return;
     const text = T.danger.accountConfirm;
     const ok = await confirm({
       title: text.title,
@@ -273,6 +287,7 @@ export function SettingsPage() {
         },
         deleteUser: () => auth.deleteAccount(),
       });
+      noteAccountDeleted();
       navigate("/");
       return T.danger.accountDeleted;
     });
@@ -280,7 +295,10 @@ export function SettingsPage() {
 
   async function clearDevice() {
     const { device } = services;
-    const counts = await countAll({ ...device, settings: device.settings });
+    const counts = await orSay(() =>
+      countAll({ ...device, settings: device.settings }),
+    );
+    if (!counts) return;
     const ok = await confirm({
       title: T.data.clearConfirm.title,
       body: <p>{T.data.clearConfirm.body(counts)}</p>,

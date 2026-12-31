@@ -62,26 +62,30 @@ export function drift(
   });
 
   const silentBeats = scored.filter((b) => b.silent);
-  const hits = silentBeats
-    .map((b, index) => ({ index, offset: b.offsetMs }))
-    .filter((b): b is { index: number; offset: number } => b.offset !== null);
+  // Each silent stretch on its own: the click between two of them puts the player back.
+  const stretches: { index: number; offset: number }[][] = [];
+  scored.forEach((beat, index) => {
+    if (!beat.silent) return;
+    if (!scored[index - 1]?.silent) stretches.push([]);
+    if (beat.offsetMs !== null)
+      stretches.at(-1)!.push({ index, offset: beat.offsetMs });
+  });
+  const hits = stretches.flat();
   const meanMs = hits.length
     ? Math.round(hits.reduce((sum, b) => sum + b.offset, 0) / hits.length)
     : null;
-  // Least-squares slope of offset against beat number.
-  let msPerBeat: number | null = null;
-  if (hits.length >= 2) {
-    const mx = hits.reduce((s, b) => s + b.index, 0) / hits.length;
-    const my = hits.reduce((s, b) => s + b.offset, 0) / hits.length;
-    const den = hits.reduce((s, b) => s + (b.index - mx) ** 2, 0);
-    msPerBeat = den
-      ? Math.round(
-          (hits.reduce((s, b) => s + (b.index - mx) * (b.offset - my), 0) /
-            den) *
-            10,
-        ) / 10
-      : 0;
+  // Least-squares slope of offset against beat number, within the stretches together.
+  let num = 0;
+  let den = 0;
+  for (const stretch of stretches) {
+    const mx = stretch.reduce((s, b) => s + b.index, 0) / stretch.length;
+    const my = stretch.reduce((s, b) => s + b.offset, 0) / stretch.length;
+    for (const b of stretch) {
+      num += (b.index - mx) * (b.offset - my);
+      den += (b.index - mx) ** 2;
+    }
   }
+  const msPerBeat = den ? Math.round((num / den) * 10) / 10 : null;
 
   const firstBack = scored.findIndex(
     (b, i) => !b.silent && i > 0 && scored[i - 1]!.silent,

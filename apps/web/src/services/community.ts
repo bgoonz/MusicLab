@@ -941,7 +941,7 @@ export function suggestPublished(
     ...new Set(
       request
         .toLowerCase()
-        .split(/[^a-z0-9#♭♯]+/)
+        .split(/[^\p{L}\p{M}\p{N}#♭♯]+/u)
         .filter((w) => w.length > 1 && !STOP.has(w)),
     ),
   ];
