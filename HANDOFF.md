@@ -107,6 +107,16 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Bug hunt, round 4 (`claude/bug-hunt-round-4`, Claude Opus)
+
+Cut from round 3 and holds all of it, so it lands after that one. About 150 findings by eleven fresh readers, nearly all fixed; what was wrong, why it was missed and what is
+left on purpose: [the hunt's Round 4](docs/plans/bug-hunt-2026-12-30.md#round-4).
+
+- **To know:** microphone and MIDI times now take off the output delay the browser reports, and takes made along with something the headphones' delay: undo `72aa44e8c` if good
+  playing is judged early. The band counts the meter's own beats. In a live lesson a guest takes the seat on Join. `land` asks for Worker and app for a changed template.
+- **Checked:** unit tests and types on the joined branch. Not run yet: `npm run checks`, `npm run test:rules`, the browser tests, anything by ear or on a phone.
+- **Next:** those three, then land parts **sandbox,worker,app**. Then round 5, a full broad pass.
+
 ### 30 December 2026 — Bug hunt, round 3 (`claude/bug-hunt-round-3`, Claude Opus)
 
 Cut from round 2 and holds all of it, so it lands after that one. 138 findings by eight fresh readers, nearly all fixed; what was wrong, why the earlier rounds missed it
