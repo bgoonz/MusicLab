@@ -126,7 +126,7 @@ on this computer instead of the service. About 13 s of work per minute of audio 
 
 ### A model for each part (30 December 2026, never deployed)
 
-Bryan: Auto uses the model that did best in our tests for each part, and Song Studio's settings may choose another.
+Bryan: Auto uses one model for each part, chosen by ear on the Hozier song, and Song Studio's settings may choose another.
 On Bryan's Mac only. It needs the environment above, Dettato's (`envs/dettato`), the specialists' (`scratch/split-specialists`
 in the main checkout, as [tests/bench/specialists](../../tests/bench/specialists/README.md) set it up) and the
 separation's ([services/stems](../stems/README.md)); nothing is downloaded. One command starts all of it:
@@ -137,12 +137,12 @@ services/transcription/trial.sh
 
 | Part | Auto | May be chosen instead |
 | --- | --- | --- |
-| Piano and keys | Dettato | Transkun, Tsumugi, MuScriptor |
+| Piano and keys | Tsumugi (0.53 on real songs, Dettato 0.55) | Dettato, Transkun, MuScriptor |
 | Guitar | Dettato | Guitar-FL, Tsumugi, MuScriptor |
-| Tune and other instruments | Dettato | Tsumugi, MuScriptor |
+| Tune and other instruments | Tsumugi (0.59, Dettato 0.60) | Dettato, MuScriptor |
 | Bass | Tsumugi (Bryan, 30 December, by ear; 0.83 on real songs, MuScriptor 0.78) | MuScriptor |
-| Voice | MuScriptor on the whole song (0.69 on real songs; on the separated voice 0.56) | MuScriptor on the parts, Dettato, Tsumugi |
-| Drums | MuScriptor | ADTOF, Tsumugi |
+| Voice | Dettato (0.54; MuScriptor on the whole song 0.69, but it wrote nothing for Hozier) | MuScriptor on the whole song or on the parts, Tsumugi |
+| Drums | Tsumugi (0.79, MuScriptor 0.76; it can shift the bar lines) | MuScriptor, ADTOF |
 
 - **A new measurement changes one line:** `AUTO` in `part_models.py` (and that model goes first in `CHOICES`, which
   `test_part_models.py` checks). `model_workers.py` loads a model the first time it is asked for. The beat is always MuScriptor's.

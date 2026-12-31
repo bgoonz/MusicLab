@@ -1468,7 +1468,7 @@
       : null;
   };
   /**
-   * The model that writes each part of a separated song: Auto (the best in our own tests) or one chosen in Settings,
+   * The model that writes each part of a separated song: Auto (our own pick for each part) or one chosen in Settings,
    * where the app offers any (Bryan, 30 December 2026). Today only a developer's own computer does.
    */
   const MODELS = lab.media.partModels || [];
@@ -1537,7 +1537,7 @@
     set.setAttribute("aria-labelledby", "set-models-title");
     set.innerHTML =
       '<h3 id="set-models-title">Who writes each part</h3>' +
-      '<p class="lab-muted">For a separated song. Auto uses the model that did best in our tests; choose another to compare.</p>' +
+      '<p class="lab-muted">For a separated song. Auto uses our own pick for each part; choose another to compare.</p>' +
       '<div id="part-models"></div><p class="lab-muted" id="models-gone" hidden></p>';
     document.querySelector(".set-actions").before(set);
     for (const { part, options } of MODELS) {

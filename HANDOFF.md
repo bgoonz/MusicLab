@@ -101,18 +101,19 @@ Bryan picked E31.4 (b), then asked for Auto to use the best model measured for e
 **Nothing is live and the branch is not landed**: it waits for Bryan's ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged, and
 the live site shows no such setting: only a server on this computer, with a development build, offers models (init's `mediaModels`).
 
-- **Auto:** Dettato for guitar, keys and tune; Tsumugi for bass (Bryan's choice); MuScriptor for drums and beat, and for the voice from the whole song. One table: `AUTO` in `part_models.py`.
-- **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Auto (Dettato), 258 Tsumugi,
+- **Auto, Bryan's choice by ear** (30 December, version 6 of the Hozier song): Tsumugi for keys, tune, bass and drums; Dettato for guitar and voice. One table: `AUTO` in `part_models.py`.
+  On the bench's real songs that is 0.637, the Auto before it 0.662 (`pick.py`): most of it the voice (0.54, MuScriptor on the whole song 0.69). The beat is still MuScriptor's.
+- **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Dettato, 258 Tsumugi,
   167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
 - **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
 
-- **Bryan's ear (neo-soul track):** best so far is Dettato for keys with Tsumugi for bass and drums. Bryan made Tsumugi Auto's bass; `AUTO`'s drums stay
-  MuScriptor's, because Tsumugi's upset bar lines in the bench: check that on the written page of this song first.
+- **Bryan's ear before that (neo-soul track):** Dettato for keys with Tsumugi for bass and drums. Tsumugi's drums upset bar lines in the bench: now they
+  are Auto's, check them on a written page.
 
 - **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and the
   page offers the ten likeliest (`best`; 864 were too many to hear; tested on 47 songs, [Picking ten](tests/bench/specialists/README.md#picking-ten)); any other mix is under Change one part yourself. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
   Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
-- **Hozier's voice:** both MuScriptor ways, Auto's included, wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
+- **Hozier's voice:** both MuScriptor ways wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
 
 - **Unfinished:** Tsumugi's drums aren't checked on the written page; the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).

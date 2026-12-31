@@ -12,6 +12,8 @@ d = importlib.util.module_from_spec(spec); spec.loader.exec_module(d)
 
 # Auto is each part's first choice, so the settings and the table can't disagree.
 assert {part: options[0][0] for part, options in d.CHOICES.items()} == d.AUTO
+# From here on, an Auto of the tests' own: another choice of Bryan's changes nothing below.
+d.AUTO.update(keys="dettato", guitar="dettato", lead="dettato", bass="tsumugi", voice="muscriptor-song", drums="muscriptor")
 assert d.parse_choice("keys:transkun,bass:tsumugi") == {"keys": "transkun", "bass": "tsumugi"} and d.parse_choice("") == {}
 for bad in ("keys:adtof", "drums", "horn:dettato"):
     try:

@@ -1,7 +1,7 @@
 """Which model writes each part of a separated song, on this computer only (local_server.py --trial; never deployed).
 
-Bryan, 30 December 2026: Auto uses what our benchmarks found best for each part, and Song Studio's settings let a
-musician choose another. AUTO below is that choice: a new measurement changes one line of it. The numbers are in
+Bryan, 30 December 2026: Auto uses one model for each part, chosen by ear beside our benchmarks, and Song Studio's settings
+let a musician choose another. AUTO below is that choice: a new one changes one line of it. The numbers are in
 tests/bench/specialists/README.md. The models themselves are in model_workers.py; MuScriptor is notes.py, unchanged.
 
 How the parts are joined (the same README, Joining): every note is kept, and Dettato's notes in the leftover sound that
@@ -22,29 +22,31 @@ SHORTEST = 0.03
 MUSCRIPTOR = "muscriptor"
 WHOLE = "muscriptor-song"
 
-AUTO = {
-    "keys": "dettato",  # 0.55 on real songs, today 0.17
-    "guitar": "dettato",  # 0.50, today 0.44
-    "lead": "dettato",  # 0.60, today 0.16
-    "bass": "tsumugi",  # 0.83, MuScriptor 0.78, and Bryan's ear (30 December); what it learned from isn't stated
-    "voice": WHOLE,  # 0.69, from the separated voice 0.56
-    "drums": MUSCRIPTOR,  # 0.76; no steady winner, and Tsumugi's upset the bar lines
+AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026; F1 on the bench's real songs beside it
+    "keys": "tsumugi",  # 0.53, Dettato 0.55
+    "guitar": "dettato",  # 0.50, Tsumugi 0.52
+    "lead": "tsumugi",  # 0.59, Dettato 0.60; with it, Dettato's keyboard notes in the leftover sound aren't used
+    "bass": "tsumugi",  # 0.83, MuScriptor 0.78; what Tsumugi learned from isn't stated
+    "voice": "dettato",  # 0.54, MuScriptor on the whole song 0.69, which wrote nothing for Hozier
+    "drums": "tsumugi",  # 0.79, MuScriptor 0.76; it can shift the bar lines
 }
 NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
          "tsumugi": "Tsumugi", "guitar-fl": "Guitar-FL", "adtof": "ADTOF"}
 # What each is good at, as Song Studio's settings say it. The first is Auto's.
 CHOICES = {
-    "keys": [("dettato", "Good at every kind of keyboard"), ("transkun", "Made for the piano: best when the piano is clear"),
-             ("tsumugi", "Close to Dettato in our tests"), (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
-    "guitar": [("dettato", "Good at every kind of guitar"), ("guitar-fl", "Made for the guitar: best for one clean guitar"),
+    "keys": [("tsumugi", "Close to Dettato in our tests"), ("dettato", "Good at every kind of keyboard"),
+             ("transkun", "Made for the piano: best when the piano is clear"),
+             (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
+    "guitar": [("dettato", "Good at every kind of guitar"),
+               ("guitar-fl", "Made for the guitar: best for one clean guitar"),
                ("tsumugi", "Close to Dettato in our tests"), (MUSCRIPTOR, "Fewer notes")],
-    "lead": [("dettato", "Best for winds, strings and synths"), ("tsumugi", "Close to Dettato in our tests"),
+    "lead": [("tsumugi", "Close to Dettato in our tests"), ("dettato", "Best for winds, strings and synths"),
              (MUSCRIPTOR, "Fewer notes; misses many in real songs")],
     "bass": [("tsumugi", "The most exact in our tests"), (MUSCRIPTOR, "Steady, a little less exact")],
-    "voice": [(WHOLE, "Best for a singer in a band"), (MUSCRIPTOR, "Hears the band without its bass and drums"),
-              ("dettato", "Best for a singer alone"), ("tsumugi", "Made for the voice")],
-    "drums": [(MUSCRIPTOR, "Steady on most kits"), ("adtof", "Made for the drums: best on real kits"),
-              ("tsumugi", "Good on full songs; can shift the bar lines")],
+    "voice": [("dettato", "Best for a singer alone"), (WHOLE, "Best for a singer in a band"),
+              (MUSCRIPTOR, "Hears the band without its bass and drums"), ("tsumugi", "Made for the voice")],
+    "drums": [("tsumugi", "Good on full songs; can shift the bar lines"), (MUSCRIPTOR, "Steady on most kits"),
+              ("adtof", "Made for the drums: best on real kits")],
 }
 
 # How well each did on the bench's real songs, whose notes are known (tests/bench/specialists/README.md: note F1).
