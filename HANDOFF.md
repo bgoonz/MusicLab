@@ -50,7 +50,7 @@ Bryan, by voice: a guide for every template, the tool at the top and again below
 - **The privacy branch** (`claude/brave-hypatia-pncnoy`): Song Studio's guide says a song is sent only on a press and links to the privacy policy for what is kept, so new wording there needs no change here.
 - **Tool texts found not quite true, not changed:** Interval Ear's description says every mode brings misses back (Progressions doesn't); Key Signature Reader says missed keys return (when writing, only in a routine). Staff
   Paper: K presses Save PDF. Groove Pads: after a click on a pad, Space changes that pad and doesn't stop the beat. Rhythm Reading by microphone, on speakers: the click may count as notes. All read in the code, not tried.
-- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
+- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. The guides stay in English until Search Console shows which are found ([E37](docs/human-tasks.md#e37), decided).
 
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 ## Latest — Community rules (`private/community-rules`, 31 December)
