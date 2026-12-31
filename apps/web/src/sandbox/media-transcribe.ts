@@ -11,7 +11,7 @@ import {
 } from "@practice-lab/protocol";
 import { CANCELLED_MESSAGE, MEMORY_MESSAGE } from "./chord-analysis";
 import {
-  LOCAL_STEMS_SENT,
+  STEMS_SENT,
   namedOf,
   type HeardParts,
   type PartsRange,
@@ -83,8 +83,8 @@ export interface MediaTranscribeEnv {
    */
   mayHearParts?: () => boolean;
   /**
-   * Send a separated song as its six parts, for the trial of a model for each part on this computer
-   * (services/transcription/part_models.py). Development only; the app's service takes `takes`.
+   * Send a separated song as its six parts, for a model for each part (services/transcription/part_models.py): this
+   * computer's trial, or the app's service once the Worker says it takes them. Otherwise it is sent as `takes`.
    */
   sixParts?: () => boolean;
   /** The rate `decode` gives (Basic Pitch's). */
@@ -148,16 +148,14 @@ async function readTakes(
   }
 }
 
-/** A separated band's six parts (LOCAL_STEMS_SENT), or null when it isn't one or has only the four stems. */
+/** A separated band's six parts (STEMS_SENT), or null when it isn't one or has only the four stems. */
 async function readSix(
   stems: StemReader,
   instruments: readonly string[],
 ): Promise<Float32Array[] | null> {
   const read = stems();
   if (!read || !separatedTakes(instruments)) return null;
-  return Promise.all(LOCAL_STEMS_SENT.map((stem) => read(stem))).catch(
-    () => null,
-  );
+  return Promise.all(STEMS_SENT.map((stem) => read(stem))).catch(() => null);
 }
 
 export function createMediaTranscriber(

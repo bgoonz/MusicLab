@@ -5,7 +5,9 @@ The app posts one recording (a WAV the app decoded, at most MAX_SECONDS long) an
 named, with a ticket the Worker signed (apps/worker/src/notes.ts). A separated song comes as takes, a channel per
 part with the instruments each holds (`takes=electric_bass|electric_piano,organ|drums`, notes.py): still one song
 and one ticket, about a quarter more GPU time than the whole song. A service from before takes mixes the channels
-back into the song and writes the instruments named, as for any song. Two parts, as the separation service has
+back into the song and writes the instruments named, as for any song. It can also come as its six parts
+(`parts=bass|vocals|guitar|piano|rest|drums`), for a model for each part (part_models.py, RELEASE: Dettato beside MuScriptor);
+the app sends those only once the Worker says so (NOTES_PARTS). Two parts, as the separation service has
 (services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
 
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
@@ -49,10 +51,13 @@ import wave
 import modal
 
 import notes
+import part_models
 
 MAX_SECONDS = notes.MAX_SECONDS
-# 6.5 minutes of 44.1 kHz stereo 16-bit PCM is 69 MB; the app sends 22.05 kHz mono (17 MB).
+# 6.5 minutes of 44.1 kHz stereo 16-bit PCM is 69 MB; the app sends 22.05 kHz: 17 MB mono, 103 MB as six parts.
 MAX_BYTES = 72 * 1024 * 1024
+PARTS_MAX_BYTES = 110 * 1024 * 1024
+PARTS = "|".join(part_models.STEMS)
 # The most a job may take on the GPU: a 6.5-minute song is about 2 minutes of work.
 JOB_SECONDS = 600
 # T4 with half-precision weights: the fastest and the cheapest of those measured (20 December 2026: a 2-minute
@@ -73,13 +78,15 @@ gpu_image = (
     .pip_install("torch==2.6.0", "numpy<3", "soundfile>=0.12")
     # The MuScriptor code (MIT) at the commit measured on the Mac (README.md).
     .pip_install("git+https://github.com/muscriptor/muscriptor@2d8f3289cd65b743fb2aee9ce78131214a744ca4")
+    # Dettato (Apache-2.0), the version measured; its weights are on the volume beside MuScriptor's.
+    .pip_install("dettato==2.0.1")
     .env({"HF_HUB_CACHE": HUB, "HF_HUB_OFFLINE": "1"})
-    .add_local_python_source("notes")
+    .add_local_python_source("notes", "part_models", "model_workers")
 )
 door_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("fastapi[standard]")
-    .add_local_python_source("notes")
+    .add_local_python_source("notes", "part_models")
 )
 app = modal.App("practice-lab-notes")
 
@@ -181,14 +188,37 @@ class Notes:
     def load(self):
         self.model = notes.load(notes.SIZE, "cuda", self.dtype or None)
         self.known = set(notes.group_names())
+        self.dettato = None
+
+    def hear(self, model: str, part: str, samples, rate: int) -> list:
+        """Dettato on one part (part_models.Song's `run`), loaded when a song first needs it. Failing, MuScriptor writes the part."""
+        import numpy as np
+
+        if model != "dettato":
+            raise ValueError(f"{model} isn't in this service")
+        if self.dettato is None:
+            import model_workers
+
+            self.dettato = model_workers.load_dettato("cuda")
+        return self.dettato(np.ascontiguousarray(samples, dtype="float32").clip(-1, 1), rate, part)
+
+    def write_parts(self, data: bytes, instruments: list) -> dict:
+        """A separated song sent as its six parts: a model for each (part_models.RELEASE)."""
+        sound, rate = notes.read_audio(data)
+        if sound.shape[1] != len(part_models.STEMS):
+            raise ValueError("The separated parts didn't arrive as they were sent.")
+        return part_models.Song(notes, self.model, notes.SIZE, self.hear, sound, rate, instruments,
+                                auto=part_models.RELEASE, keep=False).write()
 
     @modal.method()
-    def run(self, data: bytes, instruments: list, takes: list | None = None):
+    def run(self, data: bytes, instruments: list, takes: list | None = None, parts: bool = False):
         """(200, the answer) or (status, sentence to show)."""
         unknown = [n for n in [*instruments, *(n for t in takes or [] for n in t)] if n not in self.known]
         if unknown:
             return 400, f"Unknown instruments: {', '.join(unknown)}"
         try:
+            if parts:
+                return 200, self.write_parts(data, instruments)
             return 200, notes.transcribe(self.model, data, instruments, takes=takes or None)
         except ValueError as e:
             return 415, str(e)
@@ -196,11 +226,12 @@ class Notes:
             del data
 
     @modal.method()
-    async def job(self, data: bytes, instruments: list, nonce: str, job: str, takes: list | None = None):
+    async def job(self, data: bytes, instruments: list, nonce: str, job: str, takes: list | None = None,
+                  parts: bool = False):
         """A song for the front door: its answer left in `answers`, and the Worker told how it ended."""
         status, body = 500, "The notes couldn't be written down. Try again in a minute."
         try:
-            status, body = await asyncio.to_thread(self.run.local, data, instruments, takes)
+            status, body = await asyncio.to_thread(self.run.local, data, instruments, takes, parts)
         except Exception as e:  # noqa: BLE001
             print(f"notes: job failed: {e!r}")
         finally:
@@ -251,13 +282,15 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
             raise HTTPException(401, "This ticket is not valid any more.")
         instruments = instrument_list(request.query_params.get("instruments", ""))
         takes = notes.parse_takes(request.query_params.get("takes", ""))
-        if instruments is None or takes is None:
+        named = request.query_params.get("parts", "")
+        if instruments is None or takes is None or (named and (named != PARTS or takes or not instruments)):
             raise HTTPException(400, "Those aren't instruments this can write.")
         try:
             declared = int(request.headers.get("content-length", "0"))
         except ValueError:
             declared = 0
-        if declared > MAX_BYTES:
+        most = PARTS_MAX_BYTES if named else MAX_BYTES
+        if declared > most:
             raise HTTPException(413, "The song is too large.")
         # Spent before the upload is read: a ticket starts one upload, whatever happens next.
         if not await spent.put.aio(nonce, int(time.time()), skip_if_exists=True):
@@ -266,7 +299,7 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
         started = False
         try:
             data = await request.body()
-            if not data or len(data) > MAX_BYTES:
+            if not data or len(data) > most:
                 raise HTTPException(413, "The song is too large.")
             seconds = wav_seconds(data)
             if seconds is None:
@@ -275,7 +308,7 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
                 raise HTTPException(413, "Songs up to six and a half minutes can be written down this way.")
             job = secrets.token_urlsafe(18)
             await answers.put.aio(job, PENDING)
-            await Notes().job.spawn.aio(data, instruments, nonce, job, takes)
+            await Notes().job.spawn.aio(data, instruments, nonce, job, takes, bool(named))
             started = True
             del data
         finally:
@@ -303,16 +336,18 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
 
 
 @app.local_entrypoint()
-def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = ""):
+def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = "",
+          six: bool = False):
     """One recording through the GPU, timed (for the cost per song; no ticket, no front door). `--takes
-    electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song."""
+    electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song. `--six` with a WAV of the six
+    parts (part_models.STEMS): a model for each."""
     data = open(path, "rb").read()
     names = [n for n in instruments.split(",") if n]
     parts = notes.parse_takes(takes)
     if parts is None:
         raise SystemExit("--takes: 2 or 3 channels' instruments, like electric_bass|electric_piano|drums")
     t0 = time.time()
-    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None)
+    status, answer = Notes.with_options(gpu=gpu)(dtype=dtype).run.remote(data, names, parts or None, six)
     wall = time.time() - t0
     if status != 200:
         print(status, answer)
@@ -322,4 +357,5 @@ def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", tak
         counts[n["instrument"]] = counts.get(n["instrument"], 0) + 1
     print(f"{gpu} {dtype or 'default'}: {answer['seconds']:.0f} s of audio, model {answer['secs']:.1f} s, call {wall:.1f} s (cold start "
           f"included), {counts}, {len(answer['drums'])} drum hits, meter {answer['meter']}, bpm {answer['bpm']}"
-          f"{', takes ' + str(answer['takes']) if answer.get('takes') else ''}")
+          f"{', takes ' + str(answer['takes']) if answer.get('takes') else ''}{', ' + str(answer['models']) if six else ''}"
+          f"{', fell back: ' + str(answer['fellBack']) if answer.get('fellBack') else ''}")

@@ -60,6 +60,7 @@ interface Env {
   STEMS_SECRET?: string;
   /** Song Studio notes: MuScriptor's address (a var in wrangler.toml); its tickets' key comes from STEMS_SECRET. */
   NOTES_URL?: string;
+  NOTES_PARTS?: string;
   /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/admin-alerts.md). */
   ALERT_EMAIL?: SendEmail;
   /** Resend API key and the reply-to address for the welcome email (docs/features/welcome-email.md). */
@@ -240,6 +241,7 @@ export default {
               secret: env.STEMS_SECRET,
               uses: new NotesUses(env.DB),
               limits: config.notes,
+              parts: config.notesParts,
             },
           }
         : {}),

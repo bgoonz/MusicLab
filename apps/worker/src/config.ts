@@ -79,6 +79,8 @@ export interface FreeConfig {
   stems: StemsLimits;
   /** Song Studio notes: the monthly budget in songs and the brakes (notes.ts). */
   notes: NotesLimits;
+  /** The notes service takes a separated song's six parts, a model for each (NOTES_PARTS). */
+  notesParts: boolean;
   /** Drawn pictures of the tools people build: the model, the monthly cap and the brakes (picture.ts). */
   pictures: PictureLimits;
   help: {
@@ -205,6 +207,9 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       perDay: number("NOTES_PER_DAY", 15),
       networkDaily: number("NOTES_NETWORK_DAILY", 30),
     },
+    // Whether the notes service takes a separated song as its six parts, a model for each (31 December 2026). Off until
+    // the service that does is deployed; the app then sends them.
+    notesParts: String(env.NOTES_PARTS ?? "").trim() === "1",
     pictures: {
       model:
         String(env.PICTURES_MODEL ?? "").trim() ||

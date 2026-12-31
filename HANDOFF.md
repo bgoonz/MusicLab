@@ -133,9 +133,11 @@ the live site shows no such setting: only a server on this computer, with a deve
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 - **For release, prepared 31 December** (Bryan: "Yes, prepare it"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)): Tsumugi can't go live until its author answers. [They say](https://github.com/anime-song/tsumugi/issues/1)
-  it learned from non-commercial sets, and from RWC, where our 11 real songs come from, so its scores on them flatter it. Proposed: Dettato for keys, guitar and tune, MuScriptor for the rest. No build, message or spending yet.
+  it learned from non-commercial sets, and from RWC, where our 11 real songs come from, so its scores on them flatter it. Proposed: Dettato for keys, guitar and tune, MuScriptor for the rest. **Bryan, by voice: go without Tsumugi.** Built and switched off: the service takes six
+  parts (`app.py`, `RELEASE`), the app sends them only when the Worker says `NOTES_PARTS`. Its own Python tests and 41 app tests pass; **`npm run checks` has not run on it**
+  (stopped, the Mac was needed), nor any browser test, nor Modal. No message sent, nothing spent.
 
-**Next step:** Bryan hears the proposed version on 8790 and says yes or no; then the messages and up to $2 for a timed Modal run, each with his yes. Then build it.
+**Next step:** Bryan's yes to up to $2, then Dettato's weights on the Modal volume and the timed run (`bench --six`). Then the browser tests, and his yes to going live.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

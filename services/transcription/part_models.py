@@ -1,4 +1,5 @@
-"""Which model writes each part of a separated song, on this computer only (local_server.py --trial; never deployed).
+"""Which model writes each part of a separated song: on this computer (local_server.py --trial) and, with RELEASE, in the service
+(app.py), where it is built and not switched on (31 December 2026).
 
 Bryan, 30 December 2026: Auto uses one model for each part, chosen by ear beside our benchmarks, and Song Studio's settings
 let a musician choose another. AUTO below is that choice: a new one changes one line of it. The numbers are in
@@ -30,6 +31,8 @@ AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voic
     "voice": WHOLE,  # 0.69, Dettato 0.54, which writes it when MuScriptor hears no singer, as on the Hozier song (SILENT)
     "drums": "tsumugi",  # 0.79, MuScriptor 0.76; it can shift the bar lines
 }
+# What the service at Modal uses (Bryan, 31 December 2026: without Tsumugi, whose author hasn't said a commercial app may use it).
+RELEASE = {"keys": "dettato", "guitar": "dettato", "lead": "dettato", "bass": MUSCRIPTOR, "voice": WHOLE, "drums": MUSCRIPTOR}
 SILENT = {"voice": "dettato"}  # who writes a part that Auto's model left empty
 NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
          "tsumugi": "Tsumugi", "guitar-fl": "Guitar-FL", "adtof": "ADTOF"}
@@ -243,17 +246,21 @@ class Song:
 
     kept: dict = {}  # {the song: {what was asked: its answer}}, the last two songs
 
-    def __init__(self, notes, model, size: str, run, data, rate: int, instruments: list):
+    def __init__(self, notes, model, size: str, run, data, rate: int, instruments: list, auto: dict | None = None, keep: bool = True):
         self.notes, self.model, self.size, self.run = notes, model, size, run
         self.data, self.rate, self.instruments = data, rate, instruments
         self.by = parts_of(instruments)
+        self.auto = auto or AUTO
+        self.all_takes = False
+        self.answers = {}
+        if not keep:  # the service keeps nothing of a song once it is answered
+            return
         key = hashlib.sha1(data.tobytes()).hexdigest()
         answers = Song.kept.pop(key, {})
         Song.kept[key] = answers
         while len(Song.kept) > 2:
             Song.kept.pop(next(iter(Song.kept)))
         self.answers = answers
-        self.all_takes = False
 
     def once(self, key, work):
         if key not in self.answers:
@@ -304,13 +311,13 @@ class Song:
     def write(self, chosen: dict | None = None) -> dict:
         """The song with Auto's model for each part, or the one chosen."""
         t0 = time.time()
-        models = {part: (chosen or {}).get(part, AUTO[part]) for part in self.by}
+        models = {part: (chosen or {}).get(part, self.auto[part]) for part in self.by}
         heard, fell = {}, []
 
         def fall(part, why):
             print(f"{models[part]} failed on {part}: {why!r}", flush=True)
             fell.append({"part": part, "wanted": NAMES[models[part]]})
-            models[part] = AUTO[part] if models[part] != AUTO[part] else MUSCRIPTOR
+            models[part] = self.auto[part] if models[part] != self.auto[part] else MUSCRIPTOR
 
         def others():
             for part in models:

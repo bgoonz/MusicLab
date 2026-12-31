@@ -41,14 +41,14 @@ export interface PartsRange {
   to: number;
   instruments: readonly string[];
   takes?: readonly Take[];
-  /** This computer's server only: a separated song's six parts, in LOCAL_STEMS_SENT's order, instead of takes. */
+  /** A separated song's six parts, in STEMS_SENT's order, instead of takes, where the server or service knows them. */
   six?: readonly Float32Array[];
   /** With `six`: the parts not left on Auto. */
   models?: MediaModelChoice;
 }
 
-/** The parts the server on this computer is sent (services/transcription/part_models.py, STEMS). */
-export const LOCAL_STEMS_SENT = [
+/** The six parts, in the order they are sent (services/transcription/part_models.py, STEMS). */
+export const STEMS_SENT = [
   "bass",
   "vocals",
   "guitar",
@@ -149,16 +149,17 @@ export interface Take {
 }
 
 /**
- * The query for MuScriptor: the instruments named and, for a separated song, each take's. A service from before
+ * The query for MuScriptor: the instruments named and, for a separated song, its six parts or each take's. A service from before
  * takes reads only `instruments` and hears the channels together, which is the whole song.
  */
 export function partsQuery(
   named: readonly MediaPartInstrument[],
-  takes?: readonly Take[],
+  { six, takes }: Pick<PartsRange, "six" | "takes"> = {},
 ): string {
   const query = new URLSearchParams();
   if (named.length) query.set("instruments", named.join(","));
-  if (takes?.length)
+  if (six) query.set("parts", STEMS_SENT.join("|"));
+  else if (takes?.length)
     query.set(
       "takes",
       takes
@@ -169,20 +170,16 @@ export function partsQuery(
   return text ? `?${text}` : "";
 }
 
-/** The WAV MuScriptor is sent: the passage, or each take's part of it as a channel. */
+/** The WAV MuScriptor is sent: the passage, or each of the six parts or takes as a channel of it. */
 export function partsWav(
   samples: Float32Array,
   rate: number,
-  range: { from: number; to: number; takes?: readonly Take[] },
+  range: Pick<PartsRange, "from" | "to" | "six" | "takes">,
 ): Blob {
-  return range.takes?.length
-    ? passageWavOf(
-        range.takes.map((t) => t.samples),
-        rate,
-        range.from,
-        range.to,
-      )
-    : passageWav(samples, rate, range.from, range.to);
+  const channels =
+    range.six ??
+    (range.takes?.length ? range.takes.map((t) => t.samples) : [samples]);
+  return passageWavOf(channels, rate, range.from, range.to);
 }
 
 /** The instruments named that MuScriptor knows (MEDIA_PART_INSTRUMENTS), in the order named. */
@@ -275,23 +272,19 @@ export function createLocalParts(
     range: PartsRange,
   ): Promise<HeardParts> {
     const named = namedOf(range.instruments);
-    const { six, from, to } = range;
     const chosen = Object.entries(range.models ?? {})
       .map(([part, model]) => `${part}:${model}`)
       .join(",");
-    const parts = six
-      ? `&parts=${LOCAL_STEMS_SENT.join("%7C")}${chosen ? `&models=${encodeURIComponent(chosen)}` : ""}`
-      : "";
+    const models =
+      range.six && chosen ? `&models=${encodeURIComponent(chosen)}` : "";
     let response: Response;
     try {
       response = await send(
-        `${origin}/transcribe${partsQuery(named, range.takes)}${parts}`,
+        `${origin}/transcribe${partsQuery(named, range)}${models}`,
         {
           method: "POST",
           headers: { "Content-Type": "audio/wav" },
-          body: six
-            ? passageWavOf(six, rate, from, to)
-            : partsWav(samples, rate, range),
+          body: partsWav(samples, rate, range),
         },
       );
     } catch {

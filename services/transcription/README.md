@@ -85,6 +85,13 @@ parts once the song is separated; if that fails, the notes it wrote from the who
 
 The numbers were measured with BS-RoFormer's parts (services/stems), not Demucs's.
 
+### Its six parts, a model for each (built 31 December 2026, switched off)
+
+`POST /transcribe?instruments=…&parts=bass|vocals|guitar|piano|rest|drums` with a WAV of six channels: Dettato writes the keys, the guitar and
+the tune, MuScriptor the rest (`RELEASE` in `part_models.py`), and MuScriptor any part Dettato fails on. The app sends this only when the Worker's offer says so (`NOTES_PARTS = "1"`),
+so deploy the service first. Before that, Dettato's weights must be on the volume (its `models--kobimusic--…` folders, copied as MuScriptor's were). What is left: [the plan](../../docs/plans/song-studio-transcription.md#release-a-model-for-each-part).
+Test: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) and `test_ticket.py`.
+
 ## Changing it, turning it off
 
 - **Deploy the service**: `~/.local/bin/modal deploy services/transcription/app.py` (from the repo root). Its

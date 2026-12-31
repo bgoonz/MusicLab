@@ -25,6 +25,7 @@ export {
   createHostedParts,
   notesAreOffered,
   notesOfferedNow,
+  notesTakeSix,
 } from "./hosted-parts";
 export { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
 export { drumHits } from "./drum-hits";

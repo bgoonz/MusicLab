@@ -72,14 +72,13 @@ describe("a separated song's takes", () => {
       "?instruments=electric_bass%2Celectric_piano",
     );
     expect(
-      partsQuery(
-        ["electric_bass", "electric_piano", "organ"],
-        [
+      partsQuery(["electric_bass", "electric_piano", "organ"], {
+        takes: [
           { samples: part, instruments: ["electric_bass"] },
           { samples: part, instruments: ["electric_piano", "organ"] },
           { samples: part, instruments: [] },
         ],
-      ),
+      }),
     ).toBe(
       "?instruments=electric_bass%2Celectric_piano%2Corgan&takes=electric_bass%7Celectric_piano%2Corgan%7C-",
     );

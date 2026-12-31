@@ -53,7 +53,7 @@ FOUND = {("dettato", "keys"): [note("piano", 62), note("piano", 63, duration=0.0
          ("tsumugi", "bass"): [note(None, 41), note(None, 80)], ("tsumugi", "drums"): [note(None, 35)]}
 
 
-def write(chosen=None, broken=(), song=[0], sung=(71,)):
+def write(chosen=None, broken=(), song=[0], sung=(71,), **how):
     song[0] += 1  # another song each time, so nothing is remembered
 
     def run(model, part, samples, rate):
@@ -61,7 +61,7 @@ def write(chosen=None, broken=(), song=[0], sung=(71,)):
             raise RuntimeError("broken")
         return FOUND[model, part]
 
-    s = d.Song(Notes(), None, "medium", run, np.full((22050, 6), song[0] / 1000, np.float32), 22050, BAND)
+    s = d.Song(Notes(), None, "medium", run, np.full((22050, 6), song[0] / 1000, np.float32), 22050, BAND, **how)
     s.whole_song_voice = lambda delay: [note("voice", m) for m in sung]
     got = s.write(chosen)
     return {(n["midi"], n["instrument"]) for n in got["notes"]}, got
@@ -117,6 +117,17 @@ assert (72, "voice") in have and got["models"]["voice"] == "Dettato" and got["fe
 have, got = write({"voice": "muscriptor-song"}, sung=())
 assert not any(i == "voice" for _, i in have) and got["models"]["voice"] == "MuScriptor, whole song"
 assert write()[1]["models"]["voice"] == "MuScriptor, whole song"
+
+# The service (app.py): Dettato and MuScriptor alone, whatever fails, and nothing of the song kept.
+assert set(d.RELEASE.values()) <= {"dettato", "muscriptor", "muscriptor-song"} and set(d.RELEASE) == set(d.AUTO)
+before = list(d.Song.kept)
+have, got = write(auto=d.RELEASE, keep=False)
+assert have == {(40, "electric_bass"), (71, "voice")} | KEYS | GUITAR | TUNE, have
+assert got["drums"] == [{"drum": "snare", "time": 1}] and Notes.asked[-1] == [["electric_bass"], [], ["drums"]]
+assert (72, "voice") in write(auto=d.RELEASE, keep=False, sung=())[0]
+have, got = write(auto=d.RELEASE, keep=False, broken=("dettato",))
+assert have == {(40, "electric_bass"), (71, "voice"), (61, "electric_piano"), (55, "clean_electric_guitar"), (90, "flutes")}, have
+assert list(d.Song.kept) == before
 
 # The same song again: only the model newly chosen runs.
 ran = []

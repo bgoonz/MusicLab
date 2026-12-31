@@ -38,3 +38,20 @@ it("keeps a no from the Worker for the visit", async () => {
   expect(await stemsAreOffered()).toBe(false);
   expect(offer.fetch).toHaveBeenCalledTimes(1);
 });
+
+it("sends a separated song's six parts only once the Worker says the service takes them", async () => {
+  const { notesAreOffered, notesTakeSix } = await import("./hosted-parts");
+  offer.fetch.mockResolvedValueOnce(null);
+  offer.fetch.mockResolvedValue({ notes: { perDay: 15, parts: true } });
+  await notesAreOffered();
+  expect(notesTakeSix()).toBe(false);
+  await notesAreOffered();
+  expect(notesTakeSix()).toBe(true);
+});
+
+it("sends no six parts to a service whose Worker doesn't mention them", async () => {
+  const { notesAreOffered, notesTakeSix } = await import("./hosted-parts");
+  offer.fetch.mockResolvedValue({ notes: { perDay: 15 } });
+  expect(await notesAreOffered()).toBe(true);
+  expect(notesTakeSix()).toBe(false);
+});

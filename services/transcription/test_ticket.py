@@ -54,3 +54,11 @@ assert notes.parse_takes("electric_bass|electric_piano|-") == [["electric_bass"]
 for bad in ("electric_bass", "a|b|c|d", "-|-", "electric_bass|", "Bass|piano", "electric_bass|x" + "y" * 40, "bass|piano;rm"):
     assert notes.parse_takes(bad) is None, bad
 print("takes ok")
+
+# The six parts: the app sends them in the order part_models.py reads them, and app.py has nothing but Dettato and MuScriptor.
+spec = importlib.util.spec_from_file_location("part_models", here / "part_models.py")
+part_models = importlib.util.module_from_spec(spec); spec.loader.exec_module(part_models)
+sent = (here / "../../apps/web/src/sandbox/local-parts.ts").read_text().split("export const STEMS_SENT = [")[1].split("]")[0]
+assert tuple(re.findall(r'"(\w+)"', sent)) == part_models.STEMS, sent
+assert set(part_models.RELEASE.values()) <= {"dettato", part_models.MUSCRIPTOR, part_models.WHOLE}
+print("parts ok")

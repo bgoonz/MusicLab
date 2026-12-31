@@ -315,7 +315,8 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 
 ## Release: a model for each part
 
-**31 December 2026. Bryan: "Yes, prepare it."** Nothing here is live, bought or sent. Each step marked Bryan needs his yes.
+**31 December 2026. Bryan: "Yes, prepare it", and then to go without Tsumugi.** Built on `claude/dettato-notes` and switched off. Nothing here is live, bought or
+sent. Each step marked Bryan needs his yes.
 
 ### Which models
 
@@ -327,10 +328,10 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 
 This is what the makers say, not legal advice: whether a training set's terms reach the model isn't settled.
 
-**Proposed for the release: Dettato for keys, guitar and tune; MuScriptor for voice, bass and drums; Dettato for the voice when MuScriptor hears
-no singer.** Bryan's Auto by ear has Tsumugi for keys, tune, bass and drums, so this is a different sound, and his ear decides. Mean note F1 of the parts, from the kept answers:
+**The release: Dettato for keys, guitar and tune; MuScriptor for voice, bass and drums; Dettato for the voice when MuScriptor hears
+no singer.** Bryan's Auto by ear has Tsumugi for keys, tune, bass and drums, so this is a different sound, which he hasn't heard yet. Mean note F1 of the parts, from the kept answers:
 
-| Songs | Bryan's Auto | Proposed | Proposed, with Tsumugi's bass |
+| Songs | Bryan's Auto | The release | The release, with Tsumugi's bass |
 | --- | --- | --- | --- |
 | Real (11; Tsumugi learned from this collection) | 0.666 | 0.654 | 0.662 |
 | Rendered and scores (12) | 0.764 | 0.760 | 0.771 |
@@ -347,12 +348,14 @@ It also keeps the drums that set the bar lines today. To hear it on the listenin
 
 ### Steps
 
-1. Bryan hears the proposed version on both songs, and says yes or no.
+1. ~~Which models.~~ **Decided 31 December (Bryan): without Tsumugi.** He can still hear it on both songs before it goes live.
 2. Bryan sends the two messages below, or says to send them. Dettato's needn't hold the release; Tsumugi's decides only whether it may join later.
-3. Build: Dettato in the service's image (`services/transcription/app.py`; Python 3.12 and torch 2.6 meet its stated needs, not tried), its weights on the
-   Modal volume, a channel for each part in `takes`, and the rules in `part_models.py` for a failed model and an empty voice. An older app must still work with the new service, and the other way round.
-4. The timed run, then the bench again on the graphics card's own answers.
-5. Browser tests, `npm run checks`, credit for Dettato beside MuScriptor's, a rollback row. Then Bryan's yes to going live.
+3. ~~Build.~~ **Built 31 December, switched off.** The service takes the six parts (`parts=`, `RELEASE` in `part_models.py`); the app sends them only when the Worker's
+   offer says `parts`, which is `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`, not set. Tested with a stand-in for Modal (`test_door.py`), not on Modal: Dettato there (torch 2.6,
+   Python 3.12) is untried. Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz, which is what the models read, would take off a quarter.
+4. Bryan's yes, then copy Dettato's weights (113 MB) to the Modal volume and make the timed run (`bench --six`), without deploying; then the bench again on the graphics card's own answers.
+5. Browser tests, credit for Dettato beside MuScriptor's, a rollback row. Then Bryan's yes to going live, in this order: the service, the app, and last the Worker with
+   `NOTES_PARTS = "1"`. Taking that line out again turns it off.
 
 ### Messages, not sent
 

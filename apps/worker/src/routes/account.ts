@@ -34,7 +34,12 @@ export function offerRoute(app: Hono<Env>, ctx: AppContext) {
           }
         : {}),
       ...(deps.notes && deps.notes.limits.monthly > 0
-        ? { notes: { perDay: deps.notes.limits.perDay } }
+        ? {
+            notes: {
+              perDay: deps.notes.limits.perDay,
+              ...(deps.notes.parts ? { parts: true } : {}),
+            },
+          }
         : {}),
     };
     c.header("Cache-Control", "public, max-age=300");

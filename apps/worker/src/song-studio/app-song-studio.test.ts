@@ -78,6 +78,23 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
     return { ...t, call, ticket, status, report };
   }
 
+  it("says the service takes a separated song's six parts only when it is switched on", async () => {
+    const offer = async (options: Parameters<typeof setup>[0]) =>
+      (
+        (await (
+          await setup(options).app.request("/free/offer")
+        ).json()) as FreeOffer
+      ).notes;
+    expect(await offer({ notes: {} })).toEqual({ perDay: 3 });
+    expect(await offer({ notes: {}, notesParts: true })).toEqual({
+      perDay: 3,
+      parts: true,
+    });
+    const on = (value?: string) =>
+      readConfig({ FIREBASE_PROJECT_ID: "p", NOTES_PARTS: value }).notesParts;
+    expect([on(), on("0"), on("1")]).toEqual([false, false, true]);
+  });
+
   it("is not offered until the service is set up, and says so in the public offer once it is", async () => {
     const off = setup();
     expect(

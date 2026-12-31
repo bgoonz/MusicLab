@@ -907,9 +907,9 @@ function RunningFrame({
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
                   mayHearParts,
-                  // Only a server that offers a model for each part knows the six (--trial).
+                  // Only where a model writes each part: a local server's --trial, or the service once it is offered.
                   sixParts: () =>
-                    local !== null && kit.localModels().length > 0,
+                    local ? kit.localModels().length > 0 : kit.notesTakeSix(),
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
