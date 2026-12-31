@@ -108,10 +108,15 @@ export function noticeIsMine(room: NoticeRoom, role: Role, name: string) {
 
 /**
  * Who the page says is recording, when it isn't this person: the other one, by the room's name for them. The line
- * itself holds whatever name its writer sent, this person's own included.
+ * itself holds whatever name its writer sent, this person's own included. `told`: the name this page wrote in the
+ * line itself (its own recording, starting or going on), which says nothing about the other one.
  */
-export function whoRecords(room: NoticeRoom, role: Role): string | null {
-  if (!room.recordingBy) return null;
+export function whoRecords(
+  room: NoticeRoom,
+  role: Role,
+  told: string | null = null,
+): string | null {
+  if (!room.recordingBy || room.recordingBy === told) return null;
   return (
     sideNames(room)[role === "host" ? "guest" : "host"] ?? room.recordingBy
   );
