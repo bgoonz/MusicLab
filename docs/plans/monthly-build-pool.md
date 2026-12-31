@@ -35,6 +35,7 @@ supported countries apply.
 1. **Who may ask.** Anyone whose request carries a valid App Check token. Signed out, the browser also sends its random id (the one Song
    Studio uses). People on their own OpenRouter key never reach the Worker, so nothing changes for them. People on credits get the
    pool only when they chose nothing it can't do (another model, more effort, the gear's choices); otherwise their credits pay as before.
+   A fix that names no purse is the pool's when the pool made the tool; of any other tool, on a model they chose, it is their credits'.
 2. **Set aside.** One database statement checks every limit and sets $2 aside, so requests at the same moment can't pass the
    cap together. Each call to Anthropic is cut to what is left of that $2 (`meter.ts`); one that can't fit isn't sent.
 3. **Build.** Anthropic's own API through its official SDK, on Claude Opus 5.5 at medium effort, the same as today's free builds, with
@@ -92,7 +93,7 @@ left these words to the session on 30 December; they go live with this landing a
 
 1. Done 30 December by Bryan: the credits are claimed, the organization has no payment method, and the key was stored again from its API keys page
    ([A36](../human-tasks.md#a36)). `POOL_LIVE` is "true" in the branch.
-2. Landing `sandbox,worker,app` runs migration 0027 (Bryan's yes, 30 December) and switches the pool on. Without the tables it quietly does nothing.
+2. Landing `sandbox,worker,app` runs migration 0027 and switches the pool on. Ask Bryan first: the yes noted on 30 December couldn't be confirmed. Without the tables it quietly does nothing.
 3. One build signed out on the live site; look at Admin › Money and at the Console's usage: the two should agree to the cent. This is the first
    time the real Anthropic is asked.
 4. `POOL_RENEWS_DAY` is the 6th: the Console shows the credits expiring on 6 January. Bryan first gave the 17th, so look on 6 January that new credits came.

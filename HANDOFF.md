@@ -125,9 +125,12 @@ builder spends those first, for anyone, and is as today once they are gone.
   if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
 - **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
 
-**Next step:** run the browser tests and the checks, then land `sandbox,worker,app`; Bryan
-said yes on 30 December to migration 0027 (two new, empty tables) running on the live database with it (`--bryan-ok "Yes, they may."`). It hasn't run.
-**Landing it switches the pool on:** Bryan wants it on now, has stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
+- **Later on 30 December:** the cloud branch's newer merge and today's main are in. A fix that names no purse is free when the pool made the tool, and otherwise goes to
+  the person's credits on the model they chose. Prices checked again on Anthropic's page.
+
+**Next step:** `npm run e2e:changed`, then **ask Bryan** and land `sandbox,worker,app` with the words of that answer in `--bryan-ok`. The cloud session noted a yes on
+30 December to migration 0027 (two new, empty tables) and to switching on, but no later session could confirm it, so don't use that one. The migration hasn't run.
+**Landing it switches the pool on:** the notes say Bryan stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
 "true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
 If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
 
