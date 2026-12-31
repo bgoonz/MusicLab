@@ -340,6 +340,7 @@ describe("Sing-Back: pressed again while the take is being saved", () => {
       lab: {
         announce: () => {},
         mic: { stop: vi.fn() },
+        sound: { cancelScheduled: vi.fn() },
         takes: {
           stop: () => new Promise<string>((done) => (saved = done)),
           setData: vi.fn(async () => {}),
@@ -376,6 +377,7 @@ describe("Sing-Back: pressed again while the take is being saved", () => {
     saved();
     await stopping;
     expect(scope.lab.mic.stop).toHaveBeenCalledOnce();
+    expect(scope.lab.sound.cancelScheduled).toHaveBeenCalledOnce();
   });
 
   it("Skip then Stop: no new question", async () => {

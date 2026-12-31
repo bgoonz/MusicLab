@@ -1143,6 +1143,7 @@
     listening = false;
     segment = [];
     current = null;
+    lab.sound.cancelScheduled(); // the question still playing
     buttons("idle");
     $("prompt").textContent = "Press Start to hear the next one.";
     await endTake(null);
