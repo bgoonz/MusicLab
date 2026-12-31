@@ -11,9 +11,12 @@ export interface Edges {
 }
 
 /** How far past the top edge the first place must be before the tool leaves it. */
-const LEAVES = 200;
-/** How near the window it may come before the tool is back in it: less, so nothing goes back and forth at the edge. */
-const RETURNS = 100;
+const LEAVES = 500;
+/**
+ * How near the window it may come before the tool is back in it: less, so nothing goes back and forth at the edge,
+ * and more than a fast scroll covers in one step, so nobody sees it arrive.
+ */
+const RETURNS = 400;
 
 const inView = (edges: Edges, height: number) =>
   edges.bottom > 0 && edges.top < height;

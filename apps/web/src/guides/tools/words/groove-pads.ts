@@ -4,7 +4,7 @@ export default {
   intro:
     "Groove Pads is a drum machine with ten drums and 16 steps in each bar. You can start from a ready-made beat or place every hit yourself, then practice along with it. It can also drop out for a few bars and tell you how far you drifted while it was silent.",
   start: {
-    title: "How to program a drum beat",
+    title: "Your first beat, step by step",
     steps: [
       "Press **Play**. A rock beat is already on the pads. For another start, choose one of the 14 beats under **Load a groove**.",
       "Read the pads from left to right. Each row is one drum, and each group of four steps is one beat. Steps 1, 5, 9 and 13 are beats 1, 2, 3 and 4.",

@@ -16,14 +16,14 @@ describe("where a guide's tool shows", () => {
   });
 
   it("goes below once the top is well past, and comes back before the top is in view", () => {
-    expect(nextPlace("top", at(1000))).toBe("below");
-    expect(nextPlace("below", at(1000))).toBe("below");
-    expect(nextPlace("below", at(750))).toBe("top");
+    expect(nextPlace("top", at(1250))).toBe("below");
+    expect(nextPlace("below", at(1250))).toBe("below");
+    expect(nextPlace("below", at(1050))).toBe("top");
   });
 
   it("doesn't go back and forth at the edge", () => {
     for (const place of ["top", "below"] as Place[])
-      expect(nextPlace(place, at(850))).toBe(place);
+      expect(nextPlace(place, at(1150))).toBe(place);
   });
 
   it("is in the lower place as soon as that is in view, after any jump", () => {

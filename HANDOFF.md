@@ -38,6 +38,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — A guide for every tool (`claude/dreamy-keller-wr4rmc`, cloud, 31 December)
+
+Bryan, by voice: a guide for every template, the tool at the top and again below the guide, how it works after that, findable on Google. **Nothing is live.** Part **app** only.
+
+- **19 guides** at `/guides/{practice page}-guide`, for every tool the site lists. Left out, because the site leaves them off its lists and out of search (`UNLISTED_TEMPLATES`): chord-change-minute, gap-click-ramp,
+  keyboard-shapes, practice-randomizer, sing-back, staff-writer, video-loop-practice.
+- **One running tool that changes places** (`guides/tools/two-places.ts`, `use-two-places.ts`): only its row in the page's grid changes, so the frame never reloads and it plays on. It moves only while out of view.
+- **Search:** how a tool's page and its guide stay out of each other's way is in [search and indexing](docs/features/search-and-indexing.md#a-tools-page-and-its-guide).
+- **Changed a tool's controls? Change its guide too:** `tool-guides.test.ts` fails for a listed tool with no guide, a setting nobody explains, and a name in bold the tool doesn't show.
+- **The privacy branch** (`claude/brave-hypatia-pncnoy`): Song Studio's guide says a song is sent only on a press and links to the privacy policy for what is kept, so new wording there needs no change here.
+- **Tool texts found not quite true, not changed:** Interval Ear's description says every mode brings misses back (Progressions doesn't); Key Signature Reader says missed keys return (when writing, only in a routine). Staff
+  Paper: K presses Save PDF. Groove Pads: after a click on a pad, Space changes that pad and doesn't stop the beat. Rhythm Reading by microphone, on speakers: the click may count as notes. All read in the code, not tried.
+- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
+
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 ## Latest — Community rules (`private/community-rules`, 31 December)
 

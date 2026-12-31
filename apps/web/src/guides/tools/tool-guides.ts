@@ -159,6 +159,15 @@ export const TOOL_GUIDES: readonly ToolGuideEntry[] = [
     updated: "2026-12-31",
   },
   {
+    file: "song-studio",
+    title: "How to turn a song into sheet music",
+    searchTitle: "Get Chords and Sheet Music from a Song",
+    summary:
+      "Open a recording and get its chords, a lead sheet and a score. How to fix the timing, hear one instrument alone, change key, and save a PDF or MIDI file.",
+    published: "2026-12-31",
+    updated: "2026-12-31",
+  },
+  {
     file: "tab-riff-trainer",
     title: "How to practice a riff from tab",
     searchTitle: "How to Practice a Guitar Riff from Tab",
@@ -170,7 +179,7 @@ export const TOOL_GUIDES: readonly ToolGuideEntry[] = [
   {
     file: "staff-paper",
     title: "How to print staff paper",
-    searchTitle: "How to Print Staff Paper at the Right Size",
+    searchTitle: "How to Print Staff Paper at True Size",
     summary:
       "Choose staves, clefs, tab or bar lines, then save a PDF that prints at the right size. What each blank staff paper setting does, and how to fix printing.",
     published: "2026-12-31",

@@ -11,7 +11,27 @@ import { TOOL_GUIDES, toolGuideAt, toolGuidePath } from "./tool-guides";
 import type { ToolGuide } from "./types";
 
 /** The words each guide had on its `updated` day. */
-const WORDS: Record<string, string> = {};
+const WORDS: Record<string, string> = {
+  "standard-metronome": "c67c92e0",
+  "chord-play-along": "06588d5a",
+  "chromatic-tuner": "256ed000",
+  "vocal-warm-ups": "435f0b4f",
+  "trade-fours": "f66becc2",
+  looper: "8ef3c86e",
+  "note-reader": "ad4b3c68",
+  "key-signature-reader": "2a70fab2",
+  "fretboard-shapes": "2b3cf616",
+  "interval-ear": "07ec0bf4",
+  "groove-pads": "55172a8f",
+  "polyrhythm-trainer": "4a29ec34",
+  "rhythm-reading": "3bda1a5f",
+  "sight-reading-listen": "81d323e9",
+  "score-player": "2b86ce27",
+  "song-studio": "077ef4e6",
+  "tab-riff-trainer": "304fc2da",
+  "staff-paper": "8fa5f0f3",
+  "theory-calculator": "95f35727",
+};
 
 const repo = new URL("../../../../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, repo), "utf8");
