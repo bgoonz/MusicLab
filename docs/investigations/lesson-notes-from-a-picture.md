@@ -1,46 +1,54 @@
 # Lesson notes from a picture
 
 30 December 2026. Bryan asked for it: share a screenshot or photo of lesson notes on the Lessons page and get a clean,
-organized lesson, with diagrams only where they can be right, and perhaps a tidy handwritten look.
+organized lesson in plain typed text, with diagrams.
 
 No AI was called for it, and no real person's notes were used. Bryan answered the four questions the same day,
 and what this page says about our code was checked again at `9b6bc141`. **Step 1 of the [build plan](#build-plan) is built** (31 December, on Bryan's
 word): [what there is, and what to ask somebody who has built this before](#step-1-what-is-built). Nothing of it is in the app yet.
 
+**Changed on 31 December, on Bryan's word:** the handwritten look is dropped, and [diagrams](#2-diagrams) were researched again, with outside models that draw. Docs only; no AI was asked.
+
 ## What Bryan decided
 
-30 December 2026, by voice:
+30 and 31 December 2026, by voice:
 
 | Question | Answer |
 |---|---|
 | How much is free? | **Three per account, once.** Then credits or the person's own OpenRouter key. No monthly allowance. The $30-a-month limit on all free AI stays as it is |
 | Where does the original live? | **On the device.** We keep only the AI's version |
-| How do the notes look? | **Handwritten from the start,** with a switch to plain text always in view |
-| What may the trial cost? | **At most $5.** It waits until Bryan gives their own handwritten notes and says go |
+| How do the notes look? | **Plain typed text,** "the way a computer would write it" (31 December; this replaces the handwritten look and its switch) |
+| Diagrams? | **Yes, it must be able to create them,** perhaps with an outside model that draws musical symbols well (31 December) |
+| Who pays an outside model for a drawing? | **The person, always:** credits or their own key, also within the three free notes (31 December) |
+| What may the trial cost? | **At most $5,** drawings included. It waits until Bryan gives their own handwritten notes and says go |
 
 ## Recommendation
 
 **Build it, on the website first, as a reader that shows its doubts.**
 
 1. **One vision model reads and organizes in one step.** It returns data, never a picture. No separate text recognition (OCR) first.
-2. **Our code draws and checks the diagrams.** Chord names, chord grids and tab first, then scales on a neck. Staff notation stays a cut-out of the
-   original: no model we found numbers for reads it well enough.
-3. **The musician checks before saving.** Every doubtful spot shows the original beside it. So does a diagram that fails our own check, even if
+2. **The model says what the music is; our code draws it.** That covers staves, chord boxes, tab, necks, keyboards, rhythms, scales, and boxes with arrows. It adds
+   less than half a cent to the reading, and our code can check it, play it and let the musician correct one note.
+3. **An outside model draws only what has no such data:** a free sketch, such as a hand position. It costs the person **up to 10 credits, usually about 8**, said before the press. It never
+   draws notes, chords or frets: today's best picture model gets [about half of such symbol tasks](#what-outside-models-get-wrong) fully right.
+4. **The musician checks before saving.** Every doubtful spot shows the original beside it. So does a diagram that fails our own check, even if
    the model said it was sure.
-4. **Start the trial with GPT-6.2 Sol, with Claude Sonnet 5.5 as the runner-up.** Both cost about the same, roughly 4 cents for one picture. We found no
+5. **Start the trial with GPT-6.2 Sol, with Claude Sonnet 5.5 as the runner-up.** Both cost about the same, roughly 4 cents for one picture. We found no
    published test of handwritten chord names, grids or tab, so [our own test](#7-how-to-measure-it) decides, not this page.
-5. **We don't keep the pictures.** The originals stay on the musician's device, and OpenRouter is asked to use only services that keep nothing.
-6. **Handwritten look from the start,** in the free font Shantell Sans, with the plain-text switch always in view.
-7. **The iPhone app shows these lessons but doesn't read pictures.** That keeps the decision to leave AI out of the app.
+6. **We don't keep the pictures.** The originals stay on the musician's device, and OpenRouter is asked to use only services that keep nothing.
+7. **Plain typed text,** in the app's own font. Nothing to choose or switch.
+8. **The iPhone app shows these lessons but doesn't read pictures.** That keeps the decision to leave AI out of the app.
 
-About 12 to 14 working sessions in all; the first version staff can use is steps 1 to 7 of the [build plan](#build-plan).
+About 14 to 17 working sessions in all, outside drawings included; the first version staff can use is steps 1 to 7 of the [build plan](#build-plan).
 
 ## How sure the facts are
 
 - **Read:** the maker's own page or the paper itself was opened, on 30 December: the prices, OpenAI's and Claude's privacy terms, OpenRouter's
-  guides and price list, the research papers and the font files. For the five models we first meant to try, OpenRouter charges the maker's own price.
+  guides and price list, and the research papers. For the five models we first meant to try, OpenRouter charges the maker's own price.
 - **Extract:** only a search tool's summary of the page was seen: Google's Gemini API terms, Mistral's training terms and Apple's rule. **Check these
   again before building.**
+- **For the drawing part** (31 December): OpenRouter's lists, OpenAI's picture guide, Google's price page and three papers were read. GenOlympiad's newest scores come from its GitHub page. Pages
+  behind other addresses, Recraft's own price list among them, couldn't be opened from the cloud.
 - **Worked out:** our own sums. They are marked.
 
 ## 1. Reading the picture
@@ -94,15 +102,75 @@ both are new fields there. Don't use the Auto picker: choosing a model costs $0.
 
 ## 2. Diagrams
 
-| Kind | Draw it? | With | Our check |
-|---|---|---|---|
-| Chord names and progressions | **First version** | `chart-font.ts`, the handwritten chord letters of the printed chart | The name can be read as a chord; at most a few per bar |
-| Chord grid | **First version** | A small new drawing: the SDK has no chord box, only a whole neck | One fret per string; [`grip`](../../packages/sdk/src/chords/fretting.ts) says a hand can hold it; its notes belong to the chord named above it |
-| Tab | **First version** | `<lab-tab>` | Every word is read (see below); strings and frets exist; a hammer-on goes up, a pull-off down |
-| Scale on a neck | **Second version** | `<lab-fretboard>` | The marked notes belong to the scale, if one is named |
-| Rhythm | Only where note lengths are written out | `<lab-staff>` or `<lab-tab rhythm>` | Each bar adds up to the time signature |
-| Short staff notation | **Cut-out only** | The original | None: a wrong note looks as tidy as a right one |
-| Anything else (arrows, drawings) | Cut-out only | The original | None |
+A diagram here is whatever a teacher draws. There are two ways to make one:
+
+- **Data, drawn by us.** The model writes "Am, frets x, x, 7, 5, 5, 5"; our code draws it.
+- **An outside model draws it,** as a picture or as SVG (a drawing written as code).
+
+### Which kind suits which way
+
+| Kind | Way | Data the model writes | Drawn with | Our check |
+|---|---|---|---|---|
+| Chord names and progressions | Data | Names, one text a bar | Plain text in a bar grid | The name can be read as a chord; at most a few per bar |
+| Chord box | Data | One fret per string | A small new drawing: the SDK has only a whole neck | [`grip`](../../packages/sdk/src/chords/fretting.ts) says a hand can hold it; its notes belong to the chord named above it |
+| Tab | Data | `fret@string` | `<lab-tab>` | Every word is read (see below); a hammer-on goes up, a pull-off down |
+| Scale or shape on a neck | Data | Marked places | `<lab-fretboard>` | The notes belong to the scale, if one is named |
+| Keyboard picture | Data | Marked keys | `<lab-keyboard>` | The notes belong to the chord or scale, if one is named |
+| Rhythm | Data | Lengths and time signature | `<lab-staff>` | Each bar adds up to the time signature |
+| **Staff with notes,** up to about 8 bars | Data, **always marked "Check this"** beside the original | [ABC](https://abcnotation.com/), a short text form of notes | `<lab-staff>` or `<lab-score>`, which can also play it | It can be read; bars add up; the notes are in the instrument's range |
+| Longer staff notation | Cut-out of the original | None | | None |
+| Boxes with arrows between them | Data | The boxes' words, and which leads to which | A small new drawing; our code decides where they stand | Every arrow starts and ends at a box that exists |
+| Free sketch: a hand, a posture, anything else | Cut-out; **an outside model only if the person asks and pays** | None | The model | None but the musician's eye |
+
+- **Why ABC and not MusicXML:** ABC is far shorter, and we already draw it. MusicXML with `<lab-sheet>` is for whole scores that somebody already has as a file.
+- **Our drawing doesn't cure a misreading.** If the model reads a B as a C, we draw a tidy C. Reading staves by hand is still weak ([above](#what-the-evidence-says)), hence the
+  permanent mark. An outside model that redraws the photo has to read it too, so it makes both kinds of mistake.
+- **ABC needs a check of our own.** Tried with abcjs, which draws our staves: it warns about a letter it doesn't know, but says nothing about a bar of three beats in 4/4.
+- **A diagram that isn't on the page** ("show me this scale on the neck") can use the same data and the same drawings. A request of its own would cost about 1 cent on Sol (worked out).
+- **Built in step 1:** chord names, chord box, tab, neck and cut-out. Staff, rhythm, keyboard and boxes with arrows would be new kinds in the format.
+
+### What an outside model costs
+
+OpenRouter's [picture models](https://openrouter.ai/api/v1/models?output_modalities=image) and price list, read on 31 December: 78 entries. Those worth comparing:
+
+| Model | Gives | One drawing | Symbol tasks fully right, [GenOlympiad](https://github.com/GenOlympiad/GenOlympiad) | Keeps nothing ([list](https://openrouter.ai/api/v1/endpoints/zdr)) | Verdict |
+|---|---|---|---|---|---|
+| **Google Nano Banana 3** | Picture | [$0.034 at 1K, $0.05 at 2K](https://cloud.google.com/vertex-ai/generative-ai/pricing) | **49%**, the best picture model we saw | Yes | **Test it** |
+| **GPT-6.2 Sol, writing SVG** | SVG | About $0.045 (worked out: 4,000 tokens of answer) | Version 5.6: 42% | Yes | **Test it:** its words stay real text, and it can be enlarged |
+| GPT-6.2 Astra, writing SVG | SVG | About $0.18 (worked out the same way) | Version 6: 46% | Not checked | No: four times the price for little more |
+| Google Nano Banana Pro (Gemini 3 Pro Image) | Picture | $0.134 at 1K and 2K | 26% | Yes | No |
+| OpenAI GPT Image 2.6 | Picture | [$0.03 to $0.05](https://developers.openai.com/api/docs/guides/image-generation), up to $0.09 at a higher quality | 23% | **No** | No |
+| Meta Muse Image 2 | Picture | $0.01 | Not seen; 34% over all kinds of task | **No** | No |
+| Recraft V4.1 Vector | SVG | $0.08; Pro $0.30 | Not tested | **No** | No: we use Recraft for ornaments on tool cards, not for facts |
+
+The Sol and Astra scores are for models writing a page of code (HTML, canvas or SVG), one or more versions older than today's. No model on the list is made for music notation.
+
+### What outside models get wrong
+
+- **GenOlympiad** ([paper](https://arxiv.org/abs/2610.26850), read; 801 hard tasks) is the nearest thing to a test of drawn music. Its 83 "symbol" tasks include 9 of music notation, and circuits,
+  molecules and dials beside them. A task counts as right only if everything in it is right. The tasks are chosen to be hard, so an easy chord box may do better. **We found no separate score for music.**
+- **One of its music examples** shows the kind of mistake. Asked for bars of 6/8 with a dotted quarter and then eighths to the bar line, GPT Image 2.5 drew four eighths instead of three,
+  in all four bars, beautifully engraved. It scored 0. A "bars add up" check would catch exactly that, but only in data; it can't look into a picture.
+- **The makers say so too.** OpenAI: the model "may have difficulty placing elements precisely in structured or layout-sensitive compositions" (read). In a chord box, the place *is* the fret.
+- **SVG written by a language model** fails at the joins: [GeoSVG-RL](https://arxiv.org/abs/2605.25447) (read in part) names arrows that miss their box, words over the border and drawings that leave the page. That is why
+  our own code should place boxes and arrows.
+- **Data isn't free of mistakes either.** In [Text2Score](https://arxiv.org/abs/2605.13431) (read in part), a system of agents on GPT-5.1 wrote whole pieces in ABC, and half its scores couldn't be opened; the paper names
+  bars that don't add up. In [ABC-Eval](https://arxiv.org/abs/2509.23350) (read; models of 2025) the best ones answered over 95% of simple questions about ABC, but none was good at finding errors in it. So: short passages, checked by code, never by asking a model.
+- **Chord boxes, necks and keyboards: no published test found,** for either way. Our [small test](#the-drawing-test) has to answer it.
+
+### The two ways side by side
+
+| | Data, drawn by us | Outside model |
+|---|---|---|
+| Can it draw something nobody asked for? | No | Yes, and it looks right |
+| Can our code check it? | Yes | A picture no; an SVG only for safety, not for music |
+| Correct one note | One press | Pay for a new drawing, which may change something else |
+| Play it, transpose it, read it aloud, dark mode, offline | Yes | No; dark mode and offline partly |
+| Cost for one diagram | Under half a cent, inside the reading | 4 to 5 cents |
+| Time | None of its own | Not measured; OpenAI says up to 2 minutes for a complex one |
+| Best at | Everything with notes, strings, keys, beats or boxes | Free sketches |
+
+### The way it checks
 
 **Two traps, found by running today's code on made-up notes:**
 
@@ -119,7 +187,7 @@ returns the name **as written**; our code translates only when it is certain, an
 **When it isn't sure.** A block is doubtful if the model says so **or** a check fails. Then:
 
 - The cut-out of the original stands beside the text, with a "Check this" mark (words and an icon, not only a color).
-- A doubtful diagram isn't drawn as if it were right. The musician sees the cut-out, and can press "Draw it" to correct our version string by string.
+- A doubtful diagram isn't drawn as if it were right (a short staff is drawn, but always beside its cut-out). The musician sees the cut-out, and can press "Draw it" to correct our version string by string.
 - The place on the page comes from the model and may be a little off, so cut 15% wider than asked. One press opens the whole picture.
 - "Looks right" clears the mark. A lesson can be saved with marks left; they stay.
 
@@ -130,7 +198,7 @@ Today a lesson has `title`, `summary`, `topics`, `notes` (light Markdown), `tran
 | Field | From a picture |
 |---|---|
 | `title`, `lessonDate` | As written; the date only if the page has one |
-| **`blocks`** (new, at most 120) | The page in reading order: `heading`, `text`, `list`, `chords`, `grid`, `tab`, `scale`, `crop` |
+| **`blocks`** (new, at most 120) | The page in reading order: `heading`, `text`, `list`, `chords`, `grid`, `tab`, `scale`, `crop`; to add: `staff` (rhythm too), `keys`, `boxes` |
 | `notes` | Made **by our code** from the blocks, so search, tool building, older app versions and the plan keep working |
 | `transcript` | The same as plain text |
 | `plan`, `summary`, `topics` | Made afterwards, only when asked, by today's text clean-up, from the **corrected** notes. Its own `notes` are thrown away |
@@ -188,7 +256,7 @@ What our code does with it. The two grids were run through the SDK's real functi
 - **D7:** frets give D, F♯, C, **D♯**. D♯ isn't in D7. The model was sure, but **our check catches it**: the cut-out is shown instead, marked. (The page
   said fret 3, which gives D, F♯, C, D.)
 - **Tab:** every word can be read, but the model has a doubt. **Marked,** with both readings to choose from.
-- **Staff:** cut-out, as always.
+- **Staff:** a cut-out, as step 1 has it. With the `staff` kind of 31 December, our drawing would stand beside it, marked.
 
 What the musician sees:
 
@@ -210,25 +278,11 @@ What the musician sees:
 >
 > Ask [name] for the Thursday slot, [phone number]
 
-## 4. The clean handwritten look
+## 4. The look: plain typed text
 
-**Shantell Sans** for headings and text. Its even, open letters read well on a phone, it has several weights, and one weight is 46 KB. The
-files of 12 fonts were opened and checked:
-
-| Font | Licence | Accents (de, es, fr, pt) | Japanese | Signs |
-|---|---|---|---|---|
-| **Shantell Sans** | OFL 1.1 | Yes | No | △ → ø ° yes; ♯ ♭ ♮ no |
-| Patrick Hand, Kalam, Caveat | OFL 1.1 | Yes | No | ♯ ♭ ♮ △ → no |
-| **Klee One** | OFL 1.1 | Yes | Yes, 1.84 MB | ø yes; ♯ ♭ ♮ △ → no |
-| Yomogi, Zen Kurenaido | OFL 1.1 | Not compared further | Yes, 1.3 to 1.5 MB | ♯ ♭ ♮ no |
-
-- **No handwritten font we checked has ♯ ♭ ♮.** Chord names use the drawn signs we already have from Petaluma Script (`chart-glyphs.ts`, OFL 1.1). In ordinary text
-  those three signs come from the app's usual font.
-- **Japanese:** Klee One, cut into small files that load only for the characters used. Until then Japanese shows in the plain font, which is fine.
-- **Numbers in chord boxes and tab stay in the plain font.** A 1 that looks like a 7 is a wrong note.
-- **Handwritten from the start, with the plain-text switch always in view** (Bryan): it stays on the screen while the notes scroll, and the choice is
-  remembered. One exception of ours: plain from the start when the device asks for more contrast. Text at least 17 px, no slant.
-- **It stays real text:** it can be selected, enlarged, searched and read aloud. Each diagram has a spoken version: "A half diminished 7. From the
+- **The app's own font and headings,** as in every other lesson. No extra font to load, no switch, and Japanese works from the start. The handwritten look and its fonts were dropped on 31 December.
+- **Chord names are text too,** with real ♯ ♭ △ ø where the font has them.
+- **It stays real text:** it can be selected, enlarged, searched and read aloud. Each diagram of ours has a spoken version: "A half diminished 7. From the
   lowest string: 5, not played, 5, 5, 4, not played."
 
 ## 5. The way through the app
@@ -261,7 +315,9 @@ Worked out for Sol or Sonnet 5.5, the likely choice:
 | Shrink it in the browser | Nothing |
 | **Read it** | **$0.04** |
 | One more try, only when the answer doesn't fit the shape | $0.04 more |
-| Our checks, the drawings, the cut-outs, saving | Nothing |
+| Diagrams as data | Under half a cent each, about 200 to 400 tokens more of answer; the $0.04 has room for a few |
+| Our checks, our drawings, the cut-outs, saving | Nothing |
+| **A drawing by an outside model,** only when asked | **About $0.05,** always paid by the person |
 | A practice plan, only when asked, once for the whole lesson | Under $0.01 on DeepSeek, today's free lesson model; more if Auto picks a bigger one |
 
 | Model | 1 picture | 2 pictures, the usual guess | 4 pictures |
@@ -276,7 +332,33 @@ Worked out for Sol or Sonnet 5.5, the likely choice:
 2. **Then credits or an own key,** in the order the app already uses (`ai-payer.ts`). Someone with a key saved pays with it from the start, unless they
    choose free. Credits: 140 for $1 of AI, so about 6 for a picture. Own key: OpenRouter's price, paid to OpenRouter.
 
-**What the code needs for that:**
+3. **A drawing by an outside model is never free,** also inside the three free notes (Bryan). See below.
+
+### The price of an outside drawing
+
+| | Suggestion |
+|---|---|
+| Set aside | **10 credits** ($0.0714 of AI, as page help does), and never more |
+| Charged | What it really cost: about 8 credits for Nano Banana 3 at 2K with the cut-out sent along, 7 for Sol writing SVG (worked out). That is about 7 to 8 cents to the person |
+| Own key | About 5 cents, paid to OpenRouter |
+| Nothing came, or it can't be opened | Nothing charged. It counts toward the three failures a day |
+| It came, but it is wrong | Charged, because we paid for it too. The words before the press say so |
+| How many | One for each press, never by itself; the 20 a day that paid tool pictures have |
+
+**The words before the press** (the button is "Draw it with AI"):
+
+> **Draw this with AI?** It costs up to 10 credits, usually about 8. You have 312. This isn't part of your free notes. An AI drawing can look right and still be wrong, so compare it with the
+> original. **[Draw it · up to 10 credits] [Keep the original]**
+
+- **Own key:** "It costs about 5 cents on your OpenRouter key."
+- **No credits and no key:** the same text, with "Get credits" and "Use my own key" in place of the button. The cut-out is already there, so nothing is missing.
+- **Under the finished drawing, always:** "Drawn by AI. Check it against the original."
+- An outside drawing gets its cut-out sent to one more company. The same `zdr` rule applies, which today leaves out GPT Image, Muse and Recraft.
+
+**Does our own drawing need the paywall?** It costs nothing extra beyond the reading, which the free notes or the credits already cover. We suggest **no paywall**: a paywall there would make the free notes come out
+without their chord boxes. This is a [question for Bryan](#what-still-needs-bryan).
+
+**What the code needs for the reading:**
 
 - **A counter of its own.** Today's ten free requests (`assist`) must not cover pictures. That is a migration: a row for each lesson with its number of
   pictures. Take the next free number when building; `0027` is used on the unlanded branch for the monthly pool of free builds.
@@ -304,7 +386,7 @@ no AI call. If it doesn't fit: smaller pictures, or Cloudflare's paid plan (Brya
 - **What we keep is the AI's version:** the lesson in the account, and a copy of the answer in `run_results`, so that a broken connection doesn't lose it.
   That copy is removed at the account's next AI request once it is a day old, so it can stay longer for somebody who doesn't come back.
 - **The device can lose the originals.** Safari may clear a site's storage after seven days without a visit (`keep-data.ts`). Then the cut-outs are gone
-  everywhere, staff notation included, because that is never drawn. The page must say so when the pictures are added, and offer to download them.
+  everywhere, and with them long staff notation and sketches, which we never draw. The page must say so when the pictures are added, and offer to download them.
 - **Deleting the lesson on another device** leaves the pictures on this one. Remove them the next time Lessons opens here.
 
 OpenRouter and the company running the model see the picture. **Send `provider: { zdr: true }`**, also with an own key. It asks OpenRouter to use only services
@@ -321,7 +403,7 @@ shown as text and never as HTML, nothing runs by itself, and the musician checks
 
 **Copyright:** a photo of a printed book page can be read too. The lesson is private; keep it out of anything shared or published.
 
-**Privacy words that would change** (all need Bryan's yes):
+**Privacy words that would change** (all need Bryan's yes; an outside drawing adds one line, that the cut-out goes to the company that draws):
 
 - *New lesson page:* "the text is sent to…" becomes "the text **and pictures** are sent to…", with "Cover names and numbers you don't want to send."
 - *Privacy page:* "AI requests" already names pictures you attach and lesson text. Add: lesson pictures are made smaller first, which removes their location; we
@@ -355,17 +437,34 @@ A wrong diagram that looks right is the one failure to avoid, so it decides firs
 sample: the true rate could still be about 3 in 100. So switch on for staff, then as a beta, and count how often people correct a block without
 storing what they wrote.
 
-**The trial costs at most $5** (Bryan), in two rounds. The first plan, five models twice over, would have cost about $16.
+**The trial costs at most $5** (Bryan), drawings included. The first plan, five models twice over, would have cost about $16.
 
 | Round | What | Worked out |
 |---|---|---|
 | 1 | 10 pictures, once: Sol, Sonnet, Haiku, Hydrogen | $1.20 |
-| 2 | The other 30, once, with the best two | $2.60 at most |
-| Kept back | Second tries and longer answers than guessed | $1.20 |
+| 2 | 22 more, once, with the best two; the 10 kept aside are among them | $1.91 |
+| 3 | [The drawing test](#the-drawing-test) | $0.86 |
+| Kept back | Second tries and longer answers than guessed, up to the stop at $4.50 | $0.53 |
 
-- **What $5 leaves out:** Opus, and reading every picture twice. So we won't know what more money buys, or how much a model's answers change from one try to the next.
+- **What $5 leaves out:** Opus, reading every picture twice, and 8 of the 40 pictures, which the drawing test replaced. So the 32 must hold more diagrams each to reach the counts above. We
+  won't know what more money buys, or how much a model's answers change from one try to the next.
 - **The limit is kept twice:** the script adds up what OpenRouter reports and stops at $4.50, and the trial uses its own OpenRouter key with a $5 limit, which Bryan makes.
-- **It starts only** when Bryan has given their notes and said go.
+- **It starts only** when Bryan has given their notes and said go. No paid call was made for this page.
+
+### The drawing test
+
+Eight diagrams, each made three ways. Where Bryan's notes have one, its cut-out is used; the rest are made up and given in words.
+
+| Diagrams | Ways | Worked out |
+|---|---|---|
+| 2 staves, 1 rhythm, 1 chord box, 1 scale on a neck, 1 keyboard, 2 with boxes and arrows | Nano Banana 3 at 2K | $0.42 |
+| The same eight | Sol writing SVG | $0.36 |
+| The same eight | Sol writing data, drawn by our code | $0.08 |
+
+- **Counted by a person** against a right answer written beforehand: is everything right (yes or no), what is wrong, would a musician notice, seconds, real cost.
+- **What it decides:** whether to offer an outside drawing at all, and by which model. Offer it for sketches with boxes or arrows only if both of those come out right.
+- **What it can't decide:** eight is far too few to trust an outside model with notes. Even all six musical ones right would only be a reason for a bigger test.
+- **A free sketch isn't in it** unless Bryan's notes have one; then it takes the place of one of the two with arrows.
 
 ## Build plan
 
@@ -375,13 +474,14 @@ One session is a few hours of an agent's work, with its tests. **Nothing starts 
 |---|---|---|---|
 | 1 | **Format, checks and test set:** the shape above in zod, our checks as pure code, the made-up pictures, the trial script. Measure the Worker with one large picture | 1 | None |
 | 2 | **The trial.** Needs Bryan's notes, the key and their go. *Stop here if no model passes* | 1 | At most $5, once |
-| 3 | **Chord box:** one small drawing with its spoken text | 1 | None |
-| 4 | **Blocks in a lesson:** show every kind, handwritten with the plain switch; notes made from blocks; Edit by block; a plan that leaves the notes alone; the size limit in `firestore.rules`; offline and in the iPhone app | 3 | None |
+| 3 | **Two small drawings,** each with its spoken text: the chord box, and boxes with arrows. The new kinds (staff, keyboard, boxes) in the format and the checks | 2 | None |
+| 4 | **Blocks in a lesson:** show every kind, in plain text; notes made from blocks; Edit by block; a plan that leaves the notes alone; the size limit in `firestore.rules`; offline and in the iPhone app | 3 | None |
 | 5 | **Read a picture:** the two new fields in the OpenRouter client, one more try, the Worker route with its own model and hold, and the same reader in the browser for an own key | 2 | $0.04 a picture, $0.09 with a second try |
 | 6 | **Add and check:** paste, drop, camera, several pictures, the check step, originals and cut-outs kept on the device and deleted with the lesson | 2 to 3 | None more |
 | 7 | **Privacy words** (Bryan's yes), **then on for staff** | Half | As step 5 |
 | 8 | **Three free per account** (migration), five languages, beta for everyone | 1 to 2 | $0.26 for each new account, $0.52 at most without second tries |
-| Later | Scales on a neck; Japanese handwriting; reading in the iPhone app; printed staff notation | Not sized | |
+| 9 | **Outside drawing,** only if the drawing test says it is worth it: the words before the press, its own hold, the label under it, a cleaned SVG or a picture kept on the device | 1 to 2 | Paid by the person, up to 10 credits each |
+| Later | Japanese handwriting; reading in the iPhone app; longer staff notation | Not sized | |
 
 **Why this order:** step 1 is free and shows whether the Worker can carry a picture at all. Step 2 can end the project for $5. Steps 3 and 4 use no AI and are
 useful by themselves: the same blocks could later come from typed notes. The free ones come last, once real use by staff has shown what a picture costs.
@@ -393,14 +493,19 @@ useful by themselves: the same blocks could later come from typed notes. The fre
    next month too. Watch it from step 8. If Haiku passes the trial, this risk is gone.
 3. **"Three" was read as three lessons,** because the question to Bryan counted lessons. Counting pictures would cost $0.13 for each account. Confirm before step 8.
 4. **The Worker's processor time** is close to the limit, most of all on the first request after a start ([measured](#the-worker-and-one-large-picture)).
-5. **Originals can disappear** from the device, and staff notation with them.
+5. **Originals can disappear** from the device, and long staff notation and sketches with them.
 6. **Names and orders in a picture** can slip past the model. The check step is the last guard.
 7. **Not checked at the source yet:** Google's Gemini API terms, Mistral's training terms and Apple's rule.
-8. **Prices and models change.** Read them again before step 2.
+8. **Prices and models change.** Read them again before step 2. Picture models improve fast: Google's best went from 26% to 49% on symbol tasks between two models.
+9. **A drawn staff looks more certain than it is.** The mark and the original beside it must never be left out.
+10. **No evidence for chord boxes, necks and keyboards** drawn by outside models, good or bad. Only the drawing test says.
 
 ## What still needs Bryan
 
-- **Now:** nothing.
+- **Now, three questions:**
+  1. Our own diagrams cost nothing extra. May they be free with the notes, with only outside drawings behind the paywall? *(Suggested: yes.)*
+  2. Is "up to 10 credits, usually about 8" right for one outside drawing? *(Suggested: yes. It is the real cost, about 8 cents.)*
+  3. May outside drawings come last, and only if the small test shows they are worth paying for? *(Suggested: yes.)*
 - **For step 2:** their handwritten notes, an OpenRouter key with a $5 limit, and "go".
 - **For step 7:** a yes to the privacy words.
 
@@ -453,8 +558,8 @@ that streams an answer of about 1,200 pieces. Four runs agreed within 2 ms.
 1. Which model did you end up with for handwriting, and what did it get wrong most often?
 2. When it misread something, did it tell you it wasn't sure? If not, how did you catch it?
 3. One question to the AI for the whole page, or several: first find the parts, then read each one?
-4. How did you get chord boxes and tab right, where one dot on the wrong line changes everything? Or did you leave them as pictures?
-5. Did people check and correct the result before saving, or did they just press save?
-6. What did you do to the photo first (straighten, crop, sharpen, shrink), and did it help?
-7. What did one picture really cost and how long did it take, with second tries counted?
+4. How did you make the diagrams: did the AI draw them, or did it say what is in them and your own code drew them? What went wrong?
+5. Did you ever get a picture model to draw staves, chord boxes or necks that a musician could trust? Which one?
+6. Did people check and correct the result before saving, and would they pay extra for a drawing?
+7. What did one page really cost and how long did it take, with second tries and photo clean-up counted?
 8. What would you leave out if you started again?

@@ -38,15 +38,20 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Lesson notes from a picture, step 1 (`claude/affectionate-babbage-5tpkma`, 31 December)
+## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
 
-The first step of [the plan](docs/investigations/lesson-notes-from-a-picture.md#step-1-what-is-built), made in the cloud: the format of the notes
-(`packages/protocol/src/ai/lesson-picture.ts`), our checks (`packages/sdk/src/lesson-picture/`), 13 made-up pages with their right answers, the scoring and a
-trial script that asks no AI ([README](tests/bench/lesson-pictures/README.md)). No page, route, rule or migration; nothing imports it, so it lands with `none`.
-The four pieces are apart on purpose: the approach may change. One 900 KB picture is close to the Worker's processor time
-([measured](docs/investigations/lesson-notes-from-a-picture.md#the-worker-and-one-large-picture)).
-**Next:** Bryan's answers to the [questions there](docs/investigations/lesson-notes-from-a-picture.md#questions-for-somebody-who-has-built-this-before), then step 2,
-which waits for their own handwritten notes, a key with a $5 limit, and their go.
+Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
+
+- **The handwritten look and its switch are out.** Notes are plain typed text.
+- **Diagrams:** the reading model writes the music as data and our SDK draws and checks it, staves of up to about 8 bars and boxes with arrows included. An outside model
+  (Nano Banana 3, or Sol writing SVG, about 5 cents) only for free sketches: the best picture model gets [about half of hard symbol tasks](docs/investigations/lesson-notes-from-a-picture.md#what-outside-models-get-wrong) right.
+- **Paywall:** an outside drawing always costs the person up to 10 credits or their own key, [with these words](docs/investigations/lesson-notes-from-a-picture.md#the-price-of-an-outside-drawing).
+- **The $5 trial** now holds a [drawing test](docs/investigations/lesson-notes-from-a-picture.md#the-drawing-test) of eight diagrams.
+
+The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI
+([what there is](docs/investigations/lesson-notes-from-a-picture.md#step-1-what-is-built)). It doesn't have the new kinds yet (staff, keyboard, boxes). Main was merged in on 31 December. Lands with `none`.
+**Next:** Bryan's answers to [three questions](docs/investigations/lesson-notes-from-a-picture.md#what-still-needs-bryan), and what [somebody who built this before](docs/investigations/lesson-notes-from-a-picture.md#questions-for-somebody-who-has-built-this-before) says; then step 2, which waits for
+Bryan's notes, a key with a $5 limit, and their go.
 
 ## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
 
