@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { nameKey, uniqueName } from "./layout";
+import { isKnownFolder, nameKey, uniqueName } from "./layout";
 import {
   checkName,
   checkPath,
@@ -49,6 +49,9 @@ export interface FileHandle {
 /** Hidden files (".DS_Store") and Chrome's half-written ".crswap" copies aren't the musician's files. */
 const hidden = (name: string) =>
   name.startsWith(".") || name.endsWith(".crswap");
+
+/** What a Mac's Finder leaves in every folder it shows. */
+const DESK = ".DS_Store";
 
 const isMissing = (error: unknown) =>
   (error as { name?: string } | null)?.name === "NotFoundError";
@@ -281,6 +284,23 @@ export class DirectoryStore implements FileStore {
         if (!isMissing(error)) throw error;
       }
       await this.#prune(entry.path);
+    });
+  }
+
+  dropIfEmpty(path: readonly string[]): Promise<void> {
+    return this.#serial(async () => {
+      for (let at = [...path]; at.length; at = at.slice(0, -1)) {
+        if (at.length === 1 && isKnownFolder(at[0]!)) return;
+        const dir = await this.#dir(at);
+        if (dir) {
+          const names = await namesIn(dir);
+          if (names.some((name) => name !== DESK)) return;
+          if (names.length) await dir.removeEntry(DESK);
+          // Not "recursive": the disk itself refuses when something was put there meanwhile.
+          const parent = await this.#dir(at.slice(0, -1));
+          await parent?.removeEntry(at.at(-1)!);
+        }
+      }
     });
   }
 

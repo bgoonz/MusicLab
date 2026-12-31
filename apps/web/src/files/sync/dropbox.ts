@@ -1,6 +1,7 @@
 import { apiFetch } from "@practice-lab/protocol";
 import {
   CloudError,
+  reasonOf,
   type ChangePage,
   type CloudChange,
   type CloudFile,
@@ -22,6 +23,9 @@ import { UploadSender, type SendOptions } from "./upload-sender";
  * - It gives no id beforehand, so a new file's token says what its first upload holds, and that is looked for among
  *   the versions at that path.
  * - A move gives a file a new `rev`, so the engine is given the checksum of the bytes instead.
+ * - It calls a file moved out of our folder deleted, just like one that was (seen on 30 December 2026). So a delete in
+ *   My files leaves a mark: the file gets a name that says so first (`MARK`), and Dropbox remembers that name. What
+ *   went without the mark is kept on every device, also when it was deleted on purpose in Dropbox.
  */
 
 const API = "https://api.dropboxapi.com/2/";
@@ -36,6 +40,13 @@ const HASH_BLOCK = 4 * MB;
 const PIECE = 8 * MB;
 /** Versions asked for at once: Dropbox's most. */
 const VERSIONS = 100;
+/**
+ * In a file's last name before My files deletes it. The same in every language: the other devices look for it, and it is
+ * what Dropbox lists under deleted files.
+ */
+const MARK = " (deleted in My files)";
+/** So that a name with the mark is no longer than Dropbox allows (255). */
+const MARKED_BASE = 200;
 /** Questions about files that went, at the same time. */
 const AT_ONCE = 5;
 
@@ -56,9 +67,8 @@ interface Entry {
 
 interface Versions {
   entries: Entry[];
-  /** The last file there was deleted or moved. */
+  /** The last file there was deleted, or moved away: it is the same for both. */
   is_deleted: boolean;
-  server_deleted?: string;
 }
 
 /** Everything needed to carry on from here. Paths are in Dropbox's lower case. */
@@ -103,6 +113,22 @@ function reasonFor(status: number, summary: string): CloudReason {
   if (summary.includes("not_found")) return "missing";
   return "failed";
 }
+
+/** Where a file at `path` goes just before My files deletes it. */
+function markedPath(path: string): string {
+  const slash = path.lastIndexOf("/") + 1;
+  const name = path.slice(slash);
+  const dot = name.lastIndexOf(".");
+  const end = dot > 0 ? dot : name.length;
+  // An ending longer than that isn't one, and would make the name too long.
+  const [base, ext] =
+    name.length - end <= 20
+      ? [name.slice(0, end), name.slice(end)]
+      : [name, ""];
+  if (base.endsWith(MARK) || base.endsWith(MARK.toLowerCase())) return path;
+  return `${path.slice(0, slash)}${[...base].slice(0, MARKED_BASE).join("")}${MARK}${ext}`;
+}
+const isMarked = (path: string) => markedPath(path) === path;
 
 /** Dropbox keeps whole seconds. */
 const timeOf = (ms: number) =>
@@ -339,6 +365,8 @@ export class Dropbox implements CloudService {
     const heard = new Map<string, Entry>();
     /** Deleted paths of which we didn't know what was there. */
     const strange = new Set<string>();
+    /** Deleted paths that say My files did it. */
+    const marked = new Set<string>();
 
     let next = from?.cursor ?? "";
     for (let more = true, first = !from; more; first = false) {
@@ -354,7 +382,11 @@ export class Dropbox implements CloudService {
           strange.delete(path);
           put(entry.id, path);
           heard.set(entry.id, entry);
-        } else if (!this.#drop(path, at, where, true)) strange.add(path);
+        } else {
+          const known = this.#drop(path, at, where, true);
+          if (isMarked(path)) marked.add(path);
+          else if (!known) strange.add(path);
+        }
       }
       next = page.cursor;
       more = page.has_more;
@@ -369,16 +401,18 @@ export class Dropbox implements CloudService {
     // Heard of and gone again within these pages.
     for (const [id, entry] of heard)
       if (!where.has(id) && !before.has(id)) gone.push([id, entry.path_lower!]);
-    for (let start = 0; start < gone.length; start += AT_ONCE)
-      changes.push(
-        ...(await Promise.all(
-          gone.slice(start, start + AT_ONCE).map(async ([id, path]) => ({
-            type: "gone" as const,
-            id,
-            trashed: await this.#isTrashed(id, path, signal),
-          })),
-        )),
-      );
+    // A file may have been renamed since we last heard of it, so what these were is asked first.
+    const ours = new Set<string>();
+    if (gone.length)
+      await inTurns([...marked], async (path) => {
+        const versions = await this.#versions(path, signal);
+        for (const { id } of versions?.entries ?? []) ours.add(id);
+      });
+    await inTurns(gone, async ([id, path]) => {
+      const trashed =
+        ours.has(id) || (await this.#deletedHere(id, path, signal));
+      changes.push({ type: "gone", id, trashed });
+    });
     for (const path of from ? strange : []) {
       // A file sent from here just before the page was closed, and deleted before we heard of it.
       const versions = await this.#versions(path, signal);
@@ -387,7 +421,7 @@ export class Dropbox implements CloudService {
         changes.push({
           type: "gone",
           id,
-          trashed: Boolean(versions.server_deleted),
+          trashed: await this.#deletedHere(id, path, signal),
         });
     }
     this.#sent.clear();
@@ -453,17 +487,12 @@ export class Dropbox implements CloudService {
   }
 
   /**
-   * Whether a file that went is among Dropbox's deleted files. Not when it was deleted for good, and not when it was
-   * moved out of our folder: that one is theirs to keep, and so is the copy here. Dropbox tells the two apart only for
-   * the last file at a path, so when something else has been there since, it doesn't count as deleted either.
+   * Whether My files deleted the file that was last heard of at `path`: it had the name with the mark before it went.
+   * Dropbox can't say whether one without it was deleted or moved out of our folder, where it is theirs to keep.
    */
-  async #isTrashed(id: string, path: string, signal: AbortSignal) {
-    const versions = await this.#versions(path, signal);
-    return Boolean(
-      versions?.is_deleted &&
-      versions.entries[0]?.id === id &&
-      versions.server_deleted,
-    );
+  async #deletedHere(id: string, path: string, signal: AbortSignal) {
+    const versions = await this.#versions(markedPath(path), signal);
+    return Boolean(versions?.entries.some((entry) => entry.id === id));
   }
 
   // Sending.
@@ -663,14 +692,28 @@ export class Dropbox implements CloudService {
   }
 
   async trash(id: string, rev: string, signal: AbortSignal): Promise<void> {
-    const now = await this.#still(id, rev, signal);
+    let now = await this.#still(id, rev, signal);
+    const from = now.path_display!;
+    const to = markedPath(from);
+    if (to !== from)
+      try {
+        now = await this.#move(id, to, signal);
+      } catch (error) {
+        // That name can't be had. It still goes from Dropbox, but the other devices keep their copy.
+        if (!summaryOf(error).startsWith("to/")) throw error;
+      }
+    // Cut off here, the file has its new name, and the next try goes on from it.
     try {
+      if (this.#describe(now)?.rev !== rev) throw new CloudError("changed");
       await this.#call("delete_v2", { path: id, parent_rev: now.rev }, signal);
     } catch (error) {
-      // New bytes, or a new place, arrived in that moment.
-      if (summaryOf(error).startsWith("path_write/conflict"))
-        throw new CloudError("changed");
-      throw error;
+      // New bytes, or a new place, arrived in that moment: the change wins, and it gets its name back.
+      const changed =
+        reasonOf(error) === "changed" ||
+        summaryOf(error).startsWith("path_write/conflict");
+      if (!changed) throw error;
+      await this.#move(id, from.replace(MARK, ""), signal).catch(() => {});
+      throw new CloudError("changed");
     }
   }
 
@@ -701,6 +744,15 @@ export class Dropbox implements CloudService {
     }
     return hash;
   }
+}
+
+/** `work` on every item, a few at the same time. */
+async function inTurns<T>(
+  items: readonly T[],
+  work: (item: T) => Promise<void>,
+): Promise<void> {
+  for (let at = 0; at < items.length; at += AT_ONCE)
+    await Promise.all(items.slice(at, at + AT_ONCE).map(work));
 }
 
 async function contentHash(blob: Blob): Promise<string> {

@@ -19,6 +19,8 @@ export interface FileEntry {
   away?: boolean;
   /** With sync: the musician's cloud doesn't have it as it is here, so deleting it here can't be undone. */
   unsent?: boolean;
+  /** It went from the musician's cloud, and this copy stayed. */
+  kept?: boolean;
 }
 
 export interface FolderEntry {
@@ -57,8 +59,12 @@ export interface FileStore {
    * hold an empty folder (the phone apps' plugin), and the page then offers no New folder.
    */
   makeFolder?(path: readonly string[]): Promise<void>;
+  /** Removes a folder only while nothing at all is in it, and then the empty ones it was in. Missing like makeFolder. */
+  dropIfEmpty?(path: readonly string[]): Promise<void>;
   /** Deletes a file, or a folder with everything in it. */
   remove(entry: Entry): Promise<void>;
+  /** Deletes a `kept` file and returns what puts it back, still kept. It is read into memory first. */
+  removeKept?(file: FileEntry): Promise<() => Promise<void>>;
   /** Files here are also in the musician's cloud, so a delete reaches it (sync/cloud-store.ts). */
   readonly synced?: boolean;
   /** Which cloud that is. */
