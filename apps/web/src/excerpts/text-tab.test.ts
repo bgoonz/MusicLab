@@ -292,6 +292,21 @@ E|-0---------------|-----------------|
     expect(notes(only(`Capo: 3\n\n${tab}`))).not.toEqual(plain);
   });
 
+  it("reads the capo however it is worded", () => {
+    const tab = "e|--0--|\nB|-----|\nG|-----|\nD|-----|\nA|-----|\nE|-----|";
+    for (const [header, capo] of [
+      ["Capo on the 2nd fret", 2],
+      ["Capo fret 2", 2],
+      ["capo on fret 2", 2],
+      ["Capo at the 3rd fret", 3],
+      ["Capo: fret 4", 4],
+      ["Capo = 2", 2],
+      ["Capo on 2nd fret", 2],
+      ["No capo, 120 bpm", undefined],
+    ] as const)
+      expect(only(`${header}\n\n${tab}`).capo, header).toBe(capo);
+  });
+
   it("reads every technique", () => {
     const part = only(` PM-
 e|-------------------------|
