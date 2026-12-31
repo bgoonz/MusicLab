@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -780,6 +780,7 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => tempoSave && saveTempo());
+    __mode.leave = () => tempoSave && saveTempo(); // for another drill
 
     const idle = () => {
       const bars = Number(countIn.value);
@@ -1026,7 +1027,6 @@
     lab.clock.on("start", () => {
       startBpm = lab.clock.bpm;
       reached = startBpm;
-      sessionStart ??= startBpm;
       gapCycle = null;
       heardStart = heardGap = false;
       cycleBeats = [];
@@ -1037,7 +1037,7 @@
       showPad();
     });
 
-    lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
+    lab.clock.onBeat(({ time, bar, beat, bpm, writtenBpm, countingIn, ui }) => {
       if (countingIn) {
         ui(() => {
           beats.highlight(beat);
@@ -1084,8 +1084,13 @@
       if (newCycle && bar > 0 && step.value > 0 && bpm < upTo.value) {
         reached = Math.min(upTo.value, Math.round(bpm + step.value));
         lab.clock.setBpm(reached, time);
+        writtenBpm = reached;
         bpm = reached * lab.clock.speed; // this beat's subdivisions too
       }
+      // By the beats played: a tempo changed on the way counts, one only counted in doesn't.
+      const heardBpm = Math.round(writtenBpm);
+      sessionStart ??= heardBpm;
+      sessionTop = Math.max(sessionTop, heardBpm);
       if (!silent) {
         // Each beat at its own level (tap a dot to change it); the subdivisions softly in between.
         const level = beats.level(beat);
@@ -1124,14 +1129,12 @@
           : share > 0
             ? "Clicks on: silence can come any bar"
             : `Bar ${barInCycle + 1} of ${clicksOn}`;
-        // The scheduler looks ahead. Report the milestones when the beat is due, not when queued.
+        // The scheduler looks ahead. Report each cycle when its beat is due, not when queued (and not only
+        // at Stop: a routine can move on without one).
         if (!newCycle) return;
-        if (bar === 0 || (gapFinished && !heardGap)) {
-          heardStart = true;
-          heardGap ||= gapFinished;
-          sessionTop = Math.max(sessionTop, reached);
-          report();
-        }
+        heardStart = true;
+        heardGap ||= gapFinished;
+        report();
       });
     });
 
@@ -1155,7 +1158,6 @@
         summary.textContent =
           "Did you land with the returning click? Try again with a short phrase from a song, or add one silent bar if it felt steady.";
       }
-      sessionTop = Math.max(sessionTop, reached);
       lab.clock.bpm = startBpm;
       lab.save(preferences());
       if (heardStart) report(); // stopped in the count-in: nothing was played
@@ -1719,6 +1721,14 @@
   function start(name) {
     if (active) {
       const old = active;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is
+      // in, which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       active = null;
       old.alive = false;
       try {

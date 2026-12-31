@@ -223,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(15);
+    expect(manifest.version).toBe(16);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -707,14 +707,16 @@ describe("Polyrhythm Trainer: the sound can't start", () => {
 });
 
 it("Polyrhythm Trainer: the summary names what every cycle had in common", () => {
-  const summary = (...drilled: [string, string][]) => {
+  const summary = (...drilled: [string, string, number?][]) => {
     const result = vi.fn();
     runScript(
       `${cutScript("polyrhythm-trainer.html", "function summarise(")} summarise(80);`,
       {
         $: () => ({}),
         scores: drilled.map(() => 92),
-        drilled: drilled.map(([ratio, voices]) => ({ ratio, voices })),
+        drilled: drilled.map(([ratio, voices, bpm = 80]) => ({
+          ...{ ratio, voices, bpm },
+        })),
         lab: { result },
       },
     );
@@ -729,4 +731,27 @@ it("Polyrhythm Trainer: the summary names what every cycle had in common", () =>
   expect(summary(["3:2", "b"], ["3:2", "ab"])).toBe(
     "3:2 polyrhythm: 2 cycles, average 92 at 80 BPM",
   );
+  expect(summary(["3:2", "b", 92], ["3:2", "b", 80])).toBe(
+    "3:2 polyrhythm, low voice: 2 cycles, average 92 at 80 to 92 BPM",
+  );
+});
+
+it("Polyrhythm Trainer: choosing You play puts the focus where Space works", () => {
+  const focused = (running: boolean) => {
+    let where = "";
+    const focusable = (name: string) => ({ focus: () => (where = name) });
+    runScript(
+      `${cutScript("polyrhythm-trainer.html", "function inputChanged() {")} inputChanged();`,
+      {
+        yours: () => ["b"],
+        inputSelect: { value: "tap" },
+        $: focusable,
+        playButton: { querySelector: () => focusable("play") },
+        lab: standIn({ clock: { running } }),
+      },
+    );
+    return where;
+  };
+  expect(focused(false)).toBe("play"); // stopped, a pad does nothing with Space
+  expect(focused(true)).toBe("pad-b");
 });

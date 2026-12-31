@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -667,6 +667,7 @@
   let bar = []; // four cells
   let expected = []; // { time, bar, id: position in the bar (beats) } for the tapping bars
   let played = []; // audio times of taps, claps and played notes
+  let early = []; // those from before there were notes to match them with
   let secondsPerBeat = 60 / 70;
   let best = null;
   let kept = null; // what the musician had saved: a routine's settings never replace it
@@ -745,10 +746,20 @@
     finished = null;
   }
 
+  const idleWords = () =>
+    oneTake()
+      ? "Read it through, then press Start."
+      : "Press play and tap along. The first bar is a warm-up.";
   function resetStats() {
     foldTake();
     expected = [];
     played = [];
+    early = [];
+    if (!lab.clock.running) {
+      // The last run's words go with its rhythm.
+      $("root").classList.remove("summed");
+      $("phase").textContent = idleWords();
+    }
     for (const id of ["hits", "missed", "avg", "score"])
       $(id).textContent = "–";
     $("last").textContent = "";
@@ -826,6 +837,7 @@
       if (barIndex === 0 && beat === 0) {
         expected = lab.excerpt.expected({ start: time, bpm });
         excerptAt = expected.map((note) => ((note.time - time) * bpm) / 60);
+        takeEarly();
       }
       // Again on every beat, so the notes stay with the click when the tempo changes.
       const { beats, unit } = lab.excerpt.meter;
@@ -849,6 +861,7 @@
             bar: barIndex,
             id: expected.length,
           });
+        takeEarly();
         if (beat === 0)
           ui(
             () =>
@@ -881,6 +894,7 @@
           bar: barIndex,
           id: beat + onset,
         });
+      takeEarly();
       ui(() => {
         if (beat === 0)
           $("phase").textContent =
@@ -907,7 +921,8 @@
   /** Score one played note. `now` is its audio-clock time: from a tap, or from the microphone. */
   function tap(now = lab.clock.inputTime()) {
     // Notes during the count-in and the listening bar don't count.
-    if (!lab.clock.running || !expected.length) return;
+    if (!lab.clock.running) return;
+    if (!expected.length) return void early.push(now);
     played.push(now);
     const result = match(true);
     const mine = played.length - 1;
@@ -922,6 +937,22 @@
       $("last").textContent = "no note there";
       pad.classList.add("miss");
     }
+    showStats(result);
+    drawTimeline(result);
+  }
+
+  /** The first scored notes are in: one played a little early for them counts, as it does for any later note. */
+  function takeEarly() {
+    if (!early.length || !expected.length) return;
+    const from = expected[0].time - windows().missMs / 1000;
+    const mine = early.filter((time) => time >= from);
+    early = [];
+    if (!mine.length) return;
+    played.unshift(...mine);
+    const result = match(true);
+    const first = result.results[0];
+    if (first.offsetMs !== null)
+      $("last").textContent = lab.score.words(first.offsetMs, windows().goodMs);
     showStats(result);
     drawTimeline(result);
   }
@@ -1019,10 +1050,14 @@
   // While a run's summary shows (phones give it the whole feedback line).
   lab.clock.on("start", () => $("root").classList.remove("summed"));
   lab.clock.on("stop", () => {
+    const whole = runNotes();
+    if (!completed && expected.length) {
+      // Stopped early: the notes it hadn't come to weren't missed (a whole excerpt is laid out at bar 1).
+      const due = match(true).results.filter((r) => r.rating !== "pending");
+      expected = due.map((r) => expected[r.index]);
+    }
     if (!expected.length) {
-      $("phase").textContent = oneTake()
-        ? "Read it through, then press Start."
-        : "Press play and tap along. The first bar is a warm-up.";
+      $("phase").textContent = idleWords();
       return;
     }
     const result = match(false);
@@ -1066,7 +1101,7 @@
     if (!clean || avg === null)
       counts.textContent = `${result.matched} ${result.matched === 1 ? "hit" : "hits"}, ${missed} missed or extra. `;
     const words = !completed
-      ? `Stopped early: ${result.matched} of ${runNotes()} notes.`
+      ? `Stopped early: ${result.matched} of ${whole} notes.`
       : clean && avg !== null
         ? `Clean run: ${timing}. Score ${result.score}.`
         : `${avg !== null ? `${timing[0].toUpperCase()}${timing.slice(1)}. ` : ""}${worst && worst.score < 100 ? `Bar ${oneTake() ? worst.bar + 1 : worst.bar} was hardest.` : ""}`;
@@ -1126,6 +1161,7 @@
       return;
     }
     if (!expected.length) {
+      early.push(lab.clock.inputTime());
       if (oneTake()) {
         $("last").textContent = "Not yet: wait for bar 1.";
         return;
@@ -1240,7 +1276,6 @@
       $("excerpt-name").textContent =
         `${lab.excerpt.title} (${lab.excerpt.part}, ${lab.excerpt.bars} bars)`;
       resetStats();
-      $("phase").textContent = "Read it through, then press Start.";
       return;
     }
     const level = Number($("level").value);
@@ -1257,7 +1292,6 @@
       `X:1\nM:4/4\nL:1/16\nK:C clef=treble\n${passage.map((cells) => cells.map((c) => c.abc).join(" ")).join(" | ")} |]`,
     );
     resetStats();
-    $("phase").textContent = "Read it through, then press Start.";
   }
   let countdown = null;
   /** The reading time is over before it ran out: no run starts by itself after it. */
@@ -1266,7 +1300,7 @@
     clearInterval(countdown);
     countdown = null;
     $("take").textContent = "Start";
-    $("phase").textContent = "Read it through, then press Start.";
+    $("phase").textContent = idleWords();
   }
   // Escape stops a run or its reading time, as on the practice Play button (Space taps).
   document.addEventListener("keydown", (event) => {
