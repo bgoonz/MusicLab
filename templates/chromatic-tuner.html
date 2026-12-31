@@ -513,7 +513,7 @@
 
     <div class="lab-card lab-settings">
       <label
-        ><span class="lab-label">Note</span
+        ><span class="lab-label" id="root-label">Note</span
         ><select id="root"></select
       ></label>
       <label
@@ -1117,12 +1117,19 @@
     // The drone sounds unless it's measuring with the drone turned off.
     const sounding = () => !measuring() || $("with-drone").checked;
 
+    /** How long the drone has sounded: "25 s", or "3 min" from a minute on. */
+    const droned = () =>
+      droneSeconds < 59.5
+        ? `${Math.max(1, Math.round(droneSeconds))} s`
+        : `${Math.round(droneSeconds / 60)} min`;
+
     function report() {
       if (tones.length) return reportTones();
+      if (!droneSeconds) return; // measuring with the drone off, and nothing held long enough
       lab.result({
         summary: paced
-          ? `${paced} long ${paced === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${Math.round(droneSeconds / 60)} min`
-          : `Drone on ${$("name").textContent} for ${Math.round(droneSeconds / 60)} min`,
+          ? `${paced} long ${paced === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${droned()}`
+          : `Drone on ${$("name").textContent} for ${droned()}`,
         reps: paced,
         measurements: {
           "drone minutes": Math.round(droneSeconds / 6) / 10,
@@ -1160,8 +1167,16 @@
       return [hz, ...added].map((frequency) => `${frequency.toFixed(3)}Hz`);
     }
 
+    /** For an instrument that isn't in C, the drone's note as its player reads it: "your D · ". */
+    function yours() {
+      if ($("transpose").value === "C") return "";
+      const midi = lab.theory.Note.midi(`${$("root").value}3`);
+      return `your ${lab.tuning.name(midi, tuning()).replace(/-?\d+$/, "")} · `;
+    }
+
     function label() {
       $("name").textContent = $("root").selectedOptions[0].textContent;
+      $("root-label").textContent = yours() ? "Note (concert pitch)" : "Note";
       // Note, octave and frequency (A4 = 440 Hz), so the drone's exact pitch is never a guess.
       $("pitch").textContent =
         `${$("name").textContent}${$("octave").value} · ${parseFloat(pitches()[0]).toFixed(1)} Hz`;
@@ -1177,9 +1192,10 @@
             : "pure "
           : kind;
       $("extra").textContent =
-        $("add").value === "none"
+        yours() +
+        ($("add").value === "none"
           ? "drone"
-          : `+ ${$("add").value === "octave" ? "" : pure}${$("add").selectedOptions[0].textContent.toLowerCase()}`;
+          : `+ ${$("add").value === "octave" ? "" : pure}${$("add").selectedOptions[0].textContent.toLowerCase()}`);
     }
 
     /** The tuner shows the same tuning as the map, so its needle and the table agree. */
@@ -1488,10 +1504,15 @@
         .name(worst.midi, tuning())
         .replace(/-?\d+$/, "");
       const inTune = tones.filter((t) => Math.abs(t.offset) <= 5).length;
+      const howMany = `${tones.length} long ${tones.length === 1 ? "tone" : "tones"}`;
+      const sits =
+        Math.abs(worst.offset) <= 5
+          ? "in tune"
+          : `${Math.abs(worst.offset)}¢ ${worst.offset > 0 ? "sharp" : "flat"}`;
       $("session").textContent =
-        `${tones.length} long ${tones.length === 1 ? "tone" : "tones"}, ${inTune} within 5¢. On average ${meanOff}¢ off, steady within ±${meanWobble}¢.`;
+        `${howMany}, ${inTune} within 5¢. On average ${meanOff}¢ off, steady within ±${meanWobble}¢.`;
       lab.result({
-        summary: `${tones.length} long tones over ${$("name").textContent} (${$("tuning").value}), avg ${meanOff}¢ off; ${worstName} sits ${Math.abs(worst.offset)}¢ ${worst.offset > 0 ? "sharp" : "flat"}`,
+        summary: `${howMany} over ${$("name").textContent} (${$("tuning").value}), avg ${meanOff}¢ off; ${worstName} sits ${sits}`,
         reps: inTune,
         attempts: tones.length,
         correct: inTune,
@@ -1539,6 +1560,7 @@
       $(id).addEventListener("change", retune);
     for (const id of ["transpose", "names"])
       $(id).addEventListener("change", () => {
+        label();
         applyTuning();
         if (tones.length) draw();
         persist();

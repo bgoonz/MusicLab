@@ -237,3 +237,85 @@ it("Drone: Stop while the browser asks for the microphone keeps it silent", asyn
   await ticked;
   expect(droneOn).not.toHaveBeenCalled();
 });
+
+describe("Drone: what it says", () => {
+  const FILE = "chromatic-tuner.html";
+  const cutDrone = (head: string) =>
+    cutScript(FILE, head, "function droneMode(");
+  const fields = (transpose = "C") => {
+    const items: Record<string, any> = {
+      root: { value: "C", selectedOptions: [{ textContent: "C" }] },
+      octave: { value: "3" },
+      add: { value: "none" },
+      tuning: { value: "just" },
+      reference: { value: "440" },
+      names: { value: "letter" },
+      transpose: { value: transpose },
+      name: { textContent: "A" },
+      hold: { value: 5 },
+    };
+    return (id: string) => (items[id] ??= { textContent: "" });
+  };
+
+  it("names the drone's note as a transposing instrument reads it", () => {
+    const shown = (transpose: string) => {
+      const $ = fields(transpose);
+      runScript(
+        `${["const KEY_NAME =", "const tuning = () =>", "function yours(", "function label("].map(cutDrone).join("\n")} label();`,
+        {
+          $,
+          pitches: () => ["130.813Hz"],
+          lab: {
+            theory: { Note: { midi: () => 48 } },
+            tuning: { name: noteName },
+          },
+        },
+      );
+      return ["root-label", "pitch", "extra"].map((id) => $(id).textContent);
+    };
+    expect(shown("C")).toEqual(["Note", "C3 · 130.8 Hz", "drone"]);
+    expect(shown("Bb")).toEqual([
+      "Note (concert pitch)",
+      "C3 · 130.8 Hz",
+      "your D · drone",
+    ]);
+    expect(shown("Eb")[2]).toBe("your A · drone");
+  });
+
+  const summary = (head: string, over: Record<string, unknown>) => {
+    let said: string | null = null;
+    runScript(
+      `${cutDrone("const droned =")} ${cutDrone(`function ${head}(`)} ${head}();`,
+      {
+        $: fields(),
+        tones: [],
+        paced: 0,
+        droneSeconds: 0,
+        tuning: () => ({}),
+        lab: {
+          tuning: { name: () => "A3" },
+          result: (result: { summary: string }) => (said = result.summary),
+        },
+        ...over,
+      },
+    );
+    return said;
+  };
+  it("gives a short drone in seconds, and none for no drone", () => {
+    expect(summary("report", { droneSeconds: 25 })).toBe("Drone on A for 25 s");
+    expect(summary("report", { droneSeconds: 150 })).toBe(
+      "Drone on A for 3 min",
+    );
+    expect(summary("report", {})).toBeNull();
+  });
+  it("calls a note close to its place in tune, and one tone a tone", () => {
+    const tone = (offset: number) => ({
+      tones: [{ midi: 57, offset, wobble: 2 }],
+      byNote: () => [{ midi: 57, offset }],
+    });
+    expect(summary("reportTones", tone(0))).toBe(
+      "1 long tone over A (just), avg 0¢ off; A sits in tune",
+    );
+    expect(summary("reportTones", tone(-9))).toContain("A sits 9¢ flat");
+  });
+});

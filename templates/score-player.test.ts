@@ -5,14 +5,24 @@ import { cutScript, runScript } from "./cut-script";
 // Score Player's adaptive practice (plan rank 2, 19 December 2026): after a Wait for me run with wrong
 // notes, the weakest bars loop in Wait for me until clean twice, then in time from 70% up to the
 // musician's speed, then back to the whole piece.
-const source = readFileSync(new URL("./score-player.html", import.meta.url), "utf8");
-const block = /\/\* drill-math:start \*\/([\s\S]*?)\/\* drill-math:end \*\//.exec(source)?.[1];
+const source = readFileSync(
+  new URL("./score-player.html", import.meta.url),
+  "utf8",
+);
+const block =
+  /\/\* drill-math:start \*\/([\s\S]*?)\/\* drill-math:end \*\//.exec(
+    source,
+  )?.[1];
 type Bars = { from: number; to: number };
 type Drill = Bars & { clean: number; passes: number };
 const { weakestBars, waitPass, timeRates } = new Function(
   `${block}; return { weakestBars, waitPass, timeRates };`,
 )() as {
-  weakestBars: (wrong: Map<number, number>, first: number, last: number) => Bars | null;
+  weakestBars: (
+    wrong: Map<number, number>,
+    first: number,
+    last: number,
+  ) => Bars | null;
   waitPass: (drill: Drill, clean: boolean) => { drill: Drill; step: string };
   timeRates: (target: number) => { rate: number; rampTo: number };
 };
@@ -22,11 +32,48 @@ describe("Score Player: looping the weakest bars", () => {
     expect(block).toBeDefined();
     expect(weakestBars(new Map(), 1, 8)).toBeNull();
     expect(weakestBars(new Map([[3, 2]]), 1, 8)).toEqual({ from: 3, to: 3 });
-    expect(weakestBars(new Map([[3, 2], [4, 1], [2, 1]]), 1, 8)).toEqual({ from: 3, to: 4 });
-    expect(weakestBars(new Map([[3, 2], [2, 1]]), 1, 8)).toEqual({ from: 2, to: 3 });
+    expect(
+      weakestBars(
+        new Map([
+          [3, 2],
+          [4, 1],
+          [2, 1],
+        ]),
+        1,
+        8,
+      ),
+    ).toEqual({ from: 3, to: 4 });
+    expect(
+      weakestBars(
+        new Map([
+          [3, 2],
+          [2, 1],
+        ]),
+        1,
+        8,
+      ),
+    ).toEqual({ from: 2, to: 3 });
     // Only the bars that were played, never all of them, nothing in a single bar.
-    expect(weakestBars(new Map([[1, 5], [6, 1]]), 5, 8)).toEqual({ from: 6, to: 6 });
-    expect(weakestBars(new Map([[1, 1], [2, 2]]), 1, 2)).toEqual({ from: 2, to: 2 });
+    expect(
+      weakestBars(
+        new Map([
+          [1, 5],
+          [6, 1],
+        ]),
+        5,
+        8,
+      ),
+    ).toEqual({ from: 6, to: 6 });
+    expect(
+      weakestBars(
+        new Map([
+          [1, 1],
+          [2, 2],
+        ]),
+        1,
+        2,
+      ),
+    ).toEqual({ from: 2, to: 2 });
     expect(weakestBars(new Map([[1, 1]]), 1, 1)).toBeNull();
   });
 
@@ -59,7 +106,144 @@ describe("Score Player: opening another score", () => {
       played: true,
       sheet: { load: async () => {}, info: {} },
     };
-    await runScript(`${cutScript("score-player.html", "async function draw(")} return draw("", {});`, scope);
-    expect([scope.passes, scope.bestSpeed, scope.played]).toEqual([0, 0, false]);
+    await runScript(
+      `${cutScript("score-player.html", "async function draw(")} return draw("", {});`,
+      scope,
+    );
+    expect([scope.passes, scope.bestSpeed, scope.played]).toEqual([
+      0,
+      0,
+      false,
+    ]);
   });
+});
+
+describe("Score Player: counting passes", () => {
+  const FILE = "score-player.html";
+  /** Runs, each its moves as [bar, pass], then how it stops. */
+  function count(runs: { moves: number[][]; end?: string; loop?: boolean }[]) {
+    const on: Record<string, (event: object) => void> = {};
+    const scope: Record<string, any> = {
+      ...{ loop: null, drill: null, once: null, onePass: false },
+      dragging: false,
+      keys: { hidden: true, clear: () => {} },
+      sheet: {
+        info: { bars: 8, bpm: 100 },
+        addEventListener: (type: string, then: (event: object) => void) =>
+          (on[type] = then),
+      },
+    };
+    const passes = runScript(
+      `${["let passes =", "let runPass =", "function countRun(", 'sheet.addEventListener("move"', 'sheet.addEventListener("stop"'].map((head) => cutScript(FILE, head)).join("\n")} return () => passes;`,
+      scope,
+    );
+    for (const { moves, end = "by hand", loop = false } of runs) {
+      scope.loop = loop ? { from: 1, to: 4 } : null;
+      scope.running = true;
+      for (const [bar, pass] of moves)
+        on.move!({ detail: { bar, pass, rate: 1, notes: [] } });
+      if (end === "by hand") scope.running = false;
+      scope.switching = end === "to change";
+      on.stop!({ detail: {} });
+      scope.switching = false;
+    }
+    return passes();
+  }
+  const whole = {
+    moves: [
+      [1, 0],
+      [8, 0],
+    ],
+    end: "by itself",
+  };
+
+  it("adds up the runs", () => {
+    expect(count([whole, whole, whole])).toBe(3);
+    const loop = (last: number) => ({
+      moves: [
+        [1, 0],
+        [2, last],
+      ],
+      loop: true,
+    });
+    expect(count([loop(3), loop(2)])).toBe(7);
+  });
+  it("takes a run that goes on from where the last one stopped for the same pass", () => {
+    expect(
+      count([
+        {
+          moves: [
+            [1, 0],
+            [5, 0],
+          ],
+        },
+        {
+          ...whole,
+          moves: [
+            [5, 0],
+            [8, 0],
+          ],
+        },
+      ]),
+    ).toBe(1);
+    expect(
+      count([
+        {
+          moves: [
+            [1, 0],
+            [5, 0],
+          ],
+        },
+        whole,
+      ]),
+    ).toBe(2);
+    expect(count([whole, { moves: [] }])).toBe(1); // stopped in the count-in
+  });
+  it("doesn't count twice a pass started again by a change", () => {
+    const changed = {
+      moves: [
+        [1, 0],
+        [2, 1],
+      ],
+      loop: true,
+      end: "to change",
+    };
+    expect(count([changed, { moves: [[1, 0]], loop: true }])).toBe(2);
+    expect(
+      count([
+        {
+          moves: [
+            [1, 0],
+            [5, 0],
+          ],
+          end: "to change",
+        },
+        {
+          ...whole,
+          moves: [
+            [5, 0],
+            [8, 0],
+          ],
+        },
+      ]),
+    ).toBe(1);
+  });
+});
+
+it("Score Player: a very long title is cut to what can be kept and reported", () => {
+  let summary = "";
+  runScript(
+    `${cutScript("score-player.html", "const shortTitle =")} ${cutScript("score-player.html", "function report(")} report({ right: 1234, wrong: 1234 });`,
+    {
+      played: true,
+      $: () => ({ textContent: "Sonata ".repeat(60) }),
+      lab: {
+        result: (result: { summary: string }) => (summary = result.summary),
+      },
+    },
+  );
+  expect(summary.length).toBeLessThanOrEqual(200);
+  expect(cutScript("score-player.html", "async function keep(")).toContain(
+    "name: shortTitle()",
+  );
 });

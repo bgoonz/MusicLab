@@ -91,6 +91,74 @@ describe("Build it: the right one shown after a mistake", () => {
   });
 });
 
+it("plays a root after the answer at the press", () => {
+  let at = 0;
+  runScript(`${cutScript(FILE, "const playRootAnswer =")} playRootAnswer(0);`, {
+    lab: {
+      sound: {
+        pressTime: () => 7,
+        note: (_: number, __: string, time: number) => (at = time),
+      },
+    },
+  });
+  expect(at).toBe(7);
+});
+
+describe("What the answer says", () => {
+  const spelling = [
+    "const SPELLINGS =",
+    "const weight =",
+    "function spellRoot(",
+    "const TRITONES =",
+    "const spellInterval =",
+  ]
+    .map((head) => cutScript(FILE, head))
+    .join("\n");
+
+  it("spells a tritone as its pair is usually named", () => {
+    const spell = runScript(`${spelling} return spellInterval;`, { Note }) as (
+      pc: number,
+      item: { id: string; semis: number },
+    ) => string[];
+    const tritone = { id: "4A", semis: 6 };
+    expect(spell(11, tritone)).toEqual(["B", "F"]);
+    expect(spell(4, tritone)).toEqual(["E", "Bb"]);
+    expect(spell(0, tritone)).toEqual(["C", "F#"]);
+    for (let pc = 0; pc < 12; pc++) {
+      const [low, high] = spell(pc, tritone).map((n) => Note.chroma(n)!);
+      expect([low, (high! - low! + 12) % 12]).toEqual([pc, 6]);
+    }
+  });
+
+  it("counts the wrong notes, not their keys: an extra C in two octaves is one", () => {
+    const said = (pressed: string[]) => {
+      let message = "";
+      runScript(`${cutScript(FILE, "function checkChord(")} checkChord();`, {
+        Note,
+        answered: false,
+        selected: new Set(pressed.map((n) => Note.midi(n))),
+        current: {
+          item: { intervals: ["1P", "3M", "5P"], semis: [0, 4, 7] },
+          root: "D",
+          rootPc: 2,
+          midis: [62, 66, 69],
+        },
+        low: 60,
+        high: 83,
+        nameOf: String,
+        describe: () => "D major",
+        settle: (_: boolean, text: string) => (message = text),
+        $: () => ({ checked: true }),
+      });
+      return message;
+    };
+    expect(said(["C4", "D4", "F#4", "A4", "C5"])).toContain("C isn't in it");
+    expect(said(["C4", "D4", "F4", "F#4", "A4"])).toContain(
+      "C, F aren't in it",
+    );
+  });
+});
+
 it("a challenge with nothing right names a best of 0", () => {
   const feedback = standIn();
   runScript(`${cutScript(FILE, "function endChallenge(")} endChallenge();`, {

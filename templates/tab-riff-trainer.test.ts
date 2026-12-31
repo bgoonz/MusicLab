@@ -342,3 +342,101 @@ describe("Tab & Riff Trainer: a tempo changed while the sound loads", () => {
     expect(clock.bpm).toBe(64);
   });
 });
+
+it("Tab & Riff Trainer: a loop counts at the tempo it was played, not the next one's", () => {
+  let beat = (_: object) => {};
+  const scope: Record<string, any> = {
+    ...{ pendingBpm: null, writtenBpm: 60, climb: null, loops: 0 },
+    ...{ sessionBest: 0, passes: [], notes: [], shown: [], bests: {} },
+    $: () => ({ value: "" }),
+    span: () => ({ from: 0, to: 4 }),
+    riffKey: () => "gallop",
+    best: () => scope.bests.gallop ?? 0,
+    lab: {
+      clock: {
+        onBeat: (then: typeof beat) => (beat = then),
+        setBpm: () => {},
+        speed: 1,
+      },
+    },
+  };
+  runScript(cutScript(FILE, "lab.clock.onBeat("), scope);
+  const loop = (pass: number, bpm: number) =>
+    beat({ ...{ time: 0, beat: 0, passStart: true, ui: () => {} }, pass, bpm });
+  loop(0, 60);
+  scope.pendingBpm = 200;
+  loop(1, 60);
+  expect([scope.loops, scope.sessionBest, scope.bests.gallop]).toEqual([
+    1, 60, 60,
+  ]);
+  loop(2, 200);
+  expect(scope.bests.gallop).toBe(200);
+});
+
+it("Tab & Riff Trainer: a deleted tab comes back in its place", () => {
+  const mine = ["a", "b", "c"].map((id) => ({ id, name: id, tab: "0-3" }));
+  const press: Record<string, () => void> = {};
+  const button = (id: string) => ({
+    addEventListener: (_: string, then: () => void) => (press[id] = then),
+  });
+  const scope: Record<string, any> = {
+    mine,
+    own: () => mine[0],
+    deleteTab: button("delete"),
+    $: button,
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+  };
+  runScript(
+    `${cutScript(FILE, "let deletedAt =")} ${cutScript(FILE, 'deleteTab.addEventListener("click"')} ${cutScript(FILE, '$("undo-delete").addEventListener("click"')}`,
+    scope,
+  );
+  press.delete!();
+  expect(scope.mine).toHaveLength(2);
+  press["undo-delete"]!();
+  expect(scope.mine).toEqual(mine);
+});
+
+describe("Tab & Riff Trainer: no room for more tabs", () => {
+  const texts = ["const ROOM =", "const NO_ROOM ="]
+    .map((head) => cutScript(FILE, head))
+    .join("\n");
+  const add = (size: number) => {
+    const status = { textContent: "" };
+    const scope: Record<string, any> = {
+      mine: [{ id: "a", name: "My tab 1", tab: "0-3 ".repeat(size / 4) }],
+      undone: [],
+      $: () => status,
+    };
+    const added = runScript(
+      `${texts} ${cutScript(FILE, "const sizeOf =")} ${cutScript(FILE, "function addTab(")} return addTab({ tab: "", tuning: "guitar" });`,
+      scope,
+    );
+    return { added, tabs: scope.mine.length, said: status.textContent };
+  };
+  it("says so instead of adding one", () => {
+    expect(add(1000)).toEqual({ added: true, tabs: 2, said: "" });
+    expect(add(95_000)).toEqual({
+      added: false,
+      tabs: 1,
+      said: "There's no room for more tabs. Delete one you no longer need.",
+    });
+  });
+  it("says when a tab has grown too big to save", async () => {
+    const status = { textContent: "" };
+    runScript(
+      `${texts} ${cutScript(FILE, "function persist() {")} persist();`,
+      {
+        mine: [],
+        $: () => status,
+        lab: {
+          settings: { preset: false },
+          save: () => Promise.reject(new RangeError("too big")),
+        },
+      },
+    );
+    await vi.waitFor(() =>
+      expect(status.textContent).toMatch(/^This isn't saved\. There's no room/),
+    );
+  });
+});

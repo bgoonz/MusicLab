@@ -73,7 +73,7 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
     timeout: 4_000,
   });
   await expect(frame.locator("#drift")).toHaveText(
-    /5 of 5 beats, you got it\. On its return: you got it/,
+    /4 of 4 beats, you got it\. On its return: you got it/,
     { timeout: 6_000 },
   );
   await expect(frame.locator("#state")).toHaveText("Band playing");

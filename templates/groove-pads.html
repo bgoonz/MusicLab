@@ -631,15 +631,27 @@
   // What the musician had saved, and whether the pattern on screen is theirs (not a routine's groove).
   let kept = null,
     ownPattern = true;
+  /**
+   * Whether there is a pattern to keep: one saved before, or one changed from what the tool opens with.
+   * An untouched one isn't saved, so it can't take the place of a pattern made on another device.
+   */
+  const hasPattern = () =>
+    ownPattern &&
+    (Boolean(kept?.pattern) ||
+      pattern
+        .slice(0, barCount())
+        .some((rows) => !sameRows(rows, toRows(PRESETS.rock))));
   const saveNow = () => {
     clearTimeout(saveTimer);
     saveTimer = 0;
     lab.save({
       ...(lab.settings.preset && kept),
       // Bar 1 is kept where a one-bar pattern always was, the rest beside it.
-      ...(ownPattern && {
+      ...(hasPattern() && {
         pattern: pattern[0],
         moreBars: pattern.slice(1, barCount()),
+      }),
+      ...((hasPattern() || (ownPattern && $bars.value !== "1")) && {
         bars: $bars.value,
       }),
       // A routine's own settings never replace the musician's.
@@ -761,11 +773,18 @@
     }
     dropouts += 1;
     drifts.push(result.meanOffsetMs);
-    const last = result.results.filter((r) => r.offsetMs !== null).at(-1);
+    // The last beat is the band's return; the ones before it were silent.
+    const back = result.results.at(-1);
+    const silentBeats = result.results.slice(0, -1);
+    const heard = silentBeats.filter((r) => r.offsetMs !== null);
+    const mean = heard.reduce((sum, r) => sum + r.offsetMs, 0) / heard.length;
     // "you got it" within match's good window, "42 ms late" only further off.
     const where = (ms) => lab.score.words(ms).replace("You", "you");
     $("drift").textContent =
-      `While silent: ${result.matched} of ${result.notes} beats, ${where(result.meanOffsetMs)}. On its return: ${where(last.offsetMs)}.`;
+      `While silent: ${heard.length} of ${silentBeats.length} beats${heard.length ? `, ${where(mean)}` : ""}. ` +
+      (back.offsetMs === null
+        ? "You missed the beat it came back on."
+        : `On its return: ${where(back.offsetMs)}.`);
   }
 
   function tap(time = lab.clock.inputTime()) {
@@ -820,8 +839,9 @@
   // This session, for the practice recap.
   let barsPlayed = 0,
     topBpm = 0;
-  lab.clock.on("start", () => {
-    topBpm = Math.max(topBpm, Math.round(lab.clock.bpm));
+  // Each beat played, so a tempo changed on the way counts, and one never played doesn't.
+  lab.clock.onBeat(({ writtenBpm }) => {
+    topBpm = Math.max(topBpm, Math.round(writtenBpm));
   });
   lab.clock.every("1m", () => {
     barsPlayed += 1;
@@ -832,7 +852,7 @@
       ? Math.round(drifts.reduce((a, b) => a + Math.abs(b), 0) / drifts.length)
       : null;
     lab.result({
-      summary: `${barsPlayed} bars of groove up to ${topBpm} BPM${swing.value > 0 ? ` with ${swing.value}% swing` : ""}${dropouts ? `, ${dropouts} drop-outs, ${drift} ms average drift` : ""}`,
+      summary: `${barsPlayed} ${barsPlayed === 1 ? "bar" : "bars"} of groove up to ${topBpm} BPM${swing.value > 0 ? ` with ${swing.value}% swing` : ""}${dropouts ? `, ${dropouts} ${dropouts === 1 ? "drop-out" : "drop-outs"}, ${drift} ms average drift` : ""}`,
       reps: barsPlayed,
       measurements: {
         "top BPM": topBpm,

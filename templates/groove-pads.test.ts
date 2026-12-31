@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { matchPerformance, timingWords } from "../packages/sdk/src/input/match";
 import { pattern } from "../packages/sdk/src/music/patterns";
 import { cutScript, runScript, standIn } from "./cut-script";
 
@@ -146,5 +147,153 @@ describe("Groove Pads: the band drops out and comes back", () => {
   });
   it("doesn't score bars the band played, after another drop-out is chosen", () => {
     expect(play({ switchAt: 5 })).toEqual([]);
+  });
+});
+
+describe("Groove Pads: what a drop-out says", () => {
+  /** Four silent beats and the return, at 60 BPM from 4 s, with these taps. */
+  const drift = (taps: number[]) => {
+    const line = { textContent: "" };
+    runScript(
+      `${cutScript("groove-pads.html", "function showDrift(")} showDrift(result);`,
+      {
+        result: matchPerformance(
+          [4, 5, 6, 7, 8].map((time) => ({ time })),
+          taps,
+        ),
+        dropouts: 0,
+        drifts: [],
+        $: () => line,
+        lab: { score: { words: timingWords } },
+      },
+    );
+    return line.textContent;
+  };
+  it("tells the silent beats from the return", () => {
+    expect(drift([4, 5, 6, 7, 8.06])).toBe(
+      "While silent: 4 of 4 beats, you got it. On its return: 60 ms late.",
+    );
+    expect(drift([8])).toBe(
+      "While silent: 0 of 4 beats. On its return: you got it.",
+    );
+  });
+  it("says when the return was missed", () => {
+    expect(drift([4, 5, 6, 7])).toBe(
+      "While silent: 4 of 4 beats, you got it. You missed the beat it came back on.",
+    );
+  });
+});
+
+describe("Groove Pads: the session's result", () => {
+  const cut = (head: string) =>
+    cutScript("groove-pads.html", head, "// This session, for the practice");
+  function play(bpms: number[], dropouts = 0) {
+    let beat = (_: object) => {};
+    let bar = () => {};
+    let stop = () => {};
+    let summary = "";
+    runScript(
+      `${cut("let barsPlayed =")} ${cut("lab.clock.onBeat(")} ${cut('lab.clock.every("1m"')} ${cut('lab.clock.on("stop"')}`,
+      {
+        dropouts,
+        drifts: dropouts ? [12] : [],
+        swing: { value: 0 },
+        lab: {
+          clock: {
+            onBeat: (then: typeof beat) => (beat = then),
+            every: (_: string, then: typeof bar) => (bar = then),
+            on: (_: string, then: typeof stop) => (stop = then),
+          },
+          result: (result: { summary: string }) => (summary = result.summary),
+        },
+      },
+    );
+    bpms.forEach((writtenBpm, i) => {
+      if (i % 4 === 0) bar();
+      beat({ writtenBpm });
+    });
+    stop();
+    return summary;
+  }
+  it("goes by the tempos played, also one raised on the way", () => {
+    expect(play([90, 90, 90, 90, 120])).toBe("2 bars of groove up to 120 BPM");
+  });
+  it("counts one of each as one", () => {
+    expect(play([90], 1)).toBe(
+      "1 bar of groove up to 90 BPM, 1 drop-out, 12 ms average drift",
+    );
+  });
+});
+
+describe("Groove Pads: what it saves", () => {
+  const FILE = "groove-pads.html";
+  const rock = ["x...", "...."];
+  function saved(over: Record<string, unknown>) {
+    let data: any;
+    const rows = (strings: string[]) =>
+      strings.map((row) => [...row].map((step) => (step === "x" ? 1 : 0)));
+    runScript(
+      `${["const barCount =", "const hasPattern =", "const saveNow ="].map((head) => cutScript(FILE, head)).join("\n")} saveNow();`,
+      {
+        PRESETS: { rock },
+        toRows: rows,
+        sameRows: (a: unknown, b: unknown) =>
+          JSON.stringify(a) === JSON.stringify(b),
+        pattern: [rows(rock)],
+        $bars: { value: "1" },
+        kept: null,
+        ownPattern: true,
+        swing: { value: 20 },
+        $dropout: { value: "off" },
+        clearTimeout: () => {},
+        lab: {
+          settings: { preset: false },
+          clock: { bpm: 90 },
+          save: (what: unknown) => (data = what),
+        },
+        ...over,
+      },
+    );
+    return data;
+  }
+  it("leaves out a pattern nobody changed", () => {
+    expect(saved({})).toEqual({ swing: 20, bpm: 90, dropout: "off" });
+    expect(
+      saved({
+        $bars: { value: "2" },
+        pattern: [
+          [
+            [1, 0, 0, 0],
+            [0, 0, 0, 0],
+          ],
+          [
+            [1, 0, 0, 0],
+            [0, 0, 0, 0],
+          ],
+        ],
+      }),
+    ).toEqual({ bars: "2", swing: 20, bpm: 90, dropout: "off" });
+  });
+  it("keeps one that was changed, or saved before", () => {
+    expect(saved({ pattern: [[[2]]] })).toMatchObject({
+      pattern: [[2]],
+      moreBars: [],
+      bars: "1",
+    });
+    expect(saved({ kept: { pattern: [[2]] } })).toHaveProperty("pattern");
+  });
+  it("never keeps a routine's groove", () => {
+    const routine = {
+      ownPattern: false,
+      pattern: [[[2]]],
+      kept: { pattern: [[1]], bpm: 70 },
+    };
+    const preset = { settings: { preset: true }, clock: {} };
+    let data: any;
+    saved({
+      ...routine,
+      lab: { ...preset, save: (what: unknown) => (data = what) },
+    });
+    expect(data).toEqual(routine.kept);
   });
 });
