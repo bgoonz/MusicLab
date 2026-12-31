@@ -126,7 +126,7 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Changed even while it is off:** the About FAQ, the build guide and the page-help facts no longer say every free build needs an account.
 - **Not tried:** the real Anthropic (no key, no paid call). The builds-per-$100 figure is an estimate.
 - **Reviewed with main's bug hunt merged in:** the pool is a row in `ai-payer.ts` `availability()`; credits follow the pool and the account's own free builds;
-  one network may cost at most $10 a month (`POOL_NETWORK_USD`; Bryan, 31 December), about 12 builds; a visitor can collect a tool after a reload.
+  one network may cost at most $10 a month (`POOL_NETWORK_USD`; Bryan, 31 December), about 12 builds, and a free fix it can't pay for gets a plain word in the Workshop, not an error; a visitor can collect a tool after a reload.
 - **Rolling the Worker back** is safe with migration 0027 in place (two tables the old one never reads), but the old one doesn't do the 35-day forgetting:
   if it stays back for more than a few weeks, empty `person` and `network` in `pool_runs` by hand.
 - **Privacy page and About FAQ** now name Anthropic and the 35 days; the Worker's daily job does the forgetting, pool on or off.
