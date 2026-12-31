@@ -50,6 +50,8 @@ export interface GenerationState extends AiProgressState {
   unsaved?: boolean;
   /** For one from before this page's last request: said in the bar, so `error` is that request's own. */
   unsavedMessage?: string;
+  /** What closing the page would do to the build that runs: nothing ("fine"), or end it ("loses"). */
+  closing?: "fine" | "loses";
   /** Save again is running. */
   saving?: boolean;
 }
@@ -288,6 +290,17 @@ export function AiBar(props: AiBarProps) {
 
       <div className={c("ai-status")} role="status" data-testid="ai-status">
         {state.busy && <AiProgress progress={state} />}
+        {state.busy && state.closing && (
+          <span className={c("muted usage")} data-testid="ai-closing">
+            {state.closing === "fine"
+              ? t(
+                  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.",
+                )
+              : t(
+                  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.",
+                )}
+          </span>
+        )}
         <BuildPanel state={state} hasTool={props.hasTool} />
         {state.pick && (
           <PickedModel pick={state.pick} onChoose={ai.openOptions} />

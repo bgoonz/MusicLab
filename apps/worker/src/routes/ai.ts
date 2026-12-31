@@ -15,6 +15,8 @@ import {
   PlannerRequestSchema,
   RunIdSchema,
   CREDITS_SHORT_CODE,
+  type BuildKeep,
+  type WaitingBuild,
   type DigestLessonEvent,
   type FreeTier,
   type GenerateEvent,
@@ -29,6 +31,9 @@ import type { Env, AppContext } from "../app-context";
 import { RUN_DEADLINE_MS, CostLimitError, paidRuns } from "../ai/run-engine";
 
 /** The AI requests: builds, lesson notes, the planner and page help, and what became of a run. */
+
+/** Said of a run that never recorded its end. */
+const STRANDED = "The request stopped without finishing.";
 
 /** The draft a run that ran short of credit kept (run_results.result), or null. */
 function pausedDraft(result: string | null): BuildDraft | null {
@@ -72,6 +77,11 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     paidRun,
   } = ctx;
 
+  /** Still "running" long after the deadline: the Worker was stopped before it could record the end. */
+  const isStranded = (startedAt: number) =>
+    now().getTime() - startedAt >
+    (deps.runDeadlineMs ?? RUN_DEADLINE_MS) + 60_000;
+
   // What became of a request whose stream broke (9 December: iOS drops it while Safari is in the
   // background, and the app showed "Load failed" for a tool that had been built). Only your own runs.
   app.get("/free/run/:id", async (c) => {
@@ -82,15 +92,10 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     const row = await store.runResult(c.get("uid"), id);
     if (!row) return c.json({ status: "unknown" } satisfies RunStatus);
     const paid = row.paid === 1;
-    // Still "running" long after the deadline: the Worker was stopped before it could record the end.
-    if (
-      row.status === "running" &&
-      now().getTime() - row.startedAt >
-        (deps.runDeadlineMs ?? RUN_DEADLINE_MS) + 60_000
-    ) {
+    if (row.status === "running" && isStranded(row.startedAt)) {
       return c.json({
         status: "failed",
-        error: "The request stopped without finishing.",
+        error: STRANDED,
         paid,
         charged: false,
       } satisfies RunStatus);
@@ -101,6 +106,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
       return c.json({
         status: "done",
         event: row.result ? JSON.parse(row.result) : undefined,
+        ...(row.seenAt ? { saved: true } : {}),
         paid,
         charged: (row.chargedMicro ?? 0) > 0,
       } satisfies RunStatus);
@@ -121,7 +127,41 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     const id = c.req.param("id");
     if (!RunIdSchema.safeParse(id).success)
       return c.json({ error: "Not a run id." }, 400);
-    return c.json({ cancelled: await store.cancelRunResult(c.get("uid"), id) });
+    const cancelled = await store.cancelRunResult(c.get("uid"), id);
+    // Its Durable Object looks less often than a request does: tell it now.
+    if (cancelled) await deps.handOver?.cancel(c.get("uid"), id);
+    return c.json({ cancelled });
+  });
+
+  // Builds whose page was closed (docs/plans/builds-outlive-the-page.md): still running, or ended and not
+  // yet with any app. The app that opens next, on any device, reads each result (GET /free/run/:id).
+  app.get("/free/builds", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const at = now().getTime();
+    const rows = await store.waitingBuilds(c.get("uid"), at);
+    const builds = rows.map((row): WaitingBuild => {
+      const stopped = row.status === "running" && isStranded(row.startedAt);
+      const error = stopped ? STRANDED : row.error;
+      return {
+        ...(JSON.parse(row.keep) as BuildKeep & Pick<WaitingBuild, "mode">),
+        runId: row.runId,
+        status: stopped ? "failed" : row.status,
+        startedAt: row.startedAt,
+        paid: row.paid === 1,
+        ...(error ? { error } : {}),
+        ...(row.errorCode ? { code: row.errorCode } : {}),
+      };
+    });
+    return c.json({ builds });
+  });
+
+  // An app saved this build, or told the person why it failed.
+  app.post("/free/run/:id/seen", async (c) => {
+    const id = c.req.param("id");
+    if (!RunIdSchema.safeParse(id).success)
+      return c.json({ error: "Not a run id." }, 400);
+    await store.seenRunResult(c.get("uid"), id, now().getTime());
+    return c.json({ ok: true });
   });
 
   // A build can include the current tool plus up to three shrunk pictures (see PROMPT_IMAGE_LIMITS).
@@ -131,6 +171,20 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     async (c) => {
       const read = await body(c, GenerateRequestSchema);
       if ("response" in read) return read.response;
+      const { runId } = read.data;
+      if (runId && deps.handOver?.on(c.get("uid"))) {
+        const hosted = await deps.handOver.build(
+          c.get("uid"),
+          runId,
+          new Request(c.req.url, {
+            method: "POST",
+            headers: c.req.raw.headers,
+            body: await c.req.text(),
+          }),
+        );
+        // Null: it couldn't be handed over and never began, so it runs here as it used to.
+        if (hosted) return hosted;
+      }
       // A fix is free only for a tool the free AI made for this user, and uses the model that made it.
       // Fixing anything else (a template, your own edits, a tool from your own key) is a build.
       let kind: RunKind = "build";
@@ -173,8 +227,9 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         c,
         kind,
         async (tier, chat, signal, send, auto) => {
+          const { keep: _keep, ...asked } = read.data;
           const request = {
-            ...read.data,
+            ...asked,
             model: tier.model,
             effort: tier.effort,
           };
@@ -270,7 +325,16 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           payWith: read.data.payWith,
           ownKey: read.data.ownKey,
           autoModel: read.data.autoModel,
-          runId: read.data.runId,
+          runId,
+          // Only a build that outlives its page is kept for another device.
+          ...(deps.host && read.data.keep
+            ? {
+                keep: JSON.stringify({
+                  ...read.data.keep,
+                  mode: read.data.mode,
+                }),
+              }
+            : {}),
         },
       );
     },

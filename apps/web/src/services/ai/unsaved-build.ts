@@ -26,6 +26,8 @@ export interface UnsavedBuild {
     path: DeliveryPath;
     step: DeliveryStep;
     startedOn?: string;
+    /** The Worker's id for a hosted build. */
+    runId?: string;
   };
   /** The Workshop page that offers it. */
   page: string;
@@ -137,6 +139,17 @@ export function clearUnsavedBuild(
   } catch {
     /* nothing kept */
   }
+}
+
+/** The build of this run was saved another way after all: nothing is left to save again. */
+export function clearUnsavedRun(
+  owner: string,
+  runId: string,
+  store: Store | null = storage(),
+) {
+  for (const build of read(owner, Date.now(), store))
+    if (build.run.runId === runId)
+      clearUnsavedBuild(owner, build.run.historyId, store);
 }
 
 /** `save()`, tried again whatever went wrong (three tries, over about four seconds): the build was paid for. */

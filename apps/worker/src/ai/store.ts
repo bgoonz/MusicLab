@@ -58,7 +58,38 @@ export const RUN_TIMEOUT_MS = 15 * 60_000;
 /** How long a request's result is kept for the app to collect after its stream broke. */
 export const RUN_RESULT_KEEP_MS = 24 * 60 * 60_000;
 
+/** How long a finished build that no app has saved yet waits for one (builds with `keep`). */
+export const WAITING_BUILD_KEEP_MS = 30 * RUN_RESULT_KEEP_MS;
+
+/** The error code of a run whose host stopped before it ended (build-host.ts). */
+export const INTERRUPTED = "interrupted";
+
+/** A build kept for whichever app opens next, as stored (`keep` is JSON: BuildKeep and the mode). */
+export interface WaitingBuildRow {
+  runId: string;
+  status: "running" | "done" | "failed";
+  startedAt: number;
+  error: string | null;
+  errorCode: string | null;
+  paid: number;
+  keep: string;
+}
+
+/**
+ * Builds an app still has to hear about: kept, not seen, and not stopped by the person. A failure is told
+ * for a day (its draft is kept as long), a tool waits WAITING_BUILD_KEEP_MS. Binds: uid, now.
+ */
+const WAITING = `uid = ?1 AND keep IS NOT NULL AND seen_at IS NULL
+  AND started_at > ?2 - (CASE WHEN status = 'failed' THEN ${RUN_RESULT_KEEP_MS} ELSE ${WAITING_BUILD_KEEP_MS} END)
+  AND COALESCE(error_code, '') NOT IN ('cancelled', 'replaced')`;
+
+/** Results nobody needs: a day old, or WAITING_BUILD_KEEP_MS for a tool no app has yet. Binds: uid, a day ago, that long ago. */
+const OVER =
+  "started_at < ?2 AND (keep IS NULL OR seen_at IS NOT NULL OR status = 'failed' OR started_at < ?3)";
+
 export interface RunResultRow {
+  /** When an app saved it (builds with `keep`). */
+  seenAt?: number | null;
   status: "running" | "done" | "failed";
   startedAt: number;
   finishedAt: number | null;
@@ -237,23 +268,29 @@ export class FreeStore {
     return { ok: true };
   }
 
-  /** Every account's results past their day (the daily cron). */
+  /** Every account's results past their day (the daily cron), except a built tool still waiting for an app. */
   async sweepRunResults(now: number) {
     await this.db
-      .prepare("DELETE FROM run_results WHERE started_at < ?")
-      .bind(now - RUN_RESULT_KEEP_MS)
+      .prepare(`DELETE FROM run_results WHERE uid <> ?1 AND ${OVER}`)
+      .bind("", now - RUN_RESULT_KEEP_MS, now - WAITING_BUILD_KEEP_MS)
       .run();
   }
 
   /**
    * The account is being deleted: what the AI made for it goes at once. One still running keeps its row, which is
-   * how it is told to stop; it goes when the app asks again, or with the daily sweep.
+   * how it is told to stop; it goes when the app asks again, or with the daily sweep: its tool waits for nobody.
    */
   async forgetRunResults(uid: string) {
-    await this.db
-      .prepare("DELETE FROM run_results WHERE uid = ? AND status <> 'running'")
-      .bind(uid)
-      .run();
+    await this.db.batch([
+      this.db
+        .prepare(
+          "DELETE FROM run_results WHERE uid = ? AND status <> 'running'",
+        )
+        .bind(uid),
+      this.db
+        .prepare("UPDATE run_results SET keep = NULL WHERE uid = ?")
+        .bind(uid),
+    ]);
   }
 
   /**
@@ -262,21 +299,74 @@ export class FreeStore {
    * account that asks again, and every day for everyone (`sweepRunResults`). A cancel
    * that came first (cancelRunResult) stays, so the run stops at its first check.
    */
-  async startRunResult(uid: string, runId: string, paid: boolean, now: number) {
+  async startRunResult(
+    uid: string,
+    runId: string,
+    paid: boolean,
+    now: number,
+    /** How the app saves it (JSON), for a build that may outlive its page: it then waits for an app. */
+    keep?: string,
+  ) {
     await this.db.batch([
       this.db
-        .prepare("DELETE FROM run_results WHERE uid = ? AND started_at < ?")
-        .bind(uid, now - RUN_RESULT_KEEP_MS),
+        .prepare(`DELETE FROM run_results WHERE uid = ?1 AND ${OVER}`)
+        .bind(uid, now - RUN_RESULT_KEEP_MS, now - WAITING_BUILD_KEEP_MS),
       this.db
         .prepare(
-          `INSERT INTO run_results (uid, run_id, status, started_at, paid) VALUES (?, ?, 'running', ?, ?)
+          `INSERT INTO run_results (uid, run_id, status, started_at, paid, keep) VALUES (?, ?, 'running', ?, ?, ?)
            ON CONFLICT (uid, run_id) DO UPDATE SET
+             keep = excluded.keep, seen_at = NULL,
              cancel = CASE WHEN status = 'running' THEN cancel ELSE 0 END,
              status = 'running', started_at = excluded.started_at, paid = excluded.paid,
              finished_at = NULL, result = NULL, error = NULL, error_code = NULL, charged_micro = NULL`,
         )
-        .bind(uid, runId, now, paid ? 1 : 0),
+        .bind(uid, runId, now, paid ? 1 : 0, keep ?? null),
     ]);
+  }
+
+  /** This account's builds that wait for an app, oldest first (GET /free/builds). */
+  async waitingBuilds(uid: string, now: number): Promise<WaitingBuildRow[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT run_id AS runId, status, started_at AS startedAt, error, error_code AS errorCode, paid, keep
+         FROM run_results WHERE ${WAITING} ORDER BY started_at LIMIT 20`,
+      )
+      .bind(uid, now)
+      .all<WaitingBuildRow>();
+    return results;
+  }
+
+  async countWaitingBuilds(uid: string, now: number): Promise<number> {
+    const row = await this.db
+      .prepare(`SELECT COUNT(*) AS n FROM run_results WHERE ${WAITING}`)
+      .bind(uid, now)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
+  }
+
+  /** An app has this ended run's result (or was told it never ended): no other one needs to be offered it. */
+  async seenRunResult(uid: string, runId: string, now: number) {
+    await this.db
+      .prepare(
+        "UPDATE run_results SET seen_at = ?1 WHERE uid = ?2 AND run_id = ?3 AND (status <> 'running' OR started_at < ?4) AND seen_at IS NULL",
+      )
+      .bind(now, uid, runId, now - RUN_TIMEOUT_MS)
+      .run();
+  }
+
+  /** Record that a run's host stopped before the run ended. One that did end keeps its outcome. */
+  async interruptRunResult(
+    uid: string,
+    runId: string,
+    error: string,
+    now: number,
+  ) {
+    await this.db
+      .prepare(
+        "UPDATE run_results SET status = 'failed', finished_at = ?, error = ?, error_code = ?, charged_micro = 0 WHERE uid = ? AND run_id = ? AND status = 'running'",
+      )
+      .bind(now, error, INTERRUPTED, uid, runId)
+      .run();
   }
 
   async finishRunResult(
@@ -311,7 +401,7 @@ export class FreeStore {
   async runResult(uid: string, runId: string): Promise<RunResultRow | null> {
     return this.db
       .prepare(
-        "SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel FROM run_results WHERE uid = ? AND run_id = ?",
+        "SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel, seen_at AS seenAt FROM run_results WHERE uid = ? AND run_id = ?",
       )
       .bind(uid, runId)
       .first<RunResultRow>();

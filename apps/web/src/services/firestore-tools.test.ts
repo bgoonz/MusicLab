@@ -9,6 +9,7 @@ const store = new Map<string, Record<string, unknown>>();
 const DELETE = Symbol("deleteField");
 let auto = 0;
 const reads = vi.fn();
+let beforeCommit = () => {};
 /** Offline: a write is applied here at once, and its promise never settles. */
 let offline = false;
 /** What the server holds where this device's copy is older. */
@@ -69,7 +70,12 @@ vi.mock("firebase/firestore", () => {
     },
     orderBy: (field: string, dir: "asc" | "desc" = "asc") => ({ field, dir }),
     query: (col: Col, order?: Query["order"]): Query => ({ ...col, order }),
-    getDoc: async (ref: Ref) => snap(ref),
+    getDoc: async (ref: Ref) => {
+      // Offline, only what this device has read before can be read.
+      if (offline && ref.path.includes("/run-") && !store.has(ref.path))
+        throw new Error("client is offline");
+      return snap(ref);
+    },
     getDocFromServer: async (ref: Ref) => {
       if (offline) throw unavailable();
       return onServer?.has(ref.path)
@@ -99,8 +105,10 @@ vi.mock("firebase/firestore", () => {
     },
     writeBatch: () => {
       const ops: (() => void)[] = [];
+      const written: string[] = [];
       return {
         set: (ref: Ref, data: Record<string, unknown>) => {
+          if (ref.path.includes("/versions/")) written.push(ref.path);
           ops.push(() => store.set(ref.path, structuredClone(data)));
         },
         update: (ref: Ref, fields: Record<string, unknown>) => {
@@ -110,6 +118,12 @@ vi.mock("firebase/firestore", () => {
           ops.push(() => store.delete(ref.path));
         },
         commit: async () => {
+          beforeCommit();
+          // firestore.rules: a version is written once, and a refused write refuses its whole batch.
+          if (written.some((path) => store.has(path)))
+            throw Object.assign(new Error("denied"), {
+              code: "permission-denied",
+            });
           for (const op of ops) op();
           await answered();
         },
@@ -293,6 +307,52 @@ it("keepOnly leaves a version the page never showed (Firestore)", async () => {
   expect((await tools.get("drill-d"))?.currentVersionId).toBe(v3);
 });
 
+describe("a version saved by more than one device (NewVersion.versionId)", () => {
+  beforeEach(() => store.clear());
+  const repo = () => new FirestoreToolRepository({} as never, "uid-1");
+  const input = {
+    versionId: "run-1",
+    tool: tool("drone-1"),
+    label: "Built: a drone",
+    kind: "created",
+  } as const;
+
+  it("is there once, and the second save gets what the first one made", async () => {
+    const first = await repo().addVersion(input);
+    expect(first.version.id).toBe("run-1");
+    expect(await repo().addVersion(input)).toEqual(first);
+    expect(await repo().versions("drone-1")).toHaveLength(1);
+  });
+
+  it("also when the other device saves it in the same moment", async () => {
+    beforeCommit = () => {
+      beforeCommit = () => {};
+      // Theirs lands first, whole; ours is then refused.
+      store.set("users/uid-1/tools/drone-1/versions/run-1", {
+        id: "run-1",
+        toolId: "drone-1",
+        number: 1,
+        label: "theirs",
+      });
+      store.set("users/uid-1/tools/drone-1", {
+        id: "drone-1",
+        versionCount: 1,
+      });
+    };
+    const saved = await repo().addVersion(input);
+    expect(saved.version.label).toBe("theirs");
+    expect(saved.record.versionCount).toBe(1);
+  });
+
+  it("a save refused for another reason still fails", async () => {
+    beforeCommit = () => {
+      beforeCommit = () => {};
+      throw new Error("offline");
+    };
+    await expect(repo().addVersion(input)).rejects.toThrow("offline");
+  });
+});
+
 describe("offline (Firestore)", () => {
   it("goes on once each write is queued, and still waits for the server where that matters", async () => {
     store.clear();
@@ -305,6 +365,14 @@ describe("offline (Firestore)", () => {
       const { version } = await add("v2");
       await tools.keepOnly("drill-1", version.id, [first.version.id]);
       expect(await tools.versions("drill-1")).toHaveLength(1);
+      // A hosted build's own version can't be looked up first, and is queued all the same.
+      await tools.addVersion({
+        versionId: "run-1",
+        tool: tool("drill-1"),
+        label: "v3",
+        kind: "changed",
+      });
+      expect(await tools.versions("drill-1")).toHaveLength(2);
       await tools.trash("drill-1");
       await tools.restore("drill-1");
       expect(await tools.get("drill-1")).not.toBeNull();

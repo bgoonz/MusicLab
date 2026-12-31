@@ -28,6 +28,22 @@ export interface RunStatus {
   charged?: boolean;
   /** A paid build that ran short of credits (`credits_short`) kept its draft: `resume` can carry on. */
   resumable?: boolean;
+  /** An app of this account already saved this build (it may have been changed since): don't save it again. */
+  saved?: boolean;
+}
+
+/**
+ * A build the Worker carries on with after its page is closed (GET /free/builds): one that is still going,
+ * or whose result no app has yet. The app that opens next saves it, on whichever device.
+ */
+export interface WaitingBuild extends BuildKeep {
+  runId: string;
+  status: "running" | "done" | "failed";
+  mode: GenerateRequest["mode"];
+  startedAt: number;
+  paid: boolean;
+  error?: string;
+  code?: string;
 }
 
 /** An OpenRouter model id such as "anthropic/claude-opus-5.5". */
@@ -64,6 +80,22 @@ export interface MadeWith extends BuildChoices {
   model?: string;
   effort?: Effort;
 }
+
+/** How a finished build is saved, sent with the request so that any device can save it (WaitingBuild). */
+export const BuildKeepSchema = z.object({
+  /** The version's label ("Built: a drone"). */
+  label: z.string().max(500),
+  basedOn: z.string().max(200).optional(),
+  /** An AI change to a saved tool, which waits for Keep or Undo. */
+  review: z.boolean(),
+  madeWith: BuildChoicesSchema.extend({
+    model: ModelIdSchema.optional(),
+    effort: z.enum(EFFORTS).optional(),
+  }).optional(),
+});
+export type BuildKeep = z.infer<typeof BuildKeepSchema>;
+// One that can't be read is left out: it never stops a build.
+const keep = BuildKeepSchema.optional().catch(undefined);
 
 /**
  * Pictures pasted with a build. The browser shrinks them to JPEG data URLs first, so a request
@@ -145,6 +177,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
+    keep,
     /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
     resume: RunIdSchema.optional(),
   }),
@@ -164,6 +197,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
+    keep,
     /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
     resume: RunIdSchema.optional(),
   }),
@@ -185,6 +219,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     /** No model chosen ("Auto"): a short call picks one for this request first (model is then ignored). */
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
+    keep,
     /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
     resume: RunIdSchema.optional(),
   }),
@@ -206,6 +241,8 @@ export type GenerateEvent =
   | { type: "model"; pick: ModelPick }
   /** A new tool's plan, before it is written (the brief, when it's on): shown while it builds. */
   | { type: "brief"; brief: BriefSummary }
+  /** The build now runs apart from this request: the page may be closed (WaitingBuild). */
+  | { type: "hosted" }
   | {
       type: "tool";
       tool: z.infer<typeof ToolSchema>;
@@ -349,6 +386,11 @@ export interface FreeStatus {
    * Absent from Workers without credits.
    */
   credits?: { ready: boolean };
+  /**
+   * Builds that carry on after their page is closed: whether new ones do, and how many are waiting for an
+   * app (GET /free/builds), those still running included. Absent when neither.
+   */
+  background?: { on: boolean; waiting: number };
 }
 
 /** Why a free build was refused. */

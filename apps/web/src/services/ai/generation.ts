@@ -21,6 +21,7 @@ import type {
   FreeStatus,
   ModelInfo,
   ServerStatus,
+  WaitingBuild,
 } from "@practice-lab/protocol";
 
 /** `replace` stops this account's free run that's already going, and runs this request instead. */
@@ -64,6 +65,10 @@ export interface ToolGenerator {
   /** Stop a request sent with `runId` whose stream already broke. */
   /** True when it was still going, false when it had already ended, null when nobody could be told. */
   cancelRun?: (runId: string) => Promise<boolean | null>;
+  /** This account's builds that outlived their page and wait for an app (the Worker only). */
+  waitingBuilds?: () => Promise<WaitingBuild[]>;
+  /** Tell the Worker an app has this build now, so no other one is offered it. */
+  buildSeen?: (runId: string) => Promise<void>;
 }
 
 /**
@@ -421,6 +426,27 @@ export function freeGenerator(
           ),
         ),
       );
+    },
+    waitingBuilds: async () => {
+      const response = await apiFetch("read", `${FREE_API}/free/builds`, {
+        headers: await auth(),
+        cache: "no-store",
+      });
+      if (!response.ok)
+        throw new Error(`Waiting builds: HTTP ${response.status}`);
+      return ((await response.json()) as { builds: WaitingBuild[] }).builds;
+    },
+    buildSeen: async (runId) => {
+      // Lost: the next app to open finds it saved already, and says so again.
+      await apiFetch(
+        "quiet",
+        `${FREE_API}/free/run/${encodeURIComponent(runId)}/seen`,
+        {
+          method: "POST",
+          headers: { ...(await auth()), "Content-Type": "application/json" },
+          body: "{}",
+        },
+      ).catch(() => {});
     },
   };
 }

@@ -17,6 +17,7 @@ import type { WelcomeConfig, WelcomeEmailStore } from "./accounts/welcome-email"
 import type { ModerationUses } from "./community/moderation-uses";
 import type { FreeConfig } from "./config";
 import type { FreeStore } from "./ai/store";
+import type { HandOver, RunHost } from "./ai/build-host";
 import type { CreditLedger } from "./credits/ledger";
 import type { PaymentRecords } from "./credits/payments";
 import type { UpstreamCredit } from "./ai/upstream";
@@ -103,6 +104,10 @@ export interface FreeAppDeps {
   stripe?: { secretKey: string; webhookSecret: string; fetch?: typeof fetch };
   now?: () => Date;
   newId?: () => string;
+  /** Gives a build a Durable Object of its own, so it outlives the page; absent where that is off. */
+  handOver?: HandOver;
+  /** Set where this app runs inside that Durable Object (build-host.ts). */
+  host?: RunHost;
   /** Keeps the Worker alive until a run has finished and settled, even if the browser has gone. */
   waitUntil?: (promise: Promise<unknown>) => void;
   /** Plan new tools with a brief first (brief.ts); unset means BRIEF_ENABLED. Tests turn it off. */

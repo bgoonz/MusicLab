@@ -36,6 +36,7 @@ import {
   recoverFromStaleChunk,
 } from "./chunk-recovery";
 import { BuildNotice } from "../history/BuildHistory";
+import { ClosedPageBuilds } from "../history/ClosedPageBuilds";
 import { Sidebar } from "./frame/Sidebar";
 import { TabBar } from "./frame/TabBar";
 import { AiProvider } from "./ai/ai";
@@ -586,6 +587,7 @@ export function App({ platform }: { platform: Platform }) {
                         {!IS_NATIVE && <GetAppBanner />}
                         <OfflineNote />
                         <BuildNotice />
+                        <ClosedPageBuilds />
                         {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
                         <div className={c("page-area")}>
                           <PageBack />

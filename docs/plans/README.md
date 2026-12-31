@@ -36,6 +36,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 
 - [Cheaper and faster AI builds](ai-build-cost-and-speed.md)
 - [AI build reliability and quality](build-reliability.md)
+- [Hosted builds that outlive their page](builds-outlive-the-page.md): built, switched off
 - [Credit reconciliation](credit-reconciliation.md)
 
 ## Phone apps

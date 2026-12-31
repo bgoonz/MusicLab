@@ -19,6 +19,7 @@ import {
   type ToolVersionRecord,
   type VersionKind,
 } from "../services/tools/tools";
+import { onToolCollected } from "./tool-collected";
 
 export interface VersionItem {
   id: string;
@@ -216,6 +217,31 @@ export function useToolVersions({
   const versionIdRef = useRef<string | null>(versionId);
   versionIdRef.current = versionId;
 
+  // A build whose page was closed was saved to the tool open here (collect-builds.ts): show it.
+  useEffect(
+    () =>
+      onToolCollected((toolId) => {
+        const open = () => {
+          const now = subjectRef.current;
+          return now.kind === "saved" && now.record.id === toolId;
+        };
+        if (!open()) return;
+        void readStored(toolId).then(
+          (stored) => {
+            const current = stored?.list.find(
+              (v) => v.id === stored.record.currentVersionId,
+            );
+            if (!stored || !current || !open()) return;
+            showStored(stored.record, stored.list);
+            showResult(current.tool);
+          },
+          // Not read: the notice still says the tool is ready, with its link.
+          () => {},
+        );
+      }),
+    [tools, showResult],
+  );
+
   function showStored(record: ToolRecord, list: ToolVersionRecord[]) {
     setSubject({ kind: "saved", record });
     setVersionId(record.currentVersionId);
@@ -281,6 +307,7 @@ export function useToolVersions({
       basedOn?: string;
       review?: boolean;
       startedAt?: number;
+      versionId?: string;
       /** It was asked for on another page: saved there, and this page stays on its own tool. */
       elsewhere?: boolean;
     } = {},
@@ -299,6 +326,12 @@ export function useToolVersions({
     const seen = sameTool ? recordsRef.current : [];
     const stored = sameTool ? await readStored(next.manifest.id) : null;
     const list = stored?.list ?? seen;
+    // This very build was saved already, by another device: show the tool as it is there.
+    if (stored && list.some((v) => v.id === extra.versionId)) {
+      showStored(stored.record, list);
+      const current = list.find((v) => v.id === stored.record.currentVersionId);
+      if (current) return current.tool;
+    }
     const now = stored?.record.currentVersionId ?? versionIdRef.current;
     const shown = sameTool ? (list.find((v) => v.id === now) ?? null) : null;
     // An AI change already waiting for Keep or Undo: anything saved now joins it.

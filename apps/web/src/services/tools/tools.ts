@@ -158,6 +158,11 @@ export interface ToolVersionRecord {
 }
 
 export interface NewVersion {
+  /**
+   * The version's own id, for a result more than one page or device may save (a hosted build,
+   * workshop/collect-builds.ts). One that is there already is returned as it is, never saved twice.
+   */
+  versionId?: string;
   tool: Tool;
   label: string;
   kind: VersionKind;
@@ -380,6 +385,14 @@ export class IndexedDbToolRepository implements ToolRepository {
     const existing = await tx.objectStore("tools").get(id);
     if (existing && existing.ownerId !== this.ownerId)
       throw new Error("That tool belongs to someone else.");
+    const already =
+      existing && input.versionId
+        ? await tx.objectStore("versions").get(input.versionId)
+        : undefined;
+    if (existing && already) {
+      await tx.done;
+      return { record: existing, version: already };
+    }
     const now = Date.now();
     const number = (existing?.versionCount ?? 0) + 1;
     // The manifest's version always matches the saved version number.
@@ -388,7 +401,7 @@ export class IndexedDbToolRepository implements ToolRepository {
       manifest: { ...input.tool.manifest, version: number },
     };
     const version: ToolVersionRecord = {
-      id: newId(),
+      id: input.versionId ?? newId(),
       toolId: id,
       number,
       label: input.label,
@@ -573,6 +586,9 @@ export function reviewBase(
     ? others.reduce((a, b) => (b.number > a.number ? b : a))
     : null;
 }
+
+/** The version a hosted build is saved as (NewVersion.versionId): one per run, whoever saves it. */
+export const buildVersionId = (runId: string) => `run-${runId}`;
 
 /** A manifest id for a new tool: a readable slug plus a random suffix. */
 export function newToolId(title: string) {

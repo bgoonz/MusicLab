@@ -87,6 +87,8 @@ The shared pool Practice Lab pays for is capped (`LAUNCH_CAP_USD`, then `MONTHLY
 
 The Worker stores the run (`free_runs`, and `run_results` for a short time). The page can disconnect. Coming back calls `GET /free/run/:id` and continues the stream. Cancel is explicit. Closing the laptop is not cancel.
 
+With `BACKGROUND_BUILDS` on, a build runs in a Durable Object of its own (`ai/build-host.ts`, class `BuildRun`), through the same app and run engine, so it ends whether or not anyone is connected. Without it, a build whose page has closed has about 30 seconds. A result nobody saved waits under the account: `GET /free/builds` lists them, `POST /free/run/:id/seen` says an app has one. The app saves them on any page (`workshop/collect-builds.ts`), always as version `run-<run id>`, so two devices can't make two. The choice and its limits: [builds that outlive their page](../plans/builds-outlive-the-page.md).
+
 ### Two keys, two kinds of cap
 
 | Key | Env | Client | Spent on |

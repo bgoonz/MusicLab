@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   UNSAVED_KEEP_MS,
   clearUnsavedBuild,
+  clearUnsavedRun,
   keepUnsavedBuild,
   loadUnsavedBuilds,
   saveWithRetry,
@@ -81,6 +82,20 @@ describe("a finished build whose save failed (E-2)", () => {
     clearUnsavedBuild("uid-1", "a", store);
     expect(ids("uid-1", "/new", now, store)).toEqual(["c"]);
     expect(ids("uid-1", "/t/x/edit", now, store)).toEqual(["b"]);
+  });
+
+  it("goes when an app saves the same build by its run id, and the others stay", () => {
+    const store = new MapStore();
+    const now = Date.now();
+    const mine = build("/new", now, "a");
+    keepUnsavedBuild(
+      "uid-1",
+      { ...mine, run: { ...mine.run, runId: "r1" } },
+      store,
+    );
+    keepUnsavedBuild("uid-1", build("/new", now, "b"), store);
+    clearUnsavedRun("uid-1", "r1", store);
+    expect(ids("uid-1", "/new", now, store)).toEqual(["b"]);
   });
 
   it("reads one kept before there was a list", () => {
