@@ -409,6 +409,13 @@ conditions (Bryan); the page credits "Notes by MuScriptor (Kyutai, Mirelo)" anyw
 off switch: [services/transcription/README.md](../../services/transcription/README.md). The separation is
 unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down); MuScriptor gives only notes.
 
+- **Bars and key of a page with the instruments named** (31 December 2026): the note service hears beats and bar lines
+  as well (`grid`). Where its beats are the page's own, its bar lines say which beat starts a bar, and three beats to the
+  bar when it counts three and the page counted four; anywhere else the page's reading stands (`withHeardBars` in `rhythm.ts`, given
+  as `songScore`'s `heard`). The key heard in the sound gives way to the signature that suits the written notes best only when that
+  saves an accidental on more than one note in fifty (`keyForNotes` in `key.ts`). Measured with the true notes of 138 songs, 35 of them with real playing: bar lines right
+  on 110 (103 before), key on 90 of 112 other guitar recordings (69 before). A song whose bars were moved by hand before this keeps
+  them where they were put (`fix.listened`). Still read as 4/4: slow songs in 3/4 where the page counts twice the beats, and most in 6/8 as 3/4.
 - **Where it runs:** on Song Studio's own pages, and as a routine's step while it is the site's own template, unchanged
   (`templateSource`, never its name). An edited copy, the `/edit` page and any other tool write the notes the usual way
   (`ToolFrame.tsx`: `openTool` or `ownTemplate`).

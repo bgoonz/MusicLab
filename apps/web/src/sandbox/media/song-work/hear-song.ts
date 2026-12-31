@@ -40,6 +40,8 @@ interface Parted {
     with?: readonly string[];
     notes: readonly TranscribedNote[];
   }[];
+  /** The beats and bar lines the note service heard. */
+  heard?: NonNullable<Transcription["grid"]>;
 }
 
 export interface HeardSong {
@@ -97,6 +99,7 @@ function namedLines(heard: Transcription, band: readonly string[]): Parted {
     other: other.sort(byTime),
     drums: heard.drums ?? [],
     instruments: staves(heard, band),
+    ...(heard.grid ? { heard: heard.grid } : {}),
   };
 }
 
@@ -198,6 +201,7 @@ export function scoreOf(heard: HeardSong, plan: CarryOn): string | null {
           bassNotes: parted.bass,
           ...(parted.other.length ? { otherNotes: parted.other } : {}),
           drums: parted.drums,
+          ...(parted.heard ? { heard: parted.heard } : {}),
         }
       : lines
         ? { lines }

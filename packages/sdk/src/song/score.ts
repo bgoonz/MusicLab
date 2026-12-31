@@ -4,13 +4,18 @@ import type {
   Transcription,
 } from "@practice-lab/protocol";
 import type { SongMap } from "./form";
-import { keyOfNotes } from "./key";
+import { keyForNotes, keyOfNotes } from "./key";
 import {
   instrumentOrder,
   scoreInstrument,
   sharedInstrument,
 } from "./instruments";
-import { findRhythm, moments, type Rhythm } from "./rhythm";
+import {
+  findRhythm,
+  moments,
+  type HeardBars,
+  type Rhythm,
+} from "./rhythm";
 import { joinNotes, pickLine } from "./lines";
 import { reduceChords } from "./reduce";
 import { gather, ring, topLine } from "./ring";
@@ -111,6 +116,11 @@ export interface ScoreOptions {
     /** Seconds each beat may move toward the notes: 0 for a click or a tracker, about 0.045 for taps. */
     loose?: number;
   };
+  /**
+   * The beats and bar lines a beat tracker heard (Transcription.grid): where its beats are the page's own,
+   * they say which one starts a bar, and when there are three to it. `grid` wins over it.
+   */
+  heard?: HeardBars;
   /** The musician's own corrections, over what was heard. */
   meter?: Meter;
   tempo?: number;
@@ -468,6 +478,7 @@ export function songScore(
       ...(options.tempo ? { tempo: options.tempo } : {}),
       ...(options.shift ? { shift: options.shift } : {}),
       ...(options.grid ? { grid: options.grid } : {}),
+      ...(options.heard ? { heard: options.heard } : {}),
       also: lines.flatMap((l) => (l.pulse === false ? l.notes : [])),
     },
   );
@@ -713,12 +724,15 @@ export function songScore(
     : chordal && !tuned
       ? topLine(chordal.notes.filter((n) => n.staff !== 2))
       : [];
+  const heardKey =
+    map?.key && map.bars.length > 3 && layout !== "line"
+      ? map.key
+      : (keyOfNotes(all) ?? map?.key ?? null);
+  // Each instrument written on its own is close enough to what was played to check the key by.
+  const key = named.length ? keyForNotes(all, heardKey) : heardKey;
   return {
     title,
-    key:
-      map?.key && map.bars.length > 3 && layout !== "line"
-        ? map.key
-        : (keyOfNotes(all) ?? map?.key ?? null),
+    key,
     tempo: rhythm.tempo,
     meter: rhythm.meter,
     pickup,
