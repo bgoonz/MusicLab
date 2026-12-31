@@ -23,7 +23,7 @@
 }
 /* Inside what covers the window (cover.ts): over a video in full page (10001), and no tab bar to clear. */
 .undo-region.over-cover {
-  z-index: 10002;
+  z-index: 10003;
 }
 :global(html.native-app) .undo-region.over-cover {
   bottom: calc(env(safe-area-inset-bottom) + var(--space-6));
