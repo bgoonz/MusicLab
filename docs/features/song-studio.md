@@ -330,7 +330,7 @@ htdemucs until 21 December) on one T4 GPU
 at Modal, app `practice-lab-stems` in Bryan's workspace `bryan-guner`, at
 `https://bryan-guner--practice-lab-stems-stems-web.us-east.modal.run/separate` (also `stemsOrigin` in `deploy.json`
 and the site's CSP `connect-src`). It scales to zero, waits 30 s after a song for the next one, runs at most two
-GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing. A small CPU
+GPUs, refuses songs over 6.5 min (2 s leeway) or 60 MB, takes each ticket once and keeps nothing of ours (Modal itself can keep a Function's inputs and outputs for up to 7 days, by its security page). A small CPU
 front door (`stems_web`) checks everything first: the ticket's signature and expiry, that it hasn't been spent (a
 shared `modal.Dict`, `practice-lab-stems-spent`), the size, that the file is audio and its length (ffprobe). Only then
 does it call the GPU (`Stems.run`), so a fake ticket, junk or a song too long never wakes a GPU (checked live: after

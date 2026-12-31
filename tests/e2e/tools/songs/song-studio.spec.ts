@@ -2272,7 +2272,7 @@ test("one press on Separate the instruments separates the song, signed out, with
     .getByRole("button", { name: "Stems", exact: true })
     .press("Enter");
   await expect(separateButton).toBeVisible();
-  await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
+  await expect(frame.locator("#parts-help")).toContainText("can keep a copy for up to 7 days");
   await expect(frame.locator("#parts-status")).toHaveText("2 of 2 free separations left today without an account.");
   expect(sent.tickets).toEqual([]);
 
@@ -2455,7 +2455,7 @@ test("Stems: one press splits the song into six tracks, each heard alone, left o
   await expect(frame.locator("#parts-help")).toContainText(
     "Split the recording into its instruments: vocals, drums, bass, guitar, piano and the rest.",
   );
-  await expect(frame.locator("#parts-help")).toContainText("deleted there straight after");
+  await expect(frame.locator("#parts-help")).toContainText("can keep a copy for up to 7 days");
   await expect(frame.locator("#parts-status")).toHaveText(
     "2 of 2 free separations left today without an account.",
     {
