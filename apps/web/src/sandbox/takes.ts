@@ -615,19 +615,22 @@ export class TakeHost {
       // It is the musician's playing: still here to hear and save until the page closes.
       this.#o.store.hold(unread);
     }
-    let take = unread;
     try {
       const peaks = await env.peaks(blob);
-      const read: StoredTake = {
-        ...unread,
+      // On the take as it is by now: it is listed already, so it can have a new name, or be deleted.
+      await this.#update(unread, {
         peaks: trimPeaks(peaks, offset, duration),
         // Stored peaks are rounded to 0.001, so allow half of that.
         gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
-      };
-      await this.#o.store.put(read);
-      take = read;
+      });
     } catch {
       // It is kept, and plays, without a waveform.
+    }
+    const take = await this.#o.store.get(unread.id).catch(() => unread);
+    if (!take) {
+      recording.finish(null);
+      this.#emit();
+      return;
     }
     // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
     void keepDataOnDevice();
@@ -808,7 +811,9 @@ export class TakeHost {
   /** One change at a time, each on the take as it is by then: a new name and new data at once are both kept. */
   #update(
     { id }: StoredTake,
-    change: Partial<Pick<StoredTake, "name" | "note" | "data">>,
+    change: Partial<
+      Pick<StoredTake, "name" | "note" | "data" | "peaks" | "gain">
+    >,
   ): Promise<void> {
     const work = this.#updating.then(async () => {
       const take = await this.#o.store.get(id);

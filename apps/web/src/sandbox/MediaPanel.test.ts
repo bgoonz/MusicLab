@@ -98,8 +98,10 @@ function panel(options: { link?: boolean; separator?: boolean } = {}) {
         dataTransfer: { files: [file] },
       }),
     /** Opens a file and tells the panel its length, as the browser does. */
-    async open(name: string, type: string, duration: number) {
-      this.drop(new File(["x"], name, { type }));
+    async open(name: string | File, type: string, duration: number) {
+      this.drop(
+        typeof name === "string" ? new File(["x"], name, { type }) : name,
+      );
       await page.settle();
       const video = props((p) => Boolean(p.onLoadedMetadata));
       (video.ref as { current: unknown }).current = el;
@@ -141,6 +143,14 @@ it("takes the last song's waveform away when the next one opens", async () => {
   const sent = t.states.filter((state) => state.peaks);
   expect(sent.map((state) => state.peaks)).toEqual([[]]);
   expect(sent[0]!.name).toBe("b.mp3");
+});
+
+it("draws the waveform again when the same file is opened again", async () => {
+  const t = panel();
+  const file = new File(["x"], "a.mp3", { type: "audio/mpeg" });
+  await t.open(file, "", 60);
+  await t.open(file, "", 60);
+  expect(t.states.at(-1)!.peaks![0]).toBeCloseTo(0.5);
 });
 
 it("plays a very long recording without decoding it for a waveform", async () => {

@@ -288,6 +288,30 @@ describe("the app's take recorder", () => {
     expect((await store.get(id))!.peaks.length).toBeGreaterThan(0);
   });
 
+  it("leaves a take renamed or deleted while its waveform is read as it is by then", async () => {
+    const { host, env, advance, recorders, store } = setup();
+    let read: (peaks: number[]) => void = () => {};
+    env.peaks = () => new Promise((resolve) => (read = resolve));
+    const record = async () => {
+      await host.handle({ action: "record" }, true);
+      recorders.at(-1)!.chunk(500);
+      advance(3_000);
+      const done = host.stop();
+      await flush();
+      return { done, id: (await store.all()).at(-1)!.id };
+    };
+    const first = await record();
+    await host.rename(first.id, "Solo");
+    read([0.5]);
+    expect(await first.done).toMatchObject({ name: "Solo" });
+    expect((await store.get(first.id))!.peaks.length).toBeGreaterThan(0);
+    const second = await record();
+    await host.remove(second.id);
+    read([0.5]);
+    expect(await second.done).toBeNull();
+    expect((await store.all()).map(({ name }) => name)).toEqual(["Solo"]);
+  });
+
   it("keeps a take the browser can't store in the page, to hear and save", async () => {
     let full = true;
     const { host, advance, recorders, states, downloads, notKept, audios } =

@@ -531,6 +531,8 @@ export function MediaPanel({
     setPasses(0);
     setRange(null);
     soughtTo.current = null;
+    // The same file opened again needs its waveform again.
+    waved.current = null;
   }
 
   /** The open song's waveform, once its length is known. Too big or too long to decode, it plays without one. */
