@@ -113,6 +113,16 @@ describe("Sing-Back: melodies", () => {
       notes.slice(1).forEach((n, i) => expect(n).not.toBe(notes[i]));
   });
 
+  it("never leap more than an octave, so every note has a name", () => {
+    for (const { notes, names } of many("36-84", 5, 20000)) {
+      notes.slice(1).forEach((n, i) => {
+        expect(Math.abs(n - notes[i]!)).toBeLessThanOrEqual(12);
+      });
+      expect(names.every(Boolean)).toBe(true);
+    }
+    // 20,000 melodies: slow on a busy computer.
+  }, 30_000);
+
   it("are spelled in their key, every key", () => {
     const keys = new Set<string>();
     for (const [level, mode] of [
@@ -454,6 +464,22 @@ describe("Sing Back: what it reports", () => {
       missed: ["major 3rd up"],
       correctItems: ["perfect 4th down"],
     });
+  });
+
+  it("says one note and one cent", () => {
+    let summary = "";
+    runScript(`${cut("function report(")} report();`, {
+      ...{ centsOff: [1], tries: 1, right: 1, verb: () => "sing" },
+      kinds: new Set(["note"]),
+      missed: new Map(),
+      answeredRight: new Set(),
+      bests: {},
+      levelled: () => false,
+      select: { tolerance: { value: "25" } },
+      lab: { result: (r: { summary: string }) => (summary = r.summary) },
+    });
+    expect(summary).toContain("1 of 1 note sung in tune");
+    expect(summary).toContain("1 cent off on average");
   });
 
   it("names the kind only when every try was that kind", () => {

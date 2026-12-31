@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -13,7 +13,7 @@
     "settings": [
         {"key": "tool", "label": "Use", "type": "select", "default": "tuner", "options": [{"value": "tuner", "label": "Tuner"}, {"value": "drone", "label": "Drone"}]},
         {"key": "reference", "label": "A4 reference", "type": "number", "default": 440, "min": 415, "max": 466, "unit": "Hz"},
-        {"key": "instrument", "label": "Tuner: instrument", "type": "select", "default": "chromatic", "options": [{"value": "chromatic", "label": "Chromatic, any note"}, {"value": "guitar", "label": "Guitar, standard"}, {"value": "guitar-flat", "label": "Guitar, half step down"}, {"value": "guitar-down", "label": "Guitar, whole step down"}, {"value": "guitar-drop-d", "label": "Guitar, drop D"}, {"value": "guitar-drop-c", "label": "Guitar, drop C"}, {"value": "guitar-dadgad", "label": "Guitar, DADGAD"}, {"value": "guitar-open-g", "label": "Guitar, open G"}, {"value": "guitar-open-d", "label": "Guitar, open D"}, {"value": "bass", "label": "Bass, 4-string"}, {"value": "bass-5", "label": "Bass, 5-string"}, {"value": "bass-drop-d", "label": "Bass, drop D"}, {"value": "ukulele", "label": "Ukulele, standard"}, {"value": "ukulele-low-g", "label": "Ukulele, low G"}, {"value": "ukulele-baritone", "label": "Ukulele, baritone"}, {"value": "violin", "label": "Violin"}, {"value": "viola", "label": "Viola"}, {"value": "cello", "label": "Cello"}, {"value": "double-bass", "label": "Double bass"}, {"value": "mandolin", "label": "Mandolin"}, {"value": "banjo", "label": "Banjo, open G"}, {"value": "bb-wind", "label": "B♭ trumpet, clarinet, sax"}, {"value": "eb-wind", "label": "E♭ alto or bari sax"}, {"value": "f-horn", "label": "Horn in F"}]},
+        {"key": "instrument", "label": "Tuner: instrument", "type": "select", "default": "chromatic", "options": [{"value": "chromatic", "label": "Chromatic, any note"}, {"value": "guitar", "label": "Guitar, standard"}, {"value": "guitar-flat", "label": "Guitar, half step down"}, {"value": "guitar-down", "label": "Guitar, whole step down"}, {"value": "guitar-drop-d", "label": "Guitar, drop D"}, {"value": "guitar-drop-c", "label": "Guitar, drop C"}, {"value": "guitar-dadgad", "label": "Guitar, DADGAD"}, {"value": "guitar-open-g", "label": "Guitar, open G"}, {"value": "guitar-open-d", "label": "Guitar, open D"}, {"value": "bass", "label": "Bass, 4-string"}, {"value": "bass-5", "label": "Bass, 5-string"}, {"value": "bass-drop-d", "label": "Bass, drop D"}, {"value": "ukulele", "label": "Ukulele, standard"}, {"value": "ukulele-low-g", "label": "Ukulele, low G"}, {"value": "ukulele-baritone", "label": "Ukulele, baritone"}, {"value": "violin", "label": "Violin"}, {"value": "viola", "label": "Viola"}, {"value": "cello", "label": "Cello"}, {"value": "double-bass", "label": "Double bass"}, {"value": "mandolin", "label": "Mandolin"}, {"value": "banjo", "label": "Banjo, open G"}, {"value": "bb-wind", "label": "B♭ trumpet, clarinet, soprano sax"}, {"value": "bb-tenor", "label": "B♭ tenor sax"}, {"value": "eb-wind", "label": "E♭ alto sax"}, {"value": "eb-baritone", "label": "E♭ baritone sax"}, {"value": "f-horn", "label": "Horn in F"}]},
         {"key": "tolerance", "label": "Tuner: in tune within", "type": "number", "default": 10, "min": 1, "max": 25, "unit": "cents"},
         {"key": "hold", "label": "Tuner: hold a note (long-tone timer)", "type": "boolean", "default": false},
         {"key": "target", "label": "Tuner: target note", "type": "text", "default": "", "maxLength": 4, "help": "For Hold a note: a written note from E2 to C6, like A3. Leave empty for any note."},
@@ -29,7 +29,7 @@
         {"key": "tuning", "label": "Drone: tuning", "type": "select", "default": "just", "options": [{"value": "just", "label": "Pure against the drone (just)"}, {"value": "equal", "label": "Equal-tempered (like a piano)"}, {"value": "pythagorean", "label": "Pure fifths (Pythagorean)"}]},
         {"key": "step", "label": "Drone: move through the keys", "type": "select", "default": "off", "options": [{"value": "off", "label": "Stay on this note"}, {"value": "fifths", "label": "Up a fifth"}, {"value": "fourths", "label": "Up a fourth"}, {"value": "half", "label": "Up a half step"}, {"value": "random", "label": "A random note"}]},
         {"key": "stepEvery", "label": "Drone: change note every", "type": "number", "default": 30, "min": 10, "max": 120, "unit": "s"},
-        {"key": "transpose", "label": "Drone: instrument", "type": "select", "default": "C", "options": [{"value": "C", "label": "Concert pitch (C)"}, {"value": "Bb", "label": "B♭ (trumpet, clarinet, tenor sax)"}, {"value": "Eb", "label": "E♭ (alto, baritone sax)"}, {"value": "F", "label": "F (horn)"}]},
+        {"key": "transpose", "label": "Drone: instrument", "type": "select", "default": "C", "options": [{"value": "C", "label": "Concert pitch (C)"}, {"value": "Bb", "label": "B♭ (trumpet, clarinet, soprano sax)"}, {"value": "Bb-tenor", "label": "B♭ (tenor sax)"}, {"value": "Eb", "label": "E♭ (alto sax)"}, {"value": "Eb-baritone", "label": "E♭ (baritone sax)"}, {"value": "F", "label": "F (horn)"}]},
         {"key": "names", "label": "Drone: note names", "type": "select", "default": "letter", "options": [{"value": "letter", "label": "Letters (D4)"}, {"value": "solfege", "label": "Fixed do: C is always Do (Re4)"}, {"value": "movable-do", "label": "Movable do: Do is the drone's note"}]}
     ]
   }
@@ -650,8 +650,10 @@
           ><span class="lab-label">Instrument</span>
           <select id="transpose">
             <option value="C">Concert pitch (C)</option>
-            <option value="Bb">B♭ (trumpet, clarinet, tenor sax)</option>
-            <option value="Eb">E♭ (alto, baritone sax)</option>
+            <option value="Bb">B♭ (trumpet, clarinet, soprano sax)</option>
+            <option value="Bb-tenor">B♭ (tenor sax)</option>
+            <option value="Eb">E♭ (alto sax)</option>
+            <option value="Eb-baritone">E♭ (baritone sax)</option>
             <option value="F">F (horn)</option>
           </select>
         </label>
@@ -671,6 +673,11 @@
 </template>
 
 <script>
+  // The low saxes are written an octave above the other instruments in their key: semitones from the note
+  // that sounds to the note on the page.
+  const TENOR_SAX = 14;
+  const BARITONE_SAX = 21;
+
   function tunerMode(
     lab,
     __mode,
@@ -683,11 +690,39 @@
     const tuner = $("tuner");
     // Written pitch sits this many semitones above sounding pitch (a B♭ trumpet's written D sounds C).
     const WRITTEN_ABOVE = { C: 0, Bb: 2, Eb: 9, F: 7 };
+    const writtenAbove = () => {
+      const { transpose } = options();
+      return typeof transpose === "number"
+        ? transpose
+        : (WRITTEN_ABOVE[transpose] ?? 0);
+    };
+
+    // The low saxes get entries of their own, after the ones that share their key.
+    const wind = (id, label, transpose) => ({
+      id,
+      label,
+      group: "Winds",
+      courses: [],
+      transpose,
+    });
+    const INSTRUMENTS = lab.tuning.instruments.flatMap((instrument) => {
+      if (instrument.id === "bb-wind")
+        return [
+          { ...instrument, label: "B♭ trumpet, clarinet, soprano sax" },
+          wind("bb-tenor", "B♭ tenor sax", TENOR_SAX),
+        ];
+      if (instrument.id === "eb-wind")
+        return [
+          { ...instrument, label: "E♭ alto sax" },
+          wind("eb-baritone", "E♭ baritone sax", BARITONE_SAX),
+        ];
+      return [instrument];
+    });
 
     // Instruments, grouped as lab.tuning.instruments groups them.
     let group = "";
     let parent = $("instrument");
-    for (const instrument of lab.tuning.instruments) {
+    for (const instrument of INSTRUMENTS) {
       if (instrument.group !== group) {
         group = instrument.group;
         parent = document.createElement("optgroup");
@@ -704,7 +739,13 @@
     }
     /** A note as the musician reads it: real ♯ and ♭, spelled the way Settings says. */
     const spell = (midi) =>
-      lab.tuning.name(midi, { accidentals: $("accidentals").value });
+      lab.tuning.name(midi, { accidentals: accidentals() });
+    /** Tuned a half step down, the strings are E♭ A♭ D♭ G♭ B♭: the usual names there are the flats. */
+    const accidentals = () =>
+      $("accidentals").value === "key" &&
+      $("instrument").value === "guitar-flat"
+        ? "flat"
+        : $("accidentals").value;
     const targetName = () => spell(lab.theory.Note.midi(target()));
     function nameTargets() {
       for (const option of $("target").options)
@@ -720,9 +761,12 @@
     let best = 0;
     let holdStart = null;
     let lastInTune = 0;
-    const holds = []; // this session's holds of at least two seconds
+    let holdTarget = ""; // the target while the hold ran: a new one ends it, and reads differently by then
+    const holds = []; // this session's holds of at least two seconds: { seconds, target }
+    const heardOn = new Set(); // the instruments and references played on, for the summary
 
-    const chosen = () => lab.tuning.instrument($("instrument").value);
+    const chosen = () =>
+      INSTRUMENTS.find(({ id }) => id === $("instrument").value);
     const holding = () => $("hold").checked;
     const target = () => (holding() ? $("target").value : "");
 
@@ -732,16 +776,20 @@
         reference: Number($("reference").value),
         transpose:
           instrument && instrument.transpose ? instrument.transpose : "C",
-        accidentals: $("accidentals").value,
+        accidentals: accidentals(),
       };
     }
 
     function describe(instrument) {
       if (!instrument || !instrument.courses.length) {
         if (instrument && instrument.transpose === "Bb")
-          return "Written pitch for B♭ trumpet, clarinet, tenor and soprano sax";
+          return "Written pitch for B♭ trumpet, clarinet and soprano sax";
         if (instrument && instrument.transpose === "Eb")
-          return "Written pitch for E♭ alto and baritone sax";
+          return "Written pitch for E♭ alto sax";
+        if (instrument && instrument.transpose === TENOR_SAX)
+          return "Written pitch for B♭ tenor sax";
+        if (instrument && instrument.transpose === BARITONE_SAX)
+          return "Written pitch for E♭ baritone sax";
         if (instrument && instrument.transpose === "F")
           return "Written pitch for horn in F";
         return "Chromatic: the nearest note";
@@ -760,7 +808,7 @@
     /** What Play reference plays now: { label, notes: [sounding MIDI], seconds }. Never nothing. */
     function reference() {
       const instrument = chosen();
-      const shift = WRITTEN_ABOVE[options().transpose] ?? 0;
+      const shift = writtenAbove();
       if (target())
         return {
           label: "Play " + targetName(),
@@ -785,14 +833,20 @@
     function showTuning() {
       $("tuning").textContent = target()
         ? "Hold " + targetName() + " in tune"
-        : describe(chosen());
+        : holding() && chosen()?.courses.length
+          ? "Hold any note in tune"
+          : describe(chosen());
       $("session-part").hidden = false;
     }
 
     function apply() {
       const tuning = options();
       lab.tuning.set(tuning);
-      tuner.setAttribute("instrument", $("instrument").value);
+      // Holding a note, any note counts, not only the open strings.
+      tuner.setAttribute(
+        "instrument",
+        holding() ? "chromatic" : $("instrument").value,
+      );
       tuner.setAttribute("reference", String(tuning.reference));
       tuner.setAttribute("tolerance", $("tolerance").value);
       tuner.setAttribute("accidentals", tuning.accidentals);
@@ -803,7 +857,7 @@
         );
       nameTargets();
       if (tuning.transpose !== "C")
-        tuner.setAttribute("transpose", tuning.transpose);
+        tuner.setAttribute("transpose", String(tuning.transpose));
       else tuner.removeAttribute("transpose");
       if (target()) tuner.setAttribute("target", target());
       else tuner.removeAttribute("target");
@@ -830,34 +884,39 @@
       };
     }
 
+    /** What the tuner is set to, as the summary names it. */
+    function place() {
+      const instrument = chosen();
+      return `${instrument ? `${instrument.group}, ${instrument.label}` : "Chromatic"} at A4 ${$("reference").value} Hz`;
+    }
+
     function report() {
       const seconds = Math.round(inTuneMs / 100) / 10;
-      const instrument = chosen();
-      const where = instrument
-        ? instrument.group + ", " + instrument.label
-        : "Chromatic";
+      // Named only when all of it was played on one setting.
+      const where = heardOn.size > 1 ? "Several tunings" : place();
       const measurements = {
         "seconds in tune": seconds,
         ...(closest === null ? {} : { "closest cents": Math.round(closest) }),
       };
-      let summary =
-        where +
-        " at A4 " +
-        $("reference").value +
-        " Hz, " +
-        seconds.toFixed(1) +
-        " s in tune";
+      let summary = `${where}, ${seconds.toFixed(1)} s in tune`;
       if (holds.length) {
-        const longest = Math.max(...holds);
+        const longestHold = holds.reduce((a, b) =>
+          b.seconds > a.seconds ? b : a,
+        );
+        const longest = longestHold.seconds;
         measurements["longest hold seconds"] = Math.round(longest * 10) / 10;
         measurements["average hold seconds"] =
-          Math.round((holds.reduce((a, b) => a + b, 0) / holds.length) * 10) /
-          10;
-        summary += `; ${holds.length} long ${holds.length === 1 ? "tone" : "tones"}, longest ${longest.toFixed(1)} s${target() ? " on " + target() : ""}`;
+          Math.round(
+            (holds.reduce((sum, hold) => sum + hold.seconds, 0) /
+              holds.length) *
+              10,
+          ) / 10;
+        summary += `; ${holds.length} long ${holds.length === 1 ? "tone" : "tones"}, longest ${longest.toFixed(1)} s${longestHold.target ? " on " + longestHold.target : ""}`;
       }
       lab.result({
         summary,
-        reps: holds.length || Math.round(seconds),
+        // Long tones are the reps; seconds in tune are only seconds.
+        ...(holds.length ? { reps: holds.length } : {}),
         measurements,
       });
     }
@@ -896,14 +955,16 @@
       const now = performance.now();
       if (lastAt) {
         const dt = Math.min(500, now - lastAt);
-        if (event.detail.inTune) inTuneMs += dt;
+        if (event.detail.inTune) {
+          inTuneMs += dt;
+          heardOn.add(place());
+        }
       }
       lastAt = now;
       const cents = Math.abs(event.detail.cents);
       if (closest === null || cents < closest) closest = cents;
       $("session").textContent = (inTuneMs / 1000).toFixed(1) + " s in tune";
-      const sounding =
-        event.detail.written - (WRITTEN_ABOVE[options().transpose] ?? 0);
+      const sounding = event.detail.written - writtenAbove();
       if (sounding !== heard) {
         heard = sounding;
         relabel($("play"), reference().label);
@@ -915,6 +976,7 @@
         if (event.detail.inTune) {
           if (holdStart === null || now - lastInTune > graceMs())
             holdStart = now;
+          holdTarget = target();
           lastInTune = now;
           showHold((now - holdStart) / 1000);
         }
@@ -947,7 +1009,7 @@
       holdStart = null;
       showHold(0);
       if (held >= 2) {
-        holds.push(held);
+        holds.push({ seconds: held, target: holdTarget });
         report();
       }
       // A best is a held note, not a blip the tuner caught in passing.
@@ -1055,6 +1117,10 @@
       apply();
     });
     apply();
+    // Leaving while a note is held: it counts up to here.
+    __mode.leave = () => {
+      if (holdStart !== null) finishHold();
+    };
   }
 
   function droneMode(
@@ -1116,32 +1182,46 @@
     let paced = 0,
       droneSeconds = 0,
       pacedThisRun = 0;
+    const droneNotes = new Set(); // the notes it has sounded
+    let lastReport = 0;
 
     const measuring = () => $("measure").checked;
     // The drone sounds unless it's measuring with the drone turned off.
     const sounding = () => !measuring() || $("with-drone").checked;
 
+    /** Seconds the drone has sounded, the run still sounding included. */
+    const sounded = () =>
+      droneSeconds +
+      (drones.length ? (performance.now() - droneStart) / 1000 : 0);
+
     /** How long the drone has sounded: "25 s", or "3 min" from a minute on. */
     const droned = () =>
-      droneSeconds < 59.5
-        ? `${Math.max(1, Math.round(droneSeconds))} s`
-        : `${Math.round(droneSeconds / 60)} min`;
+      sounded() < 59.5
+        ? `${Math.max(1, Math.round(sounded()))} s`
+        : `${Math.round(sounded() / 60)} min`;
 
     function report() {
       if (tones.length) return reportTones();
-      if (!droneSeconds) return; // measuring with the drone off, and nothing held long enough
+      if (!sounded()) return; // measuring with the drone off, and nothing held long enough
+      const count = paced + (drones.length ? pacedThisRun : 0);
+      const on =
+        droneNotes.size > 1
+          ? `${droneNotes.size} notes`
+          : $("name").textContent;
       lab.result({
-        summary: paced
-          ? `${paced} long ${paced === 1 ? "tone" : "tones"} against ${$("name").textContent} in ${droned()}`
-          : `Drone on ${$("name").textContent} for ${droned()}`,
-        reps: paced,
+        summary: count
+          ? `${count} long ${count === 1 ? "tone" : "tones"} against ${on} in ${droned()}`
+          : `Drone on ${on} for ${droned()}`,
+        reps: count,
         measurements: {
-          "drone minutes": Math.round(droneSeconds / 6) / 10,
+          "drone minutes": Math.round(sounded() / 6) / 10,
           "long tone seconds": $("hold").value,
         },
       });
     }
 
+    // Semitones for the low saxes; the other instruments go by their key.
+    const LOW_SAXES = { "Bb-tenor": TENOR_SAX, "Eb-baritone": BARITONE_SAX };
     /** The tuning the tuner and the map use: the drone's note as the key, its reference and temperament. */
     const tuning = () => ({
       reference: Math.min(
@@ -1151,7 +1231,7 @@
       temperament: $("tuning").value,
       key: KEY_NAME[$("root").value] ?? $("root").value,
       accidentals: "key", // as the tuner beside the map spells them
-      transpose: $("transpose").value,
+      transpose: LOW_SAXES[$("transpose").value] ?? $("transpose").value,
       names: $("names").value,
     });
 
@@ -1229,6 +1309,7 @@
           }),
         );
         droneStart = performance.now();
+        droneNotes.add($("name").textContent);
       }
       if (!on && drones.length) {
         droneSeconds += (performance.now() - droneStart) / 1000;
@@ -1301,8 +1382,31 @@
     // The drone plays on with the screen locked or the tab hidden, when no frames are drawn, so a
     // timer checks as well: the keys keep moving while the sound does.
     setInterval(() => {
-      if (playing) stepKeys(performance.now());
+      if (!playing) return;
+      const now = performance.now();
+      stepKeys(now);
+      countPaced(now);
+      // While it plays, not only at Stop: a routine's Next drill takes the tool away without one.
+      if (now - lastReport >= 1000) {
+        lastReport = now;
+        report();
+      }
     }, 500);
+    /** The long tones held to their end since the timer's run began. */
+    function countPaced(now) {
+      if (!$("pace").checked) return;
+      const every = $("hold").value + BREATHE_SECONDS;
+      pacedThisRun = Math.floor(
+        ((now - cycleStart) / 1000 + BREATHE_SECONDS) / every,
+      );
+    }
+    /** Keep the long tones already paced and start the timer afresh. */
+    function restartPacing() {
+      if (!drones.length) return;
+      paced += pacedThisRun;
+      pacedThisRun = 0;
+      cycleStart = performance.now();
+    }
     function stepKeys(now) {
       if (
         $("step").value !== "off" &&
@@ -1337,9 +1441,7 @@
         return;
       }
       const total = (now - cycleStart) / 1000;
-      pacedThisRun = Math.floor(
-        (total + BREATHE_SECONDS) / (hold + BREATHE_SECONDS),
-      );
+      countPaced(now);
       const elapsed = total % (hold + BREATHE_SECONDS);
       const holding = elapsed < hold;
       if (!measuring())
@@ -1355,6 +1457,7 @@
       persist();
       if (tones.length) draw();
       if (!drones.length) return;
+      droneNotes.add($("name").textContent);
       const next = pitches();
       if (next.length !== drones.length) {
         droneOn(false);
@@ -1409,7 +1512,15 @@
     function finish() {
       const ended = tone;
       tone = null;
-      if (!ended || ended.last - ended.start < $("hold").value) return;
+      if (!ended) return;
+      const length = ended.last - ended.start;
+      if (length < $("hold").value) {
+        // Too short to count: say so, unless it was only a note in passing.
+        if (length >= 1)
+          $("last").textContent =
+            `Held ${length.toFixed(1)} s. Hold it for ${$("hold").value} s to measure it.`;
+        return;
+      }
       const points = trace
         .points()
         .filter((p) => p.time >= ended.start + 0.3 && p.time <= ended.last);
@@ -1424,7 +1535,8 @@
         midi: ended.midi,
         offset,
         wobble: held.deviationCents,
-        seconds: ended.last - ended.start,
+        seconds: length,
+        over: `${$("name").textContent} (${$("tuning").value})`, // the drone it was held against
       };
       tones.push(entry);
       const name = lab.tuning.name(ended.midi, tuning());
@@ -1513,10 +1625,11 @@
         Math.abs(worst.offset) <= 5
           ? "in tune"
           : `${Math.abs(worst.offset)}¢ ${worst.offset > 0 ? "sharp" : "flat"}`;
+      const over = new Set(tones.map((t) => t.over));
       $("session").textContent =
         `${howMany}, ${inTune} within 5¢. On average ${meanOff}¢ off, steady within ±${meanWobble}¢.`;
       lab.result({
-        summary: `${howMany} over ${$("name").textContent} (${$("tuning").value}), avg ${meanOff}¢ off; ${worstName} sits ${sits}`,
+        summary: `${howMany} over ${over.size > 1 ? `${over.size} drones` : tones[0].over}, avg ${meanOff}¢ off; ${worstName} sits ${sits}`,
         reps: inTune,
         attempts: tones.length,
         correct: inTune,
@@ -1524,7 +1637,7 @@
           "average cents off": meanOff,
           "average wobble cents": meanWobble,
           "notes measured": rows.length,
-          "drone minutes": Math.round(droneSeconds / 6) / 10,
+          "drone minutes": Math.round(sounded() / 6) / 10,
         },
       });
     }
@@ -1590,15 +1703,13 @@
       );
     });
     $("volume").addEventListener("change", persist);
+    // A new length starts a fresh hold: the tones already paced were held at the old one.
+    $("hold").addEventListener("input", restartPacing);
     $("hold").addEventListener("change", persist);
     // Turning the timer on starts a fresh hold; turning it off keeps the long tones already paced.
     $("pace").addEventListener("change", () => {
       $("orb").style.setProperty("--progress", 0);
-      if (drones.length) {
-        paced += pacedThisRun;
-        pacedThisRun = 0;
-        cycleStart = performance.now();
-      }
+      restartPacing();
       persist();
     });
     // Measuring on while the drone plays starts the microphone; off stops it and keeps the drone going.
@@ -1643,7 +1754,11 @@
       $("pace").checked = start.pace === true;
       $("measure").checked = start.measure === true;
       $("with-drone").checked = start.drone !== false;
-      if (["C", "Bb", "Eb", "F"].includes(start.transpose))
+      if (
+        [...$("transpose").options].some(
+          (option) => option.value === start.transpose,
+        )
+      )
         $("transpose").value = start.transpose;
       if (["letter", "solfege", "movable-do"].includes(start.names))
         $("names").value = start.names;
@@ -1654,10 +1769,8 @@
     label();
     applyTuning();
     // The pitch trace listens to the microphone beyond this mode's own listeners: end it with the mode.
-    __mode.stop = () => {
-      stop();
-      trace.stop();
-    };
+    __mode.leave = stop; // while its result can still be told
+    __mode.stop = () => trace.stop();
     __mode.expose = {
       pitches: () => pitches,
       drones: () => drones,
@@ -1853,6 +1966,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

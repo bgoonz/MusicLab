@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 7,
+    "version": 8,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -390,6 +390,8 @@
       </button>
     </div>
     <div class="lab-feedback" id="feedback" role="status"></div>
+    <!-- The marked places are only colour on the neck: named here for a screen reader. -->
+    <div class="lab-sr-only" id="marked" role="status"></div>
     <div class="step" id="step">
       <span class="lab-label" id="step-label">Root</span>
       <button type="button" id="back" hidden>‹ Change the root</button>
@@ -778,7 +780,8 @@
       sessionBest = 0,
       topChallenge = 0;
     const missed = new Map(),
-      rightItems = new Set();
+      rightItems = new Set(),
+      playedOn = new Set(); // the instruments answered on
     let configured = false;
     // Sound starts only from the musician: the first question waits for Play, later ones play themselves.
     let touched = false;
@@ -817,7 +820,7 @@
       }
       return items.filter((item) => preset(set).includes(item.id));
     };
-    // Shapes missed in recent sessions come back about half the time: "note F#", "minor 6th", "major 7th chord".
+    // Shapes missed in recent sessions come back about three times in ten: "note F#", "minor 6th", "major 7th chord".
     const REVIEW = [...NOTES, ...INTERVALS, ...CHORDS].filter((item) =>
       lab.review.includes(item.label),
     );
@@ -861,10 +864,16 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
+    __mode.leave = () => saveTimer && saveNow(); // for the other mode
 
     function report() {
+      // Named only when there was one: the answers count for all of them.
+      const on =
+        playedOn.size > 1
+          ? `${playedOn.size} instruments`
+          : `the ${instrumentId}`;
       lab.result({
-        summary: `${correct} of ${attempts} on the ${instrumentId} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+        summary: `${correct} of ${attempts} on ${on} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
         attempts,
         correct,
         measurements: {
@@ -1211,7 +1220,9 @@
         : REVIEW.filter((item) => item.kind === mode && pool.includes(item));
       // Try the item chosen, then the others, until one has a shape within the frets.
       const first =
-        review.length && lab.random.chance(0.3) ? pick(review) : choose(pool);
+        (review.length && lab.random.chance(0.3)
+          ? lab.random.pickOther(review, current?.item)
+          : undefined) ?? choose(pool);
       const order = [
         first,
         ...lab.random.shuffle(pool.filter((item) => item !== first)),
@@ -1324,6 +1335,7 @@
         button.classList.remove("lab-correct", "lab-wrong");
       if (!current) {
         answered = true;
+        $("marked").textContent = "";
         $("readout").textContent = "–";
         $("feedback").textContent =
           `None of these fit in the first ${maxFret()} frets: choose more frets under Settings, or other shapes.`;
@@ -1343,6 +1355,8 @@
         current.marks.map(({ string, fret }) => ({ string, fret })),
         "active",
       );
+      $("marked").textContent =
+        `Marked: ${current.marks.map(where).join("; ")}.`;
       showStep(
         mode === "notes" || (mode === "chords" && $("askRoot").checked)
           ? "root"
@@ -1469,6 +1483,7 @@
       answered = true;
       const label = current.item.label;
       attempts += 1;
+      playedOn.add(instrumentId);
       tally.add(label, right);
       const queued = again.find((entry) => entry.label === label);
       again = again.filter((entry) => entry.label !== label);
@@ -1883,7 +1898,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${attempts} notes, best streak ${sessionBest}`,
+        summary: `${correct} of ${attempts} note${attempts === 1 ? "" : "s"}, best streak ${sessionBest}`,
         attempts,
         correct,
         measurements: { "best streak": sessionBest },
@@ -1927,6 +1942,7 @@
     // Left before that: saved on the way out.
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
+    __mode.leave = () => saveTimer && saveNow(); // for the other mode
 
     /** A new neck for the instrument (its tuning is read when the element is built). */
     function buildNeck() {
@@ -2012,16 +2028,22 @@
     function next_() {
       const maxFret = $("maxFret").value;
       const strings = chosen[instrumentId];
-      let position;
       const review =
         instrumentId === "guitar"
           ? REVIEW.filter(
               (r) => strings.includes(r.string) && r.fret <= maxFret,
             )
           : [];
-      if (review.length && lab.random.chance(0.5))
-        position = lab.random.pick(review);
-      else {
+      let position =
+        review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              review,
+              current,
+              (due, last) =>
+                due.string === last.string && due.fret === last.fret,
+            )
+          : undefined;
+      if (!position) {
         // The strings missed lately come up more often; a different fret from the last question.
         let tries = 0;
         do {
@@ -2442,6 +2464,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

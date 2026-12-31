@@ -544,6 +544,7 @@
   // ---- Playing it for you ------------------------------------------------------------------
 
   let replayTimers = [];
+  let replaySoon = 0; // the replay due after a missed take, cancelled by Try again or another tune
   function hear() {
     stopListening();
     stopReplay();
@@ -584,6 +585,7 @@
     $("hear").textContent = "Stop";
   }
   function stopReplay() {
+    clearTimeout(replaySoon);
     if (!replayTimers.length) return false;
     replayTimers.forEach(clearTimeout);
     replayTimers = [];
@@ -789,7 +791,7 @@
     $("start").textContent = "Try again";
     $("start").focus();
     // Wrong: play the passage for them, then let them try again.
-    if (!result.passed && notes.length) setTimeout(hear, 700);
+    if (!result.passed && notes.length) replaySoon = setTimeout(hear, 700);
     report(result);
   }
 

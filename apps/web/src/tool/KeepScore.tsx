@@ -79,11 +79,12 @@ export function useKeepScore(progressKey: string | null): {
 
   const onEvent = useCallback(
     (event: SandboxEvent) => {
-      if (event.kind !== "result" || !isScoredResult(event.result)) return;
+      if (event.kind !== "result") return;
+      if (!isScoredResult(event.result, progressKey)) return;
       scored.current = true;
       wait();
     },
-    [wait],
+    [wait, progressKey],
   );
 
   const onActivity = useCallback(() => {

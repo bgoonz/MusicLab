@@ -187,13 +187,13 @@ describe("Groove Pads: what a drop-out says", () => {
 describe("Groove Pads: the session's result", () => {
   const cut = (head: string) =>
     cutScript("groove-pads.html", head, "// This session, for the practice");
-  function play(bpms: number[], dropouts = 0) {
+  function play(bpms: number[], dropouts = 0, stopped = true) {
     let beat = (_: object) => {};
-    let bar = () => {};
+    let bar = (_: object) => {};
     let stop = () => {};
     let summary = "";
     runScript(
-      `${cut("let barsPlayed =")} ${cut("lab.clock.onBeat(")} ${cut('lab.clock.every("1m"')} ${cut('lab.clock.on("stop"')}`,
+      `${cut("let barsPlayed =")} ${cut("lab.clock.onBeat(")} ${cut('lab.clock.every("1m"')} ${cut('lab.clock.on("stop"')} ${cut("function report() {")}`,
       {
         dropouts,
         drifts: dropouts ? [12] : [],
@@ -209,14 +209,21 @@ describe("Groove Pads: the session's result", () => {
       },
     );
     bpms.forEach((writtenBpm, i) => {
-      if (i % 4 === 0) bar();
+      const heard: (() => void)[] = []; // drawn once the whole beat is handed out
+      if (i % 4 === 0) bar({ ui: (draw: () => void) => heard.push(draw) });
       beat({ writtenBpm });
+      for (const draw of heard) draw();
     });
-    stop();
+    if (stopped) stop();
     return summary;
   }
   it("goes by the tempos played, also one raised on the way", () => {
     expect(play([90, 90, 90, 90, 120])).toBe("2 bars of groove up to 120 BPM");
+  });
+  it("is there while it still plays, for a routine that moves on", () => {
+    expect(play([90, 90, 90, 90, 120], 0, false)).toBe(
+      "2 bars of groove up to 120 BPM",
+    );
   });
   it("counts one of each as one", () => {
     expect(play([90], 1)).toBe(

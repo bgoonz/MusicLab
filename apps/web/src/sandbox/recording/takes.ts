@@ -21,7 +21,10 @@ import {
 } from "../../services/sound/mic-access";
 import { isNoMicrophone } from "../../services/sound/raw-mic";
 import { preferPlayback } from "../../services/sound/audio-session";
-import { loadRecordInput, openRecordInput } from "../../services/sound/record-input";
+import {
+  loadRecordInput,
+  openRecordInput,
+} from "../../services/sound/record-input";
 import type { MicFailureReport } from "../../services/analytics/failures";
 import {
   summarizeTake,
@@ -132,6 +135,9 @@ export const notKeptText = (name: string) =>
 /** For the tool, with a take the browser couldn't store. */
 const NOT_KEPT =
   "This browser couldn't keep the take (storage is full or blocked). Save it before you close this page.";
+/** For the tool, with a take that ended because its microphone was unplugged or taken by something else. */
+const MIC_GONE =
+  "The microphone went away, so the take stopped. What was recorded is kept.";
 /** Minimum time between two recordings starting, and after the microphone was refused. */
 const START_GAP_MS = 1_000;
 const REFUSED_PAUSE_MS = 10_000;
@@ -167,6 +173,8 @@ interface Recording {
   done: Promise<TakeSummary | null>;
   finish: (summary: TakeSummary | null) => void;
   reason?: string;
+  /** Asked to stop (Stop, a limit, the tool closing); not when the microphone goes away. */
+  asked?: boolean;
 }
 
 /** A short listen (lab.takes.listen): recorded, transcribed, then thrown away. */
@@ -557,6 +565,7 @@ export class TakeHost {
     const recording = this.#recording;
     if (recording) {
       if (reason) recording.reason = reason;
+      recording.asked = true;
       if (recording.recorder.state !== "inactive") recording.recorder.stop();
       this.#stopReference(recording);
       return recording.done;
@@ -588,7 +597,11 @@ export class TakeHost {
     if (!recording.chunks.length || duration < 0.2) {
       recording.finish(null);
       this.#emit({
-        stopped: recording.reason ?? "The take was too short to keep.",
+        stopped:
+          recording.reason ??
+          (recording.asked
+            ? "The take was too short to keep."
+            : "The microphone went away before there was a take to keep."),
       });
       return;
     }
@@ -651,7 +664,9 @@ export class TakeHost {
     const summary = summarizeTake(take, this.#o.owner);
     recording.finish(summary);
     const notKept = this.isHeld(take.id);
-    const stopped = notKept ? NOT_KEPT : recording.reason;
+    const stopped = notKept
+      ? NOT_KEPT
+      : (recording.reason ?? (recording.asked ? undefined : MIC_GONE));
     this.#emit({ finished: summary, ...(stopped ? { stopped } : {}) });
     if (notKept)
       this.#o.onNotKept?.(notKeptText(take.name), () =>
@@ -795,6 +810,7 @@ export class TakeHost {
   dispose() {
     this.#disposed = true;
     // A take in progress is kept: it's the musician's playing.
+    if (this.#recording) this.#recording.asked = true;
     if (this.#recording?.recorder.state === "recording")
       this.#recording.recorder.stop();
     if (this.#recording) this.#stopReference(this.#recording);

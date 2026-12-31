@@ -41,7 +41,7 @@ export interface Pattern {
   stretch(factor: number): Pattern;
   /** Move every event later by `beats` (wrapping isn't done; the length grows). */
   shift(beats: number): Pattern;
-  /** This pattern, then `other`. */
+  /** This pattern, then `other`. (Because of this name a pattern can't be awaited: return { pattern }.) */
   then(other: Pattern): Pattern;
   /** n times in a row. */
   repeat(n: number): Pattern;
@@ -202,6 +202,11 @@ export function pattern(
       return map((event) => ({ ...event, beat: event.beat + by }), beats + by);
     },
     then(other) {
+      // JavaScript calls a method named "then" on whatever an async function returns or awaits.
+      if (typeof other === "function")
+        throw new TypeError(
+          "A pattern can't be awaited or returned from an async function: return { pattern } instead",
+        );
       return pattern(
         [
           ...sorted,

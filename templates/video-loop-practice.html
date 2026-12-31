@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 14,
+    "version": 15,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -894,6 +894,7 @@
     let repsAtRung = 0;
     let topSpeed = 0;
     let canUndo = false;
+    let reported = false; // a result has gone out
     let beforeRep = null; // the ladder before the last clean rep, for Undo; null once it starts over
     let passages = [];
     let dropped = null; // the passage just deleted, for Undo: { passage, at }
@@ -1067,13 +1068,15 @@
       return read;
     }
 
+    /** The pause as the player takes it, 0 to 10 seconds: the field's limits don't stop typing. */
+    const pause = () => Math.min(10, Math.max(0, Number($("gap").value) || 0));
     function options(read) {
       const end = seconds($("end"));
       return {
         start: seconds($("start")) ?? 0,
         end: end || undefined,
         loop: true,
-        gap: Number($("gap").value) || 0,
+        gap: pause(),
         // A speed only with the ladder on: otherwise the player keeps its own (1× unless changed there).
         ...(canSpeed(read) && ladder().length > 1
           ? { rate: currentSpeed() }
@@ -1105,7 +1108,8 @@
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveNow, 600);
     }
-    // Left before that: saved on the way out.
+    // Left before that, or switched to My recording: saved on the way out.
+    __mode.leave = () => saveTimer && saveNow();
     for (const leaving of ["beforeunload", "pagehide"])
       window.addEventListener(leaving, () => saveTimer && saveNow());
 
@@ -1193,9 +1197,11 @@
     function report() {
       const goal = Number($("goal").value) || 10;
       const heard = Math.max(0, passes - passesAtReset);
-      if (!reps && !heard) return;
+      // Nothing yet; but a rep already reported and then undone is taken back.
+      if (!reps && !heard && !reported) return;
       // A rep pressed before the loop comes round is a pass not counted yet.
       const tries = Math.max(heard, reps);
+      reported = true;
       const speed = ladderOn() ? `, up to ${topSpeed || currentSpeed()}×` : "";
       lab.result({
         summary: `${reps} clean of ${tries} ${tries === 1 ? "pass" : "passes"}${speed}${
@@ -1249,6 +1255,11 @@
           $("message").textContent = info?.capabilities.loop
             ? "Set the passage with the controls under the video, then play along."
             : "Play along with the video's own controls.";
+        } else if (!loaded && !state.error) {
+          // Dismissed in the player: the same link opens it again.
+          info = info && { ...info, loading: false };
+          $("message").textContent =
+            "The video is closed. Press Enter in its link to open it again.";
         }
         updateButtons();
       }
@@ -1262,15 +1273,18 @@
       // counts, so the fields aren't overwritten while the musician types in them.
       const range = `${state.start}|${state.end}|${state.gap}`;
       if (loaded && info?.capabilities.loop && range !== lastRange) {
-        lastRange = range;
         const end = state.end === null ? "" : String(round(state.end));
-        const editing = document.activeElement;
-        if (
-          ![$("start"), $("end"), $("gap")].includes(editing) &&
-          (Number($("start").value) !== round(state.start) ||
-            $("end").value !== end ||
-            Number($("gap").value) !== state.gap)
-        ) {
+        // A field stays the active element after a press in the player, so the focus is asked too.
+        const typing =
+          document.hasFocus() &&
+          [$("start"), $("end"), $("gap")].includes(document.activeElement);
+        const same =
+          Number($("start").value) === round(state.start) &&
+          $("end").value === end &&
+          Number($("gap").value) === state.gap;
+        // Left for later while typing: it is taken once the musician is out of the field.
+        if (same || !typing) lastRange = range;
+        if (!same && !typing) {
           $("start").value = round(state.start);
           $("end").value = end;
           $("gap").value = state.gap;
@@ -1315,17 +1329,18 @@
     for (const id of ["start", "end", "gap"]) {
       $(id).addEventListener("change", async () => {
         const { start, end, gap } = options(null);
+        $("gap").value = gap;
         if (end !== undefined && end <= start) {
           $("message").textContent = "The end must be after the start.";
           return;
         }
+        saveSoon();
         // The player drops changes sent before it loads, so offer the video again with the new passage.
         if (info?.capabilities.loop) {
           lastRange = `${start}|${end ?? null}|${gap}`;
           if (loaded) await lab.video.set({ start, end: end ?? null, gap });
           else await show(false);
         }
-        saveSoon();
       });
     }
     for (const id of ["rate", "repsPerStep"]) {
@@ -1367,6 +1382,7 @@
       passesAtReset = passes;
       rung = 0;
       repsAtRung = 0;
+      topSpeed = ladderOn() ? currentSpeed() : 0;
       canUndo = false;
       render();
       if (wasUp)
@@ -1880,7 +1896,7 @@
         measurements: {
           phrases: markers,
           "loops all files": looped,
-          ...(best ? { "best speed %": best } : {}),
+          ...(session.best ? { "best speed %": session.best } : {}),
           ...(chart.length ? { "chord changes": chart.length } : {}),
         },
       });
@@ -2082,7 +2098,11 @@
         void save();
         if (state.trainer)
           lab.media
-            .setTrainer({ ...trainer(), from: state.trainer.from })
+            // From the speed it is at: the player starts a trainer at its "from".
+            .setTrainer({
+              ...trainer(),
+              from: Math.min(state.rate, trainer().to),
+            })
             .catch(showError);
       });
     $("mark").addEventListener("click", async () => {
@@ -2223,7 +2243,7 @@
       $("chart-head").textContent = [
         key,
         sheet.tempo ? `${sheet.tempo} BPM` : "",
-        `${sheet.bars.length} bars`,
+        `${sheet.bars.length} bar${sheet.bars.length === 1 ? "" : "s"}`,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -2253,6 +2273,7 @@
               button.addEventListener("click", () => {
                 if (chord.alternative) {
                   picks[spot] = !picks[spot];
+                  namePlayAlong();
                   drawChart();
                 }
                 lab.media.seek(bar.time).catch(showError);
@@ -2408,8 +2429,8 @@
         if (chart.length) {
           lab.announce(
             sheet
-              ? `Chord chart ready: ${sheet.bars.length} bars${sheet.key ? `, ${sheet.key.name}` : ""}.`
-              : `Found ${chart.length} chord changes.`,
+              ? `Chord chart ready: ${sheet.bars.length} bar${sheet.bars.length === 1 ? "" : "s"}${sheet.key ? `, ${sheet.key.name}` : ""}.`
+              : `Found ${chart.length} chord change${chart.length === 1 ? "" : "s"}.`,
           );
           report();
         }
@@ -2459,24 +2480,40 @@
     // Asked once, when the first chart is drawn (tools may make about ten requests a second).
     let canPlayAlong = null;
     function offerPlayAlong() {
+      namePlayAlong();
       canPlayAlong ??= lab.canOpenTool("chord-play-along").catch(() => false);
       canPlayAlong.then((can) => {
         $("play-along").hidden = !can;
       });
     }
-    $("play-along").addEventListener("click", async () => {
+    /** As much of the chart as it takes: { progression, fit: how many bars, of: how many there are }. */
+    function forPlayAlong() {
       // A bar with no chord keeps its place, or every chord after it comes a bar early.
       const bars = chartBars().map((bar) => {
         const chords = bar.filter((c) => c && c !== "N.C.");
         return chords.join(" ") || "N.C.";
       });
-      if (bars.every((bar) => bar === "N.C.")) return;
       let progression = "";
-      for (const bar of bars) {
-        const next = progression ? `${progression} | ${bar}` : bar;
-        if (next.length > 200) break;
-        progression = next;
-      }
+      let fit = 0;
+      if (bars.some((bar) => bar !== "N.C."))
+        for (const bar of bars) {
+          const next = progression ? `${progression} | ${bar}` : bar;
+          if (next.length > 200) break;
+          progression = next;
+          fit += 1;
+        }
+      return { progression, fit, of: bars.length };
+    }
+    /** The button says so when only the start of a long chart fits. */
+    function namePlayAlong() {
+      const { fit, of } = forPlayAlong();
+      $("play-along").textContent =
+        fit && fit < of
+          ? `Open the first ${fit} bars in Chord Play-Along`
+          : "Open in Chord Play-Along";
+    }
+    $("play-along").addEventListener("click", async () => {
+      const { progression } = forPlayAlong();
       if (!progression) return;
       const opened = await lab
         .openTool("chord-play-along", {
@@ -2533,13 +2570,13 @@
           const low = Math.min(...clear.map((n) => n.midi));
           const high = Math.max(...clear.map((n) => n.midi));
           $("guess-detail").textContent =
-            `${clear.length} notes from ${name(low)} to ${name(high)}, lit on the keyboard. A guess from the recording: check each one by ear.`;
+            `${clear.length} ${clear.length === 1 ? `note, ${name(low)}` : `notes from ${name(low)} to ${name(high)}`}, lit on the keyboard. A guess from the recording: check each one by ear.`;
           $("keys").highlight(
             [...new Set(clear.map((n) => name(n.midi)))],
             "hint",
           );
           $("keep").hidden = false;
-          lab.announce(`Heard ${clear.length} notes.`);
+          lab.announce(`Heard ${clear.length} note${clear.length === 1 ? "" : "s"}.`);
         }
       } catch (error) {
         $("guess-main").textContent = error.message;
@@ -2803,6 +2840,9 @@
   function start(name) {
     if (active) {
       const old = active;
+      try {
+        old.leave?.(); // a change still waiting to be saved
+      } catch {}
       active = null;
       old.alive = false;
       try {

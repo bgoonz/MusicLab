@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-writer",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Staff Writer",
     "description": "Write notes, intervals, scales and chords on the staff, spelled the way they're written: D♯ is not E♭. A wrong answer shows the right one beside yours, and you can hear both.",
@@ -907,9 +907,15 @@
     let spec = null,
       realized = null;
     for (let tries = 0; tries < 40 && !realized; tries++) {
-      if (review.length && tries === 0 && lab.random.chance(0.5))
-        spec = lab.random.pick(review);
-      else {
+      spec =
+        review.length && tries === 0 && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              review,
+              current?.label,
+              (due, last) => due.label === last,
+            )
+          : undefined;
+      if (!spec) {
         const kinds = [...new Set(all.map((s) => s.kind))];
         const kind = tallyFor(mode).pick(
           kinds,
@@ -1389,6 +1395,9 @@
     entry.value = current.given.join(" ");
     entry.querySelector(".lab-staff-input-staff")?.focus();
   });
+  /** The staff takes letters as the musician names notes: in German, H is B natural and B is B flat. */
+  const nameEntry = () => entry.setAttribute("names", names());
+  nameEntry();
   // Enter checks (and moves on once checked) from the staff or anywhere outside a control.
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.defaultPrevented) return;
@@ -1424,6 +1433,7 @@
   for (const id of OPTION_IDS.filter((id) => id !== "clef")) {
     $(id).addEventListener("change", () => {
       persist();
+      if (id === "names") nameEntry();
       if (id === "challenge") {
         $("c-best").textContent = bestText();
         return;
@@ -1460,6 +1470,7 @@
     }
     entry.setAttribute("clef", $("clef").value);
     answerStaff.setAttribute("clef", $("clef").value);
+    nameEntry();
     fitPhone();
     pairLabel();
     showOptionsFor();

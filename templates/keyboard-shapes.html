@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "keyboard-shapes",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Keyboard Shapes",
     "description": "Keys light up on the piano and you name what they make: an interval, a scale or a chord. Or turn it round and build the interval or chord on the keys yourself, by tapping or on a MIDI keyboard.",
@@ -228,6 +228,8 @@
   </div>
   <div class="keys-scroll" id="keys-host"></div>
   <div class="lab-feedback" id="feedback" role="status"></div>
+  <!-- The marked keys are only colour on the keyboard: named here for a screen reader. -->
+  <div class="lab-sr-only" id="marked" role="status"></div>
   <div class="step" id="step">
     <span class="lab-label" id="step-label">Root</span>
     <button type="button" id="back" hidden>‹ Change the root</button>
@@ -600,7 +602,7 @@
 
   function report() {
     lab.result({
-      summary: `${correct} of ${attempts} shapes right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
+      summary: `${correct} of ${attempts} shape${attempts === 1 ? "" : "s"} right first time, best streak ${sessionBest}${topChallenge ? `, challenge ${topChallenge}` : ""}`,
       attempts,
       correct,
       measurements: {
@@ -801,9 +803,11 @@
     const review = REVIEW.filter(
       (item) => item.kind === mode && pool.includes(item),
     );
-    if (!challenge && review.length && lab.random.chance(0.5))
-      return lab.random.pick(review);
-    return tally.pick(pool, (item) => item.label, current?.item);
+    const due =
+      !challenge && review.length && lab.random.chance(0.5)
+        ? lab.random.pickOther(review, current?.item)
+        : undefined;
+    return due ?? tally.pick(pool, (item) => item.label, current?.item);
   }
 
   function makeQuestion() {
@@ -912,6 +916,7 @@
     showAllowed();
     const what =
       mode === "intervals" ? "interval" : mode === "scales" ? "scale" : "chord";
+    $("marked").textContent = "";
     if (direction === "build" && mode !== "scales") {
       $("kind").textContent =
         mode === "intervals"
@@ -944,6 +949,9 @@
     $("clear").hidden = true;
     $("play").hidden = false;
     light(current.midis);
+    // By the names the keys themselves have, never the shape's own spelling, which would help with the answer.
+    $("marked").textContent =
+      `Marked: ${current.midis.map((midi) => lab.theory.noteLabel(Note.fromMidi(midi), { names: $("names").value || "letter" })).join(", ")}.`;
     showStep(mode !== "intervals" && $("askRoot").checked ? "root" : "quality");
     if ($("autoplay").checked && touched) play();
   }

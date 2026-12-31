@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 17,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -746,6 +746,9 @@
         }
       });
 
+    // What the musician reads. A transposing file shows how its own part reads, for as long as it is open.
+    let ownReads = setting.reads.value;
+
     // A routine sets everything kept here, and its settings never replace the musician's own.
     const save = () => {
       if (!lab.settings.preset) lab.save(preferences());
@@ -755,6 +758,7 @@
       ...Object.fromEntries(
         Object.entries(setting).map(([key, el]) => [key, el.value]),
       ),
+      reads: ownReads,
       octaves: $("octaves").checked,
       metronome: $("metronome").checked,
     });
@@ -790,6 +794,7 @@
             start[key],
           );
       }
+      ownReads = setting.reads.value;
       $("octaves").checked = Boolean(start.octaves);
       // On unless turned off (the old "click" setting, off by default, no longer applies).
       $("metronome").checked = start.metronome !== false;
@@ -817,7 +822,10 @@
           offer = null;
           $("loop").hidden = true;
         }
-        if (key === "reads") octaveShift = 0; // the musician's own choice, not the file's
+        if (key === "reads") {
+          octaveShift = 0; // the musician's own choice, not the file's
+          ownReads = el.value;
+        }
         showInput(key);
         showTempo();
         save();
@@ -825,6 +833,7 @@
     for (const id of ["octaves", "metronome"])
       $(id).addEventListener("change", save);
     $("tune").addEventListener("change", () => {
+      wantedLibrary = null; // the library arriving late leaves this choice alone
       choose();
       save();
     });
@@ -879,7 +888,7 @@
     function setReads() {
       octaveShift = 0;
       // G-4 (16 December 2026): a transposing part says how it reads (a B♭ clarinet's, from the file), so
-      // the microphone hears it at the pitch it reads. Concert-pitch music leaves the choice as it is.
+      // the microphone hears it at the pitch it reads. For concert-pitch music it is the musician's own choice.
       const transpose = passage?.transpose ?? 0;
       const reads =
         { "-14": "Bb-tenor", "-21": "Eb-baritone" }[transpose] ??
@@ -891,7 +900,7 @@
         // One the menu doesn't have (a clarinet in A, a trumpet in D).
         setting.reads.value = "C";
         octaveShift = -transpose;
-      }
+      } else setting.reads.value = ownReads;
     }
 
     async function chooseLibrary(id) {
@@ -1139,6 +1148,7 @@
       // Pressed again while the browser asks for the microphone: called off.
       if (asking) return void stopListening();
       const ask = (asking = {});
+      wantedLibrary = null; // a take on this piece: the library arriving doesn't swap it
       stopReplay();
       $("use-keys").hidden = true;
       $("start").toggleAttribute("stop-label", false);
@@ -1624,6 +1634,7 @@
       }
     });
     function useOpened(id, opened) {
+      wantedLibrary = null;
       mineOpened = { id, passage: opened };
       $("mine").current = id;
       let option = [...$("tune").options].find((o) => o.value === "mine");
@@ -1635,6 +1646,16 @@
       $("tune").value = "mine";
       choose();
     }
+    // Played to its end and only waiting to be scored: score it now.
+    __mode.leave = () => {
+      if (
+        listening &&
+        reachedEnd &&
+        setting.timing.value === "beat" &&
+        !lab.clock.running
+      )
+        finish();
+    };
     __mode.stop = () => {
       asking = null;
       listener.stop();
@@ -1702,7 +1723,8 @@
      * same name as one the tool is sounding then (from just before its start to a little after it ends). A
      * note the player is meant to play then still counts, unless it began within `attack` seconds of the
      * tool's note (in wait mode the other hand starts right after the player's note, so that attack is the
-     * tool's).
+     * tool's). `struck`: it began with an attack of its own, not one of the tool's; in an octave the tool
+     * isn't playing, that is the player, such as a C played again just as the left hand's low C starts.
      */
     function isBleed(note, sounding, expectedPitches, attack) {
       const heard = pitchClass(note.pitch);
@@ -1711,7 +1733,8 @@
         if (note.time < s.start - 0.05 || note.time > s.end + 0.3) continue;
         if (!s.pitches.some((p) => pitchClass(p) === heard)) continue;
         if (!wanted.includes(heard)) return true;
-        if (Math.abs(note.time - s.start) < attack) return true;
+        const own = note.struck && !s.pitches.includes(Math.round(note.pitch));
+        if (!own && Math.abs(note.time - s.start) < attack) return true;
       }
       return false;
     }
@@ -2077,10 +2100,15 @@
     let micRefused = false; // the microphone wasn't allowed: a MIDI keyboard or the keys on screen take over
     let micFrom = 0; // notes heard before this (clock time) belong to before Start
     const judged = new Set(); // start times of heard notes already judged
+    const struck = new Set(); // times of the attacks that aren't the tool's: a note begun by one starts then
     const listener = lab.reading.listen({
-      ignoreOnset: (time) =>
-        bleedOnset(time, sounding) ||
-        clicks.some((click) => Math.abs(click - time) < 0.05),
+      ignoreOnset(time) {
+        const own =
+          bleedOnset(time, sounding) ||
+          clicks.some((click) => Math.abs(click - time) < 0.05);
+        if (!own) struck.add(time);
+        return own;
+      },
     });
     const micInput = () => select.input.value === "mic" && !micRefused;
 
@@ -2109,6 +2137,7 @@
       if (turn !== asked) return; // called off, or the other mode is on screen
       listener.clear();
       judged.clear();
+      struck.clear();
       sounding = [];
       clicks = [];
       micFrom = lab.clock.inputTime();
@@ -2121,7 +2150,7 @@
       for (const note of listener.notes()) {
         if (judged.has(note.time) || note.time < micFrom) continue;
         judged.add(note.time);
-        heard(note);
+        heard({ ...note, struck: struck.has(note.time) });
       }
     });
 
@@ -2342,7 +2371,8 @@
       if (!notes.length) return;
       const perBeat = rh.beatSeconds(lab.clock.bpm);
       const base = Number.isFinite(from) ? from : notes[0].beat;
-      const now = lab.clock.now() + 0.03;
+      // With the note it answers, not the clock's look-ahead later: there it could cover the player's next one.
+      const now = lab.sound.pressTime();
       for (const note of notes) {
         const seconds = Math.max(
           0.2,
@@ -2556,7 +2586,7 @@
         evenness <= goodMs ? "evenly placed" : `timing spread ±${evenness} ms`,
       ].join(", ");
       $("verdict").textContent =
-        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} notes right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${timing}` : ""}.${best ? " A new best!" : ""}`;
+        `Score ${result.score}: ${result.matched - result.wrongPitch} of ${result.notes} note${result.notes === 1 ? "" : "s"} right${result.missed ? `, ${result.missed} missed` : ""}${result.wrongPitch ? `, ${result.wrongPitch} wrong` : ""}${result.matched ? `, ${timing}` : ""}.${best ? " A new best!" : ""}`;
       $("last").textContent = "";
       lab.announce($("verdict").textContent);
       showBest();
@@ -2671,6 +2701,10 @@
       hearing = setTimeout(stopHearing, (end - lab.clock.now()) * 1000);
       $("hear").textContent = "Stop";
     });
+    // Played to its end and only waiting to be scored: score it now.
+    __mode.leave = () => {
+      if (listening && reachedEnd && !lab.clock.running) finishTime();
+    };
     __mode.stop = () => {
       asked += 1;
       listener.stop();
@@ -2834,6 +2868,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

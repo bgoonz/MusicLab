@@ -8,6 +8,11 @@ vi.mock("react", async (original) => ({
 type Settings = { blockedPeople: { uid: string; name: string }[] };
 const account = vi.hoisted(() => ({
   settings: { blockedPeople: [] } as Settings,
+  /** What the account has: null when it can't be read. */
+  stored: null as Settings | null,
+}));
+vi.mock("../app/services", () => ({
+  useServices: () => ({ settings: { load: async () => account.stored } }),
 }));
 vi.mock("../app/settings/settings", () => ({
   useUserSettings: () => ({
@@ -33,4 +38,28 @@ it("undoing a block leaves everyone else's as it is by then", async () => {
   account.settings = { blockedPeople: [{ uid: "cy", name: "Cy" }] };
   await currentUndo()!.onUndo!();
   expect(account.settings.blockedPeople).toEqual([]);
+});
+
+it("keeps who was blocked on another device since this page read the list", async () => {
+  account.settings = { blockedPeople: [{ uid: "ben", name: "Ben" }] };
+  account.stored = {
+    blockedPeople: [
+      { uid: "ben", name: "Ben" },
+      { uid: "xi", name: "Xi" },
+    ],
+  };
+  const { askToBlock } = mount(() => useBlockPerson()).result;
+  await askToBlock("cy", "Cy");
+  expect(account.settings.blockedPeople.map((p) => p.uid).sort()).toEqual([
+    "ben",
+    "cy",
+    "xi",
+  ]);
+  account.stored = account.settings;
+  account.settings = { blockedPeople: [{ uid: "cy", name: "Cy" }] };
+  await currentUndo()!.onUndo!();
+  expect(account.settings.blockedPeople.map((p) => p.uid).sort()).toEqual([
+    "ben",
+    "xi",
+  ]);
 });

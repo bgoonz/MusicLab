@@ -67,6 +67,22 @@ export function createRandom(next: () => number = Math.random) {
       return item;
     },
 
+    /**
+     * An item other than `previous`, or undefined when there is none: something due for review, say, that
+     * isn't what was only just answered. `same` tells which items count as the same one.
+     */
+    pickOther<T, P = T>(
+      items: readonly T[],
+      previous: P | null | undefined,
+      same: (item: T, previous: P) => boolean = Object.is,
+    ): T | undefined {
+      const others =
+        previous === null || previous === undefined
+          ? items
+          : items.filter((item) => !same(item, previous));
+      return others.length ? random.pick(others) : undefined;
+    },
+
     /** A shuffled copy. */
     shuffle<T>(items: readonly T[]): T[] {
       const copy = [...items];

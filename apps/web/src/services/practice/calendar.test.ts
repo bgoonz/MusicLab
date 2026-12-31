@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   addDays,
   addSlot,
+  atMidnight,
   changeWeek,
   readWeek,
   emptyWeek,
@@ -10,6 +11,9 @@ import {
   plannedLeft,
   practicedDays,
   putSlotBack,
+  sessionDay,
+  sessionsByDate,
+  toDateKey,
   removeSlot,
   sessionsForSlots,
   unplannedSessions,
@@ -606,6 +610,41 @@ describe("planner proposals", () => {
       expect(saved.title).toBe("Evening");
       expect(saved.drills[0]!.minutes).toBe(9);
     });
+
+    it("offline on an account, hands the one change over to be sent later", async () => {
+      const s = stores();
+      const routine = starterRoutine("g");
+      await s.routines.save(routine);
+      const edit = vi.fn(
+        async (_id: string, _opened: unknown, to: unknown) => to,
+      );
+      const patch = vi.spyOn(s.routines, "patch");
+      vi.spyOn(s.routines, "update").mockRejectedValue(
+        Object.assign(new Error("offline"), { code: "unavailable" }),
+      );
+      Object.assign(s.routines, { edit });
+      const first = routine.drills[0]!;
+      const result = await applyPlannerAction(
+        {
+          type: "adjust_drill",
+          routineId: routine.id,
+          drillId: first.id,
+          minutes: 9,
+        },
+        s,
+        "2026-12-01",
+      );
+      expect(result.ok).toBe(true);
+      expect(patch).not.toHaveBeenCalled();
+      const [id, opened, edited] = edit.mock.calls[0]! as unknown as [
+        string,
+        RoutineRecord,
+        RoutineRecord,
+      ];
+      expect(id).toBe(routine.id);
+      expect(opened.drills[0]!.minutes).toBe(first.minutes);
+      expect(edited.drills[0]!.minutes).toBe(9);
+    });
   });
 
   it("does not send free play (practice outside a routine) to the planner", () => {
@@ -819,4 +858,48 @@ describe("the planner's summary", () => {
     expect(text.length).toBeLessThanOrEqual(PLANNER_CONTEXT_MAX_CHARS);
     expect(JSON.parse(text).recentSessions[0].pickUp).toBe("note 0");
   });
+});
+
+describe("the day a session counts for", () => {
+  const at = (from: string, to: string) =>
+    ({
+      routineId: "scales",
+      startedAt: new Date(from).getTime(),
+      endedAt: new Date(to).getTime(),
+    }) as SessionRecord;
+
+  it("is the evening it began, not the next day whose plan it would tick", () => {
+    const late = at("2026-12-31T23:40:00", "2027-01-01T00:05:00");
+    expect([...sessionsByDate([late]).keys()]).toEqual(["2026-12-31"]);
+    expect(practicedDays([late], "2027-01-01", 1)).toBe(0);
+  });
+
+  it("is the day it ended when finished the next morning, or begun after midnight", () => {
+    expect(sessionDay(at("2026-12-31T20:00:00", "2027-01-01T07:00:00"))).toBe(
+      "2027-01-01",
+    );
+    expect(sessionDay(at("2027-01-01T00:30:00", "2027-01-01T01:00:00"))).toBe(
+      "2027-01-01",
+    );
+    expect(sessionDay(at("2026-12-29T23:00:00", "2027-01-01T01:00:00"))).toBe(
+      "2027-01-01",
+    );
+  });
+});
+
+it("tells a page left open at every midnight, until it stops waiting", () => {
+  vi.useFakeTimers({ now: new Date("2026-12-31T22:00:00") });
+  try {
+    const days: string[] = [];
+    const stop = atMidnight(() => days.push(toDateKey(new Date())));
+    vi.advanceTimersByTime(3 * 3_600_000);
+    expect(days).toEqual(["2027-01-01"]);
+    vi.advanceTimersByTime(24 * 3_600_000);
+    expect(days).toEqual(["2027-01-01", "2027-01-02"]);
+    stop();
+    vi.advanceTimersByTime(24 * 3_600_000);
+    expect(days).toHaveLength(2);
+  } finally {
+    vi.useRealTimers();
+  }
 });

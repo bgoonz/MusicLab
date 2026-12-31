@@ -131,3 +131,14 @@ it("doesn't say there is no activity when it couldn't be loaded", async () => {
   expect(text).toContain("Your credits didn't load.");
   expect(text).not.toContain("Nothing yet");
 });
+
+it("promises page help only with enough credits for a question", async () => {
+  const shown = async (availableMicro: number) => {
+    fake.reads = [{ ...before, availableMicro }];
+    const panel = await billing();
+    return JSON.stringify(byId(panel.result, "credits"));
+  };
+  expect(await shown(90_000)).toContain("Credits never expire.");
+  expect(await shown(90_000)).not.toContain("page help");
+  expect(await shown(100_000)).toContain("They pay for page help");
+});

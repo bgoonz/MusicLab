@@ -24,6 +24,15 @@ import {
 export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
   // ---------- <lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c|all|none" midi computer-keys="off"> ----------
   class Keyboard extends LabElement {
+    static observedAttributes = [
+      "from",
+      "to",
+      "octaves",
+      "labels",
+      "names",
+      "key",
+      "middle-c",
+    ];
     /** White keys narrower than this show a window of the keyboard with octave buttons instead. */
     static MIN_KEY = 32;
     #whites: number[] = [];
@@ -159,6 +168,8 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         for (const release of this.#releases.values()) release();
         this.#releases.clear();
         this.#holds.clear();
+        for (const key of this.querySelectorAll(".lab-key.pressed"))
+          key.classList.remove("pressed");
       });
       if (!this.hasAttribute("midi")) return;
       this.cleanups.push(
@@ -193,6 +204,65 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       );
     }
     protected build() {
+      this.addEventListener("click", (event) => {
+        const shift = (event.target as HTMLElement).closest<HTMLElement>(
+          "[data-shift]",
+        );
+        if (!shift || !this.contains(shift)) return;
+        // Read out for these buttons only: the music moves the window too, bar after bar.
+        const label = this.querySelector<HTMLElement>(".lab-keys-nav span")!;
+        label.setAttribute("aria-live", "polite");
+        this.#show(this.#start + Number(shift.dataset.shift));
+        setTimeout(() => label.removeAttribute("aria-live"), 1000);
+      });
+      this.addEventListener("pointerdown", (event) => {
+        const key = (event.target as HTMLElement).closest<HTMLElement>(
+          ".lab-key",
+        );
+        if (!key || !this.contains(key)) return;
+        const midi = Number(key.dataset.midi);
+        this.#press(midi);
+        // Only this finger's lift (or its cancelled touch) lets go of this key, not another finger's.
+        const release = (up: PointerEvent) => {
+          if (up.pointerId !== event.pointerId) return;
+          window.removeEventListener("pointerup", release);
+          window.removeEventListener("pointercancel", release);
+          this.#lift(midi);
+          emit(this, "note-off", this.#detail(midi, "pointer"));
+        };
+        window.addEventListener("pointerup", release);
+        window.addEventListener("pointercancel", release);
+        this.#play(key);
+      });
+      this.#draw();
+    }
+    /** Drawn afresh for the new range or labels: marks, held keys and, where it can, the octaves shown stay. */
+    attributeChangedCallback(_name: string, old: string | null, now: string) {
+      if (!this.built || old === now) return;
+      const marks = [...this.querySelectorAll<HTMLElement>(".lab-key")].flatMap(
+        (key) =>
+          MARKS.filter((mark) => key.classList.contains(mark)).map(
+            (mark) => [key.dataset.midi, mark] as const,
+          ),
+      );
+      const left = this.#shown ? this.#whites[this.#start]! : null;
+      this.#draw();
+      const at = (midi: number | string | undefined) =>
+        this.querySelector(`.lab-key[data-midi="${midi}"]`);
+      for (const [midi, mark] of marks) at(midi)?.classList.add(mark);
+      for (const midi of this.#holds.keys()) at(midi)?.classList.add("pressed");
+      if (left !== null && this.#whites.includes(left))
+        this.#show(this.#whites.indexOf(left));
+    }
+    #play(key: HTMLElement) {
+      const midi = Number(key.dataset.midi);
+      if (this.hasAttribute("sound"))
+        sound.note(midi, "4n", sound.pressTime(), {
+          instrument: this.#instrument(),
+        });
+      emit(this, "note", this.#detail(midi, "pointer"));
+    }
+    #draw() {
       const asked = toMidi(this.getAttribute("from") ?? "C4") ?? 60;
       const to = Math.max(
         asked,
@@ -202,9 +272,11 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       // A black key sits on the white key before it, so a range from F#3 is drawn from F3.
       const from = [1, 3, 6, 8, 10].includes(asked % 12) ? asked - 1 : asked;
       const labels = this.getAttribute("labels") ?? "c";
+      if (!this.#whites.length || from !== this.#from || to !== this.#to)
+        this.#base = startingC(from, to);
       this.#from = from;
       this.#to = to;
-      this.#base = startingC(from, to);
+      this.#shown = 0;
       const whites: number[] = [];
       for (let m = from; m <= to; m++)
         if (![1, 3, 6, 8, 10].includes(m % 12)) whites.push(m);
@@ -242,44 +314,6 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
       this.querySelector(".lab-keys-letters")!.addEventListener("click", () => {
         computerKeys.letters = !computerKeys.letters;
       });
-      this.addEventListener("click", (event) => {
-        const shift = (event.target as HTMLElement).closest<HTMLElement>(
-          "[data-shift]",
-        );
-        if (!shift || !this.contains(shift)) return;
-        // Read out for these buttons only: the music moves the window too, bar after bar.
-        const label = this.querySelector<HTMLElement>(".lab-keys-nav span")!;
-        label.setAttribute("aria-live", "polite");
-        this.#show(this.#start + Number(shift.dataset.shift));
-        setTimeout(() => label.removeAttribute("aria-live"), 1000);
-      });
-      const play = (key: HTMLElement) => {
-        const midi = Number(key.dataset.midi);
-        if (this.hasAttribute("sound"))
-          sound.note(midi, "4n", sound.pressTime(), {
-            instrument: this.#instrument(),
-          });
-        emit(this, "note", this.#detail(midi, "pointer"));
-      };
-      this.addEventListener("pointerdown", (event) => {
-        const key = (event.target as HTMLElement).closest<HTMLElement>(
-          ".lab-key",
-        );
-        if (!key || !this.contains(key)) return;
-        const midi = Number(key.dataset.midi);
-        this.#press(midi);
-        // Only this finger's lift (or its cancelled touch) lets go of this key, not another finger's.
-        const release = (up: PointerEvent) => {
-          if (up.pointerId !== event.pointerId) return;
-          window.removeEventListener("pointerup", release);
-          window.removeEventListener("pointercancel", release);
-          this.#lift(midi);
-          emit(this, "note-off", this.#detail(midi, "pointer"));
-        };
-        window.addEventListener("pointerup", release);
-        window.addEventListener("pointercancel", release);
-        play(key);
-      });
       // Arrow keys step a semitone (Up/Down an octave), bringing the octave window along.
       const keyAt = (midi: number) =>
         this.querySelector<HTMLElement>(`.lab-key[data-midi="${midi}"]`);
@@ -290,7 +324,7 @@ export function keyboard({ sound, midi }: Pick<Deps, "sound" | "midi">) {
         "Piano keys. Arrow keys move between notes, Enter or Space plays. The letter keys A to ' and W E T Y U O P play notes too; Z and X change octave.",
       );
       arrowKeys(keysView, ".lab-key", {
-        play,
+        play: (key) => this.#play(key),
         move: (key, pressed) => {
           const midi = Number(key.dataset.midi);
           const step = {

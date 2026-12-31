@@ -8,6 +8,7 @@ import {
   noteName,
   type TuningOptions,
 } from "../packages/sdk/src/theory/tuning";
+import { TUNER_INSTRUMENTS } from "../packages/sdk/src/theory/tuner-instruments";
 
 /**
  * The Drone's Measure my notes: its finish() (cut out of the template and run with stand-ins for the
@@ -105,7 +106,9 @@ describe("Drone: the names of your notes", () => {
       names: "letter",
     };
     const tuning = runScript(
-      `${cutScript("chromatic-tuner.html", "const KEY_NAME =")}
+      `${cutScript("chromatic-tuner.html", "const TENOR_SAX =")} ${cutScript("chromatic-tuner.html", "const BARITONE_SAX =")}
+       ${cutScript("chromatic-tuner.html", "const LOW_SAXES =")}
+       ${cutScript("chromatic-tuner.html", "const KEY_NAME =")}
        ${cutScript("chromatic-tuner.html", "const tuning = () =>")} return tuning();`,
       { $: (id: string) => ({ value: fields[id] }) },
     ) as TuningOptions;
@@ -118,6 +121,9 @@ describe("Drone: the names of your notes", () => {
     expect(name(66, "D")).toBe("F♯4");
     // A trumpet over concert E♭ reads F major: concert A♭ is its B♭.
     expect(name(68, "Eb", "Bb")).toBe("B♭4");
+    // The low saxes read the same names an octave up.
+    expect(name(56, "Eb", "Bb-tenor")).toBe("B♭4");
+    expect(name(48, "Eb", "Eb-baritone")).toBe("A4");
   });
 });
 
@@ -261,7 +267,7 @@ describe("Drone: what it says", () => {
     const shown = (transpose: string) => {
       const $ = fields(transpose);
       runScript(
-        `${["const KEY_NAME =", "const tuning = () =>", "function yours(", "function label("].map(cutDrone).join("\n")} label();`,
+        `const TENOR_SAX = 14, BARITONE_SAX = 21; ${["const LOW_SAXES =", "const KEY_NAME =", "const tuning = () =>", "function yours(", "function label("].map(cutDrone).join("\n")} label();`,
         {
           $,
           pitches: () => ["130.813Hz"],
@@ -285,10 +291,12 @@ describe("Drone: what it says", () => {
   const summary = (head: string, over: Record<string, unknown>) => {
     let said: string | null = null;
     runScript(
-      `${cutDrone("const droned =")} ${cutDrone(`function ${head}(`)} ${head}();`,
+      `${cutDrone("const sounded =")} ${cutDrone("const droned =")} ${cutDrone(`function ${head}(`)} ${head}();`,
       {
         $: fields(),
         tones: [],
+        drones: [],
+        droneNotes: new Set(["A"]),
         paced: 0,
         droneSeconds: 0,
         tuning: () => ({}),
@@ -310,12 +318,231 @@ describe("Drone: what it says", () => {
   });
   it("calls a note close to its place in tune, and one tone a tone", () => {
     const tone = (offset: number) => ({
-      tones: [{ midi: 57, offset, wobble: 2 }],
+      tones: [{ midi: 57, offset, wobble: 2, over: "A (just)" }],
       byNote: () => [{ midi: 57, offset }],
     });
     expect(summary("reportTones", tone(0))).toBe(
       "1 long tone over A (just), avg 0¢ off; A sits in tune",
     );
     expect(summary("reportTones", tone(-9))).toContain("A sits 9¢ flat");
+  });
+});
+
+describe("Tuner: what it listens for and what it says", () => {
+  const FILE = "chromatic-tuner.html";
+  const cutTuner = (...heads: string[]) =>
+    heads
+      .map((head) => cutScript(FILE, head, "function tunerMode("))
+      .join("\n");
+  /** The tuner's settings and what apply() hands to <lab-tuner>. */
+  function tuner(chosen: Record<string, unknown>) {
+    const fields: Record<string, any> = {
+      reference: { value: 440 },
+      accidentals: { value: "key" },
+      target: { value: "" },
+      tolerance: { value: 10 },
+      hold: { checked: false },
+      tuning: { textContent: "" },
+      instrument: { value: "chromatic" },
+      ...chosen,
+    };
+    const set: Record<string, string | undefined> = {};
+    const tool = runScript(
+      `const TENOR_SAX = 14, BARITONE_SAX = 21;
+       ${cutTuner("const WRITTEN_ABOVE =", "const writtenAbove =", "const wind =", "const INSTRUMENTS =", "const spell =", "const accidentals =", "const chosen =", "const holding =", "const target =", "function options(", "function describe(", "function showTuning(", "function apply(")}
+       const nameTargets = () => {}, relabel = () => {}, reference = () => ({});
+       apply(); return { options, writtenAbove, INSTRUMENTS };`,
+      {
+        $: (id: string) => (fields[id] ??= {}),
+        targetName: () => "",
+        document: { querySelectorAll: () => [] },
+        tuner: {
+          setAttribute: (name: string, value: string) => (set[name] = value),
+          removeAttribute: (name: string) => (set[name] = undefined),
+        },
+        lab: {
+          tuning: { instruments: TUNER_INSTRUMENTS, name: noteName, set() {} },
+        },
+      },
+    );
+    return { ...tool, set, shown: fields.tuning.textContent as string };
+  }
+
+  it("takes any note while holding one, whatever the instrument", () => {
+    const violin = { instrument: { value: "violin" } };
+    expect(tuner(violin).set.instrument).toBe("violin");
+    const held = tuner({ ...violin, hold: { checked: true } });
+    expect(held.set.instrument).toBe("chromatic");
+    expect(held.shown).toBe("Hold any note in tune");
+  });
+
+  it("reads the low saxes an octave above the others in their key", () => {
+    const written = (id: string) => {
+      const { options, writtenAbove } = tuner({ instrument: { value: id } });
+      return [writtenAbove(), noteName(48, options())];
+    };
+    expect(written("bb-wind")).toEqual([2, "D3"]);
+    expect(written("bb-tenor")).toEqual([14, "D4"]);
+    expect(written("eb-wind")).toEqual([9, "A3"]);
+    expect(written("eb-baritone")).toEqual([21, "A4"]);
+  });
+
+  it("names a guitar tuned a half step down in flats, unless sharps were chosen", () => {
+    const guitar = { instrument: { value: "guitar-flat" } };
+    const flat = tuner(guitar);
+    expect(flat.set.accidentals).toBe("flat");
+    expect(flat.shown).toBe("E♭2 · A♭2 · D♭3 · G♭3 · B♭3 · E♭4");
+    expect(
+      tuner({ ...guitar, accidentals: { value: "sharp" } }).set.accidentals,
+    ).toBe("sharp");
+  });
+
+  const result = (over: Record<string, unknown>) => {
+    let sent: { summary: string; reps?: number } | null = null;
+    runScript(`${cutTuner("function place(", "function report(")} report();`, {
+      inTuneMs: 37_000,
+      closest: 1,
+      heardOn: new Set(["Chromatic, Any note at A4 440 Hz"]),
+      holds: [],
+      chosen: () => ({ group: "Chromatic", label: "Any note" }),
+      $: () => ({ value: 440 }),
+      target: () => "C4",
+      lab: { result: (r: typeof sent) => (sent = r) },
+      ...over,
+    });
+    return sent as unknown as { summary: string; reps?: number };
+  };
+  it("counts long tones as reps, never seconds", () => {
+    expect(result({}).reps).toBeUndefined();
+    const holds = [
+      { seconds: 12, target: "A3" },
+      { seconds: 3, target: "C4" },
+    ];
+    expect(result({ holds }).reps).toBe(2);
+  });
+  it("names the longest hold's own target, and a tuning only when there was one", () => {
+    const holds = [
+      { seconds: 12, target: "A3" },
+      { seconds: 3, target: "C4" },
+    ];
+    expect(result({ holds }).summary).toBe(
+      "Chromatic, Any note at A4 440 Hz, 37.0 s in tune; 2 long tones, longest 12.0 s on A3",
+    );
+    expect(result({ heardOn: new Set(["a", "b"]) }).summary).toBe(
+      "Several tunings, 37.0 s in tune",
+    );
+  });
+});
+
+describe("Drone: its result", () => {
+  const FILE = "chromatic-tuner.html";
+  const cutDrone = (...heads: string[]) =>
+    heads
+      .map((head) => cutScript(FILE, head, "function droneMode("))
+      .join("\n");
+  function drone() {
+    const hold = new Map<string, () => void>();
+    const every: (() => void)[] = [];
+    const page = {
+      now: 0,
+      fields: {
+        hold: {
+          value: 4,
+          addEventListener: (type: string, run: () => void) =>
+            hold.set(type, run),
+        },
+        pace: { checked: true },
+        name: { textContent: "A" },
+      } as Record<string, any>,
+      said: "",
+      reps: 0,
+      setHold(value: number) {
+        page.fields.hold.value = value;
+        hold.get("input")!();
+      },
+      /** Time passes, as the page's own timer sees it. */
+      run(seconds: number) {
+        for (let i = 0; i < seconds * 2; i++) {
+          page.now += 500;
+          for (const tick of every) tick();
+        }
+      },
+    };
+    const scope: Record<string, any> = {
+      $: (id: string) => page.fields[id],
+      performance: { now: () => page.now },
+      setInterval: (run: () => void) => every.push(run),
+      stepKeys: () => {},
+      persist: () => {},
+      tones: [],
+      playing: true,
+      drones: [{}],
+      droneStart: 0,
+      cycleStart: 0,
+      lab: {
+        result: (r: { summary: string; reps: number }) => {
+          page.said = r.summary;
+          page.reps = r.reps;
+        },
+      },
+    };
+    runScript(
+      cutDrone(
+        "const BREATHE_SECONDS =",
+        "let paced =",
+        "const droneNotes =",
+        "let lastReport =",
+        "const sounded =",
+        "const droned =",
+        "function report(",
+        "setInterval(",
+        "function countPaced(",
+        "function restartPacing(",
+        '$("hold").addEventListener("input"',
+      ),
+      scope,
+    );
+    return page;
+  }
+  it("is told while it plays, not only at Stop", () => {
+    const page = drone();
+    page.fields.pace.checked = false;
+    page.run(120);
+    expect(page.said).toBe("Drone on A for 2 min");
+  });
+  it("keeps the tones already paced when the length changes", () => {
+    const page = drone();
+    page.run(60);
+    expect(page.reps).toBe(9);
+    page.setHold(20);
+    page.run(5);
+    expect(page.reps).toBe(9);
+    page.run(20);
+    expect(page.reps).toBe(10);
+  });
+  it("names no note when it sounded several", () => {
+    let said = "";
+    runScript(`${cutDrone("const droned =", "function report(")} report();`, {
+      $: () => ({ textContent: "Eb", value: 8 }),
+      tones: [],
+      drones: [],
+      paced: 0,
+      droneNotes: new Set(["A", "B♭", "E♭"]),
+      sounded: () => 300,
+      lab: { result: (r: { summary: string }) => (said = r.summary) },
+    });
+    expect(said).toBe("Drone on 3 notes for 5 min");
+  });
+  it("says why a tone too short to measure isn't on the map", () => {
+    const last = { textContent: "" };
+    const short = (seconds: number) =>
+      runScript(`${cutDrone("function finish(")} finish();`, {
+        tone: { midi: 69, start: 1, last: 1 + seconds },
+        $: (id: string) => (id === "last" ? last : { value: 8 }),
+      });
+    short(0.4);
+    expect(last.textContent).toBe("");
+    short(5.2);
+    expect(last.textContent).toBe("Held 5.2 s. Hold it for 8 s to measure it.");
   });
 });

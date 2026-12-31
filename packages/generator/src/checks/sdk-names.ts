@@ -212,6 +212,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "next",
       "pick",
       "pickNew",
+      "pickOther",
       "sample",
       "seeded",
       "shuffle",

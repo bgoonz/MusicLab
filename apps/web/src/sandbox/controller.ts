@@ -342,6 +342,9 @@ const OPEN_FILE_ANSWER_MS = 5_000;
  */
 export const READY_AFTER_LOAD_MS = 3_000;
 
+/** A start limit that fires this long after it was due: the page was suspended meanwhile. */
+const BOOT_LATE_MS = 2_000;
+
 /**
  * What a musician reads when the sandbox didn't start: no server names or commands. A development
  * build adds what the developer needs.
@@ -409,6 +412,7 @@ export class SandboxController {
   /** Whether the page was loaded again after it loaded without saying ready. */
   #retried = false;
   #bootTimer = 0;
+  #dropLastSave = false;
   /** When the tool said it had loaded (performance.now()), or null before. */
   #loadedAt: number | null = null;
   #startErrorSent = false;
@@ -514,6 +518,7 @@ export class SandboxController {
     this.#iframe = iframe;
 
     window.addEventListener("message", this.#onMessage);
+    window.addEventListener("visibilitychange", this.#onVisible);
     // Listeners go on before src is set, so the first load event is always the sandbox page.
     iframe.addEventListener("load", this.#onLoad);
     if (!early) {
@@ -609,8 +614,15 @@ export class SandboxController {
 
   #startBootTimer() {
     window.clearTimeout(this.#bootTimer);
+    const due = performance.now() + this.#options.bootTimeoutMs;
     this.#bootTimer = window.setTimeout(() => {
       if (!this.#ready && this.#status === "booting") {
+        // Out of sight, or suspended with the app until long after it was due: that time doesn't count.
+        if (
+          document.visibilityState === "hidden" ||
+          performance.now() > due + BOOT_LATE_MS
+        )
+          return this.#startBootTimer();
         this.#halt(
           "unavailable",
           didNotStartReason(this.#options.sandboxOrigin),
@@ -619,6 +631,16 @@ export class SandboxController {
     }, this.#options.bootTimeoutMs);
     this.#timers.push(this.#bootTimer);
   }
+
+  /** Back in view while still starting: a fresh limit, as nothing loads while a phone's app is away. */
+  #onVisible = () => {
+    if (
+      document.visibilityState === "visible" &&
+      !this.#ready &&
+      this.#status === "booting"
+    )
+      this.#startBootTimer();
+  };
 
   /**
    * The sandbox page loaded but never said ready (READY_AFTER_LOAD_MS): load it once more. No tool code has
@@ -841,8 +863,12 @@ export class SandboxController {
     });
   }
 
-  /** Stop the tool. Initiated by the app, so it emits no status event. */
-  dispose() {
+  /**
+   * Stop the tool. Initiated by the app, so it emits no status event. `lastSave` false: what it still had to save
+   * is dropped (Reset), also when it is disposed again.
+   */
+  dispose({ lastSave = true } = {}) {
+    if (!lastSave) this.#dropLastSave = true;
     this.#phone?.removeEventListener("change", this.#onPhone);
     this.#teardown();
     if (this.#status === "booting" || this.#status === "running")
@@ -874,13 +900,14 @@ export class SandboxController {
       waiting.reject(new Error("The tool closed."));
     this.#snapshots.clear();
     window.removeEventListener("message", this.#onMessage);
+    window.removeEventListener("visibilitychange", this.#onVisible);
     this.#iframe.removeEventListener("load", this.#onLoad);
     for (const timer of this.#timers) {
       window.clearTimeout(timer);
       window.clearInterval(timer);
     }
     this.#timers = [];
-    this.#acceptLastSave();
+    if (!this.#dropLastSave) this.#acceptLastSave();
     // Removing the iframe destroys its browsing context, including a frozen or navigated page.
     this.#iframe.remove();
   }

@@ -16,6 +16,23 @@ describe("Shapes", () => {
     ]);
   });
 
+  it("names the instrument only when the answers were all on one", () => {
+    const summary = (...playedOn: string[]) => {
+      let said = "";
+      runScript(`${cutScript(FILE, "function report(")} report();`, {
+        ...{ correct: 5, attempts: 6, sessionBest: 3, topChallenge: 0 },
+        instrumentId: "bass",
+        playedOn: new Set(playedOn),
+        missed: new Map(),
+        rightItems: new Set(),
+        lab: { result: (r: { summary: string }) => (said = r.summary) },
+      });
+      return said;
+    };
+    expect(summary("bass")).toContain("5 of 6 on the bass right");
+    expect(summary("guitar", "bass")).toContain("5 of 6 on 2 instruments");
+  });
+
   it("names a best of 0 after a challenge with nothing right", () => {
     const feedback = standIn();
     runScript(`${cutScript(FILE, "function endChallenge(")} endChallenge();`, {

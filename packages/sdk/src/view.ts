@@ -1,4 +1,5 @@
 import type { InputEvent, RequestMethod } from "@practice-lab/protocol";
+import { tell } from "./listeners";
 
 /**
  * `lab.view`: ask the app to show the tool full page. The tool's frame then covers the window (on an
@@ -25,7 +26,7 @@ export function createView(
     fullPage = on;
     if (typeof document !== "undefined")
       document.documentElement.toggleAttribute("data-lab-full-page", on);
-    for (const listener of listeners) listener(on);
+    tell(listeners, on);
   };
   onInput((event) => {
     if (event.kind === "view") set(event.fullPage);

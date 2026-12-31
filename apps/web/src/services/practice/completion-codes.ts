@@ -89,11 +89,8 @@ export function scoresFrom(
     const attempts = count(outcome.result?.attempts);
     const reps = count(outcome.result?.reps);
     const title = outcome.title.trim().slice(0, SCORE_TITLE);
-    if (
-      !title ||
-      (correct === undefined && attempts === undefined && reps === undefined)
-    )
-      continue;
+    // All zero is nothing done (an only pass that was undone), not a score.
+    if (!title || !(correct || attempts || reps)) continue;
     scores.push({
       title,
       ...(correct !== undefined ? { correct } : {}),
@@ -149,6 +146,10 @@ export function describeScore(score: DrillScore): string {
   return `${score.title}: ${parts.join(", ")}`;
 }
 
+/** How long a code says the routine was open, in whole minutes. */
+export const signedTime = (seconds: number) =>
+  seconds < 60 ? "under 1 min" : `at least ${Math.floor(seconds / 60)} min`;
+
 /**
  * What a teacher reads about a checked code for one of their routines: a sentence, and for codes
  * that carry scores, one line per drill.
@@ -168,14 +169,13 @@ export function describeCode(
     return { ok: false, text: "This code is for a different routine." };
   if (expectedUid && result.uid !== expectedUid)
     return { ok: false, text: "This code belongs to a different student." };
-  const minutes = Math.floor((result.seconds ?? 0) / 60);
   const when = result.at
     ? new Date(result.at).toLocaleString(intlLocale(), {
         dateStyle: "medium",
         timeStyle: "short",
       })
     : "";
-  const report = `Signed time report: at least ${minutes} min with “${
+  const report = `Signed time report: ${signedTime(result.seconds ?? 0)} with “${
     result.title ?? "this routine"
   }” open${when ? `, finished ${when}` : ""}.`;
   const scores = Array.isArray(result.results)

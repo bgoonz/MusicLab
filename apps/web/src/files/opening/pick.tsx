@@ -17,7 +17,7 @@ import {
 } from "../storage/location";
 import { eligibleFiles } from "./eligible";
 import { cloudProblem, readEntry } from "./read-entry";
-import type { FileEntry, FileStore } from "../store";
+import { partKey, type FileEntry, type FileStore } from "../store";
 import { useAllFiles, useFilesState } from "../useFiles";
 import styles from "./pick.module.css";
 
@@ -128,10 +128,10 @@ export function PickFileDialog({
   const choosy = acceptParts(accept).length > 0;
   const shown = useMemo(() => {
     if (!eligible) return [];
-    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = partKey(query).split(/\s+/).filter(Boolean);
     if (!terms.length) return eligible;
     return eligible.filter((file) => {
-      const text = `${file.name} ${placeText(file.path)}`.toLowerCase();
+      const text = partKey(`${file.name} ${placeText(file.path)}`);
       return terms.every((term) => text.includes(term));
     });
   }, [eligible, query]);

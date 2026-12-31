@@ -112,6 +112,35 @@ export function letterNear(
   return pitchAtStep(octave * 7 + index, key);
 }
 
+/**
+ * The note a typed letter means: A to G, or with `names` "german" also H, B natural, and there B is B flat.
+ * Null for any other key.
+ */
+export function typedLetter(key: string, names?: string | null) {
+  const letter = key.toUpperCase();
+  if (names === "german" && letter === "H") return { letter: "B", flat: false };
+  if (!/^[A-G]$/.test(letter)) return null;
+  return names === "german" && letter === "B"
+    ? { letter, flat: true }
+    : { letter };
+}
+
+/** The pitch a typed letter writes, near the last note; German B and H are B flat and B natural in any key. */
+export function typedPitch(
+  typed: { letter: string; flat?: boolean },
+  ...where: [
+    near: string | null,
+    clef: Clef | string | null | undefined,
+    key: string | null | undefined,
+  ]
+) {
+  const pitch = letterNear(typed.letter, ...where);
+  if (typed.flat) return withAccidental(pitch, "b");
+  return typed.flat === false && Note.get(pitch).alt < 0
+    ? withAccidental(pitch, "n")
+    : pitch;
+}
+
 /** The same note with a sharp, flat or natural ("n"). */
 export function withAccidental(pitch: string, accidental: "#" | "b" | "n") {
   const note = Note.get(pitch);

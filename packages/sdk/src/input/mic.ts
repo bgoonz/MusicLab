@@ -3,6 +3,7 @@ import { tune, type TuningOptions } from "../theory/tuning";
 import { describePitch, type Onset, type PitchReading } from "./analysis";
 import { clampLatencyMs, type CalibrationResult } from "./calibration";
 import { wallClockToAudioTime } from "./time";
+import { tell } from "../listeners";
 
 export interface TimedPitch extends PitchReading {
   /** Audio-clock time of the reading, on the same timeline as clock callbacks. */
@@ -77,13 +78,13 @@ export function createMic(
       latest = null;
       level = 0;
     }
-    for (const listener of stateListeners) listener(next);
+    tell(stateListeners, next);
   };
 
   host.onInput((event) => {
     switch (event.kind) {
       case "chord-pitches":
-        for (const listener of chordListeners) listener(event.midi);
+        tell(chordListeners, event.midi);
         break;
       case "pitch": {
         // With lab.tuning set, note, midi and cents follow its reference and temperament, plus name and written.
@@ -95,7 +96,7 @@ export function createMic(
           ...described,
           time: wallClockToAudioTime(event.at) - correction(),
         };
-        for (const listener of pitchListeners) listener(latest);
+        tell(pitchListeners, latest);
         break;
       }
       case "silence":
@@ -108,7 +109,7 @@ export function createMic(
         };
         // From an app older than 10 December 2026 there's no brightness.
         if (typeof event.bright === "number") onset.bright = event.bright;
-        for (const listener of onsetListeners) listener(onset);
+        tell(onsetListeners, onset);
         break;
       }
       case "level":

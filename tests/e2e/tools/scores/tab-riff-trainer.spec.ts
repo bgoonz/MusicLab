@@ -113,6 +113,6 @@ test("the import form starts at the first bars with notes and says when the chos
   await page.getByTestId("excerpt-to").selectOption({ label: "1" });
   await expect(page.getByTestId("excerpt-save")).toBeDisabled();
   await expect(page.getByTestId("excerpt-empty")).toHaveText(
-    "Bars 1–1 have no notes in this part: choose other bars.",
+    "Bar 1 has no notes in this part: choose other bars.",
   );
 });

@@ -211,6 +211,8 @@ export function ToolCard({
     try {
       const version = await tools.current(tool.id);
       if (version) await downloadTool(version.tool);
+      else
+        showNotice(t("“{title}” couldn't be exported.", { title: tool.title }));
     } catch (error) {
       showNotice(explainActionError(t("The export didn't finish."), error));
     }
@@ -282,7 +284,7 @@ export function ToolCard({
             {t("Remove the picture")}
           </MenuItem>
         )}
-      <MenuItem onSelect={() => void exportFile()}>
+      <MenuItem testId="card-export" onSelect={() => void exportFile()}>
         {t("Export tool file")}
       </MenuItem>
       <MenuItem

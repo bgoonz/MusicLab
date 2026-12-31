@@ -16,7 +16,7 @@ import {
   type SavedVideo,
   type VideoResources,
 } from "../services/tools/youtube-library";
-import { sentOrQueued } from "../services/queued-write";
+import { sentOrQueued, stillThere } from "../services/queued-write";
 import { PlaylistLibrary } from "../videos/PlaylistLibrary";
 import {
   explainVideoError,
@@ -113,8 +113,12 @@ function YouTubeLibrary() {
     ) {
       throw new Error(t("This video is already in your library."));
     }
+    const stored = existing && (await stillThere(videos, existing));
+    if (existing && !stored)
+      throw new Error(t("This video was removed from your library."));
     const label = sharedCategory(items ?? [], id, category);
     const next: SavedVideo = {
+      ...stored,
       id,
       videoId,
       title,

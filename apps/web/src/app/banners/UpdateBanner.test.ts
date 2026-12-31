@@ -10,6 +10,11 @@ vi.mock("./offline", () => ({
   useOnline: () => true,
 }));
 const database = vi.hoisted(() => ({ end: () => {} }));
+const recovery = vi.hoisted(() => ({ stuck: false }));
+vi.mock("../chunk-recovery", async (original) => ({
+  ...(await original<typeof import("../chunk-recovery")>()),
+  isStuck: () => recovery.stuck,
+}));
 vi.mock("../../services/firebase", () => ({
   databaseEnded: () => false,
   onDatabaseEnded: (listener: () => void) => {
@@ -30,4 +35,11 @@ it("offers to reload once another tab has ended the database here", async () => 
   );
   expect(shown).toContain("Your account changed in another tab.");
   expect(shown).toContain("Reload");
+});
+
+it("says to let a build finish before the reload, without promising it is kept", () => {
+  recovery.stuck = true;
+  const shown = JSON.stringify(mount(UpdateBanner).result);
+  recovery.stuck = false;
+  expect(shown).toContain("If a tool is being built, wait for it to finish");
 });

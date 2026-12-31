@@ -1,3 +1,5 @@
+import { wholeText } from "@practice-lab/generator";
+
 /**
  * The publish-time check (decision 7): before a tool goes into the community, a low-cost model
  * reads its title, description and visible text and says whether it's fine, worth a human look,
@@ -49,7 +51,7 @@ export function moderationPrompt(
     },
     {
       role: "user",
-      content: `Title: ${input.title.slice(0, MODERATION_LIMITS.title)}\nDescription: ${input.description.slice(0, MODERATION_LIMITS.description)}\nText and links in the tool:\n${input.text.slice(0, MODERATION_LIMITS.text)}`,
+      content: `Title: ${wholeText(input.title, MODERATION_LIMITS.title)}\nDescription: ${wholeText(input.description, MODERATION_LIMITS.description)}\nText and links in the tool:\n${wholeText(input.text, MODERATION_LIMITS.text)}`,
     },
   ];
 }

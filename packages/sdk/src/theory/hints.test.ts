@@ -720,3 +720,15 @@ describe("chord answers written with ♯ and ♭ (bug hunt U)", () => {
     ).toBe("");
   });
 });
+
+describe("noteInKey says what is wrong with the note", () => {
+  it.each([
+    ["F#", "F", "G", "F♯ is the 7th of G major; F is a half step too low."],
+    ["Bb", "B", "F", "B♭ is the 4th of F major; B is a half step too high."],
+    ["E", "D#", "C", "E is the 3rd of C major; D♯ isn't in the key."],
+    ["E", "D", "C", "E is the 3rd of C major; D is the 2nd."],
+    ["C", "G#", "Am", "C is the 3rd of A minor; G♯ is the 7th."],
+  ])("%s, not %s, in %s", (right, pick, key, text) => {
+    expect(hint.noteInKey(right, pick, key)).toBe(text);
+  });
+});

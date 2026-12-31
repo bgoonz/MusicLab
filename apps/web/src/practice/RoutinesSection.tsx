@@ -16,6 +16,7 @@ import {
   type RoutineRecord,
   type SessionRecord,
 } from "../services/practice/routines";
+import { wasPracticed } from "../services/practice/calendar";
 import { sentOrQueued } from "../services/queued-write";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
@@ -78,7 +79,9 @@ export function RoutinesSection({
       (all) =>
         live &&
         setLast(
-          routineSessions(all).sort((a, b) => b.endedAt - a.endedAt)[0] ?? null,
+          routineSessions(all)
+            .filter(wasPracticed)
+            .sort((a, b) => b.endedAt - a.endedAt)[0] ?? null,
         ),
       () => {},
     );

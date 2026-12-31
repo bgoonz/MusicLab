@@ -11,13 +11,15 @@ import {
   type RetryPolicy,
   type Transcription,
 } from "@practice-lab/protocol";
-import { clickCountIn, countInBeats } from "../timing/count-in";
+import { countInBeats } from "../timing/count-in";
+import { beganAt, createCountIns, type CountInDeps } from "./count-in";
 
 export type {
   LooperLayer,
   LooperSources,
   LooperState,
 } from "@practice-lab/protocol";
+import { tell } from "../listeners";
 
 export interface LooperRecordOptions {
   /**
@@ -67,11 +69,9 @@ export interface LooperRecordOptions {
 
 type LayerRef = string | { id: string };
 
-export interface LooperDeps {
+export interface LooperDeps extends CountInDeps {
   /** The output delay in use (s), whether it was measured, and the browser's own figure. */
   delay?(): { offset: number; measured: boolean; browser: number };
-  /** Audio-clock time now (the scheduler's). */
-  now(): number;
   toWall(time: number): number;
   fromWall(ms: number): number;
   /** Wall-clock ms now. */
@@ -81,7 +81,6 @@ export interface LooperDeps {
   beatsPerBar(): number;
   /** lab.clock's next downbeat, or null when it isn't running. */
   nextDownbeat(): number | null;
-  click(time: number, accent: boolean): void;
 }
 
 const idOf = (layer: LayerRef) => {
@@ -134,9 +133,11 @@ export function createLooper(
   const peaks = new Map<string, { heard: string; list: Promise<number[]> }>();
   /** Counts what ends a recording, and each new one asked for: an older one no longer goes again. */
   let ends = 0;
+  const countIns = createCountIns(deps);
   if (allowed) {
     onInput((event) => {
       if (event.kind !== "looper") return;
+      const waited = state.status === "waiting";
       state = Object.freeze({
         ...event.state,
         layers: Object.freeze(
@@ -144,7 +145,13 @@ export function createLooper(
         ),
       }) as LooperState;
       follow(state);
-      for (const listener of listeners) listener(state);
+      // Ended in the app before the layer began.
+      if (
+        waited &&
+        !["waiting", "recording", "overdubbing"].includes(state.status)
+      )
+        countIns.cancel();
+      tell(listeners, state);
     });
   }
 
@@ -168,6 +175,7 @@ export function createLooper(
       );
     }
     const ask = () => request("looper", parsed.data);
+    if (ENDS.has(params.action)) countIns.cancel();
     // Turned away because the tool asked a lot this second: these can wait a moment and go again, so a quick
     // press of the pedal isn't lost. The others are commands in order, or have their time in them.
     if (ENDS.has(params.action) || inTime) ends += 1;
@@ -260,14 +268,17 @@ export function createLooper(
           'lab.looper.record: at is a time, "now", "bar", "loop" or "sound".',
         );
       const beats = sound ? 0 : countInBeats(options.countIn);
-      if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
+      const counting =
+        at === undefined && beats > 0 ? countIns.start(beats, bpm) : null;
+      at ??= counting?.at;
+      const startAt = at === undefined ? undefined : deps.toWall(at);
       // With its start still ahead (a count-in, the loop's next top) or waiting for a sound, it can go again: a
       // press soon after the tool opened was turned away after the microphone had opened, and nothing was recorded.
       const inTime = () =>
         sound || (at !== undefined && at - deps.now() > RECORD_AGAIN_S);
       const command: LooperRequest = {
         action: "record",
-        ...(at === undefined ? {} : { startAt: deps.toWall(at) }),
+        ...(startAt === undefined ? {} : { startAt }),
         ...(first
           ? {
               bars: options.bars ?? null,
@@ -297,11 +308,17 @@ export function createLooper(
           : {}),
         ...(!first && options.systemCancel ? { systemCancel: true } : {}),
       };
-      const result = (await send(command, inTime)) as {
-        id: string;
-        startAt: number;
+      const result = (await send(command, inTime).catch((error: unknown) => {
+        counting?.cancel(); // no layer: no more clicks for it
+        throw error;
+      })) as { id: string; startAt: number };
+      return {
+        id: result.id,
+        at:
+          at === undefined || startAt === undefined
+            ? deps.fromWall(result.startAt)
+            : beganAt(at, startAt, result.startAt),
       };
-      return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
     },
     /**
      * End the recording now and keep playing; closes a free loop (its length rounded to the beat unless

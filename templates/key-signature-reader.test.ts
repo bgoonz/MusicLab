@@ -12,7 +12,7 @@ describe("Key Signatures, Write: the keys it reports", () => {
   function write(review: string[] = []) {
     const result = vi.fn();
     const scope: Record<string, any> = {
-      lab: { result, review, random: { chance: () => true, pick: first } },
+      lab: { result, review, random: { chance: () => true, pickOther: first } },
       attempts: 0,
       correct: 0,
       streak: 0,

@@ -18,7 +18,7 @@ vi.mock("../app/services", () => {
   const user = { id: "u1", name: "Ana", isGuest: false };
   const services = {
     community: { canWrite: () => false },
-    tools: {},
+    tools: { current: async () => null },
     auth: { idToken: async () => null },
     user,
   };
@@ -133,4 +133,11 @@ it("offers neither where the picture isn't shown, and no drawing signed out or w
     expect(t.item("card-redraw")).toBeNull();
     expect(t.item("card-remove-picture")).not.toBeNull();
   }
+});
+
+it("says so when the tool to export can't be read", async () => {
+  const t = card();
+  await t.settle();
+  await t.press("card-export");
+  expect(currentUndo()?.message).toBe("“Drone” couldn't be exported.");
 });

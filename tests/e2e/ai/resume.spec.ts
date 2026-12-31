@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { runTool, toolFile, toolFrame } from "../helpers";
+import { passMinutes, runTool, toolFile, toolFrame } from "../helpers";
 
 declare global {
   interface Window {
@@ -265,9 +265,7 @@ test.describe("Practiced says practice, Opened says opened", () => {
     const view = toolFrame(page);
     await view.getByRole("button", { name: "Play" }).press("Enter");
     await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
-    await page.evaluate(() => {
-      window.__skewMs += 5 * 60_000;
-    });
+    await passMinutes(page, 5);
     await view.getByRole("button", { name: "Stop" }).press("Enter");
     await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
     // Let the session record reach the store (the guest's IndexedDB). The app makes the database when it first saves:

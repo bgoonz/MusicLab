@@ -1,5 +1,8 @@
 import { INPUT_CHANNELS_MAX } from "@practice-lab/protocol";
-import { countingMicFailures, type MicFailureReport } from "../analytics/failures";
+import {
+  countingMicFailures,
+  type MicFailureReport,
+} from "../analytics/failures";
 import { openDefaultInput, phoneMicEnv } from "./phone-mic";
 import { mediaDevicesOrThrow, rawAudio, stopTracks } from "./raw-mic";
 
@@ -163,6 +166,8 @@ export async function openRecordInput(
   const destination = context.createMediaStreamDestination();
   destination.channelCount = 1;
   mono.connect(destination);
+  // A device pulled out ends its own track, not the graph's: a take would go on recording silence.
+  track?.addEventListener("ended", () => stopTracks(destination.stream));
   let analyser: AnalyserNode | null = null;
   let buffer: Float32Array<ArrayBuffer> | null = null;
   if (options.meter) {

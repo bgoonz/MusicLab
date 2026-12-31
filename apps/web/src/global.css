@@ -376,12 +376,16 @@ html.native-app
     top: 12px;
   }
 }
-@media (max-width: 960px), (max-height: 500px) {
-  /* The top bar stays put while the page scrolls, and the page leaves room for the tab bar (TabBar.module.css). */
+/* The top bar stays put while the page scrolls. Not in landscape: Back, Share and ? scroll away there, and the bar with
+   them (Sidebar.module.css). */
+@media (max-width: 960px) and (min-height: 501px) {
   html.native-app [data-testid="app-header"] {
     position: sticky;
     top: 0;
   }
+}
+@media (max-width: 960px), (max-height: 500px) {
+  /* The page leaves room for the tab bar (TabBar.module.css). */
   html.native-app body {
     padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom));
   }
@@ -435,7 +439,8 @@ li,
 :root {
   scrollbar-color: var(--line-strong) transparent;
 }
-button:hover:not(:disabled) {
+/* :where, so the rule weighs no more than it did. */
+button:hover:not(:disabled):where(:not([aria-disabled="true"])) {
   border-color: var(--ink);
 }
 /* Can't be pressed now: a grey fill and lighter words you can still read (over 4.5:1). :where, so a button with a
@@ -459,7 +464,7 @@ a.button.primary {
     inset 0 1px 0 rgb(255 255 255 / 0.35),
     0 1px 2px rgb(22 24 29 / 0.14);
 }
-button.primary:hover:not(:disabled),
+button.primary:hover:not(:disabled):where(:not([aria-disabled="true"])),
 a.button.primary:hover {
   background: var(--highlight-hover);
   color: var(--highlight-ink);
@@ -475,7 +480,9 @@ a.button {
     transform var(--dur-1) var(--ease-out);
 }
 /* translate, not transform, so a button a module positions with transform keeps its place when pressed. */
-:where(button, a.button):active:not(:disabled) {
+:where(button, a.button):active:not(:disabled):where(
+    :not([aria-disabled="true"])
+  ) {
   translate: 0 1px;
 }
 /* A primary button that can't be pressed yet is a quiet outline, not a grey slab. */
@@ -1310,7 +1317,9 @@ select {
   background: transparent;
   border-color: transparent;
 }
-:where(button, a.button).ghost:hover:not(:disabled) {
+:where(button, a.button).ghost:hover:not(:disabled):where(
+    :not([aria-disabled="true"])
+  ) {
   background: var(--surface-2);
   border-color: transparent;
 }
@@ -1361,7 +1370,7 @@ a.button svg {
   line-height: 1;
   position: relative;
 }
-.icon-button:hover:not(:disabled) {
+.icon-button:hover:not(:disabled):where(:not([aria-disabled="true"])) {
   color: var(--ink);
 }
 .icon-button.ghost {

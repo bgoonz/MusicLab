@@ -7,6 +7,7 @@ import {
   type InputEvent,
   type RequestMethod,
 } from "@practice-lab/protocol";
+import { tell } from "../listeners";
 
 const EMPTY: AudioState = {
   loaded: false,
@@ -38,7 +39,7 @@ export function createAudio(
       if (event.state.peaks) peaks = Object.freeze([...event.state.peaks]);
       const { peaks: _peaks, ...rest } = event.state;
       state = Object.freeze({ ...rest });
-      for (const listener of listeners) listener(state);
+      tell(listeners, state);
     });
   }
 

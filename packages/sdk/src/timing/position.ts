@@ -63,7 +63,8 @@ export interface RangeOptions {
 }
 
 export type TempoPlan =
-  { start?: number; step: number; to?: number } | { passes: number[] };
+  | { start?: number; step: number; to?: number }
+  | { passes: number[] };
 
 /** Turn range options into ticks, validating them. `spans` (from meterSpans) follows meter changes. Pure. */
 export function resolveRange(
@@ -114,6 +115,35 @@ export function resolveRange(
   if (length === null && repeat !== Infinity)
     throw new RangeError("setRange: repeat needs a length (bars or beats)");
   return { start: barTick(bar) + beat * perBeat, length, repeat };
+}
+
+/**
+ * Where each pass of a range starts, and the beat it ends before (beat 0 when it ends with a bar line);
+ * null for a range that doesn't loop. `meterOf` gives each bar's meter. Pure.
+ */
+export function passEdges(
+  options: RangeOptions | null | undefined,
+  meterOf: (bar: number) => Meter,
+): {
+  from: { bar: number; beat: number };
+  to: { bar: number; beat: number };
+} | null {
+  if (!options || (options.bars === undefined && options.beats === undefined))
+    return null;
+  const bar =
+    typeof options.from === "object" ? options.from.bar : (options.from ?? 0);
+  const beat = typeof options.from === "object" ? (options.from.beat ?? 0) : 0;
+  // In quarter notes: a pass can go through several meters.
+  const quarters = (n: number) => (meterOf(n).beats * 4) / meterOf(n).unit;
+  let left = ((beat + (options.beats ?? 0)) * 4) / meterOf(bar).unit;
+  if (options.beats === undefined)
+    for (let i = 0; i < options.bars!; i++) left += quarters(bar + i);
+  let end = bar;
+  while (left >= quarters(end) - 1e-9) left -= quarters(end++);
+  return {
+    from: { bar, beat },
+    to: { bar: end, beat: Math.max(0, (left * meterOf(end).unit) / 4) },
+  };
 }
 
 /** The tempo for a pass under a tempo plan, starting from `startBpm`. Pure. */
@@ -240,7 +270,12 @@ export function meterSpans(
     }
     if (last.meter.beats === meter.beats && last.meter.unit === meter.unit)
       continue;
-    spans.push({ bar: mark.bar, tick: tickOfBar(spans, mark.bar, ppq), meter });
+    spans.push({
+      bar: mark.bar,
+      // The marks are in order, so the last span is the one this bar ends.
+      tick: tickOfBar([last], mark.bar, ppq),
+      meter,
+    });
   }
   // Drop a span that repeats the one before (a bar-0 mark can make the base match the next one).
   return spans.filter(

@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 /** AirPods as the default input beside the computer's own microphone. */
 function devices(channelCount = 1) {
-  const opened: { id: unknown; stopped: boolean }[] = [];
+  const opened: { id: unknown; stopped: boolean; pull(): void }[] = [];
   vi.stubGlobal("navigator", {
     mediaDevices: {
       enumerateDevices: async () => [
@@ -26,6 +26,11 @@ function devices(channelCount = 1) {
         const track = {
           id,
           stopped: false,
+          /** The cable comes out: the browser ends the track. */
+          pull: () => {},
+          addEventListener(type: string, heard: () => void) {
+            if (type === "ended") track.pull = heard;
+          },
           label: id === "air" ? "AirPods Pro" : "MacBook Pro Microphone",
           getSettings: () => ({ channelCount, deviceId: id }),
           stop() {
@@ -77,4 +82,27 @@ it("lets the microphone go when its sound can't be routed", async () => {
   );
   expect(opened.every((track) => track.stopped)).toBe(true);
   expect(close).toHaveBeenCalledTimes(1);
+});
+
+it("ends what a two-channel interface records when it is pulled out", async () => {
+  const opened = devices(2);
+  const mixed = { stopped: false, stop: () => void (mixed.stopped = true) };
+  const node = () => ({ gain: {}, connect() {} });
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      async resume() {}
+      async close() {}
+      createMediaStreamSource = node;
+      createGain = node;
+      createChannelSplitter = node;
+      createMediaStreamDestination = () => ({
+        stream: { getTracks: () => [mixed] },
+      });
+    },
+  );
+  await openRecordInput(DEFAULT_RECORD_INPUT);
+  expect(mixed.stopped).toBe(false);
+  opened.find((track) => !track.stopped)!.pull();
+  expect(mixed.stopped).toBe(true);
 });

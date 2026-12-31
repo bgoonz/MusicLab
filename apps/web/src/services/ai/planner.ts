@@ -17,6 +17,7 @@ import {
   addSlot,
   changeWeek,
   routineMinutes,
+  sessionDay,
   toDateKey,
   weekId,
   weekdayOf,
@@ -36,6 +37,7 @@ import {
   withDrillSettings,
   type Drill,
   type DrillSource,
+  type RoutineEdits,
   type RoutineRecord,
   type SessionRecord,
 } from "../practice/routines";
@@ -117,17 +119,18 @@ export function buildPlannerContext(data: PlannerData): string {
         })),
       })),
     recentSessions: routineSessions(data.sessions)
-      .filter((s) => toDateKey(new Date(s.endedAt)) >= recentFrom)
+      .filter((s) => sessionDay(s) >= recentFrom)
       .sort((a, b) => b.endedAt - a.endedAt)
       .slice(0, 30)
       .map((s) => ({
-        date: toDateKey(new Date(s.endedAt)),
+        date: sessionDay(s),
         routine: s.routineTitle,
         routineId: s.routineId,
         pickUp: s.pickUp || undefined,
         drills: s.drills.map((d) => ({
           tool: d.title,
-          minutes: Math.round(d.seconds / 60),
+          // To a tenth: a drill of twenty seconds was practiced too.
+          minutes: Math.round(d.seconds / 6) / 10,
           skipped: d.skipped || undefined,
           result: d.result?.summary,
           missed: d.result?.missed?.slice(0, 8),
@@ -293,7 +296,7 @@ const toolTitle = (
 export interface PlannerStores {
   ownerId: string;
   calendar: EditableRecords<CalendarWeek>;
-  routines: EditableRecords<RoutineRecord>;
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>;
   tools: ToolRepository;
 }
 
@@ -322,7 +325,7 @@ function joinNotes(own: string | undefined = "", added: string): string {
  * there is nothing newer to read, and only the drills are sent, once connected. False when the drill has gone.
  */
 async function adjustDrill(
-  routines: EditableRecords<RoutineRecord>,
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>,
   known: RoutineRecord,
   drillId: string,
   adjusted: (drill: Drill) => Drill,
@@ -343,7 +346,13 @@ async function adjustDrill(
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
         throw error;
     }
-  const { drills } = change(known);
+  const changed = change(known);
+  // Kept on this device until it can go on top of what another device changed meanwhile.
+  if (routines.edit) {
+    if (found) await routines.edit(known.id, known, changed);
+    return found;
+  }
+  const { drills } = changed;
   await sentOrQueued(routines.patch(known.id, { drills }));
   return found;
 }

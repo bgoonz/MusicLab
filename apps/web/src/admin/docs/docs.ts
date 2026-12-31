@@ -306,8 +306,9 @@ const marked = new Marked({
     html({ text }: Tokens.HTML | Tokens.Tag) {
       return sanitizeHtml(text);
     },
-    heading(this: Inline, { tokens, depth, text }: Tokens.Heading) {
-      return `<h${depth} id="${escapeHtml(slug(text))}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+    heading(this: Inline, token: Tokens.Heading) {
+      const id = headingIds.get(token) ?? slug(token.text);
+      return `<h${token.depth} id="${escapeHtml(id)}">${this.parser.parseInline(token.tokens)}</h${token.depth}>\n`;
     },
     link(this: Inline, { href, title, tokens }: Tokens.Link) {
       const inner = this.parser.parseInline(tokens);
@@ -324,8 +325,27 @@ const marked = new Marked({
   },
 });
 
+/** Each heading's id, as GitHub gives them: a repeated one gets "-1", "-2". */
+const headingIds = new WeakMap<object, string>();
+
+function lex(text: string) {
+  const tokens = marked.lexer(text);
+  const used = new Map<string, number>();
+  marked.walkTokens(tokens, (token) => {
+    if (token.type !== "heading") return;
+    const base = slug((token as Tokens.Heading).text);
+    let id = base;
+    let again = used.get(base) ?? 0;
+    while (used.has(id)) id = `${base}-${++again}`;
+    used.set(base, again);
+    used.set(id, used.get(id) ?? 0);
+    headingIds.set(token, id);
+  });
+  return tokens;
+}
+
 export function renderMarkdown(text: string): string {
-  return marked.parse(text, { async: false }) as string;
+  return marked.parser(lex(text));
 }
 
 export interface DocSection {
@@ -335,14 +355,13 @@ export interface DocSection {
 
 /** A doc's "## " sections, for its "On this page" list (ids match the rendered headings). */
 export function outline(text: string): DocSection[] {
-  return marked
-    .lexer(text)
+  return lex(text)
     .filter(
       (token): token is Tokens.Heading =>
         token.type === "heading" && token.depth === 2,
     )
     .map((token) => ({
-      id: slug(token.text),
+      id: headingIds.get(token)!,
       text: token.text
         .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
         .replace(/[`*_]/g, ""),

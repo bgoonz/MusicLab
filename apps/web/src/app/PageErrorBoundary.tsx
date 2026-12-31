@@ -138,7 +138,7 @@ function UpdatedNotice({ reloading }: { reloading: boolean }) {
           ) : (
             <Sentence
               text={t(
-                "This page needs the new version. {reload} to get it; anything you were building carries on.",
+                "This page needs the new version. {reload} to get it. If a tool is being built, wait for it to finish first.",
               )}
               reload={
                 <Button

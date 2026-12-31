@@ -113,7 +113,9 @@ export class AccountCacheAuth extends DeferredAuthService {
     // already has goes. Whether Firestore's copy still holds something unsent can't be known by then, so it stays.
     let last = this.currentUser();
     this.onChange((user) => {
-      if (!last.isGuest) this.steps.forgetProgress(last.id, false);
+      // The same account with a new name hasn't ended.
+      if (!last.isGuest && last.id !== user.id)
+        this.steps.forgetProgress(last.id, false);
       last = user;
     });
   }

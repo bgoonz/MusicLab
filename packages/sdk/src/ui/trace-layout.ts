@@ -102,6 +102,9 @@ export function historyStrokes(
 }
 
 /** A spoken summary of the last `seconds` of a tuner's readings, for screen readers. */
+/** "1 cent", "12 cents". */
+export const centsText = (n: number) => `${n} ${n === 1 ? "cent" : "cents"}`;
+
 export function historySummary(
   points: readonly CentsPoint[],
   now: number,
@@ -120,10 +123,9 @@ export function historySummary(
       recent.length) *
       100,
   );
-  const cents = (n: number) => `${n} ${n === 1 ? "cent" : "cents"}`;
   const average =
     Math.round(mean) === 0
       ? "centred"
-      : `on average ${cents(Math.abs(Math.round(mean)))} ${mean > 0 ? "sharp" : "flat"}`;
-  return `Pitch history, ${span}: in tune ${inTune}% of the time, ${average}, wavering ${cents(Math.round(deviation))}`;
+      : `on average ${centsText(Math.abs(Math.round(mean)))} ${mean > 0 ? "sharp" : "flat"}`;
+  return `Pitch history, ${span}: in tune ${inTune}% of the time, ${average}, wavering ${centsText(Math.round(deviation))}`;
 }

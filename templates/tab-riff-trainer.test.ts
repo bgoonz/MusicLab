@@ -4,6 +4,7 @@ import {
   writeTab,
   type TabNote,
 } from "../packages/sdk/src/ui/tab-model";
+import { positionAt, resolveRange } from "../packages/sdk/src/timing/position";
 import { cutScript, runScript } from "./cut-script";
 
 const FILE = "tab-riff-trainer.html";
@@ -261,6 +262,7 @@ describe("Tab & Riff Trainer: one riff's results", () => {
         "function showStart(",
         "let starts =",
         "async function start(",
+        "async function play(",
         "function setMode(",
       ]
         .map((head) => cutScript(FILE, head))
@@ -317,7 +319,7 @@ describe("Tab & Riff Trainer: a tempo changed while the sound loads", () => {
       start: vi.fn(async () => {}),
     };
     const start = runScript(
-      `${cutScript(FILE, "async function start() {")} return start;`,
+      `${cutScript(FILE, "async function start() {")} ${cutScript(FILE, "async function play(")} return start;`,
       {
         starts: 0,
         playable: () => true,
@@ -341,6 +343,189 @@ describe("Tab & Riff Trainer: a tempo changed while the sound loads", () => {
     expect(clock.start).toHaveBeenCalledOnce();
     expect(clock.bpm).toBe(64);
   });
+});
+
+describe("Tab & Riff Trainer: a loop that isn't whole quarter notes", () => {
+  /** Starts a loop of `span` in a riff with these bars; its clicks (from the loop's start) and a pass's length. */
+  function loop(
+    span: { from: number; to: number },
+    { bar = 4, starts = [0, 4, 8], pickup = null as number | null } = {},
+  ) {
+    let meter = { beats: 4, unit: 4 };
+    let range: any;
+    let beat = (_: object) => {};
+    let started: any;
+    const clicks: { at: number; accent: boolean }[] = [];
+    const status = { textContent: "" };
+    const scope: Record<string, any> = {
+      ...{ playable: () => true, audible: () => false, clicks: () => true },
+      ...{ span: () => span, perBar: () => bar, barStarts: starts },
+      ...{ pickup: () => pickup, stopped: () => {} },
+      ...{ requestAnimationFrame: () => 0, cancelAnimationFrame: () => {} },
+      $: (id: string) =>
+        id === "status" ? status : { value: id === "riff" ? "score" : 80 },
+      lab: {
+        clock: {
+          running: false,
+          setMeter: (beats: number, unit: number) => (meter = { beats, unit }),
+          setRange: (options: any) =>
+            (range = resolveRange(options, 192, meter)),
+          start: async (options: object) => void (started = options),
+          onBeat: (then: typeof beat) => (beat = then),
+        },
+        sound: {
+          click: (at: number, { accent }: { accent: boolean }) =>
+            clicks.push({ at, accent }),
+        },
+      },
+    };
+    const names = ["let counting =", "const clockBar ="];
+    const start = runScript(
+      [...names, "function countRange() {", "let starts = 0"]
+        .concat("async function start() {", "async function play(")
+        .concat("function clickAt(", "lab.clock.onBeat(\n    ({ time, bar")
+        .map((head) => cutScript(FILE, head))
+        .join("\n") + " return start;",
+      scope,
+    ) as () => Promise<void>;
+    return start().then(() => {
+      if (!range) return { said: status.textContent };
+      const step = (192 * 4) / meter.unit;
+      const lead = meter.beats * step;
+      for (let tick = 0; tick < lead + 2 * range.length; tick += step)
+        beat({
+          ...positionAt(tick, { ppq: 192, meter, countInBars: 1, range }),
+          time: (tick - lead) / 192,
+        });
+      return {
+        said: status.textContent,
+        length: range.length / 192,
+        started,
+        clicks: clicks.map(({ at, accent }) => (accent ? `>${at}` : `${at}`)),
+      };
+    });
+  }
+
+  it("plays one bar of 9/8, the click starting again at the bar line", async () => {
+    const nine = { bar: 4.5, starts: [0, 4.5, 9] };
+    const { length, clicks, started } = await loop({ from: 4.5, to: 9 }, nine);
+    expect(length).toBe(4.5);
+    expect(started).toEqual({ countIn: 1, click: { volume: 0 } });
+    expect(clicks!.filter((at) => /-/.test(at))).toEqual([
+      ">-9",
+      ..."8765432".split("").map((n) => `-${n}`),
+      "-1",
+    ]);
+    expect(clicks!.filter((at) => !/-/.test(at))).toEqual([
+      ">0",
+      "1",
+      "2",
+      "3",
+      "4",
+      ">4.5",
+      "5.5",
+      "6.5",
+      "7.5",
+      "8.5",
+    ]);
+  });
+  it("counts an eighth-note pickup in so that it falls between two clicks", async () => {
+    const { length, clicks } = await loop(
+      { from: 0, to: 4.5 },
+      { starts: [0, 0.5, 4.5], pickup: 0.5 },
+    );
+    expect(length).toBe(4.5);
+    expect(clicks!.slice(0, 8)).toEqual([
+      ">-3.5",
+      "-2.5",
+      "-1.5",
+      "-0.5",
+      ">0.5",
+      "1.5",
+      "2.5",
+      "3.5",
+    ]);
+  });
+  it("starts a bar that begins mid-beat, and one shorter than a 16th", async () => {
+    const mid = await loop(
+      { from: 0.5, to: 4.5 },
+      { starts: [0, 0.5, 4.5], pickup: 0.5 },
+    );
+    expect(mid).toMatchObject({ said: "", length: 4 });
+    expect(mid.clicks!.slice(4, 9)).toEqual([">0", "1", "2", "3", ">4"]);
+    const third = { starts: [0, 0.333, 4.333], pickup: 1 / 3 };
+    const triplet = await loop({ from: 0, to: 4.333 }, third);
+    expect(triplet).toMatchObject({ said: "", length: 4.25 });
+    expect(triplet.clicks!.length).toBeGreaterThan(8);
+  });
+  it("leaves a loop of whole quarter notes to the clock", async () => {
+    expect((await loop({ from: 4, to: 8 })).started).toEqual({ countIn: 1 });
+  });
+});
+
+it("Tab & Riff Trainer: a start that fails puts Start back and says why", async () => {
+  let pressed = true;
+  const status = { textContent: "" };
+  const start = runScript(
+    `${cutScript(FILE, "let starts = 0")} ${cutScript(FILE, "async function start() {")} return start;`,
+    {
+      playable: () => true,
+      showStart: () => (pressed = true),
+      stopped: () => (pressed = false),
+      play: async () => {
+        throw new Error("The sound couldn't start.");
+      },
+      $: () => status,
+      lab: { clock: { running: false } },
+    },
+  );
+  await start();
+  expect(pressed).toBe(false);
+  expect(status.textContent).toBe("The sound couldn't start.");
+});
+
+it("Tab & Riff Trainer: a tab changed while it plays, or loads its sound, stops", () => {
+  for (const running of [true, false]) {
+    const stop = vi.fn();
+    const stopped = vi.fn();
+    const scope: Record<string, any> = {
+      ...{ stopped, wanted: () => !running, perBar: () => 4 },
+      ...{ undone: [{ tab: "a" }], own: () => ({}) },
+      lab: { clock: { running, stop } },
+    };
+    const heads = ["function hush() {", "function write(", "function undo() {"];
+    const { write, undo } = runScript(
+      `${heads.map((head) => cutScript(FILE, head)).join("\n")} return { write, undo };`,
+      scope,
+    );
+    write([]);
+    expect(stop).toHaveBeenCalledTimes(1);
+    undo();
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(stopped).toHaveBeenCalledTimes(running ? 0 : 2);
+  }
+});
+
+it("Tab & Riff Trainer: the bars looped last come back only in the same score passage", async () => {
+  const opened = async (title: string) => {
+    const loop = { from: 1, to: 2 };
+    const saved = { counted: true, riff: "score", scoreKey: "Jig|8", loop };
+    const scope: Record<string, any> = {
+      ...{ loop: null, passage: { title, measures: { length: 8 } } },
+      ...{ RIFFS: { score: {} }, songTempo: () => 0, showIdle: vi.fn() },
+      $: () => ({ value: "score", setAttribute: () => {} }),
+      tab: { bars: 8 },
+      lab: {
+        settings: { preset: false, values: {} },
+        load: async () => saved,
+      },
+    };
+    runScript(cutScript(FILE, "lab.load().then("), scope);
+    await vi.waitFor(() => expect(scope.showIdle).toHaveBeenCalled());
+    return scope.loop;
+  };
+  expect(await opened("Jig")).toEqual({ from: 1, to: 2 });
+  expect(await opened("Reel")).toBeNull();
 });
 
 it("Tab & Riff Trainer: a loop counts at the tempo it was played, not the next one's", () => {

@@ -18,6 +18,7 @@ vi.mock("firebase/firestore", () => {
       if (filters.some(([, op, v]) => op === "in" && (v as []).length > 30))
         throw new Error("At most 30 values in one query.");
       return {
+        metadata: { fromCache: false },
         docs: [...store.values()]
           .filter((data) =>
             filters.every(([field, op, value]) =>
@@ -35,14 +36,17 @@ vi.mock("firebase/firestore", () => {
 import { shareRoutine, sharesOfRoutine } from "./shared-routines";
 
 const db = {} as Firestore;
-const community = {} as CommunityRepository;
+const from = {
+  community: {} as CommunityRepository,
+  tools: { get: async () => null },
+};
 const teacher = { id: "teacher", name: "Ana", isGuest: false };
 const drills = Array.from({ length: 30 }, (_, i) =>
   newDrill({ kind: "template", file: `t${i}` }, `Drill ${i}`),
 );
 const routine = newRoutine(teacher.id, "Warm-up", drills);
 const share = (note: string | undefined, drillId?: string) =>
-  shareRoutine(db, community, teacher, routine, note, drillId);
+  shareRoutine(db, from, teacher, routine, note, drillId);
 const opens = (id: string) =>
   store.get(`sharedRoutines/${id}`) as { title: string; drills: unknown[] };
 

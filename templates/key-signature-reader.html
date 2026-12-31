@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 10,
+    "version": 11,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -16,7 +16,7 @@
         {"key": "most", "label": "Read: most sharps or flats", "type": "number", "default": 7, "min": 1, "max": 7},
         {"key": "writeMost", "label": "Write: most sharps or flats", "type": "number", "default": 4, "min": 1, "max": 7},
         {"key": "names", "label": "Read: note names", "type": "select", "default": "letter", "options": [{"value": "letter", "label": "Letters (C D E)"}, {"value": "german", "label": "German (H for B)"}, {"value": "solfege", "label": "Fixed do (Do Re Mi … Si)"}, {"value": "solfege-ti", "label": "Fixed do (… Ti)"}]},
-        {"key": "mode", "label": "Start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "challenge", "label": "A challenge (press Challenge)"}]}
+        {"key": "mode", "label": "Read: start with", "type": "select", "default": "practice", "options": [{"value": "practice", "label": "Untimed practice"}, {"value": "challenge", "label": "A challenge (press Challenge)"}]}
     ]
   }
 </script>
@@ -873,7 +873,7 @@
 
     function report() {
       const parts = [
-        `${correct} of ${attempts} key signatures right`,
+        `${correct} of ${attempts} key signature${attempts === 1 ? "" : "s"} right`,
         `best streak ${sessionBest}`,
       ];
       if (challengeBest !== null)
@@ -936,12 +936,16 @@
           chosen === "both" ||
           (chosen === "minor") === minor,
       );
-      if (usable.length && lab.random.chance(0.5)) {
-        const [s, minor] = lab.random.pick(
-          usable.filter(([s]) => s !== current?.signature).length > 0
-            ? usable.filter(([s]) => s !== current?.signature)
-            : usable,
-        );
+      const due =
+        usable.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              usable,
+              current?.signature,
+              ([s], last) => signatureName(s) === signatureName(last),
+            )
+          : undefined;
+      if (due) {
+        const [s, minor] = due;
         signature = s;
         way = chosen === "pair" ? "pair" : minor ? "minor" : "major";
       } else {
@@ -1403,7 +1407,7 @@
 
     function report() {
       lab.result({
-        summary: `${correct} of ${attempts} key signatures right, best streak ${sessionBest}`,
+        summary: `${correct} of ${attempts} key signature${attempts === 1 ? "" : "s"} right, best streak ${sessionBest}`,
         attempts,
         correct,
         measurements: { "best streak": sessionBest },
@@ -1434,10 +1438,15 @@
       const review = keys.filter((key) =>
         reviewNames(key).some((name) => lab.review.includes(name)),
       );
-      let key;
-      if (review.length && lab.random.chance(0.5))
-        key = lab.random.pick(review);
-      else
+      let key =
+        review.length && lab.random.chance(0.5)
+          ? lab.random.pickOther(
+              review,
+              current,
+              (due, last) => keyName(due) === keyName(last),
+            )
+          : undefined;
+      if (!key)
         do {
           key = lab.random.pick(keys);
         } while (
@@ -1675,6 +1684,14 @@
     if (active) {
       const old = active;
       active = null;
+      // First what the mode still has to say: a save it was waiting with, and the result of a run it is in,
+      // which its Stop reports.
+      try {
+        old.leave?.();
+      } catch {}
+      try {
+        realLab.clock?.stop?.();
+      } catch {}
       old.alive = false;
       try {
         old.stop?.();

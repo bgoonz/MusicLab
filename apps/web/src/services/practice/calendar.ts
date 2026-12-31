@@ -1,5 +1,9 @@
 import type { PlannerAction } from "@practice-lab/protocol";
-import type { EditableRecords, OwnedRecord, RecordRepository } from "../records";
+import type {
+  EditableRecords,
+  OwnedRecord,
+  RecordRepository,
+} from "../records";
 import { sentOrQueued } from "../queued-write";
 import type { RoutineRecord, SessionRecord } from "./routines";
 
@@ -109,13 +113,52 @@ export function emptyWeek(id: string, ownerId: string): CalendarWeek {
   return { id, ownerId, days, chat: [], updatedAt: Date.now() };
 }
 
-/** Sessions grouped by the day they ended (local time). */
+/** Practice that ends before this hour still belongs to the evening it began in. */
+const NIGHT_ENDS = 4;
+
+/**
+ * The day a session counts for (local time): the day it began when it ended before four the next morning, so a
+ * routine begun at 23:40 does that day's plan and not the next one's. Else the day it ended: one left open and
+ * finished the next morning counts for that morning.
+ */
+export function sessionDay(
+  session: Pick<SessionRecord, "startedAt" | "endedAt">,
+): string {
+  const ended = new Date(session.endedAt);
+  const day = toDateKey(ended);
+  if (ended.getHours() >= NIGHT_ENDS || !session.startedAt) return day;
+  const began = toDateKey(new Date(session.startedAt));
+  return began === addDays(day, -1) ? began : day;
+}
+
+/** Milliseconds from `now` to the next local midnight. */
+export const untilMidnight = (now: Date) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() -
+  now.getTime();
+
+/** Call `then` just after every local midnight, until the returned function is called. */
+export function atMidnight(then: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const wait = () => {
+    timer = setTimeout(
+      () => {
+        wait();
+        then();
+      },
+      untilMidnight(new Date()) + 500,
+    );
+  };
+  wait();
+  return () => clearTimeout(timer);
+}
+
+/** Sessions grouped by the day they count for (`sessionDay`). */
 export function sessionsByDate(
   sessions: SessionRecord[],
 ): Map<string, SessionRecord[]> {
   const byDate = new Map<string, SessionRecord[]>();
   for (const session of sessions) {
-    const key = toDateKey(new Date(session.endedAt));
+    const key = sessionDay(session);
     byDate.set(key, [...(byDate.get(key) ?? []), session]);
   }
   return byDate;
@@ -171,7 +214,7 @@ export function practicedDays(
   today: string,
   days: number,
 ): number {
-  const dates = new Set(sessions.map((s) => toDateKey(new Date(s.endedAt))));
+  const dates = new Set(sessions.map(sessionDay));
   let count = 0;
   for (let i = 0; i < days; i++) if (dates.has(addDays(today, -i))) count += 1;
   return count;
