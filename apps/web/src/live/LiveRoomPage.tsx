@@ -477,7 +477,13 @@ function Room({
       if (event.metaKey || event.ctrlKey || event.altKey || event.repeat)
         return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest("input, textarea, select, [contenteditable]")) return;
+      // A tick box or a slider keeps the focus after a press and takes no letters.
+      if (
+        target?.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), textarea, select, [contenteditable]",
+        )
+      )
+        return;
       if (event.key === "m" || event.key === "M") toggleMic();
       else if (event.key === "v" || event.key === "V") toggleCamera();
       else return;

@@ -295,6 +295,7 @@
     passes = 0,
     missedTunes = [];
   let listening = false;
+  let scoring = 0; // a take's score, due once its last note has rung
   let asking = null; // the press of Start waiting for the microphone or MIDI, until it's called off
   let heard = []; // MIDI and on-screen keys
   let firstBeat = 0,
@@ -769,7 +770,15 @@
     }
     // Let the last note ring a moment, then score.
     $("start").disabled = true;
-    setTimeout(finish, 600);
+    scoring = setTimeout(finish, 600);
+  });
+
+  // Unplugged, or stopped from the app: what follows would all count as missed, so the take ends unscored.
+  lab.mic.onChange((on) => {
+    if (on || !listening || setting.input.value !== "mic") return;
+    if (setting.timing.value === "beat" && !lab.clock.running) return;
+    stopListening();
+    $("feedback").textContent = "The microphone went off, so this take isn't scored. Press Start to listen again.";
   });
 
   // In your own time it ends when every note has had its turn and you've stopped, or with Done.
@@ -795,6 +804,7 @@
   function stopListening() {
     clearInterval(freeTimer);
     clearInterval(liveTimer);
+    clearTimeout(scoring); // that take's, not the next one's
     const was = listening;
     listening = false;
     asking = null;

@@ -804,8 +804,10 @@ it("Timing Trainer keeps the drill the musician last chose on a routine", () => 
   const chosen = (preset: boolean) => {
     const store = { drill: "gaps" };
     runScript(
-      `${cutScript("gap-click-ramp.html", "function choose(name) {")} choose("switch");`,
+      `${cutScript("gap-click-ramp.html", "const choose = (name) =>")} choose("switch");`,
       {
+        // Already here: what waits for it goes on at once.
+        loaded: { then: (go: () => void) => go() },
         store,
         MODES: { switch: true },
         stage: { dataset: {} },
@@ -816,6 +818,42 @@ it("Timing Trainer keeps the drill the musician last chose on a routine", () => 
   };
   expect([chosen(true), chosen(false)]).toEqual(["gaps", "switch"]);
 });
+
+it.each([
+  ["chromatic-tuner.html", "tool"],
+  ["fretboard-shapes.html", "tool"],
+  ["gap-click-ramp.html", "drill"],
+  ["interval-ear.html", "hear"],
+  ["key-signature-reader.html", "task"],
+  ["note-reader.html", "read"],
+  ["sight-reading-listen.html", "play"],
+  ["video-loop-practice.html", "source"],
+])(
+  "%s: a mode pressed before the saved data is here waits for it",
+  (file, key) => {
+    const store: Record<string, unknown> = {};
+    const waiting: (() => void)[] = [];
+    const writeStore = vi.fn();
+    const name =
+      file.startsWith("key") || file.startsWith("note") ? "read" : "name";
+    runScript(
+      `${cutScript(file, `const choose = (${name}) =>`)} choose("other");`,
+      {
+        loaded: { then: (go: () => void) => waiting.push(go) },
+        store,
+        writeStore,
+        start: () => {},
+        MODES: { other: true },
+        stage: { dataset: {} },
+        realLab: { settings: { preset: false } },
+      },
+    );
+    expect(writeStore).not.toHaveBeenCalled();
+    for (const go of waiting) go();
+    expect(store[key]).toBe("other");
+    expect(writeStore).toHaveBeenCalledOnce();
+  },
+);
 
 /**
  * Any tool, those to come too: where it saves (just before, in what is saved, or in the function that makes

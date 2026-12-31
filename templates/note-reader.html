@@ -1941,7 +1941,9 @@
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       // A French keyboard types & on its 1 key: without Shift the key itself counts.
@@ -2744,7 +2746,9 @@
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       const key = event.key;
@@ -3634,7 +3638,9 @@
         return;
       if (
         event.target instanceof Element &&
-        event.target.closest("input, select, textarea")
+        event.target.closest(
+          "input:not([type=range], [type=checkbox], [type=radio]), select, textarea",
+        )
       )
         return;
       const key = event.key;

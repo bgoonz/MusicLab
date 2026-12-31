@@ -1310,7 +1310,9 @@
       event.repeat ||
       !oneTake() ||
       !(countdown || lab.clock.running) ||
-      event.target.closest?.("input, select, textarea, [contenteditable]")
+      event.target.closest?.(
+        "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
+      )
     )
       return;
     event.preventDefault();

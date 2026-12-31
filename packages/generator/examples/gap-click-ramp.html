@@ -549,6 +549,13 @@
     if (input.value === "mic") tap(onset.time);
   });
 
+  // Unplugged, or stopped from the app: end here, not on with cycles nobody can be heard in.
+  lab.mic.onChange((on) => {
+    if (on || input.value !== "mic" || !lab.clock.running) return;
+    lab.clock.stop();
+    verdict.textContent = "The microphone went off. Press Play to listen again, or choose tapping in Settings.";
+  });
+
   // The microphone opens only when the musician chooses it, or presses Play with it chosen.
   const refused = (error) => {
     input.value = "tap";

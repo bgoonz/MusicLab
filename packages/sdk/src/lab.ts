@@ -829,9 +829,7 @@ function createLab(host: LabHost, loaded: LoadedModules) {
 
     /** Load what this tool last saved, or null. */
     async load<T = unknown>(): Promise<T | null> {
-      // A save still waiting is sent first, so a load reads what the tool last saved.
-      await saver.flush().catch(() => undefined);
-      return ((await host.request("storage.load")) ?? null) as T | null;
+      return (await saver.load(() => host.request("storage.load"))) as T | null;
     },
 
     /**

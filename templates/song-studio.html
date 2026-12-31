@@ -3564,7 +3564,7 @@
     if (
       event.target.closest &&
       event.target.closest(
-        "input, select, textarea, [role=slider], lab-sheet, dialog",
+        "input:not([type=checkbox]), select, textarea, [role=slider], lab-sheet, dialog",
       )
     )
       return;

@@ -903,7 +903,7 @@
       if (
         event.target instanceof HTMLSelectElement ||
         (event.target instanceof HTMLInputElement &&
-          event.target.type !== "range")
+          !["range", "checkbox", "radio"].includes(event.target.type))
       )
         return;
       event.preventDefault();
@@ -1904,15 +1904,17 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  function choose(name) {
-    if (!MODES[name] || name === stage.dataset.drill) return;
-    // On a routine the drill they last chose stays theirs.
-    if (!realLab.settings.preset) {
-      store.drill = name;
-      writeStore();
-    }
-    start(name);
-  }
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (name) =>
+    loaded.then(() => {
+      if (!MODES[name] || name === stage.dataset.drill) return;
+      // On a routine the drill they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.drill = name;
+        writeStore();
+      }
+      start(name);
+    });
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.drill));
   // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).

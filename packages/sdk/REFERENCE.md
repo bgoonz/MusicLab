@@ -1166,7 +1166,7 @@ button while it's on.
 | `lab.mic.onPitch(cb)` | ~40 times a second while a clear pitch sounds: `{ hz, note, midi, cents, clarity, time }`. `cents` is from the nearest note (−50…+50) at A4 = 440, equal temperament; after `lab.tuning.set(…)` they follow that tuning and readings also carry `name` (written pitch, named as asked) and `written` (MIDI). `note` and `midi` stay sounding pitch. |
 | `lab.mic.onOnset(cb)` | Each attack (clap, pluck, tongued or struck note): `{ time, level, bright }`; `bright` 0–1 is how much of it is above about 1 kHz (a clap is bright, a marimba or piano note dull; missing from an older app). |
 | `lab.mic.pitch` / `lab.mic.level` | The latest pitch (or `null` when silent) and loudness 0–1. |
-| `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user. |
+| `lab.mic.onChange(cb)` | Listening started (`true`) or stopped (`false`), including by the user or an unplugged microphone: end a run scored by microphone then, unscored, and say so. |
 | `lab.mic.latency` | Seconds subtracted from mic times to correct this device's delay. Starts at what the app's sound check found (0 until it has run). Don't set it yourself unless you offer a manual nudge. |
 | `await lab.mic.calibrate()` | Run the app's sound check again (about 4 s). You rarely need it: it runs by itself. Resolves `{ ok: true, latencyMs, spreadMs, heard, clicks }` or `{ ok: false, reason: "not-heard", message, heard, clicks }`. A good result is saved for every tool on the device and applied at once. |
 
@@ -1502,7 +1502,7 @@ Persist JSON (≤ 100 KB) per tool and per user. `save` replaces what was there,
 resolves to the saved value or `null`. Save at meaningful moments (a new best score, a
 changed setting), not on every frame. Saves close together (every step of a slider) are merged:
 the newest data is sent, at most a few times a second, and anything waiting is sent when the page
-is hidden. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
+is hidden. Call `load` once at startup: a save made before it answers is sent only if nothing was saved. A failed save never shows as an uncaught error; `await` it to know it landed or to catch
 the failure. The app tells the musician once when the device can't keep it. Data over 100 KB isn't saved
 at all, and only the tool can say why: if its list can grow, `catch` that and ask the musician to delete something.
 
@@ -1948,7 +1948,7 @@ Every Practice Lab tool works the same way, so a musician learns it once. The fu
 ## UI components
 
 **Shortcut keys, built in.** K starts and stops (the first visible `<lab-play-button>`, else the first
-visible `button.lab-primary`); Space does the same when no control has focus. 1–9 answer in `.lab-choices`.
+visible `button.lab-primary`); Space does the same when no button, box, list or tick box has focus. 1–9 answer in `.lab-choices`.
 Enter presses the visible `button.lab-next` (also straight after an answer button was clicked), and Escape
 stops a running `<lab-play-button escape-stops>`.
 They also work when pressed on the app's page around the tool. A tool that uses one of these keys itself
@@ -1972,7 +1972,7 @@ letters to notes yourself, and don't add a "use your computer keyboard" mode: it
   tablet), the keyboard that plays shows a faint letter on each key it reaches and a line under it with
   the range and Z / X; **Hide letters** there turns the letters off (remembered on the device). Phones
   show neither.
-- **What it leaves alone:** keys typed in an `input`, `textarea`, `select` or contenteditable (and in
+- **What it leaves alone:** keys typed in a text or number box, a `select` or contenteditable (and in
   `<lab-staff-input>`), keys with Ctrl / Cmd / Alt, and any key your own handler already took: a tool that
   uses a letter itself (say R to roll) listens on `document` and calls `event.preventDefault()`. Space,
   digits, arrows and Enter are never piano keys. K plays C while a keyboard is on screen (Space still
