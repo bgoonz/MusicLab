@@ -953,7 +953,7 @@ test("A model for each part on the app's service: six parts sent, all on the sco
         beats: at,
         downbeats: at.filter((_, i) => i % 4 === 0),
         meter: 4,
-        models: { keys: "Tsumugi", bass: "Tsumugi", guitar: "Dettato", voice: "MuScriptor, whole song", drums: "Tsumugi" },
+        models: { keys: "Tsumugi", bass: "Tsumugi", guitar: "Dettato", voice: "MuScriptor, whole song", drums: "MuScriptor" },
         fellBack: failing,
       });
     }

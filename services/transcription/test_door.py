@@ -194,11 +194,11 @@ def write(sings=True, **failing):
 
 
 have, got = write()
-assert have == {41, 62, 70, 56} and got["drums"][0]["drum"] == "kick" and got["fellBack"] == [], got
-assert got["models"] == {"bass": "Tsumugi", "keys": "Tsumugi", "voice": "MuScriptor, whole song", "guitar": "Dettato", "drums": "Tsumugi"}
+assert have == {41, 62, 70, 56} and got["drums"][0]["drum"] == "snare" and got["fellBack"] == [], got
+assert got["models"] == {"bass": "Tsumugi", "keys": "Tsumugi", "voice": "MuScriptor, whole song", "guitar": "Dettato", "drums": "MuScriptor"}
 # Tsumugi's parts on one machine and Dettato's on one each, before MuScriptor; a singer heard stops Dettato's voice at once.
-assert {tuple(x) for x in log[:3]} == {("start", "Tsumugi", "bass", "keys", "drums"), ("start", "Dettato", "voice"), ("start", "Dettato", "guitar")}, log
-assert log[3:6] == [("whole song",), ("stop", "Dettato", "voice"), ("MuScriptor",)], log
+assert {tuple(x) for x in log[:3]} == {("start", "Tsumugi", "bass", "keys"), ("start", "Dettato", "voice"), ("start", "Dettato", "guitar")}, log
+assert log[3:6] == [("whole song",), ("stop", "Dettato", "voice"), ("MuScriptor", "drums")], log
 # No singer: Dettato's voice, which is ready by then.
 have, got = write(sings=False)
 assert have == {41, 62, 72, 56} and got["models"]["voice"] == "Dettato" and got["fellBack"] == [], got
@@ -207,7 +207,7 @@ have, got = write(Tsumugi="keys")
 assert have == {41, 61, 70, 56} and got["fellBack"] == [{"part": "keys", "wanted": "Tsumugi"}], got
 for how in ("late", "gone"):
     have, got = write(Tsumugi=how, Dettato=how)
-    assert have == {40, 61, 70, 55} and got["drums"][0]["drum"] == "snare" and len(got["fellBack"]) == 4, got
+    assert have == {40, 61, 70, 55} and got["drums"][0]["drum"] == "snare" and len(got["fellBack"]) == 3, got
     assert how == "gone" or log[-1][0] == "stop"
 gpu = RealNotes(); gpu.model, gpu.known = Hears(True), {*MIDI, "drums"}
 assert gpu.run(song(3), [*MIDI], None, True)[0] == 415

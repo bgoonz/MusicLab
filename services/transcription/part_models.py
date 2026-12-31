@@ -23,13 +23,15 @@ SHORTEST = 0.03
 MUSCRIPTOR = "muscriptor"
 WHOLE = "muscriptor-song"
 
-AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voice by our tests; F1 on the bench's real songs
+AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voice and the drums by our tests; F1 on the bench's real songs
     "keys": "tsumugi",  # 0.53, Dettato 0.55
     "guitar": "dettato",  # 0.50, Tsumugi 0.52
     "lead": "tsumugi",  # 0.59, Dettato 0.60; with it, Dettato's keyboard notes in the leftover sound aren't used
     "bass": "tsumugi",  # 0.83, MuScriptor 0.78
     "voice": WHOLE,  # 0.69, Dettato 0.54, which writes it when MuScriptor hears no singer, as on the Hozier song (SILENT)
-    "drums": "tsumugi",  # 0.79, MuScriptor 0.76; it can shift the bar lines
+    # Tsumugi 0.79, MuScriptor 0.76, but the written page is exactly right 60 % of the time with MuScriptor's drums, 44 % with
+    # Tsumugi's (bar lines 99 %, 73 %). To go back to Tsumugi's: "tsumugi" here, first in CHOICES too, and deploy the service.
+    "drums": MUSCRIPTOR,
 }
 SILENT = {"voice": "dettato"}  # who writes a part that Auto's model left empty
 NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
@@ -47,7 +49,7 @@ CHOICES = {
     "bass": [("tsumugi", "The most exact in our tests"), (MUSCRIPTOR, "Steady, a little less exact")],
     "voice": [(WHOLE, "Best for a singer in a band"), ("dettato", "Best for a singer alone"),
               (MUSCRIPTOR, "Hears the band without its bass and drums"), ("tsumugi", "Made for the voice")],
-    "drums": [("tsumugi", "Good on full songs; can shift the bar lines"), (MUSCRIPTOR, "Steady on most kits"),
+    "drums": [(MUSCRIPTOR, "Steady on most kits"), ("tsumugi", "Good on full songs; can shift the bar lines"),
               ("adtof", "Made for the drums: best on real kits")],
 }
 
