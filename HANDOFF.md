@@ -47,6 +47,53 @@ new device no longer opens the wrong service when both are connected. Parts **wo
 **Step 4, the screens** (`MoveFiles.tsx`, `mover.ts`), show only when our server says `canMove`, so for nobody.
 **Next:** step 5, removing the originals.
 
+## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
+
+Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
+it counts as a free build. With no room in either, today's rule stays. [The rules, cost and words](docs/plans/finish-from-free-budget.md). At most $125 a month, as before: no new pot. Parts **worker,app**, no migration.
+Goes out with `claude/ai-builds-31-december`. Bryan's yes to the Terms sentences, 31 December, passed on by the main chat. No paid call was made. [Its switch](docs/rollback.md#finish-free): `FINISH_FREE`. **Next:** land it, `worker,app`; then look at the first finished build in Admin.
+
+## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
+
+Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
+
+- **The handwritten look and its switch are out.** Notes are plain typed text.
+- **Our own code draws every diagram** from what the AI read, staves of up to about 8 bars and boxes with arrows included. No picture or SVG model ([why](docs/investigations/lesson-notes-from-a-picture.md#why-no-other-model-draws)).
+- **Three notes free per account, once,** diagrams included (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
+- **The $5 trial** is all for reading handwritten notes.
+
+The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI
+([what there is](docs/investigations/lesson-notes-from-a-picture.md#step-1-what-is-built)). It doesn't have the new kinds yet (staff, keyboard, boxes). Main was merged in on 31 December. Lands with `none`.
+**Next:** what [somebody who built this before](docs/investigations/lesson-notes-from-a-picture.md#questions-for-somebody-who-has-built-this-before) says; then step 2, which waits for
+Bryan's notes, a key with a $5 limit, and their go.
+
+## Latest — Opus 5.6 as a choice for Auto (`claude/great-shannon-0bkh0d`, 31 December)
+
+When someone builds a new tool on Auto, the plan (still Sonnet 5.5) may now name Opus 5.6 or Opus 5.5 for a hard one. If 5.6 is refused or its service fails, Opus 5.5 writes the tool at once,
+without an error, and "Auto chose" shows the new name. Free builds, changes, fixes, lessons and the planner are as before ([how](docs/features/credits.md#auto-model-choice-9-december-2026)).
+Parts **worker, app**; no migration, rule or limit changes. Nobody has timed 5.6 on our tools: no AI call was made. To switch it off, take Opus 5.6 out of `PAID_MODELS` and deploy the Worker (own keys need the app put back).
+**Next:** merge main once free builds for anyone and `claude/brave-hypatia-pncnoy` are live, then land.
+
+## Latest — Builds finish after their page is closed (`claude/brave-hypatia-pncnoy`, 31 December), not landed
+
+A hosted build now runs to its end when the person closes the page, tab or phone browser, and the tool lands in Your tools on whichever device opens next, on
+any page. Built in a cloud session; **the last commit switches it on for everyone who is signed in** (`BACKGROUND_BUILDS = "everyone"`), with the privacy sentence. [Plan, choice and cost ($0)](docs/plans/builds-outlive-the-page.md).
+
+- **What changed:** each build runs in a Durable Object of its own (`apps/worker/src/ai/build-host.ts`) through the same run engine. Its result waits under the account, up
+  to 30 days, until an app saves it (`apps/web/src/workshop/collect-builds.ts`), always as the same version, so never twice. A run that dies half-way releases its hold and is never
+  started again. The build bar says when the page may be closed, and, on the person's own key, that it must stay open.
+- **Also changed with the setting off:** a page that reads nothing for 10 seconds (a phone asleep) no longer holds up its build's result; a build replaced in its last moment says so; a deleted account's build results go with it, and old ones are swept daily; the line about keeping the page open on your own key shows.
+- **Parts: `worker,app`.** The Worker's deploy applies D1 migration `0028_background_builds.sql` (two empty columns) and adds a Durable Object class. No Firestore rule, no secret, no sandbox change.
+- **Rollback:** set `BACKGROUND_BUILDS = "off"` and land the Worker. Off for good? Revert the last commit instead (`worker,app`), which also takes the privacy sentence out. **The Worker can't go back to a version from before this deploy**, by dashboard or old commit: [why and what to do](docs/rollback.md#background-builds).
+- **Merged with `main` `c310c7d5c`** (31 December), free builds for anyone and Song Studio's new wording among it. A signed-in person's build that the monthly pool pays for goes on after closing too; if the pool can't finish it, the
+  account's own rules do, and only one of them is paid. **Without an account nothing changes:** not handed over, never listed, never told the page may close. The daily sweep and the account clean-up of build results are one each, main's.
+- **Checks, in the cloud:** `npm run checks` passed (7,794 unit and 661 Worker tests), and so did the 65 browser tests of the AI specs and the admin page, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`).
+  GitHub passed the merge before this one (`679541da5`): 982 browser tests, one of them (`golden-path.spec.ts:47`) only when rerun alone. The home page is 220.2 KiB of its 225 limit. **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620); this machine can't measure it.
+- **Not tested:** the Worker's real deploy (a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
+
+**Next step:** it goes out with Auto's Opus 5.6 and the lesson-picture plan on `claude/ai-builds-31-december`, switched on. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
+[wait for this](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8). Off again: [each part's switch](docs/rollback.md#background-builds).
+
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
 The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.
@@ -113,7 +160,7 @@ Bryan, by voice: a guide for every template, the tool at the top and again below
 - **The privacy branch** (`claude/brave-hypatia-pncnoy`): Song Studio's guide says a song is sent only on a press and links to the privacy policy for what is kept, so new wording there needs no change here.
 - **Tool texts found not quite true, not changed:** Interval Ear's description says every mode brings misses back (Progressions doesn't); Key Signature Reader says missed keys return (when writing, only in a routine). Staff
   Paper: K presses Save PDF. Groove Pads: after a click on a pad, Space changes that pad and doesn't stop the beat. Rhythm Reading by microphone, on speakers: the click may count as notes. All read in the code, not tried.
-- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
+- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. The guides stay in English until Search Console shows which are found ([E37](docs/human-tasks.md#e37), decided).
 
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 

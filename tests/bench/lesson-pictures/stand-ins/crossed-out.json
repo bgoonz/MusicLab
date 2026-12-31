@@ -1,0 +1,49 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 13,
+  "usd": 0,
+  "reading": {
+    "title": "Autumn tune, bridge",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 439, 60],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Autumn tune, bridge"
+      },
+      {
+        "picture": 1,
+        "at": [58, 131, 804, 59],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Am7",
+          "D9 D7",
+          "Gmaj7",
+          "Cmaj7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 289, 365, 46],
+        "sure": true,
+        "doubt": null,
+        "kind": "text",
+        "text": "No capo, play it in G."
+      },
+      {
+        "picture": 1,
+        "at": [307, 361, 211, 198],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Em",
+        "frets": [0, 2, 2, 0, 0, 0]
+      }
+    ]
+  }
+}

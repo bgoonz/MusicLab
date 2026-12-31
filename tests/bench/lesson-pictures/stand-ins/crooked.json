@@ -1,0 +1,75 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 22,
+  "usd": 0,
+  "reading": {
+    "title": "Comping",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [217, 126, 147, 41],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Comping"
+      },
+      {
+        "picture": 1,
+        "at": [203, 180, 626, 89],
+        "sure": true,
+        "doubt": null,
+        "kind": "chords",
+        "bars": [
+          "Dm7 G7",
+          "Cmaj7",
+          "Em7 A7",
+          "Dm7"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [183, 235, 265, 74],
+        "sure": true,
+        "doubt": null,
+        "kind": "list",
+        "items": [
+          "Beats 2 and 4",
+          "Short, then long"
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [140, 311, 202, 156],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Dm7",
+        "frets": [
+          null,
+          5,
+          7,
+          5,
+          6,
+          5
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [346, 331, 198, 157],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "G7",
+        "frets": [
+          3,
+          null,
+          3,
+          4,
+          3,
+          null
+        ]
+      }
+    ]
+  }
+}

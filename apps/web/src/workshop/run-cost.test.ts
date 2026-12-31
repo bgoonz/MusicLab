@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeCost, withTotal } from "./run-cost";
+import { describeCost, totalCost, withTotal } from "./run-cost";
 
 describe("describeCost", () => {
   it("says what a paid build was charged, in credits, and what's left", () => {
@@ -24,6 +24,27 @@ describe("describeCost", () => {
     ).toBe("Cost under 1 credit · 1 credit left");
     expect(describeCost({ paid: true, credits: 0, chargedMicro: 0 })).toBe(
       "No credits were used.",
+    );
+  });
+
+  it("says so when our free budget finished a build the credits couldn't, its fixes included", () => {
+    const cost = {
+      paid: true,
+      credits: 35,
+      chargedMicro: 350_000,
+      balanceCredits: 25,
+      finishedFree: true,
+    } as const;
+    const said =
+      "Cost 35 credits · 25 credits left. Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.";
+    expect(describeCost(cost)).toBe(said);
+    const fixed = {
+      earlierCosts: [{ cost }],
+      cost: { paid: false, kind: "repair" } as const,
+    };
+    expect(describeCost(totalCost(fixed))).toBe(said);
+    expect(describeCost({ ...cost, credits: 0, chargedMicro: 0 })).toBe(
+      "Our free budget built your tool: no credits were used.",
     );
   });
 

@@ -38,6 +38,9 @@ export const FIXED_SETTINGS = {
   // $5 pack, 3% of a $25 one).
   CREDIT_PACKS: "small:500:3571429,medium:1000:7142857,large:2500:17857143",
   PAID_HOLD_USD: "1",
+  // A build whose credits run out is finished by our free budget (ai/finish-free.ts). "false": it stops and asks for
+  // credits, as before 31 December 2026 (docs/rollback.md#finish-free).
+  FINISH_FREE: "true",
   // A paid tool build or fix holds up to this (or the buyer's available credit if less, but at least PAID_HOLD_USD),
   // so an Opus build ($0.60-0.85 a call) has room to retry. Unused hold goes back.
   PAID_BUILD_HOLD_USD: "2",
