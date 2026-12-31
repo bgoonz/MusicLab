@@ -195,6 +195,9 @@ describe("Song Studio: the full score, played as written", () => {
     reloop();
     expect(play).toHaveBeenCalledWith({ rate: 0.5, from: 5, countIn: 0 });
   });
+  it("just past its end, a loop takes the last bar", () => {
+    expect(score({ scoreBar: 9 }).barHeard()).toBe(7);
+  });
 });
 
 describe("Song Studio: the full score written again while it plays", () => {
@@ -613,6 +616,30 @@ describe("Song Studio: a loop when another song opens", () => {
     expect(
       cut("lab.media.onChange((next) =>").match(/dropLoop\(next\)/g),
     ).toHaveLength(2);
+  });
+});
+
+describe("Song Studio: the Loop choice", () => {
+  const chosen = (state: Record<string, unknown>) => {
+    const select = standIn({ value: "8", querySelector: () => null });
+    const scope = {
+      state: { duration: 20, ...state },
+      loopSetAt: -5000,
+      loopFrom: 0,
+      loopTo: 8,
+      barTimes: [0.02, 2.5, 20],
+      mark: () => {},
+      $: () => select,
+    };
+    runScript(
+      `${cut("const partLoop =")} ${cut("function syncLoop(")} syncLoop();`,
+      scope,
+    );
+    return select.value;
+  };
+  it("stays on for a loop of the whole song, and goes off with the loop", () => {
+    expect(chosen({ loop: true, start: 0.02, end: 20 })).toBe("8");
+    expect(chosen({ loop: false, start: 0, end: 20 })).toBe("off");
   });
 });
 

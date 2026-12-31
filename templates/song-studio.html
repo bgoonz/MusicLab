@@ -3076,15 +3076,18 @@
       : [loopFrom, Math.max(loopFrom + 1, Math.min(score.bars, loopTo))];
   /** A bar of the score as its sheet counts them: from 1, with a pickup's bar before the first. */
   const measureOf = (bar) => bar + (score.pickup ? 2 : 1);
-  /** The bar playing: the page's while it is played as written, else the recording's. */
+  /** The bar playing: the page's while it is played as written, else the recording's. Just past the end, the last. */
   const barHeard = () =>
     Math.max(
       0,
-      chart
-        ? Math.floor(chart.place() / perBar())
-        : $("sheet").playing
-          ? scoreBar - measureOf(0)
-          : nowBar,
+      Math.min(
+        score.bars - 1,
+        chart
+          ? Math.floor(chart.place() / perBar())
+          : $("sheet").playing
+            ? scoreBar - measureOf(0)
+            : nowBar,
+      ),
     );
   /** The full score as written: the loop's bars round and round, or on from measure `from`. */
   function playScore(from = 1, countIn) {
@@ -3102,7 +3105,10 @@
   /** Loop changed while the page plays: from the loop's first bar at once, or on from here without one. */
   function reloop() {
     if (chart) replayChart(pageLoop() ? loopFrom * perBar() : undefined);
-    else if ($("sheet").playing) playScore(scoreBar, 0).catch(stopScore);
+    else if ($("sheet").playing) {
+      playScore(scoreBar, 0).catch(stopScore);
+      drawSource();
+    }
   }
   /**
    * The lead sheet as a player reads it: just its chords, each struck on its bar (and again on every bar
@@ -3764,7 +3770,8 @@
     const part = partLoop();
     if (
       loopFrom >= 0 &&
-      !(part && Math.abs(state.start - barTimes[loopFrom]) < 0.1)
+      // (A loop of every bar is on the whole song: not a part of it, and still a loop.)
+      !(state.loop && Math.abs(state.start - barTimes[loopFrom]) < 0.1)
     ) {
       loopFrom = loopTo = -1;
       mark();
