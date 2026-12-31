@@ -349,6 +349,26 @@ describe("paid credit is spent first (bug hunt A, decided 7 December)", () => {
     expect(await l.refundableMicro("u")).toBe(1_500_000);
   });
 
+  it("gives back as paid credit only what a dispute took from paid credit", async () => {
+    const l = ledger();
+    const add = (
+      kind: "purchase" | "grant" | "refund",
+      amountMicro: number,
+      ref: string,
+    ) => l.credit({ uid: "u", kind, amountMicro, ref, now: 1 });
+    await add("purchase", 2_500_000, "pi_1");
+    await l.hold({ id: "h", uid: "u", amountMicro: 1_500_000, now: 2 });
+    await l.settle({ id: "h", costMicro: 1_500_000, ok: true, now: 3 });
+    await add("grant", 2_500_000, "g");
+    // $1 of it is left from the purchase, the rest was given.
+    await add("refund", -2_500_000, "pi_1:dispute");
+    expect(await l.paidCreditMicro("u")).toBe(0);
+    await add("refund", 2_500_000, "pi_1:dispute-won");
+    expect((await l.balance("u")).balanceMicro).toBe(3_500_000);
+    expect(await l.paidCreditMicro("u")).toBe(1_000_000);
+    expect(await l.refundableMicro("u")).toBe(1_000_000);
+  });
+
   it("counts a won dispute written as an adjustment before the fix", async () => {
     const l = ledger();
     await l.credit({
