@@ -2564,6 +2564,7 @@ const catalog: Catalog = {
   "This routine isn't shared any more. Your own copy stays in your routines.": "Esta rutina ya no se comparte. Tu propia copia sigue en tus rutinas.",
   "This device is out of space for Practice Lab. Free some space, then try again.": "En este dispositivo ya no queda espacio para Practice Lab. Libera algo de espacio y vuelve a intentarlo.",
   "This isn't on this device. If you saved it in your account, sign in to open it.": "Esto no está en este dispositivo. Si lo guardaste en tu cuenta, inicia sesión para abrirlo.",
+  "This answer couldn't be saved.": "No se pudo guardar esta respuesta.",
 };
 
 export default catalog;

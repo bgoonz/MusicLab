@@ -2564,6 +2564,7 @@ const catalog: Catalog = {
   "This routine isn't shared any more. Your own copy stays in your routines.": "このルーティンの共有は終了しました。あなたのコピーはルーティンに残っています。",
   "This device is out of space for Practice Lab. Free some space, then try again.": "このデバイスには Practice Lab 用の空き容量がありません。空き容量を増やしてから、もう一度お試しください。",
   "This isn't on this device. If you saved it in your account, sign in to open it.": "このデバイスにはありません。アカウントに保存した場合は、ログインすると開けます。",
+  "This answer couldn't be saved.": "この回答を保存できませんでした。",
 };
 
 export default catalog;
