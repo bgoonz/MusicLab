@@ -3,8 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 /** Sign-in links from the app on the website (firebase-auth.ts signInWithHandoff), Firebase faked. */
 const sdk = vi.hoisted(() => ({
   signInWithCustomToken: vi.fn(async () => ({})),
-  stopWaiting: vi.fn(),
-  beforeAuthStateChanged: vi.fn(),
+  reauthenticateWithPopup: vi.fn(async () => ({})),
 }));
 
 vi.mock("../platform", () => ({ IS_NATIVE: false }));
@@ -24,7 +23,7 @@ vi.mock("firebase/auth", () => ({
     listener: (user: unknown) => void,
   ) => listener(auth.currentUser),
   signInWithCustomToken: sdk.signInWithCustomToken,
-  beforeAuthStateChanged: sdk.beforeAuthStateChanged,
+  reauthenticateWithPopup: sdk.reauthenticateWithPopup,
 }));
 
 const store = new Map<string, string>();
@@ -50,6 +49,56 @@ function user(uid: string, displayName: string) {
     providerData: [],
   };
 }
+
+describe("a recent sign-in, on a browser a sign-in link signed in", () => {
+  const linked = (providerId: string, signInProvider = "custom") => ({
+    ...user("u1", "Ada"),
+    metadata: { lastSignInTime: new Date().toUTCString() },
+    providerData: [{ providerId }],
+    getIdTokenResult: async () => ({
+      authTime: new Date().toUTCString(),
+      signInProvider,
+    }),
+  });
+
+  it("asks a moment after the link, and not again once signed in", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const auth: { currentUser: unknown } = { currentUser: null };
+    const service = new FirebaseAuthService(auth as never);
+    await service.signInWithHandoff(customToken("u1"), () => true);
+    auth.currentUser = linked("google.com");
+    await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+    await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+  });
+
+  it("knows it from the token after the page was loaded again", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const confirm = async (current: unknown) => {
+      const service = new FirebaseAuthService({
+        currentUser: current,
+      } as never);
+      service.preparePopup();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await service.confirmRecentSignIn();
+    };
+    await confirm(linked("google.com", "google.com"));
+    expect(sdk.reauthenticateWithPopup).not.toHaveBeenCalled();
+    await confirm(linked("google.com"));
+    expect(sdk.reauthenticateWithPopup).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes by the link's age for an account that can't sign in again here", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const auth: { currentUser: unknown } = { currentUser: null };
+    const service = new FirebaseAuthService(auth as never);
+    await service.signInWithHandoff(customToken("u1"), () => true);
+    auth.currentUser = linked("apple.com");
+    await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).not.toHaveBeenCalled();
+  });
+});
 
 describe("FirebaseAuthService.signInWithHandoff", () => {
   it("signs a signed-out browser in without asking", async () => {
@@ -99,37 +148,5 @@ describe("FirebaseAuthService.signInWithHandoff", () => {
       "signed_in",
     );
     expect(sdk.signInWithCustomToken).toHaveBeenCalledTimes(1);
-  });
-
-  it("lets the account that leaves finish before the other takes its place, and only then", async () => {
-    let finish = async () => {};
-    sdk.beforeAuthStateChanged.mockImplementation(
-      (_auth: unknown, callback: () => Promise<void>) => {
-        finish = callback;
-        return sdk.stopWaiting;
-      },
-    );
-    const leaving = vi.fn(async () => {});
-    const service = new FirebaseAuthService({
-      currentUser: user("u2", "Grace"),
-    } as never);
-    sdk.signInWithCustomToken.mockImplementationOnce(async () => {
-      expect(leaving).not.toHaveBeenCalled();
-      await finish();
-      return {};
-    });
-    await service.signInWithHandoff(customToken("u1"), () => true, leaving);
-    expect(leaving).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ id: "u2" }),
-    );
-    expect(sdk.stopWaiting).toHaveBeenCalledOnce();
-
-    // A sign-in that fails leaves things as they were.
-    sdk.signInWithCustomToken.mockRejectedValueOnce(new Error("offline"));
-    await expect(
-      service.signInWithHandoff(customToken("u1"), () => true, leaving),
-    ).rejects.toThrow("offline");
-    expect(leaving).toHaveBeenCalledOnce();
-    expect(sdk.stopWaiting).toHaveBeenCalledTimes(2);
   });
 });

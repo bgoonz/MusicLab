@@ -164,13 +164,16 @@ export function LessonScores({
                 type="button"
                 onClick={() => void remove(score)}
                 aria-label={`Remove ${score.title}`}
+                data-help-name="Remove"
               >
                 Remove
               </button>
             </span>
           </div>
           {open === score.id && (
-            <ScoreFrame xml={score.xml} title={score.title} theme={theme} />
+            <div data-help-private>
+              <ScoreFrame xml={score.xml} title={score.title} theme={theme} />
+            </div>
           )}
         </div>
       ))}

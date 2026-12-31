@@ -2,7 +2,6 @@ import { withRetry } from "@practice-lab/protocol";
 import type { FirebaseApp } from "firebase/app";
 import {
   GoogleAuthProvider,
-  beforeAuthStateChanged,
   browserLocalPersistence,
   browserPopupRedirectResolver,
   browserSessionPersistence,
@@ -173,8 +172,11 @@ export class FirebaseAuthService implements LoadedAuth {
   #popupReady: Promise<unknown> | null = null;
   /** Apple's one-time code from the latest Apple sign-in in the app, for revoking it on deletion. */
   #appleCode: string | undefined;
-  /** When this browser's own sign-in was made. The account's lastSignInTime may be another device's. */
-  #signedInHere: { uid: string; at: string } | undefined;
+  /**
+   * When this browser's own sign-in was made. The account's lastSignInTime may be another device's. `link`: by a
+   * sign-in link from the app, where nobody signed in, so it is never a recent one.
+   */
+  #signedInHere: { uid: string; at: string; link?: boolean } | undefined;
 
   constructor(private readonly auth: Auth) {
     let resolveReady!: () => void;
@@ -222,10 +224,14 @@ export class FirebaseAuthService implements LoadedAuth {
     if (user && this.#signedInHere?.uid !== user.uid)
       void user
         .getIdTokenResult()
-        .then(({ authTime }) => {
+        .then(({ authTime, signInProvider }) => {
           // Not over a sign-in made again meanwhile.
           if (this.#signedInHere?.uid !== user.uid)
-            this.#signedInHere = { uid: user.uid, at: authTime };
+            this.#signedInHere = {
+              uid: user.uid,
+              at: authTime,
+              link: signInProvider === "custom",
+            };
         })
         .catch(() => {});
     if (IS_NATIVE || this.#popupReady) return;
@@ -292,26 +298,22 @@ export class FirebaseAuthService implements LoadedAuth {
   async signInWithHandoff(
     customToken: string,
     ask: (current: AppUser) => boolean | Promise<boolean>,
-    leaving?: (current: AppUser) => Promise<void>,
   ): Promise<HandoffResult> {
     await this.ready;
     const current = this.auth.currentUser;
+    const uid = customTokenUid(customToken);
     if (current) {
-      if (current.uid === customTokenUid(customToken)) return "already";
+      if (current.uid === uid) return "already";
       if (!(await ask(this.#user))) return "stayed";
     }
     this.#appleCode = undefined;
-    const before = this.#user;
-    // Firebase waits for this once the new account is certain, before it takes the other's place.
-    const done =
-      current && leaving
-        ? beforeAuthStateChanged(this.auth, () => leaving(before))
-        : undefined;
-    try {
-      await signInWithCustomToken(this.auth, customToken);
-    } finally {
-      done?.();
-    }
+    await signInWithCustomToken(this.auth, customToken);
+    if (uid)
+      this.#signedInHere = {
+        uid,
+        at: new Date().toUTCString(),
+        link: true,
+      };
     return "signed_in";
   }
 
@@ -344,6 +346,14 @@ export class FirebaseAuthService implements LoadedAuth {
   }
 
   #recent(user: User) {
+    // The rules and the Worker refuse an admin's change from a sign-in link's session, however new. An account
+    // without Google can't sign in again on the website, so for deleting it the link's own age still counts.
+    if (
+      this.#signedInHere?.uid === user.uid &&
+      this.#signedInHere.link &&
+      user.providerData.some((p) => p.providerId === "google.com")
+    )
+      return false;
     return signedInRecently(
       this.#signedInHere?.uid === user.uid
         ? this.#signedInHere.at

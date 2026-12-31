@@ -284,6 +284,7 @@ function YouTubeLibrary() {
                             type="button"
                             className={c("video-open")}
                             aria-label={video.title}
+                            data-help-name={t("Play")}
                             onClick={() =>
                               setQueue({ videos: [video], index: 0 })
                             }

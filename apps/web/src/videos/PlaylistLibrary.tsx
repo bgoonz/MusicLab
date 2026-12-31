@@ -359,6 +359,7 @@ function PlaylistEditor({
                     <button
                       type="button"
                       aria-label={t("Move {title} up", { title: entry.title })}
+                      data-help-name="Move up"
                       // Not disabled: the keyboard would lose its place at each move.
                       aria-disabled={busy || index === 0 || undefined}
                       onClick={() => {
@@ -372,6 +373,7 @@ function PlaylistEditor({
                       aria-label={t("Move {title} down", {
                         title: entry.title,
                       })}
+                      data-help-name="Move down"
                       aria-disabled={
                         busy ||
                         index === playlist.videos.length - 1 ||
@@ -389,6 +391,7 @@ function PlaylistEditor({
                       aria-label={t("Remove {title} from playlist", {
                         title: entry.title,
                       })}
+                      data-help-name={t("Remove")}
                       disabled={busy}
                       onClick={() =>
                         void onChange((current) => ({

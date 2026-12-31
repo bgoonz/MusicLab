@@ -5,6 +5,7 @@ import {
   pieceWriter,
   recordingFolder,
   recordingName,
+  whoRecords,
 } from "./recording";
 
 it("names a recording by the musician's own day, late in the evening too", () => {
@@ -88,4 +89,14 @@ it("gives back at the end what never could be written, and counts what was too m
   const { held, lost } = await writer.finish();
   expect([...held.keys()]).toEqual([0, 1]);
   expect(lost).toBe(1);
+});
+
+it("says the other person is recording, whatever name the line holds", () => {
+  const room = { recordingBy: "Ana", hostName: "Ana", guestName: "Ben" };
+  expect(whoRecords(room, "guest")).toBe("Ana");
+  // Ben wrote Ana's name in it.
+  expect(whoRecords(room, "host")).toBe("Ben");
+  expect(whoRecords({ ...room, recordingBy: null }, "host")).toBeNull();
+  // The guest's place is empty again: the line is all there is.
+  expect(whoRecords({ ...room, guestName: null }, "host")).toBe("Ana");
 });

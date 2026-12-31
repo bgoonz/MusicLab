@@ -275,6 +275,7 @@ function LessonDetail({
       !lesson ||
       !(await confirm({
         title: `Delete "${lesson.title}"?`,
+        privateTitle: true,
         body: <p>Tools built from it stay in your library.</p>,
         action: "Delete lesson",
       }))
@@ -451,7 +452,7 @@ function LessonDetail({
         </Card>
       )}
       {lesson.topics.length > 0 && !editing && (
-        <div className={c("row wrap")}>
+        <div className={c("row wrap")} data-help-private>
           {lesson.topics.map((topic) => (
             <Badge key={topic}>{topic}</Badge>
           ))}
@@ -581,6 +582,7 @@ function LessonDetail({
                     type="checkbox"
                     checked={item.done}
                     aria-label={`Practiced: ${item.title}`}
+                    data-help-name="Practiced"
                     onChange={() =>
                       void persist((current) => ({
                         ...current,
@@ -593,7 +595,7 @@ function LessonDetail({
                 </label>
                 <div className={c("plan-body")}>
                   <div className={c("plan-title")}>
-                    <strong>{item.title}</strong>
+                    <strong data-help-private>{item.title}</strong>
                     {item.minutes !== null && <Badge>{item.minutes} min</Badge>}
                   </div>
                   {item.details && (
