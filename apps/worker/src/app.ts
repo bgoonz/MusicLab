@@ -4,10 +4,11 @@ import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import type { z } from "zod";
 import type { FreeAppDeps, Env, AppContext } from "./app-context";
-import { REFUSALS, createRunEngine } from "./ai/run-engine";
+import { REFUSALS, SIGNED_OUT, createRunEngine } from "./ai/run-engine";
 import { offerRoute, accountRoutes } from "./routes/account";
 import { relayRoutes } from "./routes/relay";
 import { poolRoutes } from "./routes/pool";
+import { buildPoolRoutes } from "./routes/build-pool";
 import { billingRoutes } from "./routes/billing";
 import { aiRoutes } from "./routes/ai";
 import { adminRoutes } from "./routes/admin";
@@ -191,25 +192,20 @@ export function createFreeApp(deps: FreeAppDeps) {
       (c.req.path === "/free/stems/ticket" ||
         c.req.path === "/free/stems/status" ||
         c.req.path === "/free/notes/ticket" ||
-        c.req.path === "/free/notes/status")
+        c.req.path === "/free/notes/again" ||
+        c.req.path === "/free/notes/status" ||
+        // The monthly pool builds for anyone while it lasts (Bryan, 30 December 2026). A build it doesn't take
+        // gets the refusal below from its route.
+        (deps.pool &&
+          (c.req.path === "/free/pool" ||
+            c.req.path === "/free/generate" ||
+            c.req.path.startsWith("/free/run/"))))
     ) {
       c.set("uid", "");
       return next();
     }
     const user = token ? await deps.verify(token) : null;
-    if (!user)
-      return c.json(
-        {
-          error: REFUSALS.signed_out.message({
-            kind: "build",
-            limit: 0,
-            model: "",
-            resetsAt: "",
-          }),
-          code: "signed_out",
-        },
-        401,
-      );
+    if (!user) return c.json(SIGNED_OUT, REFUSALS.signed_out.status);
     c.set("uid", user.uid);
     c.set("user", user);
     return next();
@@ -219,6 +215,7 @@ export function createFreeApp(deps: FreeAppDeps) {
   accountRoutes(app, ctx);
   relayRoutes(app, ctx);
   poolRoutes(app, ctx);
+  buildPoolRoutes(app, ctx);
   billingRoutes(app, ctx);
   aiRoutes(app, ctx);
   adminRoutes(app, ctx);

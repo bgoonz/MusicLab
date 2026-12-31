@@ -52,7 +52,7 @@ export const GUIDES: readonly Guide[] = [
             `On the [Library](/), describe it in a sentence under *Build your own music tool*: "a metronome that drops out every fourth bar", "flashcards for notes on the bass clef up to two ledger lines", "trade fours with me over a blues in F".`,
           ),
           msg(
-            "Press **Build tool**. Free AI tool builds need an account: sign in to use the free hosted AI allowance when available. Without signing in, add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.",
+            "Press **Build tool**. Sign in to use your account's free AI tool builds when they're available. Without signing in, you can always add your own OpenRouter key. You can buy credits in [Plan & billing](/settings#billing) or add your own OpenRouter key in [AI settings](/settings#ai). Under *Options* you can pick the model and how hard it thinks, when you pay with your own key or credits.",
           ),
           msg(
             `The tool opens in the Workshop. Try it. If it isn't right, describe the change ("make the clicks louder, add a tempo slider") and press **Change this tool**. Then press **Keep change**, or **Undo** to go back.`,
@@ -394,15 +394,15 @@ export const GUIDES: readonly Guide[] = [
       msg(
         "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.",
       ),
-      { h2: msg("In your Google Drive, if you connect it") },
+      { h2: msg("In your Google Drive or Dropbox, if you connect it") },
       msg(
-        "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.",
+        "[My files](/files) can keep a copy, in your own Google Drive or Dropbox, of what you save. The files go directly between your device and Google or Dropbox: we don't receive or store them. In Google Drive, Practice Lab can see only the files it puts there. In Dropbox, it can see only its own folder (Apps › Practice Lab), with everything in it, also files you put there yourself.",
       ),
       msg(
-        "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.",
+        "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google or Dropbox account, when you connected, and when and how often it was last used, but not your Google or Dropbox email address or your files' names. A note of each time you press Connect is deleted within two days.",
       ),
       msg(
-        "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.",
+        "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Google Drive or Dropbox. You can disconnect at any time in My files: we delete the key and ask Google or Dropbox to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Google Drive or Dropbox. A key nobody has used for six months is deleted too.",
       ),
       { h2: msg("Sent to an AI provider") },
       msg(
@@ -410,7 +410,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Sent from Song Studio") },
       msg(
-        "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.",
+        "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. Our service deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of what was sent and what came back for up to 7 days.",
       ),
       { h2: msg("Public") },
       msg(

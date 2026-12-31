@@ -1611,6 +1611,115 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         expect(deleted).toBe(true);
       });
 
+      describe("a ban and what someone writes on profiles (Bryan, 31 December 2026)", () => {
+        const standing = (status: string) =>
+          seedValues(`moderation/${OWNER}`, {
+            uid: OWNER,
+            status,
+            note: "",
+            by: "admin@example.test",
+            at: 1,
+          });
+        const say = (postId: string) =>
+          addComment(alice, postId, {
+            uid: OWNER,
+            text: "Nice",
+            parentId: null,
+          });
+        const stored = async (id: string) =>
+          (await getDoc(doc(alice, "posts", id))).data() as Post;
+        const banned = { code: "banned" };
+
+        beforeEach(async () => {
+          await saveProfile(alice, input("alice-plays"));
+          await savePost(alice, post());
+          await savePost(alice, post({ id: "draft-1", status: "draft" }));
+          await seedValues("posts/bobs", {
+            ...post({ id: "bobs", uid: OTHER, username: "bob" }),
+          });
+          await say("bobs");
+          await say("post-1");
+        });
+
+        it("a banned account can't write or change a post or a comment, and is told why", async () => {
+          await standing("banned");
+          const opened = await stored("post-1");
+          await expect(
+            savePost(alice, post({ id: "post-2" })),
+          ).rejects.toMatchObject(banned);
+          await expect(
+            savePost(alice, { ...opened, body: "Spam" }, opened),
+          ).rejects.toMatchObject(banned);
+          await expect(say("bobs")).rejects.toMatchObject(banned);
+          await expect(say("post-1")).rejects.toMatchObject(banned);
+          // Past the app's own code too: nothing new, no other words, no draft made public, no names with a word beside them.
+          const ref = doc(alice, "posts", "post-1");
+          await denied(
+            setDoc(doc(alice, "posts", "post-3"), post({ id: "post-3" })),
+          );
+          await denied(updateDoc(ref, { title: "Spam" }));
+          await denied(updateDoc(ref, { youtube: "https://youtu.be/x" }));
+          await denied(updateDoc(ref, { displayName: "Alice", body: "Spam" }));
+          await denied(
+            updateDoc(doc(alice, "posts", "draft-1"), { status: "published" }),
+          );
+          expect(await stored("post-1")).toEqual(opened);
+          expect(await pastRules("posts")).toBe(3);
+          expect(await pastRules("posts/bobs/comments")).toBe(1);
+        });
+
+        it("a warned account, and one whose ban was lifted, still can", async () => {
+          await standing("warned");
+          const opened = await stored("post-1");
+          await savePost(alice, { ...opened, body: "Slower." }, opened);
+          await say("bobs");
+          await standing("banned");
+          await expect(say("bobs")).rejects.toMatchObject(banned);
+          await deleteDoc(doc(await listedAdmin(), "moderation", OWNER));
+          await say("bobs");
+          await savePost(alice, post({ id: "post-2" }));
+        });
+
+        it("a banned account's new name still goes on its posts, and only its profile's", async () => {
+          await standing("banned");
+          const ref = doc(alice, "posts", "post-1");
+          await denied(updateDoc(ref, { displayName: "Bob" }));
+          await denied(updateDoc(ref, { username: "bob" }));
+          await saveProfile(alice, input("alice-bows"));
+          for (const id of ["post-1", "draft-1"])
+            expect(await stored(id)).toMatchObject({
+              username: "alice-bows",
+              body: "Slowly.",
+            });
+        });
+
+        it("a banned account can still delete its own things, and itself", async () => {
+          await standing("banned");
+          await deleteOwnComments();
+          expect(await pastRules("posts/post-1/comments")).toBe(0);
+          await deletePost(alice, "post-1");
+          await deletePublicProfile(alice, OWNER);
+          await anonymizeComments(alice, OWNER);
+          expect(await pastRules("publicProfiles")).toBe(0);
+          expect(await pastRules("posts")).toBe(1);
+          const left = await getDocs(
+            collection(guest, "posts", "bobs", "comments"),
+          );
+          expect(left.docs.map((d) => d.data())).toMatchObject([
+            { uid: "former-member", name: "Deleted user", text: "Nice" },
+          ]);
+        });
+
+        /** Its own comment on its own post, deleted by hand. */
+        async function deleteOwnComments() {
+          const mine = await getDocs(
+            collection(alice, "posts", "post-1", "comments"),
+          );
+          for (const comment of mine.docs)
+            await deleteComment(alice, "post-1", comment.id);
+        }
+      });
+
       it("deleting an account takes the name off its comments elsewhere and keeps the words (E2)", async () => {
         await saveProfile(alice, input("alice-plays"));
         await savePost(alice, post());

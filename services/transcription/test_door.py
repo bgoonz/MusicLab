@@ -4,7 +4,7 @@ separated song's six parts reach part_models. No Modal, no model, no sound.
     ~/.cache/practice-lab-note-models/envs/muscriptor/bin/python -I services/transcription/test_door.py
 """
 
-import asyncio, base64, hashlib, hmac, io, json, os, pathlib, sys, time, types, wave
+import asyncio, base64, contextlib, hashlib, hmac, io, json, os, pathlib, sys, time, types, wave
 
 sys.dont_write_bytecode = True
 here = pathlib.Path(__file__).resolve().parent
@@ -34,7 +34,30 @@ class Kept(dict):
             self[key] = value
             return True
 
-        self.put = types.SimpleNamespace(aio=put)
+        async def get(key):
+            return dict.get(self, key)
+
+        async def pop(key, *default):
+            return dict.pop(self, key, *default)
+
+        self.put, self.get, self.pop = (types.SimpleNamespace(aio=f) for f in (put, get, pop))
+
+
+class Line:
+    """modal.Queue, as the service uses it: read without taking, and never emptied by Modal on time."""
+
+    def __init__(self):
+        self.parts = {}
+
+        async def put(value, partition=None, partition_ttl=None):
+            assert partition_ttl == 600 and len(value[1]) < 1024 * 1024 and 0 < len(partition.encode()) <= 64
+            self.parts.setdefault(partition, []).append(value)
+
+        async def iterate(partition=None):
+            for value in self.parts.get(partition, []):
+                yield value
+
+        self.put, self.iterate = types.SimpleNamespace(aio=put), types.SimpleNamespace(aio=iterate)
 
 
 modal = types.ModuleType("modal")
@@ -42,6 +65,7 @@ for name in ("Image", "Volume", "Secret", "App", "enter", "method", "function", 
     setattr(modal, name, Any())
 modal.parameter = lambda default=None: default
 modal.Dict = types.SimpleNamespace(from_name=lambda *a, **k: Kept())
+modal.Queue = types.SimpleNamespace(from_name=lambda *a, **k: Line())
 sys.modules["modal"] = modal
 import app  # noqa: E402
 import part_models  # noqa: E402
@@ -72,9 +96,10 @@ def song(channels, seconds=1):
     return out.getvalue()
 
 
-def ticket(n=[0]):
+def ticket(nonce=None, n=[0], seconds=60, **more):
     n[0] += 1
-    body = base64.urlsafe_b64encode(json.dumps({"v": 1, "exp": time.time() + 60, "nonce": f"nonce-{n[0]:010d}"}).encode()).rstrip(b"=")
+    claims = {"v": 1, "exp": time.time() + seconds, "nonce": nonce or f"nonce-{n[0]:010d}", **more}
+    body = base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=")
     mac = hmac.new(app.notes_key("stems-secret").encode(), body, hashlib.sha256).digest()
     return f"{body.decode()}.{base64.urlsafe_b64encode(mac).rstrip(b'=').decode()}"
 
@@ -82,12 +107,12 @@ def ticket(n=[0]):
 door = app.notes_web()
 
 
-def post(query, body, length=None):
-    """One request to the door, by hand (ASGI): its status."""
+def ask(method, path, query="", body=b"", length=None, token=""):
+    """One request to the door, by hand (ASGI): its status and what it says."""
     sent = []
-    headers = [(b"authorization", f"Bearer {ticket()}".encode()), (b"content-length", str(length or len(body)).encode())]
-    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "path": "/transcribe", "root_path": "",
-             "scheme": "https", "raw_path": b"/transcribe", "query_string": query.encode(), "headers": headers,
+    headers = [(b"authorization", f"Bearer {token}".encode()), (b"content-length", str(length or len(body)).encode())]
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method, "path": path, "root_path": "",
+             "scheme": "https", "raw_path": path.encode(), "query_string": query.encode(), "headers": headers,
              "client": ("127.0.0.1", 1), "server": ("notes.test", 443)}
 
     async def receive():
@@ -97,7 +122,11 @@ def post(query, body, length=None):
         sent.append(message)
 
     asyncio.run(door(scope, receive, send))
-    return sent[0]["status"]
+    return sent[0]["status"], json.loads(b"".join(m.get("body", b"") for m in sent[1:]))
+
+
+def post(query, body, length=None):
+    return ask("POST", "/transcribe", query, body, length, ticket())[0]
 
 
 SIX = "parts=" + app.PARTS.replace("|", "%7C")
@@ -167,7 +196,11 @@ class Hears:
     def __init__(self, sings):
         self.sings = sings
 
-    def transcribe(self, audio, instruments):
+    def _generate_token_stream(self, *_):
+        raise AssertionError("not asked here")
+
+    def transcribe(self, audio, instruments, prelude_forcing, batch_size):
+        assert prelude_forcing and batch_size == 1
         log.append(("whole song",))
         if self.sings:
             start = NoteStartEvent(pitch=70, start_time=1.0, index=0, instrument="voice")
@@ -211,4 +244,145 @@ for how in ("late", "gone"):
     assert how == "gone" or log[-1][0] == "stop"
 gpu = RealNotes(); gpu.model, gpu.known = Hears(True), {*MIDI, "drums"}
 assert gpu.run(song(3), [*MIDI], None, True)[0] == 415
+
+# MuScriptor falling into a loop: stopped at PIECE_STEPS, heard again without the notes carried over, and given up if that loops too.
+import inspect  # noqa: E402
+
+from muscriptor.events import ChunkBoundary, ProgressEvent  # noqa: E402
+from muscriptor.transcription_model import TranscriptionModel  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+# The limit is set by its place among the arguments: this fails if a newer MuScriptor moves it.
+assert [*inspect.signature(TranscriptionModel._generate_token_stream).parameters][4] == "max_gen_len"
+
+
+class Loops:
+    """MuScriptor on ten pieces: `loops` says which of them loop, with the notes carried over and without."""
+
+    def __init__(self, **loops):
+        self.loops, self.steps = {"True": [], "False": [], **loops}, 0
+
+    def _generate_token_stream(self, conditions, times, batch, most, *_):
+        yield ProgressEvent(completed=0, total=10)
+        for i in range(10):
+            yield ChunkBoundary(i * 5.0, None)
+            for _ in range(most if i in self.loops[str(self.carried)] else 367):
+                self.steps += 1
+                yield 1
+            yield ProgressEvent(completed=i + 1, total=10)
+
+    def transcribe(self, audio, instruments, prelude_forcing, batch_size):
+        self.carried = prelude_forcing
+        yield from (e for e in self._generate_token_stream([], [], 1, 2000, False) if isinstance(e, ProgressEvent))
+
+
+sound = np.zeros(22050, dtype="float32")
+for loops, steps, events in (({}, 3670, 11), ({"True": [2, 3]}, 2 * 367 + 1000 + 3670, 11),
+                             ({"True": [0], "False": [1, 2, 3]}, 1000 + 7 * 367 + 3000, 11)):
+    model = Loops(**loops)
+    assert len(app.notes.hear(model, sound, 22050, [])) == events and model.steps == steps, (loops, model.steps)
+    assert "_generate_token_stream" not in vars(model) or model._generate_token_stream.__func__ is Loops._generate_token_stream
+model = Loops(**{"True": range(10), "False": range(10)})
+try:
+    app.notes.hear(model, sound, 22050, [])
+    raise SystemExit("a sound that only loops was not given up")
+except app.notes.Looping:
+    assert model.steps == 5000  # one piece, then four: about a minute, never the job's ten
+
+# An upload that arrives while its answer is lost: the song is known before it has been read. One cut off is forgotten.
+SEEN = []
+
+
+def upload(nonce, whole):
+    async def go():
+        sent = []
+        scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "path": "/transcribe", "root_path": "",
+                 "scheme": "https", "raw_path": b"/transcribe", "query_string": BAND.encode(), "client": ("127.0.0.1", 1), "server": ("notes.test", 443),
+                 "headers": [(b"authorization", f"Bearer {ticket(nonce)}".encode())]}
+
+        async def receive():
+            SEEN.append(await app.kept_answer(nonce))
+            return {"type": "http.request", "body": song(1), "more_body": False} if whole else {"type": "http.disconnect"}
+
+        async def send(message):
+            sent.append(message)
+
+        await door(scope, receive, send)
+
+    with contextlib.suppress(Exception):
+        asyncio.run(go())
+    return asyncio.run(app.kept_answer(nonce))
+
+
+assert upload("song-of-dan-1", True) == app.PENDING and upload("song-of-dan-2", False) is None and set(SEEN) == {app.PENDING}
+
+# A finished song's notes: once by the job, and for 10 minutes by a ticket for fetching them again (never a song's own ticket).
+reports = []
+
+
+async def told(nonce, ok, *_):
+    reports.append((nonce, ok))
+
+
+app.tell_worker = told
+
+
+def sent_song(nonce):
+    status, got = ask("POST", "/transcribe", BAND, song(1), token=ticket(nonce))
+    assert status == 202
+    return got["job"]
+
+
+def finish(nonce, job, answer):
+    """The GPU's end of it; `answer` is what `run` gives, or raises."""
+    gpu = RealNotes()
+
+    def run(*_):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    gpu.run = types.SimpleNamespace(local=run)
+    asyncio.run(gpu.job(song(1), [], nonce, job))
+
+
+again = lambda nonce, **more: ask("GET", "/transcribe/again", token=ticket(nonce, **{"use": "again", **more}))
+by_job = lambda job: ask("GET", f"/transcribe/{job}")
+NOTES = {"notes": [one(60, "voice")] * 9000, "drums": []}
+said = io.StringIO()
+with contextlib.redirect_stdout(said):
+    job = sent_song("song-of-ann-1")
+    assert by_job(job) == again("song-of-ann-1") == (202, {"pending": True})
+    finish("song-of-ann-1", job, (200, NOTES))
+    assert again("song-of-ann-1") == again("song-of-ann-1") == (200, NOTES)  # its answer was lost: as often as it asks
+    assert by_job(job) == (200, NOTES) and by_job(job)[0] == 404
+    assert again("song-of-ann-1") == (200, NOTES)  # taken, and still lost on the way
+    # Another song's ticket, a song's own ticket, one that ran out, and one signed by somebody else.
+    assert again("song-of-bob-1") == (404, {"detail": app.GONE})
+    assert again("song-of-ann-1", use=None)[0] == again("song-of-ann-1", seconds=-1)[0] == 401
+    assert ask("GET", "/transcribe/again", token=ticket("song-of-ann-1", use="again")[:-6] + "AAAAAA")[0] == 401
+    assert ask("GET", "/transcribe/again")[0] == 401
+    # A ticket for fetching again starts no song.
+    count = len(started)
+    assert ask("POST", "/transcribe", BAND, song(1), token=ticket("song-of-eve-1", use="again"))[0] == 401 and len(started) == count
+    # Why a song has no notes is kept the same way, and a song without a note, or that failed, isn't counted.
+    for nonce, answer, want in (("song-of-ann-2", (415, "No sound."), (415, {"detail": "No sound."})),
+                                ("song-of-ann-3", RuntimeError("the GPU went"), (500, {"detail": "The notes couldn't be written down. Try again in a minute."})),
+                                ("song-of-ann-4", (200, {"notes": [], "drums": []}), (200, {"notes": [], "drums": []}))):
+        job = sent_song(nonce)
+        finish(nonce, job, answer)
+        assert again(nonce) == by_job(job) == want, nonce
+    assert reports == [("song-of-ann-1", True), ("song-of-ann-2", False), ("song-of-ann-3", False), ("song-of-ann-4", False)]
+    # An answer the version before this one left, taken once as it was.
+    app.answers["an-old-job-0123456789"] = [200, NOTES]
+    assert by_job("an-old-job-0123456789") == (200, NOTES) and by_job("an-old-job-0123456789")[0] == 404
+    # Ten minutes later they are gone, also when Modal hasn't cleared them yet. By the job too, if it never asked.
+    job = sent_song("song-of-ann-5")
+    finish("song-of-ann-5", job, (200, NOTES))
+    now = time.time
+    app.time = types.SimpleNamespace(time=lambda: now() + 601)
+    assert again("song-of-ann-5", seconds=900) == by_job(job) == (404, {"detail": app.GONE})
+    app.time = time
+assert "song-of" not in said.getvalue() and "voice" not in said.getvalue(), said.getvalue()
 print("door ok")

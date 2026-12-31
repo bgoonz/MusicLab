@@ -179,7 +179,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 - [x] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **done 30 December**). [The plan](plans/my-files-sync.md#dropbox-second).
   - **Done, as the main chat passed on:** the App folder app `Practice Lab` in Bryan's Dropbox account, with the three permissions and the redirect address below; its app key
-    is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **Still to do:** [the try](#a35-try), once Dropbox for staff is live.
+    is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **The try is done** (31 December, by voice: "I've already tested it. It works"), and so is the yes for everyone on the website.
   1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in with the Dropbox account you will also try it with (only
      that account can connect until **Enable additional users**, below), and press **Create app**.
   2. Choose **Scoped access**, then **App folder**, and name it `Practice Lab`. The name can't change once Dropbox has approved the app.
@@ -194,11 +194,12 @@ first is one minute. The items about it below only point there. The Google Ads c
      ```
 
   6. Tell the session: "A35 is done", and the **App key** (it isn't secret). It then tries it with your account only.
-  - **Later, before other people get it:** on the Settings tab press **Enable additional users**, and add the icon on the Branding tab.
-  - **At 50 people:** press **Apply for production** the same day. From then there are two weeks to be approved, or nobody new
+  - <a id="a35-everyone"></a>**Enable additional users: done 31 December,** by a session with Bryan signed in ([your Dropbox apps](https://www.dropbox.com/developers/apps) › `Practice Lab` ›
+    Settings). It showed 1 of 500 users then. Still open, and it can wait: the icon on the Branding tab.
+  - **At 50 people:** press **Apply for production** the same day. Admin › Home shows how many are connected and warns from 35 on; the app's page at Dropbox has the exact number. From then there are two weeks to be approved, or nobody new
     can connect. Asking before 50 isn't possible without a special reason.
 
-  <a id="a35-try"></a>**Your own try of the real Dropbox** (25 min; sessions: only once Dropbox for staff is live, and give Bryan one step at a time).
+  <a id="a35-try"></a>**Your own try of the real Dropbox, done 31 December** (25 min; kept for trying it again; sessions: only once Dropbox for staff is live, and give Bryan one step at a time).
   Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right › Add Chrome profile). Changes made in Dropbox can take up to five
   minutes to show in My files; reloading My files shows them sooner.
 
@@ -237,7 +238,7 @@ first is one minute. The items about it below only point there. The Google Ads c
   17. Press **Disconnect**. On Dropbox's [connected apps page](https://www.dropbox.com/account/connected_apps) Practice Lab should be gone.
   18. Want Google Drive back? Press **Connect Google Drive**.
 
-  Tell the session "it worked", or the number of the step that went differently and what you saw. Other people get Dropbox only after a separate yes from you.
+  Tell the session "it worked", or the number of the step that went differently and what you saw. The yes for everyone came on 31 December.
 
 <a id="a29"></a>
 
@@ -250,6 +251,18 @@ first is one minute. The items about it below only point there. The Google Ads c
   4. Tell a session "turn sign-in links on": it sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker.
   5. On TestFlight 38 or later, signed in with Apple: Library › Build your own on the website. The sheet opens signed in. Then, in the sheet, sign in as another Google account and tap the link again: it asks before switching.
 
+
+<a id="a36"></a>
+
+- [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~5 min left; added 30 December). Built, and on
+  from the moment it lands. What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
+  - Done 30 December: the credits are claimed, in an organization with no payment method, so it can't be charged; the key from that organization's API keys
+    page is stored as the Worker secret `CLAUDE_API_KEY`. Keep auto-reload off and buy no credits there.
+  - **Your yes, 31 December,** by voice, passed on by the main chat, to going live with migration 0027 (two empty tables) and on for everyone: "Yes, it should,
+    but it shouldn't be 30 from any one network. It should be like 10 from any one network." So one network gets at most $10 a month. The
+    [privacy words](plans/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
+  1. **After it lands:** build one tool signed out on practicelabmusic.com. Admin › Money › "Free builds for anyone" and the Console's usage should show the same cost.
+  2. **On 6 January:** look in the Console that new credits came. If they come on another day, tell a session: it changes `POOL_RENEWS_DAY`.
 
 <a id="a31"></a>
 

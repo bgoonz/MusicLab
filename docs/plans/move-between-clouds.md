@@ -15,7 +15,7 @@
 4. **Does the move alone answer most of the need?** All of the first wish. For the second only the case where everything fits in one of the two: a full Google
    account and room in Dropbox, or the other way round. Someone whose files fit in neither needs the split. A free Dropbox holds
    [2 GB](https://help.dropbox.com/storage-space/over-quota), so that will happen to people with many recordings.
-5. **It waits for Dropbox.** Dropbox is on for staff only. The move can be tried by staff as soon as it is built, and goes to everyone only after Dropbox does.
+5. **It waited for Dropbox,** which Bryan approved for everyone on the website on 31 December.
 
 ## What is there today
 
