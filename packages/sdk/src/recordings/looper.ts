@@ -1,12 +1,14 @@
-import { askWithRetry } from "../saving/memory";
+import { askWithRetry, isBusy } from "../saving/memory";
 import {
   LOOPER_EMPTY,
   LooperRequestSchema,
+  withRetry,
   type InputEvent,
   type LooperRequest,
   type LooperSources,
   type LooperState,
   type RequestMethod,
+  type RetryPolicy,
   type Transcription,
 } from "@practice-lab/protocol";
 import { clickCountIn, countInBeats } from "../timing/count-in";
@@ -98,6 +100,15 @@ const AGAIN = new Set<LooperRequest["action"]>([
   "monitor",
   "headphones",
 ]);
+/** How a recording turned away goes again: often, as the app counts by the second. */
+const SOON: RetryPolicy = {
+  waitsMs: [200, 200, 200, 200, 200, 200],
+  limitMs: Infinity,
+  jitter: 0,
+  evenOffline: true,
+};
+/** Only while its start is this far ahead (s): the wait, and time for the app to begin. */
+const RECORD_AGAIN_S = 0.5;
 
 export function createLooper(
   allowed: boolean,
@@ -133,7 +144,11 @@ export function createLooper(
         'This tool needs "record" in its manifest permissions to use lab.looper.',
       );
   }
-  async function send(params: LooperRequest): Promise<unknown> {
+  /** `inTime`: whether a command turned away as one too many this second would still be in time a moment later. */
+  async function send(
+    params: LooperRequest,
+    inTime?: () => boolean,
+  ): Promise<unknown> {
     check();
     const parsed = LooperRequestSchema.safeParse(params);
     if (!parsed.success) {
@@ -145,6 +160,10 @@ export function createLooper(
     const ask = () => request("looper", parsed.data);
     // Turned away because the tool asked a lot this second: these can wait a moment and go again, so a quick
     // press of the pedal isn't lost. The others are commands in order, or have their time in them.
+    if (inTime)
+      return withRetry(SOON, ask, {
+        temporary: (error) => isBusy(error) && inTime(),
+      });
     return AGAIN.has(params.action) ? askWithRetry(ask) : ask();
   }
 
@@ -225,7 +244,11 @@ export function createLooper(
         );
       const beats = sound ? 0 : countInBeats(options.countIn);
       if (at === undefined && beats > 0) at = clickCountIn(deps, beats, bpm);
-      const result = (await send({
+      // With its start still ahead (a count-in, the loop's next top) or waiting for a sound, it can go again: a
+      // press soon after the tool opened was turned away after the microphone had opened, and nothing was recorded.
+      const inTime = () =>
+        sound || (at !== undefined && at - deps.now() > RECORD_AGAIN_S);
+      const command: LooperRequest = {
         action: "record",
         ...(at === undefined ? {} : { startAt: deps.toWall(at) }),
         ...(first
@@ -256,7 +279,11 @@ export function createLooper(
           ? { louder: Math.min(4, options.louder) }
           : {}),
         ...(!first && options.systemCancel ? { systemCancel: true } : {}),
-      })) as { id: string; startAt: number };
+      };
+      const result = (await send(command, inTime)) as {
+        id: string;
+        startAt: number;
+      };
       return { id: result.id, at: at ?? deps.fromWall(result.startAt) };
     },
     /**

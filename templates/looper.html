@@ -1917,6 +1917,9 @@
       await armOverdub();
     } catch (error) {
       message(error.message);
+      // The microphone openInput() opened for a recording that didn't begin doesn't stay open.
+      if (lab.looper.state.monitoring && !lab.looper.state.recording)
+        lab.looper.monitor(false).catch(() => {});
     } finally {
       busy = false;
       render(lab.looper.state);

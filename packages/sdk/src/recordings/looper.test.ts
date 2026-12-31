@@ -217,6 +217,29 @@ describe("lab.looper", () => {
     await expect(looper.stop()).rejects.toThrow("Too many requests");
   });
 
+  it("asks again for a recording whose start is still ahead, never for one that would begin late", async () => {
+    let refusals = 2;
+    const { looper, requests } = setup({
+      answer: () => {
+        if (refusals-- > 0)
+          throw new Error("Too many requests. Try again in a moment.");
+        return { id: "layer-abcd1234", startAt: 1_012_000 };
+      },
+    });
+    // The clock says 10: a count-in ends at 12.
+    expect(await looper.record({ bars: 2, at: 12 })).toEqual({
+      id: "layer-abcd1234",
+      at: 12,
+    });
+    expect(requests).toHaveLength(3);
+    refusals = 1;
+    await looper.record({ at: "sound" });
+    for (const at of [10.2, "now"] as const) {
+      refusals = 1;
+      await expect(looper.record({ at })).rejects.toThrow("Too many requests");
+    }
+  });
+
   it("sends pedal presses as requests", async () => {
     const { looper, requests } = setup();
     await looper.mute("layer-abcd1234");
