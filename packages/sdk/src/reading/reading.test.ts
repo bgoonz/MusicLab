@@ -437,6 +437,14 @@ D2 | G2 B2 d2 | c2 A2 F2 | G6 |]`);
     );
   });
 
+  it("reads a tuplet over ten or more notes", () => {
+    const run = "CDEFGABcdefg";
+    const tune = parseAbc(`X:1\nM:4/4\nL:1/8\nK:C\n(3:2:12${run} |]`);
+    expect(tune.notes).toHaveLength(12);
+    expect(tune.notes[11]!.length).toBeCloseTo(1 / 3);
+    expect(tune.length).toBeCloseTo(4);
+  });
+
   it("plays repeats once, taking the last ending", () => {
     const tune = parseAbc(`X:1\nM:2/4\nL:1/4\nK:C\n|: C D |1 E E :|2 G G |]`);
     expect(tune.notes.map((n) => n.midi)).toEqual([60, 62, 67, 67]);
@@ -693,6 +701,24 @@ describe("parseMusicXml", () => {
       bar("E"),
     );
     expect(only.notes.map((n) => n.midi)).toEqual([60, 62, 64]);
+  });
+
+  it("reads the tempo from the printed mark when the file has no sound tempo", () => {
+    const at = (mark: string) =>
+      parseMusicXml(
+        XML.replace(
+          `<direction><sound tempo="72"/></direction>`,
+          `<direction><direction-type><metronome>${mark}</metronome></direction-type></direction>`,
+        ),
+      ).tempo;
+    expect(
+      at("<beat-unit>quarter</beat-unit><per-minute>132</per-minute>"),
+    ).toBe(132);
+    expect(
+      at(
+        "<beat-unit>quarter</beat-unit><beat-unit-dot/><per-minute>60</per-minute>",
+      ),
+    ).toBe(90);
   });
 
   it("leaves out cue notes, but not the time they take", () => {

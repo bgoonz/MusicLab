@@ -476,8 +476,9 @@ describe("MusicXML spelling and lengths", () => {
   it("writes the leading note as the raised seventh, and C flat in its own octave", () => {
     expect(pitches(2, "minor", [61, 62, 70])).toEqual(["C#4", "D4", "Bb4"]);
     expect(pitches(7, "minor", [66, 67, 63])).toEqual(["F#4", "G4", "Eb4"]);
-    // G flat major: B4's sound is C flat 5.
-    expect(pitches(6, "major", [71, 70, 66])).toEqual(["Cb5", "Bb4", "Gb4"]);
+    // F sharp major, as the app names it; and E flat minor, where B4's sound is C flat 5.
+    expect(pitches(6, "major", [71, 70, 66])).toEqual(["B4", "A#4", "F#4"]);
+    expect(pitches(3, "minor", [71, 70, 66])).toEqual(["Cb5", "Bb4", "Gb4"]);
     expect(pitches(8, "minor", [67, 68])).toEqual(["Fx4", "G#4"]);
     expect(pitches(0, "major", [60, 71])).toEqual(["C4", "B4"]);
   });

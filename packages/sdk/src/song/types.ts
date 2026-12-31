@@ -83,7 +83,8 @@ export interface SongScore {
   layout?: "line" | "piano" | "chords" | "band";
   /**
    * The tune for a lead sheet, when the parts are one instrument's staves (chords and a line together):
-   * the top of what is played, one note at a time. Without it the lead sheet takes the first treble part.
+   * the top of what is played, one note at a time. Without it the lead sheet takes the melody's
+   * part, else the first treble one.
    */
   lead?: ScoreNote[];
   /** Eighths are swung: written straight, with a swing mark. */

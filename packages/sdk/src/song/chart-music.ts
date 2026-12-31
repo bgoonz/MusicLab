@@ -3,6 +3,7 @@
  * splitting durations into readable notes and rests for the meter, triplets, and beam groups. Pure
  * functions on ticks (12 a quarter, types.ts), so each rule has its own unit test.
  */
+import type { ChordKey } from "../recordings/chord-beats";
 import type { Meter, ScoreNote } from "./types";
 import { TICKS, barTicks } from "./types";
 
@@ -72,6 +73,18 @@ export function speller(fifths: number, minorTonic: number | null = null) {
     const { letter, alter } = names[((midi % 12) + 12) % 12]!;
     return { letter, alter, octave: Math.floor((midi - alter) / 12) - 1 };
   };
+}
+
+/** The key signature in fifths (−6…6): G major 1, F major −1, A minor 0; F# major 6, Eb minor −6. */
+export function keyFifths(key: ChordKey | null): number {
+  if (!key) return 0;
+  const major = key.mode === "major" ? key.tonic : (key.tonic + 3) % 12;
+  const fifths = (major * 7) % 12; // C0 G1 D2 A3 E4 B5 F#6 Db7(=−5)…
+  return fifths > 6
+    ? fifths - 12
+    : fifths === 6 && key.mode === "minor"
+      ? -6
+      : fifths;
 }
 
 /** Steps above the treble staff's bottom line (E4 = 0, F4 = 1, B4 = 4 the middle line, F5 = 8). */
