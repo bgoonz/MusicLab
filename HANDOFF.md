@@ -107,6 +107,15 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Bug hunt, round 3 (`claude/bug-hunt-round-3`, Claude Opus)
+
+Cut from round 2 and holds all of it, so it lands after that one. 138 findings by eight fresh readers, nearly all fixed; what was wrong, why the earlier rounds missed it
+and what is left on purpose: [the hunt's Round 3](docs/plans/bug-hunt-2026-12-30.md#round-3).
+
+- **To know:** stored AI results are deleted after a day, and with their account (Bryan's yes). Every kept browser database opens again after Safari
+  closed it (`services/kept-database.ts`: use it for new ones). A file the browser can't read no longer stops the ones after it from syncing.
+- **Next:** `npm run checks`, `npm run test:rules`, `npm run e2e:changed -- --focused`, land parts **sandbox,worker,app**. Round 4, another full pass, is being read.
+
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 
 Round 1 is live (`68edb964`), and so are the private and Dropbox fixes; all of main is merged in here. About 180 findings, nearly all fixed; what was
