@@ -2,7 +2,7 @@ import type { Excerpt, Tool } from "@practice-lab/protocol";
 import { IS_NATIVE, siteUrl } from "../platform";
 import { usePassageSlot } from "../excerpts/passage-slot";
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { BuildingElsewhereNotice } from "../app/banners/BuildingElsewhereNotice";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
@@ -38,6 +38,7 @@ import { ToolPageLayout } from "./ToolPageLayout";
 import type { ToolCommand } from "./commands";
 import { addTemplateToTools } from "./add-template";
 import { AccuracyLink } from "../accuracy/AccuracyLink";
+import { toolGuideSlug } from "../library/practice-pages/practice-routes";
 import { t } from "../i18n";
 import { Text } from "../app/text/RichText";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
@@ -441,6 +442,16 @@ export function ToolPage() {
           )}
           {loaded.kind === "template" && (
             <Ratings toolKey={templateKey(loaded.file)} />
+          )}
+          {loaded.kind === "template" && toolGuideSlug(loaded.file) && (
+            <p className="muted small">
+              <Link
+                to={`/guides/${toolGuideSlug(loaded.file)}`}
+                data-testid="tool-guide-link"
+              >
+                {t("Guide: every setting, and how it works")}
+              </Link>
+            </p>
           )}
         </>
       }

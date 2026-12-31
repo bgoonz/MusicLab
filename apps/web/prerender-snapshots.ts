@@ -28,6 +28,7 @@ import { createServer } from "node:http";
 import { extname, join, normalize, resolve } from "node:path";
 import { GUIDE_DATES } from "./src/guides/dates";
 import { GUIDE_SLUGS } from "./src/guides/slugs";
+import { TOOL_GUIDES, toolGuidePath } from "./src/guides/tools/tool-guides";
 import { chromium } from "@playwright/test";
 import {
   communityJsonLd,
@@ -42,6 +43,7 @@ import {
   pageChanged,
   siteOrganization,
   sitemapEntry,
+  toolGuideJsonLd,
   canHeadStart,
   headStartMessage,
   pageScripts,
@@ -202,6 +204,14 @@ const PAGE_LIST: {
       author: siteOrganization(site),
       publisher: siteOrganization(site),
     }),
+  })),
+  // The guide to each tool, kept out of search with its tool when an admin hides that.
+  ...TOOL_GUIDES.filter(
+    ({ file }) => templateState(catalog, file) !== "deleted",
+  ).map((guide) => ({
+    path: toolGuidePath(guide),
+    jsonLd: () => toolGuideJsonLd(guide, site),
+    noindex: !templateListed(catalog, guide.file),
   })),
   {
     path: "/accuracy",
@@ -516,7 +526,7 @@ try {
       throw new Error(
         `${path} rendered without a heading; is the build broken?`,
       );
-    if (snap.title.startsWith("Not found"))
+    if (/^(Guide not|Not) found/.test(snap.title))
       throw new Error(
         `${path} rendered "Not found": does its template still exist?`,
       );
@@ -524,7 +534,7 @@ try {
     const facts = headStart(path, snap);
     write(path, facts ? withHeadStart(html, facts) : html);
     console.log(`Pre-rendered ${path}: ${snap.title}`);
-    if (path.startsWith("/guides"))
+    if (path.startsWith("/guides") && !noindex)
       guides.push({
         path,
         title: snap.title.split(" · ")[0]!.split(" | ")[0]!,
@@ -586,9 +596,14 @@ try {
   // prerender.ts listed every practice page; take out the ones admins hid or deleted.
   {
     const sitemap = join(dist, "sitemap.xml");
-    const gone = PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
-      (p) => `<loc>${sitemapUrl(site, `/practice/${p.slug}`)}</loc>`,
-    );
+    const gone = [
+      ...PRACTICE_PAGES.filter((p) => !listedPractice.includes(p)).map(
+        (p) => `/practice/${p.slug}`,
+      ),
+      ...TOOL_GUIDES.filter(({ file }) => !templateListed(catalog, file)).map(
+        toolGuidePath,
+      ),
+    ].map((path) => `<loc>${sitemapUrl(site, path)}</loc>`);
     // A build with no site address has no sitemap (scripts/checks/layout-shift-site.mjs).
     if (gone.length && existsSync(sitemap))
       writeFileSync(
