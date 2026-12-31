@@ -786,10 +786,15 @@
       0,
       starts.findLastIndex((start) => start <= at + 1e-3),
     );
-    const short = measures[0].length < (meter.beats * 4) / meter.unit - 1e-6;
+    const length = measures[0].length;
+    const short = length < (meter.beats * 4) / meter.unit - 1e-6;
+    // After a pickup shorter than a beat no bar begins on one: the beat after it counts as its first.
+    const unit = 4 / meter.unit;
+    const late =
+      bar > 0 && short ? Math.ceil(length / unit - 1e-6) * unit - length : 0;
     return {
       bar,
-      first: Math.abs(at - starts[bar]) < 1e-3,
+      first: Math.abs(at - starts[bar] - late) < 1e-3,
       pickup: bar === 0 && short && measures.length > 1,
     };
   }

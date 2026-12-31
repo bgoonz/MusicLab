@@ -441,6 +441,13 @@ D2 | G2 B2 d2 | c2 A2 F2 | G6 |]`);
     );
     expect(tune.notes.map((n) => n.midi)).toEqual([60, 62, 67, 67]);
   });
+
+  it("keeps a section's last ending when a later section has more of them", () => {
+    const tune = parseAbc(
+      `X:1\nM:4/4\nL:1/4\nK:C\n|: C4 |1 D4 :|2 E4 |: F4 |1 G4 :|2 A4 :|3 B4 |]`,
+    );
+    expect(tune.notes.map((n) => n.midi)).toEqual([60, 64, 65, 71]);
+  });
 });
 
 describe("parseMidi", () => {

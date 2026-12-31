@@ -2595,11 +2595,15 @@
       const perBeat = rh.beatSeconds(lab.clock.bpm);
       const start = lab.clock.now() + 0.1;
       let end = start;
+      // Guitar and bass, and some other parts, are written higher or lower than they sound.
+      const shift =
+        select.passage.value === "excerpt" ? (lab.excerpt.transpose ?? 0) : 0;
+      const sounding = (pitch) => pitch + shift;
       for (const score of select.passage.value === "excerpt" ? [rh] : [rh, lh])
         for (const note of score.notes) {
           const at = start + note.beat * perBeat;
           const seconds = note.beats * perBeat;
-          lab.sound.notes(note.pitches, seconds * 0.95, at, {
+          lab.sound.notes(note.pitches.map(sounding), seconds * 0.95, at, {
             instrument: "piano",
           });
           end = Math.max(end, at + seconds);

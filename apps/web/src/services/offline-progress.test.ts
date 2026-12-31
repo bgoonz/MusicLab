@@ -326,6 +326,58 @@ describe("practice progress offline", () => {
       expect(await repo.load("t")).toEqual(newer.data);
     });
 
+    it("doesn't take this device's own held-up save for a newer one", async () => {
+      const { account, store } = setup();
+      let time = HOUR;
+      const saved = { at: 0 };
+      const answers: (() => void)[] = [];
+      let connected = false;
+      const remote = Object.assign(account, {
+        // As Firestore: held up without a connection, and dated when it arrives.
+        save: async (toolId: string, data: unknown) => {
+          if (!connected)
+            await new Promise<void>((resolve) => answers.push(resolve));
+          account.data.set(toolId, data);
+          saved.at = time;
+        },
+        loadDated: async (toolId: string) =>
+          account.data.has(toolId)
+            ? { data: account.data.get(toolId), at: saved.at }
+            : null,
+      });
+      const repo = new OfflineFirstProgressRepository(remote, "uid1", {
+        store,
+        loadTimeoutMs: 20,
+        now: () => time,
+      });
+      await repo.save("t", { bpm: 60, log: ["mon"] });
+      await settle();
+      time += 1_000;
+      await repo.save("t", { bpm: 120, log: ["mon", "tue"] });
+      time += 60_000;
+      connected = true;
+      for (const answer of answers) answer();
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ bpm: 120, log: ["mon", "tue"] });
+      expect(await repo.load("t")).toEqual({ bpm: 120, log: ["mon", "tue"] });
+    });
+
+    it("keeps the other device's best when the tool still open here saves again", async () => {
+      const { account, repo, waiting, at } = later({
+        data: { bpm: 90, best: 20 },
+        at: 3 * HOUR,
+      });
+      waiting(old);
+      at(24 * HOUR);
+      await repo.flush();
+      await repo.save("t", { bpm: 70, best: 10 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({
+        bpm: 70,
+        best: 20,
+      });
+    });
+
     it("stays waiting when the account can't be read", async () => {
       const { account, repo, waiting, at } = later(newer);
       account.online = false;

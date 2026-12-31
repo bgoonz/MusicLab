@@ -50,6 +50,19 @@ describe("free AI first, then the musician's own key", () => {
     },
   );
 
+  it("says when the key takes over, so nothing is looked for at the Worker", async () => {
+    const onOwnKey = vi.fn();
+    const ask = (code: string | null) =>
+      freeThenKey(
+        generator("free", code ? refuses(code) : async () => "free"),
+        generator("browser", async () => "key"),
+      ).generate(request, () => {}, going(), { runId: "r", onOwnKey });
+    await ask(null);
+    expect(onOwnKey).not.toHaveBeenCalled();
+    await ask("used_up");
+    expect(onOwnKey).toHaveBeenCalledTimes(1);
+  });
+
   it("never uses the key for anything else that goes wrong", async () => {
     const key = generator("browser", async () => "key");
     for (const code of ["busy", "paid_limit", "content_refused"])

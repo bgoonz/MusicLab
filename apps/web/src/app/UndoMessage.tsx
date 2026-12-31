@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { Button } from "../ui";
 import { classes } from "./classes";
@@ -67,7 +73,8 @@ function Message({ note }: { note: UndoNote }) {
 
   // What was removed took the keyboard's place on the page with it: Undo is next, and then the page again.
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // A layout effect: it cleans up while the message, and the focus in it, are still on the page.
+  useLayoutEffect(() => {
     const message = box.current;
     const timer = window.setTimeout(() => {
       if (byKeyboard && nowhere())

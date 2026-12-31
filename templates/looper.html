@@ -1737,9 +1737,12 @@
       : lab.clock.now() - 0.1;
   }
 
+  /** The musician was told the click waits for the loop's next start. */
+  let clickAsked = false;
   /** The click stays only while the loop plays at its own tempo, forwards, and the musician wants it. */
   function syncClick() {
     const state = lab.looper.state;
+    if (state.status !== "playing") clickAsked = false;
     clickMode =
       values.click && state.speed === 1 && !state.reverse && lab.clock.running
         ? "on"
@@ -1779,7 +1782,11 @@
 
   function toggleClick() {
     // After an overdub the click rests: the switch brings it back rather than turning it off.
-    if (!clickRested()) values.click = !values.click;
+    // With no clock it can't come back before the loop's next start: said once, and the next press turns it off.
+    if (!clickRested() || (clickAsked && !lab.clock.running))
+      values.click = !values.click;
+    clickAsked = clickRested();
+    if (!values.click) message("");
     lab.save(preferences());
     const before = lab.clock.running;
     syncClick();

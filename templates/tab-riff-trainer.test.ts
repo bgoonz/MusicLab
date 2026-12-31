@@ -186,15 +186,15 @@ describe("Tab & Riff Trainer: one riff's results", () => {
 });
 
 describe("Tab & Riff Trainer: the click's accent", () => {
-  const accents = (riff: string, lengths: number[]) => {
+  const accents = (riff: string, lengths: number[], beats = 4, unit = 4) => {
     let start = 0;
     const measures = lengths.map((length) => {
-      const measure = { start, length };
+      const measure = { start, length, meter: { beats, unit } };
       start += length;
       return measure;
     });
     const accented = runScript(
-      `${cutScript(FILE, "function accented(")} return accented;`,
+      `${cutScript(FILE, "function pickup(")} ${cutScript(FILE, "function accented(")} return accented;`,
       {
         $: () => ({ value: riff }),
         passage: { measures },
@@ -209,5 +209,9 @@ describe("Tab & Riff Trainer: the click's accent", () => {
     expect(accents("score", [1, 4, 4])).toEqual([1, 5]);
     expect(accents("score", [4, 4])).toEqual([0, 4]);
     expect(accents("blues", [1, 4, 4])).toEqual([0, 4, 8]);
+    // An eighth note before the first bar: the beat after each bar line.
+    expect(accents("score", [0.5, 4, 4])).toEqual([1, 5]);
+    // 6/8 is three quarter notes long: its first bar is whole.
+    expect(accents("score", [3, 3, 3], 6, 8)).toEqual([0, 3, 6]);
   });
 });

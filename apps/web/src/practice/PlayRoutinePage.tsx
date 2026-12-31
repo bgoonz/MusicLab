@@ -218,7 +218,6 @@ export function PlayRoutinePage() {
   const endedAt = () => practicedUntil.current || Date.now();
   /** The current drill's result from before its tool last started: that one counts from nothing. */
   const resultBefore = useRef<SessionResult | undefined>(undefined);
-  const toolStalled = useRef(false);
   /** The id this practice is saved under, kept with it so a second save never adds a second session. */
   const sessionId = useRef("");
   // A shared routine: the Worker's start token, and the signed code once it's finished (decision 8).
@@ -1048,12 +1047,9 @@ export function PlayRoutinePage() {
             settings={drillSettings(drill!)}
             review={reviews[index]}
             onEvent={(event) => {
-              if (event.kind === "status") {
-                // One that stopped answering and goes on still has its count.
-                if (event.status === "running" && !toolStalled.current)
-                  resultBefore.current = results[drill!.id];
-                toolStalled.current = event.status === "unresponsive";
-              }
+              // Every "running" is a tool that starts afresh: one that stopped answering has been taken down.
+              if (event.kind === "status" && event.status === "running")
+                resultBefore.current = results[drill!.id];
               if (event.kind === "result")
                 setResults((current) => ({
                   ...current,

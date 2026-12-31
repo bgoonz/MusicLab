@@ -68,8 +68,11 @@ export function needConnection(): void {
     throw Object.assign(new Error("You're offline."), { code: "unavailable" });
 }
 
+/** Longer than for a private write: a picture can be on its way for a while, and a refusal after it is never seen. */
+const PUBLIC_WAIT_MS = 20_000;
+
 /** A write other people see: refused offline, and not waited on for ever when the connection drops under it. */
 export async function sendNow(write: () => Promise<unknown>): Promise<void> {
   needConnection();
-  await sentOrQueued(write());
+  await sentOrQueued(write(), PUBLIC_WAIT_MS);
 }

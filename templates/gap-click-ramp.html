@@ -1493,6 +1493,7 @@
     lab.clock.on("stop", () => {
       if (awaitingRating) return;
       take = null;
+      phase.setAttribute("aria-live", "polite");
       phase.textContent = "Attempt stopped";
       cue.textContent = "Start again when you’re ready.";
       render();

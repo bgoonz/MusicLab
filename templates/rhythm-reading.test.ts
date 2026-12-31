@@ -146,6 +146,22 @@ describe("Rhythm Reading: an excerpt's own bars", () => {
     expect(excerptBar(1, 0)).toMatchObject({ bar: 1, first: false });
     expect(excerptBar(1, 1)).toMatchObject({ bar: 2, first: true });
   });
+
+  it("begin on the beat after a pickup of an eighth note", () => {
+    const measures = [
+      { start: 0, length: 0.5 },
+      { start: 0.5, length: 4 },
+      { start: 4.5, length: 4 },
+    ];
+    const excerptBar = runScript(
+      `${cut("function excerptBar(")} return excerptBar;`,
+      { lab: { excerpt: { measures, meter: { beats: 4, unit: 4 } } } },
+    );
+    expect(excerptBar(0, 0)).toMatchObject({ bar: 0, pickup: true });
+    expect(excerptBar(0, 1)).toMatchObject({ bar: 1, first: true });
+    expect(excerptBar(0, 2)).toMatchObject({ bar: 1, first: false });
+    expect(excerptBar(1, 1)).toMatchObject({ bar: 2, first: true });
+  });
 });
 
 it("Rhythm Reading: an excerpt's tempo and one take aren't saved as the musician's own", () => {

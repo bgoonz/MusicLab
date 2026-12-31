@@ -1,4 +1,4 @@
-import type { ToolGenerator } from "./generation";
+import type { GenerateOptions, ToolGenerator } from "./generation";
 import { ServerError } from "./paid-limit";
 import { ConnectionLost, isNetworkError } from "./run-recovery";
 
@@ -21,6 +21,7 @@ export function freeThenKey(
     signal: AbortSignal,
     first: (request: R & { ownKey: true }) => Promise<T>,
     then: (request: R) => Promise<T>,
+    options?: GenerateOptions,
   ): Promise<T> {
     try {
       return await first({ ...request, ownKey: true });
@@ -30,6 +31,7 @@ export function freeThenKey(
       if (!refused || signal.aborted) throw error;
     }
     onRefused();
+    options?.onOwnKey?.();
     try {
       return await then(request);
     } catch (error) {
@@ -47,6 +49,7 @@ export function freeThenKey(
         signal,
         (asked) => free.generate(asked, onEvent, signal, options),
         (asked) => key.generate(asked, onEvent, signal),
+        options,
       ),
     digestLesson: (request, onEvent, signal, options) =>
       run(
@@ -54,6 +57,7 @@ export function freeThenKey(
         signal,
         (asked) => free.digestLesson(asked, onEvent, signal, options),
         (asked) => key.digestLesson(asked, onEvent, signal),
+        options,
       ),
     plan: (request, onEvent, signal, options) =>
       run(
@@ -61,6 +65,7 @@ export function freeThenKey(
         signal,
         (asked) => free.plan(asked, onEvent, signal, options),
         (asked) => key.plan(asked, onEvent, signal),
+        options,
       ),
   };
 }

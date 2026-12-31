@@ -253,8 +253,11 @@ export function parseAbc(source: string): AbcMelody {
   let i = 0;
 
   /** Played once: every ending is skipped but the last. */
-  const anotherEnding = (n: number) =>
-    new RegExp(`[[|]${n + 1}`).test(all.slice(i));
+  const anotherEnding = (n: number) => {
+    // Not in a later section, which starts with a repeat sign or an ending 1 of its own.
+    const section = all.slice(i).split(/[[|]1|\|:|::/, 1)[0]!;
+    return new RegExp(`[[|]${n + 1}`).test(section);
+  };
 
   const readLength = () => {
     const m = /^(\d*)(\/+)?(\d*)/.exec(all.slice(i))!;

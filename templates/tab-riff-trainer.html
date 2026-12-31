@@ -459,6 +459,14 @@
     return meter?.unit === 4 && meter.beats <= 12 ? meter.beats : 4;
   }
 
+  /** How much of its bar a score's short first bar has (in quarter notes); null when it begins with a whole bar. */
+  function pickup() {
+    const { measures } = passage;
+    const { length, meter } = measures[0];
+    const whole = (meter.beats * 4) / meter.unit;
+    return measures.length > 1 && length < whole - 1e-6 ? length : null;
+  }
+
   function fillRiffs(selected) {
     const select = $("riff");
     select.textContent = "";
@@ -671,9 +679,12 @@
       tab: text,
     });
     // Bars are counted from the first note: a score's short first bar gets a rest in front, so the rest line up.
-    const first = $("riff").value === "score" ? passage.measures[0] : null;
+    const first = $("riff").value === "score" ? pickup() : null;
+    // Only where the tab's bars are as long as the score's.
     const short =
-      first && passage.measures.length > 1 ? perBar() - first.length : 0;
+      first !== null && passage.measures[0].meter.unit === 4
+        ? perBar() - first
+        : 0;
     const notes = tab.notes;
     own().tab = tab.text(
       short > 1e-6 ? [{ positions: [], beats: short }, ...notes] : notes,
@@ -1337,10 +1348,13 @@
     if ($("riff").value !== "score") return beat === 0;
     const { measures } = passage;
     const at = bar * perBar() + beat;
+    const first = pickup();
+    // After a pickup of, say, an eighth note no bar begins on a beat of the clock: the beat after it, then.
+    const late = first === null ? 0 : Math.ceil(first - 1e-6) - first;
     return measures.some(
-      ({ start, length }, i) =>
-        Math.abs(start - measures[0].start - at) < 1e-3 &&
-        !(i === 0 && measures.length > 1 && length < perBar() - 1e-6),
+      ({ start }, i) =>
+        !(i === 0 && first !== null) &&
+        Math.abs(start - measures[0].start + late - at) < 1e-3,
     );
   }
   lab.clock.onBeat(({ time, bar, beat, countingIn }) => {

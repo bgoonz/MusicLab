@@ -17,6 +17,7 @@ import type { VersionKind } from "../services/tools";
 import {
   collectableBuilds,
   finishBuild,
+  forgetBuildRun,
   heldRuns,
   holdRun,
   startBuild,
@@ -299,6 +300,11 @@ export function useGeneration(deps: GenerationDeps) {
               {
                 ...(replace ? { replace: true } : {}),
                 ...(runId ? { runId } : {}),
+                onOwnKey: () => {
+                  forgetBuildRun(owner, history.id);
+                  if (runId && runningBuild(owner, runId))
+                    forgetRunningBuild(owner);
+                },
               },
             ),
           ),
