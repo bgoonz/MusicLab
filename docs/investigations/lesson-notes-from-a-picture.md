@@ -3,8 +3,9 @@
 30 December 2026. Bryan asked for it: share a screenshot or photo of lesson notes on the Lessons page and get a clean,
 organized lesson, with diagrams only where they can be right, and perhaps a tidy handwritten look.
 
-Research only. Nothing is built, no AI was called for it, and no real person's notes were used. Bryan answered the four questions the same day,
-and what this page says about our code was checked again at `9b6bc141`. **Building waits for Bryan's word.**
+No AI was called for it, and no real person's notes were used. Bryan answered the four questions the same day,
+and what this page says about our code was checked again at `9b6bc141`. **Step 1 of the [build plan](#build-plan) is built** (31 December, on Bryan's
+word): [what there is, and what to ask somebody who has built this before](#step-1-what-is-built). Nothing of it is in the app yet.
 
 ## What Bryan decided
 
@@ -292,7 +293,7 @@ Worked out for Sol or Sonnet 5.5, the likely choice:
 
 Four pictures, 2,000 px, about 900 KB each after shrinking. `/free/lesson` takes 512 KB today, so reading gets its own route, one picture a request.
 **The Worker is the risk:** its free plan allows about 10 ms of processor time, and three pictures of 220,000 characters
-[already took 9.4 ms](../features/feedback-pictures.md#processor-time). One of 900 KB is about 1.2 million characters, nearly twice as much. Step 1 measures it, with
+[already took 9.4 ms](../features/feedback-pictures.md#processor-time). One of 900 KB is about 1.2 million characters, nearly twice as much. [Step 1 measured it](#the-worker-and-one-large-picture), with
 no AI call. If it doesn't fit: smaller pictures, or Cloudflare's paid plan (Bryan's call; price not checked).
 
 ### Where the picture lives
@@ -391,7 +392,7 @@ useful by themselves: the same blocks could later come from typed notes. The fre
 2. **Free pictures share the $30 a month with free tool builds.** At $0.26 each, about 115 new accounts would use all of it, and free builds would then stop until the
    next month too. Watch it from step 8. If Haiku passes the trial, this risk is gone.
 3. **"Three" was read as three lessons,** because the question to Bryan counted lessons. Counting pictures would cost $0.13 for each account. Confirm before step 8.
-4. **The Worker's processor time** may be too short for a sharp picture (step 1).
+4. **The Worker's processor time** is close to the limit, most of all on the first request after a start ([measured](#the-worker-and-one-large-picture)).
 5. **Originals can disappear** from the device, and staff notation with them.
 6. **Names and orders in a picture** can slip past the model. The check step is the last guard.
 7. **Not checked at the source yet:** Google's Gemini API terms, Mistral's training terms and Apple's rule.
@@ -400,8 +401,60 @@ useful by themselves: the same blocks could later come from typed notes. The fre
 ## What still needs Bryan
 
 - **Now:** nothing.
-- **To start:** the word to build. Step 1 needs nothing else.
 - **For step 2:** their handwritten notes, an OpenRouter key with a $5 limit, and "go".
 - **For step 7:** a yes to the privacy words.
 
 Already assumed from an earlier decision: the iPhone app shows these lessons but doesn't read pictures.
+
+## Step 1: what is built
+
+31 December 2026, on `claude/affectionate-babbage-5tpkma`. Nothing uses it yet, and no AI was asked.
+
+- **The format**, in one file: [`lesson-picture.ts`](../../packages/protocol/src/ai/lesson-picture.ts).
+- **Our checks**: [`packages/sdk/src/lesson-picture/`](../../packages/sdk/src/lesson-picture/checks.ts). The worked example above gives what this page
+  says: only the D7 is stopped, for its D♯. Two more traps turned up: today's code reads the Spanish `Do7` as D diminished 7, and a German `a` (A minor) as A major.
+- **13 made-up pages with their right answers** (1 MB), the **scoring** and the **trial script**: [`tests/bench/lesson-pictures/`](../../tests/bench/lesson-pictures/README.md).
+  They hold 59 chord names, 15 grids and 5 lines of tab, so they show whether a reader works, not how often it fails: the plan wants 300, 150 and 40.
+
+**What the checks can't see:** a chord misread as another real chord (Bm7 as Bm), and a wrong fret in a tab that still looks like a tab. Only the reader's own
+doubt or the musician catches those. Of the seven wrong diagrams put into the stand-in answers, the checks caught six; none of the wrong chord names.
+
+### Chosen, and could easily be otherwise
+
+- A grid or scale **without a name is always marked**, because there is nothing to check it against. So is one that isn't for six strings.
+- H and Do Re Mi are read only when **every** name on the page fits that way of writing. A mixed page is marked, and so is a small letter alone. A German page
+  with a B but no H still looks English.
+- A mark belongs to a **whole block**: one smudged chord marks its whole line.
+- A tab line is right or wrong **as a whole**, and a text line too, apart from capitals and commas.
+- The pictures are 1,600 px, drawn with three fonts. Real handwriting is harder, so a good score here proves little.
+
+### The Worker and one large picture
+
+Measured in Cloudflare's local runtime on a 2.1 GHz machine, processor time, median (range). A small Worker with only this work in it, and a stand-in for OpenRouter
+that streams an answer of about 1,200 pieces. Four runs agreed within 2 ms.
+
+| | First request after a start (3) | Later (40) |
+|---|---|---|
+| The feedback form's three pictures, passed on | 5.0 ms (5.0–5.7) | 2.7 ms (2.1–3.7) |
+| One of 900 KB, passed on | 7.3 ms (7.2–7.4) | 3.9 ms (3.0–9.9) |
+| **One of 900 KB, read by a model and checked** | **20.9 ms (20.0–26.3)** | **7.0 ms (5.6–19.4)** |
+| The same as plain bytes instead of text | 18.7 ms (18.1–19.7) | 6.2 ms (5.2–16.7) |
+| One of 450 KB, as plain bytes | 15.1 ms (14.9–15.3) | 4.3 ms (3.6–15.3) |
+| Almost no picture (1 KB), read and checked | 13.5 ms (13.3–18.4) | 3.0 ms (2.4–15.1) |
+
+- **The picture isn't the main cost.** It adds about 4 ms, or 7 ms on a first request. Taking in the model's answer costs 13 ms on a first request, picture or not.
+- **It is tight.** About 10 ms are allowed, and signing in, the database and the credit hold come on top; they aren't in these numbers. Cloudflare's
+  machines may be faster or slower, so only the live dashboard can settle it.
+- **For step 5:** one picture a request, sent as plain bytes, about 450 KB if the trial shows small writing survives that. If it still doesn't fit: the browser takes in
+  the answer and checks it, or Cloudflare's paid plan (Bryan's call).
+
+### Questions for somebody who has built this before
+
+1. Which model did you end up with for handwriting, and what did it get wrong most often?
+2. When it misread something, did it tell you it wasn't sure? If not, how did you catch it?
+3. One question to the AI for the whole page, or several: first find the parts, then read each one?
+4. How did you get chord boxes and tab right, where one dot on the wrong line changes everything? Or did you leave them as pictures?
+5. Did people check and correct the result before saving, or did they just press save?
+6. What did you do to the photo first (straighten, crop, sharpen, shrink), and did it help?
+7. What did one picture really cost and how long did it take, with second tries counted?
+8. What would you leave out if you started again?
