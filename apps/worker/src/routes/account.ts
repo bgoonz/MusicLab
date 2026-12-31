@@ -43,20 +43,23 @@ export function offerRoute(app: Hono<Env>, ctx: AppContext) {
 }
 
 export function accountRoutes(app: Hono<Env>, ctx: AppContext) {
-  const { deps, config, store, now, billingFor } = ctx;
+  const { deps, config, store, now, billingFor, keepAlive } = ctx;
 
   // The welcome email, asked for by the app right after a sign-in that made a new account. Sent at
   // most once per account (welcome-email.ts); whatever happens, the answer is 200 and the account works.
+  // Kept alive: its one send is claimed first, so a page closed at once would lose it for good.
   app.post("/free/welcome", async (c) => {
     if (!deps.welcome)
       return c.json({ status: "skipped", reason: "not_configured" });
-    const outcome = await sendWelcome(
-      {
-        store: deps.welcome.store,
-        config: deps.welcome.config,
-        now: () => now().getTime(),
-      },
-      c.get("user"),
+    const outcome = await keepAlive(
+      sendWelcome(
+        {
+          store: deps.welcome.store,
+          config: deps.welcome.config,
+          now: () => now().getTime(),
+        },
+        c.get("user"),
+      ),
     );
     return c.json(outcome.status === "failed" ? { status: "failed" } : outcome);
   });
@@ -69,11 +72,8 @@ export function accountRoutes(app: Hono<Env>, ctx: AppContext) {
     async (c) => {
       if (!deps.reportAlert) return c.json({ status: "skipped" });
       const body: unknown = await c.req.json().catch(() => null);
-      const status = await reportAlert(
-        deps.reportAlert,
-        c.get("uid"),
-        body,
-        now(),
+      const status = await keepAlive(
+        reportAlert(deps.reportAlert, c.get("uid"), body, now()),
       );
       if (status === "invalid") return c.json({ status }, 400);
       if (status === "limited") return c.json({ status }, 429);
