@@ -37,6 +37,8 @@ a plan no longer here means the file of the same name in one of the folders of [
 - [A monthly pool of free builds for anyone](ai-and-money/monthly-build-pool.md), on the Claude plan's API credits
 - [Cheaper and faster AI builds](ai-and-money/ai-build-cost-and-speed.md)
 - [AI build reliability and quality](ai-and-money/build-reliability.md)
+- [Our free budget finishes a build whose credits ran out](ai-and-money/finish-from-free-budget.md): built, agreed; its switch is `FINISH_FREE`
+- [Hosted builds that outlive their page](ai-and-money/builds-outlive-the-page.md): built, on for signed-in people
 - [Credit reconciliation](ai-and-money/credit-reconciliation.md)
 
 ## Phone apps

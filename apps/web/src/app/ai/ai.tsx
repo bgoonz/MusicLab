@@ -178,7 +178,11 @@ function paying(
           ...request,
           // Carrying on from a build that ran short of credits: that was a credits build. A key of the
           // musician's own still comes first (services/ai/free-then-key.ts).
-          payWith: request.resume && !request.ownKey ? "credits" : payWith,
+          // A request that names its purse keeps it: the automatic fix of a tool our free budget finished.
+          payWith:
+            request.resume && !request.ownKey
+              ? "credits"
+              : (request.payWith ?? payWith),
         },
         onEvent,
         signal,
@@ -190,6 +194,8 @@ function paying(
       base.plan({ ...request, payWith }, onEvent, signal, options),
     ...(base.runStatus ? { runStatus: base.runStatus } : {}),
     ...(base.cancelRun ? { cancelRun: base.cancelRun } : {}),
+    ...(base.waitingBuilds ? { waitingBuilds: base.waitingBuilds } : {}),
+    ...(base.buildSeen ? { buildSeen: base.buildSeen } : {}),
   };
 }
 

@@ -23,6 +23,11 @@ export function cantSend(): string | null {
   }
 }
 
+/** The Worker's line while our free budget finishes a paid build (apps/worker finish-free.ts), here to be translated. */
+export const FINISHING_FREE = msg(
+  "Your credits don't cover the rest, so our free budget is finishing your tool…",
+);
+
 /** Effort as a setting's value ("Medium"), as a menu choice ("Medium effort"), and after a model's name. */
 const EFFORT_LEVELS: Record<Effort, string> = {
   low: msg("Low"),

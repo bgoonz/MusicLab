@@ -99,6 +99,8 @@ test("a visitor builds a tool while the pool is open, and it's still there after
   expect(worker.builds).toHaveLength(1);
   expect(worker.builds[0]).toMatchObject({ mode: "create", payWith: "free" });
   expect(String(worker.builds[0]!.device)).toMatch(/^[\w-]{16,}$/);
+  // Without an account no other device could collect it, so it isn't kept for one.
+  expect(worker.builds[0]).not.toHaveProperty("keep");
   await page.reload();
   await expect(toolFrame(page).locator("#ok")).toHaveText("Tap Trainer works");
 });

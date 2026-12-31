@@ -13,7 +13,11 @@ import {
   classifyRefusal,
   upstreamReason,
 } from "../ai/refusals";
-import { RUN_DEADLINE_MS, type WorkResult } from "../ai/run-engine";
+import {
+  RUN_DEADLINE_MS,
+  STALLED_PAGE_MS,
+  type WorkResult,
+} from "../ai/run-engine";
 import { deviceOf, networkOf, stemsHash } from "../song-studio/stems";
 import { poolStop } from "./anthropic";
 import { poolMeter } from "./meter";
@@ -82,6 +86,8 @@ export async function poolBuild(
     /** The pool build whose tool this fixes. */
     fixOf?: string;
     runId?: string | undefined;
+    /** How the app saves the result (JSON), for a build that outlives its page (ai/build-host.ts). */
+    keep?: string;
     work: Work;
     today: () => Promise<Response>;
   },
@@ -89,6 +95,7 @@ export async function poolBuild(
   const { deps, config, store, now, newId } = ctx;
   const pool = deps.pool!;
   const { limits, tier, renewsDay } = config.pool;
+  const { host } = deps;
   if (!(await poolChecked(c, ctx))) return null;
   const id = newId();
   const taken = await pool.store
@@ -114,6 +121,11 @@ export async function poolBuild(
     uid !== VISITOR || (request.runId?.length ?? 0) >= SECRET_RUN_ID
       ? request.runId
       : undefined;
+  // Not recorded: the build goes on, only without anyone to say so if it's cut off.
+  if (host && runId)
+    await host
+      .began({ pool: true, uid, runId })
+      .catch((error: unknown) => console.error("host not told", error));
   c.header("X-Free-Model", tier.model);
   c.header("Content-Type", "application/x-ndjson; charset=utf-8");
   c.header("Cache-Control", "no-store");
@@ -134,17 +146,32 @@ export async function poolBuild(
     });
     if (runId)
       await store
-        .startRunResult(uid, runId, false, now().getTime())
+        .startRunResult(uid, runId, false, now().getTime(), request.keep)
         .catch(() => {
           runId = undefined;
         });
-    const send = async (event: GenerateEvent & { code?: string }) => {
+    const write = async (data: string | Uint8Array) => {
       if (gone) return;
-      await out.write(`${JSON.stringify(event)}\n`).catch(() => {
+      const written = out.write(data).catch(() => {
         gone = true;
       });
+      if (!host) return void (await written);
+      // A page that went to sleep reads nothing: a build that outlives it doesn't wait for it.
+      let stalled: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        written,
+        new Promise<void>((resolve) => {
+          stalled = setTimeout(() => {
+            gone = true;
+            resolve();
+          }, STALLED_PAGE_MS);
+        }),
+      ]).finally(() => clearTimeout(stalled));
     };
-    const watch = setInterval(() => {
+    const send = (event: GenerateEvent & { code?: string }) =>
+      write(`${JSON.stringify(event)}\n`);
+    if (host && runId) void send({ type: "hosted" });
+    const lookForCancel = () => {
       if (!runId) return;
       void store
         .runResult(uid, runId)
@@ -154,7 +181,9 @@ export async function poolBuild(
           stop.abort();
         })
         .catch(() => {});
-    }, CANCEL_CHECK_MS);
+    };
+    const watch = setInterval(lookForCancel, host?.checkMs ?? CANCEL_CHECK_MS);
+    host?.onCancel(lookForCancel);
     let deadline: ReturnType<typeof setTimeout> | undefined;
     const overdue = new Promise<never>((_resolve, reject) => {
       deadline = setTimeout(() => {
@@ -269,7 +298,8 @@ export async function poolBuild(
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return;
-        await out.write(value).catch(() => reader.cancel());
+        await write(value);
+        if (gone) return reader.cancel();
       }
     }
 
