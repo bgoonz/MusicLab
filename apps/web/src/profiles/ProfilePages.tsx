@@ -75,7 +75,7 @@ export function ProfilePage() {
     if (!found) return null;
     const [shelf, posts] = await Promise.all([
       publishedBy(db, found.uid),
-      postsBy(db, found.uid, found.uid === user.id).catch(() => []),
+      postsBy(db, found.uid, found.uid === user.id),
     ]);
     return { profile: found, shelf, posts };
   }, [db, username, user.id]);
