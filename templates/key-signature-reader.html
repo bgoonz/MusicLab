@@ -769,6 +769,11 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that tonic in the first row still waiting; # or - sharpens or flattens the last pick.
     mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
@@ -786,12 +791,13 @@
       }
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
         const row =
           asks(current.way).find((r) => picks[r] === undefined) ??
           asks(current.way).at(-1);
-        pick(row, key.toUpperCase(), true);
+        pick(row, letter, true);
       } else if (
         !answered &&
         current &&

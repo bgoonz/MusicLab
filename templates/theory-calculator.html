@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "theory-calculator",
-    "version": 5,
+    "version": 6,
     "sdkVersion": "0",
     "title": "Theory Calculator",
     "description": "Press the notes you're playing on a keyboard, guitar, bass or staff and see what they are: the chord, interval or scale, and the keys they belong to. Or pick a chord, scale, interval or Roman numeral and see where its notes lie on your instrument. Play it to hear it.",
@@ -525,6 +525,22 @@
       cost(name) < cost(best) ? name : best,
     );
   }
+  /** Six half steps up from a note, B–F or C–F♯: in the key, then with both names nearest to D, the middle of the circle of fifths. */
+  function tritoneNames(chroma, key) {
+    const own = key ? keyScale(key) : [];
+    const cost = (name) =>
+      (key && !own.includes(name) ? 100 : 0) +
+      Math.abs(Note.get(name).coord[0] - 2);
+    return ["4A", "5d"]
+      .flatMap((size) =>
+        NAMES[chroma].map((low) => [low, Note.transpose(low, size)]),
+      )
+      .reduce((best, pair) =>
+        cost(pair[0]) + cost(pair[1]) < cost(best[0]) + cost(best[1])
+          ? pair
+          : best,
+      );
+  }
   /** A MIDI number with a given letter name: (60, "B#") → "B#3". */
   function withOctave(midi, name) {
     for (let octave = -1; octave < 10; octave++)
@@ -851,11 +867,8 @@
         }[size % 12];
         low = given?.[0] ?? bestRoot(chromas[0], ["1P", simple], key);
         high = given?.[1] ?? Note.transpose(low, simple);
-        if (!given && size % 12 === 6 && key && !keyScale(key).includes(high)) {
-          const flat = bestRoot(chromas[0], ["1P", "5d"], key);
-          if (keyScale(key).includes(Note.transpose(flat, "5d")))
-            [low, high] = [flat, Note.transpose(flat, "5d")];
-        }
+        if (!given && size % 12 === 6)
+          [low, high] = tritoneNames(chromas[0], key);
         name = Interval.distance(low, high);
         const { q, num } = Interval.get(name);
         if (size > 12) name = `${num + 7 * Math.floor(size / 12)}${q}`;
@@ -948,7 +961,13 @@
       const kind = { It: "Italian", Fr: "French", Ger: "German", Sw: "Swiss" }[
         /^[A-Z][a-z]+/.exec(sixth.numeral)[0]
       ];
-      const sounds = chordReadings(chromas, null, null)[0];
+      let sounds = chordReadings(chromas, null, null)[0];
+      // Its root keeps the name it's written with: A♭7♭5, not G♯7♭5.
+      if (sounds && Note.chroma(sounds.root) === Note.chroma(sixth.sixth)) {
+        const at = sounds.notes.indexOf(sounds.bass);
+        const bass = Note.transpose(sixth.sixth, sounds.tones[at]);
+        sounds = { ...sounds, root: sixth.sixth, bass };
+      }
       const top = given.find((n) => Interval.distance(sixth.sixth, n) === "6A");
       if (sounds)
         rows.push([

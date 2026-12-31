@@ -2037,9 +2037,11 @@
       $("next").textContent = "Next";
       const items = pool();
       if (!items.length) return;
+      // Only what the set has: one outside it would be the one extra answer button, and so give itself away.
+      const due = REVIEW.filter((i) => items.includes(i));
       const review =
-        REVIEW.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(REVIEW, current?.interval)
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickNew(due, current?.interval)
           : null;
       let interval =
         review ?? tally.pick(items, (i) => i.name, current?.interval);
@@ -2703,6 +2705,11 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that root, # or - sharpens or flattens it; 1–9 answer in the next row waiting for a pick.
     mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
@@ -2723,9 +2730,10 @@
       }
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
-        pick("root", key.toUpperCase(), true);
+        pick("root", letter, true);
       } else if (
         !answered &&
         current &&
@@ -2866,9 +2874,11 @@
       lab.sound.stopAll();
       $("next").textContent = "Next";
       const types = pool();
+      // Only what the set has: one outside it would be the one extra answer button, and so give itself away.
+      const due = REVIEW.filter((t) => types.includes(t));
       const review =
-        REVIEW.length && lab.random.chance(0.5)
-          ? lab.random.pickNew(REVIEW, current?.type)
+        due.length && lab.random.chance(0.5)
+          ? lab.random.pickNew(due, current?.type)
           : null;
       let type = review ?? tally.pick(types, (t) => t.name, current?.type);
       let question = makeQuestion(type);
@@ -3572,6 +3582,11 @@
         }
       }
     }
+    /** The note a letter key names. In German H is B natural, and B is B flat. */
+    const typedNote = (key) =>
+      ($("names").value === "german" &&
+        { h: "B", b: "Bb" }[key.toLowerCase()]) ||
+      (/^[a-g]$/i.test(key) && key.toUpperCase());
     // Keys: a letter picks that tonic, # or - sharpens or flattens it; 1–9 pick the scale type.
     __mode.on(document, "keydown", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat)
@@ -3593,9 +3608,10 @@
       // Shift is on its way to a #.
       if (typing > 0 && key === "Shift") return checkTyped();
       const shown = rowButtons("tonic").map((b) => b.dataset.value);
-      if (!answered && current && /^[a-g]$/i.test(key)) {
+      const letter = typedNote(key);
+      if (!answered && current && letter) {
         event.preventDefault();
-        pick("tonic", key.toUpperCase(), true);
+        pick("tonic", letter, true);
       } else if (
         !answered &&
         current &&
