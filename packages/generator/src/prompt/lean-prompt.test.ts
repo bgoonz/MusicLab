@@ -197,6 +197,27 @@ describe("lean-v1: what a request gets", () => {
     expect(examples.map((t) => t.file)).toContain("chromatic-tuner.html");
   });
 
+  it("says how to make the file a request wants to download", () => {
+    for (const prompt of [
+      "A drum groove maker with a button to download the groove as a MIDI file",
+      "A backing track maker I can export as a WAV",
+      "A printable worksheet of scales",
+    ]) {
+      const text = leanSelection(sources, create(prompt))
+        .sections.map((s) => s.text)
+        .join("");
+      for (const call of ["lab.notation.toMidi", "lab.render.wav", "lab.pdf"])
+        expect(text, `${prompt}: ${call}`).toContain(`### \`${call}(`);
+    }
+    // Opening a file is another matter, and most notation tools save nothing.
+    expect(
+      headings("A backing track maker I can export as a WAV"),
+    ).not.toContain("`lab.files`: opening the musician's files");
+    expect(headings("Write chords on a staff")).not.toEqual(
+      expect.arrayContaining([expect.stringMatching(/^`lab\.export`/)]),
+    );
+  });
+
   it("never leaves a new tool without examples, and follows a brief's choice first", () => {
     const vague = leanSelection(sources, create("help me get better"));
     expect(vague.examples.length).toBeGreaterThan(0);

@@ -274,7 +274,12 @@ Sections from markers: list the musician's markers and loop the one they pick.
 
 ```js
 markButton.onclick = () => lab.media.addMarker(nameInput.value || undefined);
+let shown = "";
 lab.media.onChange((s) => {
+  // Called ten times a second while playing: redraw only a changed list, or a button goes mid-press.
+  const list = JSON.stringify(s.markers);
+  if (list === shown) return;
+  shown = list;
   sectionList.replaceChildren(...s.markers.map((m) => {
     const button = document.createElement("button");
     button.textContent = `${m.name} (${m.time.toFixed(1)} s)`;
@@ -835,7 +840,7 @@ repeatable (`seed`).
 | Call | Returns |
 |---|---|
 | `arrange({ chords, style, barsPerChord, bars, beats, humanize, seed })` | Events `{ bar, beat, nudge, duration, velocity, role, drum? , notes?, chord?, muted?, strum? }`: `role` is `"drums"`, `"bass"` or `"comp"`; `beat` is swung, from the bar's start; `nudge` is seconds of feel; `duration` in beats; `notes` MIDI numbers. |
-| `toTracks(events, { bpm, beatsPerBar, instrument, bassInstrument })` | Three tracks for `lab.notation.toMidi({ bpm, tracks })`. |
+| `toTracks(events, { bpm, beatsPerBar, instrument, bassInstrument })` | Three tracks for `lab.notation.toMidi({ bpm, meter, tracks })`. In 3/4 (a waltz) pass `beatsPerBar: 3` here (it is 4 otherwise) and `meter: "3/4"` there. |
 | `voice("G7", { style, range, previous })` | One voicing as MIDI notes, nearest `previous`. `style`: `"rootless"`, `"shell"`, `"triads"`, `"close"`, `"open"` (drop-2), `"power"`, `"quartal"`. `range` `[low, high]` MIDI (default 48–79). |
 | `voiceProgression(["Dm7", "G7", "Cmaj7"], { style, range })` | A voice-led voicing per chord. |
 | `bassLine(style, chord, nextChord, { beats, bar, previous })` | `{ beat, midi, duration, velocity, muted? }` for one chord. |
@@ -1456,8 +1461,8 @@ the start of the passage. Ties are already joined; notes that start together are
 | `notes` | `[{ start, length, measure, pitches, frets?, fingers? }]`: `measure` indexes `measures`; `pitches` are MIDI numbers, lowest first. `frets` (only when the file has tab data) has one entry per pitch, in the same order: `{ string, fret, bend?, hammer?, pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }` or `null` (`mute` is a dead note). `fingers` (only when fingering is marked): one number or `null` per pitch (see below) |
 | `tempoMarks` | Tempo changes inside the passage: `[{ start, bpm }]` |
 | `bars`, `length` | Number of measures; total length in quarters |
-| `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes. `rhythmOnly` puts every note on one line |
-| `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` = measure index, `pitch` = top note) |
+| `toAbc({ rhythmOnly, from, to, clef })` | ABC for `<lab-score abc>` or `lab.notation.render`: one ABC note per excerpt note, so `<lab-score>` note indexes match `notes` indexes; with `from` they start at 0, so take the first shown note's index off `expected`'s `id`s before `score.mark`. `rhythmOnly` puts every note on one line |
+| `expected({ start, bpm, from, to, pass })` | Expected notes for `lab.score.match` (`id` = index in `notes`, `bar` counts from `from`, `pitch` = top note as written: add `transpose` for what is heard) |
 | `tempoMap()` | The marked tempos, and any time-signature changes, for `lab.clock.setTempoMap(...)` |
 | `hasTab`, `tuning`, `capo` | `true` when the file says which string and fret to play. `tuning`: open strings as MIDI numbers, lowest first (string 1, the highest, is last); `capo`: its fret. Both left out when the file doesn't say |
 | `transpose` | A transposing part (MusicXML `<transpose>`): semitones from the written `pitches` to the sound, e.g. `-2` for a B♭ clarinet, `-9` for an E♭ alto sax, `-12` for a guitar. `pitches` stay as written, what the player reads: play `pitch + transpose` for the sound. Left out at concert pitch |
@@ -1475,6 +1480,9 @@ them, have no `frets`, `fingers`, `tuning` or `capo`: check `lab.excerpt.hasTab`
 if (lab.excerpt) {
   lab.clock.setMeter(lab.excerpt.meter.beats, lab.excerpt.meter.unit);
   if (lab.excerpt.tempo) lab.clock.bpm = lab.excerpt.tempo;
+  // Time-signature changes, so the clicks stay on the bar lines.
+  const changes = lab.excerpt.tempoMap().filter((mark) => mark.meter);
+  lab.clock.setTempoMap(changes.map(({ bar, meter }) => ({ bar, meter })));
   score.setAttribute("abc", lab.excerpt.toAbc());
   const tab = lab.excerpt.toTab(); // null without tab data
   if (tab) {
@@ -1485,13 +1493,16 @@ if (lab.excerpt) {
   }
 }
 lab.clock.onBeat(({ time, bar, beat, bpm }) => {
-  if (lab.excerpt && bar === 0 && beat === 0) expected = lab.excerpt.expected({ start: time, bpm });
+  if (!lab.excerpt || bar !== 0 || beat !== 0) return;
+  // As it sounds, which is what the microphone and MIDI give.
+  const up = lab.excerpt.transpose ?? 0;
+  expected = lab.excerpt.expected({ start: time, bpm }).map((n) => ({ ...n, pitch: n.pitch + up }));
 });
 lab.clock.on("stop", () => score.mark(lab.score.match(expected, played)));
 ```
 
-The clock keeps one meter, so in passages that change time signature the clicks keep the first
-meter while the notes keep their real timing.
+`expected` counts at one tempo, so the example leaves the map's tempo changes out. To only play the
+passage, give the clock the whole `tempoMap()`.
 
 ## `lab.save(data)` / `lab.load()`
 
@@ -1596,34 +1607,6 @@ status.textContent = saved ? `Saved ${name}.` : "Not saved.";
   CSV and text in Notes & data), inside a folder named after the tool. Otherwise it is a download.
   `lab.files.save` is the same call.
 
-## `lab.files`: opening the musician's files
-
-A tool that reads a file the musician has (a MusicXML score, a Guitar Pro or text tab, a MIDI file, a
-CSV) asks for one with `lab.files.pick`, from a button they press. Say what it opens in `accept`, as an
-`<input type="file">` would: extensions (`.mxl`) and media types (`audio/*`, `text/plain`). The app shows
-its own chooser: **From My files**, listing only the files `accept` takes (a file of any other kind
-never shows), and **From this device**. The tool gets the one file picked, never the folder or the
-list. No permission needed.
-
-```js
-openButton.addEventListener("click", async () => {
-  const file = await lab.files.pick({ accept: ".musicxml,.mxl,.mid,.midi" });
-  if (!file) return; // they picked nothing
-  const opened = await lab.reading.open(file);
-});
-```
-
-- Resolves to a `File` (`name`, `type`, `size`, `text()`, `arrayBuffer()`), or `null`.
-- A plain `<input type="file" accept="…">` in the tool gets the same chooser by itself: clicking it (or
-  its label, or calling `input.click()` from a button) opens the app's chooser, and the file picked
-  arrives as the input's `files` with `input` and `change` events, as from the browser. So **always give a
-  file input an `accept`**, or every file shows. `data-lab-device-only` on an input keeps the browser's
-  own chooser.
-- `lab.files.available` is `true` while My files can be chosen from (Chrome or Edge on a computer, with
-  a folder picked). Elsewhere `pick` opens the browser's own chooser, with the same `accept`.
-- `"audio/*"` doesn't match MIDI files: MIDI is notes, not sound a player can play. Name `.mid` too.
-- To save, use `lab.export` (or `lab.files.save`, the same): the file goes into My files.
-
 ### `lab.notation.toMidi(notes, options)`
 
 `notes` is a pattern (`lab.patterns.*`), pattern events (`{ beat, duration?, pitch | drum | chord,
@@ -1702,6 +1685,34 @@ newest page; the first page already exists.
 - `svg()` draws notation as abcjs renders it: groups, transforms, paths, lines, shapes and text,
   with their colours. It skips images, `<use>`, gradients, clip paths, opacity and CSS classes.
 - `pageCount` says how many pages there are.
+
+## `lab.files`: opening the musician's files
+
+A tool that reads a file the musician has (a MusicXML score, a Guitar Pro or text tab, a MIDI file, a
+CSV) asks for one with `lab.files.pick`, from a button they press. Say what it opens in `accept`, as an
+`<input type="file">` would: extensions (`.mxl`) and media types (`audio/*`, `text/plain`). The app shows
+its own chooser: **From My files**, listing only the files `accept` takes (a file of any other kind
+never shows), and **From this device**. The tool gets the one file picked, never the folder or the
+list. No permission needed.
+
+```js
+openButton.addEventListener("click", async () => {
+  const file = await lab.files.pick({ accept: ".musicxml,.mxl,.mid,.midi" });
+  if (!file) return; // they picked nothing
+  const opened = await lab.reading.open(file);
+});
+```
+
+- Resolves to a `File` (`name`, `type`, `size`, `text()`, `arrayBuffer()`), or `null`.
+- A plain `<input type="file" accept="…">` in the tool gets the same chooser by itself: clicking it (or
+  its label, or calling `input.click()` from a button) opens the app's chooser, and the file picked
+  arrives as the input's `files` with `input` and `change` events, as from the browser. So **always give a
+  file input an `accept`**, or every file shows. `data-lab-device-only` on an input keeps the browser's
+  own chooser.
+- `lab.files.available` is `true` while My files can be chosen from (Chrome or Edge on a computer, with
+  a folder picked). Elsewhere `pick` opens the browser's own chooser, with the same `accept`.
+- `"audio/*"` doesn't match MIDI files: MIDI is notes, not sound a player can play. Name `.mid` too.
+- To save, use `lab.export` (or `lab.files.save`, the same): the file goes into My files.
 
 ## `lab.settings`: presets from a routine
 
@@ -2016,15 +2027,19 @@ Theme sizes match the site: `--lab-space-1`…`-12` (4px steps), `--lab-radius-x
 `--lab-good-ink`/`--lab-bad-ink`/`--lab-warn-ink` for text on a good, bad or warn fill. `--lab-key-lit`/`--lab-key-lit-ink`
 are the colour of a lit piano key (keys stay white and black in both themes), handy for a legend.
 
+`<lab-beats>`, `<lab-pads>`, `<lab-slider>`, `<lab-tempo>`, `<lab-keyboard>` and `<lab-fretboard>` read their
+attributes once, when they are added to the page: to change one later, replace the element with a new one.
+`<lab-beats clock>` without `beats` follows the clock's meter by itself.
+
 | Element | Attributes | API / events |
 |---|---|---|
 | `<lab-play-button clock kind="start" count-in="1" play-label="Start drone" stop-label="Stop drone" words escape-stops>` | `clock` controls `lab.clock`; otherwise emits `toggle` (a quiz sets `.playing = false` when its run ends). `kind` (`play`, `start` or `record`) shows the standard's words beside the icon: Play / Start / Record, then Stop; `words` shows the labels beside the icon without a kind. Without either it is the round icon button, as before. Labels name the button in each state (default Play / Stop); the label is the state, so it has no `aria-pressed`. During a count-in the button shows the beat number (1 2 3 4). `escape-stops`: Escape stops it while it runs (for a tool that taps with Space) | `.playing`; `toggle` → `{ playing }` |
-| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm` | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press, shows a tempo from the second tap, reads down to 20 BPM, leaves one stumbled tap out and follows a change of speed. |
+| `<lab-tempo clock min max value>` | `clock` binds to `lab.clock.bpm`. `min` and `max` are 30 and 240 unless set, and a clock tempo outside them is moved inside | `.value`; `change` → `{ bpm }`. The number can be typed (Enter to set, Escape to undo); − and + repeat while held; tap tempo counts on press, shows a tempo from the second tap, reads down to 20 BPM, leaves one stumbled tap out and follows a change of speed. |
 | `<lab-slider label min max step value unit>` | | `.value` (number); native `input`/`change` |
 | `<lab-beats clock beats editable levels="X..-">` | `clock` lights beats automatically; during a count-in the lit dot shows its number. Each beat has a level: accent (big dot), normal, or silent (dashed ring); beat 1 is the accent by default, and `levels` sets them, one character a beat (`X` accent, `.` normal, `-` silent). With `editable` each dot is a button: tapping it goes normal → accent → silent, as on a metronome app | `.highlight(i, { dim })`, `.clear()`, `.levels` (array of 2/1/0, one per beat; set it to restore saved ones), `.level(beat)` (wraps); `change` → `{ levels, beat }`. Play the click from it: `const level = beats.level(beat); if (level) lab.sound.click(time, { accent: level === 2 })` |
 | `<lab-pads rows="Kick,Snare" steps="16" pattern="x...\|..X.">` | `x` on, `X` accent | `.value` (rows × steps of 0/1/2), `.highlight(step)`, `.clear()`; `change`. A pad keeps focus as it cycles, and screen readers hear "accent" |
 | `<lab-keyboard from="C4" to="B5" sound instrument="piano" labels="c\|all\|none" names key middle-c midi fill computer-keys="off">` | `sound` plays pressed keys; `midi` also takes keys from a MIDI keyboard (after `lab.midi.start()`). `names` labels the keys in a naming system from `lab.theory.namingSystems` (`solfege`, `movable-do` with `key`, `german`, `integer`…); `middle-c="3"` or `"5"` numbers octaves the other common way | `.highlight(notes, "active"\|"good"\|"bad"\|"hint")`, `.clear(mark?)`, `.held` (MIDI numbers down now); `note` → `{ note, midi, pitchClass, source: "pointer" \| "midi" \| "keys" }`, `note-off` → the same when a key is let go. Plays from the computer keyboard (A–' and W E T Y U O P, Z/X octave; see Shortcut keys); `computer-keys="off"` for a keyboard that's only a picture. A keyboard wider than the screen shows whole octaves with Lower / Higher buttons; `fill` shows as many keys as fit instead (ten on a phone), so a chord across two octaves stays in view |
-| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. Set the attributes before it's added to the page; to change them, make a new one. `strings` names the open strings at the nut, without naming every fret | `.mark({ string, fret, label? } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
+| `<lab-fretboard tuning="E2 A2 D3 G3 B3 E4" frets="12" starts sound labels names key>` | string 0 = lowest (players call the highest string 1; the board's labels do). Inlays, fret numbers and arrow-key play are built in. `starts` gives each string's first fret, for a banjo's short fifth string: `tuning="G4 D3 G3 B3 D4" starts="5 0 0 0 0"` (its open G sounds at fret 5, and fret 7 on it is A4). `names`/`key` label notes as on `<lab-keyboard>`. `strings` names the open strings at the nut, without naming every fret | `.mark({ string, fret, label? } \| "A" \| "A3", mark)`, `.clear(mark?)`; `note` → `{ string, fret, note, midi, pitchClass }` |
 | `<lab-staff notes="C4 E4+G4 \| z" clef key meter scale tab tuning capo labels split>` | `+` joins a chord, `z` is a rest, `:2` after one makes it two beats long. `clef="grand"` for the piano's two staves (`split` sets the dividing note), `labels` for text under the notes | `.show(notes, labels?)`, `.labels`; or set `abc` for raw ABC |
 | `<lab-staff-input value="E4 G4:2" clef key meter rhythm split>` | The musician writes notes (below); `clef="grand"` gives both staves, a tap writing on the staff it lands on | `.value` (text as `<lab-staff notes>` takes), `.notes` → `[{ pitches, midi, beats, rest }]`, `.clear()`; `change` → `{ value, notes }` |
 | `<lab-staff-input key-signature value="F# C#" clef>` | The musician writes a key signature (below) | `.value` (`"F# C# G#"`, in the order written), `.signature` → `{ accidentals, sharps, flats, inOrder, key, minor }`, `.clear()`; `change` → `{ value, signature }` |
