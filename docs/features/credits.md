@@ -86,6 +86,8 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 
 ## Running out part-way, and what a build cost (10 December)
 
+- **Since 31 December our free budget finishes it** when it has room: the account's own free build first, then the month's pool
+  ([the rules](../plans/finish-from-free-budget.md)). What follows is for when neither has any.
 - A paid build that stops for lack of credit (`credits_short`) is charged what it cost so far, capped at its hold
   (bug hunt 15 December, A-2: before, an account holding $1-2 could spend the paid key without limit on pauses).
   The resumed build charges only the rest. The Worker keeps its draft in

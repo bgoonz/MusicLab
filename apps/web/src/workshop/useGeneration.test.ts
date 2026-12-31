@@ -497,6 +497,25 @@ it("adds an automatic fix's cost to its build's, and starts again for the next r
   expect(totalCost(costs())).toMatchObject({ credits: 7 });
 });
 
+it("a build our free budget finished has free automatic fixes, one after the other", async () => {
+  const { generation, watchers, generator } = setup();
+  const sent = (n: number) => generator.generate.mock.calls[n]![0];
+  generation.create("first");
+  expect(sent(0)).not.toHaveProperty("payWith");
+  calls[0]!.resolve({
+    tool,
+    summary: "Done.",
+    cost: { paid: true, credits: 30, chargedMicro: 1, finishedFree: true },
+  });
+  await flush();
+  watchers[0]!({ status: "errors", errors: ["Boom"] });
+  expect(sent(1)).toMatchObject({ mode: "repair", payWith: "free" });
+  calls[1]!.resolve({ tool, summary: "Fixed.", cost: { paid: false } });
+  await flush();
+  watchers[1]!({ status: "errors", errors: ["Boom"] });
+  expect(sent(2)).toMatchObject({ mode: "repair", payWith: "free" });
+});
+
 it("sends a fix on the fix's own purse", () => {
   const { generation } = setup();
   const toolGenerator = vi.fn(() => null);

@@ -38,7 +38,7 @@ export const TERMS: LegalDocument = {
       "The terms for using Practice Lab, the free music practice app: your tools, lessons and routines, sharing in the community, and AI-built tools.",
   },
   title: "Terms of use",
-  updated: "28 December 2026",
+  updated: "31 December 2026",
   sections: [
     {
       heading: "About Practice Lab",
@@ -65,7 +65,7 @@ export const TERMS: LegalDocument = {
       body: [
         "Practice Lab uses AI models (through OpenRouter) to write tools, clean up lessons and plan practice. AI output can be wrong, incomplete or unsafe to rely on. Check tools and plans before relying on them, and don't use them for anything where a mistake could cause harm. Practice Lab is not a substitute for a qualified teacher.",
         "If you use your own OpenRouter key, you are responsible for that account and for any charges it makes. If the server runs with a shared key, use it reasonably; we may limit or switch off generation to keep the service running.",
-        "**Credits.** Where you can buy credits, they pay for AI requests after your free allowance, and for the live-lesson relay. If you have added your own OpenRouter key, it is used first by default and credits aren't; you can choose otherwise in the **Options** beside each AI request. Each request uses credits according to the model and how much work it does, and a failed request uses none. Stripe calculates any applicable sales tax and shows the total before you pay. Credits don't expire.",
+        "**Credits.** Where you can buy credits, they pay for AI requests after your free allowance, and for the live-lesson relay. If you have added your own OpenRouter key, it is used first by default and credits aren't; you can choose otherwise in the **Options** beside each AI request. Each request uses credits according to the model and how much work it does, and a failed request uses none. If your credits run out while a tool is being built, you pay for the part that was done, and we finish the tool from our free AI budget at no charge to you, while that budget and its limits have room; this counts as one of your free builds. If there is no room, the build stops there and you can add credits to carry on. Stripe calculates any applicable sales tax and shows the total before you pay. Credits don't expire.",
         "**Refunds and cancellations.** You can refund your unused credits at any time from Settings › Plan & billing. The refund is made straight away, without needing anyone's approval, to the card that paid, including the sales tax paid on those credits; banks usually show it within 5–10 business days. Credits you have used, and credits we added for you at no charge, aren't refundable. Unused credits are refunded automatically when you delete your account. Where memberships are offered, you can cancel one at any time and won't be charged again; the period you have already paid for isn't refunded, and the membership keeps working until that period ends.",
         "When you publish a tool to the Community, a low-cost AI model checks its title, description and text first. It may stop a tool from being published or ask an admin to look at it. (With No AI on, this AI check is skipped. The tool still runs only in the sandbox, the same size limits apply, and an admin can still remove it.)",
       ],

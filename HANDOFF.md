@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
+
+Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
+it counts as a free build. With no room in either, today's rule stays. [The rules, cost and words](docs/plans/finish-from-free-budget.md). At most $125 a month, as before: no new pot. Parts **worker,app**, no migration.
+It starts from `claude/brave-hypatia-pncnoy` (background builds), which lands first. No paid call was made. **Next:** Bryan's yes to the new Terms sentences (in the plan), then land it.
+
 ## Latest — Builds finish after their page is closed (`claude/brave-hypatia-pncnoy`, 31 December), not landed
 
 A hosted build now runs to its end when the person closes the page, tab or phone browser, and the tool lands in Your tools on whichever device opens next, on

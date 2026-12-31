@@ -46,6 +46,8 @@ supported countries apply.
    the same request goes on by today's rules, in the same stream, with no error shown. A visitor is asked to sign in; an account
    goes on to its own free builds, then to its credits if it has them (Bryan, 30 December), even when it chose "free". After Anthropic refuses the credit or limit the pool stays shut for 6 hours (1 hour for a refused key).
 
+It also finishes a build whose credits ran out, as one of the person's builds ([how](finish-from-free-budget.md)).
+
 A build the model itself declines, or that comes back broken, is shown as it is today: it isn't paid for twice.
 
 ## The limits, and why

@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   AUTO_MODEL,
+  FINISHING_FREE,
   QUIET_MS,
   clock,
   describeProgress,
@@ -12,6 +14,14 @@ import {
   startProgress,
   type AiProgressState,
 } from "./ai-progress";
+
+it("knows the Worker's line about finishing for free, word for word, so it is translated", () => {
+  const worker = readFileSync(
+    new URL("../../../../worker/src/ai/finish-free.ts", import.meta.url),
+    "utf8",
+  );
+  expect(worker).toContain(JSON.stringify(FINISHING_FREE));
+});
 
 describe("the gear's choices on a request", () => {
   const all = {

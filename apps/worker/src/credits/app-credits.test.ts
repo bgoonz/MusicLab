@@ -198,6 +198,12 @@ describe("buying and spending credits", () => {
           ? TOOL_REPLY
           : "Here it is, without a file.",
     });
+    // No free build left to finish it with (finish-free.test.ts has the rest).
+    const begin = async () => ({
+      ok: false as const,
+      reason: "used_up" as const,
+    });
+    Object.assign(t.store, { begin });
     const body = {
       mode: "create",
       prompt: "a drone",
@@ -278,13 +284,13 @@ describe("buying and spending credits", () => {
           ? TOOL_REPLY
           : "Here it is, without a file.",
     });
-    const body = { mode: "create", prompt: "a drone" };
-    await t.build("a", { ...body, payWith: "credits", runId: "run-free-1" });
-    await credit(600_000, 2);
-    // The free builds are used up, so credits pay for one sent as free.
+    // The free builds are used up: none to finish the first with, and credits pay for the one sent as free.
     Object.assign(t.store, {
       begin: async () => ({ ok: false as const, reason: "used_up" as const }),
     });
+    const body = { mode: "create", prompt: "a drone" };
+    await t.build("a", { ...body, payWith: "credits", runId: "run-free-1" });
+    await credit(600_000, 2);
     const before = t.calls.length;
     const resumed = await t.build("a", {
       ...body,

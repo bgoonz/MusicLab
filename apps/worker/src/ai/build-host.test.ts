@@ -215,12 +215,40 @@ describe("a build whose page may close", () => {
     },
   );
 
+  it("credits running short after the page closed: our free budget finishes it, once", async () => {
+    const model = heldChat(0.35, (nth) =>
+      nth === 1 ? "Here it is, without a file." : TOOL_REPLY,
+    );
+    const t = await hosted({}, { model, credit: 600_000 });
+    const response = await t.press({ payWith: "credits" });
+    await t.model.asked();
+    await response.body!.cancel();
+    await t.model.answer();
+    await vi.waitFor(() => expect(t.model.calls).toHaveLength(2));
+    await t.model.answer();
+    await t.hosts.settled();
+    expect(await t.waiting()).toEqual([
+      expect.objectContaining({ runId, status: "done", paid: true }),
+    ]);
+    expect(await t.run()).toMatchObject({
+      status: "done",
+      event: { type: "tool", cost: { finishedFree: true } },
+    });
+    expect(await t.balance()).toBe(250_000);
+    expect((await t.ledger.balance("ann")).reservedMicro).toBe(0);
+    expect((await t.store.usage("ann")).builds).toBe(1);
+  });
+
   it("credits running short after the page closed keep the draft, and it carries on from there", async () => {
     // $0.60 is held, and the first answer costs $0.35 without making a tool.
     const model = heldChat(0.35, (nth) =>
       nth === 1 ? "Here it is, without a file." : TOOL_REPLY,
     );
     const t = await hosted({}, { model, credit: 600_000 });
+    // With no free build left to finish it.
+    Object.assign(t.store, {
+      begin: async () => ({ ok: false as const, reason: "used_up" as const }),
+    });
     const response = await t.press({ payWith: "credits" });
     await t.model.asked();
     await response.body!.cancel();
