@@ -312,6 +312,8 @@ interface Recording {
   previewed: boolean;
   /** Stop was pressed: keep the layer, but don't play. */
   stopAfter: boolean;
+  /** Ended by Finish, Stop, the phone or silence: only its last samples are awaited, and it is kept without them. */
+  ended: boolean;
   level: number;
   /**
    * Make-up gain for a quiet microphone (services/recordings/makeup-gain.ts): decided once most of the layer
@@ -437,6 +439,8 @@ export { softClip };
 const TICK_MS = 50;
 /** A microphone that sends nothing for this long has stopped (iOS took it back, or it was unplugged). */
 const SILENT_INPUT_MS = 2_500;
+/** At a layer's end, its last samples are at most about this far behind (s), besides the microphone's delay. */
+const LAST_SAMPLES_S = 0.25;
 /** How long to wait for a stopped context to start again before making a new one. */
 const RESUME_WAIT_MS = 1_000;
 /** How long (ms) a new context may take to start; slow Bluetooth headphones need a moment. */
@@ -999,6 +1003,7 @@ export class LooperHost {
       previewed: false,
       // A first layer asked not to play after it closes: as if Stop had been pressed at its end.
       stopAfter: first && options.playAfter === false,
+      ended: false,
       level: 0,
       boost: this.#source === "midi" ? 1 : null,
       lastHeard: env.now(),
@@ -1107,7 +1112,7 @@ export class LooperHost {
       } else {
         const onEnded = () => {
           if (this.#recording === recording)
-            this.#abandon(recording, MIC_STOPPED);
+            this.#inputLost(recording, MIC_STOPPED);
         };
         const ready = this.#readyMic();
         if (ready && ready.ctx !== ctx) this.stopMonitor();
@@ -1483,6 +1488,7 @@ export class LooperHost {
       this.#closeFree(recording, frames);
       return;
     }
+    recording.ended = true;
     if (recording.endFrame === null || heard < recording.endFrame)
       recording.endFrame = heard;
     if (recording.stopAfter) this.#stopPlaying();
@@ -1582,6 +1588,7 @@ export class LooperHost {
     this.#settleBoost(recording);
     recording.bars = length.bars;
     recording.endFrame = recording.startFrame + n;
+    recording.ended = true;
     this.#setLength(n, length.bars, recording.bpm, recording.beatsPerBar);
     if (!recording.stopAfter) {
       // The loop comes round at the recording's end; when that has already passed, join it where it is now.
@@ -1975,6 +1982,7 @@ export class LooperHost {
     this.#recording = null;
     const layer = recording.layer;
     this.#lower();
+    this.#cutShort(recording);
     // How loud the input really was, before make-up gain: the pedal says when it was almost silent
     // or reached full level. MIDI is rendered at its level, so it has none.
     if (this.#source === "microphone") layer.inputPeak = recording.inputPeak;
@@ -2019,6 +2027,43 @@ export class LooperHost {
     }
     this.#emit({ finished: this.#summary(layer) });
     this.#afterTake();
+  }
+
+  /** Its last samples never came: the layer ends with those that did, faded out, or the cut ticks. */
+  #cutShort(recording: Recording) {
+    const { startFrame, heardUpTo, endFrame, seam } = recording;
+    const data = recording.layer.data;
+    const heard = heardUpTo - startFrame;
+    if (endFrame === null || heard <= 0 || heardUpTo >= endFrame) return;
+    recording.endFrame = heardUpTo;
+    // Sound on sound past its first pass: a fade here would dip the passes before it too.
+    if (heard > data.length) return;
+    for (let i = 0; i < Math.min(seam, heard); i++) {
+      const index = mod(heardUpTo - 1 - i - recording.anchorFrame, data.length);
+      data[index] = data[index]! * Math.sin((i / seam) * QUARTER);
+    }
+  }
+
+  /**
+   * The input went (its track ended, it fell silent, the app left the screen). A layer that had ended was
+   * only waiting for its last samples: it is kept without them, as Stop and a phone call promise. One still
+   * being played is dropped, for `reason`, and so is one whose microphone died long before its set end.
+   */
+  #inputLost(recording: Recording, reason: string) {
+    const { endFrame, heardUpTo, startFrame, delayFrames } = recording;
+    const rate = this.#rate();
+    const over =
+      recording.ended ||
+      (endFrame !== null &&
+        (this.#ctx?.currentTime ?? 0) * rate >= endFrame &&
+        endFrame - heardUpTo <= delayFrames + LAST_SAMPLES_S * rate);
+    if (!over || heardUpTo <= startFrame) {
+      this.#abandon(recording, reason);
+      return;
+    }
+    // A loop that stands still (after a call, or before its first pass) doesn't start by itself.
+    if (!this.#play) recording.stopAfter = true;
+    this.#keepLayer(recording);
   }
 
   #abandon(recording: Recording, reason: string) {
@@ -2789,6 +2834,8 @@ export class LooperHost {
     const playing = this.#play !== null;
     this.#stopSources(ctx.currentTime);
     for (const layer of [...this.#layers, ...this.#redo]) this.#release(layer);
+    // A layer whose last samples are awaited may have been playing already, through the old context.
+    if (this.#recording) this.#release(this.#recording.layer);
     this.#play = null;
     this.#master?.disconnect();
     this.#master = null;
@@ -2827,14 +2874,14 @@ export class LooperHost {
   #pageChanged(visible: boolean) {
     if (!visible) {
       // iOS takes the microphone away in the background: end the layer now, rather than keep one
-      // with a gap in it. A computer goes on hearing it behind another tab.
+      // with a gap in it (one already ended is kept). A computer goes on hearing it behind another tab.
       const recording = this.#recording;
       if (
         recording &&
         this.#source === "microphone" &&
         !this.#o.env.recordsHidden
       )
-        this.#abandon(recording, LEFT_APP);
+        this.#inputLost(recording, LEFT_APP);
       this.stopMonitor();
       return;
     }
@@ -2925,7 +2972,7 @@ export class LooperHost {
         this.#source === "microphone" &&
         this.#o.env.now() - recording.lastHeard > SILENT_INPUT_MS
       )
-        this.#abandon(recording, MIC_STOPPED);
+        this.#inputLost(recording, MIC_STOPPED);
       if (this.#recording && this.#ctx) this.#progress(this.#recording);
       if (
         this.#monitor &&
