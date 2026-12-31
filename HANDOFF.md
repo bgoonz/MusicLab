@@ -46,7 +46,7 @@ An account's own free builds don't need the check, as before. Parts **worker,app
 
 ## Latest — Bug hunt, round 11 (`claude/bug-hunt-round-11`, 31 December)
 
-What round 10 left, and two readers on our own fixes. Missed progressions and written key signatures come back like the rest; after a click on a pad or a beat dot, Space plays and stops again (`letGo` in the SDK's `ui/elements/shared.ts`);
+What round 10 left, and two readers on our own fixes. Missed progressions and written key signatures come back like the rest; after a click on a pad or a beat dot, Space plays and stops again, and a Metronome dot changed with the keyboard keeps its place (`letGo` in the SDK's `ui/elements/shared.ts`);
 a lesson or routine changed on Wi-Fi that lets nothing through is sent again on a timer (`services/keeping-edits.ts`); the pricing page says what automatic fixes cost. Browsers no longer download a part of zod that nothing uses
 (`packages/protocol/lean-zod.ts`): Chord Play-Along's start in Safari is about 609 KiB of 620. A filter for the click coming back through the microphone was taken out again, as it could drop a good clap: [why](docs/plans/bug-hunt-2026-12-30.md#round-11-what-round-10-left-and-a-check-of-our-own-fixes).
 Parts **sandbox, app**; no migration, rule, limit or stored data changes. **Next:** land it, then the next full pass with twelve readers.

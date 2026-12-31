@@ -121,7 +121,13 @@ export function beats({ clock }: Pick<Deps, "clock">) {
     }
     set levels(levels: readonly number[]) {
       this.#levels = fitBeatLevels(levels, Math.max(levels.length, 1));
-      if (this.built) this.#render();
+      if (!this.built) return;
+      // As many dots as before stay where they are: a tool that answers a press by setting the levels (the Metronome)
+      // would otherwise take the keyboard's place away.
+      const dots = this.querySelectorAll<HTMLElement>(".lab-beat");
+      if (dots.length === this.count)
+        dots.forEach((dot, i) => this.#paint(dot, i));
+      else this.#render();
     }
     /** The level of beat `index` (wraps, so a bar's beat number works whatever the meter). */
     level(index: number): BeatLevel {
