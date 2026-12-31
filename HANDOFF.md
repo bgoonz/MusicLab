@@ -106,6 +106,21 @@ a few lines `main` already had. The first fix let private lines copied into `mai
 Now each private commit is judged by what `main` had when that commit was made, and a line stays held while any private commit still holds it. A
 file without lines that a merge on a `private/` branch wrote itself is now held too. [What it still can't see](docs/push-check.md#what-it-cant-see).
 Reviewed twice on the Mac; Bryan approved it knowing the two cases it can't tell apart. **Left:** nothing.
+### 30 December 2026 — Lesson notes from a picture, researched and planned (Claude Opus, cloud session, then a side session)
+
+Branch `claude/lesson-notes-from-a-picture-c1d507`, docs only, lands with `none`. Bryan asked for a report on turning a photo or screenshot of lesson
+notes into a clean lesson. **Nothing is built or live**, and no AI was called.
+
+- **The report:** [lesson-notes-from-a-picture.md](docs/investigations/lesson-notes-from-a-picture.md). In short: one vision model returns data, our code
+  draws and checks the diagrams, and the musician checks the doubtful spots beside a cut-out of the original. Website first; the iPhone app only shows the result.
+- **Bryan's four answers are in it:** three free per account, once, then credits or an own key; the original stays on the device; handwritten from the start with a
+  plain switch always in view; a trial of at most $5, only after Bryan gives their notes and says go.
+- **Corrected against the code:** paid lesson requests set aside $1, too much for a picture that costs 4 cents; today's clean-up and Edit would destroy the
+  diagrams; the copy of an answer in `run_results` can stay longer than a day.
+- **Also here:** two model licence decisions in [E31.4](docs/human-tasks.md#e31), from `claude/awesome-goldberg-lc10sw`.
+- **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule, seen only as search extracts.
+
+**Next step:** wait for Bryan's word to build, then step 1 of [the build plan](docs/investigations/lesson-notes-from-a-picture.md#build-plan). It uses no AI.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
@@ -141,7 +156,8 @@ No model was downloaded or run.
 - **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
   Transkun the bench ran is already the hardened version.
 - **Bryan listened to the localhost version** (`claude/dettato-notes`, on his Mac only) on 30 December: Dettato sounds better than today's notes. What is left before a release is in
-  that branch's own entry: the licence question, then a timed Modal run with his OK to the amount.
+  that branch's own entry. **Its author said yes on 30 December: free features only, with a credit and a link** ([E31.4](docs/human-tasks.md#e31)). Left: try it without the
+  stage that names instruments, whose training music is still an open point, then a timed Modal run with Bryan's OK to the amount.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
