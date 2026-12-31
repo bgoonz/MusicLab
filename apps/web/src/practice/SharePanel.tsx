@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
@@ -27,9 +28,12 @@ const c = classes();
 export function SharePanel({
   routine,
   flush,
+  buttonPlace,
 }: {
   routine: RoutineRecord;
   flush: () => Promise<void>;
+  /** Where the button that opens the panel stands: beside the routine's other buttons. */
+  buttonPlace: HTMLElement | null;
 }) {
   const { db, user, auth, community } = useServices();
   const [open, setOpen] = useState(false);
@@ -143,15 +147,13 @@ export function SharePanel({
 
   if (!open) {
     return (
-      <p className={c("small")}>
-        <button
-          type="button"
-          data-testid="share-routine"
-          onClick={() => setOpen(true)}
-        >
+      buttonPlace &&
+      createPortal(
+        <Button data-testid="share-routine" onClick={() => setOpen(true)}>
           {shares.length ? "Shared with a link" : "Share with a student…"}
-        </button>
-      </p>
+        </Button>,
+        buttonPlace,
+      )
     );
   }
 

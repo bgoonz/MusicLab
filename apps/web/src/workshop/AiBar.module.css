@@ -57,6 +57,10 @@
   }
 }
 @media (pointer: coarse) {
+  /* A finger can't drag the resize handle, and it would sit under the mic. */
+  .ai-input textarea {
+    resize: none;
+  }
   .build-panel summary {
     min-height: 44px;
   }
@@ -73,8 +77,7 @@
   .ai-bar:global(.ui-card) {
     padding-inline: var(--space-3);
   }
-  .ai-actions,
-  .ai-settings {
+  .ai-actions {
     width: 100%;
   }
   .ai-input textarea {
@@ -85,13 +88,10 @@
     width: 100%;
   }
   .ai-actions > :global(.row) > button:global(.primary) {
-    flex: 1 1 100%;
     min-height: 48px;
     font-size: var(--text-lg);
   }
-  .ai-actions
-    > :global(.row)
-    > button:not(:global(.primary)):not(:global(.link)) {
+  .ai-actions > :global(.row) > button:not(:first-child):not(:global(.link)) {
     flex: 1 1 auto;
   }
   .ai-actions > :global(.row) > button:global(.link) {
@@ -101,17 +101,25 @@
     min-height: 0;
   }
 }
-/* Beside the tool on wide screens: a taller prompt and the main button full width, as in a side panel. */
-@media (min-width: 1200px) {
-  .ai-input textarea {
-    min-height: 150px;
-  }
+/* In a narrow column (a phone, or beside the tool) the gear stands beside the main button, as on the home page,
+   not on a line of its own under the others. */
+@media (max-width: 720px), (min-width: 1200px) {
   .ai-actions {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    position: relative;
   }
   .ai-actions > * {
-    width: 100%;
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .ai-actions > .ai-settings {
+    position: static;
+    place-self: start end;
+    width: auto;
+  }
+  .ai-actions > :global(.row) > button:first-child {
+    flex: 0 0 calc(100% - 44px - var(--space-2));
+    min-height: 44px;
   }
   /* The options card is only as wide as this column, so it does not spill over the tool. */
   .ai-settings :global([data-ai-options]) {
@@ -122,5 +130,15 @@
     right: 0;
     width: auto;
     max-width: none;
+  }
+}
+/* Beside the tool on wide screens: a taller prompt and the main button full width, as in a side panel. */
+@media (min-width: 1200px) {
+  .ai-input textarea {
+    min-height: 150px;
+  }
+  .ai-actions > :global(.row) > button:not(:first-child):not(:global(.link)) {
+    justify-content: center;
+    flex: 1 1 100%;
   }
 }

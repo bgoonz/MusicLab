@@ -674,7 +674,7 @@ export function SettingsPage() {
                   aria-labelledby="ai-title"
                 >
                   <h2 id="ai-title">{T.ai.title}</h2>
-                  <label className={c("inline")} data-testid="pref-ai-off-row">
+                  <label className={c("ai-off")} data-testid="pref-ai-off-row">
                     <input
                       type="checkbox"
                       checked={settings.aiOff}

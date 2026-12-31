@@ -115,6 +115,7 @@
   #kinds button {
     padding: 0 2px;
     min-width: 0;
+    min-height: 40px;
   }
   #extensions {
     display: flex;
@@ -122,10 +123,13 @@
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+    /* The end fades, so a chip cut there reads as "more this way"; the last one can scroll clear of it. */
+    padding-inline-end: 24px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
   #extensions button {
     flex: none;
-    min-height: 36px;
+    min-height: 40px;
     min-width: 44px;
     padding: 0 8px;
     font-size: var(--lab-text-sm);

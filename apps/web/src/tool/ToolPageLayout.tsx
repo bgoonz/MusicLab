@@ -196,33 +196,36 @@ export function ToolPageLayout({
       {dialogs}
       {before}
       <div className="tool-stage">{stage(bar)}</div>
-      <nav className={c("neighbors")} aria-label={back.label}>
-        {(["previous", "next"] as const).map((direction) => {
-          const destination = neighbors?.[direction];
-          const previous = direction === "previous";
-          const label = previous ? t("Previous tool") : t("Next tool");
-          const arrow = <Icon name="arrow" />;
-          return destination ? (
-            <ButtonLink
-              key={direction}
-              to={destination.to}
-              rel={previous ? "prev" : "next"}
-              data-testid={direction + "-tool"}
-            >
-              {previous && arrow}
-              <span>
-                <small>{label}</small>
-                <strong>{destination.title}</strong>
-              </span>
-              {!previous && arrow}
-            </ButtonLink>
-          ) : (
-            <Button key={direction} disabled>
-              {label}
-            </Button>
-          );
-        })}
-      </nav>
+      {/* Alone in its list, a tool has no neighbours: no nav. While the list loads its room is kept. */}
+      {neighbors !== null && (
+        <nav className={c("neighbors")} aria-label={back.label}>
+          {(["previous", "next"] as const).map((direction) => {
+            const destination = neighbors?.[direction];
+            const previous = direction === "previous";
+            const label = previous ? t("Previous tool") : t("Next tool");
+            const arrow = <Icon name="arrow" />;
+            return destination ? (
+              <ButtonLink
+                key={direction}
+                to={destination.to}
+                rel={previous ? "prev" : "next"}
+                data-testid={direction + "-tool"}
+              >
+                {previous && arrow}
+                <span>
+                  <small>{label}</small>
+                  <strong>{destination.title}</strong>
+                </span>
+                {!previous && arrow}
+              </ButtonLink>
+            ) : (
+              <Button key={direction} disabled>
+                {label}
+              </Button>
+            );
+          })}
+        </nav>
+      )}
       {after}
       {IS_NATIVE ? (
         <ToolAbout

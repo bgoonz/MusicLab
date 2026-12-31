@@ -45,6 +45,11 @@
 .how-to summary::-webkit-details-marker {
   display: none;
 }
+.how-to summary h2 {
+  margin: 0;
+  font: inherit;
+  letter-spacing: 0;
+}
 .how-to summary > svg {
   flex: none;
   margin-left: auto;

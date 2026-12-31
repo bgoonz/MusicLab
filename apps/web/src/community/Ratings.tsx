@@ -242,9 +242,11 @@ export function Ratings({
         <h2 id={`ratings-${toolKey}`}>{t("Ratings and reviews")}</h2>
         {summary && (
           <div className={c("ratings-summary")} data-testid="rating-summary">
-            <strong>{formatRating(summary.average)}</strong>
+            {summary.count > 0 && (
+              <strong>{formatRating(summary.average)}</strong>
+            )}
             <span className={c("summary-count")}>
-              /{RATING_MAX} ·{" "}
+              {summary.count > 0 && `/${RATING_MAX} · `}
               {summary.count === 0
                 ? t("No ratings yet")
                 : tn(summary.count, "{count} rating", "{count} ratings")}

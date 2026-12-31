@@ -135,24 +135,6 @@
     scroll-margin-top: 80px;
   }
 }
-.group h2 {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.group-tag {
-  display: inline-grid;
-  place-items: center;
-  height: 30px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--highlight-soft);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-}
 @media (max-width: 720px) {
   .templates-page {
     gap: var(--space-5);

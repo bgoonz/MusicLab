@@ -60,6 +60,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const { routines, tools, db, user } = useServices();
   const navigate = useNavigate();
   const [deleteError, setDeleteError] = useState("");
+  const [sharePlace, setSharePlace] = useState<HTMLElement | null>(null);
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
     undefined,
   );
@@ -337,7 +338,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
             </span>
           </p>
         </div>
-        <div className={c("row")}>
+        <div className={c("row routine-actions")}>
           <Button
             variant="primary"
             data-testid="play-routine"
@@ -348,6 +349,8 @@ function RoutineDetail({ routineId }: { routineId: string }) {
           >
             Start
           </Button>
+          {/* SharePanel's button comes here; the panel itself opens under the heading. */}
+          <span className={c("share-place")} ref={setSharePlace} />
           <Button variant="danger" onClick={() => void remove()}>
             Delete
           </Button>
@@ -359,7 +362,12 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         </p>
       )}
 
-      <SharePanel key={routine.id} routine={routine} flush={flush} />
+      <SharePanel
+        key={routine.id}
+        routine={routine}
+        flush={flush}
+        buttonPlace={sharePlace}
+      />
       {routine.sharedFrom && (
         <p className={c("muted small")}>
           From {routine.sharedFrom.ownerName}'s shared routine.

@@ -83,8 +83,10 @@
   .transport > #next {
     justify-self: start;
   }
+  /* auto-fit: two or three answers share the whole row. */
   .lab-choices {
     --lab-choice-min: 150px;
+    --lab-choice-repeat: auto-fit;
   }
   .notes {
     min-height: 1.4em;
@@ -115,7 +117,6 @@
     visibility: hidden;
   }
   .ear:has(#bars) .lab-choices {
-    --lab-choice-repeat: auto-fit;
     --lab-choice-min: 190px;
   }
   /* Next and Replay keep their places while hidden, so pressing Start (or answering) moves nothing (U3). */

@@ -16,13 +16,19 @@ import { TEMPLATES, groupByCategory } from "./templates";
 import { TemplateAdminControls } from "./TemplateAdminControls";
 import { currentTemplateStatus, templateListed } from "./template-status";
 import { useListedTemplates } from "./useTemplateStatus";
-import { tagFor } from "./ToolCard";
 import { Art } from "../art/Art";
 import { templatesScene } from "../art/scenes";
 import { TEMPLATE_ART } from "../art/templates";
 import { Icon } from "../app/icons";
 import { classes } from "../app/classes";
-import { Badge, ButtonLink, EmptyState, PageHeader, Section } from "../ui";
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  EmptyState,
+  PageHeader,
+  Section,
+} from "../ui";
 import { SearchField } from "./SearchField";
 import styles from "./TemplatesPage.module.css";
 
@@ -147,7 +153,6 @@ export function TemplatesPage() {
       <PageHeader
         glow="marigold"
         className={c("head")}
-        crumbs={[{ label: t("Library"), to: "/" }, { label: t("Templates") }]}
         title={t("Templates")}
         art={templatesScene}
         lede={t("Ready-made practice tools. Open one and press Start.")}
@@ -201,7 +206,10 @@ export function TemplatesPage() {
       <div className={c("groups")} data-testid="all-templates">
         {shownGroups.length === 0 && (
           <EmptyState>
-            {t("No templates match “{query}”.", { query })}
+            {t("No templates match “{query}”.", { query })}{" "}
+            <Button variant="link" onClick={() => search("")}>
+              {t("Clear the search")}
+            </Button>
           </EmptyState>
         )}
         {shownGroups.map((group) => (
@@ -210,14 +218,7 @@ export function TemplatesPage() {
             className={c("group")}
             id={slug(group.category)}
             headingId={`${slug(group.category)}-title`}
-            title={
-              <>
-                <span className={c("group-tag")} aria-hidden="true">
-                  {tagFor(group.category)}
-                </span>
-                {t(group.category)}
-              </>
-            }
+            title={t(group.category)}
           >
             <div
               className={c(

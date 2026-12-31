@@ -181,6 +181,7 @@ export function LibraryPage() {
               {lessonsOn && (
                 <ButtonLink
                   to="/lessons/new"
+                  size="lg"
                   icon={<Icon name="lessons" size={18} />}
                   data-testid="hero-lesson-notes"
                 >

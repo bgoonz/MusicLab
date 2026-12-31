@@ -9,6 +9,7 @@
 }
 .account-button img,
 .account-initial {
+  flex: none;
   width: 26px;
   height: 26px;
   border-radius: 50%;

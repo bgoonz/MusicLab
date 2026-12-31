@@ -2,6 +2,11 @@
 .legal section h2 {
   font-size: var(--text-2xl);
 }
+.legal section p + p,
+.legal section p + ul,
+.legal section ul + p {
+  margin-top: var(--space-3);
+}
 @media (max-width: 720px) {
   .legal {
     gap: 0;
@@ -22,11 +27,6 @@
   .legal section li {
     font-size: var(--text-lg);
     line-height: 1.6;
-  }
-  .legal section p + p,
-  .legal section p + ul,
-  .legal section ul + p {
-    margin-top: var(--space-3);
   }
   .legal section ul {
     padding-left: var(--space-5);

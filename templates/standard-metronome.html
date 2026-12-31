@@ -80,14 +80,12 @@
     width: 4ch;
   }
   /* The Italian tempo name hangs to the right of "BPM", so a longer word never moves anything. */
-  .metro lab-tempo .lab-tempo-value .lab-label {
-    position: relative;
-  }
   .metro lab-tempo .lab-tempo-value .lab-label::after {
     content: var(--tempo-name, "");
-    position: absolute;
-    left: 100%;
-    margin-left: 0.6em;
+    /* No width of its own, on the same line of writing as BPM. */
+    display: inline-block;
+    width: 0;
+    margin: 0 -0.6em 0 0.6em;
     white-space: nowrap;
     color: var(--lab-muted);
     font-family: var(--lab-font, inherit);

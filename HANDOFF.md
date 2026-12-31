@@ -107,6 +107,38 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Page polish, second batch (`claude/page-polish-batch-2`, Claude Opus, side session)
+
+Cut from the first batch (below), after bug hunt round 1. Parts **sandbox,app** (six tools' files and the shared tuner's look changed).
+
+- **Two shared causes.** A link that looks like a button ignored its size and look (`a.button` outranked `.button-sm` and `.ghost`), so rows were
+  uneven all over; and every page centered itself at its own width, so titles jumped sideways between pages. Both fixed in `global.css`.
+- **Live lessons** had lost the gaps in every row (a class name made private by its stylesheet: `docs/gotchas/app-sdk-tools.md`).
+- **Pages:** no big dash where a tool has no ratings; Settings' No AI box; Share beside Start and Delete on a routine; one bright button on the
+  calendar; the YouTube library's search and filter in one row; "?" in the app's bar in line with the page.
+- **Tools:** the tuner's note over its needle and its buttons centered; the metronome's tempo word on BPM's line; the Looper's Click in the middle; the Ear
+  Trainer's two or three answers fill the row; Chord Play-Along's chord kinds as high as their neighbors; Groove Pads' Tap tempo no longer cut off
+  in the editor.
+- **Checked** with bug hunt round 2 merged in: `npm run checks` passes; `npm run e2e:changed` 1,193 passed, 1 failed (one lost click in `ear-review.spec.ts`,
+  which then passed 18 of 18 alone). The phone home page and the tuner were looked at again.
+- **Left:** "drill" and "step" name the same thing on different pages; Discover and profiles (hidden); most iPhone app pages not looked at.
+
+**Next step:** land both batches from this branch with `sandbox,app`; then the pages under Left.
+
+### 30 December 2026 — Page polish, first batch (`claude/page-polish-a7dd68`, Claude Opus, side session)
+
+Bryan asked for pictures of every kind of page (desktop, phone, iPhone app) and for whatever looks uneven or odd to be fixed. Pictures and the
+numbered findings are in the main checkout's `scratch/page-polish/` (`findings.md`, `before/`, `after/`). Part **app**; one line needs an iPhone build.
+
+- **Fixed:** a tool's bar has buttons of one height; the editor's gear stands beside the main button and the buttons under it share a width; Your tools'
+  file buttons are equal on phones; the phone footer lines up with the page; a tool in no list has no dead Previous and Next; Templates lost
+  its TIME / RHY pills and its "Library /" line, and can clear a search; space between paragraphs on Terms and Privacy (no word changed); Guides'
+  cards; "What it trains" folds like "How to practice"; a routine's steps and timer on phones.
+- **iPhone app:** iOS drew a grey smudge behind the clock (its scroll-edge effect). Off in `CapacitorView.swift`; seen gone in the Simulator, not
+  on a real iPhone. It reaches people with the next app build.
+- **Tests:** `page-polish.spec.ts`. To photograph every page again: `scripts/shots/polish.config.ts`.
+- **Left:** most iPhone app pages, and dark mode on many pages. It lands with the second batch (above), which was tested with it.
+
 ### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
 
 Round 1 is live (`68edb964`), and so are the private and Dropbox fixes; all of main is merged in here. About 180 findings, nearly all fixed; what was
