@@ -410,7 +410,7 @@ export const GUIDES: readonly Guide[] = [
       ),
       { h2: msg("Sent from Song Studio") },
       msg(
-        "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. We delete it when the job is done. Modal can keep a copy of the recording and of the result for up to 7 days.",
+        "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. Our service deletes it when the job is done. Modal, the company whose computers it runs on, can hold a copy of what was sent and what came back for up to 7 days.",
       ),
       { h2: msg("Public") },
       msg(

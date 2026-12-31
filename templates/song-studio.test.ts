@@ -401,7 +401,7 @@ describe("Song Studio: what leaves the device", () => {
       cut("function drawHeard("),
     ])
       expect(code.replace(/['"] \+\s+['"]/g, "")).toMatch(
-        /sends the song to Practice Lab's notes service\. Practice Lab deletes it when the notes are written; Modal, the company that runs the service, can keep a copy for up to 7 days\./,
+        /sends the song to Practice Lab's notes service, which deletes it when the job is done\. Modal, the company whose computers it runs on, can hold a copy of the song and the result for up to 7 days\./,
       );
   });
   // The app may hear that MuScriptor runs only once the tool is running (a slow connection).
