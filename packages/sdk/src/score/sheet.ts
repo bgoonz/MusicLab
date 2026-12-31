@@ -7,6 +7,7 @@ import {
   stepAt,
   stepRange,
   swingOf,
+  timeInBar,
   timeSteps,
   type Step,
   type StepNote,
@@ -860,18 +861,16 @@ export function createSheet(
         continue;
       }
       if (current.click && barStart) {
-        const beat = secondsPerBeat(step.measure, step.bpm) / rate;
         const clicks = clicksIn(beatsLong(step.measure), {
           meter: beatsIn(step.measure),
           pickup: isPickup(step.measure),
         });
-        // In a swung pickup of a beat and a half, the first half beat is played short: so is the way to its click.
+        // Each at the music's own time there: a tempo can change inside the bar, and in a swung pickup of a
+        // beat and a half the first half beat is played short.
         const unit = measureLength(step.measure) / beatsLong(step.measure);
-        const warp = step.warp ?? ((position: number) => position);
         for (const click of clicks) {
-          const offset =
-            (warp(step.at + click.at * unit) - warp(step.at)) / unit;
-          voice.click(at + offset * beat, click.accent);
+          const time = timeInBar(steps, next, step.at + click.at * unit);
+          voice.click(at + (time - step.time) / rate, click.accent);
         }
       }
       for (const note of step.notes) {

@@ -169,6 +169,27 @@ export function timeSteps(
   return timed;
 }
 
+/**
+ * When `position` (whole notes, in the bar that step `first` begins) comes round, in the steps' own seconds:
+ * from the last step at or before it, so a click stays with the music where the tempo changes inside the bar.
+ */
+export function timeInBar(
+  steps: TimedStep[],
+  first: number,
+  position: number,
+): number {
+  let from = first;
+  while (
+    from + 1 < steps.length &&
+    !startsBar(steps, from + 1) &&
+    steps[from + 1]!.at <= position + EPS
+  )
+    from++;
+  const { at, time, bpm, warp } = steps[from]!;
+  const played = warp ? warp(position) - warp(at) : position - at;
+  return time + played * wholeSeconds(bpm);
+}
+
 /** Seconds a note lasts at its step's tempo. */
 export function noteSeconds(
   step: Step & { warp?: TimedStep["warp"] },
