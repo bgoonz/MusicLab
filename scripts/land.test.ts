@@ -117,6 +117,10 @@ describe("partsFor", () => {
       "services/stems/app.py",
     ]);
     expect(r.parts).toEqual(["worker"]);
+    // A migration on its own is applied by the Worker's deploy, so it can't land as "none".
+    expect(
+      partsFor(["apps/worker/migrations/0025_x.sql"], sources).parts,
+    ).toEqual(["worker"]);
   });
 });
 

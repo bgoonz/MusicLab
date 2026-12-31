@@ -15,10 +15,10 @@ says they must go together (an app change that needs a new sandbox page, for exa
 
 **Sandbox (Cloudflare Pages, tool frames and score page).** Fastest: Cloudflare dashboard → Workers &
 Pages → `practice-lab-sandbox` → Deployments → the previous deployment's "…" menu → **Rollback to this
-deployment**. Takes seconds, no build. The deployment ids are in the table below; the full list is
+deployment**. Takes seconds, no build. The table below has commits, not deployment ids: match by the deployment's time or commit. The full list is
 
 ```bash
-cd apps/sandbox && npx wrangler pages deployment list --project-name practice-lab-sandbox
+cd apps/sandbox && pnpm exec wrangler pages deployment list --project-name practice-lab-sandbox
 ```
 
 **App (Firebase Hosting, practicelabmusic.com).** Fastest: Firebase console → Hosting → Release
@@ -26,12 +26,12 @@ history → the previous release's menu → **Rollback**. Or rebuild the earlier
 worktree (never from the shared working folder, which may hold other sessions' edits):
 
 ```bash
-git worktree add --detach /tmp/rollback <commit>
+git worktree add --detach .claude/worktrees/rollback <commit>
 ```
 
 Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the ignored web configuration as described in [setup](setup.md). For an approved rollback, use `scripts/heavy.sh node scripts/deploy.mjs app --rollback "<reason>"` and check the app’s `deploy-meta.json`.
 
-**Worker (Cloudflare Workers).** Use the previous Worker version in the release row. Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
+**Worker (Cloudflare Workers).** In the Cloudflare dashboard → Workers & Pages → the Worker → Deployments, pick the version deployed just before the release row's time (the row has the commit, not the version id). Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
 
 **Google Drive, off for everyone.** Only the Worker is needed: set `CLOUD_SYNC = ""` in `apps/worker/wrangler.toml` and land part worker; leave
 `CLOUD_SYNC_EVERYONE` as it is, it does nothing then. In a hurry, Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables: empty

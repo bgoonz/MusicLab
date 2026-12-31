@@ -29,7 +29,7 @@ reporter and 30 a day in all (counted in `feedback_sends` with a `report:` sende
 
 ## Turning the email on (once)
 
-**Done 9 December 2026.** Kept for reference, for example to move it to another address (add and verify it, then `npx wrangler secret put ALERT_TO --name practice-lab-free`). Without the binding or the secrets the check only logs (`npx wrangler tail` shows "not sent").
+**Done 9 December 2026.** Kept for reference, for example to move it to another address (add and verify it, then `pnpm exec wrangler secret put ALERT_TO --name practice-lab-free`). Without the binding or the secrets the check only logs (`pnpm exec wrangler tail` shows "not sent").
 
 1. Cloudflare dashboard › practicelabmusic.com › **Email › Email Routing**: enable it (it adds MX and SPF records;
    the domain sends no other mail, so nothing breaks).
@@ -42,9 +42,9 @@ reporter and 30 a day in all (counted in `feedback_sends` with a `report:` sende
    ```
 
 4. Set where it goes and comes from, as secrets so no address is committed:
-   `npx wrangler secret put ALERT_TO` (the verified address) and
-   `npx wrangler secret put ALERT_FROM` (any address at practicelabmusic.com, for example `alerts@…`).
+   `pnpm exec wrangler secret put ALERT_TO` (the verified address) and
+   `pnpm exec wrangler secret put ALERT_FROM` (any address at practicelabmusic.com, for example `alerts@…`).
 5. Deploy the Worker (`node scripts/deploy.mjs worker`, with a rollback row).
 
-To test without waiting a day: `npx wrangler dev --test-scheduled`, then open
+To test without waiting a day: `pnpm exec wrangler dev --test-scheduled`, then open
 `http://localhost:8787/__scheduled?cron=0+13+*+*+*`.

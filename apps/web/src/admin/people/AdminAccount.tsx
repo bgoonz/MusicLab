@@ -20,7 +20,7 @@ import { FREE_API } from "../../services/generation";
 import type { ModerationRecord } from "../../services/moderation";
 import type { Profile } from "../../services/profiles";
 import { workerFetch } from "../../services/worker-request";
-import { Badge, ButtonLink, Card } from "../../ui";
+import { Badge, Button, ButtonLink, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { usd } from "../home";
 import styles from "../AdminPage.module.css";
@@ -77,6 +77,8 @@ export interface AccountFirestore {
   counts: Record<string, number>;
   tools: string[];
   moderation: ModerationRecord | null;
+  /** What couldn't be read, so it isn't shown as "none". */
+  unread?: string[];
 }
 
 /** Names start with a capital as often as not, so try what was typed and its capitalised form. */
@@ -226,7 +228,7 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
         .catch(() => []),
       getDoc(doc(db, "moderation", uid))
         .then((s) => (s.exists() ? (s.data() as ModerationRecord) : null))
-        .catch(() => null),
+        .catch(() => "failed" as const),
     ])
       .then(([profile, counts, tools, moderation]) => {
         if (live)
@@ -234,18 +236,25 @@ export function AccountPage({ db, uid }: { db: Firestore; uid: string }) {
             profile,
             counts: Object.fromEntries(counts),
             tools,
-            moderation,
+            moderation: moderation === "failed" ? null : moderation,
+            unread: moderation === "failed" ? ["warnings and bans"] : [],
           });
       })
       .catch(
         () =>
           live &&
-          setStore({ profile: null, counts: {}, tools: [], moderation: null }),
+          setStore({
+            profile: null,
+            counts: {},
+            tools: [],
+            moderation: null,
+            unread: ["profile", "warnings and bans"],
+          }),
       );
     return () => {
       live = false;
     };
-  }, [db, uid]);
+  }, [db, uid, attempt]);
 
   useEffect(() => {
     if (!FREE_API) {
@@ -290,6 +299,11 @@ const ago = (p: { value?: unknown }) =>
   typeof p.value === "number" && p.value ? timeAgo(p.value) : "–";
 const micro = (p: { value?: unknown }) =>
   typeof p.value === "number" ? usd(p.value) : "–";
+const RUN_KIND: Record<string, string> = {
+  build: "Build",
+  repair: "Fix",
+  assist: "Notes or planner",
+};
 const ENTRY_KIND: Record<string, string> = {
   grant: "Given",
   purchase: "Bought",
@@ -309,7 +323,13 @@ export function AccountView({
   worker: WorkerRead;
   onRetry?: () => void;
 }) {
-  const name = store?.profile?.name || (store ? "(no profile)" : "…");
+  const name =
+    store?.profile?.name ||
+    (!store
+      ? "…"
+      : store.unread?.includes("profile")
+        ? "(profile not read)"
+        : "(no profile)");
   const w = typeof worker === "object" ? worker : null;
   const entryColumns = useMemo<
     GridColumn<AdminAccountRecord["entries"][number]>[]
@@ -372,6 +392,12 @@ export function AccountView({
         valueFormatter: (p) => String(p.value ?? "–"),
       },
       {
+        field: "kind",
+        headerName: "Kind",
+        minWidth: 80,
+        valueFormatter: (p) => RUN_KIND[String(p.value)] ?? String(p.value),
+      },
+      {
         field: "ok",
         headerName: "Result",
         minWidth: 90,
@@ -380,7 +406,7 @@ export function AccountView({
             <span className="muted">Running</span>
           ) : (
             <Badge tone={p.value ? "good" : "bad"}>
-              {p.value ? "Built" : "Failed"}
+              {p.value ? "Done" : "Failed"}
             </Badge>
           ),
       },
@@ -462,6 +488,20 @@ export function AccountView({
           </>
         )}
       </p>
+      {store?.unread?.length ? (
+        <p
+          className={c("error small")}
+          role="alert"
+          data-testid="account-unread"
+        >
+          Couldn't read this account's {store.unread.join(" or ")}.{" "}
+          {onRetry && (
+            <Button variant="link" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </p>
+      ) : null}
       {store?.moderation && (
         <p data-testid="account-moderation">
           <Badge tone="bad">
@@ -542,7 +582,7 @@ export function AccountView({
       )}
       {(worker === null || w) && (
         <>
-          <h3>Credit history</h3>
+          <h3>Credit history, newest 50</h3>
           <DataGrid
             rows={w?.entries ?? null}
             columns={entryColumns}
@@ -552,17 +592,17 @@ export function AccountView({
             empty="No credit yet."
             pageSize={10}
           />
-          <h3>AI builds</h3>
+          <h3>Free AI requests, newest 20</h3>
           <DataGrid
             rows={w?.runs ?? null}
             columns={runColumns}
             rowId={(r) => `${r.startedAt}-${r.kind}`}
-            label="AI builds"
+            label="Free AI requests"
             testId="account-runs"
-            empty="No AI builds."
+            empty="No free AI requests."
             pageSize={10}
           />
-          <h3>Purchases</h3>
+          <h3>Purchases, newest 20</h3>
           <DataGrid
             rows={w?.purchases ?? null}
             columns={purchaseColumns}

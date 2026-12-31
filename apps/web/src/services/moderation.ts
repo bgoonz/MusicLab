@@ -113,11 +113,12 @@ export async function setAnnouncement(
 export function watchAnnouncement(
   db: Firestore,
   onChange: (announcement: Announcement | null) => void,
+  onUnread: () => void = () => {},
 ) {
   return onSnapshot(
     doc(db, "announcements", "current"),
     (snapshot) => bannerSnapshot<Announcement>(snapshot, onChange),
-    () => {},
+    onUnread,
   );
 }
 
