@@ -32,24 +32,25 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are live switched off; Dropbox for staff is prepared, see Latest. [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account, Dropbox for staff; Dropbox for everyone is on `claude/dropbox-for-everyone`, see Latest. The iPhone app is still off. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+## Latest — Dropbox in My files for everyone on the website (`claude/dropbox-for-everyone`, 31 December)
 
-- **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
-  (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
-- **A payment refunded while a bank's inquiry on it is open** no longer comes back as credit too when the inquiry closes (Bryan's yes, 31 December).
-  `routes/stripe-webhook.ts`, `credits/ledger.ts`, `credits/payments.ts`; tried with simulated payments, not in Stripe. No migration.
+- **Bryan's yes:** "Have it go live for everyone", by voice, passed on by the main chat, after trying the real Dropbox ("It works").
+- **What changes:** `CLOUD_SYNC_DROPBOX_EVERYONE = "true"`, and a visitor's card offers "Google Drive or Dropbox" (`FOR_EVERY_ACCOUNT`). The "Your data" guide says it for both, in every
+  language. The privacy text was live already and is untouched. The iPhone app stays off.
+- **Admin › Home** shows how many Dropbox accounts are connected, only the number, and warns from 35 people on and at 50.
+- **Before landing:** Bryan presses **Enable additional users** at Dropbox ([A35](docs/human-tasks.md#a35-everyone)); until then only the Dropbox app's owner can connect.
 
-Parts **worker, app**, independent of each other: either can go back alone. Not live until `land` writes its rollback row.
-**Next:** land it before free builds, background builds and Song Studio's models, which each add to the start-up code. The bug hunt's deciding broad pass (twelve readers) follows.
+Parts **worker, app**, no migration. Back to staff only: [rollback](docs/rollback.md#dropbox-off). An empty folder from before the empty-folder fix, such as Bryan's "Gigs", still can't be removed in My files.
 
 ## Recent
 
+- 31 Dec — Practice pages start lighter (the My files chooser and export code load later), and a payment refunded during a bank's inquiry no longer comes back as credit too. Parts sandbox, worker, app, live (`97d99260`). `claude/practice-page-lighter`.
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 

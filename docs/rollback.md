@@ -47,6 +47,8 @@ To go back to staff only, set `CLOUD_SYNC_EVERYONE = "false"` instead: the same 
 
 <a id="dropbox-off"></a>**Dropbox, off for everyone, once it has users.** Set `CLOUD_SYNC_DROPBOX = ""` in `apps/worker/wrangler.toml`, take Dropbox's two addresses out of
 `connect-src` in `firebase.json` (a test asks for both together) and land parts worker and app. In a hurry the dashboard variable alone is enough. People see what is said above for Drive.
+Take `"dropbox"` out of `FOR_EVERY_ACCOUNT` (`apps/web/src/files/connect/cloud-name.ts`) in the same landing: it is what a visitor is told, and a test compares them.
+Back to staff only: `CLOUD_SYNC_DROPBOX_EVERYONE = "false"` and that same line; leave `firebase.json` as it is.
 **Keep the secret `DROPBOX_APP_SECRET`, and don't roll the Worker back to a version from before Dropbox:** that one knows only Google, so on disconnecting
 or deleting an account it would send a Dropbox key to Google's cancel address, and its six-month clean-up cancels nothing. Either way the key would stay valid at Dropbox.
 

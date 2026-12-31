@@ -70,6 +70,7 @@ const overview: AdminOverview = {
     lastStripeEventAt: NOW - 5 * H,
     relay7d: { holds: 0, chargedMicro: 0 },
     disputes: { open: 1 },
+    dropbox: { connected: 36 },
   },
   staff: ["u1aaaaaaaaaaaaaaaaaaaa"],
   welcomeEmail: {

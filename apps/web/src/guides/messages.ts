@@ -394,15 +394,15 @@ export const GUIDES: readonly Guide[] = [
       msg(
         "Sign in with Google and press Move to my account on the home page, and that data goes into your account (Google Firestore), so it follows you to other devices. Other musicians can't read it unless you share it. The person who runs Practice Lab can, to run the service. Your account record holds your name and when you were last active, for the admin dashboard; no email.",
       ),
-      { h2: msg("In your Google Drive, if you connect it") },
+      { h2: msg("In your Google Drive or Dropbox, if you connect it") },
       msg(
-        "[My files](/files) can keep a copy, in your own Google Drive, of what you save. The files go directly between your device and Google: we don't receive or store them, and Practice Lab can see only the files it puts there.",
+        "[My files](/files) can keep a copy, in your own Google Drive or Dropbox, of what you save. The files go directly between your device and Google or Dropbox: we don't receive or store them. In Google Drive, Practice Lab can see only the files it puts there. In Dropbox, it can see only its own folder (Apps › Practice Lab), with everything in it, also files you put there yourself.",
       ),
       msg(
-        "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.",
+        "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google or Dropbox account, when you connected, and when and how often it was last used, but not your Google or Dropbox email address or your files' names. A note of each time you press Connect is deleted within two days.",
       ),
       msg(
-        "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.",
+        "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Google Drive or Dropbox. You can disconnect at any time in My files: we delete the key and ask Google or Dropbox to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Google Drive or Dropbox. A key nobody has used for six months is deleted too.",
       ),
       { h2: msg("Sent to an AI provider") },
       msg(
