@@ -317,12 +317,12 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 
 **31 December 2026.** Bryan first prepared this without Tsumugi, then decided on the full Auto mix, Tsumugi included (typed to another chat, about 00:56): built on
 `claude/dettato-notes`, switched off for everyone until he has tried it. On the cost, asked "Go on with the Auto mix at about 7 cents for a full song?", he answered "Go on"
-(31 December, about 03:48), with 200 songs a month and 20 a day. That is no yes to deploying, to more Modal runs or to turning it on. **He is asked before the Modal service is deployed and before it is turned on.** Run on Modal once, as a test, on 31 December.
+(31 December, about 03:48), with 200 songs a month and 20 a day. **His go-ahead to put it live, the paid service included: 31 December, about noon** ("I give my go ahead", on a voice call, told that it waited for his try and his yes).
 
 ### Which models, and why each may be used
 
-Auto as Bryan chose it by ear (`AUTO` in `services/transcription/part_models.py`): Tsumugi for keys, tune, bass and drums, Dettato for the guitar, MuScriptor on the whole song for the
-voice, with Dettato's voice when MuScriptor hears no singer. If a model fails, is late (4 minutes) or doesn't start, MuScriptor writes its parts.
+Auto as Bryan chose it by ear (`AUTO` in `services/transcription/part_models.py`): Tsumugi for keys, tune and bass, Dettato for the guitar, MuScriptor on the whole song for the
+voice, with Dettato's voice when MuScriptor hears no singer. The drums are MuScriptor's, by our tests (below). If a model fails, is late (4 minutes) or doesn't start, MuScriptor writes its parts.
 
 | Model | Terms | Conditions we keep |
 | --- | --- | --- |
@@ -336,7 +336,8 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
 
 1. **Tsumugi's drums on a written page: worse than today's.** On the four short band scores, notes written exactly right are 60 % with MuScriptor's drums and 44 % with Tsumugi's, and right bar
    lines 99 % and 73 %. On 11 real songs the real drum hits sit on the page's grid at 0.87 and 0.81. As hits alone they are about equal or better (real songs 0.79 against 0.77, the four
-   scores 0.69 against 0.84). Bryan chose Tsumugi's by ear before he had these numbers together: **his call before it goes live** (one line of `AUTO`).
+   scores 0.69 against 0.84). Bryan chose Tsumugi's by ear before he had these numbers together; his rule is that Auto follows our tests,
+   so **the drums are MuScriptor's since 31 December**. On the Hozier song that can write the page at twice the beat (124, not 62). Back to Tsumugi's: one line of `AUTO`, the order in `CHOICES`, and a deploy of the service.
 2. **Dettato without its naming stage: nothing lost on a guitar or a voice** by the saved answers: the stage only names the notes, and drops one written twice (47 of 22,252). Without it, notes
    can't be filed from the leftover sound, which Auto does only for a song with no "other instruments" ticked. On songs that do have a tune, those notes took the keys from
    0.53 to 0.61 (7 real) and 0.48 to 0.65 (5 rendered, one song's doing); no bench song shows the real case. The service leaves them out.
@@ -350,6 +351,7 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
 | --- | --- | --- | --- |
 | 2 minutes: keys, bass, drums | 37.5 s | 141.5 s | 1.00 on every part |
 | 5 minutes, every part | about 122 s, at once: MuScriptor 121, Dettato's guitar 79 and voice 72, Tsumugi's four 42 | 230.7 s | 1.00 on every part |
+| 5 minutes, every part, **the drums by MuScriptor** (as released) | 145.7 s: MuScriptor's voice 118 and drums 26, the others beside it | 189.5 s | 786 drum hits, no part fell back |
 | 2 minutes, Tsumugi left out | 35.8 s | 137.3 s | MuScriptor wrote all three parts, and `fellBack` says so |
 
 The cold start was about 100 s, against 14 s for MuScriptor alone on 20 December; it was each image's first day, so it may shorten. Not tried on Modal: stopping Dettato's voice
@@ -381,9 +383,10 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
 ### Steps
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
-2. ~~The timed run and the budget count.~~ Done, and Bryan goes on at that cost. Still open: whose drums.
+2. ~~The timed run and the budget count.~~ Done, and Bryan goes on at that cost. The drums: MuScriptor's.
 3. ~~`npm run checks`~~ and ~~the Song Studio browser tests~~ (31 December, on main's grouped folders); a rollback row.
-4. Bryan's yes, then the service, the sandbox and the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
+4. ~~Bryan's yes~~ and ~~the service~~ (31 December, version 3; today's notes tried on the live site after it). Then the sandbox, Worker and app with it still off; and last, on its own, the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`.
+   Off again, or the old service back: [rollback](../rollback.md#notes-models).
 
 ## Money and privacy
 

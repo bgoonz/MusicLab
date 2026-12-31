@@ -42,14 +42,27 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Bryan's wish of 31 December: separating and writing the notes go on when they go to another page; a notice there says "Your song is ready", with Save to My files and
 Open in Song Studio, and Song Studio opens the song by itself on the next visit. [How it works](docs/features/song-studio.md#the-work-goes-on-after-the-page-is-left-31-december-2026).
-Built on `claude/dettato-notes` (the Auto mix, which stays switched off until Bryan has tried it), so it lands with or after it. Parts **sandbox,app**
+Built on `claude/dettato-notes` (the Auto mix, behind a switch of its own), so it lands with or after it. Parts **sandbox,app**
 (and **worker** only for the list of SDK names the AI builder is checked against). No new server storage, limit or charge.
 **If** a song is written twice or Song Studio opens an old song, look at `apps/web/src/sandbox/media/song-work/song-work.ts`. A separation is lost if Practice Lab is closed
 meanwhile (the notice says so); keeping it would need the service to hold results, which is Bryan's decision. **Next:** land it, then Bryan tries it with a real song.
 
+## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
+
+On a separated song, Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor the voice and the drums; what fails, MuScriptor writes. Bryan's go-ahead to put it live, the paid
+service included: 31 December, about noon; his "Go on" to about 7 cents a full song, 200 songs a month and 20 a day, the same morning. The drums are MuScriptor's by our tests (one line of `AUTO` goes back).
+[Plan, licences, cost](docs/plans/song-studio-transcription.md#release-a-model-for-each-part). **These notes stay free** (Dettato's author's condition).
+
+- **Order:** the Modal service; then sandbox, worker and app with the switch off; last, a commit of its own, `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml` (worker). Off again, or the old service
+  back: [rollback](docs/rollback.md#notes-models).
+- **Where it stands:** the service is out since 31 December, 12:12 EST (Modal version 3, `e6db4d70`); the one before is version 2. Today's notes were tried on the live site after it, as a visitor, from the
+  whole song and from its separated parts: both came, by MuScriptor alone, as they should while the switch is off. Main is merged in up to `d21a0785` and `npm run checks` passes.
+- **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. Modal's bill for the released mix
+  (`modal billing report --start 2026-12-31 -r h`, app `ap-Um4YGH37psikKE4XHGQFwB`): if the longest song passes 10 cents, `NOTES_PARTS_COST` 11 keeps the month under $20.
+
 ## Recent
 
-- 31 Dec — Bug hunt, round 9, seven small faults, live (see [rollback](docs/rollback.md)); go back all together, the app first, to `17071b4e`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass). Next: another pass.
+- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 - 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
 - 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
 - 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
@@ -119,10 +132,9 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 Bryan picked E31.4 (b), then asked for Auto to use the best model measured for each part, with others to choose in Song Studio's settings.
 `services/transcription/trial.sh` starts it with a page to hear them in step ([README](services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
-**Nothing is live and the branch is not landed**: it waits for Bryan's ear. The live way (`takes`, `hosted-parts.ts`, `notes.py`) is unchanged, and
-the live site shows no such setting: only a server on this computer, with a development build, offers models (init's `mediaModels`).
+The release is under Latest at the top; what follows was measured on the way. The live site shows no choice of models: only a server on this computer, with a development build, offers models (init's `mediaModels`).
 
-- **Auto, Bryan's choice by ear** (30 December, version 6 of the Hozier song): Tsumugi for keys, tune, bass and drums; Dettato for guitar. The voice, which Bryan left to
+- **Auto, Bryan's choice by ear** (30 December, version 6 of the Hozier song): Tsumugi for keys, tune, bass and drums (the drums went to MuScriptor on 31 December, by our tests); Dettato for guitar. The voice, which Bryan left to
   our tests: MuScriptor on the whole song (0.69 on real songs, Dettato 0.54), and Dettato when it hears no singer, as for Hozier. On the bench's real songs: 0.666, the Auto before it 0.662. One table: `AUTO` in `part_models.py`. The beat is MuScriptor's.
 - **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Dettato, 258 Tsumugi,
   167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
@@ -149,15 +161,6 @@ the live site shows no such setting: only a server on this computer, with a deve
 - **Checked:** `npm run checks` passes on `2bc0330b`, which has `claude/stem-loudness` up to `8dec9d0f` merged in.
 - **Unfinished:** the bar lines (above); the browser tests since the voice commit; a listen with the notes' loudness; the private DeFormer
   trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
-
-- **For release: the full Auto mix, Tsumugi included** (Bryan, 31 December, about 00:56, replacing "without Tsumugi"; [plan](docs/plans/song-studio-transcription.md#release-a-model-for-each-part)). Built and
-  switched off: `app.py` runs Dettato and Tsumugi on machines of their own beside MuScriptor, which writes what fails; with it on, every song counts as ten in the free budget (200 a month, 20 a day); credits and `licences.txt`.
-- **Tested switched on, from the song to the score** ([how](docs/plans/song-studio-transcription.md#from-the-song-to-the-score-31-december-on-this-mac-nothing-on-modal)): a browser test that stays, and once with the real models on this Mac. It
-  found that the credits never reached Song Studio; fixed, so the parts are now **service, then sandbox and app, the Worker last**. `npm run checks`, the three service tests and the Song Studio
-  and About browser tests (with a Worker address) pass on main's grouped folders. **Not run:** the rest of the browser suite (the landing runs it). Nothing sent or deployed.
-- **Cost, decided (Bryan, 31 December, about 03:48): "Go on"** at about 7 cents a full song, 200 songs a month and 20 a day. **Still his:** whose drums (Tsumugi's make the written page worse: exactly right 44 %, with MuScriptor's 60 %), deploying the Modal service, turning it on.
-
-**Next step:** Bryan's answer on the drums (the Song-lab handoff chat is asking him), then his yes to deploying. Nothing lands before that.
 
 ### 31 December 2026 — Bug hunt, round 5: the faults that lose people's work (`claude/bug-hunt-saved-work`, Claude Opus)
 

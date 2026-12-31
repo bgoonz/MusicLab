@@ -416,6 +416,7 @@ describe("Song Studio: what leaves the device", () => {
     ["a song asked about already", { asking: Promise.resolve() }, 0],
     ["another song, being opened", { current: "b|3" }, 0],
     ["a screen open in the page's place", { screen: "fix" }, 0],
+    ["a song finished while its page was left", { takeKept: () => true }, 0],
   ])("a late offer, with %s", async (_, over, asked) => {
     const askInstruments = vi.fn(async () => {});
     const listen = vi.fn();
@@ -433,6 +434,7 @@ describe("Song Studio: what leaves the device", () => {
       working: true,
       hearingNotes: true,
       document: { activeElement: null },
+      takeKept: () => false,
       mustAsk: () => true,
       chosenOne: () => false,
       namedBand: () => null,
