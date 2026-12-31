@@ -1,4 +1,4 @@
-import { LabElement, emit, numberAttr, type Deps } from "./shared";
+import { LabElement, emit, letGo, numberAttr, type Deps } from "./shared";
 
 /** How loud a beat is: 2 accent, 1 normal, 0 silent. */
 export type BeatLevel = 0 | 1 | 2;
@@ -56,8 +56,9 @@ export function beats({ clock }: Pick<Deps, "clock">) {
         const levels = this.levels;
         levels[index] = nextBeatLevel(levels[index] ?? 1);
         this.#levels = levels;
-        // Change the dot in place, so it keeps keyboard focus (Enter again cycles it on).
+        // Change the dot in place, so it keeps the keyboard's focus (Enter again cycles it on).
         this.#paint(dot, index);
+        letGo(event, dot);
         emit(this, "change", { levels: this.levels, beat: index });
       });
       this.#render();
@@ -120,7 +121,13 @@ export function beats({ clock }: Pick<Deps, "clock">) {
     }
     set levels(levels: readonly number[]) {
       this.#levels = fitBeatLevels(levels, Math.max(levels.length, 1));
-      if (this.built) this.#render();
+      if (!this.built) return;
+      // As many dots as before stay where they are: a tool that answers a press by setting the levels (the Metronome)
+      // would otherwise take the keyboard's place away.
+      const dots = this.querySelectorAll<HTMLElement>(".lab-beat");
+      if (dots.length === this.count)
+        dots.forEach((dot, i) => this.#paint(dot, i));
+      else this.#render();
     }
     /** The level of beat `index` (wraps, so a bar's beat number works whatever the meter). */
     level(index: number): BeatLevel {

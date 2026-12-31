@@ -1,6 +1,7 @@
 /**
  * Keyboard shortcuts every tool gets (and a foot pedal that sends keys):
- * - K starts and stops: the tool's <lab-play-button>, or else its main (.lab-primary) button. When a
+ * - K starts and stops: the tool's <lab-play-button>, or else its main (.lab-primary) button, unless that has
+ *   `data-no-shortcut` (one that starts nothing, such as Save PDF: Space there scrolls the page). When a
  *   <lab-keyboard> is on screen, K plays its C instead (the computer-keyboard piano, computer-keys.ts).
  * - Space does the same, unless the tool uses Space itself (tapping the beat) or a button, link or tick box
  *   has focus (then Space presses that control, as usual). On a slider it starts and stops.
@@ -34,7 +35,7 @@ export function startStopTarget(
   root: ParentNode = document,
 ): HTMLButtonElement | null {
   for (const button of root.querySelectorAll<HTMLButtonElement>(
-    "lab-play-button button, button.lab-primary",
+    "lab-play-button button, button.lab-primary:not([data-no-shortcut])",
   )) {
     if (shown(button) && !button.disabled) return button;
   }

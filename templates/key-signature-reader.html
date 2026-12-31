@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "key-signature-reader",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Key Signatures: Read and Write",
     "description": "Name the key a signature on the staff stands for, or write the signature for a key with sharps and flats in the right order and place. Major, minor or both, any clef, untimed or as a challenge.",
@@ -1392,6 +1392,7 @@
     let attempts = 0,
       correct = 0,
       sessionBest = 0;
+    let tally = lab.tally(); // the last answers for each key: the ones missed are asked more often
     const missed = new Map();
     const rightItems = new Set();
     // What the musician saved: a routine's own settings (lab.settings.preset) never replace it.
@@ -1425,9 +1426,10 @@
     const persist = () =>
       lab.save(
         lab.settings.preset
-          ? { ...kept, best }
+          ? { ...kept, best, tally: tally.toJSON() }
           : {
               best,
+              tally: tally.toJSON(),
               clef: $("clef").value,
               kinds: $("kinds").value,
               modes: $("modes").value,
@@ -1449,14 +1451,7 @@
               (due, last) => keyName(due) === keyName(last),
             )
           : undefined;
-      if (!key)
-        do {
-          key = lab.random.pick(keys);
-        } while (
-          keys.length > 1 &&
-          current &&
-          keyName(key) === keyName(current)
-        );
+      key ??= tally.pick(keys, reviewName, current ?? undefined);
       current = key;
       answered = false;
       entry.clear();
@@ -1472,15 +1467,14 @@
       answered = true;
       attempts += 1;
       if (right) correct += 1;
+      tally.add(reviewName(current), right);
       for (const item of reviewNames(current))
         if (right) rightItems.add(item);
         else missed.set(item, (missed.get(item) ?? 0) + 1);
       streak = right ? streak + 1 : 0;
       sessionBest = Math.max(sessionBest, streak);
-      if (streak > best) {
-        best = streak;
-        persist();
-      }
+      best = Math.max(best, streak);
+      persist();
       report();
       $("feedback").textContent = message;
       $("feedback").className =
@@ -1550,6 +1544,7 @@
     lab.load().then((saved) => {
       kept = saved;
       best = saved?.best ?? 0;
+      tally = lab.tally(saved?.tally);
       $("best").textContent = best;
       const start = lab.settings.preset
         ? lab.settings.values

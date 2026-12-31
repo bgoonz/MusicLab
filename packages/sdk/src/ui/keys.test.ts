@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { InputEvent } from "@practice-lab/protocol";
 import { computerKeys, type PlayableKeyboard } from "./computer-keys";
-import { installShortcuts } from "./keys";
+import { installShortcuts, startStopTarget } from "./keys";
 import { createView } from "../view";
 
 /** Just enough of a page: one keydown at a time goes to the window's listeners in the order they were added. */
@@ -167,4 +168,17 @@ describe("the computer-key piano", () => {
     expect(computerKey).toHaveBeenCalledWith(60, true);
     off();
   });
+});
+
+it("K and Space leave a main button alone that starts nothing", () => {
+  const asked: string[] = [];
+  startStopTarget({
+    querySelectorAll: (selector: string) => (asked.push(selector), []),
+  } as unknown as ParentNode);
+  expect(asked[0]).toContain("button.lab-primary:not([data-no-shortcut])");
+  const paper = readFileSync(
+    new URL("../../../../templates/staff-paper.html", import.meta.url),
+    "utf8",
+  );
+  expect(paper).toMatch(/id="save"\s+data-no-shortcut/);
 });
