@@ -82,6 +82,9 @@ const BUSY = msg(
 const STORAGE = msg(
   "This device's storage didn't answer. Try again; if it keeps happening, reload the page.",
 );
+const FULL = msg(
+  "This device is out of space for Practice Lab. Free some space, then try again.",
+);
 const UNKNOWN = msg(
   "Something went wrong on our side. Try again; if it keeps happening, reload the page.",
 );
@@ -92,14 +95,16 @@ const nameOf = (error: unknown): string =>
   String((error as { name?: unknown } | null)?.name ?? "");
 
 /**
- * Why something failed, in one sentence that says what to do: offline, unreachable, no access, busy,
- * this device's storage, or our side. Never a browser's or Firebase's own text.
+ * Why something failed, in one sentence that says what to do: this device full, offline, unreachable, no
+ * access, busy, this device's storage, or our side. Never a browser's or Firebase's own text.
  */
 export function explainError(
   error: unknown,
   online = typeof navigator === "undefined" || navigator.onLine !== false,
 ): string {
   const code = codeOf(error).replace(/^(firestore|auth|storage)\//, "");
+  // Before offline: connecting makes no room.
+  if (nameOf(error) === "QuotaExceededError") return t(FULL);
   if (!online) return t(OFFLINE);
   if (
     isNetworkFailure(error) ||
@@ -118,7 +123,7 @@ export function explainError(
   if (REFUSED[code]) return t(REFUSED[code]);
   if (code === "resource-exhausted" || code === "quota-exceeded")
     return t(BUSY);
-  // IndexedDB and storage failures arrive as DOMExceptions (QuotaExceededError, UnknownError, …).
+  // IndexedDB and storage failures arrive as DOMExceptions (UnknownError, …).
   if (typeof DOMException !== "undefined" && error instanceof DOMException)
     return t(STORAGE);
   return t(UNKNOWN);
