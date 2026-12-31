@@ -263,7 +263,7 @@ function* contents(ids) {
 /**
  * What GitHub's main already shows: its files, and the made-up keys in our own tests. Lines it shows aren't private, so
  * they come off `held`.
- * @param {string} main @param {Map<string, unknown>} held
+ * @param {string} main @param {Set<string>} held
  */
 function alreadyPublic(main, held) {
   const entries = git("ls-tree", "-r", "-z", main)
@@ -293,24 +293,59 @@ function alreadyPublic(main, held) {
 }
 
 /**
- * The files main had where it last met these branches. Work on a private/ branch often repeats a line of the main it was
- * made on; that line is main's, not private. A line main got only after that point may be a copy, so it stays held.
- * @param {string[]} tips @param {string} main @returns {Set<string>} ids of the files' contents
+ * What main had already when a private commit was made: the files where that commit's own history last met main, never
+ * where a later commit or another branch did. Work on a private/ branch often repeats a line of the main it was made on;
+ * that line is main's, not private. What main got only later may be a copy of the private work, so it isn't in here.
+ * @param {string} main @param {Map<string, string>} found the lines worth looking for @param {Set<string>} known files without any
  */
-function hadWhereTheyMet(tips, main) {
-  const ids = new Set();
-  const bases = new Set();
-  for (const tip of tips) {
-    const { status, stdout } = quiet(["merge-base", "--all", tip, main]);
+function mainBefore(main, found, known) {
+  /** @type {Map<string, string[]>} a file's contents → the lines of `found` in it */
+  const linesIn = new Map([...known].map((id) => [id, []]));
+  /** @type {Map<string, { files: Set<string>, lines: Set<string> }>} */
+  const trees = new Map();
+  const at = (base) => {
+    const seen = trees.get(base);
+    if (seen) return seen;
+    const files = new Set(
+      git("ls-tree", "-r", "-z", base)
+        .split("\0")
+        .filter((e) => /^\d+ blob /.test(e))
+        .map((e) => e.split(/[ \t]/, 3)[2] ?? ""),
+    );
+    if (found.size)
+      for (const { id, text } of contents(
+        [...files].filter((f) => !linesIn.has(f)),
+      ))
+        linesIn.set(
+          id,
+          text
+            .split("\n")
+            .map((l) => l.trim())
+            .filter((l) => found.has(l)),
+        );
+    const tree = {
+      files,
+      lines: new Set([...files].flatMap((f) => linesIn.get(f) ?? [])),
+    };
+    trees.set(base, tree);
+    return tree;
+  };
+  /** @param {string} sha */
+  return (sha) => {
+    const { status, stdout } = quiet(["merge-base", "--all", sha, main]);
     // 1: no common history.
     if (status !== 0 && status !== 1)
-      throw Error(`git can't compare ${short(tip)} and ${short(main)}`);
-    for (const base of lines(stdout.toString())) bases.add(base);
-  }
-  for (const base of bases)
-    for (const e of git("ls-tree", "-r", "-z", base).split("\0"))
-      if (/^\d+ blob /.test(e)) ids.add(e.split(/[ \t]/, 3)[2] ?? "");
-  return ids;
+      throw Error(`git can't compare ${short(sha)} and ${short(main)}`);
+    // A rebase puts old work on a newer main, which may have a copy of it by then. The commit keeps the date it was first
+    // made, so go back to what main had on that date.
+    const made = git("log", "-1", "--format=%at", sha);
+    return lines(stdout.toString())
+      .map((b) =>
+        git("rev-list", "-1", "--first-parent", `--min-age=${made}`, b),
+      )
+      .filter(Boolean)
+      .map(at);
+  };
 }
 
 /** The lines a commit adds that say something: four letters or figures at least. @param {string} sha @param {boolean} whole */
@@ -565,7 +600,7 @@ export function problems({ url, refs, cloud }) {
       (c) =>
         /** @type {const} */ ([
           c.sha,
-          { ...c, why: "is on a private/ branch", marked: false },
+          { ...c, why: "is on a private/ branch" },
         ]),
     ),
     // What this push holds is cleared only by a commit in this push, not by one on another branch.
@@ -576,32 +611,17 @@ export function problems({ url, refs, cloud }) {
       ...stillPrivate(commits),
     ].map(
       (c) =>
-        /** @type {const} */ ([
-          c.sha,
-          { ...c, why: "is marked Keep-Private", marked: true },
-        ]),
+        /** @type {const} */ ([c.sha, { ...c, why: "is marked Keep-Private" }]),
     ),
   ]);
-  /** @type {Map<string, string>} line → the commit it must stay with */
-  const held = new Map();
-  // Marked commits last, so a line that is in both kinds stays with the marked one.
-  for (const c of [...stays.values()].sort(
-    (a, b) => Number(a.marked) - Number(b.marked),
-  ))
-    for (const line of linesOf(c.sha, isMarked(c.message)))
-      held.set(line, c.sha);
+  /** @type {Map<string, string[]>} commit → the lines it adds */
+  const adds = new Map();
+  for (const c of stays.values())
+    adds.set(c.sha, linesOf(c.sha, isMarked(c.message)));
+  /** Every line that some commit must keep. */
+  const held = new Set([...adds.values()].flat());
 
   const pub = alreadyPublic(liveMain, held);
-  // What main had before the private work is main's own, unless main itself still waits to go live. A mark still holds.
-  const [ourMain = ""] = lines(isLive);
-  const mains =
-    secret && ourMain ? hadWhereTheyMet(lines(secret), ourMain) : new Set();
-  if (held.size)
-    for (const { text } of contents([...mains].filter((i) => !pub.ids.has(i))))
-      for (const line of text.split("\n")) {
-        const from = held.get(line.trim());
-        if (from && !stays.get(from)?.marked) held.delete(line.trim());
-      }
   // Names: each commit against each of its parents, so a merge's own changes count too.
   const names = new Map();
   let commit = "";
@@ -640,7 +660,8 @@ export function problems({ url, refs, cloud }) {
       l.slice(l.indexOf(" ") + 1),
     ]),
   );
-  const copied = new Map();
+  /** @type {Map<string, string>} held line → a file of this push that has it */
+  const found = new Map();
   for (const { id, type, text } of contents([...where.keys()])) {
     const path = where.get(id) ?? "";
     if (keysIn(text).some((k) => !pub.has(k, type === "blob" ? path : "")))
@@ -649,22 +670,26 @@ export function problems({ url, refs, cloud }) {
           "If it's real, tell Bryan, who replaces the key; then bring the work over to a fresh branch without it. If it's made up for a test, write it in two joined pieces, also on a fresh branch.",
       );
     if (held.size && type === "blob")
-      for (const line of text.split("\n")) {
-        const from = held.get(line.trim());
-        if (from) copied.set(from, path);
-      }
+      for (const line of text.split("\n"))
+        if (held.has(line.trim())) found.set(line.trim(), path);
   }
 
   // Commits that must stay, and any other commit holding their files or lines, as a squash or a copy does.
+  // What main had before one of them is main's own for that one alone: a line stays as long as any commit adds it that main
+  // didn't have it before. A mark holds everything, and so does all of it while main waits to go live.
+  const [ourMain = ""] = lines(isLive);
+  const before = ourMain ? mainBefore(ourMain, found, pub.ids) : () => [];
   const ask = "Only Bryan decides when it may be public. Stop and tell Bryan.";
-  for (const { sha: id, message, why, marked } of stays.values()) {
+  for (const { sha: id, message, why } of stays.values()) {
     const which = `commit ${short(id)}, which ${why} (${message.split("\n")[0]})`;
     if (here.has(id)) {
       wrong.push(`This holds ${which}. ${ask}`);
       continue;
     }
-    // Whole files as well, for one with no lines, such as a sound.
-    const same = lines(
+    const text = (adds.get(id) ?? []).filter((l) => found.has(l));
+    // Whole files as well, for one with no lines, such as a sound. Git writes a merge's with a colon, a mode and an id for
+    // each parent, before the file's own.
+    const files = lines(
       git(
         "diff-tree",
         "-r",
@@ -674,15 +699,20 @@ export function problems({ url, refs, cloud }) {
         "--diff-filter=ACMT",
         id,
       ),
-    ).some((l) => {
-      const file = l.split(" ")[3] ?? "";
-      return (
-        /^:[0-9]/.test(l) && where.has(file) && (marked || !mains.has(file))
-      );
+    ).flatMap((l) => {
+      const parents = /^(:+)[0-9]/.exec(l)?.[1]?.length;
+      const file = parents ? (l.split(" ")[2 * parents + 1] ?? "") : "";
+      return where.has(file) ? [file] : [];
     });
-    if (copied.has(id) || same)
+    if (!text.length && !files.length) continue;
+    const had = isMarked(message) ? [] : before(id);
+    const line = text.find((l) => !had.some((t) => t.lines.has(l)));
+    if (
+      line !== undefined ||
+      files.some((f) => !had.some((t) => t.files.has(f)))
+    )
       wrong.push(
-        `This holds text from ${which}${copied.has(id) ? `, in ${copied.get(id)}` : ""}. ${ask}`,
+        `This holds text from ${which}${line === undefined ? "" : `, in ${found.get(line)}`}. ${ask}`,
       );
   }
   return wrong;

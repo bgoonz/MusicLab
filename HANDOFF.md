@@ -97,11 +97,13 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — The push check no longer takes main's own lines for private ones (Claude Opus, cloud session)
+### 31 December 2026 — The push check no longer takes main's own lines for private ones, corrected (Claude Opus, cloud session)
 
-Branch `claude/peaceful-shannon-gxibxe`, part `none`. A push of `main` was stopped because a `private/` branch repeated a few lines `main` already had.
-Lines `main` had where the two last met don't count now; copies made later, marked commits and work not yet live are still held
-([push check](docs/push-check.md)). Bryan said yes. **Next step:** the review, land it, then push `main`.
+Branch `claude/focused-goldberg-ju54dn`, built on `5526863d`, part `none`. **Not landed.** A push of `main` was stopped because a `private/` branch repeated
+a few lines `main` already had. The first fix let private lines copied into `main` go once any `private/` branch met that `main`; Bryan sent it back.
+Now each private commit is judged by what `main` had when that commit was made, and a line stays held while any private commit still holds it. A
+file without lines that a merge on a `private/` branch wrote itself is now held too. [What it still can't see](docs/push-check.md#what-it-cant-see).
+**Next step:** the main chat on the Mac reviews it again and lands it, then pushes `main`.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
