@@ -424,6 +424,7 @@ export function useGeneration(deps: GenerationDeps) {
         step,
         startedOn,
         startedAt,
+        ...(request.payWith === "free" ? { freeFixes: true } : {}),
       });
       if (hosted && kept && runId) await generator.buildSeen?.(runId);
     } catch (error) {
@@ -619,6 +620,8 @@ export function useGeneration(deps: GenerationDeps) {
       runId?: string;
       /** Another device saved it already, and may have changed it since. */
       savedElsewhere?: boolean;
+      /** A free fix of a build our free budget finished: the next one is free too. */
+      freeFixes?: boolean;
     },
   ): Promise<boolean> {
     const owner = user.id;
@@ -740,6 +743,8 @@ export function useGeneration(deps: GenerationDeps) {
           run.images,
           run.attempt,
           saved,
+          // Our free budget finished this build: its automatic fixes don't go back to the credits.
+          run.freeFixes || (result.cost?.paid && result.cost.finishedFree),
         );
     });
     return true;
@@ -938,6 +943,7 @@ export function useGeneration(deps: GenerationDeps) {
     { base, basedOn }: Editable,
     review = false,
     automatic = false,
+    free = false,
   ) {
     void generate(
       {
@@ -946,6 +952,7 @@ export function useGeneration(deps: GenerationDeps) {
         errors: errors.slice(0, 20),
         prompt,
         ...(images?.length ? { images } : {}),
+        ...(free ? { payWith: "free" as const } : {}),
       },
       attempt > 1 ? `Automatic fix ${attempt}` : "Fixed errors",
       attempt,
@@ -963,6 +970,7 @@ export function useGeneration(deps: GenerationDeps) {
     images: string[] | undefined,
     attempt: number,
     tool: Tool,
+    free = false,
   ) {
     // The musician started another request since this run: leave it be.
     if (abort.current) return;
@@ -982,7 +990,16 @@ export function useGeneration(deps: GenerationDeps) {
       return;
     }
     setState((s) => ({ ...s, summary: undefined }));
-    repair(errors, prompt, images, attempt + 1, { base: tool }, false, true);
+    repair(
+      errors,
+      prompt,
+      images,
+      attempt + 1,
+      { base: tool },
+      false,
+      true,
+      free,
+    );
   }
 
   // The run is checked a few seconds after generation finished: use that render's AI settings.

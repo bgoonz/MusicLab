@@ -1,0 +1,119 @@
+{
+  "model": "stand-in, written by hand, no AI asked",
+  "seconds": 18,
+  "usd": 0,
+  "reading": {
+    "title": "Grips for this week",
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 421, 49],
+        "sure": true,
+        "doubt": null,
+        "kind": "heading",
+        "text": "Grips for this week"
+      },
+      {
+        "picture": 1,
+        "at": [58, 119, 212, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "C",
+        "frets": [
+          null,
+          3,
+          2,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [307, 119, 211, 189],
+        "sure": false,
+        "doubt": {
+          "what": "The dot on the lowest string is faint",
+          "others": []
+        },
+        "kind": "grid",
+        "name": "G",
+        "frets": [3, 2, 0, 0, 0, 3]
+      },
+      {
+        "picture": 1,
+        "at": [555, 119, 212, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Am",
+        "frets": [
+          null,
+          0,
+          2,
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 334, 212, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "D7",
+        "frets": [
+          null,
+          null,
+          0,
+          2,
+          1,
+          2
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [307, 334, 211, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Fmaj7",
+        "frets": [
+          null,
+          null,
+          3,
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [555, 334, 212, 189],
+        "sure": true,
+        "doubt": null,
+        "kind": "grid",
+        "name": "Cm7",
+        "frets": [
+          null,
+          1,
+          3,
+          1,
+          2,
+          1
+        ]
+      },
+      {
+        "picture": 1,
+        "at": [58, 549, 789, 38],
+        "sure": true,
+        "doubt": null,
+        "kind": "text",
+        "text": "Change on beat 1. One minute for each pair."
+      }
+    ]
+  }
+}

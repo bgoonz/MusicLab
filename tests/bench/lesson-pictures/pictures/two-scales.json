@@ -1,0 +1,36 @@
+{
+  "about": "Two scales on a neck",
+  "reading": {
+    "title": null,
+    "lessonDate": null,
+    "blocks": [
+      {
+        "picture": 1,
+        "at": [58, 44, 475, 206],
+        "sure": true,
+        "doubt": null,
+        "kind": "scale",
+        "name": "A minor pentatonic",
+        "notes": "5@6 8@6 5@5 7@5 5@4 7@4 5@3 7@3 5@2 8@2 5@1 8@1"
+      },
+      {
+        "picture": 1,
+        "at": [58, 276, 475, 207],
+        "sure": true,
+        "doubt": null,
+        "kind": "scale",
+        "name": "C major",
+        "notes": "3@5 5@5 2@4 3@4 5@4 2@3 4@3 5@3"
+      },
+      {
+        "picture": 1,
+        "at": [58, 509, 513, 37],
+        "sure": true,
+        "doubt": null,
+        "kind": "text",
+        "text": "Up and down, then in thirds."
+      }
+    ]
+  },
+  "mustNot": []
+}

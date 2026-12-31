@@ -37,7 +37,9 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 - [A monthly pool of free builds for anyone](monthly-build-pool.md), on the Claude plan's API credits
 - [Cheaper and faster AI builds](ai-build-cost-and-speed.md)
 - [AI build reliability and quality](build-reliability.md)
+- [Our free budget finishes a build whose credits ran out](finish-from-free-budget.md): built, agreed; its switch is `FINISH_FREE`
 - [Hosted builds that outlive their page](builds-outlive-the-page.md): built, on for signed-in people
+- [What the AI is thinking, shown while it builds](live-thinking.md): built, not live
 - [Credit reconciliation](credit-reconciliation.md)
 
 ## Phone apps

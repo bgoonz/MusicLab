@@ -89,6 +89,12 @@ describe("legal wording matches the app", () => {
     );
   });
 
+  it("says who finishes a tool whose credits ran out (Bryan, 31 December)", () => {
+    expect(text(TERMS)).toContain(
+      "we finish the tool from our free AI budget at no charge to you, while that budget and its limits have room; this counts as one of your free builds.",
+    );
+  });
+
   it("says what the usage counts count and the two dates kept on the device (E23, 11 December)", () => {
     // Bryan approved this wording before the return and error counters were built (plan task 0.8,
     // docs/plans/professional-tool.md). When they are built, check them against it: fixed names, no
@@ -142,7 +148,7 @@ describe("legal wording matches the app", () => {
     expect(legalIntro(PRIVACY.updated)).toContain(
       "Last updated 31 December 2026",
     );
-    expect(TERMS.updated).toBe("28 December 2026");
+    expect(TERMS.updated).toBe("31 December 2026");
     expect(legalIntro()).toContain("Last updated 11 December 2026");
   });
 

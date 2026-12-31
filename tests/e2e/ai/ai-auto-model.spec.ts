@@ -95,7 +95,7 @@ test("Auto is the default, and the Workshop says which model it chose and why", 
     "auto",
   );
   await expect(page.getByTestId("ai-auto-hint")).toContainText(
-    "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.",
+    "Auto uses Claude Sonnet 5.5, or Claude Opus 5.6 or 5.5 for harder requests.",
   );
   await page.keyboard.press("Escape");
 

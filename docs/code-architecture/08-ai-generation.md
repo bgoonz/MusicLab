@@ -29,6 +29,8 @@ Lesson cleanup (`POST /free/lesson`, `digestLesson`) and the planner (`POST /fre
 
 A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:id/cancel` stops it. The Workshop can leave and come back (`services/ai/run-recovery.ts`): the Worker keeps the run, and the page reconnects. One account has one busy run (`free_users.busy_run`).
 
+`thinking` events carry what the model is thinking, filtered by `packages/generator/src/thinking.ts` and never kept ([how](../plans/live-thinking.md)).
+
 ## The prompt
 
 `packages/generator/src/prompt/prompt-variants.ts` selects the shape. The default is `lean-v1` (`lean-prompt.ts`): a cached prefix with the core of `REFERENCE.md` and the standing instructions, then the sections and the two or three examples that match this request. The earlier variants are still in the code.
@@ -52,7 +54,7 @@ The reference and `templates/README.md` are the prompt. A vague sentence in eith
 
 `packages/generator/src/generate.ts`:
 
-1. Build the messages. Auto may first call a small picker (`pick-model.ts`) to choose the model. A brief step can tighten the description.
+1. Build the messages. Auto may first call a small picker (`pick-model.ts`) to choose the model. For a new tool the brief (`brief.ts`) plans first and chooses instead: Sonnet 5.5, or for a hard tool Opus 5.6 or 5.5, with 5.5 standing in when 5.6 can't be used.
 2. Stream a completion. Transient failures retry.
 3. `extract.ts` takes the fenced HTML block. Anything else is a failed extraction.
 4. Parse with the protocol schema, run `lint.ts`, run the structure and SDK-name checks (`structure.ts`, `sdk-check.ts`).

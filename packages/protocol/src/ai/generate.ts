@@ -287,6 +287,8 @@ export type RunCost =
       balanceCredits?: number;
       /** The charge's ref in the account's history, so the tool's picture joins the same charge. */
       ref?: string;
+      /** The credits ran out part-way and our free budget finished it: the rest cost nothing. */
+      finishedFree?: true;
     }
   | {
       paid: false;

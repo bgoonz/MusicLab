@@ -13,11 +13,7 @@ import {
 } from "@practice-lab/protocol";
 import { applyEdits, EDIT_FORMAT, EDITS_ENABLED, parseEdits } from "./edits";
 import { runtimeErrorKinds, type RuntimeErrorKind } from "./error-kinds";
-import {
-  extractToolFile,
-  finalizeTool,
-  type ProblemKind,
-} from "./checks/extract";
+import { extractToolFile, finalizeTool, type ProblemKind } from "./checks/extract";
 import type {
   CallUsage,
   ChatMessage,
@@ -32,6 +28,7 @@ import {
   unknownUsage,
 } from "./models/openrouter";
 import {
+  autoMayUse,
   chooseModel,
   toolAutoOptions,
   toolTask,
@@ -42,6 +39,7 @@ import {
   BRIEF_ENABLED,
   BRIEF_EVERYDAY_MODEL,
   BRIEF_HARD_MODEL,
+  BRIEF_HARDEST_MODEL,
   briefSummary,
   writeBrief,
   type Brief,
@@ -220,6 +218,25 @@ export const FALLBACK_WAIT_MS = 8_000;
 
 export function isTransient(error: unknown) {
   return error instanceof OpenRouterError && error.transient;
+}
+
+/**
+ * Whether another model could still answer after this error: its service is down, or it was refused for this
+ * account (no endpoint within a key's data rules, say). Not a bad key, no credit, a spending limit or a content
+ * check: those would refuse the other model too.
+ */
+function modelUnavailable(error: unknown) {
+  if (isTransient(error)) return true;
+  if (!(error instanceof OpenRouterError) || error.status === undefined)
+    return false;
+  if (error.status === 401 || error.status === 402) return false;
+  return !(
+    error.status === 403 &&
+    (error.upstream?.reasons?.length ||
+      /limit|credit|flagged|moderat|content (policy|filter)|violat/i.test(
+        error.upstream?.message ?? error.message,
+      ))
+  );
 }
 
 /**
@@ -518,15 +535,18 @@ export async function generateTool(
     options.defaultModel ??
     DEFAULT_MODEL;
   if (briefed && autoApplies) {
-    // The brief chooses: Opus for a hard build, Sonnet for an everyday one (among what Auto may
-    // use here); without a brief, the default, with no second wait for a pick.
+    // The brief chooses: the Opus it names for a hard build, Sonnet for an everyday one (among what Auto
+    // may use here); without a brief, the default, with no second wait for a pick.
     const allowed = (auto ? auto.candidates : undefined) ?? [];
-    const wanted = brief?.hard ? BRIEF_HARD_MODEL : BRIEF_EVERYDAY_MODEL;
+    const wanted = brief?.hard
+      ? [brief.model ?? BRIEF_HARD_MODEL, BRIEF_HARD_MODEL]
+      : [BRIEF_EVERYDAY_MODEL];
     const pick: ModelPick = brief
       ? {
-          model: allowed.some((c) => c.id === wanted)
-            ? wanted
-            : (allowed[0]?.id ?? fallbackModel),
+          model:
+            wanted.find((id) => autoMayUse(options.auto, id)) ??
+            allowed[0]?.id ??
+            fallbackModel,
           reason:
             brief.reason ||
             (brief.hard
@@ -569,6 +589,15 @@ export async function generateTool(
     model = chosen.model;
     usage = addUsage(usage, chosen.usage);
   }
+
+  // Who writes a new tool on Auto instead of Opus 5.6 when that can't be used (a resumed build too).
+  let standIn =
+    request.mode === "create" &&
+    request.autoModel &&
+    model === BRIEF_HARDEST_MODEL &&
+    autoMayUse(options.auto, BRIEF_HARD_MODEL)
+      ? BRIEF_HARD_MODEL
+      : undefined;
 
   // Edits instead of whole files (edits.ts): what the next answer's edits apply to, when it may
   // answer with edits. A change or fix starts from the tool as the model sees it.
@@ -651,8 +680,9 @@ export async function generateTool(
     attemptNo = attempt;
     fallback = false;
     let result: Awaited<ReturnType<typeof completeWithRetry>>;
-    try {
-      result = await completeWithRetry(
+    // With a stand-in waiting, the first model gets one try: no waits, and at most one dropped call.
+    const ask = () =>
+      completeWithRetry(
         recorded,
         {
           model,
@@ -663,8 +693,8 @@ export async function generateTool(
           ...progressCallbacks((chars) => emit({ type: "progress", chars })),
         },
         {
-          retries: options.transientRetries,
-          fallbackModel: options.fallbackModel,
+          retries: standIn ? 0 : options.transientRetries,
+          fallbackModel: standIn ? undefined : options.fallbackModel,
           sleep: options.sleep,
           onRetry: (message, info) => {
             role = "retry";
@@ -673,11 +703,43 @@ export async function generateTool(
           },
         },
       );
+    try {
+      try {
+        result = await ask();
+      } catch (error) {
+        if (!standIn || options.signal?.aborted || !modelUnavailable(error))
+          throw error;
+        model = standIn;
+        standIn = undefined;
+        role = "retry";
+        fallback = true;
+        emit({
+          type: "model",
+          pick: {
+            model,
+            reason: "Opus 5.6 wasn't available, so Opus 5.5 writes it.",
+            auto: true,
+          },
+        });
+        result = await ask();
+      }
     } catch (error) {
       // The correction of made-up names failed: hand over the tool as it was.
       if (kept && !options.signal?.aborted)
         return finish(kept.tool, kept.summary);
       throw error;
+    }
+    if (briefed && autoApplies && result.model !== model) {
+      // The host's backup model answered: the name shown is the one that wrote it.
+      model = result.model;
+      emit({
+        type: "model",
+        pick: {
+          model,
+          reason: "The first choice wasn't available, so this one writes it.",
+          auto: true,
+        },
+      });
     }
     usage = addUsage(usage, result.usage);
     const answered = attempts.at(-1)!;

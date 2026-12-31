@@ -21,7 +21,12 @@ function chargedBuild(
   if (!run?.paid || run.status !== "done" || !run.result) return null;
   try {
     const { cost } = JSON.parse(run.result) as { cost?: unknown };
-    return isRunCost(cost) && cost.paid && cost.ref && cost.chargedMicro > 0
+    // Finished by our free budget: from there on nothing is the person's to pay.
+    return isRunCost(cost) &&
+      cost.paid &&
+      !cost.finishedFree &&
+      cost.ref &&
+      cost.chargedMicro > 0
       ? { ref: cost.ref, chargedMicro: cost.chargedMicro }
       : null;
   } catch {

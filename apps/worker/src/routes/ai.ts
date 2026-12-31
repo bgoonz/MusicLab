@@ -38,6 +38,7 @@ import {
   type WorkResult,
 } from "../ai/run-engine";
 import { poolBuild, poolChecked, poolWho, VISITOR } from "../build-pool/run";
+import { poolPurse } from "../build-pool/finish";
 import { mayUsePool } from "./build-pool";
 
 /** The AI requests: builds, lesson notes, the planner and page help, and what became of a run. */
@@ -252,6 +253,8 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         signal: AbortSignal,
         send: (event: GenerateEvent) => Promise<unknown>,
         auto: AutoOptions,
+        /** The draft of this very request, whose credits ran out: free AI finishes it on its own model. */
+        carryOn?: BuildDraft,
       ): Promise<WorkResult<GenerateEvent>> => {
         const { keep: _keep, ...asked } = read.data;
         const request = {
@@ -300,10 +303,11 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         // The last answer that couldn't be used yet: kept if this build runs short of credits.
         let draft: BuildDraft | undefined;
         // Only a model this run may use (a paid draft's model came from the same list).
-        const resume =
-          resumeFrom &&
-          paidRuns.has(chat) &&
-          config.billing.paidModels.includes(resumeFrom.model)
+        const resume = carryOn
+          ? { ...carryOn, model: tier.model }
+          : resumeFrom &&
+              paidRuns.has(chat) &&
+              config.billing.paidModels.includes(resumeFrom.model)
             ? resumeFrom
             : undefined;
         try {
@@ -401,6 +405,12 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           },
           401,
         );
+      // Should credits pay and run out part-way, the pool may finish it, for the real app only, as ever. Asked now:
+      // the token is good for five minutes.
+      const finisher =
+        deps.pool && !c.env?.withoutPool && (await poolChecked(c, ctx))
+          ? await poolWho(c, ctx, undefined)
+          : null;
       return run<GenerateEvent>(
         c,
         kind,
@@ -415,6 +425,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           autoModel: read.data.autoModel,
           runId,
           ...(keep ? { keep } : {}),
+          ...(finisher ? { pool: poolPurse(ctx, finisher) } : {}),
         },
       );
     },
