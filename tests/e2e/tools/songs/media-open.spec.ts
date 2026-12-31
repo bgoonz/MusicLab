@@ -240,6 +240,31 @@ test("Record starts at once and shows one recording state; Stop opens the record
   await expect(frame.locator("#file")).toContainText("My recording");
 });
 
+test("a recording is never thrown away: no Close while it runs, and one left for another page is kept", async ({
+  page,
+}) => {
+  const frame = await openRecording(page);
+  await frame.getByRole("button", { name: "Record yourself" }).press("Enter");
+  await expect(page.getByTestId("media-recording")).toBeVisible();
+  await expect(
+    page.getByTestId("media-panel").getByRole("button", { name: "Close" }),
+  ).toHaveCount(0);
+  await expect(
+    frame.locator('#source-switch [data-switch="video"]'),
+  ).toBeDisabled();
+  await page.waitForTimeout(1200);
+  await page.locator('a[href="/templates"]').first().press("Enter");
+  await expect(page).toHaveURL(/\/templates$/);
+  await expect(page.getByText("It's in Saved recordings.")).toBeVisible();
+  const again = await openRecording(page);
+  await again.getByRole("button", { name: "Saved recordings" }).press("Enter");
+  const row = page.getByTestId("saved-recording");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("My recording");
+  await row.click();
+  await expect(again.locator("#file")).toContainText("My recording");
+});
+
 // A stop the app didn't take must not look like one: the tool goes on showing that it records, and says so.
 for (const slug of ["video-loop-practice", "song-studio"])
   test(`a refused Stop leaves ${slug} showing that it's still recording`, async ({

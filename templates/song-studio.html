@@ -3739,6 +3739,7 @@
   }
   /** A new song is heard, and written, as it was recorded: the player keeps the last one's speed, key and range. */
   function playAsRecorded(next) {
+    setAt = 0; // chosen for the last song: the menus show this one's
     if (
       (next.rate || 1) !== 1 ||
       next.transpose ||
