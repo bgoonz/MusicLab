@@ -213,6 +213,7 @@ export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
         return c.json({
           iceServers: credential.iceServers,
           expiresAt,
+          expiresInMs: expiresAt - at,
           chargedMicro: earlier.chargedMicro ?? 0,
           replayed: true,
         });
@@ -298,6 +299,7 @@ export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
       return c.json({
         iceServers: credential.iceServers,
         expiresAt: at + RELAY_HOUR_MS,
+        expiresInMs: RELAY_HOUR_MS,
         chargedMicro: settled.chargedMicro,
       });
     };

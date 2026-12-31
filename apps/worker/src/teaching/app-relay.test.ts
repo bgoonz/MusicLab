@@ -54,6 +54,7 @@ describe("the paid TURN relay", () => {
     expect(await response.json()).toMatchObject({
       iceServers: { urls: ["turn:turn.example"] },
       chargedMicro: 1_000_000,
+      expiresInMs: 3_600_000,
     });
     expect(JSON.parse(relay.calls[0]!)).toEqual({ ttl: 3_600 });
     expect((await ledger.balance("a")).availableMicro).toBe(500_000);
@@ -226,6 +227,7 @@ describe("the paid TURN relay", () => {
     expect(retry.status).toBe(200);
     expect(await retry.json()).toMatchObject({
       expiresAt: firstBody.expiresAt,
+      expiresInMs: 40 * 60_000,
       chargedMicro: 1_000_000,
       replayed: true,
       iceServers: { urls: ["turn:turn.example"] },

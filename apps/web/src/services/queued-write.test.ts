@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { inTurn, readInTime, sendNow, sentOrQueued } from "./queued-write";
+import {
+  inTurn,
+  known,
+  readInTime,
+  sendNow,
+  sentOrQueued,
+  stillThere,
+} from "./queued-write";
 
 describe("waiting for a write (Firestore answers only once the server has it)", () => {
   it("goes on when the server doesn't answer, as offline, and says it's still on its way", async () => {
@@ -66,4 +73,30 @@ describe("a write other people see", () => {
     await sendNow(write);
     expect(write).toHaveBeenCalledOnce();
   });
+});
+
+it("an empty list from this device alone isn't 'there are none'", () => {
+  const list = (empty: boolean, fromCache: boolean) => ({
+    empty,
+    metadata: { fromCache },
+  });
+  expect(() => known(list(true, true))).toThrow(
+    expect.objectContaining({ code: "unavailable" }),
+  );
+  for (const [empty, fromCache] of [
+    [true, false],
+    [false, true],
+  ] as const) {
+    const one = list(empty, fromCache);
+    expect(known(one)).toBe(one);
+  }
+});
+
+it("a record deleted elsewhere since isn't there to edit; one that can't be read is", async () => {
+  const mine = { id: "a", title: "Mine" };
+  const stored = { id: "a", title: "Theirs" };
+  expect(await stillThere({ get: async () => stored }, mine)).toBe(stored);
+  expect(await stillThere({ get: async () => null }, mine)).toBeNull();
+  const offline = { get: () => Promise.reject(new Error("offline")) };
+  expect(await stillThere(offline, mine)).toBe(mine);
 });

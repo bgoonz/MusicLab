@@ -83,6 +83,8 @@ export async function buyRelayHour(
   const json = (await response.json()) as {
     iceServers?: RTCIceServer | RTCIceServer[];
     expiresAt?: number;
+    /** What is left of the hour, which holds whatever this device's clock says. */
+    expiresInMs?: number;
     error?: string;
     code?: string;
   };
@@ -92,7 +94,10 @@ export async function buyRelayHour(
     iceServers: Array.isArray(json.iceServers)
       ? json.iceServers
       : [json.iceServers],
-    expiresAt: json.expiresAt,
+    expiresAt:
+      json.expiresInMs === undefined
+        ? json.expiresAt
+        : Date.now() + json.expiresInMs,
   };
 }
 

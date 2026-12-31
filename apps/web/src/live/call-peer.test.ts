@@ -42,6 +42,7 @@ class FakePeer {
   connectionState = "new";
   remoteDescription: unknown = null;
   onconnectionstatechange = () => {};
+  ondatachannel: (event: { channel: FakeChannel }) => void = () => {};
   dc = new FakeChannel();
   addTrack() {}
   addTransceiver() {}
@@ -61,6 +62,9 @@ class FakePeer {
   async createOffer() {
     return { sdp: `offer ${setOffer.mock.calls.length + 1}` };
   }
+  async createAnswer() {
+    return { sdp: "answer" };
+  }
   async setLocalDescription() {
     this.signalingState = "have-local-offer";
   }
@@ -71,12 +75,16 @@ class FakePeer {
 }
 
 let peers: FakePeer[];
+let role: "host" | "guest";
 let active: boolean;
+let lastWords: Promise<void>;
 let room: Record<string, unknown>;
 
 beforeEach(() => {
   peers = [];
+  role = "host";
   active = true;
+  lastWords = Promise.resolve();
   setOffer.mockClear();
   room = { id: "r1", hostSession: "h1", guestSession: "g1" };
   vi.stubGlobal(
@@ -108,11 +116,12 @@ afterEach(() => vi.useRealTimers());
 async function hosting() {
   const call = mount(() =>
     useCall({
+      onEnding: () => lastWords,
       db: {} as never,
       room: room as never,
-      role: "host",
+      role,
       uid: "u1",
-      session: "h1",
+      session: role === "host" ? "h1" : "g1",
       music: true,
       active,
     }),
@@ -153,6 +162,44 @@ it("makes a new offer on the same connection when the guest has a picture to sen
   });
   expect(peers).toHaveLength(1);
   expect(call.result.status).toBe("connected");
+});
+
+it("waits for the guest's last words before the lesson ends, but not for long", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout"], shouldAdvanceTime: true });
+  const call = await hosting();
+  await answered(call);
+  let done = 0;
+  const ask = () => void call.result.askLastWords().then(() => done++);
+  ask();
+  await call.settle();
+  expect(peers[0]!.dc.sent).toEqual([{ t: "ending" }]);
+  expect(done).toBe(0);
+  peers[0]!.dc.say({ t: "ready-to-end" });
+  await call.settle();
+  expect(done).toBe(1);
+  // An older page never answers.
+  ask();
+  await call.settle();
+  expect(done).toBe(1);
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(done).toBe(2);
+});
+
+it("a guest answers the host's End once the last words are sent", async () => {
+  let sent = () => {};
+  lastWords = new Promise((resolve) => (sent = resolve));
+  role = "guest";
+  room = { ...room, offer: { key: "h1:g1", sdp: "offer" } };
+  const call = await hosting();
+  const { dc } = peers[0]!;
+  peers[0]!.ondatachannel({ channel: dc });
+  dc.open();
+  dc.say({ t: "ending" });
+  await call.settle();
+  expect(dc.sent).toEqual([]);
+  sent();
+  await call.settle();
+  expect(dc.sent).toEqual([{ t: "ready-to-end" }]);
 });
 
 it("a guest who left gave the seat back: the host waits for them", async () => {
