@@ -1,10 +1,10 @@
 import { describeCode, verifyCode } from "../services/completion-codes";
 import { FREE_API } from "../services/generation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
-import { NotFoundPage, loadScreen, useLoad } from "../app/load";
+import { LoadFailed, NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
 import { showNotice } from "../app/undo";
@@ -76,6 +76,14 @@ export function SharedRoutinePage() {
   const shared = sharedLoad.value;
   const { signIn, error: signInError } = useSignIn();
   const [recaps, setRecaps] = useState<SharedRecap[] | null>(null);
+  const [recapsError, setRecapsError] = useState<unknown>(null);
+  const [recapsRead, setRecapsRead] = useState(0);
+  // Kept while the page is open: "Add to my routines" pressed again after a failure goes on with these copies.
+  const copies = useMemo(
+    () => new Map<string, string>(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- another account's library, or another share, starts anew
+    [tools, shareId],
+  );
   // Completion codes (decision 8): each recap's code, checked by the Worker, and a box for codes sent another way.
   const [checked, setChecked] = useState<Record<string, CodeReport>>({});
   const [pasted, setPasted] = useState("");
@@ -95,6 +103,7 @@ export function SharedRoutinePage() {
   const mine = Boolean(shared && shared.ownerId === user.id);
   useEffect(() => {
     if (!db || !mine) return;
+    setRecapsError(null);
     void listRecaps(db, shareId)
       .then(async (list) => {
         setRecaps(list);
@@ -108,10 +117,8 @@ export function SharedRoutinePage() {
           );
         }
       })
-      .catch((e: unknown) =>
-        setError(explainActionError(t("Couldn't load the recaps."), e)),
-      );
-  }, [db, mine, shareId, auth]);
+      .catch((e: unknown) => setRecapsError(e ?? new Error("No answer")));
+  }, [db, mine, shareId, auth, recapsRead]);
 
   const back = { to: "/calendar", label: t("Back to the calendar") };
   const screen = loadScreen(sharedLoad, { back });
@@ -138,6 +145,7 @@ export function SharedRoutinePage() {
         community,
         routines,
         leftOut: (title) => leftOut.push(title),
+        copies,
       });
       if (leftOut.length)
         showNotice(
@@ -210,6 +218,13 @@ export function SharedRoutinePage() {
             </>
           }
         >
+          {recapsError ? (
+            <LoadFailed
+              error={recapsError}
+              onRetry={() => setRecapsRead((n) => n + 1)}
+              what={t("Couldn't load the recaps.")}
+            />
+          ) : null}
           {recaps === null ? null : recaps.length === 0 ? (
             <EmptyState>None yet.</EmptyState>
           ) : (

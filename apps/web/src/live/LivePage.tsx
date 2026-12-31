@@ -1,12 +1,15 @@
 import { isEnter } from "@practice-lab/protocol";
-import { intlLocale } from "../i18n";
-import { useEffect, useState, type ReactNode } from "react";
+import { intlLocale, t } from "../i18n";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import type { Firestore } from "firebase/firestore";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/classes";
 import { explainSignInError } from "../app/sign-in-error";
+import { LoadFailed, useLoad } from "../app/load";
+import { explainActionError } from "../app/load-state";
+import { sendNow } from "../services/queued-write";
 import type { AppUser } from "../services/auth";
 import {
   createRoom,
@@ -120,7 +123,8 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [rooms, setRooms] = useState<LiveRoom[] | null>(null);
+  const list = useLoad(() => listMyRooms(db, user.id), [db, user.id]);
+  const rooms = list.value;
   const { confirm, dialog } = useConfirm();
   const [endProblem, setEndProblem] = useState<string | null>(null);
 
@@ -137,43 +141,34 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
       return;
     setEndProblem(null);
     try {
-      await endRoom(db, room.id);
-      setRooms((list) =>
-        list
-          ? list.map((r) =>
-              r.id === room.id
-                ? { ...r, status: "ended", endedAt: Date.now() }
-                : r,
-            )
-          : list,
+      await sendNow(() => endRoom(db, room.id));
+      list.set((now) =>
+        (now ?? []).map((r) =>
+          r.id === room.id ? { ...r, status: "ended", endedAt: Date.now() } : r,
+        ),
       );
     } catch (e) {
-      setEndProblem(`Couldn't end the lesson: ${(e as Error).message}`);
+      setEndProblem(explainActionError(t("Couldn't end the lesson."), e));
     }
   }
 
+  const here = useRef(true);
   useEffect(() => {
-    let live = true;
-    listMyRooms(db, user.id)
-      .then((found) => live && setRooms(found))
-      .catch(
-        (e: unknown) =>
-          live &&
-          setError(`Couldn't load your live lessons: ${(e as Error).message}`),
-      );
+    here.current = true;
     return () => {
-      live = false;
+      here.current = false;
     };
-  }, [db, user.id]);
+  }, []);
 
   async function start() {
     setBusy(true);
     setError("");
     try {
       const room = await createRoom(db, user, title);
-      navigate(`/live/${room.id}`);
+      // Gone to another page meanwhile: it's in the list here, and nobody is pulled back.
+      if (here.current) navigate(`/live/${room.id}`);
     } catch (e) {
-      setError(`Couldn't start the lesson: ${(e as Error).message}`);
+      setError(explainActionError(t("Couldn't start the lesson."), e));
       setBusy(false);
     }
   }
@@ -256,7 +251,14 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
       >
         {dialog}
         {endProblem && <Notice tone="bad">{endProblem}</Notice>}
-        {rooms === null ? null : rooms.length === 0 ? (
+        {list.status === "failed" && (
+          <LoadFailed
+            error={list.error}
+            onRetry={list.retry}
+            what={t("Your live lessons didn't load.")}
+          />
+        )}
+        {!rooms ? null : rooms.length === 0 ? (
           <EmptyState>None yet.</EmptyState>
         ) : (
           <ul className={c("live-list")} data-testid="live-list">

@@ -9,6 +9,7 @@ import {
   changeLesson,
   newPlanItemId,
   replacesOwnWork,
+  writtenSince,
   type LessonRecord,
   type PlanItem,
 } from "../services/lessons";
@@ -143,6 +144,11 @@ function LessonDetail({
   const saved = useRef<LessonRecord | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
+  /** The AI's notes until they are saved: a save that failed, or was held back, doesn't cost a second request. */
+  const digested = useRef<{
+    transcript: string;
+    result: NonNullable<Awaited<ReturnType<typeof cleanup.run>>>;
+  } | null>(null);
 
   useEffect(() => {
     // A different lesson or account: forget the old one, and ignore a slow answer for it.
@@ -263,11 +269,45 @@ function LessonDetail({
       }))
     )
       return;
-    const result = await cleanup.run(lesson.transcript, replace);
-    if (result)
-      await persist((current) =>
-        applyDigest(current, result.digest, result.usage),
+    const { transcript } = lesson;
+    const result =
+      digested.current?.transcript === transcript
+        ? digested.current.result
+        : await cleanup.run(transcript, replace);
+    if (!result) return;
+    digested.current = { transcript, result };
+    // What may be replaced is the lesson as it was at the press. Written since, it asks first.
+    let asked = lesson;
+    for (;;) {
+      const newer: { lesson?: LessonRecord } = {};
+      const done = await persist(
+        (current) => {
+          newer.lesson = writtenSince(asked, current) ? current : undefined;
+          return (
+            newer.lesson ?? applyDigest(current, result.digest, result.usage)
+          );
+        },
+        { optimistic: false },
       );
+      if (!done) return;
+      if (!newer.lesson) break;
+      asked = newer.lesson;
+      if (
+        !(await confirm({
+          title: t("Replace what was written meanwhile?"),
+          body: (
+            <p>
+              {t(
+                "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.",
+              )}
+            </p>
+          ),
+          action: t("Replace them"),
+        }))
+      )
+        return;
+    }
+    digested.current = null;
   }
 
   async function remove() {

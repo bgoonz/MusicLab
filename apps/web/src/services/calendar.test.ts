@@ -9,7 +9,10 @@ import {
   moveCalendarWeeks,
   plannedLeft,
   practicedDays,
+  putSlotBack,
+  removeSlot,
   sessionsForSlots,
+  unplannedSessions,
   wasPracticed,
   weekId,
   weekStart,
@@ -323,6 +326,74 @@ describe("planner proposals", () => {
     await expect(late).rejects.toThrow("No answer in time.");
   });
 
+  describe("a step that reached the account although its answer didn't come in time", () => {
+    /** The step is made, but nobody hears of it; then the week is changed. */
+    async function changeUnheard(
+      s: ReturnType<typeof stores>,
+      change: (week: CalendarWeek) => CalendarWeek,
+      elsewhere?: (week: CalendarWeek) => CalendarWeek,
+    ) {
+      const update = s.calendar.update.bind(s.calendar);
+      vi.spyOn(s.calendar, "update").mockImplementationOnce(async (...step) => {
+        await update(...step);
+        if (elsewhere) await update("2026-W49", elsewhere);
+        throw Object.assign(new Error("No answer"), { code: "unavailable" });
+      });
+      await changeWeek(s.calendar, "2026-W49", "g", change);
+      return (await s.calendar.get("2026-W49"))!.days;
+    }
+    const add = (week: CalendarWeek) =>
+      withDay(week, "2026-12-03", (day) => addSlot(day, "etude"));
+
+    it("isn't made again: a routine is added once, and one of two is removed", async () => {
+      const s = stores();
+      await s.calendar.save(emptyWeek("2026-W49", "g"));
+      expect((await changeUnheard(s, add)).thu.slots).toHaveLength(1);
+      await s.calendar.save(add(add(emptyWeek("2026-W49", "g"))));
+      const days = await changeUnheard(s, (week) =>
+        withDay(week, "2026-12-03", (day) => removeSlot(day, "etude")),
+      );
+      expect(days.thu.slots).toHaveLength(1);
+    });
+
+    it("isn't made again in a week nobody had planned", async () => {
+      expect((await changeUnheard(stores(), add)).thu.slots).toHaveLength(1);
+    });
+
+    it("isn't made again when another device planned another day since", async () => {
+      const s = stores();
+      await s.calendar.save(emptyWeek("2026-W49", "g"));
+      const days = await changeUnheard(s, add, (week) =>
+        withDay(week, "2026-12-04", (day) => addSlot(day, "scales")),
+      );
+      expect(days.thu.slots).toHaveLength(1);
+      expect(days.fri.slots).toHaveLength(1);
+    });
+  });
+
+  it("Undo puts a routine back in its place, and a rest day stays one", () => {
+    const day = {
+      slots: [{ routineId: "a" }, { routineId: "c" }],
+      rest: true,
+      note: "",
+    };
+    expect(putSlotBack(day, "b", 1)).toEqual({
+      slots: [{ routineId: "a" }, { routineId: "b" }, { routineId: "c" }],
+      rest: true,
+      note: "",
+    });
+  });
+
+  it("a routine planned once and practiced twice leaves one practice beside the plan", () => {
+    const at = (id: string, endedAt: number) =>
+      ({ id, routineId: "scales", endedAt }) as SessionRecord;
+    const sessions = [at("morning", 1), at("evening", 2)];
+    const doneBy = sessionsForSlots([{ routineId: "scales" }], sessions);
+    expect(unplannedSessions(sessions, doneBy).map((s) => s.id)).toEqual([
+      "evening",
+    ]);
+  });
+
   it("adds to a new week without replacing one planned elsewhere meanwhile", async () => {
     const s = stores();
     const elsewhere = emptyWeek("2026-W49", "g");
@@ -447,6 +518,94 @@ describe("planner proposals", () => {
     expect(Object.keys(json.calendar)).toEqual(["2026-12-02"]);
     expect(json.musician.instrument).toBe("cello");
     expect(json.templates.map((t) => t.file)).toContain("interval-ear");
+  });
+
+  it("reads the routines in use first when there are more than fit", () => {
+    const routines = Array.from(
+      { length: 60 },
+      (_, i): RoutineRecord => ({
+        ...starterRoutine("g"),
+        id: `r${i}`,
+        updatedAt: i,
+      }),
+    );
+    routines[0]!.lastPracticedAt = 1_000;
+    const week = emptyWeek("2026-W49", "g");
+    week.days.wed.slots.push({ routineId: "r1" });
+    const json = JSON.parse(
+      buildPlannerContext({
+        today: "2026-12-01",
+        settings: {
+          instrument: "",
+          generationInstructions: "",
+          defaultTempo: null,
+        },
+        routines,
+        sessions: [],
+        lessons: [],
+        tools: [],
+        weeks: [week],
+      }),
+    ) as { routines: { id: string }[] };
+    // The planned one, the practiced one, then the last changed.
+    expect(json.routines.slice(0, 4).map((r) => r.id)).toEqual([
+      "r1",
+      "r0",
+      "r59",
+      "r58",
+    ]);
+    expect(json.routines).toHaveLength(40);
+  });
+
+  describe("adjusting one drill of a routine", () => {
+    async function adjust(online: boolean) {
+      const s = stores();
+      const routine = starterRoutine("g");
+      const [first, second] = routine.drills;
+      await s.routines.save(routine);
+      const elsewhere = {
+        ...routine,
+        title: "Evening",
+        drills: [first!, second!],
+      };
+      if (!online)
+        vi.spyOn(s.routines, "update").mockRejectedValueOnce(
+          Object.assign(new Error("offline"), { code: "unavailable" }),
+        );
+      // Read here, then changed on another device before the answer is saved.
+      const get = s.routines.get.bind(s.routines);
+      vi.spyOn(s.routines, "get").mockImplementationOnce(async (id) => {
+        const known = await get(id);
+        await s.routines.save(elsewhere);
+        return known;
+      });
+      const result = await applyPlannerAction(
+        {
+          type: "adjust_drill",
+          routineId: routine.id,
+          drillId: first!.id,
+          minutes: 9,
+        },
+        s,
+        "2026-12-01",
+      );
+      return { result, saved: (await s.routines.get(routine.id))! };
+    }
+
+    it("leaves what another device changed meanwhile", async () => {
+      const { result, saved } = await adjust(true);
+      expect(result.ok).toBe(true);
+      expect(saved.title).toBe("Evening");
+      expect(saved.drills).toHaveLength(2);
+      expect(saved.drills[0]!.minutes).toBe(9);
+    });
+
+    it("offline, sends only the drills", async () => {
+      const { result, saved } = await adjust(false);
+      expect(result.ok).toBe(true);
+      expect(saved.title).toBe("Evening");
+      expect(saved.drills[0]!.minutes).toBe(9);
+    });
   });
 
   it("does not send free play (practice outside a routine) to the planner", () => {

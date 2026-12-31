@@ -210,3 +210,69 @@ it("goes back to the chosen microphone when it is plugged in again", async () =>
     "interface",
   );
 });
+
+it("a camera and microphone that couldn't be opened can be tried again, by the button or another device", async () => {
+  const call = join();
+  const blocked = Object.assign(new Error("Permission denied"), {
+    name: "NotAllowedError",
+  });
+  // Every way of opening them is refused.
+  const refuseAll = async (from: number) => {
+    for (let i = from; i < from + 6; i++) {
+      asked[i]?.fail(blocked);
+      await call.settle();
+    }
+  };
+  await refuseAll(0);
+  expect(call.result.mediaFailed).toBe(true);
+  expect(call.result.mediaError).toContain("was blocked");
+  let before = asked.length;
+  call.result.retryMedia();
+  await call.settle();
+  expect(asked.length).toBeGreaterThan(before);
+  await refuseAll(before);
+  expect(call.result.mediaFailed).toBe(true);
+  before = asked.length;
+  call.result.setAudioInput("interface");
+  await call.settle();
+  asked[before]!.open(stream());
+  await call.settle();
+  expect(call.result).toMatchObject({ mediaFailed: false, mediaError: "" });
+  expect(call.result.local!.getAudioTracks()).toHaveLength(1);
+});
+
+it("says what to do about a microphone in the app's words, not the browser's", async () => {
+  const call = join();
+  asked[0]!.open(stream());
+  await call.settle();
+  call.result.setAudioInput("busy");
+  for (const i of [1, 2]) {
+    asked[i]!.fail(
+      Object.assign(new Error("Could not start audio source"), {
+        name: "NotReadableError",
+      }),
+    );
+    await call.settle();
+  }
+  expect(call.result.mediaError).toContain("busy in another app");
+  expect(call.result.mediaError).not.toContain("audio source");
+  // The lesson still has its first microphone.
+  expect(call.result.mediaFailed).toBe(false);
+});
+
+it("a screen that couldn't be shared isn't mentioned once one is", async () => {
+  const call = join();
+  asked[0]!.open(stream());
+  await call.settle();
+  const media = navigator.mediaDevices;
+  const share = media.getDisplayMedia;
+  media.getDisplayMedia = () => Promise.reject(new Error("Invalid state"));
+  await call.result.toggleShare();
+  await call.settle();
+  expect(call.result.mediaError).toMatch(/^Couldn't share the screen\. /);
+  media.getDisplayMedia = share;
+  await call.result.toggleShare();
+  await call.settle();
+  expect(call.result.sharing).toBe(true);
+  expect(call.result.mediaError).toBe("");
+});

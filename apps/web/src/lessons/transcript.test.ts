@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseNotes } from "./Notes";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Notes, parseNotes } from "./Notes";
 import { tidyTranscript } from "./transcript";
 
 describe("tidyTranscript", () => {
@@ -51,8 +53,21 @@ describe("parseNotes", () => {
     ).toEqual([
       { kind: "heading", level: 3, text: "Scales" },
       { kind: "list", ordered: false, items: ["C major", "G major"] },
-      { kind: "list", ordered: true, items: ["Slow", "Fast"] },
+      { kind: "list", ordered: true, start: 1, items: ["Slow", "Fast"] },
       { kind: "paragraph", text: "Keep it even. Always." },
     ]);
+  });
+
+  it("a numbered list goes on after a line of text, and doesn't start at 1 again", () => {
+    const source = "1. Slow\nKeep it even.\n2. Fast\n3) Faster";
+    expect(parseNotes(source).at(-1)).toEqual({
+      kind: "list",
+      ordered: true,
+      start: 2,
+      items: ["Fast", "Faster"],
+    });
+    expect(renderToStaticMarkup(createElement(Notes, { source }))).toContain(
+      '<ol start="2"',
+    );
   });
 });

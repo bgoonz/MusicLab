@@ -6,6 +6,7 @@ import {
   routineMinutes,
   type CalendarDay,
   sessionsForSlots,
+  unplannedSessions,
 } from "../services/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
@@ -17,6 +18,7 @@ import { Button, ButtonLink } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label, TOUCH } from "./shared";
 import { RoutinePicker } from "./RoutinePicker";
+import { readyChime } from "../practice/chime";
 
 const c = classes(styles);
 
@@ -24,7 +26,8 @@ interface DayCardProps {
   date: string;
   today: string;
   day: CalendarDay;
-  weekDates: string[];
+  /** The week's days that can take a routine: not the rest days. */
+  openDates: string[];
   routines: RoutineRecord[];
   routineById: Map<string, RoutineRecord>;
   sessions: SessionRecord[];
@@ -36,15 +39,15 @@ interface DayCardProps {
   onMoveHere: (routineId: string, from: string) => void;
   /** A routine dragged here from the tray. */
   onAddHere: (routineId: string) => void;
-  /** Something was dragged over a day that can't take it (a past day). */
-  onRefused: () => void;
+  /** Something was dragged over a day that can't take it. */
+  onRefused: (why: "past" | "rest") => void;
 }
 
 export function DayCard({
   date,
   today,
   day,
-  weekDates: dates,
+  openDates,
   routines,
   routineById,
   sessions,
@@ -75,21 +78,35 @@ export function DayCard({
     0,
   );
   const doneBy = sessionsForSlots(day.slots, sessions);
-  const unplanned = sessions.filter(
-    (s) => !day.slots.some((slot) => slot.routineId === s.routineId),
-  );
+  const unplanned = unplannedSessions(sessions, doneBy);
   const ours = (event: DragEvent) =>
     event.dataTransfer.types.includes(ROUTINE_TYPE) ||
     event.dataTransfer.types.includes(SLOT_TYPE);
-  // Past days can't be planned.
-  const accepts = (event: DragEvent) => !past && ours(event);
+  // Past days can't be planned, nor rest days.
+  const accepts = (event: DragEvent) => !past && !day.rest && ours(event);
   // Routines move only to today or later, like dragging.
-  const moveTargets = dates.filter((d) => d !== date && d >= today);
+  const moveTargets = openDates.filter((d) => d !== date && d >= today);
+  // Dragging starts over the routine's own day, which isn't asked to take it. One moved away is gone before its dragend.
+  const draggedFromHere = useRef(false);
+  useEffect(() => {
+    draggedFromHere.current = false;
+  }, [day.slots]);
   const empty = !day.slots.length && !unplanned.length;
   const saveNote = () => {
     setEditingNote(false);
     if (note !== kept) onChange((d) => ({ ...d, note }));
   };
+  // Another week can come while the box still has the keyboard (a tap on an iPhone leaves it there), and a box that
+  // goes sends no blur.
+  const latestNote = useRef({ note, kept, onChange });
+  latestNote.current = { note, kept, onChange };
+  useEffect(
+    () => () => {
+      const { note, kept, onChange } = latestNote.current;
+      if (note !== kept) onChange((d) => ({ ...d, note }));
+    },
+    [],
+  );
 
   return (
     <section
@@ -106,7 +123,8 @@ export function DayCard({
         if (accepts(event)) {
           event.preventDefault();
           setOver(true);
-        } else if (past && ours(event)) onRefused();
+        } else if (ours(event) && !draggedFromHere.current)
+          onRefused(past ? "past" : "rest");
       }}
       onDragOver={(event) => {
         if (!accepts(event)) return;
@@ -226,7 +244,9 @@ export function DayCard({
                   data-testid="slot"
                   draggable={!done}
                   title={done ? undefined : "Drag to another day"}
+                  onDragEnd={() => (draggedFromHere.current = false)}
                   onDragStart={(event) => {
+                    draggedFromHere.current = true;
                     event.dataTransfer.setData(
                       SLOT_TYPE,
                       JSON.stringify({ routineId: slot.routineId, from: date }),
@@ -258,6 +278,7 @@ export function DayCard({
                             size="sm"
                             variant="primary"
                             to={`/routines/${routine.id}/play`}
+                            onClick={readyChime}
                           >
                             Start
                           </ButtonLink>
@@ -380,7 +401,8 @@ export function DayCard({
         >
           {!past && (
             <MenuItem
-              onSelect={() => onChange((d) => ({ ...d, rest: !d.rest }))}
+              // What the label says, whatever another device has made of the day meanwhile.
+              onSelect={() => onChange((d) => ({ ...d, rest: !day.rest }))}
             >
               {day.rest ? "Not a rest day" : "Mark as rest day"}
             </MenuItem>

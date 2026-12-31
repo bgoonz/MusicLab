@@ -9,6 +9,7 @@ import {
 import { downloadBlob } from "../services/download";
 import { LESSONS } from "../files/layout";
 import { liveAudio, resumeLiveAudio } from "./audio";
+import { plainMessage } from "../app/load-state";
 import { pieceWriter, recordingFolder, recordingName } from "./recording";
 
 /**
@@ -99,6 +100,17 @@ const pieceName = (index: number, mimeType: string) =>
 const NOT_YET = "The last seconds couldn't be saved yet";
 /** Takes that message away, and leaves any other. */
 const saidNotYet = (error: string) => (error.startsWith(NOT_YET) ? "" : error);
+
+const diskFull = (error: unknown) =>
+  (error as { name?: unknown } | null)?.name === "QuotaExceededError";
+
+/** Why it went wrong and what to do, never in the browser's own words. */
+const why = (error: unknown) =>
+  diskFull(error)
+    ? "There's no room left on this device."
+    : typeof DOMException !== "undefined" && error instanceof DOMException
+      ? "Try again; if it keeps happening, reload the page."
+      : plainMessage(error);
 
 /** "Saved …", or how much of it is gone. */
 const savedText = (where: string, missing: number) =>
@@ -275,7 +287,9 @@ export function useRecorder({
           folder = await recordingFolder(parent, title);
         } catch (e) {
           if ((e as Error).name !== "AbortError")
-            setError(`Couldn't open that folder: ${(e as Error).message}`);
+            setError(
+              `Couldn't open that folder. ${diskFull(e) ? why(e) : "Try again, or choose another one."}`,
+            );
           return false;
         }
         if (gone.current) return false;
@@ -347,7 +361,7 @@ export function useRecorder({
           });
       } catch (e) {
         giveUp();
-        setError(`Couldn't start the recording: ${(e as Error).message}`);
+        setError(`Couldn't start the recording. ${why(e)}`);
         return false;
       }
       if (gone.current) {
@@ -381,7 +395,7 @@ export function useRecorder({
             trouble: (e) =>
               setError(
                 e
-                  ? `${NOT_YET}: ${e.message}. They are kept here and tried again.`
+                  ? `${NOT_YET}. ${diskFull(e) ? `${why(e)} ` : ""}They are kept here and tried again.`
                   : saidNotYet,
               ),
           },
@@ -408,7 +422,7 @@ export function useRecorder({
         s.sources.local?.disconnect();
         s.sources.remote?.disconnect();
         giveUp();
-        setError(`Couldn't start the recording: ${(e as Error).message}`);
+        setError(`Couldn't start the recording. ${why(e)}`);
         return false;
       }
       session.current = s;
@@ -507,7 +521,7 @@ export function useRecorder({
       setError(saidNotYet);
     } catch (e) {
       setError(
-        `Couldn't finish the recording: ${(e as Error).message}. The pieces saved so far are still there.`,
+        `Couldn't finish the recording. ${why(e)} The pieces saved so far are still there.`,
       );
     } finally {
       setBusy(false);

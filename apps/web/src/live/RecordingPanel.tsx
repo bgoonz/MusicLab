@@ -1,4 +1,4 @@
-import { intlLocale } from "../i18n";
+import { intlLocale, t } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useCallback, useEffect, useState } from "react";
 import { classes } from "../app/classes";
@@ -39,6 +39,7 @@ export function RecordingPanel({
 }) {
   const now = useNow(recorder.recording);
   const [stored, setStored] = useState<RecordingInfo[]>([]);
+  const [unread, setUnread] = useState("");
   const refresh = useCallback(
     () =>
       void recordingsForRoom(roomId)
@@ -51,8 +52,10 @@ export function RecordingPanel({
   if (!canRecord()) return null;
 
   async function download(info: RecordingInfo) {
-    const blob = await recordingBlob(info.id);
-    if (blob)
+    setUnread("");
+    const blob = await recordingBlob(info.id).catch(() => null);
+    if (!blob) setUnread(info.id);
+    else
       downloadBlob(
         `${recordingName(info.title, info.startedAt)}.${extensionFor(info.mimeType)}`,
         blob,
@@ -155,6 +158,11 @@ export function RecordingPanel({
                   Delete from browser
                 </Button>
               </span>
+              {unread === info.id && (
+                <span className="error" role="alert">
+                  {t("That recording couldn't be read.")}
+                </span>
+              )}
             </li>
           ))}
         </ul>

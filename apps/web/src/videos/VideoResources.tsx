@@ -107,7 +107,16 @@ export function VideoResources({
     setMode((current) => (current === next ? null : next));
   }
 
-  async function run(action: () => Promise<void>, success: string) {
+  const notSaved =
+    kind === "lesson"
+      ? t("Couldn't update the lesson.")
+      : t("Couldn't update the routine.");
+
+  async function run(
+    action: () => Promise<void>,
+    success: string,
+    failure = notSaved,
+  ) {
     setFeedback(null);
     setBusy(true);
     try {
@@ -117,7 +126,7 @@ export function VideoResources({
     } catch (error) {
       setFeedback({
         error: true,
-        message: explainVideoError(t("Couldn't update the playlist."), error),
+        message: explainVideoError(failure, error),
       });
       return false;
     } finally {
@@ -136,18 +145,22 @@ export function VideoResources({
 
   function saveVideo(video: VideoReference, destination: string) {
     if (destination) {
-      return run(async () => {
-        const saved = await playlists.update(destination, (current) => ({
-          ...current,
-          videos: appendVideo(current.videos, video, PLAYLIST_VIDEO_MAX),
-        }));
-        setChoices(
-          (list) =>
-            list?.map((item) => (item.id === saved.id ? saved : item)) ?? [
-              saved,
-            ],
-        );
-      }, t("Video saved to the playlist."));
+      return run(
+        async () => {
+          const saved = await playlists.update(destination, (current) => ({
+            ...current,
+            videos: appendVideo(current.videos, video, PLAYLIST_VIDEO_MAX),
+          }));
+          setChoices(
+            (list) =>
+              list?.map((item) => (item.id === saved.id ? saved : item)) ?? [
+                saved,
+              ],
+          );
+        },
+        t("Video saved to the playlist."),
+        t("Couldn't update the playlist."),
+      );
     }
     return run(
       async () => {

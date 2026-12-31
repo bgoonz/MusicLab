@@ -27,3 +27,17 @@ export function monthWeek(focus: Date, by: number): string {
     toDateKey(new Date(focus.getFullYear(), focus.getMonth() + by, 11)),
   );
 }
+
+/** The Monday of every week the month view shows: each one with a day in `focus`'s month. */
+export function mondaysOfMonth(focus: Date): string[] {
+  const [year, month] = [focus.getFullYear(), focus.getMonth()];
+  const last = toDateKey(new Date(year, month + 1, 0));
+  const mondays: string[] = [];
+  for (
+    let monday = weekStart(toDateKey(new Date(year, month, 1)));
+    monday <= last;
+    monday = addDays(monday, 7)
+  )
+    mondays.push(monday);
+  return mondays;
+}

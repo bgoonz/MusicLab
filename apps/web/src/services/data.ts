@@ -764,10 +764,12 @@ export async function deleteAllTools(
     await stores.memoryFiles!.remove(file.id);
 }
 
-/** Every lesson, and the score files attached to them (kept on this device). */
+/**
+ * Every lesson, and the score files attached to them (kept on this device). An `account`'s lessons need a
+ * connection: offline the first deletion would wait for ever, and the rest would never be asked for.
+ */
 export async function deleteAllLessons(
   stores: Pick<DataStores, "lessons" | "scores">,
-  /** They are in an account: offline each deletion would wait for ever, so it is told at once instead. */
   { account = false } = {},
 ) {
   if (account) needConnection();

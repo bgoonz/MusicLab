@@ -9,7 +9,7 @@ import {
 } from "react";
 import { useNavigate } from "react-router";
 import { classes } from "../app/classes";
-import { Button, IconButton } from "../ui";
+import { Button, IconButton, TryAgain } from "../ui";
 import type { Role } from "../services/live";
 import type { CallStatus, useCall } from "./useCall";
 import { Stage } from "./Stage";
@@ -310,7 +310,15 @@ export function FloatingCall({
       )}
       {call.mediaError && !ended && (
         <p className={c("small float-note")} role="alert">
-          {call.mediaError}
+          {call.mediaError}{" "}
+          {call.mediaFailed && (
+            <TryAgain
+              size="sm"
+              variant="link"
+              reads={false}
+              onRetry={call.retryMedia}
+            />
+          )}
         </p>
       )}
       {otherRecording && !ended && (

@@ -10,6 +10,7 @@ import { Icon } from "../app/icons";
 import { Button, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
 import { label } from "./shared";
+import { readyChime } from "../practice/chime";
 
 const c = classes(styles);
 
@@ -41,6 +42,7 @@ export function TodayStart({
   const [error, setError] = useState("");
   async function start() {
     if (starting) return;
+    readyChime();
     setStarting(true);
     setError("");
     try {

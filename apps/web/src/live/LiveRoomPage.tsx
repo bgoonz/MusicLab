@@ -37,6 +37,7 @@ import {
   joinRoom,
   newSessionId,
   releaseSession,
+  savedTitle,
   setRecordingBy,
   transcriptText,
   transcriptVtt,
@@ -65,7 +66,7 @@ import { useFullScreen } from "./useFullScreen";
 import { useRecorder } from "./useRecorder";
 import { useEchoWatch } from "./useEchoWatch";
 import { EchoNotice } from "./EchoNotice";
-import { Button, ButtonLink, Card, Notice, PageHeader } from "../ui";
+import { Button, ButtonLink, Card, Notice, PageHeader, TryAgain } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import {
   lessonIdForRoom,
@@ -218,6 +219,9 @@ export function rememberSaved(key: string, lessonId: string) {
   }
 }
 
+const FULL =
+  "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link.";
+
 function Room({
   db,
   roomId,
@@ -246,6 +250,20 @@ function Room({
   const [attempt, setAttempt] = useState(0);
   const [session, setSession] = useState(newSessionId);
   const [claimed, setClaimed] = useState(false);
+  /** In the room for good: its host, or its guest once Join was pressed. Before that the free seat is anyone's. */
+  const [seated, setSeated] = useState(false);
+  const seatedNow = useRef(false);
+  const takeSeat = useCallback((yes: boolean) => {
+    seatedNow.current = yes;
+    setSeated(yes);
+  }, []);
+  /** The seat went to someone else, or the lesson ended, while this person was checking their sound. */
+  const turnedAway = useCallback(() => {
+    setProblem(FULL);
+    if (seatedNow.current) return;
+    setRole(null);
+    setRoom(null);
+  }, []);
   /** Whether this person has done the pre-call check (a tab that was already in the call has). */
   const [checked, setChecked] = useState(() =>
     Boolean(lastSession(roomId, user.id)),
@@ -268,14 +286,11 @@ function Room({
     let live = true;
     setClaimed(false);
     setOpenError(null);
-    pageRead(() => joinRoom(db, roomId, user))
+    pageRead(() => joinRoom(db, roomId, user, checked))
       .then(async (result) => {
         if (!live) return;
         if ("error" in result) {
-          if (result.error === "full")
-            setProblem(
-              "You can't join this lesson: it already has two people, it has ended, or the link has expired. Ask for a new link.",
-            );
+          if (result.error === "full") turnedAway();
           else setMissing(true);
           return;
         }
@@ -293,6 +308,7 @@ function Room({
           return;
         }
         setElsewhere(null);
+        takeSeat(result.role === "host" || result.room.guestId === user.id);
         setRole(result.role);
         setRoom(result.room);
         // The other side isn't offered a call until this person has checked their sound and joined.
@@ -311,25 +327,37 @@ function Room({
     return () => {
       live = false;
     };
-  }, [db, roomId, user, session, takeOver, checked, attempt]);
+  }, [
+    db,
+    roomId,
+    user,
+    session,
+    takeOver,
+    checked,
+    attempt,
+    takeSeat,
+    turnedAway,
+  ]);
 
   useEffect(() => {
     if (!role) return;
-    const stopRoom = watchRoom(
+    return watchRoom(
       db,
       roomId,
       (next) => next && setRoom(next),
       (e) =>
-        setProblem(
-          explainActionError(t("Lost the connection to the lesson."), e),
-        ),
+        seatedNow.current
+          ? setProblem(
+              explainActionError(t("Lost the connection to the lesson."), e),
+            )
+          : turnedAway(),
     );
-    const stopTranscript = watchTranscript(db, roomId, setWritten, () => {});
-    return () => {
-      stopRoom();
-      stopTranscript();
-    };
-  }, [db, roomId, role]);
+  }, [db, roomId, role, turnedAway]);
+
+  // Only the two people in the room may read it.
+  useEffect(() => {
+    if (seated) return watchTranscript(db, roomId, setWritten, () => {});
+  }, [db, roomId, seated]);
 
   const mySession = role === "host" ? room?.hostSession : room?.guestSession;
   // After Leave the seat is given back, which isn't another page taking it.
@@ -382,8 +410,18 @@ function Room({
     const timer = setTimeout(() => startMetronome(metroBpm), 400);
     return () => clearTimeout(timer);
   }, [metroRunning, runningBpm, metroBpm, startMetronome]);
+  /** The host's clock minus this one, once the call has measured it: every line's time is in the host's clock. */
+  const hostAhead = useRef(0);
+  hostAhead.current = metronome.offsetMs;
   const onPhrase = useCallback(
-    (text: string) => void addSegment(db, roomId, user, text).catch(() => {}),
+    (text: string) =>
+      void addSegment(
+        db,
+        roomId,
+        user,
+        text,
+        Date.now() + hostAhead.current,
+      ).catch(() => {}),
     [db, roomId, user],
   );
   const transcriber = useTranscriber(
@@ -535,7 +573,7 @@ function Room({
   const lessonDate = toDateKey(
     new Date(segments[0]?.at ?? room?.createdAt ?? Date.now()),
   );
-  const lessonTitle = room?.title ?? "Live lesson";
+  const lessonTitle = room ? savedTitle(room, user.id) : "Live lesson";
 
   /** The AI's notes, kept until they are saved: a save that failed doesn't cost a second request. */
   const digested = useRef<{
@@ -571,7 +609,13 @@ function Room({
           digest: result?.digest,
           usage: result?.usage,
         });
-        const lesson = there === null ? { ...fresh, id: roomLessonId } : fresh;
+        // Asked again after the AI, which takes a while: the page may have been saved from another device meanwhile,
+        // and that lesson isn't replaced. These notes are saved beside it.
+        const free =
+          there === null &&
+          (!result ||
+            (await lessons.get(roomLessonId).catch(() => undefined)) === null);
+        const lesson = free ? { ...fresh, id: roomLessonId } : fresh;
         // Offline it is on this device at once, and goes to the account when it can.
         await sentOrQueued(lessons.save(lesson));
         rememberSaved(savedKey, lesson.id);
@@ -645,7 +689,8 @@ function Room({
         if (!lesson || !withWholeTranscript(lesson, text)) return;
         // Saved from "Edit first" or another device: words the musician changed there stay as they are.
         if (foundSaved.current && !text.startsWith(lesson.transcript)) {
-          if (segments.some((segment) => segment.at > lesson.createdAt))
+          const savedAt = lesson.createdAt + hostAhead.current;
+          if (segments.some((segment) => segment.at > savedAt))
             setSaveError(
               t(
                 "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.",
@@ -914,6 +959,7 @@ function Room({
           <PreCallCheck
             room={room}
             role={role}
+            account={user.email ?? user.name}
             music={music}
             setMusic={setMusic}
             audioInput={call.audioInput}
@@ -1028,7 +1074,15 @@ function Room({
           </Notice>
         )}
         {call.mediaError && (
-          <Notice tone="bad" role="alert">
+          <Notice
+            tone="bad"
+            role="alert"
+            action={
+              call.mediaFailed && (
+                <TryAgain reads={false} onRetry={call.retryMedia} />
+              )
+            }
+          >
             {call.mediaError}
           </Notice>
         )}
