@@ -96,6 +96,55 @@ describe("two tabs or devices on one account", () => {
     ]);
   });
 
+  it("one entry changed in a list or map leaves the entries another device changed (R10-5-3)", async () => {
+    const repo = new SharedSettings({
+      ...account,
+      instrumentSounds: { bass: "set-b" },
+      hiddenTips: ["home"],
+    });
+    const laptop = make(repo).sync;
+    const { sync: phone, shown } = make(repo);
+    await laptop.load();
+    await phone.load();
+    laptop.update({
+      instrumentSounds: { piano: "set-p" }, // The bass back to its default.
+      betaFeatures: ["calendar"],
+      hiddenTips: ["home", "tools"],
+    });
+    await laptop.save();
+    phone.update({ instrumentSounds: { bass: "set-b", guitar: "set-g" } });
+    phone.update({ betaFeatures: ["lessons"] });
+    phone.update({ hiddenTips: ["home", "files"] });
+    await phone.save();
+    const all = {
+      instrumentSounds: { piano: "set-p", guitar: "set-g" },
+      betaFeatures: ["lessons", "calendar"],
+      hiddenTips: ["home", "tools", "files"],
+    };
+    expect(repo.stored).toMatchObject(all);
+    expect(shown.at(-1)).toMatchObject(all);
+    // Taken out again here, and every tip asked for again.
+    phone.update({ betaFeatures: ["calendar"], hiddenTips: [] });
+    await phone.save();
+    expect(repo.stored).toMatchObject({
+      betaFeatures: ["calendar"],
+      hiddenTips: [],
+    });
+  });
+
+  it("a page that closes while its save is reading writes at once", async () => {
+    const repo = new SharedSettings(account);
+    const { sync } = make(repo);
+    await sync.load();
+    vi.spyOn(repo, "load").mockReturnValue(new Promise(() => {}));
+    sync.update({ betaFeatures: ["lessons"] });
+    const saved = sync.save();
+    expect(repo.fields).toEqual([]);
+    sync.dispose();
+    await saved;
+    expect(repo.stored?.betaFeatures).toEqual(["lessons"]);
+  });
+
   it("writes everything the first time, and sends a failed change again with the next", async () => {
     const repo = new SharedSettings(null);
     const { sync } = make(repo);

@@ -236,7 +236,7 @@ describe("an account's data in the browser after sign-out (F-5)", () => {
     expect(await accountWritesSettled(10)).toBe(false);
     sdk.waitForPendingWrites.mockRejectedValueOnce(new Error("cancelled"));
     expect(await accountWritesSettled(10)).toBe(false);
-    // However long it takes (routine-edits.ts).
+    // However long it takes (kept-edits.ts).
     sdk.waitForPendingWrites.mockImplementationOnce(
       () => new Promise((resolve) => setTimeout(resolve, 20)),
     );

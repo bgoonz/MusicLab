@@ -62,7 +62,7 @@ import type {
   RoutineRecord,
   SessionRecord,
 } from "../services/practice/routines";
-import { forgetRoutineEdits } from "../services/practice/routine-edits-key";
+import { forgetKeptEdits } from "../services/kept-edits-key";
 import type { CalendarWeek } from "../services/practice/calendar";
 import type { ExcerptRecord } from "../services/lessons/excerpts";
 import type { SetupRecord, SetupRepository } from "../services/tools/setups";
@@ -222,7 +222,7 @@ export function createPlatform(): Platform {
           forgetProgress: (uid, all) => {
             forgetAccountProgress(uid, all);
             // An edit still to be sent stays at sign-out, as progress does; all goes with the account.
-            if (all) forgetRoutineEdits(uid);
+            if (all) forgetKeptEdits(uid);
           },
           markForClearing: () => markAccountCacheForClearing(),
           files: accountFiles(),
@@ -254,7 +254,7 @@ export function createPlatform(): Platform {
         (loadingAccount ??= Promise.all([
           loadDb(),
           import("../services/firestore"),
-          import("../services/practice/routine-edits"),
+          import("../services/keeping-edits"),
         ])
           .then(([db, { createAccountStorage }, { keepingEdits }]) => {
             accountStorage = keepingEdits(createAccountStorage(db));

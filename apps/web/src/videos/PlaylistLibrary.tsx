@@ -31,9 +31,12 @@ const byTitle = (a: VideoPlaylist, b: VideoPlaylist) =>
 export function PlaylistLibrary({
   savedVideos,
   onPlay,
+  moved = 0,
 }: {
   savedVideos: SavedVideo[];
   onPlay: (queue: VideoQueue) => void;
+  /** Goes up when playlists moved into the account: they are read again. */
+  moved?: number;
 }) {
   const { user, playlists } = useServices();
   const { confirm, dialog } = useConfirm();
@@ -60,7 +63,7 @@ export function PlaylistLibrary({
     return () => {
       active = false;
     };
-  }, [playlists, attempt]);
+  }, [playlists, attempt, moved]);
 
   function show(saved: VideoPlaylist) {
     setItems((list) =>

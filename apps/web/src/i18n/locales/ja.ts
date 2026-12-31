@@ -2040,6 +2040,8 @@ const catalog: Catalog = {
   "Save setup": "セットアップを保存",
   "Open the tool without it": "セットアップなしでツールを開く",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "そのセットアップはライブラリにもうないため、ツールは前回の状態で開きました。",
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "そのセットアップはサインインする前に保存したため、まだアカウントに入っていません。失われたものはありません。「アカウントに移す」を押してください。",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "そのセットアップはこの端末にないため、ツールは前回の状態で開きました。アカウントに保存した場合は、サインインすると開けます。",
   "Couldn't rename the setup: {why}": "セットアップの名前を変更できませんでした：{why}",
   "Setup": "セットアップ",
   "Setup name": "セットアップ名",

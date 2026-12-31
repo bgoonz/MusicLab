@@ -56,6 +56,8 @@ export interface LessonRepository extends EditableRecords<LessonRecord> {
   /** Create or replace a lesson; sets updatedAt. */
   save(lesson: LessonRecord): Promise<LessonRecord>;
   remove(id: string): Promise<void>;
+  /** Keeps what changed until it can be laid over the lesson as it is by then (lesson-edits.ts); gives the lesson. */
+  edit?(known: LessonRecord, next: LessonRecord): Promise<LessonRecord>;
 }
 
 const same = (a: unknown, b: unknown) =>
@@ -64,7 +66,7 @@ const same = (a: unknown, b: unknown) =>
 /**
  * Change a saved lesson: on top of what is stored now, not `known` (the copy this page read), so a
  * change from another tab or device stays and a lesson deleted there isn't brought back. Offline
- * there's nothing newer to read, so only the fields the change touched are sent, once connected.
+ * there's nothing newer to read: an account keeps the change on this device and lays it over the lesson once connected.
  */
 export async function changeLesson(
   lessons: LessonRepository,
@@ -75,10 +77,16 @@ export async function changeLesson(
     try {
       return await lessons.update(known.id, change);
     } catch (error) {
-      if ((error as { code?: unknown } | null)?.code !== "unavailable")
-        throw error;
+      const code = (error as { code?: unknown } | null)?.code;
+      // One made offline can still be on its way to the account, which then doesn't know it.
+      const onItsWay =
+        code === undefined &&
+        lessons.edit &&
+        (await lessons.get(known.id).catch(() => null));
+      if (code !== "unavailable" && !onItsWay) throw error;
     }
   const next = change(known);
+  if (lessons.edit) return lessons.edit(known, next);
   const fields = Object.fromEntries(
     Object.entries(next).filter(
       ([key, value]) => !same(value, known[key as keyof LessonRecord]),

@@ -2040,6 +2040,8 @@ const catalog: Catalog = {
   "Save setup": "Setup speichern",
   "Open the tool without it": "Tool ohne Setup öffnen",
   "That setup isn't in your Library any more, so the tool opened as you last left it.": "Dieses Setup ist nicht mehr in deiner Bibliothek, darum öffnet sich das Tool so, wie du es verlassen hast.",
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Du hast dieses Setup gespeichert, bevor du dich angemeldet hast, daher ist es noch nicht in deinem Konto. Nichts ist verloren: Tippe auf „In mein Konto verschieben“.",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "Dieses Setup ist nicht auf diesem Gerät, darum öffnet sich das Tool so, wie du es verlassen hast. Wenn du es in deinem Konto gespeichert hast, melde dich an, um es zu öffnen.",
   "Couldn't rename the setup: {why}": "Das Setup konnte nicht umbenannt werden: {why}",
   "Setup": "Setup",
   "Setup name": "Name des Setups",

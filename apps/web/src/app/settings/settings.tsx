@@ -109,6 +109,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     void sync.load().finally(() => live && setLoaded(true));
     const onHide = () => {
       if (pending.current) flush();
+      sync.hurry();
     };
     // Back online after a failed read: read again, so the changes made meanwhile reach the account.
     const online = () => void (sync.writable ? null : sync.load());
