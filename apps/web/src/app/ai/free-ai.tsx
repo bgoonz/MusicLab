@@ -114,6 +114,9 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
       { count: offer.assists.builds },
     ),
     t(
+      "If your credits run out part-way through a build, free AI finishes it while its budget has room. You pay for the part your credits did, the rest is free, and it counts as one of your free builds.",
+    ),
+    t(
       "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
     ),
     t(

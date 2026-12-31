@@ -113,7 +113,7 @@ const catalog: Catalog = {
   "Build": "Criar",
   "Planner model": "Modelo do planejador",
   "Model": "Modelo",
-  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "O Auto usa o Claude Sonnet 5.5, ou o Claude Opus 5.5 para pedidos mais difíceis.",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.6 or 5.5 for harder requests.": "O Auto usa o Claude Sonnet 5.5, ou o Claude Opus 5.6 ou 5.5 para pedidos mais difíceis.",
   "Plan step": "Etapa do plano",
   "Plan first": "Primeiro um plano",
   "Skip the plan": "Pular o plano",
@@ -171,6 +171,7 @@ const catalog: Catalog = {
   "Abort and start": "Cancelar e começar",
 
   // app/ai/ai-progress.ts
+  "Your credits don't cover the rest, so our free budget is finishing your tool…": "Seus créditos não cobrem o resto, então nosso orçamento grátis está terminando sua ferramenta…",
   "Low": "Baixo",
   "Medium": "Médio",
   "High": "Alto",
@@ -220,6 +221,7 @@ const catalog: Catalog = {
   "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.": "A IA grátis precisa de uma conta: entre com o Google para usar. Sem entrar, você ainda pode criar com sua própria chave do OpenRouter.",
   "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.": "Corrigir erros em uma ferramenta que a IA grátis fez para você é grátis: {count} correções por criação, no modelo que a criou. Corrigir qualquer outra ferramenta (um modelo, ou uma que você editou) conta como uma criação.",
   "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.": "Você também ganha {count} pedidos grátis de IA para anotações de aula e o planejador de prática, em que a IA escolhe o modelo a cada vez. Eles não servem para criar: depois das criações grátis, crie com créditos pagos (pacotes a partir de US$ 5) ou com sua própria chave do OpenRouter.",
+  "If your credits run out part-way through a build, free AI finishes it while its budget has room. You pay for the part your credits did, the rest is free, and it counts as one of your free builds.": "Se seus créditos acabarem no meio de uma criação, a IA grátis a termina enquanto houver orçamento. Você paga a parte feita com seus créditos, o resto é grátis e conta como uma das suas criações grátis.",
   "Requests that fail don't use up anything, but after several, free AI pauses for your account.": "Pedidos que falham não gastam nada, mas depois de vários, a IA grátis pausa na sua conta.",
   "Your free builds and requests are once per account. They do not come back next month, or ever.": "Suas criações e pedidos grátis valem uma vez por conta. Não voltam no mês que vem, nem nunca.",
   "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.": "A IA grátis escolhe o modelo, seja qual for a sua escolha. O Practice Lab paga por ela com um orçamento mensal compartilhado por todos. Esse orçamento compartilhado pode voltar no mês seguinte para quem ainda tem a própria cota. Para escolher o modelo, use Opções e escolha sua chave ou créditos pagos.",
@@ -338,7 +340,7 @@ const catalog: Catalog = {
   "How credits are used": "Como os créditos são usados",
   "**Your own OpenRouter key comes first.** With one added, AI uses it and OpenRouter bills you; credits aren't touched.": "**Sua própria chave do OpenRouter vem primeiro.** Com uma chave adicionada, a IA usa essa chave e o OpenRouter cobra você; os créditos não são usados.",
   "**Then your plan's free allowance.**": "**Depois, a cota grátis do seu plano.**",
-  "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.": "**Depois, os créditos**, para criar e mudar ferramentas e desenhar as imagens delas, anotações de aula e o planejador, a ajuda da página (também com sua própria chave) e o retransmissor das aulas ao vivo quando uma chamada direta não conecta. Cada pedido usa créditos conforme o modelo e o trabalho feito, e um pedido que falha não usa nenhum. Se seus créditos acabarem no meio de uma criação, você paga a parte que já foi feita e pode adicionar créditos para continuar.",
+  "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and our free AI budget finishes your tool. When it has no room left, you can add credits to carry on.": "**Depois, os créditos**, para criar e mudar ferramentas e desenhar as imagens delas, anotações de aula e o planejador, a ajuda da página (também com sua própria chave) e o retransmissor das aulas ao vivo quando uma chamada direta não conecta. Cada pedido usa créditos conforme o modelo e o trabalho feito, e um pedido que falha não usa nenhum. Se seus créditos acabarem no meio de uma criação, você paga a parte que já foi feita e nosso orçamento de IA grátis termina sua ferramenta. Se não houver mais orçamento, você pode adicionar créditos para continuar.",
   "Activity": "Atividade",
   "Date": "Data",
   "What": "Item",
@@ -413,7 +415,7 @@ const catalog: Catalog = {
   "Good to know": "Bom saber",
   "**Prices include sales tax** where it applies.": "**Os preços incluem impostos** quando aplicável.",
   "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**Os créditos entram depois da IA grátis.** Quando sua IA grátis acaba ou está pausada, os pedidos de IA usam os créditos que você tem. Sua própria chave do OpenRouter, se você adicionou uma, vem primeiro.",
-  "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**Uma criação que falha não custa nada.** As correções automáticas fazem parte da mesma criação. Se seus créditos acabarem no meio, você paga a parte que já foi feita e pode adicionar créditos para continuar.",
+  "**A build that fails costs nothing.** Automatic fixes (up to two) are charged like any other change; on a free build they're free. If your credits run out part-way, you pay for the part that was done, and our free AI budget finishes your tool. When it has no room left, you can add credits to carry on.": "**Uma criação que falha não custa nada.** As correções automáticas (até duas) são cobradas como qualquer outra mudança; em uma criação grátis, elas são grátis. Se seus créditos acabarem no meio, você paga a parte que já foi feita e nosso orçamento de IA grátis termina sua ferramenta. Se não houver mais orçamento, você pode adicionar créditos para continuar.",
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**Créditos não usados são reembolsáveis.** Peça em Configurações e a parte não usada volta para o seu cartão na hora. Apagar sua conta também reembolsa.",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**Sua própria chave do OpenRouter é grátis e ilimitada.** Adicione em Configurações e você paga direto ao OpenRouter; o Practice Lab não cobra nada.",
   "**No subscriptions.** Nothing renews.": "**Sem assinaturas.** Nada é renovado.",
@@ -1420,6 +1422,10 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Sua ferramenta {title} está pronta.",
+  "Your build finished, but its result couldn't be read.": "A criação terminou, mas não foi possível ler o resultado.",
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Os créditos acabaram. Adicione créditos e continue no aparelho em que você começou.",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Deixe esta página aberta até terminar. Com sua própria chave, a ferramenta é criada aqui, então fechar a página interrompe a criação.",
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Você pode fechar esta página. A criação continua, e sua ferramenta estará em Suas ferramentas na próxima vez que você abrir o Practice Lab, em qualquer aparelho em que tenha entrado na sua conta.",
   "Your tool is ready.": "Sua ferramenta está pronta.",
   "Open": "Abrir",
   "A build failed: {error}": "Uma criação falhou: {error}",
@@ -2307,6 +2313,10 @@ const catalog: Catalog = {
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Não foi possível ler essa imagem. Tente uma captura de tela em JPEG ou PNG.",
   "That picture is too large. Try a smaller one.": "Essa imagem é grande demais. Tente uma menor.",
   "You can attach up to 3 pictures. Remove one to add another.": "Você pode anexar até 3 imagens. Remova uma para adicionar outra.",
+
+  // workshop/run-cost.ts
+  "Our free budget built your tool: no credits were used.": "Nosso orçamento grátis criou sua ferramenta: nenhum crédito foi usado.",
+  "Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.": "Seus créditos não cobriam o resto, então nosso orçamento grátis a terminou, sem custo para você.",
 
   // workshop/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "“{title}” está pronta. Ela está em Suas ferramentas.",

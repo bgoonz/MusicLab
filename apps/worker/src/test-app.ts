@@ -7,6 +7,8 @@ import { PictureUses, type DrawOutcome } from "./pictures/picture";
 import type { ChatModel, CompletionRequest } from "@practice-lab/generator";
 import type { FreeStatus, GenerateEvent } from "@practice-lab/protocol";
 import { createFreeApp } from "./app";
+import type { FreeAppDeps } from "./app-context";
+import { BuildHost, handOverTo, type HostNamespace } from "./ai/build-host";
 import { readConfig, type FreeConfig } from "./config";
 import { FreeStore } from "./ai/store";
 import type { VerifyToken } from "./accounts/auth";
@@ -112,6 +114,8 @@ export function setup(
     signedInAgoMs?: number;
     /** How everyone signed in (with Google, unless said). */
     signInProvider?: string;
+    /** Builds outlive their page (BACKGROUND_BUILDS): each runs in a stand-in for its Durable Object. */
+    background?: boolean;
   } = {},
 ) {
   const config: FreeConfig = {
@@ -153,7 +157,7 @@ export function setup(
   const db = d1();
   const store = new FreeStore(db);
   let clock = options.now ?? new Date("2026-12-05T12:00:00Z");
-  const app = createFreeApp({
+  const deps: FreeAppDeps = {
     config,
     store,
     verify:
@@ -241,6 +245,13 @@ export function setup(
     brief: options.brief ?? false,
     edits: false,
     now: () => clock,
+  };
+  const hosts = testHosts(deps);
+  const app = createFreeApp({
+    ...deps,
+    ...(options.background
+      ? { handOver: handOverTo(hosts.namespace, "everyone", [], store) }
+      : {}),
   });
   const request = (
     path: string,
@@ -249,6 +260,8 @@ export function setup(
       body?: unknown;
       origin?: string;
       replace?: boolean;
+      /** Confirmed as coming from the real app, as the monthly pool asks. */
+      appCheck?: boolean;
     } = {},
   ) =>
     app.request(path, {
@@ -258,6 +271,7 @@ export function setup(
         ...(init.user ? { Authorization: `Bearer good-${init.user}` } : {}),
         ...(init.body ? { "Content-Type": "application/json" } : {}),
         ...(init.replace ? { "X-Replace-Running": "1" } : {}),
+        ...(init.appCheck ? { "X-Firebase-AppCheck": "visitor-check" } : {}),
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
     });
@@ -321,10 +335,65 @@ export function setup(
     store,
     db,
     app,
+    hosts,
     setClock: (next: Date) => {
       clock = next;
     },
     now: () => clock.getTime(),
+  };
+}
+
+/**
+ * Cloudflare's part of a build's Durable Object: one object per name, its storage and alarm, and what it is
+ * kept in memory for. `restart` is a crash or a deploy: the storage stays, the memory goes.
+ */
+function testHosts(deps: FreeAppDeps) {
+  const kept = new Map<string, Map<string, unknown>>();
+  const alarms = new Map<string, number>();
+  const live = new Map<string, BuildHost>();
+  const work: Promise<unknown>[] = [];
+  const object = (name: string) => {
+    const found = live.get(name);
+    if (found) return found;
+    const storage = kept.get(name) ?? new Map<string, unknown>();
+    kept.set(name, storage);
+    const host: BuildHost = new BuildHost(
+      {
+        storage: {
+          get: async <T>(key: string) => storage.get(key) as T | undefined,
+          put: async (key, value) => void storage.set(key, value),
+          deleteAll: async () => storage.clear(),
+          setAlarm: async (at) => void alarms.set(name, at),
+        },
+        waitUntil: (promise) => void work.push(promise),
+      },
+      {
+        app: async (request, runHost) =>
+          createFreeApp({
+            ...deps,
+            host: runHost,
+            waitUntil: (promise) => host.keep(promise),
+          }).fetch(request),
+        store: deps.store,
+        ledger: deps.ledger ?? new CreditLedger(d1()),
+        now: () => deps.now!().getTime(),
+      },
+    );
+    live.set(name, host);
+    return host;
+  };
+  const namespace: HostNamespace = {
+    idFromName: (name) => name,
+    get: (id) => ({ fetch: (request) => object(id as string).fetch(request) }),
+  };
+  return {
+    namespace,
+    alarms,
+    storage: (name: string) => kept.get(name),
+    restart: (name: string) => void live.delete(name),
+    ring: (name: string) => object(name).alarm(),
+    /** Every build's work so far has ended. */
+    settled: () => Promise.all(work),
   };
 }
 
@@ -379,6 +448,7 @@ export const BILLING: FreeConfig["billing"] = {
   live: true,
   holdUsd: 1,
   buildHoldUsd: 2,
+  finishFree: true,
   automaticTax: false,
   appCheck: false,
   turnHourUsd: 1,

@@ -113,7 +113,7 @@ const catalog: Catalog = {
   "Build": "作る",
   "Planner model": "プランナーのモデル",
   "Model": "モデル",
-  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.5 for harder requests.": "自動では Claude Sonnet 5.5 を、難しいリクエストには Claude Opus 5.5 を使います。",
+  "Auto uses Claude Sonnet 5.5, or Claude Opus 5.6 or 5.5 for harder requests.": "自動では Claude Sonnet 5.5 を、難しいリクエストには Claude Opus 5.6 または 5.5 を使います。",
   "Plan step": "計画の手順",
   "Plan first": "先に計画する",
   "Skip the plan": "計画を省略",
@@ -171,6 +171,7 @@ const catalog: Catalog = {
   "Abort and start": "中止して開始",
 
   // app/ai/ai-progress.ts
+  "Your credits don't cover the rest, so our free budget is finishing your tool…": "クレジットが残りの分に足りないため、無料の予算でツールを仕上げています…",
   "Low": "低",
   "Medium": "中",
   "High": "高",
@@ -220,6 +221,7 @@ const catalog: Catalog = {
   "Free AI needs an account: sign in with Google to use it. Without signing in, you can still build with your own OpenRouter key.": "無料の AI を使うにはアカウントが必要です。Google でログインしてください。ログインしなくても、自分の OpenRouter キーで作成できます。",
   "Fixing errors in a tool the free AI made for you is free: {count} fixes per build, on the model that built it. Fixing any other tool (a template, or one you've edited) counts as a build.": "無料の AI が作ったツールのエラー修正は無料です。作成1回につき {count} 回まで、作成したモデルで修正します。ほかのツール（テンプレートや自分で編集したもの）の修正は作成1回分になります。",
   "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.": "レッスンメモと練習プランナー用に、無料 AI リクエストも {count} 回使えます。モデルは毎回 AI が選びます。これはツール作成には使えません。無料の作成回数を使い切ったら、有料クレジット（5 ドルからのパック）か自分の OpenRouter キーで作成してください。",
+  "If your credits run out part-way through a build, free AI finishes it while its budget has room. You pay for the part your credits did, the rest is free, and it counts as one of your free builds.": "作成の途中でクレジットがなくなった場合は、予算に空きがある限り、無料 AI が仕上げます。クレジットで作成した分だけが消費され、残りは無料です。これは無料の作成1回分に数えます。",
   "Requests that fail don't use up anything, but after several, free AI pauses for your account.": "失敗したリクエストは回数に数えませんが、何度も続くとこのアカウントの無料 AI は一時停止します。",
   "Your free builds and requests are once per account. They do not come back next month, or ever.": "無料の作成とリクエストはアカウントごとに1回限りです。来月も、それ以降も戻りません。",
   "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.": "無料の AI では、何を選んでもモデルは AI 側で決まります。費用は Practice Lab が全員共有の月間予算から支払います。共有予算は、自分の無料枠が残っている人向けに翌月また使えることがあります。モデルを自分で選ぶには、オプションで自分のキーか有料クレジットを選んでください。",
@@ -338,7 +340,7 @@ const catalog: Catalog = {
   "How credits are used": "クレジットの使われ方",
   "**Your own OpenRouter key comes first.** With one added, AI uses it and OpenRouter bills you; credits aren't touched.": "**最初に使われるのは自分の OpenRouter キーです。** 追加している場合は AI がそのキーを使い、OpenRouter から請求されます。クレジットは使われません。",
   "**Then your plan's free allowance.**": "**次にプランの無料枠です。**",
-  "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.": "**その次にクレジットです。** ツールの作成と変更、ツールの絵の作成、レッスンメモとプランナー、ページヘルプ（ご自身のキーを使う場合も）、直接通話がつながらないときのライブレッスン中継に使われます。使用量はモデルと処理量によって決まり、失敗したリクエストでは消費されません。作成の途中でクレジットがなくなった場合は、そこまでの分が消費され、クレジットを追加すると続きから再開できます。",
+  "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and our free AI budget finishes your tool. When it has no room left, you can add credits to carry on.": "**その次にクレジットです。** ツールの作成と変更、ツールの絵の作成、レッスンメモとプランナー、ページヘルプ（ご自身のキーを使う場合も）、直接通話がつながらないときのライブレッスン中継に使われます。使用量はモデルと処理量によって決まり、失敗したリクエストでは消費されません。作成の途中でクレジットがなくなった場合は、そこまでの分だけが消費され、残りは無料 AI の予算でツールを仕上げます。予算に空きがないときは、クレジットを追加すると続きから再開できます。",
   "Activity": "履歴",
   "Date": "日付",
   "What": "内容",
@@ -413,7 +415,7 @@ const catalog: Catalog = {
   "Good to know": "知っておきたいこと",
   "**Prices include sales tax** where it applies.": "**価格には該当する税金が含まれます。**",
   "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.": "**無料 AI の次はクレジットを使います。** 無料 AI を使い切ったとき、または一時停止中は、AI へのリクエストに手持ちのクレジットを使います。自分の OpenRouter キーを追加している場合は、それが最優先です。",
-  "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.": "**失敗した作成は無料です。** 自動修正も同じ作成に含まれます。途中でクレジットがなくなった場合は、そこまでの分が消費され、クレジットを追加すると続きから再開できます。",
+  "**A build that fails costs nothing.** Automatic fixes (up to two) are charged like any other change; on a free build they're free. If your credits run out part-way, you pay for the part that was done, and our free AI budget finishes your tool. When it has no room left, you can add credits to carry on.": "**失敗した作成は無料です。** 自動修正（最大2回）は、ほかの変更と同じようにクレジットを消費します。無料の作成なら修正も無料です。途中でクレジットがなくなった場合は、そこまでの分だけが消費され、残りは無料 AI の予算でツールを仕上げます。予算に空きがないときは、クレジットを追加すると続きから再開できます。",
   "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.": "**未使用のクレジットは返金できます。** 設定から申し込むと、未使用分がすぐにカードに戻ります。アカウントを削除した場合も返金されます。",
   "**Your own OpenRouter key is free and unlimited.** Add it in Settings and you pay OpenRouter directly; Practice Lab charges nothing.": "**自分の OpenRouter キーなら無料で無制限です。** 設定で追加すれば OpenRouter に直接支払い、Practice Lab からの請求はありません。",
   "**No subscriptions.** Nothing renews.": "**サブスクリプションはありません。** 自動更新もありません。",
@@ -1420,6 +1422,10 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "ツール {title} ができました。",
+  "Your build finished, but its result couldn't be read.": "作成は完了しましたが、結果を読み取れませんでした。",
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "クレジットが足りなくなりました。クレジットを追加してから、作成を始めた端末で続けてください。",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "完了するまでこのページを開いたままにしてください。自分のキーを使う場合はこのページで作成するため、閉じると作成が止まります。",
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "このページは閉じてもかまいません。作成はそのまま続き、次に Practice Lab を開くと、ログインしているどの端末でもマイツールにツールが入っています。",
   "Your tool is ready.": "ツールができました。",
   "Open": "開く",
   "A build failed: {error}": "作成に失敗しました：{error}",
@@ -2307,6 +2313,10 @@ const catalog: Catalog = {
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
   "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
   "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
+
+  // workshop/run-cost.ts
+  "Our free budget built your tool: no credits were used.": "無料の予算でツールを作成しました。クレジットは使われていません。",
+  "Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.": "クレジットが残りの分に足りなかったため、無料の予算で仕上げました。残りの分の費用はかかっていません。",
 
   // workshop/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "「{title}」ができました。「マイツール」にあります。",

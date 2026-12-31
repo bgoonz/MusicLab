@@ -527,6 +527,77 @@ describe("paid requests stay within bounds", () => {
       });
     });
 
+    it("builds a hard tool on Opus 5.6 when the plan names it, and charges Opus 5.5 alone when 5.6 is refused", async () => {
+      const opus55 = "anthropic/claude-opus-5.5";
+      const opus56 = "anthropic/claude-opus-5.6";
+      const build = async (paidModels: string[], refuse: boolean) => {
+        const calls: string[] = [];
+        const chat: ChatModel = {
+          complete: async (request) => {
+            calls.push(request.model);
+            if (refuse && request.model === opus56)
+              throw new OpenRouterError("No endpoints found", 404);
+            return {
+              text: isPlan(request)
+                ? `{"title":"Looper","plan":"Loops.","hard":true,"model":"${opus56}","reason":"Exact timing."}`
+                : TOOL_REPLY,
+              finishReason: "stop",
+              usage: {
+                model: request.model,
+                promptTokens: 10,
+                completionTokens: 20,
+                cachedTokens: 0,
+                cost: isPlan(request) ? 0.01 : 0.1,
+              },
+            };
+          },
+        };
+        const t = paidSetup(0.1, undefined, chat, {
+          billing: { paidModels },
+          brief: true,
+        });
+        await t.ledger.credit({
+          uid: "a",
+          kind: "grant",
+          amountMicro: 5_000_000,
+          now: 1,
+        });
+        const { events = [] } = await t.build("a", {
+          mode: "create",
+          prompt: "a looper",
+          model: opus55,
+          autoModel: true,
+          payWith: "credits",
+        });
+        const { balanceMicro, availableMicro } = await t.ledger.balance("a");
+        // Nothing stays held.
+        expect(availableMicro).toBe(balanceMicro);
+        return {
+          writers: calls.slice(1),
+          shown: events.flatMap((e) => (e.type === "model" ? [e.pick] : [])),
+          failed: events.some((e) => e.type === "error"),
+          spentMicro: 5_000_000 - balanceMicro,
+        };
+      };
+      const both = [...autoModels.paidModels, opus56];
+      expect(await build(both, false)).toMatchObject({
+        writers: [opus56],
+        shown: [{ model: opus56 }],
+        failed: false,
+        spentMicro: 110_000,
+      });
+      expect(await build(both, true)).toMatchObject({
+        writers: [opus56, opus55],
+        shown: [{ model: opus56 }, { model: opus55 }],
+        failed: false,
+        spentMicro: 110_000,
+      });
+      // Not on the paid list: today's choice.
+      expect((await build(autoModels.paidModels, false)).writers).toEqual([
+        opus55,
+      ]);
+    });
+
     it("plans as on Auto when no model, or one that isn't on the paid list, is sent", async () => {
       const auto = await paid();
       expect(auto.models).toEqual([

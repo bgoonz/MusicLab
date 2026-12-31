@@ -52,7 +52,7 @@ The reference and `templates/README.md` are the prompt. A vague sentence in eith
 
 `packages/generator/src/generate.ts`:
 
-1. Build the messages. Auto may first call a small picker (`pick-model.ts`) to choose the model. A brief step can tighten the description.
+1. Build the messages. Auto may first call a small picker (`pick-model.ts`) to choose the model. For a new tool the brief (`brief.ts`) plans first and chooses instead: Sonnet 5.5, or for a hard tool Opus 5.6 or 5.5, with 5.5 standing in when 5.6 can't be used.
 2. Stream a completion. Transient failures retry.
 3. `extract.ts` takes the fenced HTML block. Anything else is a failed extraction.
 4. Parse with the protocol schema, run `lint.ts`, run the structure and SDK-name checks (`structure.ts`, `sdk-check.ts`).
@@ -92,6 +92,8 @@ While `POOL_LIVE` is "true", a build is offered first to a monthly pool paid wit
 ### Run recovery
 
 The Worker stores the run (`free_runs`, and `run_results` for a short time). The page can disconnect. Coming back calls `GET /free/run/:id` and continues the stream. Cancel is explicit. Closing the laptop is not cancel.
+
+With `BACKGROUND_BUILDS` on, a build runs in a Durable Object of its own (`ai/build-host.ts`, class `BuildRun`), through the same app and run engine, so it ends whether or not anyone is connected. Without it, a build whose page has closed has about 30 seconds. A result nobody saved waits under the account: `GET /free/builds` lists them, `POST /free/run/:id/seen` says an app has one. The app saves them on any page (`workshop/collect-builds.ts`), always as version `run-<run id>`, so two devices can't make two. The choice and its limits: [builds that outlive their page](../plans/builds-outlive-the-page.md).
 
 ### Two keys, two kinds of cap
 
