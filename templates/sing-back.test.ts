@@ -529,3 +529,22 @@ describe("Sing-Back: the microphone goes off", () => {
     expect(goesOff({ current: null }).micError).toBe("");
   });
 });
+
+it("Sing-Back: a wrong note doesn't make the right ones around it wrong", () => {
+  const judge = runScript(`${cut("function judge(")} return judge;`, {}) as (
+    targets: number[],
+    notes: number[],
+    tolerance: number,
+  ) => { ok: boolean; sung: number | null }[];
+  const right = (targets: number[], notes: number[]) =>
+    judge(targets, notes, 25).map((r) => r.ok);
+  // E4 C4 G4 asked: A3 C4 G4 sung, there and an octave down.
+  expect(right([64, 60, 67], [57, 60, 67])).toEqual([false, true, true]);
+  expect(right([64, 60, 67], [45, 48, 55])).toEqual([false, true, true]);
+  expect(right([60, 67], [67, 67])).toEqual([false, true]);
+  // One octave for the whole answer, the first note's when nothing else tells.
+  expect(right([60, 72], [60, 60])).toEqual([true, false]);
+  expect(judge([60, 67], [49, 49], 25).map((r) => r.sung)).toEqual([61, 61]);
+  expect(judge([60, 67], [48], 25)[1]).toMatchObject({ sung: null, ok: false });
+  expect(right([60, 67], [])).toEqual([false, false]);
+});
