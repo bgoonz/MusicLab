@@ -38,6 +38,10 @@ export interface UnsavedBuild {
 export const UNSAVED_TEXT =
   "Your tool was built, but it couldn't be saved. It's kept on this device: press Save again.";
 
+/** Said when this device's storage is full or blocked too: only the page has the build. */
+export const UNKEPT_TEXT =
+  "Your tool was built, but it couldn't be saved, and this device couldn't keep it. Press Save again before you leave this page.";
+
 /** A kept build is offered for a week; after that it's dropped. */
 export const UNSAVED_KEEP_MS = 7 * 24 * 60 * 60_000;
 

@@ -1,5 +1,6 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import { offlineFirstProgress } from "./offline-progress";
+import { WRITE_WAIT_MS, inTurn } from "./queued-write";
 import {
   collection,
   deleteDoc,
@@ -17,6 +18,7 @@ import {
   where,
   writeBatch,
   type Firestore,
+  type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import type { AppUser } from "./auth";
 import type { CalendarWeek } from "./calendar";
@@ -50,13 +52,23 @@ import {
  *   users/{uid}/tools/{toolId}                      ToolRecord
  *   users/{uid}/tools/{toolId}/versions/{versionId} ToolVersionRecord
  * firestore.rules lets each user reach only their own subtree. Writes use batches rather than
- * transactions so they also work offline (Firestore queues them and syncs later).
+ * transactions so they also work offline (Firestore queues them and syncs later). Offline a write's promise never
+ * settles, so none is waited on for longer than `wait`; it is on this device by then. `untilSaved` waits for ever.
  */
 export class FirestoreToolRepository implements ToolRepository {
   constructor(
     private readonly db: Firestore,
     private readonly uid: string,
+    private readonly wait = WRITE_WAIT_MS,
   ) {}
+
+  untilSaved(): ToolRepository {
+    return new FirestoreToolRepository(this.db, this.uid, Infinity);
+  }
+
+  #send(...writes: (() => Promise<unknown>)[]) {
+    return inTurn(writes, this.wait);
+  }
 
   #tools() {
     return collection(this.db, "users", this.uid, "tools");
@@ -143,7 +155,8 @@ export class FirestoreToolRepository implements ToolRepository {
 
   async addVersion(input: NewVersion) {
     const id = input.tool.manifest.id;
-    const already = await this.#saved(id, input.versionId);
+    // Not read (offline): the write below is refused if it is there.
+    const already = await this.#saved(id, input.versionId).catch(() => null);
     if (already) return already;
     const existing = await this.get(id, { includeDeleted: true });
     const now = Date.now();
@@ -194,7 +207,7 @@ export class FirestoreToolRepository implements ToolRepository {
     batch.set(versionRef, version);
     batch.set(this.#tool(id), record);
     try {
-      await batch.commit();
+      await this.#send(() => batch.commit());
     } catch (error) {
       // Another device saved it meanwhile: versions are written once (firestore.rules), so this one was refused.
       const theirs = await this.#saved(id, input.versionId).catch(() => null);
@@ -219,13 +232,15 @@ export class FirestoreToolRepository implements ToolRepository {
       category: manifest.category,
       updatedAt: Date.now(),
     };
-    await updateDoc(this.#tool(toolId), {
-      currentVersionId: versionId,
-      title: manifest.title,
-      description: manifest.description,
-      category: manifest.category,
-      updatedAt: updated.updatedAt,
-    });
+    await this.#send(() =>
+      updateDoc(this.#tool(toolId), {
+        currentVersionId: versionId,
+        title: manifest.title,
+        description: manifest.description,
+        category: manifest.category,
+        updatedAt: updated.updatedAt,
+      }),
+    );
     return updated;
   }
 
@@ -249,41 +264,45 @@ export class FirestoreToolRepository implements ToolRepository {
       updatedAt: kept.updatedAt,
       ...(kept.thumbnail ? {} : { thumbnail: deleteField() }),
     });
-    await first.commit();
-    // Batches hold up to 500 writes.
-    for (let i = 0; i < others.length; i += 450) {
-      const batch = writeBatch(this.db);
-      for (const v of others.slice(i, i + 450)) batch.delete(v.ref);
-      await batch.commit();
-    }
+    await this.#send(() => first.commit(), ...this.#deletes(others));
     return { record: kept, version };
   }
 
   async setThumbnail(toolId: string, thumbnail: ToolThumbnail) {
-    await updateDoc(this.#tool(toolId), { thumbnail });
+    await this.#send(() => updateDoc(this.#tool(toolId), { thumbnail }));
   }
 
   async setDrawing(toolId: string, drawing: string) {
-    await updateDoc(this.#tool(toolId), { drawing });
+    await this.#send(() => updateDoc(this.#tool(toolId), { drawing }));
   }
 
   async trash(toolId: string, at = Date.now()) {
-    await updateDoc(this.#tool(toolId), { deletedAt: at });
+    await this.#send(() => updateDoc(this.#tool(toolId), { deletedAt: at }));
   }
 
   async restore(toolId: string) {
-    await updateDoc(this.#tool(toolId), { deletedAt: deleteField() });
+    await this.#send(() =>
+      updateDoc(this.#tool(toolId), { deletedAt: deleteField() }),
+    );
   }
 
   async remove(toolId: string) {
     const versions = await getDocs(this.#versions(toolId));
-    // Batches hold up to 500 writes.
-    for (let i = 0; i < versions.docs.length; i += 450) {
-      const batch = writeBatch(this.db);
-      for (const v of versions.docs.slice(i, i + 450)) batch.delete(v.ref);
-      await batch.commit();
-    }
-    await deleteDoc(this.#tool(toolId));
+    await this.#send(...this.#deletes(versions.docs), () =>
+      deleteDoc(this.#tool(toolId)),
+    );
+  }
+
+  /** Batches hold up to 500 writes. */
+  #deletes(docs: readonly QueryDocumentSnapshot[]) {
+    const writes: (() => Promise<void>)[] = [];
+    for (let i = 0; i < docs.length; i += 450)
+      writes.push(() => {
+        const batch = writeBatch(this.db);
+        for (const v of docs.slice(i, i + 450)) batch.delete(v.ref);
+        return batch.commit();
+      });
+    return writes;
   }
 }
 
@@ -303,6 +322,23 @@ export class FirestoreProgressRepository implements ProgressRepository {
     if (!snapshot.exists()) return null;
     try {
       return JSON.parse((snapshot.data() as { json: string }).json) as unknown;
+    } catch {
+      return null;
+    }
+  }
+
+  async loadDated(toolId: string) {
+    const snapshot = await getDocFromServer(this.#ref(toolId));
+    if (!snapshot.exists()) return null;
+    const { json, updatedAt } = snapshot.data() as {
+      json: string;
+      updatedAt?: { toMillis?(): number };
+    };
+    try {
+      return {
+        data: JSON.parse(json) as unknown,
+        at: updatedAt?.toMillis?.() ?? 0,
+      };
     } catch {
       return null;
     }

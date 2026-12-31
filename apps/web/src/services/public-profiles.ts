@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { isPublishedToolAvailable } from "../../../../templates/feature-flags";
 import {
   collection,
@@ -15,6 +16,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { youtubeVideoId } from "@practice-lab/protocol";
+import { needConnection, sendNow } from "./queued-write";
 import { deleteInBatches, inBatches } from "./batch-writes";
 import {
   FORMER_OWNER_ID,
@@ -64,7 +66,7 @@ const DAY = 24 * 60 * 60 * 1000;
 /** When a name taken at `at` may change again, as a date ("January 15, 2027"). */
 function cooldownEnd(at: number): string {
   return new Date(at + USERNAME_COOLDOWN_DAYS * DAY).toLocaleDateString(
-    undefined,
+    intlLocale(),
     { month: "long", day: "numeric", year: "numeric" },
   );
 }
@@ -473,7 +475,7 @@ export async function savePost(db: Firestore, post: Post): Promise<Post> {
     youtube: youtubeId(post.youtube) ? post.youtube.trim() : "",
     updatedAt: Date.now(),
   };
-  await setDoc(doc(postsCol(db), clean.id), clean);
+  await sendNow(() => setDoc(doc(postsCol(db), clean.id), clean));
   return clean;
 }
 
@@ -496,6 +498,7 @@ export async function getPost(db: Firestore, id: string): Promise<Post | null> {
 
 /** Delete a post with its comments and likes (F-4, 16 December 2026: they used to stay). */
 export async function deletePost(db: Firestore, id: string) {
+  needConnection();
   const post = doc(postsCol(db), id);
   const [comments, likes] = await Promise.all([
     getDocs(collection(post, "comments")),
@@ -561,7 +564,9 @@ export async function addComment(
     id: crypto.randomUUID().slice(0, 12),
     createdAt: Date.now(),
   };
-  await setDoc(doc(db, "posts", postId, "comments", full.id), full);
+  await sendNow(() =>
+    setDoc(doc(db, "posts", postId, "comments", full.id), full),
+  );
   return full;
 }
 
@@ -571,6 +576,7 @@ export async function deleteComment(
   postId: string,
   commentId: string,
 ) {
+  needConnection();
   const comments = collection(db, "posts", postId, "comments");
   const replies = await getDocs(
     query(comments, where("parentId", "==", commentId)),

@@ -13,6 +13,7 @@
  * handled (`preventDefault()`) is left alone.
  */
 
+import { digitKey } from "@practice-lab/protocol";
 import { computerKeys } from "./computer-keys";
 import { keysShown, toggleKeys } from "./keys-overlay";
 
@@ -111,8 +112,8 @@ export function installShortcuts() {
       button = computerKeys.claims(event) ? null : startStopTarget();
     else if (event.key === " ")
       button = target?.closest(INTERACTIVE) ? null : startStopTarget();
-    else if (/^[1-9]$/.test(event.key))
-      button = choiceTarget(Number(event.key));
+    else if (Number(digitKey(event)) > 0)
+      button = choiceTarget(Number(digitKey(event)));
     else if (event.key === "Enter")
       // Enter on a focused control presses it, as usual; after an answer the focus is on that answer,
       // so Enter there goes to Next.

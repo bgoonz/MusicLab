@@ -636,7 +636,10 @@ export function useCall({
         (candidate) => {
           if (peerRef.current !== peer) return;
           if (peer.remoteDescription)
-            void peer.addIceCandidate(candidate).catch(() => {});
+            void peer.addIceCandidate(candidate).catch(() => {
+              // Maybe a restart's, here before its new description: tried again after that.
+              if (peerRef.current === peer) pendingRef.current.push(candidate);
+            });
           else pendingRef.current.push(candidate);
         },
       );

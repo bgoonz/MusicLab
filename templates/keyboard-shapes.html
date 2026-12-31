@@ -578,13 +578,18 @@
   const setValue = (kind) =>
     kind === mode ? $("set").value : chosenSets[kind];
   let saveTimer = 0;
+  const saveNow = () => {
+    window.clearTimeout(saveTimer);
+    saveTimer = 0;
+    lab.save(preferences()).catch(() => {});
+  };
   const persist = () => {
     window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(
-      () => lab.save(preferences()).catch(() => {}),
-      400,
-    );
+    saveTimer = window.setTimeout(saveNow, 400);
   };
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => saveTimer && saveNow());
 
   function report() {
     lab.result({
@@ -639,7 +644,9 @@
     const middle = (at(Math.min(...midis)) + at(Math.max(...midis))) / 2;
     host.scrollTo({
       left: Math.max(0, middle - host.clientWidth / 2),
-      behavior: "smooth",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
     });
   }
 

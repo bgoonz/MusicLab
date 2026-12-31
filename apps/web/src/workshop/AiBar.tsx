@@ -68,6 +68,8 @@ interface AiBarProps {
   keySource: ToolSource;
   /** Build or Change pressed while nothing can run AI: ask for it (the sign-in card or Options). The prompt stays. */
   onNeedAi?: () => void;
+  /** What is typed so far, so the page can give it back after signing in replaced this bar. */
+  onTyped?: (prompt: string, lesson: string) => void;
   /** Pictures pasted or added for this build. */
   pictures: PromptImageControls;
   onCreate: (prompt: string, lesson: string, images: string[]) => void;
@@ -110,6 +112,8 @@ export function AiBar(props: AiBarProps) {
   const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
   const [lesson, setLesson] = useState(props.initialLesson ?? "");
   const [showLesson, setShowLesson] = useState(Boolean(props.initialLesson));
+  const { onTyped } = props;
+  useEffect(() => onTyped?.(prompt, lesson), [onTyped, prompt, lesson]);
   const saved = props.savedLessons ?? [];
   const selected = props.models.find((m) => m.id === props.model);
   const { pictures } = props;

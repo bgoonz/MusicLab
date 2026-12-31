@@ -66,7 +66,9 @@ describe("Standard Metronome", () => {
 });
 
 describe("Groove Pads", () => {
-  const code = cutScript("groove-pads.html", "const persist = () =>");
+  const code = ["const saveNow = () =>", "const persist = () =>"]
+    .map((head) => cutScript("groove-pads.html", head))
+    .join("\n");
   const run = (preset: boolean, kept: Saved | null, ownPattern: boolean) => {
     let saved: Saved | null = null;
     new Function(
@@ -430,8 +432,8 @@ describe.each<[string, string, string, string, string, Saved, Saved, Saved]>([
     "Fretboard Shapes, Find notes",
     "fretboard-shapes.html",
     "function finderMode(",
-    "const persist = () =>",
-    "persist()",
+    "const saveNow = () =>",
+    "saveNow()",
     { mode: "find", instrument: "bass", maxFret: 12, play: true },
     { best: 9, chosen: { guitar: [0] } },
     { best: 9, strings: { guitar: [0] }, weighted: false },

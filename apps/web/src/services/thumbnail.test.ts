@@ -152,9 +152,17 @@ describe("community pictures", () => {
       label: "Built",
       kind: "created",
     });
-    await publishVersion(community, user, record, version);
+    const { updatedAt } = await publishVersion(
+      community,
+      user,
+      record,
+      version,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 5));
     await addPublishedImage(community, user, "drill-1", 1, JPEG);
     const id = publishedId(user.id, "drill-1");
+    // A picture isn't news: the entry keeps its place in Newest.
+    expect((await community.get(id))?.updatedAt).toBe(updatedAt);
     expect((await community.get(id))?.image).toBe(JPEG);
     // Republishing the same version from a record that hasn't loaded the picture keeps it.
     expect((await publishVersion(community, user, record, version)).image).toBe(

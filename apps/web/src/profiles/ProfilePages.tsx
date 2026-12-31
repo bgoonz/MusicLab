@@ -45,7 +45,7 @@ import {
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { useLeaveWarning } from "../app/leave-warning";
 import { peopleScene } from "../art/pages";
 import { profileScene } from "../art/pages";
@@ -75,7 +75,7 @@ export function ProfilePage() {
     if (!found) return null;
     const [shelf, posts] = await Promise.all([
       publishedBy(db, found.uid),
-      postsBy(db, found.uid, found.uid === user.id).catch(() => []),
+      postsBy(db, found.uid, found.uid === user.id),
     ]);
     return { profile: found, shelf, posts };
   }, [db, username, user.id]);
@@ -190,7 +190,7 @@ export function ProfilePage() {
                 <Link to={`/posts/${post.id}`}>{post.title}</Link>
                 <span className={c("muted small")}>
                   {" "}
-                  · {new Date(post.createdAt).toLocaleDateString()}
+                  · {new Date(post.createdAt).toLocaleDateString(intlLocale())}
                   {post.status === "draft" ? " · draft" : ""}
                 </span>
               </li>

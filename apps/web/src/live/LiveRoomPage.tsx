@@ -57,6 +57,7 @@ import { closeLiveAudio, resumeLiveAudio } from "./audio";
 import { createScreenAwake } from "../sandbox/wake-lock";
 import { PreCallCheck } from "./PreCallCheck";
 import { useTranscriber } from "./useTranscriber";
+import { CopyButton } from "../app/CopyButton";
 import { useIceServers } from "./useIceServers";
 import { useSharedMetronome } from "./useSharedMetronome";
 import { useFullScreen } from "./useFullScreen";
@@ -323,7 +324,8 @@ function Room({
     if (active) setWasActive(true);
   }, [active]);
 
-  const relay = useIceServers(roomId);
+  const stopRecording = useRef(async () => {});
+  const relay = useIceServers(roomId, () => stopRecording.current());
   const call = useCall({
     db,
     room,
@@ -376,6 +378,9 @@ function Room({
     title: room?.title ?? "Lesson",
     roomId,
   });
+  stopRecording.current = async () => {
+    if (recorder.recording) await recorder.stop();
+  };
   // Only in music mode: otherwise the browser takes the echo out itself.
   const echo = useEchoWatch({
     roomId,
@@ -428,10 +433,18 @@ function Room({
       void setRecordingBy(db, roomId, null).catch(() => {});
   }, [db, roomId, myName]);
   const startingRecording = useRef(false);
+  /** From pressing Record until the line no longer holds this person's name: it is this page's own. */
+  const [told, setTold] = useState(false);
+  const line = room?.recordingBy ?? null;
+  useEffect(() => {
+    if (!startingRecording.current && !recorder.recording && line !== myName)
+      setTold(false);
+  }, [recorder.recording, line, myName]);
   const startRecording = useCallback(
     async (mode: "folder" | "browser") => {
       if (startingRecording.current || recorder.recording) return;
       startingRecording.current = true;
+      setTold(true);
       setRecordError("");
       // One press does it: the line beside the button says the other person sees it and should be asked.
       try {
@@ -611,7 +624,15 @@ function Room({
         const lesson = await lessons.get(lessonId);
         if (!lesson || !withWholeTranscript(lesson, text)) return;
         // Saved from "Edit first" or another device: words the musician changed there stay as they are.
-        if (foundSaved.current && !text.startsWith(lesson.transcript)) return;
+        if (foundSaved.current && !text.startsWith(lesson.transcript)) {
+          if (segments.some((segment) => segment.at > lesson.createdAt))
+            setSaveError(
+              t(
+                "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.",
+              ),
+            );
+          return;
+        }
         await changeLesson(
           lessons,
           lesson,
@@ -621,7 +642,7 @@ function Room({
         setSaveError(explainActionError(t("Couldn't save the lesson."), e));
       }
     });
-  }, [ended, saving, lessonId, text, lessons]);
+  }, [ended, saving, lessonId, text, segments, lessons]);
 
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
@@ -697,8 +718,8 @@ function Room({
         : null;
   // Someone who has gone isn't recording any more, even if their page closed before it could say so.
   const othersNotice =
-    room && role && !recorder.recording && call.status !== "left"
-      ? whoRecords(room, role)
+    room && role && call.status !== "left"
+      ? whoRecords(room, role, told ? myName : null)
       : null;
 
   if (!onPage) {
@@ -1299,13 +1320,7 @@ function Room({
                 Chrome that audio goes to Google's speech service.
               </p>
               <div className={c("row")}>
-                <Button
-                  size="sm"
-                  disabled={!text}
-                  onClick={() => void navigator.clipboard.writeText(text)}
-                >
-                  Copy
-                </Button>
+                <CopyButton size="sm" disabled={!text} text={text} />
                 <Button
                   size="sm"
                   disabled={!text}

@@ -55,11 +55,11 @@ export function SignInCard({
         {builds > 0
           ? tn(
               builds,
-              "Free AI needs an account. Sign in to get {count} free AI tool build; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.",
-              "Free AI needs an account. Sign in to get {count} free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.",
+              "Free AI needs an account. Sign in to get {count} free AI tool build. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
+              "Free AI needs an account. Sign in to get {count} free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
             )
           : t(
-              "Free AI needs an account. Sign in to get free AI tool builds; anything you've already saved on this device comes with you. Or build without signing in, using your own OpenRouter key.",
+              "Free AI needs an account. Sign in to get free AI tool builds. What you've already saved on this device comes with you once you press Move to my account on the home page. Or build without signing in, using your own OpenRouter key.",
             )}
       </p>
       <Button

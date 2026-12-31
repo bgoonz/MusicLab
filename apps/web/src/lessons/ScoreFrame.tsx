@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../app/motion";
 import { useEffect, useRef, useState } from "react";
 import { SANDBOX_ORIGIN } from "../config";
 
@@ -57,7 +58,7 @@ export function ScoreFrame({
           ) {
             window.scrollBy({
               top: box.top + top - window.innerHeight * 0.25,
-              behavior: "smooth",
+              behavior: scrollBehavior(),
             });
           }
         }

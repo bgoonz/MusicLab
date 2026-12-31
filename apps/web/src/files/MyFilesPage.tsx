@@ -63,6 +63,7 @@ const c = classes(styles);
 type Sort = "newest" | "name";
 
 /** A folder's name as the page shows it (the known ones translated). */
+const folderKey = (path: readonly string[]) => path.join("/").toLowerCase();
 const shownName = (name: string) => (isKnownFolder(name) ? t(name) : name);
 
 const startsWith = (path: readonly string[], prefix: readonly string[]) =>
@@ -688,7 +689,9 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
   }, [folder, remembered?.sort]); // eslint-disable-line react-hooks/exhaustive-deps
   const { files, error, waiting, refresh } = useAllFiles(store);
   const firstList = useAtMost(waiting, FIRST_LIST_MS);
-  const empty = useEmptyFolders(store, path, files);
+  /** Folders made here just now, by path: shown whatever they're called. */
+  const [made, setMade] = useState<ReadonlySet<string>>(new Set());
+  const empty = useEmptyFolders(store, path, files, made);
   const { add, busy } = useAddFiles(store, refresh);
   const { pick, problem } = usePick();
   const [naming, setNaming] = useState(false);
@@ -750,7 +753,10 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
 
   async function newFolder(name: string) {
     try {
-      await store.makeFolder?.([...path, checkName(name)]);
+      // A name that begins with a dot is a hidden folder: it would never show.
+      const folder = checkName(name.trim().replace(/^[.\s]+/, ""));
+      await store.makeFolder?.([...path, folder]);
+      setMade((all) => new Set(all).add(folderKey([...path, folder])));
       setNaming(false);
       refresh();
     } catch (error) {
@@ -1060,6 +1066,7 @@ function useEmptyFolders(
   store: FileStore,
   path: readonly string[],
   files: readonly FileEntry[] | null,
+  made: ReadonlySet<string>,
 ): string[] {
   const [names, setNames] = useState<string[]>([]);
   const key = path.join("/");
@@ -1081,11 +1088,14 @@ function useEmptyFolders(
         );
         setNames(
           entries
-            // The app's own folders (Recordings, Backups…) show only while they hold something.
+            // The app's own folders (Recordings, Backups…) show only while they hold something; one of the
+            // musician's own can be called the same.
             .filter(
               (entry) =>
                 entry.kind === "folder" &&
-                !isKnownFolder(entry.name) &&
+                (!isKnownFolder(entry.name) ||
+                  (inside.length > 0 && !isKnownFolder(inside[0]!)) ||
+                  made.has(folderKey([...inside, entry.name]))) &&
                 !full.has(entry.name.toLowerCase()),
             )
             .map((entry) => entry.name),
@@ -1098,7 +1108,7 @@ function useEmptyFolders(
     return () => {
       live = false;
     };
-  }, [store, key, files]);
+  }, [store, key, files, made]);
   return names;
 }
 

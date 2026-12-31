@@ -470,6 +470,7 @@ export async function importAll(
   };
   const renamed = new Map<string, string>();
 
+  const tools = stores.tools.untilSaved?.() ?? stores.tools;
   for (const [index, { record, versions }] of data.tools.entries()) {
     onProgress?.(`Importing tool ${index + 1} of ${data.tools.length}…`);
     if (!versions?.length) {
@@ -485,7 +486,7 @@ export async function importAll(
     let newest: string | undefined;
     let shown: string | undefined;
     for (const version of [...versions].sort((a, b) => a.number - b.number)) {
-      const { version: saved } = await stores.tools.addVersion({
+      const { version: saved } = await tools.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
         kind: version.kind,
@@ -500,7 +501,7 @@ export async function importAll(
       newest = saved.id;
       if (version.id === record.currentVersionId) shown = saved.id;
     }
-    if (shown && shown !== newest) await stores.tools.setCurrent(id, shown);
+    if (shown && shown !== newest) await tools.setCurrent(id, shown);
     counts.tools += 1;
   }
 
@@ -701,12 +702,14 @@ export async function deleteAllTools(
   >,
   account?: { repository: CommunityRepository; uid: string },
 ) {
+  // The account may be deleted next: everything has to be gone by then.
+  const tools = stores.tools.untilSaved?.() ?? stores.tools;
   for (const tool of [
-    ...(await stores.tools.list()),
-    ...(await stores.tools.listDeleted()),
+    ...(await tools.list()),
+    ...(await tools.listDeleted()),
   ]) {
     if (account) await unpublishTool(account.repository, account.uid, tool.id);
-    await stores.tools.remove(tool.id);
+    await tools.remove(tool.id);
   }
   await stores.progress.clearAll();
   // Setups are named states of tools: with every saved state gone, so are they.

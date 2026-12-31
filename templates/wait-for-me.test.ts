@@ -53,7 +53,9 @@ describe("the manifest", () => {
     expect(
       (input as { options: { value: string }[] }).options.map((o) => o.value),
     ).toEqual(["mic", "midi", "keys"]);
-    expect(source).toContain(`if (start.input === "keys") start.input = "midi";`);
+    expect(source).toContain(
+      `if (start.input === "keys") start.input = "midi";`,
+    );
     expect(manifest.instructions).toMatch(/headphones/i);
     expect(manifest.instructions).toMatch(/one note at a time/);
   });
@@ -154,17 +156,27 @@ describe("spread", () => {
 
 describe("starting, stopping and leaving", () => {
   const cut = (...heads: string[]) =>
-    heads.map((head) => cutScript("sight-reading-listen.html", head, "function waitMode(")).join("\n");
+    heads
+      .map((head) =>
+        cutScript("sight-reading-listen.html", head, "function waitMode("),
+      )
+      .join("\n");
 
   it("stops Hear it first, so the microphone doesn't take its notes for the musician's", async () => {
     for (const press of ["start", "resume"]) {
       const calls: string[] = [];
-      await runScript(`${cut("async function start(", "async function resume(", "function quietHearing(")} return ${press}();`, {
-        hearing: true,
-        stopHearing: () => calls.push("hearing stopped"),
-        connected: async () => (calls.push("listening"), false),
-        lab: { clock: { running: false }, sound: { stopAll: () => calls.push("silence") } },
-      });
+      await runScript(
+        `${cut("async function start(", "async function resume(", "function quietHearing(")} return ${press}();`,
+        {
+          hearing: true,
+          stopHearing: () => calls.push("hearing stopped"),
+          connected: async () => (calls.push("listening"), false),
+          lab: {
+            clock: { running: false },
+            sound: { stopAll: () => calls.push("silence") },
+          },
+        },
+      );
       expect(calls).toEqual(["hearing stopped", "silence", "listening"]);
     }
   });
@@ -180,7 +192,71 @@ describe("starting, stopping and leaving", () => {
   });
 
   it("ends the passage in time in 6/8: an eighth is half a beat of the tempo", () => {
-    expect(source.replace(/\s+/g, " ")).toContain("time + passageBeats() * (4 / lab.clock.meter.unit) * perBeat;");
+    expect(source.replace(/\s+/g, " ")).toContain(
+      "time + (passageBeats() * (4 / lab.clock.meter.unit) * 60) / bpm;",
+    );
+  });
+
+  it("times the notes by the score's own beat: in 6/8 a dotted quarter", () => {
+    let onBeat: (event: object) => void = () => {};
+    const notes = [0, 1 / 3, 1].map((beat) => ({
+      beat,
+      beats: 1 / 3,
+      measure: 0,
+      pitches: [60],
+    }));
+    const rh = { notes, beatSeconds: (bpm: number) => (60 / bpm) * 1.5 };
+    const scope: Record<string, any> = {
+      ...{
+        rh,
+        scoreFor: () => rh,
+        expected: [],
+        refs: [],
+        stepTimes: [],
+        clicks: [],
+        accompaniment: [],
+      },
+      ...{
+        micInput: () => false,
+        passageBeats: () => 6,
+        passageEnd: 0,
+        reachedEnd: false,
+      },
+      ...{
+        checks: { accompany: { checked: false } },
+        select: { passage: { value: "excerpt" } },
+      },
+      steps: notes.map((note, index) => ({
+        beat: note.beat,
+        pitches: [60],
+        refs: [{ hand: "right", index, beats: 1 / 3 }],
+      })),
+      lab: {
+        clock: {
+          meter: { beats: 6, unit: 8 },
+          onBeat: (then: typeof onBeat) => (onBeat = then),
+        },
+      },
+    };
+    const script = source.slice(source.indexOf("// ---- Play in time"));
+    const from = script.indexOf("lab.clock.onBeat(");
+    runScript(
+      script.slice(from, script.indexOf("{ duringCountIn: true },", from) + 40),
+      scope,
+    );
+    onBeat({
+      time: 10,
+      bar: 0,
+      beat: 0,
+      bpm: 60,
+      countingIn: false,
+      ui: () => {},
+    });
+    expect(scope.stepTimes).toEqual([10, 10.5, 11.5]);
+    expect(scope.expected.map((e: { duration: number }) => e.duration)).toEqual(
+      [0.5, 0.5, 0.5],
+    );
+    expect(scope.passageEnd).toBe(13);
   });
 
   it("counts each bar of an imported passage at its own length", () => {
@@ -188,7 +264,10 @@ describe("starting, stopping and leaving", () => {
       runScript(`${cut("function passageBeats(")} return passageBeats();`, {
         select: { passage: { value: passage } },
         measures: lengths.length,
-        lab: { clock: { meter }, excerpt: { measures: lengths.map((length) => ({ length })) } },
+        lab: {
+          clock: { meter },
+          excerpt: { measures: lengths.map((length) => ({ length })) },
+        },
       });
     expect(beats("excerpt", [4, 3, 3], { beats: 4, unit: 4 })).toBe(10);
     expect(beats("excerpt", [3, 3], { beats: 6, unit: 8 })).toBe(12);
@@ -202,14 +281,21 @@ describe("starting, stopping and leaving", () => {
       judged: { clear: vi.fn() },
       lab: { mic: { start: async () => void (scope.asked = 2) } },
     };
-    await runScript(`${cut("async function connectInput(")} return connectInput(1);`, scope);
+    await runScript(
+      `${cut("async function connectInput(")} return connectInput(1);`,
+      scope,
+    );
     expect(scope.judged.clear).not.toHaveBeenCalled();
   });
 
   it("keeps a best for each imported passage", () => {
     const key = (passage: string, title: string) =>
       runScript(`${cut("const passageKey =")} return passageKey();`, {
-        select: { passage: { value: passage }, hand: { value: "right" }, mode: { value: "wait" } },
+        select: {
+          passage: { value: passage },
+          hand: { value: "right" },
+          mode: { value: "wait" },
+        },
         lab: { excerpt: { title } },
       });
     expect(key("excerpt", "Minuet")).not.toBe(key("excerpt", "Gavotte"));

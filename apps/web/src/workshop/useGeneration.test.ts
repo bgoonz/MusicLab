@@ -48,6 +48,7 @@ vi.mock("../services/build-history", () => ({
   heldRuns: async () => new Set(),
   holdRun: () => () => {},
   startBuild: () => ({ id: "h1" }),
+  forgetBuildRun: () => {},
 }));
 vi.mock("../services/funnel", () => ({
   reportFunnel: () => {},
@@ -169,6 +170,32 @@ it("a request that replaces a running one doesn't end as 'Cancelled.' or lose it
   await flush();
   expect(state()).toMatchObject({ busy: false, error: "Cancelled." });
   expect(storage.has(runningKey)).toBe(false);
+});
+
+it("asks again when the request just cancelled still holds the credits, and only then", async () => {
+  vi.useFakeTimers();
+  try {
+    const { generation, generator } = setup();
+    const busy = () => new ServerError("Another is still running.", "busy");
+    generation.create("first");
+    await vi.advanceTimersByTimeAsync(0);
+    generation.cancel();
+    await vi.advanceTimersByTimeAsync(0);
+    generation.create("second");
+    await vi.advanceTimersByTimeAsync(0);
+    calls[1]!.reject(busy());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(state()).toMatchObject({ busy: true });
+    // Long after a Cancel, it is another request that is in the way.
+    await vi.advanceTimersByTimeAsync(60_000);
+    calls[2]!.reject(busy());
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(generator.generate).toHaveBeenCalledTimes(3);
+    expect(state()).toMatchObject({ busy: false });
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("an automatic fix doesn't stop a request the musician started meanwhile", async () => {
@@ -364,57 +391,67 @@ it("sends a fix on the fix's own purse", () => {
   expect(toolGenerator.mock.calls).toEqual([["fix"], ["build"]]);
 });
 
-it("collects a build from before a reload when nothing can pay right now (10-5)", async () => {
-  const { deps } = setup();
-  const runLookup = vi.fn(() => ({
-    kind: "free",
-    runStatus: async () => ({
-      status: "done",
-      event: {
-        type: "tool",
-        tool,
-        summary: "Done.",
-        cost: { paid: true, credits: 30, chargedMicro: 1 },
+it.each([
+  ["", "/new", 1],
+  [", and stays on another tool's page if that is open", "/t/b/edit", 0],
+])(
+  "collects a build from before a reload when nothing can pay right now%s (10-5)",
+  async (_, here, shown) => {
+    const { deps } = setup();
+    vi.stubGlobal("location", { pathname: here, search: "", hash: "" });
+    const runLookup = vi.fn(() => ({
+      kind: "free",
+      runStatus: async () => ({
+        status: "done",
+        event: {
+          type: "tool",
+          tool,
+          summary: "Done.",
+          cost: { paid: true, credits: 30, chargedMicro: 1 },
+        },
+      }),
+    }));
+    // Its own hold took the balance below what a new request needs.
+    Object.assign(fake.ai, {
+      ready: true,
+      toolSource: "none",
+      toolGenerator: () => null,
+      runLookup,
+    });
+    fake.collectable = [
+      {
+        id: "h1",
+        mode: "create",
+        prompt: "a drone",
+        startedAt: 5,
+        run: {
+          id: "run-1",
+          label: "Built: a drone",
+          attempt: 0,
+          review: false,
+          sentTo: "free",
+          startedOn: "/new",
+        },
       },
-    }),
-  }));
-  // Its own hold took the balance below what a new request needs.
-  Object.assign(fake.ai, {
-    ready: true,
-    toolSource: "none",
-    toolGenerator: () => null,
-    runLookup,
-  });
-  fake.collectable = [
-    {
-      id: "h1",
-      mode: "create",
-      prompt: "a drone",
-      startedAt: 5,
-      run: {
-        id: "run-1",
-        label: "Built: a drone",
-        attempt: 0,
-        review: false,
-        sentTo: "free",
-        startedOn: "/new",
-      },
-    },
-  ];
-  react.effects = [];
+    ];
+    react.effects = [];
 
-  useGeneration(deps);
-  for (const effect of react.effects) effect();
-  await flush();
-  expect(runLookup).toHaveBeenLastCalledWith("free");
-  expect(deps.save).toHaveBeenCalledWith(
-    tool,
-    "Built: a drone",
-    "created",
-    expect.objectContaining({ startedAt: 5 }),
-  );
-  expect(fake.finished).toEqual([expect.objectContaining({ status: "done" })]);
-});
+    useGeneration(deps);
+    for (const effect of react.effects) effect();
+    await flush();
+    expect(runLookup).toHaveBeenLastCalledWith("free");
+    expect(deps.save).toHaveBeenCalledWith(
+      tool,
+      "Built: a drone",
+      "created",
+      expect.objectContaining({ startedAt: 5 }),
+    );
+    expect(fake.finished).toEqual([
+      expect.objectContaining({ status: "done" }),
+    ]);
+    expect(deps.show).toHaveBeenCalledTimes(shown);
+  },
+);
 
 /** A hosted build: the Worker says when it no longer needs the page, and hears when the app has it. */
 function hostedSetup() {
@@ -510,4 +547,19 @@ it("on your own key, says the page has to stay open", async () => {
   generation.create("a drone");
   await flush();
   expect(closing()).toBe("loses");
+});
+
+it("when free AI can't pay and your own key takes over, says the page has to stay open", async () => {
+  const { generation, generator, buildSeen } = hostedSetup();
+  generation.create("a drone");
+  await flush();
+  const options = (generator.generate.mock.lastCall as unknown[])[3] as {
+    onOwnKey: () => void;
+  };
+  options.onOwnKey();
+  expect(closing()).toBe("loses");
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  // The Worker never had it.
+  expect(buildSeen).not.toHaveBeenCalled();
 });

@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
@@ -24,7 +25,7 @@ const DOES: readonly { icon: IconName; text: string }[] = [
 export function formatLessonDate(date: string) {
   const [y, m, d] = date.split("-").map(Number);
   if (!y || !m || !d) return date;
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return new Date(y, m - 1, d).toLocaleDateString(intlLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",

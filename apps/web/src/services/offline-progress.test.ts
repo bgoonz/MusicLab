@@ -266,6 +266,128 @@ describe("practice progress offline", () => {
     });
   });
 
+  describe("a save that waited while another device went on (bug hunt, 30 December)", () => {
+    const HOUR = 3_600_000;
+    function later(there: { data: unknown; at: number } | null) {
+      const base = setup();
+      const loadDated = async () => {
+        if (!base.account.online) throw new Error("client is offline");
+        return there;
+      };
+      if (there) base.account.data.set("t", there.data);
+      const remote = Object.assign(base.account, { loadDated });
+      let time = 0;
+      const repo = new OfflineFirstProgressRepository(remote, "uid1", {
+        store: base.store,
+        loadTimeoutMs: 20,
+        now: () => time,
+      });
+      const waiting = (entry: object) =>
+        base.store.setItem(
+          "practice-lab:offline-progress:uid1:t",
+          JSON.stringify(entry),
+        );
+      return { ...base, repo, waiting, at: (ms: number) => void (time = ms) };
+    }
+    const old = {
+      data: { bpm: 60, best: 9, tally: { C: "110" } },
+      pending: "save",
+      at: HOUR,
+    };
+    const newer = {
+      data: { bpm: 90, best: 7, tally: { C: "1111" } },
+      at: 3 * HOUR,
+    };
+
+    it("keeps the best of both and the newer settings, on the account and in the tool", async () => {
+      const { account, repo, waiting, at } = later(newer);
+      waiting(old);
+      at(24 * HOUR);
+      const kept = { bpm: 90, best: 9, tally: { C: "11011" } };
+      expect(await repo.load("t")).toEqual(kept);
+      expect(account.data.get("t")).toEqual(kept);
+      expect(repo.pendingCount()).toBe(0);
+    });
+
+    it("goes as it is when the account has nothing newer", async () => {
+      const { account, repo, waiting, at } = later({ ...newer, at: 1 });
+      waiting(old);
+      at(24 * HOUR);
+      await repo.flush();
+      expect(account.data.get("t")).toEqual(old.data);
+    });
+
+    it("doesn't clear progress made after the clear", async () => {
+      const { account, repo, waiting, at } = later(newer);
+      waiting({ data: null, pending: "clear", at: HOUR });
+      at(24 * HOUR);
+      await repo.flush();
+      expect(account.data.get("t")).toEqual(newer.data);
+      expect(await repo.load("t")).toEqual(newer.data);
+    });
+
+    it("doesn't take this device's own held-up save for a newer one", async () => {
+      const { account, store } = setup();
+      let time = HOUR;
+      const saved = { at: 0 };
+      const answers: (() => void)[] = [];
+      let connected = false;
+      const remote = Object.assign(account, {
+        // As Firestore: held up without a connection, and dated when it arrives.
+        save: async (toolId: string, data: unknown) => {
+          if (!connected)
+            await new Promise<void>((resolve) => answers.push(resolve));
+          account.data.set(toolId, data);
+          saved.at = time;
+        },
+        loadDated: async (toolId: string) =>
+          account.data.has(toolId)
+            ? { data: account.data.get(toolId), at: saved.at }
+            : null,
+      });
+      const repo = new OfflineFirstProgressRepository(remote, "uid1", {
+        store,
+        loadTimeoutMs: 20,
+        now: () => time,
+      });
+      await repo.save("t", { bpm: 60, log: ["mon"] });
+      await settle();
+      time += 1_000;
+      await repo.save("t", { bpm: 120, log: ["mon", "tue"] });
+      time += 60_000;
+      connected = true;
+      for (const answer of answers) answer();
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ bpm: 120, log: ["mon", "tue"] });
+      expect(await repo.load("t")).toEqual({ bpm: 120, log: ["mon", "tue"] });
+    });
+
+    it("keeps the other device's best when the tool still open here saves again", async () => {
+      const { account, repo, waiting, at } = later({
+        data: { bpm: 90, best: 20 },
+        at: 3 * HOUR,
+      });
+      waiting(old);
+      at(24 * HOUR);
+      await repo.flush();
+      await repo.save("t", { bpm: 70, best: 10 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({
+        bpm: 70,
+        best: 20,
+      });
+    });
+
+    it("stays waiting when the account can't be read", async () => {
+      const { account, repo, waiting, at } = later(newer);
+      account.online = false;
+      waiting(old);
+      at(24 * HOUR);
+      expect(await repo.load("t")).toEqual(old.data);
+      expect(repo.pendingCount()).toBe(1);
+    });
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });

@@ -119,6 +119,9 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
             : null;
           if (disputed && (await ledger.refundEntry(`${pi}:dispute-won`)))
             return await done();
+          // Its closing notice can come first: decided for us already, so there is nothing to take.
+          if (dispute && !disputed && (await payments.disputeEndedForUs(pi)))
+            return await done("Already closed for us.");
           const disputeTook = -(disputed?.amountMicro ?? 0);
           const already = (await ledger.refundedFor(pi)) - disputeTook;
           const back = refundCredit(
@@ -150,7 +153,7 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
           if (!dispute) {
             const setAside = Math.min(
               owed,
-              await ledger.setAsideMicro(purchase.uid),
+              await ledger.setAsideMicro(purchase.uid, at),
             );
             if (setAside > 0)
               await ledger.credit({

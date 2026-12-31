@@ -35,6 +35,7 @@ export async function moveDeviceTools(
   /** Old id → new id for renamed tools. Pass the map from an earlier attempt to resume it. */
   renamed: Map<string, string> = new Map(),
 ): Promise<number> {
+  const account = to.tools.untilSaved?.() ?? to.tools;
   // Deleted tools move too and stay in Recently deleted, keeping the day they were deleted, so the
   // musician can still restore them from the account until their 30 days are up.
   const tools = [
@@ -48,13 +49,13 @@ export async function moveDeviceTools(
     // Resume an earlier attempt: the copy may already be in the account.
     const earlier = renamed.get(record.id) ?? record.id;
     const existing =
-      (await to.tools.get(earlier, { includeDeleted: true })) !== null
-        ? await to.tools.versions(earlier)
+      (await account.get(earlier, { includeDeleted: true })) !== null
+        ? await account.versions(earlier)
         : [];
     const resumed = existing.length > 0 && alreadyCopied(versions, existing);
     const taken =
       !resumed &&
-      (await to.tools.get(record.id, { includeDeleted: true })) !== null;
+      (await account.get(record.id, { includeDeleted: true })) !== null;
     const id = resumed ? earlier : taken ? newToolId(record.title) : record.id;
     if (id !== record.id) renamed.set(record.id, id);
     // The guest's selected version; on a resume, its number in the earlier copy (same order).
@@ -64,7 +65,7 @@ export async function moveDeviceTools(
     let currentNumber =
       resumed && selected >= 0 ? existing[selected]!.number : versions.length;
     for (const version of resumed ? [] : versions) {
-      const { version: saved } = await to.tools.addVersion({
+      const { version: saved } = await account.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
         kind: version.kind,
@@ -79,16 +80,16 @@ export async function moveDeviceTools(
       if (version.id === record.currentVersionId) currentNumber = saved.number;
     }
     // Keep showing the version the guest had selected.
-    const moved = await to.tools.versions(id);
+    const moved = await account.versions(id);
     const current = moved.find((v) => v.number === currentNumber);
     // An earlier attempt may have selected it already and then put the tool in Recently deleted, where
     // its version can't be changed: asking again would fail every retry.
-    const shown = (await to.tools.get(id, { includeDeleted: true }))
+    const shown = (await account.get(id, { includeDeleted: true }))
       ?.currentVersionId;
     if (current && current.id !== shown)
-      await to.tools.setCurrent(id, current.id);
+      await account.setCurrent(id, current.id);
     if (record.deletedAt !== undefined)
-      await to.tools.trash(id, record.deletedAt);
+      await account.trash(id, record.deletedAt);
     const saved = await from.progress.load(record.id);
     if (saved !== null && (await to.progress.load(id)) === null)
       await to.progress.save(id, saved);
@@ -143,7 +144,7 @@ function betterRecord(a: unknown, b: unknown): unknown {
 }
 
 /** `{ item: "1101…" }` (lab.tally): both histories, the account's first, each item kept to 100 answers. */
-function mergeTally(account: Plain, device: Plain): Plain {
+function mergeTally(account: Plain, device: Plain, shared: boolean): Plain {
   const out: Plain = { ...account };
   for (const [item, answers] of Object.entries(device)) {
     const before = out[item];
@@ -152,10 +153,19 @@ function mergeTally(account: Plain, device: Plain): Plain {
       typeof answers === "string" &&
       /^[01]*$/.test(before) &&
       /^[01]*$/.test(answers)
-        ? (before + answers).slice(-100)
+        ? (
+            before + answers.slice(shared ? sameStart(before, answers) : 0)
+          ).slice(-100)
         : answers;
   }
   return out;
+}
+
+/** How many letters two texts begin with in common. */
+function sameStart(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  return n;
 }
 
 /**
@@ -171,6 +181,8 @@ export function bestOfBoth(
   account: unknown,
   device: unknown,
   toolId = "",
+  /** Both went on from the same saved progress: the answers they begin with in common count once. */
+  shared = false,
 ): unknown {
   if (account === null || account === undefined) return device;
   if (device === null || device === undefined) return account;
@@ -189,12 +201,26 @@ export function bestOfBoth(
         merged[entry] = betterRecord(a[entry], d[entry]);
       out[key] = merged;
     } else if (key === "tally" && isPlain(a) && isPlain(d))
-      out[key] = mergeTally(a, d);
+      out[key] = mergeTally(a, d, shared);
     else if (/^best/.test(key) && isNumber(a) && isNumber(d))
       out[key] = LOWER_IS_BETTER.has(toolId) ? Math.min(a, d) : Math.max(a, d);
-    else if (isPlain(a) && isPlain(d)) out[key] = bestOfBoth(a, d, toolId);
+    else if (isPlain(a) && isPlain(d))
+      out[key] = bestOfBoth(a, d, toolId, shared);
   }
   return out;
+}
+
+/**
+ * Progress that waited on a device while another one saved newer: the best of both (C-1's rule), with the
+ * settings of the newer. A saved setup (setup:<id>) is one thing, so the newer replaces it whole.
+ */
+export function withLateSave(
+  late: unknown,
+  newer: unknown,
+  toolId: string,
+): unknown {
+  if (toolId.startsWith("setup:")) return newer;
+  return bestOfBoth(late, newer, toolId, true);
 }
 
 /**

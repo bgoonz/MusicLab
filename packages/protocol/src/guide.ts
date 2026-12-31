@@ -65,7 +65,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           ai: true,
         },
         {
-          text: "Your tools, on this page, keeps what you've made, your routines and what you used last.",
+          text: "Your tools, linked on this page, keeps what you've made, your routines and what you used last.",
         },
       ],
       pairs: [
@@ -199,7 +199,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           text: "Use it as a drill: add it to a routine on the Calendar page with a number of minutes.",
         },
         {
-          text: "Press Change with AI (or Customize, on a template) to make it your own.",
+          text: "Press Customize with AI to make it your own.",
           ai: true,
         },
       ],
@@ -235,7 +235,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           text: "Use it as a drill: add it to a routine on the Calendar page with a number of minutes.",
         },
         {
-          text: "Press Change with AI (or Customize, on a template) to make it your own.",
+          text: "Press Customize with AI to make it your own.",
           ai: true,
         },
       ],

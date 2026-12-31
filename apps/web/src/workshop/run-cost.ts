@@ -1,7 +1,8 @@
+import { intlLocale } from "../i18n";
 import type { RunCost } from "@practice-lab/protocol";
 
 const plural = (n: number, word: string) =>
-  `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+  `${n.toLocaleString(intlLocale())} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * One short line on what a finished build cost, for the Workshop's AI bar: credits charged (and

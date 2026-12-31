@@ -227,11 +227,17 @@ describe("Trade Fours: your own answer", () => {
 describe("Trade Fours: a tempo changed while it plays", () => {
   /** Two 1-bar trades of Echo the notes, from 60 BPM, with 120 asked for in the first call. */
   function play() {
-    let onBeat: (event: Record<string, unknown>) => void = () => {};
+    const listeners: ((event: Record<string, unknown>) => void)[] = [];
+    /** The tempo the band reads as it queues each bar, made between the tool's two listeners. */
+    const bandBars: number[] = [];
     let changed: (event: unknown) => void = () => {};
     const clock = {
       ...{ bpm: 60, speed: 1, running: true },
-      onBeat: (then: typeof onBeat) => (onBeat = then),
+      onBeat: (then: (typeof listeners)[number]) => listeners.push(then),
+      band: () =>
+        listeners.push(({ beat, bpm }) => {
+          if (beat === 0) bandBars.push(bpm as number);
+        }),
       setBpm: (bpm: number) => (clock.bpm = bpm),
     };
     const details: string[] = [];
@@ -258,6 +264,8 @@ describe("Trade Fours: a tempo changed while it plays", () => {
     runScript(
       [
         cut("lab.clock.onBeat("),
+        "lab.clock.band();",
+        cutScript("trade-fours.html", "lab.clock.onBeat(", "const band ="),
         cut("function setTurn("),
         cut("function showDetail() {"),
         cut('tempo.addEventListener("change"'),
@@ -267,16 +275,20 @@ describe("Trade Fours: a tempo changed while it plays", () => {
     let time = 10;
     for (let bar = 0; bar < 4; bar++)
       for (let beat = 0; beat < 4; beat++) {
-        const { bpm } = clock;
-        onBeat({
-          ...{ time, bar, beat, bpm, countingIn: false },
-          ui: (draw: () => void) => draw(),
-        });
+        for (const listener of listeners)
+          listener({
+            ...{ time, bar, beat, bpm: clock.bpm, countingIn: false },
+            ui: (draw: () => void) => draw(),
+          });
         if (bar === 0 && beat === 0) changed({ detail: { bpm: 120 } });
         time += 60 / clock.bpm;
       }
-    return { scope, details };
+    return { scope, details, bandBars };
   }
+
+  it("the band plays the call's first bar at the new tempo too", () => {
+    expect(play().bandBars).toEqual([60, 60, 120, 120]);
+  });
 
   it("waits for the next call, and says so", () => {
     const { scope, details } = play();

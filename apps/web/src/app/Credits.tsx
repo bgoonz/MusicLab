@@ -323,7 +323,6 @@ export function BillingPanel() {
   }
 
   const free = ai.free;
-  const ownKey = ai.keySource !== "none";
   const balance = state?.availableMicro ?? 0;
   // Only what was bought is offered back; null: the history shown doesn't say how much that is.
   const refundable = refundableMicro(state?.history ?? [], balance);
@@ -355,9 +354,10 @@ export function BillingPanel() {
             {T.plan.label}
           </span>
           <strong className={c("billing-value")}>{T.plan.name}</strong>
-          {ownKey ? (
+          {ai.keySource !== "none" && ai.payer === "key" && (
             <p className={c("muted small")}>{T.plan.ownKey}</p>
-          ) : free ? (
+          )}
+          {free ? (
             <ul className={c("billing-meters")}>
               <Meter
                 label={T.plan.builds}

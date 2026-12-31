@@ -321,6 +321,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
           model: read.data.model,
           effort: read.data.effort,
           payWith: read.data.payWith,
+          ownKey: read.data.ownKey,
           autoModel: read.data.autoModel,
           runId,
           // Only a build that outlives its page is kept for another device.
@@ -365,6 +366,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         model: read.data.model,
         effort: read.data.effort,
         payWith: read.data.payWith,
+        ownKey: read.data.ownKey,
         autoModel: read.data.autoModel,
         runId: read.data.runId,
       },
@@ -398,6 +400,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         model: read.data.model,
         effort: read.data.effort,
         payWith: read.data.payWith,
+        ownKey: read.data.ownKey,
         autoModel: read.data.autoModel,
         runId: read.data.runId,
       },

@@ -41,6 +41,7 @@ import { Sidebar } from "./Sidebar";
 import { TabBar } from "./TabBar";
 import { AiProvider } from "./ai";
 import { DatabaseRoute, ServicesProvider, type Platform } from "./services";
+import { InLanguage } from "./language";
 import {
   LiveDockHost,
   LiveDockProvider,
@@ -545,347 +546,370 @@ export function App({ platform }: { platform: Platform }) {
           <AiProvider>
             <BrowserRouter>
               <LiveDockProvider>
-                <ScrollToTop />
-                {!IS_NATIVE && <ReloadOnNavigate />}
-                {/* Not while the app needs an update: its dialog would sit above the update screen. */}
-                {SignInChooser && !appBlocked && (
-                  <Suspense fallback={null}>
-                    <SignInChooser />
-                  </Suspense>
-                )}
-                {NativeVersionGate && (
-                  <Suspense fallback={null}>
-                    <NativeVersionGate
-                      onBlockedChange={setAppBlocked}
-                      covering={appBlocked}
-                    />
-                  </Suspense>
-                )}
+                {/* A new language draws all of this again, except LiveDockHost, which holds the call. */}
+                <InLanguage>
+                  <ScrollToTop />
+                  {!IS_NATIVE && <ReloadOnNavigate />}
+                  {/* Not while the app needs an update: its dialog would sit above the update screen. */}
+                  {SignInChooser && !appBlocked && (
+                    <Suspense fallback={null}>
+                      <SignInChooser />
+                    </Suspense>
+                  )}
+                  {NativeVersionGate && (
+                    <Suspense fallback={null}>
+                      <NativeVersionGate
+                        onBlockedChange={setAppBlocked}
+                        covering={appBlocked}
+                      />
+                    </Suspense>
+                  )}
+                </InLanguage>
                 {!appBlocked && (
                   <div className={`${c("app")} app`}>
-                    <SkipLink />
-                    <PageShimmer />
-                    <Sidebar />
+                    <InLanguage>
+                      <SkipLink />
+                      <PageShimmer />
+                      <Sidebar />
+                    </InLanguage>
                     <div className={c("app-main")}>
-                      {!IS_NATIVE && <UpdateBanner />}
-                      {AppUpdateNote && (
-                        <Suspense fallback={null}>
-                          <AppUpdateNote />
-                        </Suspense>
-                      )}
-                      <AnnouncementBanner />
-                      {/* The phone apps have no AI builder, so they never offer credits (App Review 3.1.1; M-1). */}
-                      {!IS_NATIVE && <PromotionBanner />}
-                      {/* iPhone and iPad browsers other than Safari (which shows Apple's own banner). */}
-                      {!IS_NATIVE && <GetAppBanner />}
-                      <OfflineNote />
-                      <BuildNotice />
-                      <ClosedPageBuilds />
-                      {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
-                      <div className={c("page-area")}>
-                        <PageBack />
-                        <div className="page-actions">
-                          <PageShare />
-                          <PageTip />
-                        </div>
-                        <PageErrorBoundary>
-                          <Suspense fallback={<PagePlaceholder />}>
-                            <OnlineOnlyGate>
-                              <Routes>
-                                <Route path="/" element={<LibraryPage />} />
-                                <Route
-                                  path="/tools"
-                                  element={<YourToolsPage />}
-                                />
-                                <Route
-                                  path="/files/connect"
-                                  element={<ConnectPage />}
-                                />
-                                <Route
-                                  path="/files"
-                                  element={<MyFilesPage />}
-                                />
-                                <Route path="/new" element={<WorkshopPage />} />
-                                <Route
-                                  path="/history"
-                                  element={<Navigate to="/" replace />}
-                                />
-                                <Route
-                                  path="/calendar"
-                                  element={<CalendarPage />}
-                                />
-                                {/* The Today page became part of the calendar. */}
-                                <Route
-                                  path="/today"
-                                  element={<Navigate to="/calendar" replace />}
-                                />
-                                <Route
-                                  path="/routines/:routineId"
-                                  element={<RoutinePage />}
-                                />
-                                <Route
-                                  path="/routines/:routineId/play"
-                                  element={<PlayRoutinePage />}
-                                />
-                                <Route
-                                  path="/shared/:shareId"
-                                  element={
-                                    <DatabaseRoute>
-                                      <SharedRoutinePage />
-                                    </DatabaseRoute>
-                                  }
-                                />
-                                <Route
-                                  path="/lessons"
-                                  element={<LessonsPage />}
-                                />
-                                <Route
-                                  path="/videos"
-                                  element={<YouTubeLibraryPage />}
-                                />
-                                <Route
-                                  path="/lessons/new"
-                                  element={<NewLessonPage />}
-                                />
-                                <Route
-                                  path="/lessons/:lessonId"
-                                  element={<LessonPage />}
-                                />
-                                <Route
-                                  path="/live"
-                                  element={
-                                    <DatabaseRoute>
-                                      <LivePage />
-                                    </DatabaseRoute>
-                                  }
-                                />
-                                <Route
-                                  path="/live/:roomId"
-                                  element={
-                                    <DatabaseRoute>
-                                      <LiveRoomPage />
-                                    </DatabaseRoute>
-                                  }
-                                />
-                                {/* "Your audio" is retired: My files replaces it. */}
-                                <Route
-                                  path="/audio"
-                                  element={<Navigate to="/files" replace />}
-                                />
-                                <Route
-                                  path="/t/:id"
-                                  element={
-                                    <ToolRoute>
-                                      <ToolPage />
-                                    </ToolRoute>
-                                  }
-                                />
-                                <Route
-                                  path="/t/:id/edit"
-                                  element={<WorkshopPage />}
-                                />
-                                <Route
-                                  path="/practice/:slug"
-                                  element={
-                                    <TemplateGate by="slug">
-                                      <ToolRoute>
-                                        <PracticePage />
-                                      </ToolRoute>
-                                    </TemplateGate>
-                                  }
-                                />
-                                <Route
-                                  path="/feedback"
-                                  element={<FeedbackPage />}
-                                />
-                                <Route path="/about" element={<AboutPage />} />
-                                <Route
-                                  path="/accuracy"
-                                  element={<AccuracyPage />}
-                                />
-                                <Route
-                                  path="/pricing"
-                                  element={<PricingPage />}
-                                />
-                                <Route
-                                  path="/start"
-                                  element={<Navigate to="/guides" replace />}
-                                />
-                                <Route
-                                  path="/guides"
-                                  element={<GuidesPage />}
-                                />
-                                <Route
-                                  path="/guides/:slug"
-                                  element={<GuidePage />}
-                                />
-                                <Route path="/terms" element={<TermsPage />} />
-                                <Route
-                                  path="/privacy"
-                                  element={<PrivacyPage />}
-                                />
-                                <Route
-                                  path="/community"
-                                  element={<CommunityPage />}
-                                />
-                                <Route
-                                  path="/community/:publishedId"
-                                  element={
-                                    <ToolRoute>
-                                      <CommunityToolPage />
-                                    </ToolRoute>
-                                  }
-                                />
-                                <Route
-                                  path="/discover"
-                                  element={
-                                    <Unfinished feature="profiles">
-                                      <DatabaseRoute>
-                                        <DiscoverPage />
-                                      </DatabaseRoute>
-                                    </Unfinished>
-                                  }
-                                />
-                                <Route
-                                  path="/u/:username"
-                                  element={
-                                    <Unfinished feature="profiles">
-                                      <DatabaseRoute>
-                                        <ProfilePage />
-                                      </DatabaseRoute>
-                                    </Unfinished>
-                                  }
-                                />
-                                <Route
-                                  path="/profile"
-                                  element={
-                                    <Unfinished feature="profiles">
-                                      <DatabaseRoute>
-                                        <EditProfilePage />
-                                      </DatabaseRoute>
-                                    </Unfinished>
-                                  }
-                                />
-                                <Route
-                                  path="/posts/new"
-                                  element={
-                                    <Unfinished feature="profiles">
-                                      <DatabaseRoute>
-                                        <PostEditorPage />
-                                      </DatabaseRoute>
-                                    </Unfinished>
-                                  }
-                                />
-                                <Route
-                                  path="/posts/:postId"
-                                  element={
-                                    <Unfinished feature="profiles">
-                                      <DatabaseRoute>
-                                        <PostPage />
-                                      </DatabaseRoute>
-                                    </Unfinished>
-                                  }
-                                />
-                                <Route
-                                  path="/posts/:postId/edit"
-                                  element={
-                                    <Unfinished feature="profiles">
-                                      <DatabaseRoute>
-                                        <PostEditorPage />
-                                      </DatabaseRoute>
-                                    </Unfinished>
-                                  }
-                                />
-                                <Route
-                                  path="/settings"
-                                  element={<SettingsPage />}
-                                />
-                                <Route path="/admin" element={<AdminPage />} />
-                                <Route
-                                  path="/admin/:group"
-                                  element={<AdminPage />}
-                                />
-                                <Route
-                                  path="/admin/:group/:uid"
-                                  element={<AdminPage />}
-                                />
-                                {DevModelsPage && (
+                      <InLanguage>
+                        {!IS_NATIVE && <UpdateBanner />}
+                        {AppUpdateNote && (
+                          <Suspense fallback={null}>
+                            <AppUpdateNote />
+                          </Suspense>
+                        )}
+                        <AnnouncementBanner />
+                        {/* The phone apps have no AI builder, so they never offer credits (App Review 3.1.1; M-1). */}
+                        {!IS_NATIVE && <PromotionBanner />}
+                        {/* iPhone and iPad browsers other than Safari (which shows Apple's own banner). */}
+                        {!IS_NATIVE && <GetAppBanner />}
+                        <OfflineNote />
+                        <BuildNotice />
+                        <ClosedPageBuilds />
+                        {/* Share and ? sit on the page, below any banner, so they never cover a banner's text. */}
+                        <div className={c("page-area")}>
+                          <PageBack />
+                          <div className="page-actions">
+                            <PageShare />
+                            <PageTip />
+                          </div>
+                          <PageErrorBoundary>
+                            <Suspense fallback={<PagePlaceholder />}>
+                              <OnlineOnlyGate>
+                                <Routes>
+                                  <Route path="/" element={<LibraryPage />} />
                                   <Route
-                                    path="/dev/models"
+                                    path="/tools"
+                                    element={<YourToolsPage />}
+                                  />
+                                  <Route
+                                    path="/files/connect"
+                                    element={<ConnectPage />}
+                                  />
+                                  <Route
+                                    path="/files"
+                                    element={<MyFilesPage />}
+                                  />
+                                  <Route
+                                    path="/new"
+                                    element={<WorkshopPage />}
+                                  />
+                                  <Route
+                                    path="/history"
+                                    element={<Navigate to="/" replace />}
+                                  />
+                                  <Route
+                                    path="/calendar"
+                                    element={<CalendarPage />}
+                                  />
+                                  {/* The Today page became part of the calendar. */}
+                                  <Route
+                                    path="/today"
                                     element={
-                                      <Suspense fallback={null}>
-                                        <DatabaseRoute>
-                                          <DevModelsPage />
-                                        </DatabaseRoute>
-                                      </Suspense>
+                                      <Navigate to="/calendar" replace />
                                     }
                                   />
-                                )}
-                                {DevGridsPage && (
                                   <Route
-                                    path="/dev/grids"
+                                    path="/routines/:routineId"
+                                    element={<RoutinePage />}
+                                  />
+                                  <Route
+                                    path="/routines/:routineId/play"
+                                    element={<PlayRoutinePage />}
+                                  />
+                                  <Route
+                                    path="/shared/:shareId"
                                     element={
-                                      <Suspense fallback={null}>
-                                        <DevGridsPage />
-                                      </Suspense>
+                                      <DatabaseRoute>
+                                        <SharedRoutinePage />
+                                      </DatabaseRoute>
                                     }
                                   />
-                                )}
-                                {DevAdminPage && (
                                   <Route
-                                    path="/dev/admin"
+                                    path="/lessons"
+                                    element={<LessonsPage />}
+                                  />
+                                  <Route
+                                    path="/videos"
+                                    element={<YouTubeLibraryPage />}
+                                  />
+                                  <Route
+                                    path="/lessons/new"
+                                    element={<NewLessonPage />}
+                                  />
+                                  <Route
+                                    path="/lessons/:lessonId"
+                                    element={<LessonPage />}
+                                  />
+                                  <Route
+                                    path="/live"
                                     element={
-                                      <Suspense fallback={null}>
-                                        <DevAdminPage />
-                                      </Suspense>
+                                      <DatabaseRoute>
+                                        <LivePage />
+                                      </DatabaseRoute>
                                     }
                                   />
-                                )}
-                                <Route
-                                  path="/templates"
-                                  element={<TemplatesPage />}
-                                />
-                                <Route
-                                  path="/templates/:file"
-                                  element={
-                                    <TemplateGate by="file">
+                                  <Route
+                                    path="/live/:roomId"
+                                    element={
+                                      <DatabaseRoute>
+                                        <LiveRoomPage />
+                                      </DatabaseRoute>
+                                    }
+                                  />
+                                  {/* "Your audio" is retired: My files replaces it. */}
+                                  <Route
+                                    path="/audio"
+                                    element={<Navigate to="/files" replace />}
+                                  />
+                                  <Route
+                                    path="/t/:id"
+                                    element={
                                       <ToolRoute>
                                         <ToolPage />
                                       </ToolRoute>
-                                    </TemplateGate>
-                                  }
-                                />
-                                <Route
-                                  path="/templates/:file/edit"
-                                  element={
-                                    <TemplateGate by="file">
-                                      <WorkshopPage />
-                                    </TemplateGate>
-                                  }
-                                />
-                                {/* Old practice and template addresses (K-2): a fixed path outranks /practice/:slug. */}
-                                {[...LEGACY_LINKS.keys()].map((path) => (
-                                  <Route
-                                    key={path}
-                                    path={path}
-                                    element={<LegacyLink />}
+                                    }
                                   />
-                                ))}
-                                <Route path="*" element={<NotFound />} />
-                              </Routes>
-                            </OnlineOnlyGate>
-                          </Suspense>
-                        </PageErrorBoundary>
-                      </div>
-                      <PaidLimitNotice />
-                      <SavedToast />
-                      <FilesSync />
-                      <UndoMessage />
+                                  <Route
+                                    path="/t/:id/edit"
+                                    element={<WorkshopPage />}
+                                  />
+                                  <Route
+                                    path="/practice/:slug"
+                                    element={
+                                      <TemplateGate by="slug">
+                                        <ToolRoute>
+                                          <PracticePage />
+                                        </ToolRoute>
+                                      </TemplateGate>
+                                    }
+                                  />
+                                  <Route
+                                    path="/feedback"
+                                    element={<FeedbackPage />}
+                                  />
+                                  <Route
+                                    path="/about"
+                                    element={<AboutPage />}
+                                  />
+                                  <Route
+                                    path="/accuracy"
+                                    element={<AccuracyPage />}
+                                  />
+                                  <Route
+                                    path="/pricing"
+                                    element={<PricingPage />}
+                                  />
+                                  <Route
+                                    path="/start"
+                                    element={<Navigate to="/guides" replace />}
+                                  />
+                                  <Route
+                                    path="/guides"
+                                    element={<GuidesPage />}
+                                  />
+                                  <Route
+                                    path="/guides/:slug"
+                                    element={<GuidePage />}
+                                  />
+                                  <Route
+                                    path="/terms"
+                                    element={<TermsPage />}
+                                  />
+                                  <Route
+                                    path="/privacy"
+                                    element={<PrivacyPage />}
+                                  />
+                                  <Route
+                                    path="/community"
+                                    element={<CommunityPage />}
+                                  />
+                                  <Route
+                                    path="/community/:publishedId"
+                                    element={
+                                      <ToolRoute>
+                                        <CommunityToolPage />
+                                      </ToolRoute>
+                                    }
+                                  />
+                                  <Route
+                                    path="/discover"
+                                    element={
+                                      <Unfinished feature="profiles">
+                                        <DatabaseRoute>
+                                          <DiscoverPage />
+                                        </DatabaseRoute>
+                                      </Unfinished>
+                                    }
+                                  />
+                                  <Route
+                                    path="/u/:username"
+                                    element={
+                                      <Unfinished feature="profiles">
+                                        <DatabaseRoute>
+                                          <ProfilePage />
+                                        </DatabaseRoute>
+                                      </Unfinished>
+                                    }
+                                  />
+                                  <Route
+                                    path="/profile"
+                                    element={
+                                      <Unfinished feature="profiles">
+                                        <DatabaseRoute>
+                                          <EditProfilePage />
+                                        </DatabaseRoute>
+                                      </Unfinished>
+                                    }
+                                  />
+                                  <Route
+                                    path="/posts/new"
+                                    element={
+                                      <Unfinished feature="profiles">
+                                        <DatabaseRoute>
+                                          <PostEditorPage />
+                                        </DatabaseRoute>
+                                      </Unfinished>
+                                    }
+                                  />
+                                  <Route
+                                    path="/posts/:postId"
+                                    element={
+                                      <Unfinished feature="profiles">
+                                        <DatabaseRoute>
+                                          <PostPage />
+                                        </DatabaseRoute>
+                                      </Unfinished>
+                                    }
+                                  />
+                                  <Route
+                                    path="/posts/:postId/edit"
+                                    element={
+                                      <Unfinished feature="profiles">
+                                        <DatabaseRoute>
+                                          <PostEditorPage />
+                                        </DatabaseRoute>
+                                      </Unfinished>
+                                    }
+                                  />
+                                  <Route
+                                    path="/settings"
+                                    element={<SettingsPage />}
+                                  />
+                                  <Route
+                                    path="/admin"
+                                    element={<AdminPage />}
+                                  />
+                                  <Route
+                                    path="/admin/:group"
+                                    element={<AdminPage />}
+                                  />
+                                  <Route
+                                    path="/admin/:group/:uid"
+                                    element={<AdminPage />}
+                                  />
+                                  {DevModelsPage && (
+                                    <Route
+                                      path="/dev/models"
+                                      element={
+                                        <Suspense fallback={null}>
+                                          <DatabaseRoute>
+                                            <DevModelsPage />
+                                          </DatabaseRoute>
+                                        </Suspense>
+                                      }
+                                    />
+                                  )}
+                                  {DevGridsPage && (
+                                    <Route
+                                      path="/dev/grids"
+                                      element={
+                                        <Suspense fallback={null}>
+                                          <DevGridsPage />
+                                        </Suspense>
+                                      }
+                                    />
+                                  )}
+                                  {DevAdminPage && (
+                                    <Route
+                                      path="/dev/admin"
+                                      element={
+                                        <Suspense fallback={null}>
+                                          <DevAdminPage />
+                                        </Suspense>
+                                      }
+                                    />
+                                  )}
+                                  <Route
+                                    path="/templates"
+                                    element={<TemplatesPage />}
+                                  />
+                                  <Route
+                                    path="/templates/:file"
+                                    element={
+                                      <TemplateGate by="file">
+                                        <ToolRoute>
+                                          <ToolPage />
+                                        </ToolRoute>
+                                      </TemplateGate>
+                                    }
+                                  />
+                                  <Route
+                                    path="/templates/:file/edit"
+                                    element={
+                                      <TemplateGate by="file">
+                                        <WorkshopPage />
+                                      </TemplateGate>
+                                    }
+                                  />
+                                  {/* Old practice and template addresses (K-2): a fixed path outranks /practice/:slug. */}
+                                  {[...LEGACY_LINKS.keys()].map((path) => (
+                                    <Route
+                                      key={path}
+                                      path={path}
+                                      element={<LegacyLink />}
+                                    />
+                                  ))}
+                                  <Route path="*" element={<NotFound />} />
+                                </Routes>
+                              </OnlineOnlyGate>
+                            </Suspense>
+                          </PageErrorBoundary>
+                        </div>
+                        <PaidLimitNotice />
+                        <SavedToast />
+                        <FilesSync />
+                        <UndoMessage />
+                      </InLanguage>
                       <LiveDockHost />
-                      <Help />
-                      {!IS_NATIVE && <Footer />}
+                      <InLanguage>
+                        <Help />
+                        {!IS_NATIVE && <Footer />}
+                      </InLanguage>
                     </div>
-                    {IS_NATIVE && <TabBar />}
+                    <InLanguage>{IS_NATIVE && <TabBar />}</InLanguage>
                   </div>
                 )}
               </LiveDockProvider>

@@ -15,6 +15,16 @@ describe("tidyTranscript", () => {
     );
   });
 
+  it("leaves out the names Teams gives its cues", () => {
+    const cue = (id: string, text: string) =>
+      `2b5fc5f2-7a3e/${id}\n00:00:01.000 --> 00:00:02.000\n<v Ana>${text}</v>`;
+    expect(
+      tidyTranscript(
+        `WEBVTT\n\n${cue("10-0", "Slower")}\n\n${cue("11-0", "again")}\n`,
+      ),
+    ).toBe("Ana: Slower again");
+  });
+
   it("strips SRT numbering and timestamps", () => {
     expect(
       tidyTranscript(

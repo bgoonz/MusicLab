@@ -46,7 +46,7 @@ import { versionToReview } from "./useToolVersions";
 
 type Tools = Pick<
   ToolRepository,
-  "get" | "versions" | "addVersion" | "keepOnly"
+  "get" | "versions" | "addVersion" | "keepOnly" | "untilSaved"
 >;
 type Lookup = Pick<ToolGenerator, "waitingBuilds" | "runStatus" | "buildSeen">;
 
@@ -183,7 +183,10 @@ async function collectOne(
     const { id, title } = result.tool.manifest;
     const saved = status.saved
       ? null
-      : await saveWithRetry(() => saveWaitingBuild(tools, build, result));
+      : // The Worker is told below that it may let go of it, so not before the account has it.
+        await saveWithRetry(() =>
+          saveWaitingBuild(tools.untilSaved?.() ?? tools, build, result),
+        );
     await lookup.buildSeen!(runId);
     clearUnsavedRun(owner, runId);
     if (saved) {

@@ -182,7 +182,7 @@ describe("buying and spending credits", () => {
       user: "a",
       body: { reason: "requested" },
     });
-    expect(await ledger.setAsideMicro("a")).toBe(2_500_000);
+    expect(await ledger.setAsideMicro("a", Date.now())).toBe(2_500_000);
     expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
     // The owner refunds the payment in Stripe, as the steps in docs/features/credits.md say.
     const refund = {
@@ -197,7 +197,7 @@ describe("buying and spending credits", () => {
     expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
     expect(await payments.openShortfalls()).toEqual([]);
     expect(await ledger.refundedFor("pi_1")).toBe(2_500_000);
-    expect(await ledger.setAsideMicro("a")).toBe(0);
+    expect(await ledger.setAsideMicro("a", Date.now())).toBe(0);
     expect(await ledger.refundableMicro("a")).toBe(0);
     // Stripe sending the same refund again (another event id) changes nothing.
     expect((await webhook(t.app, { ...refund, id: "evt_hand2" })).status).toBe(

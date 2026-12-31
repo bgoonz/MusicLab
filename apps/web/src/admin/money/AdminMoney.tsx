@@ -217,13 +217,16 @@ function RefundActions({
   onMarkDone?: MarkDone;
 }) {
   if (refund.status !== "open") return <span className="muted">–</span>;
-  const pi = refund.paymentIntents?.[0];
+  // A check names its own payment ("check:pi_…:…"), and must be looked at before anything is sent back.
+  const check = /^check:(pi_[^:]+):/.exec(refund.id)?.[1];
+  const pi = check ?? refund.paymentIntents?.[0];
   const more =
-    (refund.paymentIntents?.length ?? 0) > 1
+    !check && (refund.paymentIntents?.length ?? 0) > 1
       ? `Newest of ${refund.paymentIntents!.length} payments`
       : undefined;
   return (
     <div className="grid-actions">
+      {check && <span className="muted small">{refund.reason}</span>}
       <ButtonLink
         size="sm"
         href={pi ? `${STRIPE}${pi}` : "https://dashboard.stripe.com/payments"}
@@ -231,7 +234,7 @@ function RefundActions({
         rel="noreferrer"
         title={more}
       >
-        {pi ? "Refund in Stripe" : "Find in Stripe"}
+        {check ? "Check in Stripe" : pi ? "Refund in Stripe" : "Find in Stripe"}
       </ButtonLink>
       {onMarkDone && (
         <button
@@ -514,9 +517,10 @@ export function MoneyView({
       <h2 id="payments-title">Payments and credit</h2>
       <p className={c("muted small")}>
         Newest 50 of each. To refund: open the payment in Stripe, refund the "To
-        card" amount there, then press Mark refunded. Stripe tells the Worker,
-        which takes the credit back. Credit amounts are in dollars of AI spend,
-        which is less than the credit cost.
+        card" amount there, then press Mark refunded. "Check in Stripe" means
+        the refund may be there already: read its reason first. Stripe tells the
+        Worker, which takes the credit back. Credit amounts are in dollars of AI
+        spend, which is less than the credit cost.
       </p>
       {message && (
         <p className={c("small")} role="status">

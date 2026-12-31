@@ -1,5 +1,5 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ActionError, useAction } from "../app/action";
 import { LoadFailed, useLoad } from "../app/load";
@@ -49,7 +49,12 @@ export function RoutinesSection({
       ),
     [routines, refreshKey],
   );
-  const list = reading.value;
+  // Read again after a change: the list stays meanwhile, so the cards don't vanish under the pointer.
+  const kept = useRef<{ of: unknown; list?: RoutineRecord[] }>({ of: null });
+  if (reading.value) kept.current = { of: routines, list: reading.value };
+  const list =
+    reading.value ??
+    (kept.current.of === routines ? kept.current.list : undefined);
   const making = useAction();
   // The latest session, for "Last time" (practiced days show on the calendar itself).
   const [last, setLast] = useState<SessionRecord | null>(null);

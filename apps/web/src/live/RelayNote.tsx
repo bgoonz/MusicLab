@@ -1,3 +1,4 @@
+import { intlLocale } from "../i18n";
 import { Link } from "react-router";
 import { classes } from "../app/classes";
 import { useIceServers, type RelayOffer } from "./useIceServers";
@@ -9,7 +10,7 @@ import { useNow } from "./useNow";
 const c = classes(styles);
 
 const relayCredits = (offer: RelayOffer) =>
-  toCredits(offer.hourMicro, offer.creditsPerUsd).toLocaleString();
+  toCredits(offer.hourMicro, offer.creditsPerUsd).toLocaleString(intlLocale());
 
 /**
  * Direct calls are free. When one can't connect, offer the paid relay with its price; while a bought
@@ -25,7 +26,7 @@ export function RelayNote({
   const now = useNow(relay.relayUntil !== null);
   const until =
     relay.relayUntil &&
-    new Date(relay.relayUntil).toLocaleTimeString(undefined, {
+    new Date(relay.relayUntil).toLocaleTimeString(intlLocale(), {
       hour: "numeric",
       minute: "2-digit",
     });

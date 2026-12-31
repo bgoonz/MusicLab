@@ -1,3 +1,4 @@
+import { freeThenKey } from "../services/free-then-key";
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import {
   availability,
@@ -59,7 +60,7 @@ const SignInCard = lazyChunk(
 import { useServices } from "./services";
 import { readBuildChoices, saveBuildChoices } from "../services/build-choices";
 import { useUserSettings } from "./settings";
-import { intlLocale, t } from "../i18n";
+import { intlLocale, t, useLanguage } from "../i18n";
 import { explainError } from "./load-state";
 
 export type KeySource = "browser" | "server" | "none";
@@ -186,6 +187,8 @@ function paying(
 export function AiProvider({ children }: { children: ReactNode }) {
   const { secrets, auth, user } = useServices();
   const { settings, loaded, update } = useUserSettings();
+  // The messages below are worded here, above the pages a new language draws again.
+  const language = useLanguage();
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [server, setServer] = useState<ServerStatus | null>(null);
   const [ready, setReady] = useState(false);
@@ -303,6 +306,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     key: keySource !== "none",
     guest: user.isGuest,
     free,
+    unread: settings.aiPayer === "free" && !free && Boolean(freeFailed),
   });
   // The lesson/planner requests don't cover building, and free fixes don't pay for a build.
   const canPay = { build: can.build, assist: can.assist };
@@ -414,7 +418,10 @@ export function AiProvider({ children }: { children: ReactNode }) {
     if (source === "none") return null;
     if (source === "browser") return browserGenerator(apiKey!);
     if (source === "server") return serverGenerator();
-    return paying(hosted(), payWithFor(kind, payers[kind], can));
+    const worker = paying(hosted(), payWithFor(kind, payers[kind], can));
+    if (payers[kind] !== "free" || !can[kind].key) return worker;
+    const key = apiKey ? browserGenerator(apiKey) : serverGenerator();
+    return freeThenKey(worker, key, refreshFree);
   };
   const runLookup = (sentTo?: ToolGenerator["kind"]) =>
     sentTo !== "server" && !user.isGuest && FREE_API
@@ -504,6 +511,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
       payer,
       optionsOpen,
       canPay,
+      language,
     ],
   );
 
@@ -528,6 +536,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
               freeOffer={freeOffer}
               onClose={() => setKeyOpen(false)}
               onSave={saveKey}
+              payer={saved}
               onRemove={removeKey}
             />
           )}

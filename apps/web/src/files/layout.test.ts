@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   folderFor,
   kindOf,
+  markedName,
   placeAdded,
   placeFile,
   safeFileName,
@@ -77,6 +78,9 @@ describe("safe names", () => {
     expect(safeFileName(".m4a")).toBe("m4a");
     expect(safeFileName("...")).toBe("Practice Lab file");
     expect(safeFileName("no extension")).toBe("no extension");
+    expect(safeFileName("Take 3. My favourite solo")).toBe(
+      "Take 3. My favourite solo",
+    );
   });
 });
 
@@ -160,5 +164,27 @@ describe("where a file added on My files goes", () => {
       folder: ["Gigs", "Spring"],
       name: "a b c.wav",
     });
+  });
+});
+
+describe("names a disk takes", () => {
+  const bytes = (name: string) => new TextEncoder().encode(name).length;
+  it("keeps long Japanese and emoji names within 255 bytes, in whole characters", () => {
+    expect(bytes(safeFileName(`${"🎸".repeat(80)}.musicxml`))).toBeLessThan(
+      256,
+    );
+    const typed = typedName("take.m4a", "練".repeat(120));
+    expect(typed).toBe(`${"練".repeat(80)}.m4a`);
+    // The same name again, and a copy kept beside the cloud's.
+    expect(uniqueName(typed, [typed])).toMatch(/^練+ \(2\)\.m4a$/);
+    expect(bytes(uniqueName(typed, [typed]))).toBeLessThan(256);
+    const kept = markedName("練".repeat(80), " (from iPhone)", "m4a");
+    expect(kept).toMatch(/練 \(from iPhone\)\.m4a$/);
+    expect(bytes(kept)).toBeLessThan(256);
+  });
+  it("leaves shorter names alone", () => {
+    expect(typedName("take.m4a", "Étude ".repeat(15).trim())).toBe(
+      `${"Étude ".repeat(15).trim()}.m4a`,
+    );
   });
 });

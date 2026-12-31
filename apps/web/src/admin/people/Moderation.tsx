@@ -65,10 +65,13 @@ export function Moderation({ db }: { db: Firestore }) {
   );
   const [message, setMessage] = useState("");
   const [records, setRecords] = useState<ModerationRecord[]>([]);
+  const [recordsUnread, setRecordsUnread] = useState(false);
   const { tools, user } = useServices();
 
   async function refresh() {
-    setRecords(await listModeration(db).catch(() => []));
+    const known = await listModeration(db).catch(() => null);
+    setRecordsUnread(known === null);
+    if (known) setRecords(known);
     const [open, all] = await Promise.all([
       getDocs(
         query(
@@ -394,7 +397,15 @@ export function Moderation({ db }: { db: Firestore }) {
         onBan={onBan}
         onUnpublish={onUnpublishTool}
       />
-      <h3>Warned and banned publishers ({records.length})</h3>
+      <h3>
+        Warned and banned publishers
+        {recordsUnread ? "" : ` (${records.length})`}
+      </h3>
+      {recordsUnread && (
+        <p className={c("error small")} role="alert">
+          Couldn't read who is warned or banned. Reload the page to try again.
+        </p>
+      )}
       <RecordsGrid rows={records} onLift={onLift} />
     </Card>
   );

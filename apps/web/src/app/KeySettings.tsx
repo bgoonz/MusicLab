@@ -5,6 +5,7 @@ import type {
   ServerStatus,
 } from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
+import type { Payer } from "./ai-payer";
 import { maskKey } from "../services/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "./classes";
@@ -26,6 +27,8 @@ interface KeySettingsProps {
   free?: FreeStatus | null;
   freeOffer?: FreeOffer | null;
   onSave: (key: string) => Promise<void>;
+  /** Who the musician chose to pay for AI: adding a key doesn't change that. */
+  payer: Payer | null;
   onRemove: () => Promise<void>;
   /** Shown as a dialog unless inline (the settings page). */
   onClose?: () => void;
@@ -40,6 +43,7 @@ export function KeySettings({
   free,
   freeOffer,
   onSave,
+  payer,
   onRemove,
   onClose,
   inline,
@@ -106,7 +110,16 @@ export function KeySettings({
     setDraft("");
     setMessage({
       tone: "good",
-      text: t("Saved. Tools are now generated with your key."),
+      text:
+        payer === "credits"
+          ? t(
+              "Saved. AI requests still use your paid credits. To use your key, choose it in Options.",
+            )
+          : payer === "free"
+            ? t(
+                "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.",
+              )
+            : t("Saved. Tools are now generated with your key."),
     });
   }
 

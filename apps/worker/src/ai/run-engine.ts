@@ -247,6 +247,7 @@ export function createRunEngine({
       model?: string;
       effort?: Effort;
       payWith?: "free" | "credits";
+      ownKey?: boolean;
       autoModel?: boolean;
       runId?: string;
       /** How the app saves the result (JSON), when the run may outlive its page. */
@@ -293,10 +294,12 @@ export function createRunEngine({
     // Free AI can't pay for this: credits do, for someone who chose "free" too, which means free first
     // (Bryan, 30 December: "it should automatically switch to paid credits if they have credits").
     // The app's order as well (apps/web ai-payer.ts). With too few credits (`ready` in /free/status)
-    // "free" still hears why free AI can't pay.
+    // "free" still hears why free AI can't pay. So does someone with a key of their own, which comes before credits:
+    // it is only in the app, which then sends the request with it.
     if (
       !begun.ok &&
       begun.reason !== "busy" &&
+      !chosen?.ownKey &&
       billingFor(uid) &&
       deps.ledger &&
       (chosen?.payWith !== "free" ||

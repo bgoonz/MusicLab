@@ -10,6 +10,9 @@ const DELETE = Symbol("deleteField");
 let auto = 0;
 const reads = vi.fn();
 let beforeCommit = () => {};
+/** Offline: a write is applied here at once, and its promise never settles. */
+let offline = false;
+const answered = () => (offline ? new Promise<void>(() => {}) : undefined);
 
 type Ref = { path: string; id: string };
 type Col = { col: string };
@@ -44,7 +47,12 @@ vi.mock("firebase/firestore", () => {
     },
     orderBy: (field: string, dir: "asc" | "desc" = "asc") => ({ field, dir }),
     query: (col: Col, order?: Query["order"]): Query => ({ ...col, order }),
-    getDoc: async (ref: Ref) => snap(ref),
+    getDoc: async (ref: Ref) => {
+      // Offline, only what this device has read before can be read.
+      if (offline && ref.path.includes("/run-") && !store.has(ref.path))
+        throw new Error("client is offline");
+      return snap(ref);
+    },
     getDocs: async (q: Query) => {
       reads(q.col);
       const prefix = `${q.col}/`;
@@ -63,10 +71,13 @@ vi.mock("firebase/firestore", () => {
       }
       return { docs };
     },
-    updateDoc: async (ref: Ref, fields: Record<string, unknown>) =>
-      apply(ref.path, fields),
+    updateDoc: async (ref: Ref, fields: Record<string, unknown>) => {
+      apply(ref.path, fields);
+      await answered();
+    },
     deleteDoc: async (ref: Ref) => {
       store.delete(ref.path);
+      await answered();
     },
     setDoc: async (ref: Ref, data: Record<string, unknown>) => {
       store.set(ref.path, structuredClone(data));
@@ -98,6 +109,7 @@ vi.mock("firebase/firestore", () => {
               code: "permission-denied",
             });
           for (const op of ops) op();
+          await answered();
         },
       };
     },
@@ -267,5 +279,43 @@ describe("a version saved by more than one device (NewVersion.versionId)", () =>
       throw new Error("offline");
     };
     await expect(repo().addVersion(input)).rejects.toThrow("offline");
+  });
+});
+
+describe("offline (Firestore)", () => {
+  it("goes on once each write is queued, and still waits for the server where that matters", async () => {
+    store.clear();
+    offline = true;
+    try {
+      const tools = new FirestoreToolRepository({} as never, "uid-1", 5);
+      const add = (label: string) =>
+        tools.addVersion({ tool: tool("drill-1"), label, kind: "created" });
+      await add("v1");
+      const { version } = await add("v2");
+      await tools.keepOnly("drill-1", version.id);
+      expect(await tools.versions("drill-1")).toHaveLength(1);
+      // A hosted build's own version can't be looked up first, and is queued all the same.
+      await tools.addVersion({
+        versionId: "run-1",
+        tool: tool("drill-1"),
+        label: "v3",
+        kind: "changed",
+      });
+      expect(await tools.versions("drill-1")).toHaveLength(2);
+      await tools.trash("drill-1");
+      await tools.restore("drill-1");
+      expect(await tools.get("drill-1")).not.toBeNull();
+      let saved = false;
+      void tools
+        .untilSaved()
+        .trash("drill-1")
+        .then(() => (saved = true));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(saved).toBe(false);
+      await tools.remove("drill-1");
+      expect(store.size).toBe(0);
+    } finally {
+      offline = false;
+    }
   });
 });

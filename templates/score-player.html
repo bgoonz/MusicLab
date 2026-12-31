@@ -652,14 +652,18 @@
   /** Keep the score that's open under Your scores: a new item, or in place of `same`. */
   async function keep(same) {
     const mine = open;
+    // Before iOS 16.4 the browser can't zip: kept as it is there.
+    const zips = typeof CompressionStream === "function";
     const item = {
       name: $("title").textContent,
       data: practice(),
-      file: await gzip(sheet.xml),
-      fileName: `${sheet.fileName}.gz`,
-      fileType: "application/gzip",
+      fileName: zips ? `${sheet.fileName}.gz` : sheet.fileName,
+      fileType: zips ? "application/gzip" : "application/xml",
     };
     try {
+      item.file = zips
+        ? await gzip(sheet.xml)
+        : new TextEncoder().encode(sheet.xml);
       const kept = await (same ? shelf.update(same, item) : shelf.add(item));
       mine.id = kept.id;
       delete mine.sample;
@@ -681,10 +685,13 @@
       .pipeThrough(new CompressionStream("gzip"));
     return new Uint8Array(await new Response(stream).arrayBuffer());
   }
-  const gunzip = (blob) =>
-    new Response(
+  async function gunzip(blob) {
+    const [a, b] = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+    if (a !== 0x1f || b !== 0x8b) return blob.text();
+    return new Response(
       blob.stream().pipeThrough(new DecompressionStream("gzip")),
     ).text();
+  }
 
   // ---- Samples: the free scores that come with Practice Lab, and one short two-part tune ----
   const KINDS = { piano: "piano", voice: "songs" }; // the rest are strings

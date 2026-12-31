@@ -16,7 +16,7 @@ import {
   type FilesState,
 } from "./location";
 import { eligibleFiles } from "./eligible";
-import { readEntry } from "./read-entry";
+import { cloudProblem, readEntry } from "./read-entry";
 import type { FileEntry, FileStore } from "./store";
 import { useAllFiles, useFilesState } from "./useFiles";
 import styles from "./pick.module.css";
@@ -136,18 +136,27 @@ export function PickFileDialog({
     });
   }, [eligible, query]);
 
+  // A cloud file can take a while: closed meanwhile, it opens nothing.
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => void (live.current = false);
+  }, []);
+
   async function choose(entry: FileEntry) {
     if (!store) return;
     const key = [...entry.path, entry.name].join("/");
     setBusy(key);
     setProblem("");
     try {
-      onPick(await readEntry(store, entry));
-    } catch {
+      const file = await readEntry(store, entry);
+      if (live.current) onPick(file);
+    } catch (error) {
       setProblem(
-        t("“{name}” couldn't be opened. It may have been moved.", {
-          name: entry.name,
-        }),
+        cloudProblem(error, entry.name) ??
+          t("“{name}” couldn't be opened. It may have been moved.", {
+            name: entry.name,
+          }),
       );
     } finally {
       setBusy(null);
@@ -334,7 +343,8 @@ export function usePickFile(title?: string) {
 
   const finish = (picked: Picked | null) => {
     asking?.resolve(picked);
-    setAsking(null);
+    // Only its own: a later question may be open by now.
+    setAsking((now) => (now === asking ? null : now));
   };
 
   const dialog = asking ? (

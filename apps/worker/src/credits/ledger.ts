@@ -25,6 +25,9 @@ import type { D1Database } from "../ai/store";
  *   is a build whose host stopped half-way (`interrupted`, ai/build-host.ts).
  */
 
+/** Longer than Stripe goes on sending a notice nobody answered. */
+const STRIPE_RETRY_MS = 5 * 24 * 60 * 60_000;
+
 export const HOLD_TIMEOUT_MS = 15 * 60_000;
 
 /** A refund request to check in Stripe first (requestRefundCheck): `check:<payment>:<cents or by-hand>:<key>`. */
@@ -294,7 +297,7 @@ export class CreditLedger {
     const setAside = results.filter(
       ({ id }) => !id.startsWith(REFUND_CHECK_PREFIX),
     );
-    const waiting = await this.setAsideMicro(refund.uid);
+    const waiting = await this.setAsideMicro(refund.uid, refund.now);
     const refunded =
       setAside.reduce((sum, r) => sum + r.amountMicro, 0) - waiting;
     const match = setAside.find(
@@ -821,14 +824,21 @@ export class CreditLedger {
   /**
    * Credit a refund request took off the balance (`refund-request:<id>`) that no card refund has
    * accounted for yet: the request's adjustments, less what `charge.refunded` has since put back to
-   * take under the payment's own ref (`refund-request:matched:…`). Never below zero.
+   * take under the payment's own ref (`refund-request:matched:…`). Never below zero, and never more than the
+   * requests still open or closed in the last few days: one closed by hand and paid back outside Stripe has no
+   * card refund coming, while one refunded there can be told late (Stripe tries for about three days).
    */
-  async setAsideMicro(uid: string): Promise<number> {
+  async setAsideMicro(uid: string, now: number): Promise<number> {
     const row = await this.db
       .prepare(
-        "SELECT COALESCE(SUM(-amount_micro), 0) AS total FROM credit_entries WHERE uid = ?1 AND ref LIKE 'refund-request:%'",
+        `SELECT MIN(
+           (SELECT COALESCE(SUM(-amount_micro), 0) FROM credit_entries WHERE uid = ?1 AND ref LIKE 'refund-request:%'),
+           (SELECT COALESCE(SUM(-e.amount_micro), 0) FROM refund_requests r
+              JOIN credit_entries e ON e.uid = ?1 AND e.ref = 'refund-request:' || r.id
+             WHERE r.uid = ?1 AND (r.status = 'open' OR r.done_at >= ?2))
+         ) AS total`,
       )
-      .bind(uid)
+      .bind(uid, now - STRIPE_RETRY_MS)
       .first<{ total: number }>();
     return Math.max(0, row?.total ?? 0);
   }

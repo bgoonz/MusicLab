@@ -29,6 +29,8 @@ export interface GenerateOptions {
   replace?: boolean;
   /** The app's id for this request: the Worker keeps its result, so a broken stream can be recovered. */
   runId?: string;
+  /** Free AI couldn't pay, so the musician's own key does: the Worker never has this request (free-then-key.ts). */
+  onOwnKey?: () => void;
 }
 
 /**
