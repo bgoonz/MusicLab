@@ -1,4 +1,5 @@
 import { defineConfig, type UserConfig } from "vite";
+import { leanZod } from "../../packages/protocol/lean-zod.ts";
 import { APP_ORIGINS } from "./config.mjs";
 import { partFiles } from "./parts-plugin.ts";
 import { soundVersions } from "./sound-versions.mjs";
@@ -35,7 +36,7 @@ const shared = {
 
 export default defineConfig({
   ...shared,
-  plugins: [partFiles(shared)],
+  plugins: [leanZod(), partFiles(shared)],
   build: {
     ...shared.build,
     // The production build goes elsewhere so it never replaces what the local sandbox serves.
