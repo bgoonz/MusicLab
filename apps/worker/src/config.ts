@@ -120,7 +120,9 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
   // The budget for Song Studio's notes is counted in songs of about 1.5 cents. With a model for each part a song costs more, so
   // the same money is fewer songs, every song counted as the dear kind.
   const notesParts = String(env.NOTES_PARTS ?? "").trim() === "1";
-  const notesCost = notesParts ? Math.max(1, number("NOTES_PARTS_COST", 4)) : 1;
+  const notesCost = notesParts
+    ? Math.max(1, number("NOTES_PARTS_COST", 10))
+    : 1;
   const tiers = parseTiers(
     String(
       env.FREE_TIERS ??

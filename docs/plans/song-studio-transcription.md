@@ -351,24 +351,26 @@ The credits (About, Sound credits, and beside "Notes by") show once the Worker s
 | 2 minutes, Tsumugi left out | 35.8 s | 137.3 s | MuScriptor wrote all three parts, and `fellBack` says so |
 
 The cold start was about 100 s, against 14 s for MuScriptor alone on 20 December; it was each image's first day, so it may shorten. Not tried on Modal: stopping Dettato's voice
-when a singer is heard. **The bill isn't in yet**, so the cost below is still the estimate and `NOTES_PARTS_COST` isn't set from it.
+when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts included.
 
 ### Cost and wait
 
-- **Estimate for a 5-minute song with every part: 6 to 7 cents, above the 3 to 4 Bryan approved.** That figure was Dettato's and Tsumugi's 190 s alone. MuScriptor's voice and beat add about
-  100 s, and each machine about 25 s to start; MuScriptor's then waits 30 s for the next song, as today. A 2-minute song: about 3 cents. The run replaces these.
-  **If the measured song is above 4 cents, stop and tell Bryan the number first.**
+- **A 5-minute song with every part: 7.2 cents, billed. A 2-minute one with keys, bass and drums: 2.2 cents**, against 0.9 with MuScriptor alone. Live, about 0.5 comes on top: MuScriptor's machine
+  waits 30 s for the next song. Bryan approved 3 to 4 cents, which was Dettato's and Tsumugi's work alone: **he is asked whether to go on at this cost.**
+- The 5-minute song had no singer that MuScriptor heard, so Dettato's voice ran to its end: the dear case. With one it is stopped early, up to about 1.2 cents less.
 - All machines start together, so the wait is the longest of them, about 2 minutes instead of 5. Bryan asked for Dettato's voice to run beside its guitar; it is stopped as soon as MuScriptor hears a
   singer, which saves up to a cent. Starting it only when no singer is heard would save it always and make those songs about 90 s slower.
-- **The monthly budget isn't raised:** with `NOTES_PARTS` on, `NOTES_MONTHLY_MAX` and `NOTES_DAILY_MAX` count each song as `NOTES_PARTS_COST` (4, in `apps/worker/src/settings.ts`): 500 songs a month
-  and 50 a day. Set it again from the run. The $20 limit at Modal stays.
-- **Tests on Modal: $1.83 left** of Bryan's $2: the 30 December test was billed 16 cents (`modal billing report --start 2026-12-30 -r h`). Temporary `modal run` only.
+- **The monthly budget isn't raised.** With `NOTES_PARTS` on, every song counts as `NOTES_PARTS_COST` (10, in `apps/worker/src/settings.ts`): **200 songs a month and 20 a day for everyone**, instead of
+  2,000 and 200. The longest song allowed (6.5 minutes, every part, no singer) is about 9.3 cents, worked out from the bill, so 200 of them are $18.60, under Modal's $20 limit, which separation shares.
+  Chosen because it needs no new data: it also counts a cheap song as a dear one. Counting by length and parts would allow more songs, but the ticket is given before the Worker
+  knows either, so the app would have to say and the service check it. Worth building if 200 a month turns out too few.
+- **Tests on Modal: $1.73 left** of Bryan's $2 (16.3 cents billed on 30 December, 10.3 on 31 December). Temporary `modal run` only.
 - Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
 
 ### Steps
 
 1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
-2. ~~The timed run.~~ Done; its bill, then the drums question and the cost to Bryan.
+2. ~~The timed run and the budget count.~~ Done. Bryan: whether to go on at 7.2 cents, then whose drums.
 3. `npm run checks`; the Song Studio browser tests; a rollback row.
 4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 

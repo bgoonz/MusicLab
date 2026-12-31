@@ -20,10 +20,10 @@ export const FIXED_SETTINGS = {
   // reads this line.
   INDEXNOW_KEY: "fa1fd02abd93888cd65b992868737663",
 
-  // How many ordinary songs one costs with a model for each part (NOTES_PARTS), so how far NOTES_MONTHLY_MAX and
-  // NOTES_DAILY_MAX shrink. 4 is an estimate, 6 cents against 1.5: set it again from the timed run
-  // (docs/plans/song-studio-transcription.md).
-  NOTES_PARTS_COST: "4",
+  // With a model for each part (NOTES_PARTS), how many of NOTES_MONTHLY_MAX's and NOTES_DAILY_MAX's songs each song counts as:
+  // 10 is 200 a month and 20 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is
+  // about 9.3 cents, so 200 of them stay under $20 (docs/plans/song-studio-transcription.md).
+  NOTES_PARTS_COST: "10",
 
   // Held from the free budget while a build runs; the real cost is charged when it ends. A first Opus build
   // measured $0.66 on 2026-11-30, so this holds a little more than that.
