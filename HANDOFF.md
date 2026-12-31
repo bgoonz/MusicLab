@@ -38,18 +38,16 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+## Latest — A routine made offline keeps its steps (`claude/offline-routine-steps`, 31 December)
 
-- **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
-  (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
-- **A payment refunded while a bank's inquiry on it is open** no longer comes back as credit too when the inquiry closes (Bryan's yes, 31 December).
-  `routes/stripe-webhook.ts`, `credits/ledger.ts`, `credits/payments.ts`; tried with simulated payments, not in Stripe. No migration.
-
-Parts **worker, app**, independent of each other: either can go back alone. Not live until `land` writes its rollback row.
-**Next:** land it before free builds, background builds and Song Studio's models, which each add to the start-up code. The bug hunt's deciding broad pass (twelve readers) follows.
+Signed in with no connection, someone makes a routine and adds steps: when the connection came back the routine could arrive without them, unsaid. The steps were sent before the routine itself had reached the account, which answered
+"no longer available", and that was taken as final. Now they stay on the device and go again once the routine is there (`services/practice/routine-edits.ts`); a routine really deleted elsewhere still drops its waiting edit.
+Shown against the Firestore emulator (`npm run test:rules`), where it failed before. Part **app** only; no stored data, rule or limit changes. Found by the bug hunt's tenth pass; the rest of round 10 is on `claude/bug-hunt-round-10`.
+**Next:** land it, then round 10.
 
 ## Recent
 
+- 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 ## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
 
