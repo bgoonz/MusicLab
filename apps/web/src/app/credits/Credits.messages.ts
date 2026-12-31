@@ -89,7 +89,7 @@ export const BILLING = {
       ),
       msg("**Then your plan's free allowance.**"),
       msg(
-        "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and can add credits to carry on.",
+        "**Then credits**, for building and changing tools and drawing their pictures, lesson notes and the planner, page help (also with your own key), and the live-lesson relay when a direct call can't connect. Each request uses credits according to the model and how much work it does, and a request that fails uses none. If your credits run out part-way through a build, you pay for the part that was done, and our free AI budget finishes your tool. When it has no room left, you can add credits to carry on.",
       ),
     ],
   },

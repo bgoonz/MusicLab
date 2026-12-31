@@ -22,6 +22,12 @@ import { PAID_UNCHARGED_DAILY_LIMIT, utcDay } from "../credits/ledger";
 import { CONTENT_REFUSED, classifyRefusal, upstreamReason } from "./refusals";
 import { type Env, type RunContext, APP_CHECK_FAILED } from "../app-context";
 import type { HeldFree, HeldPaid } from "./build-host";
+import {
+  FINISHING_FREE,
+  finishFree,
+  type Finishing,
+  type TakePurse,
+} from "./finish-free";
 
 /**
  * The run engine: every AI request goes through here, free (`run`) or paid with credits (`paidRun`). It takes
@@ -169,6 +175,17 @@ interface RunLimits {
  */
 export const paidRuns = new WeakSet<ChatModel>();
 
+/** A paid build stopped because the person's credit, not our own limit, ran out. */
+const ranShort = (
+  error: unknown,
+  limits: RunLimits | undefined,
+  signal: AbortSignal,
+): error is CostLimitError =>
+  Boolean(limits?.balanceLimited) &&
+  error instanceof CostLimitError &&
+  !error.dropped &&
+  !signal.aborted;
+
 function metered(chat: ChatModel, limits?: RunLimits) {
   const totals = { costUsd: 0, unknown: false, unknownUsd: 0 };
   // Why the cost became unknown (a call that failed part-way), to say so instead of "cost limit".
@@ -258,6 +275,7 @@ export function createRunEngine({
       signal: AbortSignal,
       send: (event: E) => Promise<unknown>,
       auto: AutoOptions,
+      carryOn?: BuildDraft,
     ) => Promise<WorkResult<E>>,
     failure: string,
     /** For a fix: the tier of the model that made the tool being fixed. */
@@ -272,6 +290,8 @@ export function createRunEngine({
       runId?: string;
       /** How the app saves the result (JSON), when the run may outlive its page. */
       keep?: string;
+      /** The month's shared pool, to finish a build whose credits run out; absent when it may not pay for this one. */
+      pool?: TakePurse;
     },
   ) {
     const uid = c.get("uid");
@@ -420,6 +440,53 @@ export function createRunEngine({
     );
   }
 
+  /** The slot of the free run a paid build is being finished by, so a newer request can take it. */
+  type Slot = { uid: string; runId: string };
+
+  /**
+   * The account's own free budget, to finish a build whose credits ran out: a free build like any other (its count,
+   * the month's budget, the one-at-a-time slot), on the model free builds use.
+   */
+  const accountPurse =
+    (uid: string, slot: Slot): TakePurse =>
+    async () => {
+      const id = newId();
+      const at = now();
+      const { period, capMicro } = budgetPeriod(config, at);
+      const reserveMicro = toMicro(config.reserveUsd);
+      const run = { id, uid, kind: "build" as const, period, reserveMicro };
+      const begun = await store.begin({
+        ...run,
+        capMicro,
+        limits: config.limits,
+        now: at.getTime(),
+      });
+      if (!begun.ok) return null;
+      slot.runId = id;
+      const { builds } = await store.usage(uid).catch(() => ({ builds: 0 }));
+      const tier = tierFor(config.tiers, builds);
+      const { model: chat, totals } = metered(deps.chat);
+      return {
+        tier,
+        chat,
+        settle: async ({ ok, title, model, outputHash, error }, cut) => {
+          slot.runId = "";
+          const known = toMicro(totals.costUsd);
+          await store.finish({
+            ...run,
+            costMicro:
+              cut || totals.unknown ? Math.max(reserveMicro, known) : known,
+            ok,
+            model: model ?? tier.model,
+            ...(title ? { title } : {}),
+            ...(outputHash ? { outputHash } : {}),
+            ...(ok ? {} : { error: upstreamReason(error) }),
+            now: now().getTime(),
+          });
+        },
+      };
+    };
+
   /** Tell the run's host (build-host.ts), if it has one, what to release should it stop half-way. */
   async function hostHears(
     held: HeldFree | HeldPaid,
@@ -450,6 +517,7 @@ export function createRunEngine({
       signal: AbortSignal,
       send: (event: E) => Promise<unknown>,
       auto: AutoOptions,
+      carryOn?: BuildDraft,
     ) => Promise<WorkResult<E>>,
     failure: string,
     requested:
@@ -459,6 +527,7 @@ export function createRunEngine({
           autoModel?: boolean;
           runId?: string;
           keep?: string;
+          pool?: TakePurse;
         }
       | undefined,
     /**
@@ -582,24 +651,84 @@ export function createRunEngine({
       !options.model && requested?.autoModel
         ? { candidates: autoCandidates(allowed), fallback: model, allowed }
         : false;
+    const limits: RunLimits = {
+      stopAtUsd: holdUsd / 2,
+      unknownCallUsd: holdUsd / 4,
+      maxTokens: options.maxTokens ?? config.billing.paidMaxTokens,
+      balanceLimited: Boolean(
+        options.holdUpToUsd && holdMicro < toMicro(options.holdUpToUsd),
+      ),
+    };
+    // Its credits run out part-way: our free budget finishes it, the account's own first, then the month's pool.
+    const finishing: Finishing = { purse: null, working: false, afresh: false };
+    const slot: Slot = { uid, runId: "" };
+    const startedAt = Date.now();
+    const deadlineMs = deps.runDeadlineMs ?? RUN_DEADLINE_MS;
+    const orFinish: typeof work = async (tier, chat, signal, send, auto) => {
+      try {
+        return await work(tier, chat, signal, send, auto);
+      } catch (error) {
+        if (!config.billing.finishFree || !ranShort(error, limits, signal))
+          throw error;
+        // Less than two of the twelve minutes left is too little to finish in.
+        const timeLeftMs = deadlineMs * 0.97 - (Date.now() - startedAt);
+        if (timeLeftMs < deadlineMs / 6) throw error;
+        return finishFree({
+          short: error,
+          purses: [
+            accountPurse(uid, slot),
+            ...(requested?.pool ? [requested.pool] : []),
+          ],
+          signal,
+          timeLeftMs,
+          finishing,
+          onStart: () =>
+            send({ type: "status", message: FINISHING_FREE } as unknown as E),
+          build: (purse, signal, draft) =>
+            work(
+              purse.tier,
+              purse.chat,
+              signal,
+              // The line above stays until it is done.
+              async (event) =>
+                event.type === "status" ? undefined : send(event),
+              false,
+              draft,
+            ),
+        });
+      }
+    };
     c.header("X-Paid", "1");
     return respond(
       c,
       tier,
-      work,
+      orFinish,
       failure,
       holdMicro,
       async (outcome, costMicro, upstreamMicro) => {
+        const { purse, afresh } = finishing;
+        // Before the credits, and never in their way: unsettled, it goes on counting all it set aside.
+        await purse
+          ?.settle(outcome, finishing.working)
+          .catch((error: unknown) =>
+            console.error("finish not settled", (error as Error).message),
+          );
+        // Built again from the start: what the credits' part cost isn't charged, as when nobody finishes it.
+        const free = Boolean(purse && outcome.ok && afresh);
         // `late`: if the hold expired meanwhile, a delivered result is still charged (capped at the hold).
         // The buyer pays only the known cost; `upstreamMicro` also counts calls whose cost wasn't reported.
         const settled = await ledger.settle({
           id: holdId,
           costMicro,
           upstreamMicro,
-          ok: outcome.ok,
+          ok: outcome.ok && !free,
           now: now().getTime(),
           late: true,
-          ...(outcome.reason ? { reason: outcome.reason } : {}),
+          ...(free
+            ? { reason: "credits_short_no_draft" }
+            : outcome.reason
+              ? { reason: outcome.reason }
+              : {}),
         });
         if (!outcome.ok || !settled) return undefined;
         const balance = await ledger.balance(uid).catch(() => null);
@@ -613,19 +742,13 @@ export function createRunEngine({
             ? { balanceCredits: credits(Math.max(0, balance.availableMicro)) }
             : {}),
           ref: holdId,
+          ...(purse ? { finishedFree: true as const } : {}),
         } satisfies RunCost;
       },
-      {
-        stopAtUsd: holdUsd / 2,
-        unknownCallUsd: holdUsd / 4,
-        maxTokens: options.maxTokens ?? config.billing.paidMaxTokens,
-        balanceLimited: Boolean(
-          options.holdUpToUsd && holdMicro < toMicro(options.holdUpToUsd),
-        ),
-      },
+      limits,
       deps.paidChat ?? deps.chat,
       true,
-      undefined,
+      slot,
       auto,
       requested?.runId,
       requested?.keep,
@@ -642,6 +765,7 @@ export function createRunEngine({
       signal: AbortSignal,
       send: (event: E) => Promise<unknown>,
       auto: AutoOptions,
+      carryOn?: BuildDraft,
     ) => Promise<WorkResult<E>>,
     failure: string,
     reserveMicro: number,
@@ -748,14 +872,18 @@ export function createRunEngine({
       // The work's last event, held back until the run has settled so it can say what it cost.
       let finalLater: E | undefined;
       const lostSlot = async () => {
-        if (!slot || replaced || watchAbort.signal.aborted) return replaced;
+        if (!slot?.runId || replaced || watchAbort.signal.aborted)
+          return replaced;
+        const held = slot.runId;
         let mine = true;
         try {
-          mine = await store.owns(slot.uid, slot.runId);
+          mine = await store.owns(slot.uid, held);
         } catch {
           mine = true;
         }
-        if (mine || watchAbort.signal.aborted) return false;
+        // Not held any more: a free finish gave its slot back itself while this was being read.
+        if (mine || watchAbort.signal.aborted || slot.runId !== held)
+          return false;
         replaced = true;
         controller.abort();
         return true;
@@ -846,13 +974,7 @@ export function createRunEngine({
         } else if (cancelled) {
           errorCode = "cancelled";
           outcome = { ok: false, error: "Cancelled" };
-        } else if (
-          paid &&
-          limits?.balanceLimited &&
-          error instanceof CostLimitError &&
-          !error.dropped &&
-          !controller.signal.aborted
-        ) {
+        } else if (paid && ranShort(error, limits, controller.signal)) {
           // Ran short of the credit it could hold: stop here, keep the draft, say how to carry on. With
           // nothing to carry on from (its answer was cut off), it isn't charged: it starts again.
           errorCode = CREDITS_SHORT_CODE;
@@ -938,9 +1060,9 @@ export function createRunEngine({
           settleFailure = error ?? new Error("settle failed");
           return undefined;
         });
+        // What it really cost, read after settling; nothing when it couldn't be read (fail-soft).
+        const cost = isRunCost(settledWith) ? settledWith : undefined;
         if (outcome.ok && finalLater) {
-          // What it really cost, read after settling; nothing when it couldn't be read (fail-soft).
-          const cost = isRunCost(settledWith) ? settledWith : undefined;
           await send({ ...finalLater, ...(cost ? { cost } : {}) }).catch(
             () => {},
           );
@@ -962,7 +1084,11 @@ export function createRunEngine({
                 ...(errorCode ? { errorCode } : {}),
                 // A failed settle charged nothing: the hold is released when it expires.
                 chargedMicro:
-                  paid && outcome.ok && !settleFailure ? costMicro : 0,
+                  paid && outcome.ok && !settleFailure
+                    ? cost?.paid
+                      ? cost.chargedMicro
+                      : costMicro
+                    : 0,
               },
               now().getTime(),
             )

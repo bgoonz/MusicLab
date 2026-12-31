@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
+
+Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
+it counts as a free build. With no room in either, today's rule stays. [The rules, cost and words](docs/plans/finish-from-free-budget.md). At most $125 a month, as before: no new pot. Parts **worker,app**, no migration.
+It is the last part of `claude/ai-builds-31-december`, so it can be left out. No paid call was made. [Its switch](docs/rollback.md#finish-free): `FINISH_FREE`. **Next:** Bryan's yes to the new Terms sentences (in the plan), then it lands.
+
 ## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
 
 Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:

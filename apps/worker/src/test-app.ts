@@ -448,6 +448,7 @@ export const BILLING: FreeConfig["billing"] = {
   live: true,
   holdUsd: 1,
   buildHoldUsd: 2,
+  finishFree: true,
   automaticTax: false,
   appCheck: false,
   turnHourUsd: 1,

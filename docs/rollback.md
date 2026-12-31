@@ -76,6 +76,10 @@ cd .claude/worktrees/notes-rollback && ~/.local/bin/modal deploy services/transc
 
 `~/.local/bin/modal app history practice-lab-notes` lists the versions and their commits.
 
+<a id="finish-free"></a>**Our free budget finishing a build whose credits ran out, off.** Set `FINISH_FREE: "false"` in `apps/worker/src/settings.ts` and land part worker. In a hurry, add a variable `FINISH_FREE` = `false` in the
+Cloudflare dashboard (it wins, until the next deploy drops it), and land the line soon. Such a build then stops, charges the part done and asks for credits, as before 31 December. If it stays off, revert the merge too (`worker,app`): the Terms, Pricing,
+Settings and "How free AI works" promise it. Nothing stored needs undoing.
+
 **Firestore rules.** Consult the row for the previous rules revision and the clients that depend on it. Rules have no deploy marker.
 
 **Code.** A rollback of the site doesn't change `main`. If the change itself is wrong, `git revert`

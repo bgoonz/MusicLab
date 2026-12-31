@@ -1,4 +1,4 @@
-import { intlLocale } from "../i18n";
+import { intlLocale, t } from "../i18n";
 import type { RunCost } from "@practice-lab/protocol";
 
 const plural = (n: number, word: string) =>
@@ -16,10 +16,16 @@ export function describeCost(cost: RunCost | undefined): string | null {
       cost.balanceCredits === undefined
         ? ""
         : ` · ${plural(cost.balanceCredits, "credit")} left`;
-    if (cost.chargedMicro <= 0) return `No credits were used.${left}`;
+    if (cost.chargedMicro <= 0)
+      return cost.finishedFree
+        ? t("Our free budget built your tool: no credits were used.")
+        : `No credits were used.${left}`;
     const spent =
       cost.credits < 1 ? "under 1 credit" : plural(cost.credits, "credit");
-    return `Cost ${spent}${left}`;
+    const line = `Cost ${spent}${left}`;
+    return cost.finishedFree
+      ? `${line}. ${t("Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.")}`
+      : line;
   }
   if (cost.kind === "build")
     return cost.buildsLeft === undefined
@@ -46,6 +52,10 @@ interface CostState {
   earlierCosts?: RunSpend[];
 }
 
+/** Whether our free budget finished this build, or a fix of it, after the credits ran out. */
+const finishedFree = (spends: RunSpend[]) =>
+  spends.some(({ cost }) => cost.paid && cost.finishedFree);
+
 /** What an automatic fix carries over: everything its build has cost so far. */
 export function costsSoFar(state: CostState): RunSpend[] {
   return [
@@ -59,7 +69,8 @@ export function costsSoFar(state: CostState): RunSpend[] {
  * Free ones add nothing to a paid one; with nothing paid, the last says what it was.
  */
 export function totalCost(state: CostState): RunCost | undefined {
-  const paid = costsSoFar(state)
+  const spends = costsSoFar(state);
+  const paid = spends
     .map(({ cost }) => cost)
     .filter((cost): cost is Extract<RunCost, { paid: true }> => cost.paid);
   const last = paid.at(-1);
@@ -68,6 +79,7 @@ export function totalCost(state: CostState): RunCost | undefined {
     ...last,
     credits: paid.reduce((sum, cost) => sum + cost.credits, 0),
     chargedMicro: paid.reduce((sum, cost) => sum + cost.chargedMicro, 0),
+    ...(finishedFree(spends) ? { finishedFree: true as const } : {}),
   };
 }
 
