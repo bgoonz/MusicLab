@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 8,
+    "version": 9,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -1960,25 +1960,25 @@
 
     /** One chip per string, highest string first as players number them; at least one stays on. */
     function buildStrings() {
-      const list = chosen[instrumentId];
       $("strings").replaceChildren(
         ...instrument.strings
           .map((name, string) => {
             const chip = document.createElement("label");
             const box = document.createElement("input");
             box.type = "checkbox";
-            box.checked = list.includes(string);
+            box.checked = chosen[instrumentId].includes(string);
             box.addEventListener("change", () => {
               const next = instrument.strings
                 .map((_, i) => i)
-                .filter((i) => (i === string ? box.checked : list.includes(i)));
+                .filter((i) =>
+                  i === string ? box.checked : chosen[instrumentId].includes(i),
+                );
               if (!next.length) {
                 box.checked = true;
                 return;
               }
               chosen[instrumentId] = next;
               persist();
-              buildStrings();
               next_();
             });
             chip.append(box, ` ${name}`);
@@ -2636,12 +2636,14 @@
       set: (value) => active?.assign?.[name]?.(value),
     });
 
-  function choose(name) {
-    if (!MODES[name] || name === stage.dataset.tool) return;
-    store.tool = name;
-    writeStore();
-    start(name);
-  }
+  // Pressed before the saved data is here: it waits, or the save would replace all of it.
+  const choose = (name) =>
+    loaded.then(() => {
+      if (!MODES[name] || name === stage.dataset.tool) return;
+      store.tool = name;
+      writeStore();
+      start(name);
+    });
   for (const button of switchButtons)
     button.addEventListener("click", () => choose(button.dataset.tool));
   // The copy of the switch in the Settings panel (it moves out of #stage, so listen on the document).

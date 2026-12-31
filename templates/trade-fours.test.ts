@@ -423,3 +423,40 @@ describe("Trade Fours: the band's chords while you play the notes", () => {
     expect(chords("Ab3")).toBe("Abmaj7 Abmaj7 Bbm7 Eb7");
   });
 });
+
+it("a setting changed before the saved ones came stays, and the others are not replaced by the defaults", () => {
+  const fields: Record<string, { value: string }> = {};
+  for (const id of ["mode", "bars", "level", "groove", "input", "startNote"])
+    fields[id] = { value: "" };
+  const values = {
+    mode: "echo",
+    bars: "1",
+    level: "1",
+    groove: "swing",
+    input: "tap",
+    startNote: "C",
+    bpm: 70,
+  };
+  for (const [id, value] of Object.entries(values))
+    if (fields[id]) fields[id].value = String(value);
+  const saves: object[] = [];
+  let arrive = (_: unknown) => {};
+  const persist = runScript(
+    `${["const options =", "let early =", "function persist(", "const opened =", "lab.load().then("].map((head) => cutScript("trade-fours.html", head)).join("\n")} return persist;`,
+    {
+      $: (id: string) => fields[id],
+      tempo: { value: 70 },
+      lab: standIn({
+        settings: { values, preset: false },
+        load: () => ({ then: (run: typeof arrive) => (arrive = run) }),
+        save: (data: object) => saves.push(data),
+      }),
+    },
+  ) as () => void;
+  fields.level!.value = "3";
+  persist();
+  expect(saves).toEqual([]);
+  arrive({ ...values, mode: "notes", groove: "funk", level: "2" });
+  expect(saves).toHaveLength(1);
+  expect(saves[0]).toMatchObject({ mode: "notes", groove: "funk", level: "3" });
+});

@@ -89,7 +89,7 @@ test("trade fours: Echo the notes starts every phrase on the same note and score
   await notes.press("Enter");
   await expect(notes).toHaveAttribute("aria-pressed", "true");
   await expect(frame.locator("#detail")).toHaveText(
-    "It plays 1 bar, starting on C. You play it back.",
+    "It plays 1 bar, starting on concert C. You play it back.",
   );
   await expect(frame.getByLabel("Starting note")).toBeVisible();
   await expect(frame.locator("#heard")).toBeVisible();
