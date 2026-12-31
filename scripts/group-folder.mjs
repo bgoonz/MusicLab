@@ -184,6 +184,16 @@ export function patterns(folder, moves, file, text) {
   return found;
 }
 
+/** The newer main's HANDOFF.md, with the entries only this branch has (not in the main it already holds) first under Latest. */
+export function handoffWith(own, was, now) {
+  const entries = (text) => text.split(/^(?=#{2,3} )/m).filter((part) => part.startsWith("### "));
+  const title = (entry) => entry.split("\n")[0];
+  const known = new Set([...entries(was), ...entries(now)].map(title));
+  const mine = entries(own).filter((entry) => !known.has(title(entry)));
+  if (!/^## Latest$/m.test(now)) throw new Error("HANDOFF.md has no line that is just ## Latest");
+  return now.replace(/^## Latest\n+/m, (heading) => heading + mine.map((entry) => `${entry.trimEnd()}\n\n`).join(""));
+}
+
 /** Says whether changing `file` would ship a part that this branch's commits don't already ship. */
 async function shipsMore() {
   const at = (name, sub) => pathToFileURL(resolve([`scripts/${name}`, `scripts/${sub}/${name}`].find((f) => existsSync(f)))).href;
@@ -271,6 +281,9 @@ async function run(command, folder, extra) {
   git("add", "--", ...new Set([...moves.values(), ...[...next.keys()].map((f) => moves.get(f) ?? f)]));
 }
 
-const [command, folder, extra] = process.argv.slice(2);
-if (["check", "moves", "refs"].includes(command)) await run(command, folder, extra);
+const [command, folder, extra, now] = process.argv.slice(2);
+if (command === "handoff") {
+  // handoff <this branch's> <the old main's> <the newer main's, changed in place>
+  writeFileSync(now, handoffWith(...[folder, extra, now].map((file) => readFileSync(file, "utf8"))));
+} else if (["check", "moves", "refs"].includes(command)) await run(command, folder, extra);
 else console.error("node scripts/group-folder.mjs check|moves|refs <folder>");

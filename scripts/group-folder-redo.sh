@@ -59,7 +59,16 @@ unpack "$newest" now
 grouped was & first=$!
 grouped now || { wait "$first" || true; exit 1; }
 wait "$first"
-grep "^look:" "$work/now.log" | grep -v "finds its own folder\|no such file" || true
+grep "^look:" "$work/now.log" | grep -v "finds its own folder\|no such file" | sort -u || true
+# Every landing adds an entry at the top of HANDOFF.md, so it would conflict each time: take the newer main's, with
+# this branch's own entries on top.
+git show HEAD:HANDOFF.md > "$work/own.md"
+node scripts/group-folder.mjs handoff "$work/own.md" "$work/was/HANDOFF.md" "$work/now/HANDOFF.md"
+cp "$work/own.md" "$work/was/HANDOFF.md"
+for side in was now; do
+  git -C "$work/$side" add -- HANDOFF.md
+  git -C "$work/$side" write-tree > "$work/$side.tree"
+done
 was=$(git commit-tree "$(cat "$work/was.tree")" -m was)
 now=$(git commit-tree "$(cat "$work/now.tree")" -m now)
 if ! merged=$(git merge-tree --write-tree --merge-base="$was" HEAD "$now"); then
