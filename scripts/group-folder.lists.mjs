@@ -53,7 +53,7 @@ export const LISTS = {
   },
   "apps/web/src/files": {
     groups: {
-      "top": "MyFilesPage MyFilesRow FileList size-text store layout flags useFiles useMyFilesHere empty-folders",
+      "top": "MyFilesPage MyFilesRow FileList size-text store layout flags useFiles useMyFilesHere empty-folders folder-names",
       "storage": "location browser-storage directory-store native-store remembered ChooseFolder usePick fake-directory fake-library",
       "connect": "ConnectDrive ConnectPage DriveBar FilesSync cloud-name drive-return just-signed-in account-files",
       "saving": "save offer announce SavedToast",
@@ -191,6 +191,16 @@ export const LISTS = {
       "export": "export-all import-tool move-again files standalone-document standalone-file zip",
     },
     edits: [
+      [
+        "apps/web/src/admin/change-log.ts|apps/web/src/admin/system/change-log.ts",
+        "library\\/YouTubeLibraryPage\\b",
+        "library\\/(your-tools\\/)?YouTubeLibraryPage\\b",
+      ],
+      [
+        "apps/web/src/admin/change-log.ts|apps/web/src/admin/system/change-log.ts",
+        "library\\/YourToolsPage\\b",
+        "library\\/(your-tools\\/)?YourToolsPage\\b",
+      ],
       [
         "apps/web/src/admin/system/change-log.ts|apps/web/src/admin/change-log.ts",
         "library\\/TemplatesPage\\b",
@@ -423,7 +433,14 @@ export const LISTS = {
       "metronome": "BeatLight click-track useSharedMetronome",
       "recording": "RecordingPanel recording remove-recording useRecorder useTranscriber auto-save",
     },
-    edits: [],
+    edits: [
+      [
+        "tests/e2e/lesson-echo.spec.ts|tests/e2e/practice/lesson-echo.spec.ts",
+        "live\\/useEchoWatch\\.ts",
+        "live\\/echo\\/useEchoWatch\\.ts",
+        "may be missing",
+      ],
+    ],
   },
   "apps/web/src/tool": {
     groups: {
