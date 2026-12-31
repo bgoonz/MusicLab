@@ -1,5 +1,9 @@
 import { backToRow } from "../app/motion";
-import type { TakeSummary, TakesState } from "@practice-lab/protocol";
+import {
+  composing,
+  type TakeSummary,
+  type TakesState,
+} from "@practice-lab/protocol";
 import { useEffect, useState } from "react";
 import { classes } from "../app/classes";
 import { formatTime } from "../services/takes";
@@ -13,7 +17,7 @@ const c = classes(styles);
 
 /**
  * Under a tool with "record": the takes it recorded on this device. The musician can play, rename,
- * save and delete them here whatever the tool does; nothing is uploaded.
+ * save and delete them here whatever the tool does; nothing leaves the device but a saved copy, when a cloud is connected in My files.
  */
 export function TakesPanel({
   host,
@@ -82,6 +86,8 @@ export function TakesPanel({
                   onChange={(event) => setDraft(event.target.value)}
                   onBlur={() => rename(take)}
                   onKeyDown={(event) => {
+                    // Enter and Escape for a word being composed don't end the name.
+                    if (composing(event)) return;
                     if (event.key === "Enter" || event.key === "Escape")
                       backToRow(event.currentTarget);
                     if (event.key === "Enter") rename(take);

@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { shareImage, usePageMeta } from "../app/page-meta";
@@ -199,11 +199,24 @@ export function TemplatesPage() {
       )}
 
       <div className={c("groups")} data-testid="all-templates">
-        {shownGroups.length === 0 && (
-          <EmptyState>
-            {t("No templates match “{query}”.", { query })}
-          </EmptyState>
-        )}
+        {/* Always here, so a screen reader says what a search finds. */}
+        <div
+          aria-live="polite"
+          className={shownGroups.length ? "sr-only" : undefined}
+        >
+          {shownGroups.length === 0 ? (
+            <EmptyState>
+              {t("No templates match “{query}”.", { query })}
+            </EmptyState>
+          ) : (
+            query &&
+            tn(
+              shownGroups.reduce((sum, g) => sum + g.templates.length, 0),
+              "{count} tool",
+              "{count} tools",
+            )
+          )}
+        </div>
         {shownGroups.map((group) => (
           <Section
             key={group.category}

@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import {
   useEffect,
   useRef,
@@ -83,7 +84,7 @@ export function BoundedNumber({
       onBlur={() => finish(draftRef.current ?? String(valueRef.current))}
       onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
         onKeyDown?.(event);
-        if (event.key === "Enter" && !event.defaultPrevented)
+        if (isEnter(event) && !event.defaultPrevented)
           event.currentTarget.blur();
       }}
     />

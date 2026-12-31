@@ -161,6 +161,7 @@ export function GuidePage() {
   const T = localize(GUIDES_PAGE);
   const { slug = "" } = useParams();
   const guide = guideBySlug(slug);
+  const shown = useListed();
   usePageMeta(
     guide ? `${t(guide.title)} · ${SITE_NAME}` : T.notFound.metaTitle,
     guide ? t(guide.summary) : "",
@@ -181,7 +182,11 @@ export function GuidePage() {
     );
   }
   const others = GUIDES.filter(
-    (g) => g.slug !== guide.slug && g.audience === guide.audience && listed(g),
+    (g) =>
+      g.slug !== guide.slug &&
+      g.audience === guide.audience &&
+      listed(g) &&
+      shown(g.slug),
   );
   return (
     <main className={c("page narrow guide")} data-testid="guide">

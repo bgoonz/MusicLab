@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { explainActionError } from "../app/load-state";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
+import { showUndo } from "../app/undo";
+import { t } from "../i18n";
 import {
   lessonScores,
   LESSON_SCORE_MAX,
@@ -74,9 +77,26 @@ export function LessonScores({
   }
 
   async function remove(score: ScoreRecord) {
-    await scores.remove(score.id);
+    setError("");
+    try {
+      await scores.remove(score.id);
+    } catch (problem) {
+      setError(explainActionError(t("Couldn't remove the score."), problem));
+      return;
+    }
     setList((current) => (current ?? []).filter((s) => s.id !== score.id));
     if (open === score.id) setOpen(null);
+    showUndo({
+      message: t('Removed "{name}".', { name: score.title }),
+      onUndo: async () => {
+        await scores.save(score);
+        setList((current) =>
+          [...(current ?? []).filter((s) => s.id !== score.id), score].sort(
+            (a, b) => a.createdAt - b.createdAt,
+          ),
+        );
+      },
+    });
   }
 
   const full = (list?.length ?? 0) >= LESSON_SCORE_MAX;

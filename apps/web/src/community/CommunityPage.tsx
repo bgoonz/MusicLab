@@ -540,60 +540,71 @@ export function CommunityPage() {
             </Text>
           )}
         </EmptyState>
-      ) : shown.length === 0 && tools ? (
-        <EmptyState>{t("No tools match.")}</EmptyState>
-      ) : (
+      ) : tools === null ? null : (
         <div className={c("results")}>
-          <p className={c("count")}>
-            {filtered
-              ? tn(
-                  shown.length,
-                  "{count} tool matches · {order}",
-                  "{count} tools match · {order}",
-                  {
-                    order:
-                      sort === "top" ? t("top rated first") : t("newest first"),
-                  },
-                )
-              : tn(
-                  shown.length,
-                  "{count} tool · {order}",
-                  "{count} tools · {order}",
-                  {
-                    order:
-                      sort === "top" ? t("top rated first") : t("newest first"),
-                  },
-                )}
-          </p>
-          <ul className={c("grid")} data-testid="community-list">
-            {visible.map((tool) => (
-              <CommunityCard
-                key={tool.id}
-                tool={tool}
-                drawing={images[tool.id]}
-                summary={ratings[tool.id]}
-                mine={tool.ownerId === user.id}
-                removing={removing === tool.id}
-                adding={adding.busy}
-                addError={
-                  addPressed?.id !== tool.id
-                    ? ""
-                    : addPressed.gone
-                      ? t('"{title}" isn\'t published any more.', {
-                          title: tool.title,
-                        })
-                      : adding.error
-                }
-                onAdd={() => void addToLibrary(tool)}
-                onUnpublish={() => void unpublish(tool)}
-                onDelete={
-                  tool.ownerId === user.id && libraryIds.has(tool.toolId)
-                    ? () => void deleteOriginal(tool)
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
+          {/* The same element whatever a search finds, so a screen reader says how many. */}
+          <div aria-live="polite">
+            {shown.length === 0 ? (
+              <EmptyState>{t("No tools match.")}</EmptyState>
+            ) : (
+              <p className={c("count")}>
+                {filtered
+                  ? tn(
+                      shown.length,
+                      "{count} tool matches · {order}",
+                      "{count} tools match · {order}",
+                      {
+                        order:
+                          sort === "top"
+                            ? t("top rated first")
+                            : t("newest first"),
+                      },
+                    )
+                  : tn(
+                      shown.length,
+                      "{count} tool · {order}",
+                      "{count} tools · {order}",
+                      {
+                        order:
+                          sort === "top"
+                            ? t("top rated first")
+                            : t("newest first"),
+                      },
+                    )}
+              </p>
+            )}
+          </div>
+          {shown.length > 0 && (
+            <ul className={c("grid")} data-testid="community-list">
+              {visible.map((tool) => (
+                <CommunityCard
+                  key={tool.id}
+                  tool={tool}
+                  drawing={images[tool.id]}
+                  summary={ratings[tool.id]}
+                  mine={tool.ownerId === user.id}
+                  removing={removing === tool.id}
+                  adding={adding.busy}
+                  addError={
+                    addPressed?.id !== tool.id
+                      ? ""
+                      : addPressed.gone
+                        ? t('"{title}" isn\'t published any more.', {
+                            title: tool.title,
+                          })
+                        : adding.error
+                  }
+                  onAdd={() => void addToLibrary(tool)}
+                  onUnpublish={() => void unpublish(tool)}
+                  onDelete={
+                    tool.ownerId === user.id && libraryIds.has(tool.toolId)
+                      ? () => void deleteOriginal(tool)
+                      : undefined
+                  }
+                />
+              ))}
+            </ul>
+          )}
           {shown.length > visible.length && (
             <p className={c("more")}>
               <Button

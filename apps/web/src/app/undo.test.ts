@@ -5,6 +5,7 @@ import {
   runUndo,
   showNotice,
   showUndo,
+  showUndoFirst,
   subscribeUndo,
   undoInTime,
 } from "./undo";
@@ -68,4 +69,31 @@ it("doesn't wait for ever for an undo the server hasn't answered, and says so if
   expect(late).not.toHaveBeenCalled();
   fail(new Error("denied"));
   await vi.waitFor(() => expect(late).toHaveBeenCalledOnce());
+});
+
+describe("a removal nothing can bring back", () => {
+  const removal = () => {
+    const options = { message: "Gone", onUndo: vi.fn(), forGood: vi.fn() };
+    showUndoFirst(options);
+    return options;
+  };
+
+  it("waits for Undo to go, however it goes", () => {
+    const closed = removal();
+    expect(closed.forGood).not.toHaveBeenCalled();
+    dismissUndo();
+    expect(closed.forGood).toHaveBeenCalledOnce();
+    const replaced = removal();
+    showNotice("Something else");
+    expect(replaced.forGood).toHaveBeenCalledOnce();
+    expect(closed.forGood).toHaveBeenCalledOnce();
+  });
+
+  it("never happens after Undo", async () => {
+    const { onUndo, forGood } = removal();
+    await runUndo(currentUndo()!);
+    dismissUndo();
+    expect(onUndo).toHaveBeenCalledOnce();
+    expect(forGood).not.toHaveBeenCalled();
+  });
 });

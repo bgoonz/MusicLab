@@ -146,7 +146,7 @@ test("export everything, delete it, and import it back", async ({ page }) => {
   await page.goto("/settings");
   await page.getByTestId("import-all").setInputFiles(file);
   await expect(page.getByTestId("settings-status")).toContainText(
-    "Imported 1 tools",
+    "Imported 1 tool,",
   );
   await page.goto("/tools");
   await expect(page.getByTestId("all-tools")).toContainText("Export Me");

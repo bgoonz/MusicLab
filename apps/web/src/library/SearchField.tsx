@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { classes } from "../app/classes";
 import styles from "./SearchField.module.css";
@@ -81,7 +82,7 @@ export function SearchField({
           {...rest}
           onKeyDown={(event) => {
             rest.onKeyDown?.(event);
-            if (event.key === "Enter" && !event.defaultPrevented)
+            if (isEnter(event) && !event.defaultPrevented)
               event.currentTarget.blur();
           }}
         />

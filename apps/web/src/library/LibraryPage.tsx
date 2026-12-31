@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { Sentence } from "../app/RichText";
 import { AppHome } from "./home/AppHome";
 import { DailyFive } from "./home/HomeSections";
@@ -140,7 +141,7 @@ export function LibraryPage() {
                 onChange={(event) => setPrompt(event.target.value)}
                 onPaste={pictures.onPaste}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (isEnter(event) && !event.shiftKey) {
                     event.preventDefault();
                     build();
                   }

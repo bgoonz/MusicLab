@@ -3,7 +3,6 @@ import { LoadingStatus } from "../ui/LoadingStatus";
 import { useCallback, useEffect, useState } from "react";
 import { classes } from "../app/classes";
 import {
-  deleteRecording,
   extensionFor,
   recordingBlob,
   recordingsForRoom,
@@ -14,6 +13,7 @@ import { LESSONS } from "../files/layout";
 import { canRecord, canSaveToFolder, useRecorder } from "./useRecorder";
 import { Button, Card } from "../ui";
 import styles from "./Live.module.css";
+import { isLeaving, removeRecording } from "./remove-recording";
 import { useNow } from "./useNow";
 import { formatElapsed, recordingName } from "./recording";
 
@@ -42,7 +42,7 @@ export function RecordingPanel({
   const refresh = useCallback(
     () =>
       void recordingsForRoom(roomId)
-        .then(setStored)
+        .then((list) => setStored(list.filter((r) => !isLeaving(r.id))))
         .catch(() => {}),
     [roomId],
   );
@@ -150,7 +150,7 @@ export function RecordingPanel({
                 </Button>
                 <Button
                   size="sm"
-                  onClick={() => void deleteRecording(info.id).then(refresh)}
+                  onClick={() => removeRecording(info.id, refresh)}
                 >
                   Delete from browser
                 </Button>

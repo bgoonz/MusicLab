@@ -1,6 +1,8 @@
 import type { ModelInfo } from "@practice-lab/protocol";
-import { useId, useState } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { AUTO_MODEL, isAuto } from "../app/ai-progress";
+import { menuStep } from "../app/menu-keys";
+import { focusOpener } from "../app/Popover";
 import { classes } from "../app/classes";
 import { t } from "../i18n";
 import { AUTO_LABEL, priceLabel } from "./model-choices";
@@ -96,11 +98,36 @@ export function ModelPicker({
       [...recommended, ...others].find((r) => r.id === value)?.name ??
       value);
 
+  const root = useRef<HTMLDivElement>(null);
   const pick = (id: string) => {
+    // The list goes, so the keyboard goes back to the button.
+    focusOpener(root.current);
     onChange(id);
     setOpen(false);
     setQuery("");
   };
+
+  /** The arrow keys only move, as in any list; Enter or Space chooses (on their own the arrows would choose too). */
+  function onOptionKey(event: KeyboardEvent<HTMLInputElement>, id: string) {
+    if (event.key === "Enter" || (event.key === " " && value === id)) {
+      event.preventDefault();
+      pick(id);
+      return;
+    }
+    const all = [
+      ...(root.current?.querySelectorAll<HTMLInputElement>(
+        'input[type="radio"]',
+      ) ?? []),
+    ];
+    const to = menuStep(
+      event.key,
+      all.indexOf(event.currentTarget),
+      all.length,
+    );
+    if (to === null && !event.key.startsWith("Arrow")) return;
+    event.preventDefault();
+    if (to !== null) all[to]?.focus();
+  }
 
   const option = (id: string, name: string, extra?: string) => (
     <li key={id}>
@@ -112,6 +139,7 @@ export function ModelPicker({
           checked={value === id}
           data-testid={`${testId}-option`}
           onChange={() => pick(id)}
+          onKeyDown={(event) => onOptionKey(event, id)}
         />
         <span>
           <strong>{name}</strong>
@@ -122,7 +150,12 @@ export function ModelPicker({
   );
 
   return (
-    <div className={c("picker")} data-testid={testId} data-value={value}>
+    <div
+      ref={root}
+      className={c("picker")}
+      data-testid={testId}
+      data-value={value}
+    >
       <div className={c("current")}>
         <span className={c("current-name")} data-testid={`${testId}-current`}>
           {current}

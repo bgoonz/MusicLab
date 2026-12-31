@@ -119,7 +119,8 @@ export function RewardFeedbackForm({
       });
       setMine((current) => [saved, ...(current ?? [])]);
       setState({ kind: "sent" });
-      setMessage("");
+      // What was typed while it was on its way stays.
+      setMessage((now) => (now === message ? "" : now));
       // A heads-up email for the maintainer; the feedback is already saved, so a failure here is fine.
       if (FEEDBACK_FORM) {
         void deliverFeedback({

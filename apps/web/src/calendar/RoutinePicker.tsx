@@ -1,4 +1,6 @@
+import { isEnter } from "@practice-lab/protocol";
 import { useState } from "react";
+import { tn } from "../i18n";
 import { routineMinutes } from "../services/calendar";
 import { type RoutineRecord } from "../services/routines";
 import { MenuItem } from "./Menu";
@@ -34,7 +36,7 @@ export function RoutinePicker({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && matches.length) {
+            if (isEnter(event) && matches.length) {
               event.preventDefault();
               // Choose the first match the way a click does: it adds the routine and closes the menu.
               (
@@ -51,9 +53,16 @@ export function RoutinePicker({
           {r.title} · {routineMinutes(r)} min
         </MenuItem>
       ))}
-      {!matches.length && (
-        <p className={c("picker-empty")}>No routine called “{query}”.</p>
-      )}
+      {/* Always here, so a screen reader says what a search finds. */}
+      <p
+        aria-live="polite"
+        className={matches.length ? "sr-only" : c("picker-empty")}
+      >
+        {!matches.length
+          ? `No routine called “${query}”.`
+          : words.length > 0 &&
+            tn(matches.length, "{count} routine", "{count} routines")}
+      </p>
     </>
   );
 }

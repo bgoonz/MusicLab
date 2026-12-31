@@ -18,6 +18,7 @@ import {
   DEFAULT_PLANNER_MODEL,
   ModelIdSchema,
   type PlannerReply,
+  isEnter,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -400,7 +401,7 @@ export function PlannerChat({
         </h2>
         <AiOptions kind="assist" model="planner" />
       </div>
-      <ol className={c("planner-messages")} ref={list}>
+      <ol className={c("planner-messages")} ref={list} aria-live="polite">
         {chat.length === 0 && (
           <li className={c("muted small")}>
             Ask me to plan your week, work toward a recital, or fit practice
@@ -540,7 +541,7 @@ export function PlannerChat({
                 data-testid="planner-input"
                 onChange={(event) => setText(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (isEnter(event) && !event.shiftKey) {
                     event.preventDefault();
                     void send();
                   }

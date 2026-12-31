@@ -625,6 +625,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         {editing ? (
           <textarea
             className={c("notes-editor")}
+            aria-labelledby="notes-title"
             rows={18}
             maxLength={40_000}
             value={view.notes}

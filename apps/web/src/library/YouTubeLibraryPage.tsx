@@ -29,7 +29,7 @@ import { Button, Card, EmptyState, Field, PageHeader } from "../ui";
 import { Art } from "../art/Art";
 import { videosScene } from "../art/scenes";
 import styles from "./YouTubeLibraryPage.module.css";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 import { Sentence } from "../app/RichText";
 
 const c = classes(styles);
@@ -255,9 +255,19 @@ function YouTubeLibrary() {
                   {removeError}
                 </p>
               )}
-              {shown.length === 0 ? (
-                <EmptyState>{t("No saved videos match.")}</EmptyState>
-              ) : (
+              {/* Always here, so a screen reader says what a search finds. */}
+              <div
+                aria-live="polite"
+                className={shown.length ? "sr-only" : undefined}
+              >
+                {shown.length === 0 ? (
+                  <EmptyState>{t("No saved videos match.")}</EmptyState>
+                ) : (
+                  (search || categoryFilter) &&
+                  tn(shown.length, "{count} video", "{count} videos")
+                )}
+              </div>
+              {shown.length > 0 && (
                 <ul className={c("video-list")}>
                   {shown.map((video) => (
                     <Card as="li" pad="sm" key={video.id}>

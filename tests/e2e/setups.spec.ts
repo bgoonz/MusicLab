@@ -88,6 +88,10 @@ test("two named setups of one tool open from the Library and keep their own stat
   await expect(value(page)).toHaveText("3");
   await page.getByTestId("setup-name").fill("Étude 3 · slow");
   await page.getByTestId("setup-name").press("Enter");
+  // Escape leaves the name as it was.
+  await page.getByTestId("setup-name").fill("Something else");
+  await page.getByTestId("setup-name").press("Escape");
+  await expect(page.getByTestId("setup-name")).toHaveValue("Étude 3 · slow");
   await add(page, 1);
   await expect(value(page)).toHaveText("4");
 

@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { intlLocale } from "../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -202,7 +203,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             data-testid="live-title"
             onChange={(event) => setTitle(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !busy) void start();
+              if (isEnter(event) && !busy) void start();
             }}
           />
           <Button
@@ -230,7 +231,7 @@ function LiveHome({ db, user }: { db: Firestore; user: AppUser }) {
             aria-label="Lesson link"
             onChange={(event) => setLink(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && joinId) navigate(`/live/${joinId}`);
+              if (isEnter(event) && joinId) navigate(`/live/${joinId}`);
             }}
           />
           <Button

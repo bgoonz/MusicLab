@@ -39,6 +39,24 @@ export function showUndo(options: {
   return counter;
 }
 
+/**
+ * For a removal nothing can bring back: Undo calls it off, and `forGood` does it once the message has gone
+ * without that (closed, timed out, or replaced). A page closed first never does it.
+ */
+export function showUndoFirst({
+  forGood,
+  ...options
+}: Parameters<typeof showUndo>[0] & { forGood: () => void }): number {
+  const id = showUndo(options);
+  const note = current!;
+  const stop = subscribeUndo(() => {
+    if (current === note) return;
+    stop();
+    if (!undone.has(note)) forGood();
+  });
+  return id;
+}
+
 /** A message with no Undo: what went wrong, where a browser alert used to be. */
 export function showNotice(message: string): number {
   current = { id: ++counter, tone: "notice", message };

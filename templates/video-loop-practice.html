@@ -1412,6 +1412,8 @@
 
     $("search-go").addEventListener("click", search);
     $("search").addEventListener("keydown", (event) => {
+      // Not the Enter that takes a word being composed (Japanese, Chinese…).
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Enter") {
         event.preventDefault();
         search();

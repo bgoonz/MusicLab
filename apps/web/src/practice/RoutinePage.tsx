@@ -32,7 +32,8 @@ import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/youtube-library";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
 import { MissingItem, deviceRoutine } from "../app/MissingItem";
-import { explainActionError } from "../app/load-state";
+import { explainActionError, explainError } from "../app/load-state";
+import { RetryNotice } from "../app/RetryNotice";
 import { t } from "../i18n";
 import { showNotice, showUndo } from "../app/undo";
 import { readInTime, sentOrQueued } from "../services/queued-write";
@@ -74,6 +75,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
     "saved",
   );
+  const [saveError, setSaveError] = useState("");
   const timer = useRef<number | null>(null);
   const latest = useRef<RoutineRecord | null>(null);
   /** The routine as last read or saved: what differs from it was changed on this page (applyRoutineEdit). */
@@ -151,16 +153,26 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         if (latest.current) latest.current = merge(latest.current);
         setRoutine((r) => r && merge(r));
         if (writes.current === write && !latest.current) setSaveState("saved");
-      } catch {
-        // Kept for the next change, Start or leaving the page, whichever comes first.
+      } catch (error) {
+        // Kept for the next change, Try again, Start or leaving the page, whichever comes first.
         if (!latest.current) {
           latest.current = toSave;
+          setSaveError(explainError(error));
           setSaveState("error");
         }
+        // The page with Try again has gone, and the change with it.
+        if (!mounted.current)
+          showNotice(
+            explainActionError(t("Couldn't save the routine."), error),
+          );
       }
     });
     writes.current = write;
     return write;
+  }
+  function saveAgain() {
+    setSaveState("saving");
+    void flush();
   }
   // Leaving uses the newest flush: `routines` changes once a signed-in account has loaded.
   const flushRef = useRef(flush);
@@ -335,6 +347,21 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   ? "Couldn't save"
                   : "Saved"}
             </span>
+            {saveState === "error" && (
+              <>
+                {" "}
+                <RetryNotice
+                  message={t("Couldn't save the routine.")}
+                  detail={saveError}
+                  onRetry={saveAgain}
+                  whenClosed={
+                    <Button variant="link" onClick={saveAgain}>
+                      {t("Try again")}
+                    </Button>
+                  }
+                />
+              </>
+            )}
           </p>
         </div>
         <div className={c("row")}>
@@ -419,16 +446,21 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   <button
                     type="button"
                     aria-label={`Move ${drill.title} up`}
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
+                    // Not disabled: a step that reaches the end would take the keyboard's place with it.
+                    aria-disabled={index === 0 || undefined}
+                    onClick={() => index > 0 && move(index, -1)}
                   >
                     ↑
                   </button>
                   <button
                     type="button"
                     aria-label={`Move ${drill.title} down`}
-                    disabled={index === routine.drills.length - 1}
-                    onClick={() => move(index, 1)}
+                    aria-disabled={
+                      index === routine.drills.length - 1 || undefined
+                    }
+                    onClick={() =>
+                      index < routine.drills.length - 1 && move(index, 1)
+                    }
                   >
                     ↓
                   </button>
