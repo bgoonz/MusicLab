@@ -7,8 +7,13 @@ export interface ProgressRepository {
   load(toolId: string): Promise<unknown | null>;
   save(toolId: string, data: unknown): Promise<void>;
   clear(toolId: string): Promise<void>;
-  /** Everything saved, by tool id. */
-  list(): Promise<{ toolId: string; data: unknown }[]>;
+  /**
+   * Everything saved, by tool id. `whole` waits for the account however long it takes, and fails when it can't be
+   * read, instead of answering with what this device has (a backup).
+   */
+  list(options?: {
+    whole?: boolean;
+  }): Promise<{ toolId: string; data: unknown }[]>;
   clearAll(): Promise<void>;
   /** From the server only: what it has and when that was saved (ms), or null when it has nothing. */
   loadDated?(toolId: string): Promise<{ data: unknown; at: number } | null>;

@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   OfflineFirstProgressRepository,
   forgetAccountProgress,
+  offlineFirstProgress,
   type KeyValueStore,
 } from "./offline-progress";
 import type { ProgressRepository } from "./progress";
@@ -388,6 +389,24 @@ describe("practice progress offline", () => {
     });
   });
 
+  it("a backup waits for the account, and fails rather than leave some out", async () => {
+    const { account, repo } = setup();
+    account.data.set("elsewhere", 1);
+    await repo.save("here", 2);
+    await settle();
+    const list = account.list.bind(account);
+    // Slower than the device's own answer.
+    account.list = () =>
+      new Promise((resolve) => setTimeout(() => resolve(list()), 60));
+    expect((await repo.list()).map((p) => p.toolId)).toEqual(["here"]);
+    expect((await repo.list({ whole: true })).map((p) => p.toolId)).toEqual([
+      "elsewhere",
+      "here",
+    ]);
+    account.list = async () => Promise.reject(new Error("no answer"));
+    await expect(repo.list({ whole: true })).rejects.toThrow("no answer");
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });
@@ -396,6 +415,23 @@ describe("practice progress offline", () => {
     await one.save("t", "mine");
     expect(two.pendingCount()).toBe(0);
     await expect(two.load("t")).rejects.toThrow();
+  });
+});
+
+describe("signing in again on the same page", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends what this account saved here before it signed out", async () => {
+    vi.stubGlobal("localStorage", new MapStore());
+    const account = new FakeAccount();
+    account.save = async () => Promise.reject(new Error("no connection"));
+    await offlineFirstProgress(account, "again").save("t", { best: 4 });
+    await settle();
+    // Signed out, connected, and signed in again.
+    account.save = FakeAccount.prototype.save.bind(account);
+    offlineFirstProgress(account, "again");
+    await settle();
+    expect(account.data.get("t")).toEqual({ best: 4 });
   });
 });
 

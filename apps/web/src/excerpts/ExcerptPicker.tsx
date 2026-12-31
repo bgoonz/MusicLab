@@ -49,6 +49,14 @@ type Editing =
 
 const chosenKey = (toolKey: string) => `practice-lab:excerpt-for:${toolKey}`;
 
+function rememberedChoice(toolKey: string): string {
+  try {
+    return localStorage.getItem(chosenKey(toolKey)) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 /** Files the import button offers: MusicXML, Guitar Pro and text tab (read-score.ts tells them apart). */
 import { FromMyFiles } from "../files/pick";
 
@@ -101,8 +109,8 @@ export function ExcerptPicker({
   const { confirm, dialog } = useConfirm();
   const { excerpts } = useServices();
   const [records, setRecords] = useState<ExcerptRecord[] | null>(null);
-  const [selected, setSelected] = useState<string>(
-    () => localStorage.getItem(chosenKey(toolKey)) ?? "",
+  const [selected, setSelected] = useState<string>(() =>
+    rememberedChoice(toolKey),
   );
   const [editing, setEditing] = useState<Editing | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,9 +127,17 @@ export function ExcerptPicker({
 
   useEffect(() => {
     let live = true;
-    void excerpts.list().then((list) => {
-      if (live) setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt));
-    });
+    void excerpts.list().then(
+      (list) => {
+        if (live) setRecords(list.sort((a, b) => b.updatedAt - a.updatedAt));
+      },
+      (e: unknown) => {
+        if (!live) return;
+        // The tool starts on its own material: it waits for these.
+        setRecords((list) => list ?? []);
+        setError(explainError(e));
+      },
+    );
     return () => {
       live = false;
     };
@@ -153,8 +169,12 @@ export function ExcerptPicker({
 
   function choose(id: string) {
     setSelected(id);
-    if (id) localStorage.setItem(chosenKey(toolKey), id);
-    else localStorage.removeItem(chosenKey(toolKey));
+    try {
+      if (id) localStorage.setItem(chosenKey(toolKey), id);
+      else localStorage.removeItem(chosenKey(toolKey));
+    } catch {
+      // Storage full or blocked: chosen for now, not remembered.
+    }
   }
 
   function startEditing(score: ParsedScore, fileName: string) {

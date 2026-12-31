@@ -84,10 +84,22 @@ export async function moveDeviceTools(
     const current = moved.find((v) => v.number === currentNumber);
     // An earlier attempt may have selected it already and then put the tool in Recently deleted, where
     // its version can't be changed: asking again would fail every retry.
-    const shown = (await account.get(id, { includeDeleted: true }))
-      ?.currentVersionId;
-    if (current && current.id !== shown)
+    const there = await account.get(id, { includeDeleted: true });
+    if (current && current.id !== there?.currentVersionId)
       await account.setCurrent(id, current.id);
+    // Its drawing and its picture (of the same version there). Without them the card draws its own again.
+    if (record.drawing !== undefined && there?.drawing === undefined)
+      await account.setDrawing(id, record.drawing).catch(() => {});
+    const pictured = versions.findIndex(
+      (v) => v.id === record.thumbnail?.versionId,
+    );
+    if (record.thumbnail && !there?.thumbnail && moved[pictured])
+      await account
+        .setThumbnail(id, {
+          ...record.thumbnail,
+          versionId: moved[pictured].id,
+        })
+        .catch(() => {});
     if (record.deletedAt !== undefined)
       await account.trash(id, record.deletedAt);
     const saved = await from.progress.load(record.id);

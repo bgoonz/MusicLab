@@ -250,7 +250,9 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     if (this.#unstored.has(toolId)) throw new ProgressStoreError();
   }
 
-  async list(): Promise<{ toolId: string; data: unknown }[]> {
+  async list({ whole = false } = {}): Promise<
+    { toolId: string; data: unknown }[]
+  > {
     const pending = new Map<string, Entry>();
     for (const toolId of this.#toolIds()) {
       const entry = this.#read(toolId);
@@ -258,8 +260,10 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     }
     let remote: { toolId: string; data: unknown }[];
     try {
-      remote = await withTimeout(this.#remote.list(), this.#loadTimeoutMs);
+      const all = this.#remote.list();
+      remote = await (whole ? all : withTimeout(all, this.#loadTimeoutMs));
     } catch (error) {
+      if (whole) throw error;
       const local = this.#toolIds().flatMap((toolId) => {
         const entry = this.#read(toolId);
         return entry && entry.data !== null
@@ -420,9 +424,9 @@ export function offlineFirstProgress(
   if (!repository) {
     repository = new OfflineFirstProgressRepository(remote, scope);
     byScope.set(scope, repository);
-    // Saves left from the last time the app was open.
-    void repository.flush();
   }
+  // Saves left from the last time the app was open, or from before this account signed out here.
+  void repository.flush();
   if (!listening && typeof window !== "undefined") {
     listening = true;
     window.addEventListener("online", () => {

@@ -167,7 +167,7 @@ export function setupProgress(
   return {
     load: (toolId) => progress.load(toolId),
     clear: (toolId) => progress.clear(toolId),
-    list: () => progress.list(),
+    list: (options) => progress.list(options),
     clearAll: () => progress.clearAll(),
     async save(toolId, data) {
       await progress.save(toolId, data);
