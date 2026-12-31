@@ -48,10 +48,11 @@ describe("never the browser's network text", () => {
       "Load failed",
       "Failed to fetch",
       "NetworkError when attempting to fetch resource.",
+      "Firebase: Error (auth/network-request-failed).",
     ]) {
       expect(isNetworkError(new TypeError(text))).toBe(true);
       expect(friendlyError(text)).not.toMatch(
-        /load failed|failed to fetch|networkerror/i,
+        /load failed|failed to fetch|networkerror|firebase/i,
       );
       expect(friendlyError(`Couldn't reach the model service: ${text}`)).toBe(
         new ConnectionLost().message,

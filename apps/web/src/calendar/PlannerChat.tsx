@@ -14,6 +14,7 @@ import {
 } from "../services/open-request";
 import {
   AUTO_MODEL,
+  cantSend,
   isAuto,
   modelFields,
   progressAfter,
@@ -281,6 +282,12 @@ export function PlannerChat({
       );
       return;
     }
+    const offline = cantSend();
+    if (offline) {
+      setReplaceable(false);
+      setError(offline);
+      return;
+    }
     lastHistory.current = history;
     setError("");
     setReplaceable(false);
@@ -368,6 +375,12 @@ export function PlannerChat({
       return setError(
         `"${model}" isn't a valid OpenRouter model id. Change the planner model in Settings.`,
       );
+    // The question stays in the box.
+    const offline = cantSend();
+    if (offline) {
+      setReplaceable(false);
+      return setError(offline);
+    }
     setText("");
     setError("");
     setReplaceable(false);

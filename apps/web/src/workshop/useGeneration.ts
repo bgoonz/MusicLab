@@ -73,6 +73,7 @@ import type { GenerationState } from "./AiBar";
 import { costsSoFar } from "./run-cost";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import {
+  cantSend,
   isAuto,
   modelFields,
   choiceFields,
@@ -224,6 +225,15 @@ export function useGeneration(deps: GenerationDeps) {
     const tooLong = tooLongToSend(request);
     if (tooLong) {
       setState({ busy: false, error: tooLong });
+      return;
+    }
+    const offline = cantSend();
+    if (offline) {
+      setState({
+        busy: false,
+        error: offline,
+        ...(carryOn ? { paused: true } : {}),
+      });
       return;
     }
     // It's running again. A failure below puts it back.
