@@ -241,7 +241,7 @@ export const LISTS = {
       "pictures": "card-thumbs page-pictures social-images template-images picture-style-sheet",
     },
     edits: [
-      // The second of a pair starts from the first grouping, which is on main since 31 December.
+      // Two for one place: from before any grouping, and from the first grouping, on main since 31 December.
       [
         "vitest.config.ts",
         "\"scripts/*.test.ts\"",
@@ -251,26 +251,31 @@ export const LISTS = {
         "scripts/release-select.mjs|scripts/checks/release-select.mjs",
         "/^scripts\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|build-[\\w-]+|checks|release-select|e2e-changed|spec-files|heavy|shared-dir)\\.(mjs|ts|sh)$/",
         "/^scripts\\/(checks\\/(browser\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|e2e-changed)|release-select|spec-files)|build-[\\w-]+|checks|heavy|machine\\/shared-dir)\\.(mjs|ts|sh)$/",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/e2e-run.mjs\"",
         "\"scripts/checks/browser/e2e-run.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/e2e-workers.mjs\"",
         "\"scripts/checks/browser/e2e-workers.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/e2e-v8-guard.mjs\"",
         "\"scripts/checks/browser/e2e-v8-guard.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/e2e-rerun.mjs\"",
         "\"scripts/checks/browser/e2e-rerun.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
@@ -281,16 +286,19 @@ export const LISTS = {
         "scripts/github-browser.test.ts|scripts/checks/github-browser.test.ts",
         "\"scripts/github-browser.mjs\"",
         "\"scripts/checks/github/github-browser.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/github-browser.test.ts|scripts/checks/github-browser.test.ts",
         "\"scripts/github-browser-limits.json\"",
         "\"scripts/checks/github/github-browser-limits.json\"",
+        "may be missing",
       ],
       [
         "scripts/github-browser.test.ts|scripts/checks/github-browser.test.ts",
         "\"scripts/github-browser-known-faults.json\"",
         "\"scripts/checks/github/github-browser-known-faults.json\"",
+        "may be missing",
       ],
       [
         "scripts/sound-review.test.ts",
@@ -311,41 +319,49 @@ export const LISTS = {
         "scripts/release-select.mjs|scripts/checks/release-select.mjs",
         "/^scripts\\/(checks\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|release-select|e2e-changed|spec-files)|build-[\\w-]+|checks|heavy|shared-dir)\\.(mjs|ts|sh)$/",
         "/^scripts\\/(checks\\/(browser\\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|e2e-changed)|release-select|spec-files)|build-[\\w-]+|checks|heavy|machine\\/shared-dir)\\.(mjs|ts|sh)$/",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/checks/e2e-run.mjs\"",
         "\"scripts/checks/browser/e2e-run.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/checks/e2e-workers.mjs\"",
         "\"scripts/checks/browser/e2e-workers.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/checks/e2e-v8-guard.mjs\"",
         "\"scripts/checks/browser/e2e-v8-guard.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/release-select.test.ts|scripts/checks/release-select.test.ts",
         "\"scripts/checks/e2e-rerun.mjs\"",
         "\"scripts/checks/browser/e2e-rerun.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/github-browser.test.ts|scripts/checks/github-browser.test.ts",
         "\"scripts/checks/github-browser.mjs\"",
         "\"scripts/checks/github/github-browser.mjs\"",
+        "may be missing",
       ],
       [
         "scripts/github-browser.test.ts|scripts/checks/github-browser.test.ts",
         "\"scripts/checks/github-browser-limits.json\"",
         "\"scripts/checks/github/github-browser-limits.json\"",
+        "may be missing",
       ],
       [
         "scripts/github-browser.test.ts|scripts/checks/github-browser.test.ts",
         "\"scripts/checks/github-browser-known-faults.json\"",
         "\"scripts/checks/github/github-browser-known-faults.json\"",
+        "may be missing",
       ],
       [
         "scripts/checks/e2e-hosted.test.ts",
