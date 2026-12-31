@@ -299,6 +299,8 @@ export function formatTab(tokens: readonly TabToken[]) {
 export interface TabNote {
   positions: readonly Omit<TabPosition, "midi">[];
   beats: number;
+  /** With no positions: the note before goes on (tied), rather than a rest. */
+  held?: boolean;
 }
 
 /**
@@ -314,8 +316,10 @@ export function writeTab(notes: readonly TabNote[], bar = 4) {
     if (at > current) tokens.push({ kind: "bar" });
     current = at;
   };
-  for (const { positions, beats } of notes) {
+  let sounding = false; // a note is there to go on
+  for (const { positions, beats, held } of notes) {
     reach();
+    sounding = positions.length > 0 || (sounding && Boolean(held));
     tokens.push(
       positions.length
         ? {
@@ -325,7 +329,9 @@ export function writeTab(notes: readonly TabNote[], bar = 4) {
               .map((p) => ({ midi: 0, ...p })),
             beats,
           }
-        : { kind: "rest", beats },
+        : sounding
+          ? { kind: "rest", beats, held: true }
+          : { kind: "rest", beats },
     );
     beat += beats;
   }

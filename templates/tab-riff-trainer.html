@@ -722,9 +722,10 @@
   const beatsOf = ({ value, dotted }) =>
     Math.min(perBar(), value * (dotted ? 1.5 : 1));
   const written = () =>
-    tab.notes.map(({ positions, beats }) => ({
+    tab.notes.map(({ positions, beats, held }) => ({
       positions: positions.map((p) => ({ ...p })),
       beats,
+      held,
     }));
   function write(list, change = {}) {
     const riff = own();
@@ -777,7 +778,8 @@
   }
   $("rest").addEventListener("click", () => {
     const list = written();
-    if (picked) list[picked.index].positions = [];
+    if (picked)
+      Object.assign(list[picked.index], { positions: [], held: false });
     else list.push({ positions: [], beats: beatsOf(next) });
     write(list);
   });
@@ -786,7 +788,11 @@
     showWriting();
   });
   function erase() {
-    change((list, index) => list.splice(index, 1));
+    change((list, index) => {
+      list.splice(index, 1);
+      // What held it over a bar line isn't the note before's.
+      for (let i = index; list[i]?.held; i++) list[i].held = false;
+    });
     picked = null;
     showWriting();
   }

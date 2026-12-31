@@ -13,6 +13,7 @@ import {
   stemParts,
   stemPictures,
   stemsAtFull,
+  cutFolderName,
   stemsFolderName,
   StemsRefusal,
   stemsDevice,
@@ -46,6 +47,19 @@ it("keeps the parts of two songs apart whose long names begin alike", async () =
   expect(await stemsFolderName("file:My song.mp3:1000:240")).toBe(
     "file_My_song.mp3_1000_240",
   );
+});
+
+it("still finds the parts kept under a long name that was cut short, when they are surely this song's", () => {
+  const key = (letters: number, rest = ":1234567:240") =>
+    `file:${"a".repeat(letters)}.mp3${rest}`;
+  expect(cutFolderName(key(20))).toBeNull();
+  // The whole name and most of the size are in it.
+  expect(cutFolderName(key(106))).toEqual({
+    name: `file_${"a".repeat(106)}.mp3_1234`,
+    sure: true,
+  });
+  expect(cutFolderName(key(107))?.sure).toBe(false);
+  expect(cutFolderName(key(200))?.sure).toBe(false);
 });
 
 describe("stems", () => {

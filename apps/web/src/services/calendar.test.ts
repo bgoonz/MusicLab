@@ -124,6 +124,21 @@ describe("planner proposals", () => {
     expect(w50?.days.mon.slots).toEqual([{ routineId: routine.id }]);
   });
 
+  it("adds the planner's note to a day stored without one", async () => {
+    const s = stores();
+    const week = emptyWeek("2026-W49", "g");
+    delete (week.days.wed as Partial<(typeof week.days)["wed"]>).note;
+    await s.calendar.save(week);
+    await applyPlannerAction(
+      { type: "note", date: "2026-12-02", text: "Lesson at 5" },
+      s,
+      "2026-12-01",
+    );
+    expect((await s.calendar.get("2026-W49"))?.days.wed.note).toBe(
+      "Lesson at 5",
+    );
+  });
+
   it("keeps the musician's own note when the planner adds one", async () => {
     const s = stores();
     const note = (text: string) =>

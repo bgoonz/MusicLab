@@ -57,16 +57,27 @@ export interface TimedPitch {
   finger: number | null;
 }
 
+/** A cello's strings (and a mandocello's): in fifths, and no lower than its C. A bass in fifths starts below it. */
+const isCello = (tuning: readonly number[]) =>
+  Math.min(...tuning) >= 36 &&
+  tuning.length <= 5 &&
+  tuning.every((midi, i) => i === 0 || midi - tuning[i - 1]! === 7);
+
 /**
  * A tab gives sounding pitches, but guitars and basses are read an octave up. Their notes as written, with what
- * brings them back to how they sound; other strings (a ukulele, a violin) are written where they sound.
+ * brings them back to how they sound; other strings (a ukulele, a violin, a cello) are written where they sound.
  */
 export function asWritten(
   notes: ParsedNote[],
   tuning: readonly number[],
 ): { notes: ParsedNote[]; transpose?: number } {
   const highest = Math.max(...notes.flatMap((note) => note.pitches));
-  if (!tuning.length || Math.min(...tuning) > 45 || highest > 127 - 12)
+  if (
+    !tuning.length ||
+    Math.min(...tuning) > 45 ||
+    isCello(tuning) ||
+    highest > 127 - 12
+  )
     return { notes };
   return {
     notes: notes.map((note) => ({

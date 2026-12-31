@@ -2656,8 +2656,8 @@ export class LooperHost {
         for (const layer of this.#layers)
           items.push({
             name: `${base} · layer ${layer.number}`.slice(0, 60),
-            samples: layer.data,
-            // As the mix, so that they play together at half speed too.
+            // As the mix, so that they play together backwards and at half speed too.
+            samples: this.#reverse ? layer.data.slice().reverse() : layer.data,
             sampleRate: mix.sampleRate,
             layer: layer.number,
           });

@@ -356,6 +356,8 @@ export function useGeneration(deps: GenerationDeps) {
         analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       if (request.mode !== "repair" && request.images?.length)
         deps.picturesUsed?.(request.images);
+      // It's made: Cancel has nothing to stop there any more, and must not collect it a second time.
+      running.current = null;
       await deliver(result, {
         ...(runId ? { runId } : {}),
         mode: request.mode,
@@ -662,6 +664,7 @@ export function useGeneration(deps: GenerationDeps) {
         result: toolResult,
         signal: controller.signal,
       });
+      running.current = null;
       await deliver(result, {
         mode: entry.mode,
         ...entry.run,

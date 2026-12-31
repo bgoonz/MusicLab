@@ -128,7 +128,8 @@ export function tab() {
     }
     /**
      * Notes and rests in order (bar lines left out): { positions: [{ string, fret, midi, bend?, hammer?,
-     * pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, bar }. `bar` counts from 0.
+     * pull?, slide?, vibrato?, mute?, palmMute?, harmonic? }], midi, beats, rest, held?, bar }. `bar` counts from 0;
+     * `held` is a rest in which the note before goes on (tied).
      * The same array until the notes change, so `tab.notes[i]` is cheap; copy a note before changing it.
      */
     get notes() {
@@ -144,6 +145,7 @@ export function tab() {
             midi: positions.filter((p) => !p.mute).map((p) => p.midi),
             beats: token.beats,
             rest: token.kind === "rest",
+            ...(token.kind === "rest" && token.held ? { held: true } : {}),
             bar: this.#barOf[index++] ?? 0,
           },
         ];

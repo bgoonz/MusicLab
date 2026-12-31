@@ -284,7 +284,7 @@ describe("starting, stopping and leaving", () => {
       },
     );
     expect(played[0]![1]).toBe(1.5);
-    expect(played[1]![0] - played[0]![0]).toBeCloseTo(1.5, 6);
+    expect(played[1]![0]! - played[0]![0]!).toBeCloseTo(1.5, 6);
   });
 
   it("counts each bar of an imported passage at its own length", () => {

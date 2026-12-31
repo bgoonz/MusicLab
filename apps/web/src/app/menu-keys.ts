@@ -1,3 +1,4 @@
+import { composing } from "@practice-lab/protocol";
 import { useEffect, type KeyboardEvent, type RefObject } from "react";
 
 /** Where a key moves the focus in an open menu of `count` commands, from `at` (-1: none yet); null for any other key. */
@@ -42,6 +43,8 @@ export function useMenuKeys(
       itemsIn(menu.current)[0]?.focus({ preventScroll: true });
   }, [open, menu]);
   return (event: KeyboardEvent<HTMLElement>) => {
+    // The arrows choose between words while one is composed (Japanese, Chinese, Korean).
+    if (composing(event)) return;
     // In a search box Home and End move through the words.
     if (
       event.target instanceof HTMLInputElement &&

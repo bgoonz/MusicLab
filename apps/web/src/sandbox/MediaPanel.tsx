@@ -859,7 +859,7 @@ export function MediaPanel({
     setLoop(true);
     if (play) playFrom(passage.start);
     else {
-      el.currentTime = passage.start;
+      seekTo(passage.start);
       setTime(passage.start);
     }
   }
