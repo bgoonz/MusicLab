@@ -389,6 +389,9 @@ export class CloudStore implements FileStore {
         else drop.push(record.key);
       }
       await this.index.write({ put, drop });
+      // It stayed when its folder went from the cloud, so an empty folder goes with it. One that stays does no harm.
+      if (entry.kind === "file" && only?.kept)
+        await this.local.dropIfEmpty?.(entry.path).catch(() => {});
     });
     this.#kick();
   }

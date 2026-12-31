@@ -204,6 +204,54 @@ describe("Dropbox, through the sync engine", () => {
     expect(cloud.tree()).toEqual([]);
   });
 
+  describe("a folder deleted in Dropbox", () => {
+    const start = async (...names: string[]) => {
+      const all = await two();
+      for (const name of names)
+        await all.mac.store.save(["Gigs", "May"], name, text("a"));
+      await all.both();
+      all.cloud.deleteThere("/Gigs");
+      await all.both();
+      const folders = async () =>
+        (await all.mac.store.list([])).map(({ name }) => name);
+      expect(await folders()).toEqual(["Gigs"]);
+      return { ...all, folders };
+    };
+
+    it("goes here with the last of its kept files, and comes back with Undo", async () => {
+      const { mac, folders } = await start("A.txt", "B.txt");
+      await mac.store.removeKept(await find(mac, "A.txt"));
+      expect(await folders()).toEqual(["Gigs"]);
+      const putBack = await mac.store.removeKept(await find(mac, "B.txt"));
+      expect(await folders()).toEqual([]);
+      await putBack();
+      expect(await onDisk(mac)).toEqual(["Gigs/May/B.txt=a"]);
+      // A big file is deleted without Undo.
+      await mac.store.remove(await find(mac, "B.txt"));
+      expect(await folders()).toEqual([]);
+    });
+
+    it("stays while anything else is in it", async () => {
+      const { mac } = await start("A.txt");
+      const gigs = await mac.root.getDirectoryHandle("Gigs");
+      await gigs.getFileHandle(".notes", { create: true });
+      await mac.store.removeKept(await find(mac, "A.txt"));
+      expect(await onDisk(mac)).toEqual([]);
+      expect(mac.root.tree()).toContain("Gigs/.notes");
+    });
+  });
+
+  it("leaves the folder of a file deleted here that is still in Dropbox", async () => {
+    const { mac, both } = await two();
+    await mac.store.save(["Gigs"], "A.txt", text("a"));
+    await both();
+    await mac.store.remove(await find(mac, "A.txt"));
+    await both();
+    expect((await mac.store.list([])).map(({ name }) => name)).toEqual([
+      "Gigs",
+    ]);
+  });
+
   describe("a file deleted in My files goes from the other device", () => {
     const start = async (name = "A.txt") => {
       const all = await two();
