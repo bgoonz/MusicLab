@@ -14,7 +14,7 @@ import {
  *
  * What's left out is listed in `dropped`, for the tool to tell the musician: repeats are played
  * once (a second ending replaces the first), chords keep their top note, grace notes, chord
- * symbols, decorations, lyrics and other voices are skipped.
+ * symbols, decorations, lyrics and other voices (a bar's own second voice after "&" too) are skipped.
  */
 
 const LETTER_SEMITONE: Record<string, number> = {
@@ -101,16 +101,23 @@ export function parseAbcKey(text: string): {
   const t = text.trim();
   const clefMatch = /(?:clef\s*=\s*)?\b(treble|bass|alto|tenor)\b/i.exec(t);
   const clef = (clefMatch?.[1]?.toLowerCase() as Clef | undefined) ?? "treble";
+  const extra: Record<string, string> = {};
   const head = t
+    // Accidentals after the key ("K:D ^c", "K:D =c") are kept as extra signature marks. They go first, or
+    // "D =c" would read as a setting called D.
+    .replace(/(^|\s)((?:[\^_=][A-Ga-g])+)(?=\s|$)/g, (_, space, marks) => {
+      for (const [sign, letter] of marks.match(/../g))
+        extra[letter.toUpperCase()] = sign;
+      return space;
+    })
     .replace(/\b\w+\s*=\s*\S+/g, "")
     .replace(/\b(treble|bass|alto|tenor)\b/gi, "")
     .trim();
-  const extra: Record<string, string> = {};
   if (!head || /^none$/i.test(head))
     return { fifths: 0, key: null, minor: false, clef, extra };
   if (/^(HP|Hp)$/.test(head))
     return { fifths: 2, key: "D", minor: false, clef, extra };
-  const match = /^([A-G])([#b]?)\s*([A-Za-z]*)\s*(.*)$/.exec(head);
+  const match = /^([A-G])([#b]?)\s*([A-Za-z]*)/.exec(head);
   if (!match) return { fifths: 0, key: "C", minor: false, clef, extra };
   const tonic = match[1]! + match[2]!;
   const modeWord = match[3]!.toLowerCase();
@@ -121,11 +128,6 @@ export function parseAbcKey(text: string): {
       ? "m"
       : modeWord.slice(0, 3);
   let fifths = (MAJOR_FIFTHS[tonic] ?? 0) + (MODE_SHIFT[mode] ?? 0);
-  // Explicit accidentals after the key ("K:D ^c") are kept as extra signature marks.
-  for (const acc of (match[4] ?? "").split(/\s+/)) {
-    const a = /^(\^|_|=)([A-Ga-g])$/.exec(acc);
-    if (a) extra[a[2]!.toUpperCase()] = a[1]!;
-  }
   const minor = mode === "m";
   if (fifths > 7) fifths -= 12;
   if (fifths < -7) fifths += 12;
@@ -347,6 +349,13 @@ export function parseAbc(source: string): AbcMelody {
       i += endingBracket[0].length;
       dropped.add("repeats (played once)");
       skipping = anotherEnding(Number(endingBracket[1]));
+      continue;
+    }
+    if (c === "&") {
+      // A second voice for this bar, written after the first one's notes: skipped, up to the bar line.
+      i += /^&(?:"[^"]*"|\[[A-Za-z]:[^\]]*\]|\[(?!\|)|[^|:[])*/.exec(rest)![0]
+        .length;
+      dropped.add("other voices (only the first is read)");
       continue;
     }
     if (c === "[" && /^\[[A-Za-z]:/.test(rest)) {

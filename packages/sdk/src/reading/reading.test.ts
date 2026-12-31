@@ -310,6 +310,71 @@ describe("NoteTracker", () => {
 });
 
 describe("parseAbc", () => {
+  it("skips a bar's second voice after &, and says so", () => {
+    const read = (music: string, meter = "4/4") => {
+      const tune = parseAbc(`X:1\nM:${meter}\nL:1/4\nK:C\n${music}`);
+      return {
+        notes: tune.notes.map((n) => [n.start, n.length, n.midi]),
+        bars: tune.barStarts,
+        length: tune.length,
+        dropped: tune.dropped,
+      };
+    };
+    const voices = "other voices (only the first is read)";
+    const four = [60, 62, 64, 65].map((midi, i) => [i, 1, midi]);
+    expect(read("C D E F & C,2 C,2 | G4 |]")).toEqual({
+      notes: [...four, [4, 4, 67]],
+      bars: [4],
+      length: 8,
+      dropped: [voices],
+    });
+    // Two of them in a bar, one with a chord, a field and a name in it, before a repeat sign; and a waltz.
+    expect(
+      read('C D E F & [CE]2 [L:1/8] "A|B" C4 & z4 :| G4 || A4 |]').notes,
+    ).toEqual([...four, [4, 4, 67], [8, 4, 69]]);
+    expect(read("C2 D & G,3 | E3 & G,3 |]", "3/4").notes).toEqual([
+      [0, 2, 60],
+      [2, 1, 62],
+      [3, 3, 64],
+    ]);
+    // A tie goes on past it.
+    expect(read("C2 D2- & G,4 | D2 E2 |]").notes).toEqual([
+      [0, 2, 60],
+      [2, 4, 62],
+      [6, 2, 64],
+    ]);
+    expect(read("C D E F | G4 |]").dropped).toEqual([]);
+  });
+
+  it("reads accidentals after the key, a natural too", () => {
+    const scale = (key: string) =>
+      parseAbc(`X:1\nM:4/4\nL:1/4\nK:${key}\nC D E F | G A B c |]`).notes.map(
+        (n) => n.midi,
+      );
+    // D major without its C sharp: F sharp only.
+    const natural = [60, 62, 64, 66, 67, 69, 71, 72];
+    expect(scale("D =c")).toEqual(natural);
+    expect(scale("D mix")).toEqual(natural);
+    expect(scale("D =c clef=treble")).toEqual(natural);
+    expect(scale("clef=treble D =c")).toEqual(natural);
+    expect(parseAbcKey("D =c")).toMatchObject({ key: "D", fifths: 2 });
+    expect(parseAbcKey("D =c clef=bass").clef).toBe("bass");
+    // Ahava raba on D: B and E flat, F sharp; and A harmonic minor.
+    expect(scale("D phr ^f")).toEqual([60, 62, 63, 66, 67, 69, 70, 72]);
+    expect(scale("Am ^g")).toEqual([60, 62, 64, 65, 68, 69, 71, 72]);
+    expect(scale("Gm _e ^f")).toEqual([60, 62, 63, 66, 67, 69, 70, 72]);
+    // Settings are still settings, with spaces round the "=" or without.
+    expect(parseAbcKey("F clef = bass")).toMatchObject({
+      key: "F",
+      clef: "bass",
+      extra: {},
+    });
+    expect(parseAbcKey("G octave=-1 transpose=-2")).toMatchObject({
+      key: "G",
+      extra: {},
+    });
+  });
+
   it("reads a folk tune: key, meter, lengths, octaves and bars", () => {
     const tune = parseAbc(`X:1
 T:Test Tune
