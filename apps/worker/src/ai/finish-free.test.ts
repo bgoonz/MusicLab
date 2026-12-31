@@ -188,6 +188,22 @@ describe("a paid build whose credits run out", () => {
     expect(await t.balance("a")).toBe(250_000);
   });
 
+  it("stops and asks for credits, as before, with FINISH_FREE off", async () => {
+    const t = short({
+      pool: true,
+      more: {
+        config: {
+          billing: { ...BILLING, holdUsd: 0.5, finishFree: false },
+        },
+      },
+    });
+    await t.top("a");
+    const { last } = await t.build("a");
+    expect(last).toMatchObject({ code: "credits_short", resumable: true });
+    expect(t.free.calls).toHaveLength(0);
+    expect(await t.balance("a")).toBe(250_000);
+  });
+
   it("asks the pool only for the real app", async () => {
     const t = short({ pool: true });
     noneLeft(t);

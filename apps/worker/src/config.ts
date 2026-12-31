@@ -54,6 +54,8 @@ export interface FreeConfig {
     holdUsd: number;
     /** A paid tool build or fix holds up to this much (PAID_BUILD_HOLD_USD, $2), or the buyer's available credit if less, but at least `holdUsd`. */
     buildHoldUsd: number;
+    /** Our free budget finishes a build whose credits run out (FINISH_FREE). */
+    finishFree: boolean;
     /** Stripe Tax on checkout (STRIPE_TAX="true"); needs Stripe Tax turned on in the dashboard. */
     automaticTax: boolean;
     /** Countries packs are sold in (SELL_COUNTRIES, two-letter codes); empty or missing sells everywhere. */
@@ -185,6 +187,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
         : 100,
       holdUsd: number("PAID_HOLD_USD", 1),
       buildHoldUsd: number("PAID_BUILD_HOLD_USD", 2),
+      finishFree: env.FINISH_FREE !== "false",
       automaticTax: String(env.STRIPE_TAX ?? "") === "true",
       sellCountries: String(env.SELL_COUNTRIES ?? "")
         .split(",")

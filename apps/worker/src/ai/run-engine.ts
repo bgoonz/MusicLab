@@ -668,7 +668,8 @@ export function createRunEngine({
       try {
         return await work(tier, chat, signal, send, auto);
       } catch (error) {
-        if (!ranShort(error, limits, signal)) throw error;
+        if (!config.billing.finishFree || !ranShort(error, limits, signal))
+          throw error;
         // Less than two of the twelve minutes left is too little to finish in.
         const timeLeftMs = deadlineMs * 0.97 - (Date.now() - startedAt);
         if (timeLeftMs < deadlineMs / 6) throw error;

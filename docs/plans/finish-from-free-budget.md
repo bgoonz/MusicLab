@@ -66,4 +66,4 @@ credits after a finish; the words say the credits "couldn't cover the rest", not
 
 `apps/worker/src/ai/finish-free.ts` (the order, the deadline, what a failure does), `accountPurse` and `orFinish` in `ai/run-engine.ts`,
 `build-pool/finish.ts`. `RunCost.finishedFree` tells the app. If the Durable Object dies during a finish, the credits are released by its alarm, and the
-free slot by the usual 15-minute clean-up. No migration, no setting. **To undo:** revert the merge and land `worker,app`.
+free slot by the usual 15-minute clean-up. No migration. **Off:** `FINISH_FREE` ([how](../rollback.md#finish-free)).
