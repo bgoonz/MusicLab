@@ -25,6 +25,10 @@ export interface Connection {
   id: string;
   /** The service took the key back; connect again. */
   ended: boolean;
+  /** The one My files uses, on every device of the account. An older Worker doesn't say. */
+  inUse?: boolean;
+  /** When the musician said to use this one, by the Worker's clock; null if they never did. */
+  chosenAt?: number | null;
 }
 
 export interface Connections {
@@ -37,6 +41,8 @@ export interface Connections {
 
 export type FinishResult =
   | "connected"
+  /** Connected too, while My files goes on with the other service. */
+  | "beside"
   /** Access was left unticked or refused. */
   | "not_allowed"
   /** Too old, used already, or started by another account. */
@@ -73,13 +79,14 @@ export class DriveAccount {
     const answer = (await response.json()) as {
       available: string[];
       googleAccount?: boolean;
-      connections: { service: string; id: string; ended: boolean }[];
+      connections: (Omit<Connection, "service"> & { service: string })[];
     };
     return {
       available: answer.available.filter(isService),
       googleAccount: answer.googleAccount === true,
-      connections: answer.connections.flatMap(({ service, id, ended }) =>
-        isService(service) ? [{ service, id, ended }] : [],
+      connections: answer.connections.flatMap(
+        ({ service, id, ended, inUse = false, chosenAt = null }) =>
+          isService(service) ? [{ service, id, ended, inUse, chosenAt }] : [],
       ),
     };
   }

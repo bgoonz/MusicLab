@@ -1255,6 +1255,7 @@ const catalog: Catalog = {
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "{cloud} を接続しました。これから保存するものは、サインインするどのデバイスでもそこに保存されます。",
+  "{cloud} is connected too. My files goes on with {other}, and what you save still goes there.": "{cloud} も接続しました。マイファイルは引き続き {other} を使い、保存するものもこれまでどおりそこに入ります。",
   "{cloud} wasn't connected. Nothing changed.": "{cloud} は接続されませんでした。何も変わっていません。",
   "{cloud} didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue there.": "{cloud} で Practice Lab のファイルへの許可が得られなかったため、接続されませんでした。もう一度試して、「許可」または「続行」を押してください。",
   "That took too long, or it was started with another account. Try again.": "時間がかかりすぎたか、別のアカウントで始められました。もう一度お試しください。",

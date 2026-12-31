@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Moving My files between Google Drive and Dropbox (`claude/intelligent-edison-93p3bp`, cloud, 31 December)
+
+[The plan](docs/plans/move-between-clouds.md), steps 1 to 5, each switched off (`CLOUD_MOVE` in `apps/worker/src/settings.ts`). **Step 1 is built and can go live by itself:** the server knows which connection is in use, so a
+new device no longer opens the wrong service when both are connected. Parts **worker,app** with migration `0029`. Nobody sees a change otherwise. [As built, and how to go back](docs/plans/move-between-clouds.md#as-built).
+**Next:** step 2, the copier.
+
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
 The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.

@@ -115,6 +115,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
   [granted by its own rules](https://webkit.org/blog/14403/updates-to-storage-policy/), and WebKit doesn't say whether that also stops the 7 days.
   We ask for it on connecting. Where it wasn't given and files have waited 10 seconds to go up, My files says to keep the page open
   (`useMayBeCleared` in `files/connect/DriveBar.tsx`).
+- Both services can be connected; the Worker says which one is in use ([how](../plans/move-between-clouds.md#as-built)).
 - Sync with the musician's Google Drive or Dropbox, one at a time: `files/sync/`, for every account on the website and in the iPhone app, not on
   Android (`driveHere` in `files/flags.ts`). The Worker decides what is offered: Drive (`CLOUD_SYNC`) and Dropbox
   (`CLOUD_SYNC_DROPBOX`) are on for every account on the website, and the iPhone app ("ios" in either) is still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the

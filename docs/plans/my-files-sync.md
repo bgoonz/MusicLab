@@ -234,7 +234,7 @@ Google's docs disagree on whether a web client must send its secret
 
 | Question | Answer |
 |---|---|
-| Stored | D1 table `cloud_connections`: account id, service, the refresh token encrypted (AES-GCM with the Worker secret `CLOUD_TOKEN_KEY`, bound to account and service), key version, a scrambled id of the cloud account (from Drive's [`about.get`](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get) `permissionId`; to confirm that it works under `drive.file`), dates. **No email address, no file names** |
+| Stored | D1 table `cloud_connections`: account id, service, the refresh token encrypted (AES-GCM with the Worker secret `CLOUD_TOKEN_KEY`, bound to account and service), key version, a scrambled id of the cloud account (from Drive's [`about.get`](https://developers.google.com/workspace/drive/api/reference/rest/v3/about/get) `permissionId`; to confirm that it works under `drive.file`), dates, and since migration 0029 when the musician chose it over the other service ([moving](move-between-clouds.md#as-built)). **No email address, no file names** |
 | Reach | Only files Practice Lab made in that Drive. It can't list or open anything else |
 | On devices | Only the one-hour access token, in memory. Never in local storage, logs, analytics or a tool's sandbox |
 | Disconnect | One press, on all devices: told to Google or Dropbox, then deleted. Google [cancels every token the project has](https://developers.google.com/identity/protocols/oauth2/web-server) for that Google account, so its next Google sign-in here asks again. Files stay on both sides |

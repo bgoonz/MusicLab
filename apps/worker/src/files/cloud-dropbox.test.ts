@@ -243,8 +243,8 @@ describe("as shipped (wrangler.toml, settings.ts)", () => {
       m[2]!,
     ]),
   );
-  /** What each person is offered, with Bryan's secrets for Drive in place and `more` on top. */
-  const offered = async (more: object, who: string, origin = SITE) => {
+  /** What each person is told, with Bryan's secrets for Drive in place and `more` on top. */
+  const told = async (more: object, who: string, origin = SITE) => {
     const deps = cloudDeps(
       withSettings({
         ...shipped,
@@ -260,8 +260,10 @@ describe("as shipped (wrangler.toml, settings.ts)", () => {
     const response = await createCloudApp(deps).request("/cloud/connections", {
       headers: { Origin: origin, Authorization: `Bearer ${who}` },
     });
-    return ((await response.json()) as { available: string[] }).available;
+    return (await response.json()) as { available: string[]; canMove: boolean };
   };
+  const offered = async (...asked: Parameters<typeof told>) =>
+    (await told(...asked)).available;
   const both = { DROPBOX_APP_KEY: "key", DROPBOX_APP_SECRET: "secret" };
 
   it("offers both services to every account on the website, and nothing in the iPhone app yet", async () => {
@@ -271,11 +273,131 @@ describe("as shipped (wrangler.toml, settings.ts)", () => {
     }
   });
 
+  it("offers nobody to move their files yet, and then staff first, on the website, with both services on", async () => {
+    const may = async (...asked: Parameters<typeof told>) =>
+      (await told(...asked)).canMove;
+    const staff = { ...both, CLOUD_MOVE: "staff" };
+    const everyone = { ...both, CLOUD_MOVE: "everyone" };
+    expect(await may(both, "staff")).toBe(false);
+    expect(await may({ ...both, CLOUD_MOVE: "true" }, "staff")).toBe(false);
+    expect(await may(staff, "staff")).toBe(true);
+    expect(await may(staff, "ana")).toBe(false);
+    expect(await may(everyone, "ana")).toBe(true);
+    expect(await may(everyone, "ana", IOS)).toBe(false);
+    expect(await may({ CLOUD_MOVE: "everyone" }, "ana")).toBe(false);
+  });
+
   it.each([
     ["the key", { ...both, DROPBOX_APP_KEY: "" }],
     ["the secret", { ...both, DROPBOX_APP_SECRET: undefined }],
   ])("offers only Drive, as before, without %s", async (_, more) => {
     expect(await offered(more, "ana")).toEqual(["google-drive"]);
+  });
+});
+
+describe("which of two connections is in use", () => {
+  const DRIVE = { service: "google-drive" };
+  /** Drive, and Dropbox a day later. */
+  const two = async () => {
+    const t = setup();
+    await t.connect("ana", "ana", DRIVE);
+    t.later(86_400_000);
+    await t.connect("ana");
+    const list = async () =>
+      (await t.call("connections", "ana")).body.connections as {
+        service: string;
+        inUse: boolean;
+        chosenAt: number | null;
+      }[];
+    /** The services in the answer's order, the one in use with a star. */
+    const used = async () =>
+      (await list()).map(({ service, inUse }) =>
+        inUse ? `${service}*` : service,
+      );
+    return { ...t, list, used };
+  };
+
+  it("is the one connected longest, whatever is connected later or again", async () => {
+    const t = await two();
+    expect(await t.used()).toEqual(["google-drive*", "dropbox"]);
+    t.later(1_000);
+    await t.connect("ana", "ana", DRIVE);
+    await t.connect("ana", "another", DRIVE);
+    expect(await t.used()).toEqual(["google-drive*", "dropbox"]);
+    expect((await t.list()).map(({ chosenAt }) => chosenAt)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
+  it("is the one the musician chose last, on every device, and back again", async () => {
+    const t = await two();
+    expect(await t.call("use", "ana", DROPBOX)).toEqual({
+      status: 200,
+      body: { status: "ok" },
+    });
+    expect(await t.used()).toEqual(["google-drive", "dropbox*"]);
+    const [, { chosenAt } = { chosenAt: null }] = await t.list();
+    expect(chosenAt).toBe(t.deps.now!());
+    // Sent again after no answer, it is still the first press.
+    t.later(5_000);
+    await t.call("use", "ana", DROPBOX);
+    expect((await t.list())[1]!.chosenAt).toBe(chosenAt);
+    // Connected again, the same account or another, it stays in use.
+    await t.connect("ana");
+    await t.connect("ana", "another");
+    expect(await t.used()).toEqual(["google-drive", "dropbox*"]);
+
+    // Even with a clock that went back.
+    t.later(-60_000);
+    await t.call("use", "ana", DRIVE);
+    expect(await t.used()).toEqual(["google-drive*", "dropbox"]);
+  });
+
+  it("is the other one once that is disconnected, and a new connection was never chosen", async () => {
+    const t = await two();
+    await t.call("use", "ana", DROPBOX);
+    await t.call("disconnect", "ana", DROPBOX);
+    expect(await t.used()).toEqual(["google-drive*"]);
+    await t.connect("ana");
+    expect(await t.used()).toEqual(["google-drive*", "dropbox"]);
+  });
+
+  it("stays known as chosen after the other is disconnected, until another account takes its place", async () => {
+    const t = await two();
+    await t.call("use", "ana", DROPBOX);
+    await t.call("disconnect", "ana", DRIVE);
+    await t.connect("ana");
+    expect(await t.list()).toMatchObject([
+      { service: "dropbox", inUse: true, chosenAt: expect.any(Number) },
+    ]);
+    await t.connect("ana", "another");
+    expect(await t.list()).toMatchObject([{ inUse: true, chosenAt: null }]);
+  });
+
+  it("can only be one that is connected, of the account that asks", async () => {
+    const t = setup();
+    await t.connect("ana");
+    expect((await t.call("use", "ben", DROPBOX)).status).toBe(404);
+    expect((await t.call("use", "ana", DRIVE)).status).toBe(404);
+    for (const wrong of [{}, { service: "icloud" }])
+      expect((await t.call("use", "ana", wrong)).status).toBe(400);
+    const chosen = await t.db
+      .prepare("SELECT 1 FROM cloud_connections WHERE chosen_at IS NOT NULL")
+      .all();
+    expect(chosen.results).toEqual([]);
+
+    t.state.ended.add("dropbox-ana-1");
+    await t.call("token", "ana", DROPBOX);
+    expect((await t.call("use", "ana", DROPBOX)).status).toBe(409);
+    const off = setup({ dropbox: { ...on, platforms: [] } }, t.db);
+    expect((await off.call("use", "ana", DROPBOX)).status).toBe(503);
+  });
+
+  it("can be chosen with the move switched off, for a copy finished before", async () => {
+    const t = await two();
+    expect(t.deps.move).toBeUndefined();
+    expect((await t.call("use", "ana", DROPBOX)).status).toBe(200);
   });
 });
 

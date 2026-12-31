@@ -30,7 +30,12 @@ import { watchTool } from "../../services/tools/tool-busy";
 import { takeAside } from "../connect/drive-return";
 import { TRIES_NEW } from "../flags";
 import { offerAfterDownload, TabBlocked } from "../saving/offer";
-import { deviceName, DriveFiles, type DriveDeps } from "./drive-files";
+import {
+  answerText,
+  deviceName,
+  DriveFiles,
+  type DriveDeps,
+} from "./drive-files";
 import { FakeDrive } from "./fake-drive";
 import { Dropbox } from "./dropbox";
 import { FakeDropbox } from "./fake-dropbox";
@@ -53,6 +58,13 @@ vi.mock("../storage/native-store", async (original) => {
   };
 });
 
+interface FakeConnection {
+  id: string;
+  ended: boolean;
+  service?: string;
+  chosenAt?: number;
+}
+
 /** The Worker as the website sees it: who is connected, and whether it is switched on. */
 class FakeWorker {
   on = true;
@@ -60,11 +72,12 @@ class FakeWorker {
   googleAccount = true;
   /** Google takes the key back when asked. */
   cancels = true;
-  /** By account. */
-  readonly drives = new Map<
-    string,
-    { id: string; ended: boolean; service?: string }
-  >();
+  /** By account: its first connection. */
+  readonly drives = new Map<string, FakeConnection>();
+  /** The other service's, connected later. */
+  readonly seconds = new Map<string, FakeConnection>();
+  /** From before it knew which one is in use. */
+  old = false;
   available = ["google-drive"];
   /** What the last start was for. */
   #started = "";
@@ -76,7 +89,14 @@ class FakeWorker {
     const { service } = (body ?? {}) as { service?: string };
     this.calls.push(path);
     if (this.offline) throw new TypeError("Failed to fetch");
-    const drive = this.drives.get(uid!);
+    const places = [this.drives, this.seconds];
+    const serviceOf = (each?: FakeConnection) =>
+      each && (each.service ?? "google-drive");
+    const all = places.flatMap((place) => place.get(uid!) ?? []);
+    const drive = all.find((each) => serviceOf(each) === service) ?? all[0];
+    const used = all.toSorted(
+      (a, b) => (b.chosenAt ?? 0) - (a.chosenAt ?? 0),
+    )[0];
     const answer = (body: object, status = 200) =>
       Response.json(body, { status });
     switch (path) {
@@ -84,7 +104,11 @@ class FakeWorker {
         return answer({
           available: this.on ? this.available : [],
           googleAccount: this.googleAccount,
-          connections: drive ? [{ service: "google-drive", ...drive }] : [],
+          connections: all.map(({ chosenAt = null, ...each }) => ({
+            service: "google-drive",
+            ...each,
+            ...(this.old ? {} : { inUse: used?.id === each.id, chosenAt }),
+          })),
         });
       case "/cloud/start":
         this.#started = service!;
@@ -95,7 +119,10 @@ class FakeWorker {
               : "https://accounts.google.com/allow?state=one-time",
         });
       case "/cloud/finish":
-        this.drives.set(uid!, {
+        (all[0] && serviceOf(all[0]) !== this.#started
+          ? this.seconds
+          : this.drives
+        ).set(uid!, {
           id: `connection-${this.#started === "dropbox" ? "box-" : ""}${uid}`,
           ended: false,
           service: this.#started,
@@ -112,7 +139,9 @@ class FakeWorker {
         });
       default:
         this.dropped.push(service);
-        this.drives.delete(uid!);
+        for (const place of places)
+          if (!service || serviceOf(place.get(uid!)) === service)
+            place.delete(uid!);
         return answer({ removed: 1, cancelled: this.cancels });
     }
   };
@@ -2024,6 +2053,97 @@ describe("Google Drive or Dropbox", () => {
     expect(drive.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
     expect(await inBrowser("box-ana")).toEqual(["Other/Take.m4a"]);
     expect(await files.unsent()).toBe(0);
+  });
+
+  describe("when both are connected", () => {
+    const using = () => filesState().sync?.service;
+    beforeEach(() => {
+      worker.drives.set("ana", { id: "connection-ana", ended: false });
+      worker.seconds.set("ana", {
+        id: "connection-box-ana",
+        ended: false,
+        service: "dropbox",
+      });
+    });
+
+    it("opens the one in use on a new device, wherever it is in the answer", async () => {
+      await newBrowser().follow(ana);
+      expect(using()).toBe("google-drive");
+      worker.seconds.get("ana")!.chosenAt = 1;
+      await newBrowser().follow(ana);
+      expect(using()).toBe("dropbox");
+      expect(offered()).toEqual([]);
+      await save("Take.m4a");
+      await settled();
+      expect(box.tree()).toEqual(["Other/Take.m4a=Take.m4a"]);
+      expect(drive.tree()).toEqual([]);
+    });
+
+    it("asks to connect the one in use again rather than quietly open the other", async () => {
+      worker.drives.get("ana")!.ended = true;
+      await newBrowser().follow(ana);
+      expect(using()).toBe("google-drive");
+      expect(offered()).toEqual(["google-drive"]);
+      // Switched off for everyone, it can't be used at all.
+      worker.available = ["dropbox"];
+      await newBrowser().follow(ana);
+      expect(using()).toBe("dropbox");
+    });
+
+    it("goes on with the one it knows until the musician chooses", async () => {
+      const first = worker.drives.get("ana")!;
+      worker.drives.delete("ana");
+      await newBrowser().follow(ana);
+      expect(using()).toBe("dropbox");
+      worker.drives.set("ana", first);
+      const files = reload();
+      await files.follow(ana);
+      expect(using()).toBe("dropbox");
+      first.chosenAt = 1;
+      await files.recheck();
+      expect(using()).toBe("google-drive");
+    });
+
+    it("works as before with a Worker that doesn't say", async () => {
+      worker.old = true;
+      worker.drives.get("ana")!.ended = true;
+      await newBrowser().follow(ana);
+      expect(using()).toBe("dropbox");
+    });
+
+    it("disconnects the one in use by its name, and never the other with it", async () => {
+      await newBrowser().follow(ana);
+      await filesState().sync!.disconnect();
+      expect(worker.dropped).toEqual(["google-drive"]);
+      expect(using()).toBe("dropbox");
+      // Without an open folder it still says which.
+      const files = reload();
+      worker.offline = true;
+      await files.follow({ ...ana });
+      worker.offline = false;
+      await files.disconnect();
+      expect(worker.dropped).toEqual(["google-drive", "dropbox"]);
+      expect(filesState().sync).toBeFalsy();
+    });
+
+    it("says so when a second one is connected, and doesn't change over", async () => {
+      worker.seconds.delete("ana");
+      worker.drives.delete("ana");
+      const files = newBrowser();
+      await files.follow(ana);
+      const [, dropbox] = filesState().connect!;
+      // Another device is first.
+      worker.drives.set("ana", { id: "connection-ana", ended: false });
+      await dropbox!.start("/files");
+      const back = reload();
+      await back.follow(ana);
+      const result = await back.finish("state", "code");
+      expect(result).toBe("beside");
+      expect(answerText("dropbox", result)).toBe(
+        "Dropbox is connected too. My files goes on with Google Drive, and what you save still goes there.",
+      );
+      expect(using()).toBe("google-drive");
+    });
   });
 
   it("opens the one it knows offline", async () => {

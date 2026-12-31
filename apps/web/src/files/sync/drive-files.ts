@@ -291,6 +291,14 @@ export function answerText(
         "{cloud} is connected. What you save now goes there too, on every device you sign in on.",
         { cloud },
       );
+    case "beside":
+      return t(
+        "{cloud} is connected too. My files goes on with {other}, and what you save still goes there.",
+        {
+          cloud,
+          other: cloudName(service === "dropbox" ? "google-drive" : "dropbox"),
+        },
+      );
     case "cancelled":
       return t("{cloud} wasn't connected. Nothing changed.", { cloud });
     case "not_allowed":
@@ -475,12 +483,15 @@ export class DriveFiles {
     this.#unsure = false;
     const { connections, available, googleAccount } = answer;
     this.#googleAccount = googleAccount;
-    // One at a time. Should there be two (made on two devices at once), this one goes on with the one it knows.
+    // One at a time. With two (connected on two devices, or for moving the files), it is the one the musician chose.
+    // Before anyone chose, this browser goes on with the one it knows, and a new one opens what the others use.
     const live = connections.filter(({ service }) =>
       available.includes(service),
     );
     const now =
+      live.find(({ inUse, chosenAt }) => inUse && chosenAt) ??
       live.find(({ id }) => id === allKnown()[uid]?.id) ??
+      live.find(({ inUse }) => inUse) ??
       live.find(({ ended }) => !ended) ??
       live[0];
     const refused =
@@ -1030,7 +1041,7 @@ export class DriveFiles {
       showNotice(answerText(service, back?.code ? "invalid" : "cancelled"));
       return;
     }
-    const result = await this.finish(back.state, back.code).catch(
+    const result = await this.finish(back.state, back.code, service).catch(
       () => "failed" as const,
     );
     // Files that were here already wait for a yes, which My files asks for.
@@ -1217,11 +1228,19 @@ export class DriveFiles {
     return /^\/(?![/\\])/.test(from) ? from : "/files";
   }
 
-  /** Back from the Allow screen. */
-  async finish(state: string, code: string): Promise<FinishResult> {
-    const result = await this.#account!.finish(state, code);
-    if (result === "connected") await this.recheck();
-    return result;
+  /** Back from the Allow screen of `service`. */
+  async finish(
+    state: string,
+    code: string,
+    service = this.wentTo,
+  ): Promise<FinishResult> {
+    const account = this.#account!;
+    const result = await account.finish(state, code);
+    if (result !== "connected") return result;
+    await this.recheck();
+    // Another device had connected the other one meanwhile.
+    const used = allKnown()[account.account.id]?.service;
+    return used && used !== service && !this.#unsure ? "beside" : result;
   }
 
   /** Before the account is deleted: the Worker drops its key while it can still be asked. The files stay as they are. */
@@ -1233,7 +1252,12 @@ export class DriveFiles {
 
   async disconnect(): Promise<{ cancelled: boolean }> {
     const account = this.#account!;
-    const answer = await account.disconnect(this.#open?.service);
+    // Always by its name: without one the Worker ends the other connection too.
+    const answer = await account.disconnect(
+      this.#open?.service ??
+        allKnown()[account.account.id]?.service ??
+        "google-drive",
+    );
     if (allKnown()[account.account.id])
       setKnown(account.account.id, { on: false });
     await this.#next(async () => {

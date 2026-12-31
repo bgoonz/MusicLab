@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 30 December 2026: planned, nothing built.** Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
+**Status, 31 December 2026: step 1 is built, switched off** ([as built](#as-built)); steps 2 to 5 follow on the same branch. Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -295,6 +295,25 @@ Sizes: S is under 200 lines, M 200 to 500, L more, tests not counted. Each step 
 | 10. Picked folder and the iPhone app   | One folder, two services                                                                 | L    | Files moved or renamed outside, folder missing. Random runs as in step 2                      |
 
 **The simplest thing worth having first is steps 1 to 5.** Leaving out step 5 is possible, but then nobody gets room back, which is half of why they'd move.
+
+## As built
+
+Where it differs from the plan above, or settles what the plan left open.
+
+**The switch.** One setting, `CLOUD_MOVE`, in `apps/worker/src/settings.ts`: `""` for nobody (as now), `"staff"` or `"everyone"`. The plan had two in `wrangler.toml`, but
+the Worker has 59 of the 60 settings we allow ourselves, and the fixed ones in that file don't count. Switching it needs a Worker deploy, or in a hurry a variable of the same name in Cloudflare's dashboard.
+
+**Step 1, the server knows which one is in use.**
+
+- Migration `0029_cloud_in_use.sql` adds `chosen_at` to `cloud_connections`, null for every row.
+- `chosen_at` is set by nothing but `POST /cloud/use`, so a device can tell a move from "disconnected, then connected the other". The one chosen last is in use. If none was, it's the one connected longest, and
+  connecting a service again no longer changes that date.
+- `GET /cloud/connections` answers in a fixed order, with `inUse` and `chosenAt` for each connection, and `canMove` (only on the website, with both services on).
+- A device opens the one that was chosen, else the one it already knows, else the one in use. So a new device opens the same as the others, and nobody's My files changes when this goes live. If the one in use has ended,
+  a new device asks to connect it again instead of opening the other.
+- **Disconnect** always names its service. Only deleting the account ends every key.
+- If another device connected a service first, connecting the second says: "Dropbox is connected too. My files goes on with Google Drive, and what you save still goes there."
+- **Going back:** the app and the Worker can go back separately, in any order. The column stays and does no harm: the Worker before it names its columns.
 
 ## Bryan's answers
 

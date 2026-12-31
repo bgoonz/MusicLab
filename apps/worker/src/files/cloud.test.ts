@@ -174,12 +174,15 @@ describe("connecting Google Drive", () => {
     expect(await json(t.call("connections", "ana"))).toEqual({
       googleAccount: true,
       available: ["google-drive"],
+      canMove: false,
       connections: [
         {
           service: "google-drive",
           id,
           connectedAt: t.now(),
           ended: false,
+          inUse: true,
+          chosenAt: null,
         },
       ],
     });
@@ -203,6 +206,7 @@ describe("connecting Google Drive", () => {
     expect(Object.keys(row!).sort()).toEqual(
       [
         "account_tag",
+        "chosen_at",
         "connection_id",
         "created_at",
         "key_version",

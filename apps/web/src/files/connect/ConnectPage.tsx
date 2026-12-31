@@ -95,7 +95,7 @@ function Finish() {
     }
     setProblem("");
     done.current = true;
-    driveFiles.finish(state, code).then(
+    driveFiles.finish(state, code, from).then(
       async (result) => {
         // A picked folder with files waits for a yes, and so do files of another account. My files asks for both.
         if (
@@ -107,7 +107,7 @@ function Finish() {
           return void navigate("/files", { replace: true });
         }
         const said = answerText(from, result);
-        if (result === "connected") back(said);
+        if (result === "connected" || result === "beside") back(said);
         else setProblem(said);
       },
       () => setProblem(answerText(from, "failed")),
