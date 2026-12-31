@@ -23,7 +23,7 @@ import {
   type AdminRewardList,
   type RewardStatus,
 } from "../../services/credits/reward-feedback";
-import { RewardsGrid } from "../AdminGrids";
+import { DELETED_ACCOUNT, RewardsGrid } from "../AdminGrids";
 import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";
 import styles from "../AdminPage.module.css";
@@ -217,7 +217,7 @@ function RewardList({ db }: { db: Firestore }) {
   useEffect(() => {
     if (!list?.enabled) return;
     const missing = [...new Set(list.items.map((item) => item.uid))].filter(
-      (uid) => !(uid in names),
+      (uid) => uid && !(uid in names),
     );
     if (!missing.length) return;
     void Promise.all(
@@ -272,7 +272,9 @@ function RewardList({ db }: { db: Firestore }) {
   }
 
   const nameOf = (item: AdminRewardFeedback) =>
-    names[item.uid] || `account ${item.uid.slice(0, 8)}`;
+    item.uid
+      ? names[item.uid] || `account ${item.uid.slice(0, 8)}`
+      : DELETED_ACCOUNT;
 
   async function award(item: AdminRewardFeedback, amount: number) {
     const who = nameOf(item);
@@ -383,7 +385,14 @@ function RewardList({ db }: { db: Firestore }) {
               aria-label="Feedback message"
             >
               <p className={c("muted small")}>
-                {names[item.uid] || "Unnamed account"} · <code>{item.uid}</code>{" "}
+                {item.uid ? (
+                  <>
+                    {names[item.uid] || "Unnamed account"} ·{" "}
+                    <code>{item.uid}</code>
+                  </>
+                ) : (
+                  DELETED_ACCOUNT
+                )}{" "}
                 · {new Date(item.createdAt).toLocaleString()}
                 {item.page ? (
                   <>
@@ -402,34 +411,42 @@ function RewardList({ db }: { db: Firestore }) {
                 </p>
               ) : (
                 <div className={c("row")}>
-                  <label className={c("field inline-field")}>
-                    <span className={c("field-label")}>Credits</span>
-                    <input
-                      type="number"
-                      min={1}
-                      max={max}
-                      step={1}
-                      value={credits[item.id] ?? String(fallback)}
-                      data-testid="reward-credits"
-                      onChange={(event) =>
-                        setCredits((current) => ({
-                          ...current,
-                          [item.id]: event.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className={c("primary")}
-                    disabled={!valid || busy === item.id}
-                    data-testid="reward-award"
-                    onClick={() => void award(item, amount)}
-                  >
-                    {busy === item.id
-                      ? "Working…"
-                      : `Award ${valid ? amount : ""} credits`}
-                  </button>
+                  {item.uid ? (
+                    <>
+                      <label className={c("field inline-field")}>
+                        <span className={c("field-label")}>Credits</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={max}
+                          step={1}
+                          value={credits[item.id] ?? String(fallback)}
+                          data-testid="reward-credits"
+                          onChange={(event) =>
+                            setCredits((current) => ({
+                              ...current,
+                              [item.id]: event.target.value,
+                            }))
+                          }
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className={c("primary")}
+                        disabled={!valid || busy === item.id}
+                        data-testid="reward-award"
+                        onClick={() => void award(item, amount)}
+                      >
+                        {busy === item.id
+                          ? "Working…"
+                          : `Award ${valid ? amount : ""} credits`}
+                      </button>
+                    </>
+                  ) : (
+                    <p className={c("small muted")}>
+                      The sender deleted their account, so it can't be awarded.
+                    </p>
+                  )}
                   {item.status === "new" ? (
                     <button
                       type="button"

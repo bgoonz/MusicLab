@@ -151,7 +151,7 @@ export const TERMS: LegalDocument = {
 };
 
 export const PRIVACY: LegalDocument = {
-  updated: "30 December 2026",
+  updated: "31 December 2026",
   meta: {
     title: "Privacy policy | Practice Lab",
     description:
@@ -193,6 +193,7 @@ export const PRIVACY: LegalDocument = {
             "If the server has a shared key, requests pass through the Practice Lab server, which forwards them to OpenRouter.",
           ],
         },
+        "When you are signed in and use our AI rather than your own OpenRouter key, our server keeps the result under your account for up to two days after sending it to you, in case your connection breaks before it arrives.",
         "When you ask page help (the **Ask about this page** box under a page's **?**) a question, your question, the earlier questions and answers in that conversation, and a text outline of the page you're on go to the Practice Lab server, which forwards them to OpenRouter like other AI requests. The outline is the page's visible text, such as its headings, buttons and messages. It leaves out what you've typed into fields, keys, email addresses, and private parts of the app such as lesson notes and transcripts, live lessons and billing details.",
         "When you are signed in and build or publish a tool, or ask for a new picture of it, its title, category and description are sent to OpenRouter, which returns a drawing for the tool's card. Turning on **No AI** stops this.",
         "How OpenRouter and the model providers keep or use data is governed by their own policies. Please check them before sending anything sensitive.",
@@ -228,7 +229,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "How long we keep it",
       body: [
-        "We keep your account data while your account exists. Deleting your account in Settings deletes your account and everything in it, including your ratings and reviews, your public profile and posts, the routines you shared, the practice recaps you sent to a teacher, and the live lessons you hosted. In a live lesson someone else hosted, what you said and your name are deleted. If you signed in with Apple, it also ends Practice Lab's access to your Apple ID; you can also do that yourself in your Apple ID settings under Sign in with Apple. Tools you published to the Community stay published, shown as by a “Former member”, with your name and account ID removed (their web address keeps the short code it was published under, made from part of your old account ID); unpublish them first if you want them gone. Copies of your tools that other people added to their own accounts stay theirs. Comments you wrote on other people's posts stay, shown as by a “Deleted user”, with your name and account ID removed; delete them first if you want them gone. Copies may remain for a short time in provider backups, and anonymous usage counts are kept.",
+        "We keep your account data while your account exists. Deleting your account in Settings deletes your account and everything in it, including your ratings and reviews, your public profile and posts, the routines you shared, the practice recaps you sent to a teacher, and the live lessons you hosted. In a live lesson someone else hosted, what you said and your name are deleted. If you signed in with Apple, it also ends Practice Lab's access to your Apple ID; you can also do that yourself in your Apple ID settings under Sign in with Apple. Tools you published to the Community stay published, shown as by a “Former member”, with your name and account ID removed (their web address keeps the short code it was published under, made from part of your old account ID); unpublish them first if you want them gone. Copies of your tools that other people added to their own accounts stay theirs. Comments you wrote on other people's posts stay, shown as by a “Deleted user”, with your name and account ID removed; delete them first if you want them gone. Feedback you sent to earn credits is kept, without your account ID, your account's name or any email address in it. Copies may remain for a short time in provider backups, and anonymous usage counts are kept.",
         "Live lessons and their transcripts are deleted after 30 days. Save a transcript to Lessons to keep it. Recordings you make are saved only on your own device, unless you connect Google Drive or Dropbox.",
       ],
     },
@@ -249,7 +250,7 @@ export const PRIVACY: LegalDocument = {
     {
       heading: "Cookies and on-device storage",
       body: [
-        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. If you choose a language, the website also saves that choice on this device and in a cookie (firebase-language-override) for up to a year, so pages open in that language; choosing Same as my device clears the cookie. The iPhone and iPad app does not set it. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. Cloudflare Web Analytics, also on the website, counts page views and does not set a cookie. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
+        "The website uses browser storage for your sign-in state, theme, settings and guest data; the app keeps the same things in its own storage on your device, which is deleted when you delete the app. If you choose a language, the website also saves that choice on this device and in a cookie (firebase-language-override) for up to a year, so pages open in that language; choosing Same as my device clears the cookie. The iPhone and iPad app does not set it. On the website, Google Analytics may set cookies to measure site usage, and Google sign-in, reCAPTCHA and Stripe Checkout may set cookies of their own. So may the video players (YouTube, TikTok, Instagram, Facebook) when you play a video. Cloudflare Web Analytics, also on the website, counts page views and does not set a cookie. In the app, YouTube, TikTok and Instagram links open in those apps if you have them installed, and otherwise in your browser; links to other websites open in an in-app browser view (Safari on iPhone and iPad). Those sites' own policies and cookies apply there, the browser view keeps its cookies apart from the app, and the app can't see what you do on them.",
       ],
     },
     {

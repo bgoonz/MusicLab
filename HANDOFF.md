@@ -38,6 +38,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Three corrections to the privacy policy (`claude/privacy-corrections`, 31 December)
+
+Approved by Bryan. The policy says how long our server keeps an AI result, no longer reads as if video players set no cookies, and says what stays of feedback sent for credits. That last one is new behaviour:
+deleting an account now takes the ID, name and email addresses off those messages (`forgetSender` in `apps/worker/src/feedback/reward-feedback.ts`; [how](docs/features/credits.md#feedback-rewards-6-december-2026)).
+Parts **worker, app**, the Worker first (`land` does): the policy promises what the Worker does. No migration. If the Worker goes back, so must the app. Not live until `land` writes its rollback row.
+**Next:** messages left by accounts deleted earlier still have their ID: live data, so it waits for Bryan.
+
 ## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
 
 The light pass: seven faults, none serious. A routine's recap keeps the score of every mode of a tool; what a pupil did before signing in is still found after it (shared link, Calendar, a routine left

@@ -54,8 +54,9 @@ describe("legal wording matches the app", () => {
       "i.ytimg.com",
     );
     expect(players).toContain("YouTube's image server");
+    // Straight after those that do set cookies, not after the one that doesn't.
     expect(section(PRIVACY, "Cookies and on-device storage")).toContain(
-      "So may the video players",
+      "Stripe Checkout may set cookies of their own. So may the video players",
     );
   });
 
@@ -67,6 +68,17 @@ describe("legal wording matches the app", () => {
     expect(stores).not.toMatch(/room, chat/);
     expect(section(PRIVACY, "Who else sees it")).toContain(
       "the relay for live-lesson calls",
+    );
+  });
+
+  it("says how long our server keeps an AI result, and what stays of feedback sent for credits (31 December)", () => {
+    // The Worker removes results a day after they started, in a sweep that runs once a day (ai/store.ts).
+    expect(section(PRIVACY, "AI requests")).toContain(
+      "keeps the result under your account for up to two days after sending it to you",
+    );
+    // forgetSender in the Worker's feedback/reward-feedback.ts.
+    expect(section(PRIVACY, "How long we keep it")).toContain(
+      "Feedback you sent to earn credits is kept, without your account ID, your account's name or any email address in it.",
     );
   });
 
@@ -122,9 +134,9 @@ describe("legal wording matches the app", () => {
     expect(section(PRIVACY, "Cookies and on-device storage")).toContain(
       "firebase-language-override",
     );
-    expect(PRIVACY.updated).toBe("30 December 2026");
+    expect(PRIVACY.updated).toBe("31 December 2026");
     expect(legalIntro(PRIVACY.updated)).toContain(
-      "Last updated 30 December 2026",
+      "Last updated 31 December 2026",
     );
     expect(TERMS.updated).toBe("28 December 2026");
     expect(legalIntro()).toContain("Last updated 11 December 2026");
