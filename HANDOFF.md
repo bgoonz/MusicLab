@@ -38,16 +38,34 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 9 (`claude/bug-hunt-round-9`, 31 December)
+## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 
-The light pass: seven faults, none serious. A routine's recap keeps the score of every mode of a tool; what a pupil did before signing in is still found after it (shared link, Calendar, a routine left
-halfway); Chord Play-Along's keys go on after another chart is picked. Parts **sandbox, worker, app** (the Worker only for one example the AI learns from); not live until `land` writes its rollback row.
-Go back all together, the app first, to `17071b4e`. No Worker code, migration, rule, limit or stored data changes.
-What was found and why it was missed: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
-**Next:** another pass, as this one found something; the hunt ends with a full broad pass that finds nothing new.
+- **Practice pages are lighter to start.** Every tool's page fetched the My files list, its styles and the export code before its tool could play. The chooser's dialog
+  (`files/opening/pick-dialog.tsx`) now comes once the page is quiet, only where My files is set up; export on its press. No limit was raised.
+- **A payment refunded while a bank's inquiry on it is open** no longer comes back as credit too when the inquiry closes (Bryan's yes, 31 December).
+  `routes/stripe-webhook.ts`, `credits/ledger.ts`, `credits/payments.ts`; tried with simulated payments, not in Stripe. No migration.
+
+Parts **worker, app**, independent of each other: either can go back alone. Not live until `land` writes its rollback row.
+**Next:** land it before free builds, background builds and Song Studio's models, which each add to the start-up code. The bug hunt's deciding broad pass (twelve readers) follows.
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`); go back all together, the app first, to `17071b4e`. A routine's recap keeps every mode's score; practice from before signing in is found after it. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
+## Latest — Song Studio: a model for each part (`claude/dettato-notes`, 31 December)
+
+On a separated song, Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor the voice and the drums; what fails, MuScriptor writes. Bryan's go-ahead to put it live, the paid
+service included: 31 December, about noon; his "Go on" to about 7 cents a full song, 200 songs a month and 20 a day, the same morning. The drums are MuScriptor's by our tests (one line of `AUTO` goes back).
+[Plan, licences, cost](docs/plans/song-studio-transcription.md#release-a-model-for-each-part). **These notes stay free** (Dettato's author's condition).
+
+- **Order:** the Modal service; then sandbox, worker and app with the switch off; last, a commit of its own, `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml` (worker). Off again, or the old service
+  back: [rollback](docs/rollback.md#notes-models).
+- **Where it stands:** the service is out since 31 December, 12:12 EST (Modal version 3, `e6db4d70`); the one before is version 2. Today's notes were tried on the live site after it, as a visitor, from the
+  whole song and from its separated parts: both came, by MuScriptor alone, as they should while the switch is off. Main is merged in up to `d21a0785` and `npm run checks` passes.
+- **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. Modal's bill for the released mix
+  (`modal billing report --start 2026-12-31 -r h`, app `ap-Um4YGH37psikKE4XHGQFwB`): if the longest song passes 10 cents, `NOTES_PARTS_COST` 11 keeps the month under $20.
+
+
+- 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).
 - 31 Dec — Bug hunt, round 8, 29 findings, live (`17071b4e`), with a lighter home page. If a recording is missing after leaving Song Studio, look at `sandbox/media/keep-recording.ts`. For Bryan: [hunt-round-8](docs/test-later.md#hunt-round-8). [Plan](docs/plans/bug-hunt-2026-12-30.md#round-8).
 - 31 Dec — Bug hunt, round 7, about 25 fixes, live (`68553726`). If the layout is wrong on a sideways phone or tablet, look at the `(max-width: 1020px) and (max-height: 500px)` queries. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-7).
 - 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
@@ -139,13 +157,47 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
   [how](docs/plans/monthly-build-pool.md#if-0027-is-taken).
 - **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
-  The pool's own requests load when first needed (`services/ai/build-pool.ts`): Chord Play-Along's first visit in Safari is 396 bytes under its 620 KiB.
+  The pool's own requests load when first needed (`services/ai/build-pool.ts`). Then the lighter practice pages and Song Studio's models for each part.
 
 **Next step:** the main chat merges what lands before it, then lands `sandbox,worker,app` with Bryan's words of 31 December in `--bryan-ok` (by voice, passed on
 by the main chat): "Yes, it should, but it shouldn't be 30 from any one network. It should be like 10 from any one network." The migration hasn't run.
 **Landing it switches the pool on:** the notes say Bryan stored the key and has the credits in an organization that can't be charged, so `POOL_LIVE` is
 "true". Then one signed-out build on the live site, compared with the Console ([A36](docs/human-tasks.md#a36)): the first call to the real Anthropic.
 If it goes wrong, `POOL_LIVE = "false"` and land `worker`.
+
+### 30 December 2026 — Song Studio: a model for each part, on Bryan's Mac (`claude/dettato-notes`, Claude Opus)
+
+Bryan picked E31.4 (b), then asked for Auto to use the best model measured for each part, with others to choose in Song Studio's settings.
+`services/transcription/trial.sh` starts it with a page to hear them in step ([README](services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
+The release is under Latest at the top; what follows was measured on the way. The live site shows no choice of models: only a server on this computer, with a development build, offers models (init's `mediaModels`).
+
+- **Auto, Bryan's choice by ear** (30 December, version 6 of the Hozier song): Tsumugi for keys, tune, bass and drums (the drums went to MuScriptor on 31 December, by our tests); Dettato for guitar. The voice, which Bryan left to
+  our tests: MuScriptor on the whole song (0.69 on real songs, Dettato 0.54), and Dettato when it hears no singer, as for Hozier. On the bench's real songs: 0.666, the Auto before it 0.662. One table: `AUTO` in `part_models.py`. The beat is MuScriptor's.
+- **Tried with the real models:** every one offered ran on the neo-soul track (2 min). Electric piano: 254 notes today, 402 Dettato, 258 Tsumugi,
+  167 Transkun. Which is best is for Bryan's ear; no written score of it exists. That track has no guitar, voice or tune, so those models were only shown to run.
+- **Known:** an electric piano or organ the splitter leaves out of the piano part may be written worse than today.
+
+- **Bryan's ear before that (neo-soul track):** Dettato for keys with Tsumugi for bass and drums.
+- **Bar lines on the written page, corrected** (30 December, late). The earlier note here ("neo-soul starts every bar two beats off, Tsumugi's drums move none") was wrong: the
+  test scripts left out the notes' `velocity`, which the app always sets (0.8, `local-parts.ts`). Measured again as the app writes it:
+  - Neo-soul: right with any drum model (0.98 to 0.99 against the tracker's bars).
+  - Hozier: Tsumugi's drums give 62 beats a minute, as the tracker hears it, MuScriptor's 124. From about 2:25 the page follows the band. From 1:00 to 2:25 it doesn't (drum hits on the
+    written grid 0.30, with the tracker's beats 0.81; 1 is always, 0 is anywhere).
+  - 11 real songs (`tests/bench/specialists/bar-lines.ts`, no model): the page's own beats follow the band in most: 0.87 with today's drums, 0.81 with Tsumugi's. The difference is mostly RWC_P034, which
+    Tsumugi's sparser drums (177 hits, MuScriptor 447) turn from 186 beats a minute into 124. RWC_P055 starts its bars two beats off, tipped by where the test clip was cut.
+  - So Tsumugi's drums can move the bar lines (also 99 % to 73 % on the four band scores). MuScriptor's drums setting the beat while Tsumugi's are written would put
+    RWC_P034 right, but give Hozier 124 again, not the tracker's 62: no clear gain, so not built. Measure the tracker's beats first.
+  - The tracker's beats on the page: not measured beyond the two songs; the 11 need a model run. Shipping them is Bryan's call (E30.2).
+
+- **The page has every version ready** (Bryan asked, 30 December): each song's combinations are written once (`Song.every`, `POST /every`) and the
+  page offers the ten likeliest (`best`; 864 were too many to hear; tested on 47 songs, [Picking ten](tests/bench/specialists/README.md#picking-ten)); any other mix is under Change one part yourself. Only the neo-soul and Hozier songs are on it (Bryan's choice); the two RWC songs are in `off-the-page` beside them.
+  Fixed on the way: Transkun failed whenever Tsumugi had loaded first.
+- **Hozier's voice:** both MuScriptor ways wrote no voice notes on the whole five-minute song; Dettato wrote 196 and Tsumugi 81. Not explained.
+
+- **Reviewed 30 December, one bug fixed:** Dettato chosen for the keys or the tune, where Auto has Tsumugi, and failing left that part empty; now Auto's model writes it (`test_part_models.py`).
+- **Checked:** `npm run checks` passes on `2bc0330b`, which has `claude/stem-loudness` up to `8dec9d0f` merged in.
+- **Unfinished:** the bar lines (above); the browser tests since the voice commit; a listen with the notes' loudness; the private DeFormer
+  trial has no result. How to go on, with the commands: `scratch/split-specialists/HANDOVER.md` in the main checkout (git-ignored).
 
 ### 31 December 2026 — Bug hunt, round 5: the faults that lose people's work (`claude/bug-hunt-saved-work`, Claude Opus)
 

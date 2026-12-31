@@ -874,6 +874,7 @@ describe("Song Studio: the second listening, for the separated parts", () => {
       namedHeard: "",
       noteTrouble: "Couldn't hear the notes.",
       partsTrouble: "",
+      fellBack: "",
       state: { duration: 10 },
       LIMIT: 600,
       title: () => "Song",

@@ -45,11 +45,11 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Faster first visit                      | `claude/faster-first-visit-8bab11`      | Review fixes made, browser tests on GitHub next | The Handoff chat's review, then lands alone: `sandbox,worker,app` | – |
 | Faster practice startup                 | `claude/performance-startup-cc93f8`     | Its aim is met by the row above; kept for [repeat visits in Chrome](plans/performance-next.md#what-is-left) | Take the hand-over idea, not the branch | Parked            |
 | Song Studio beat and guitar experiments | `claude/song-studio-experiments-2aaa42` | Test harness done, no results                 | Run it on a quiet Mac                                                  | Parked            |
-| A transcriber for each separated part | `claude/split-transcribers-experiment-a77818` | Measured 30 December, beats today's way; nothing to deploy | Bryan's pick on E31.4, then a localhost version | Parked |
+| A transcriber for each separated part | `claude/dettato-notes` | Bryan's go-ahead 31 December; built and tested, off | Deploy the notes service, land, then `NOTES_PARTS` | – |
 | Chord Play-Along chart, an earlier fix  | `claude/chord-chart-overflow`           | Uncommitted; another fix went live instead    | Bryan's OK to delete it and worktree `agent-a42b47b5449dbe75d`         | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Reaching musicians                      | `claude/adoption-plan`                  | [Plan](plans/adoption-plan.md) written, Part A steps 1 to 10 live | Bryan's [Part B](plans/adoption-plan.md#part-b-steps-that-need-bryan) | – |
-| Free builds for anyone, a monthly pool | `claude/free-builds-grouped` | Built and tested; not landed, and on when it lands | Bryan's yes, then land: `sandbox,worker,app`; then [A36](human-tasks.md#a36) | – |
+| Free builds for anyone, a monthly pool | `claude/free-builds-grouped` | Built and tested; not landed, and on when it lands | Bryan said yes on 31 December; land: `sandbox,worker,app`; then [A36](human-tasks.md#a36) | – |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being

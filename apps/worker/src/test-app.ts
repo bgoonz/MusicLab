@@ -85,6 +85,8 @@ export function setup(
       limits?: Partial<PoolLimits>;
       renewsDay?: number;
     };
+    /** The notes service takes a separated song's six parts (NOTES_PARTS). */
+    notesParts?: boolean;
     draw?: (prompt: string, paid: boolean) => Promise<DrawOutcome>;
     staff?: string[];
     docs?: boolean;
@@ -189,6 +191,7 @@ export function setup(
             secret: "stems-secret",
             uses: new NotesUses(db as never),
             limits: { ...NOTES_LIMITS, ...options.notes },
+            ...(options.notesParts ? { parts: true } : {}),
           },
         }
       : {}),

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -415,6 +415,17 @@
   }
   .set-actions {
     justify-content: flex-start;
+  }
+  /* Who writes each part: its name, the model, and what that one is good at under it. */
+  #part-models {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--lab-space-4);
+  }
+  #part-models :is(div, label) {
+    display: grid;
+    align-content: start;
+    gap: var(--lab-space-1);
   }
 
   /* Asked when a song is opened, where MuScriptor runs: the instruments in it. */
@@ -1402,6 +1413,7 @@
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
   let namedFailed = ""; // the instruments MuScriptor couldn't write this time, not sent again by themselves
   let namedHeard = ""; // the instruments MuScriptor wrote stemLines for (their names joined), or ""
+  let fellBack = ""; // the parts whose chosen model couldn't write them, so Auto did, said beside the page
   let partsTrouble = ""; // why MuScriptor didn't write the instruments named, said beside the page written instead
 
   // ---------- The instruments in the song: MuScriptor writes each apart ----------
@@ -1450,6 +1462,11 @@
     "cello",
   ];
   let canName = !!lab.media.canHearParts; // may turn true a moment later (namesArrived)
+  /** Who writes the notes, to credit. */
+  const MUSCRIPTOR = "MuScriptor (Kyutai, Mirelo)";
+  const notesBy = () => lab.media.notesBy || MUSCRIPTOR;
+  /** Whether MuScriptor wrote the separated parts alone, rather than a model for each. */
+  const alone = () => notesBy() === MUSCRIPTOR;
   let namedTimer = 0;
   /** The instruments ticked, in the list's order. */
   const named = () =>
@@ -1470,15 +1487,37 @@
       : null;
   };
   /**
-   * What MuScriptor's notes for this band are kept by: its instruments, and whether the app writes them from a
-   * separated song's parts (a bass and something else named), which it does with each part on its own.
+   * The model that writes each part of a separated song: Auto (our own pick for each part) or one chosen in Settings,
+   * where the app offers any (Bryan, 30 December 2026). Today only a developer's own computer does.
+   */
+  const MODELS = lab.media.partModels || [];
+  const MODEL_PARTS = {
+    keys: "Piano and keys",
+    guitar: "Guitar",
+    lead: "Tune and other instruments",
+    bass: "Bass",
+    voice: "Voice",
+    drums: "Drums",
+  };
+  /** The parts not left on Auto: { part: the model's id }. */
+  const chosenModels = () =>
+    Object.fromEntries(
+      MODELS.map(({ part }) => [part, $(`model-${part}`).value]).filter(
+        ([, id]) => id !== "auto",
+      ),
+    );
+  /**
+   * What the notes for this band are kept by: its instruments, whether the app writes them from a separated
+   * song's parts (a bass and something else named), which it does with each part on its own, and then the models chosen.
    */
   const namedKey = (band) =>
     band.join(",") +
     (lab.media.stems.status === "ready" &&
     band.some((id) => BASSES.includes(id)) &&
     band.some((id) => id !== "drums" && !BASSES.includes(id))
-      ? "|parts"
+      ? `|parts${Object.entries(chosenModels())
+          .map((one) => ` ${one.join(":")}`)
+          .join("")}`
       : "");
   /** Settings' list of the instruments, unticked. */
   function drawHeard() {
@@ -1490,7 +1529,7 @@
     set.innerHTML =
       '<h3 id="set-heard-title">Instruments in the song</h3>' +
       '<p class="lab-muted">Each instrument you tick is written on its own staff. Tick none for the usual way. ' +
-      "Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+      `Notes by ${notesBy()}.</p>` +
       '<p class="lab-muted" id="heard-sends">With two or more ticked, each change here sends the song to ' +
       "Practice Lab's notes service, which writes the notes and deletes the song straight after.</p>" +
       '<div class="checks" id="heard-instruments"></div>';
@@ -1516,6 +1555,66 @@
     }
   }
   if (canName) drawHeard();
+  if (canName && MODELS.length) {
+    const set = document.createElement("section");
+    set.className = "set";
+    set.setAttribute("aria-labelledby", "set-models-title");
+    set.innerHTML =
+      '<h3 id="set-models-title">Who writes each part</h3>' +
+      '<p class="lab-muted">For a separated song. Auto uses our own pick for each part; choose another to compare.</p>' +
+      '<div id="part-models"></div><p class="lab-muted" id="models-gone" hidden></p>';
+    document.querySelector(".set-actions").before(set);
+    for (const { part, options } of MODELS) {
+      const label = document.createElement("label");
+      const pick = document.createElement("select");
+      const about = document.createElement("small");
+      pick.id = `model-${part}`;
+      about.id = `about-model-${part}`;
+      about.className = "lab-muted";
+      pick.setAttribute("aria-describedby", about.id);
+      pick.add(new Option(`Auto (${options[0].name})`, "auto"));
+      for (const { id, name } of options.slice(1))
+        pick.add(new Option(name, id));
+      label.append(MODEL_PARTS[part], pick);
+      const row = document.createElement("div");
+      row.append(label, about);
+      $("part-models").append(row);
+      pick.addEventListener("change", () => {
+        tellModels();
+        $("models-gone").hidden = true;
+        maySend = true;
+        clearTimeout(namedTimer);
+        namedTimer = setTimeout(() => {
+          keep();
+          if (current && state.loaded && hearAgain()) listen(true);
+        }, 700);
+      });
+    }
+    tellModels();
+  }
+  /** What the model showing for each part is good at. */
+  function tellModels() {
+    for (const { part, options } of MODELS)
+      $(`about-model-${part}`).textContent = (
+        options.find(({ id }) => id === $(`model-${part}`).value) || options[0]
+      ).about;
+  }
+  /** Last time's choices. A model not offered any more: Auto, and said so. */
+  function recallModels(kept) {
+    const gone = [];
+    for (const { part } of MODELS) {
+      const id = kept && kept[part];
+      if (typeof id !== "string") continue;
+      const pick = $(`model-${part}`);
+      if ([...pick.options].some((o) => o.value === id)) pick.value = id;
+      else gone.push(MODEL_PARTS[part].toLowerCase());
+    }
+    tellModels();
+    if (!gone.length) return;
+    $("models-gone").textContent =
+      `The model you chose isn't available now, so Auto is used for: ${gone.join(", ")}.`;
+    $("models-gone").hidden = false;
+  }
   /**
    * Asked as a song is opened, where MuScriptor runs (Bryan, 20 December 2026: naming the instruments makes
    * the notes far more accurate, so it is asked first, not left in Settings). The answer ticks Settings'
@@ -1544,7 +1643,7 @@
       dialog.innerHTML =
         '<h2 id="ask-instruments-title">What\'s playing in this song?</h2>' +
         '<p class="lab-muted">Tick every instrument you hear. Each is written on its own staff, and ' +
-        "knowing them makes the notes much more accurate. Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+        `knowing them makes the notes much more accurate. Notes by ${notesBy()}.</p>` +
         '<div class="checks" id="ask-list"></div>' +
         '<p class="lab-muted" id="ask-sends">With two or more ticked, Write it down sends the song to Practice ' +
         "Lab's notes service, which writes the notes and deletes the song straight after. The usual way keeps " +
@@ -1871,6 +1970,7 @@
           $(id).value = saved[id];
       for (const id of KEPT_BOXES)
         if (typeof saved[id] === "boolean") $(id).checked = saved[id];
+      if (canName && MODELS.length) recallModels(saved.models);
       // A song opened before the answer came: its fixes and its page now.
       if (current && recall()) relayout();
       else if (score) refresh();
@@ -1888,6 +1988,7 @@
     }
     for (const id of KEPT) saved[id] = $(id).value;
     for (const id of KEPT_BOXES) saved[id] = $(id).checked;
+    if (canName && MODELS.length) saved.models = chosenModels();
     if (current) {
       saved.songs[current] = {
         fix,
@@ -2168,6 +2269,7 @@
     stopped = false;
     noteTrouble = "";
     partsTrouble = "";
+    fellBack = "";
     busy(true);
     if (!keep) {
       progress(0, "Listening…");
@@ -2249,21 +2351,31 @@
     if (namedHeard === key && stemLines) return true;
     progress(
       at(0),
-      key.endsWith("|parts")
-        ? "Writing down each instrument from its separated part (MuScriptor)…"
+      key.includes("|parts")
+        ? `Writing down each instrument from its separated part${alone() ? " (MuScriptor)" : ""}…`
         : "Writing down each instrument (MuScriptor)…",
     );
-    // Written from the whole song already: if the parts fail, those notes stay and the parts aren't asked again.
-    const kept = stemLines && namedHeard === band.join(",");
+    // Written already, from the whole song or by other models: if this fails, those notes stay and it isn't asked again.
+    const kept = stemLines && namedHeard.split("|")[0] === band.join(",");
+    const from = namedHeard.includes("|parts")
+      ? "The notes written before"
+      : "The notes from the whole song";
     const keep = (why) => {
-      partsTrouble = `${why} The notes from the whole song stay.`;
+      partsTrouble = `${why} ${from} stay.`;
       troubles.push(partsTrouble);
       namedHeard = key;
       return true;
     };
     let heard;
     try {
-      heard = await lab.media.transcribe({ from: 0, to, instruments: band });
+      heard = await lab.media.transcribe({
+        from: 0,
+        to,
+        instruments: band,
+        ...(MODELS.length && key.includes("|parts")
+          ? { models: chosenModels() }
+          : {}),
+      });
     } catch (error) {
       if (late()) return true;
       if (kept)
@@ -2286,6 +2398,19 @@
     }
     single = false;
     stemLines = parted;
+    // One sentence a model, whatever it couldn't write.
+    const failed = new Map();
+    for (const { part, wanted } of heard.fellBack || [])
+      failed.set(wanted, [
+        ...(failed.get(wanted) || []),
+        MODEL_PARTS[part].toLowerCase(),
+      ]);
+    fellBack = [...failed]
+      .map(
+        ([wanted, parts]) =>
+          `${wanted} couldn't write ${parts.length > 1 ? "these parts" : "this part"}, so another model did: ${parts.join(", ")}.`,
+      )
+      .join(" ");
     namedHeard = key;
     notes = [...parted.melody, ...parted.bass];
     lines = null;
@@ -2433,7 +2558,7 @@
           : single
             ? "Written down as one instrument (no drums and no voice were heard): check it by ear."
             : namedHeard && stemLines && !chosenOne()
-              ? "Written down by MuScriptor, each instrument named on its own staff: check it by ear."
+              ? `Written down${namedHeard.includes("|parts") && !alone() ? "" : " by MuScriptor"}, each instrument named on its own staff: check it by ear.`
               : stemLines && !chosenOne()
                 ? "Written down, each instrument from its own part: check it by ear."
                 : "Written down from listening: check it by ear.",
@@ -2442,6 +2567,7 @@
           ? `${noteTrouble} The notes written before stay.`
           : "",
         partsTrouble,
+        fellBack,
         state.duration > LIMIT
           ? `This is the first ${LIMIT / 60} minutes.`
           : "",

@@ -88,6 +88,8 @@ export interface FreeConfig {
   stems: StemsLimits;
   /** Song Studio notes: the monthly budget in songs and the brakes (notes.ts). */
   notes: NotesLimits;
+  /** The notes service takes a separated song's six parts, a model for each (NOTES_PARTS). */
+  notesParts: boolean;
   /** Drawn pictures of the tools people build: the model, the monthly cap and the brakes (picture.ts). */
   pictures: PictureLimits;
   help: {
@@ -124,6 +126,12 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       throw new Error(`${name} must be a number`);
     return value;
   };
+  // The budget for Song Studio's notes is counted in songs of about 1.5 cents. With a model for each part a song costs more, so
+  // the same money is fewer songs, every song counted as the dear kind.
+  const notesParts = String(env.NOTES_PARTS ?? "").trim() === "1";
+  const notesCost = notesParts
+    ? Math.max(1, number("NOTES_PARTS_COST", 10))
+    : 1;
   const tiers = parseTiers(
     String(
       env.FREE_TIERS ??
@@ -210,11 +218,14 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     // Song Studio notes: MuScriptor on a T4 at Modal, about a cent a song (20 December 2026: a 2-minute song
     // 36 s of GPU work, 50 s from a cold start). Free for everyone up to the month's budget (Bryan, 20 December).
     notes: {
-      monthly: number("NOTES_MONTHLY_MAX", 2000),
-      daily: number("NOTES_DAILY_MAX", 200),
+      monthly: Math.floor(number("NOTES_MONTHLY_MAX", 2000) / notesCost),
+      daily: Math.floor(number("NOTES_DAILY_MAX", 200) / notesCost),
       perDay: number("NOTES_PER_DAY", 15),
       networkDaily: number("NOTES_NETWORK_DAILY", 30),
     },
+    // Whether the notes service takes a separated song as its six parts, a model for each (31 December 2026). Off until
+    // the service that does is deployed; the app then sends them.
+    notesParts,
     pictures: {
       model:
         String(env.PICTURES_MODEL ?? "").trim() ||

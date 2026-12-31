@@ -82,6 +82,8 @@ export interface FreeAppDeps {
     secret: string;
     uses: NotesUses;
     limits: NotesLimits;
+    /** The service takes a separated song's six parts (NOTES_PARTS). */
+    parts?: boolean;
   };
   /**
    * The monthly pool of free builds (build-pool/): Anthropic with CLAUDE_API_KEY, its books, and what people and

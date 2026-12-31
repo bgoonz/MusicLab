@@ -82,7 +82,7 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - The tab bar measures its labels and shrinks them all alike when a language or text size needs it (`useLabelFit`, `app/frame/TabBar.tsx`).
 - `files/store.ts` is the interface. It has two backings: `directory-store.ts` (a File System Access handle)
   and `native-store.ts` (`FileLibraryPlugin.swift`). Both check every name, so a path can't leave My files.
-- Opening: `files/opening/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
+- Opening: `files/opening/pick.tsx` (`usePickFile` for tools, `FromMyFiles` for pages; the dialog itself, `pick-dialog.tsx`, loads once the page is quiet) and
   `files/opening/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/storage/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
