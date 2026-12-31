@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../app/services";
@@ -18,6 +19,7 @@ import { classes } from "../app/interaction/classes";
 import { hasVideoResources } from "../services/tools/youtube-library";
 import { siteUrl } from "../platform";
 import { ActionError, useSignIn } from "../app/interaction/action";
+import { CopyButton } from "../app/interaction/CopyButton";
 import { Button, Card, Field } from "../ui";
 
 const c = classes();
@@ -26,9 +28,12 @@ const c = classes();
 export function SharePanel({
   routine,
   flush,
+  buttonPlace,
 }: {
   routine: RoutineRecord;
   flush: () => Promise<void>;
+  /** Where the button that opens the panel stands: beside the routine's other buttons. */
+  buttonPlace: HTMLElement | null;
 }) {
   const { db, user, auth, community } = useServices();
   const [open, setOpen] = useState(false);
@@ -142,15 +147,13 @@ export function SharePanel({
 
   if (!open) {
     return (
-      <p className={c("small")}>
-        <button
-          type="button"
-          data-testid="share-routine"
-          onClick={() => setOpen(true)}
-        >
+      buttonPlace &&
+      createPortal(
+        <Button data-testid="share-routine" onClick={() => setOpen(true)}>
           {shares.length ? "Shared with a link" : "Share with a student…"}
-        </button>
-      </p>
+        </Button>,
+        buttonPlace,
+      )
     );
   }
 
@@ -233,12 +236,7 @@ export function SharePanel({
             data-testid="share-link"
             onFocus={(event) => event.currentTarget.select()}
           />
-          <button
-            type="button"
-            onClick={() => void navigator.clipboard.writeText(link)}
-          >
-            Copy
-          </button>
+          <CopyButton text={link} />
           <Link to={shared ? `/shared/${shared.id}` : "/"}>
             Recaps from students
           </Link>

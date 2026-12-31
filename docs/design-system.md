@@ -49,6 +49,12 @@ forms (Feedback, legal pages), and never inside a tool.
 can do. Explanations go in a fold (`<details class="fold">`, a row that opens) or behind the page's **?**. An empty
 list is not shown unless it is the page's point.
 
+**Side by side means the same size** (Bryan, 30 December 2026). Buttons in one row share a height, and share a width when they
+fill a phone's row; use one `size` for the row. A gear stands beside the button it belongs to, never on a line of its own. What can't be used
+because there is nothing there (no next tool) is left out, not shown greyed. Every page's title starts on the same line: a
+narrower page sets only its own `max-width` and ends sooner on the right (`.page`); messages and forms on `.page.narrow` stay centered. `tests/e2e/page-polish.spec.ts` checks the ones that went wrong;
+`scripts/shots/polish.config.ts` photographs every kind of page.
+
 **Drawings** (`apps/web/src/art/`, `<Art drawing={…} />`): line art in ink and marigold on a soft blob, written as SVG
 in code, so it is sharp at any size and follows the dark theme. `tools.ts`, `scenes.ts` and `pages.ts` hold them;
 every page's header has one (`PageHeader art`). **Phones show none**, on the web or in the apps: `.art` and `.art-box`

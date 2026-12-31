@@ -36,6 +36,33 @@ export function videoConstraints(
 }
 
 /**
+ * Whether a device coming or going means opening the microphone again: it had stopped and there is one now, or
+ * the chosen one is back (`before` and `now` are the microphones' ids) while another is in use. Only at the
+ * moment it comes back: one that is there but can't be opened isn't tried again and again.
+ */
+export function micNeedsReopening({
+  ended,
+  inUse,
+  chosen,
+  before,
+  now,
+}: {
+  ended: boolean;
+  inUse: string | undefined;
+  chosen: string | null;
+  before: readonly string[];
+  now: readonly string[];
+}): boolean {
+  if (ended) return now.length > 0;
+  return Boolean(
+    chosen &&
+    chosen !== inUse &&
+    now.includes(chosen) &&
+    !before.includes(chosen),
+  );
+}
+
+/**
  * Opens the microphone and camera chosen in the pickers (null: the browser's default). What can't be opened
  * is given up one thing at a time, the camera before the chosen microphone: an audio interface with no
  * camera beside it is still the microphone the lesson hears. Things that would ask for the same twice are

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "../../app/frame/icons";
 import { classes } from "../../app/interaction/classes";
+import { LoadFailed } from "../../app/load";
 import { useServices } from "../../app/services";
 import { showNotice, showUndo } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
@@ -23,7 +24,8 @@ const c = classes(styles, home);
 /**
  * Your setups (docs/features/setups.md): each named setup, one press from its tool in that state. Shown
  * only once there is one, so the Library looks as it did until someone saves a setup. Removing one is at
- * once, with Undo. A setup of one of your tools that is gone (or in Recently deleted) isn't listed.
+ * once, with Undo. A setup of one of your tools that is gone (or in Recently deleted) isn't listed. A list
+ * that couldn't be read says so.
  */
 export function YourSetups({
   myTools,
@@ -32,13 +34,19 @@ export function YourSetups({
 }) {
   const { setups, progress } = useServices();
   const [list, setList] = useState<SetupRecord[] | null>(null);
+  const [listError, setListError] = useState<unknown>(null);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let live = true;
+    setListError(null);
     setups.list().then(
       (all) => live && setList(all.sort(bySetupNewest)),
-      () => live && setList([]),
+      (e: unknown) => {
+        if (!live) return;
+        setList(null);
+        setListError(e ?? new Error("No answer"));
+      },
     );
     return () => {
       live = false;
@@ -53,6 +61,14 @@ export function YourSetups({
         (tool) => setup.tool.kind === "saved" && tool.id === setup.tool.id,
       ),
   );
+  if (listError)
+    return (
+      <LoadFailed
+        error={listError}
+        onRetry={() => setVersion((n) => n + 1)}
+        what={t("Your setups didn't load.")}
+      />
+    );
   if (!shown.length) return null;
 
   async function remove(setup: SetupRecord) {

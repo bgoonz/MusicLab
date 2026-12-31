@@ -3,6 +3,7 @@ import {
   AccountCacheAuth,
   deleteAccountAndClear,
   signOutAndClear,
+  switchAndClear,
   type AccountCacheSteps,
 } from "./account-cache";
 import { guestUser, type AppUser, type LoadedAuth } from "../sign-in/auth";
@@ -83,6 +84,66 @@ describe("signing out clears the account's data here (F-5)", () => {
   });
 });
 
+describe("switching to the app's account clears the first one's data here", () => {
+  const files = (calls: string[]) => ({
+    send: async () => void calls.push("send"),
+    leave: async (deleted: string | null) =>
+      void calls.push(`leave ${deleted}`),
+  });
+
+  it("sends the first account's writes while it is still signed in, then clears and starts the page again", async () => {
+    const { calls, made } = steps(true);
+    made.files = files(calls);
+    const result = await switchAndClear(async (leaving) => {
+      await leaving("uid-1");
+      calls.push("sign in uid-2");
+      return "signed_in";
+    }, made);
+    expect(result).toBe("signed_in");
+    expect(calls).toEqual([
+      "settled",
+      "send",
+      "sign in uid-2",
+      "leave null",
+      "forget uid-1 false",
+      "settled",
+      "mark",
+      "restart here",
+    ]);
+  });
+
+  it("keeps Firestore's copy while a write of either account still waits", async () => {
+    for (const answers of [
+      [false, true],
+      [true, false],
+    ]) {
+      const { calls, made } = steps(true);
+      made.settled = async () => answers.shift()!;
+      await switchAndClear(async (leaving) => {
+        await leaving("uid-1");
+        return "signed_in";
+      }, made);
+      expect(calls).toEqual(["forget uid-1 false", "restart here"]);
+    }
+  });
+
+  it("clears nothing after a no, when it is the same account, for a guest, or when signing in fails", async () => {
+    for (const result of ["stayed", "already", "signed_in"] as const) {
+      const { calls, made } = steps(true);
+      expect(await switchAndClear(async () => result, made)).toBe(result);
+      expect(calls).toEqual([]);
+    }
+    const { calls, made } = steps(true);
+    await expect(
+      switchAndClear(async (leaving) => {
+        await leaving("uid-1");
+        throw new Error("network");
+      }, made),
+    ).rejects.toThrow("network");
+    expect(calls).toEqual(["settled"]);
+  });
+});
+
 describe("AccountCacheAuth", () => {
   const signedIn: AppUser = {
     id: "uid-1",
@@ -118,6 +179,23 @@ describe("AccountCacheAuth", () => {
     await service.deleteAccount();
     expect(auth.deleteAccount).toHaveBeenCalledOnce();
     expect(calls).toContain("forget uid-1 true");
+  });
+
+  it("clears when a sign-in link switches the account, only after a yes", async () => {
+    const auth = loaded(signedIn);
+    auth.signInWithHandoff = async (_token, ask) =>
+      (await ask(signedIn)) ? "signed_in" : "stayed";
+    const { calls, made } = steps(true);
+    const service = new AccountCacheAuth(async () => auth, made);
+    expect(await service.signInWithHandoff("token", () => false)).toBe(
+      "stayed",
+    );
+    expect(calls).toEqual([]);
+    expect(await service.signInWithHandoff("token", () => true)).toBe(
+      "signed_in",
+    );
+    expect(calls).toContain("forget uid-1 false");
+    expect(calls.at(-1)).toBe("restart here");
   });
 
   it("only signs out a guest", async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   recognizer,
   speechSupported,
@@ -24,6 +24,7 @@ export function useTranscriber(
   const [error, setError] = useState("");
   const phrase = useRef(onPhrase);
   phrase.current = onPhrase;
+  const stop = useRef(() => {});
 
   useEffect(() => {
     const Recognizer = recognizer();
@@ -32,6 +33,8 @@ export function useTranscriber(
     let failures = 0;
     let current: Recognition | null = null;
     let restart: ReturnType<typeof setTimeout> | undefined;
+    /** The words on screen that the browser hasn't called finished yet. */
+    let unfinished = "";
 
     const start = () => {
       if (stopped) return;
@@ -50,7 +53,8 @@ export function useTranscriber(
             if (text) phrase.current(text);
           } else partial += ` ${text}`;
         }
-        setInterim(partial.trim());
+        unfinished = partial.trim();
+        setInterim(unfinished);
       };
       recognition.onerror = (event) => {
         if (
@@ -68,6 +72,7 @@ export function useTranscriber(
       };
       recognition.onend = () => {
         setListening(false);
+        unfinished = "";
         setInterim("");
         if (stopped) return;
         if (failures >= 5) {
@@ -90,14 +95,24 @@ export function useTranscriber(
     };
 
     start();
-    return () => {
+    const end = () => {
       stopped = true;
       clearTimeout(restart);
+      // Stopping drops the phrase being recognized, though its words were on screen: keep them as they are.
+      const last = unfinished;
+      unfinished = "";
+      if (current) current.onresult = null;
       current?.abort();
+      if (last) phrase.current(last);
       setListening(false);
       setInterim("");
     };
+    stop.current = end;
+    return end;
   }, [enabled, lang]);
 
-  return { supported: speechSupported(), listening, interim, error };
+  /** Stop now and hand over the last words, before the lesson ends and takes no more of them. */
+  const finish = useCallback(() => stop.current(), []);
+
+  return { supported: speechSupported(), listening, interim, error, finish };
 }

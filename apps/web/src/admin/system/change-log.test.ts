@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   GIT_LOG_FORMAT,
+  addSeenChanges,
   groupChanges,
   isHandoffNote,
   latestSiteChange,
   linkFor,
   pageOf,
   parseGitLog,
+  readSeenChanges,
 } from "./change-log";
 
 const F = "\u001f";
@@ -121,6 +123,37 @@ describe("change log", () => {
         (d) => d.newCount === 0,
       ),
     ).toBe(true);
+  });
+
+  it("marks work that landed since, however old its commits are", () => {
+    const change = (hash: string, date: string) => ({
+      hash,
+      date,
+      subject: hash,
+      body: "",
+    });
+    const first = [change("aaaaaaa1", "2026-12-04T12:00:00Z")];
+    const late = change("bbbbbbb1", "2026-12-01T12:00:00Z");
+    const newOnes = (stored: string | null, ...entries: typeof first) =>
+      groupChanges(entries, {
+        now: Date.parse("2026-12-05T00:00:00Z"),
+        lastSeen: readSeenChanges(stored),
+      })
+        .flatMap((day) => day.entries)
+        .filter((entry) => entry.isNew)
+        .map((entry) => entry.hash);
+    expect(newOnes(null, ...first)).toEqual([]);
+    const seen = addSeenChanges(null, first);
+    expect(newOnes(seen, ...first, late)).toEqual(["bbbbbbb1"]);
+    // git's short hashes grow with the project.
+    expect(newOnes(seen, change("aaaaaaa12", first[0]!.date))).toEqual([]);
+    // An older build opened afterwards forgets nothing.
+    const both = addSeenChanges(seen, [...first, late]);
+    expect(newOnes(addSeenChanges(both, first), ...first, late)).toEqual([]);
+    // The newest commit's time, as it was kept before.
+    const before = String(Date.parse("2026-12-03T00:00:00Z"));
+    expect(newOnes(before, ...first, late)).toEqual(["aaaaaaa1"]);
+    expect(addSeenChanges(before, first)).toBe("aaaaaaa");
   });
 
   it("tells notes apart by the files a commit changed, not its subject", () => {

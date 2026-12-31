@@ -1,10 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../../app/interaction/classes";
+import { coverPage } from "../../app/interaction/cover";
 import { Button } from "../../ui";
 import { IS_NATIVE } from "../../platform";
+import { t } from "../../i18n";
 import styles from "./full-page.module.css";
 
 const c = classes(styles);
+
+/**
+ * Whether the focus went to the page behind a tool in full page. A dialog over the tool (the tuner, a question) is
+ * outside it too, and keeps its focus.
+ */
+export function wentBehind(
+  target: Pick<Element, "closest"> & EventTarget,
+  cover: { contains(node: unknown): boolean },
+): boolean {
+  return !cover.contains(target) && !target.closest("dialog");
+}
 
 /**
  * lab.view's full page for a tool frame. The frame covers the window with the app's own Exit bar on
@@ -75,6 +88,7 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     const before = html.style.overflow;
     html.style.overflow = "hidden";
     html.dataset.fullPage = "on";
+    const uncover = root.current ? coverPage(root.current) : null;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") leave();
     };
@@ -84,11 +98,26 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
       if (document.fullscreenElement === root.current) wasFullscreen = true;
       else if (wasFullscreen) leave();
     };
+    // The page is still there behind the tool: Tab past the tool's end comes round to Exit full screen, not to
+    // links nobody sees.
+    const onFocus = (event: FocusEvent) => {
+      if (
+        root.current &&
+        event.target instanceof Element &&
+        wentBehind(event.target, root.current)
+      )
+        root.current
+          .querySelector<HTMLElement>('[data-testid="full-page-exit"]')
+          ?.focus();
+    };
+    document.addEventListener("focusin", onFocus);
     document.addEventListener("keydown", onKey);
     document.addEventListener("fullscreenchange", onFullscreen);
     return () => {
       html.style.overflow = before;
       delete html.dataset.fullPage;
+      uncover?.();
+      document.removeEventListener("focusin", onFocus);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("fullscreenchange", onFullscreen);
     };
@@ -98,7 +127,7 @@ export function useFullPage(title: string, tell: (fullPage: boolean) => void) {
     <div className={c("full-page-bar")} data-testid="full-page-bar">
       <span className={c("full-page-title")}>{title}</span>
       <Button size="sm" onClick={leave} data-testid="full-page-exit">
-        Exit full screen
+        {t("Exit full screen")}
       </Button>
     </div>
   ) : null;

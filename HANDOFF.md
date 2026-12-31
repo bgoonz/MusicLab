@@ -18,7 +18,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 - **Focus and parked work (Bryan, 28 Dec): [docs/focus-and-parked-work.md](docs/focus-and-parked-work.md).** At most three
   things in focus at once; every unfinished branch, its state and next step. Change your branch's row when it changes.
-- **The batch being landed: [the pickup note](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
+- **Changing accounts, 30 December, evening: start with [the pickup note](docs/plans/pickup-2026-12-30.md).** Every open piece of work, its branch, its folder and the order.
+- **The earlier batch: [the note of 28 December](docs/plans/pickup-2026-12-28.md).** Ten tasks and their branches; what is left
   of them is in the focus list above.
 - **Live:** the top rows of [rollback](docs/rollback.md); `land` writes one for each deploy.
 - **Who is on what**: run `npm run who`. A line here is only for work it can't see, such as on another computer. What
@@ -31,14 +32,25 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 - **Waiting on Bryan:** his ranked list, [docs/human-tasks.md](docs/human-tasks.md). E30, E31, A32 and most of section E
   were decided on 20 Dec (see Latest). Still open: E33, E35 (Apple's questions by 12 January), and
   the checks by hand C22, C25, C26, C28 and C29.
-- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are built and switched off, on `claude/my-files-dropbox-e27cb3`. [Plan](docs/plans/my-files-sync.md).
+- **My files sync** (Bryan, 21 Dec): through the musician's own Google Drive or Dropbox, website and apps. Google Drive on the website is live for every account. Dropbox and the iPhone app are live switched off; Dropbox for staff is prepared, see Latest. [Plan](docs/plans/my-files-sync.md).
 - **Archived branches:** tags `archive/<branch>`; bring one back with `git branch <branch> archive/<branch>`.
 
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — iOS 1.0.2 (45) in TestFlight (`claude/ios-build-45-c600b2`, 30 December)
+
+Uploaded 01:54 UTC on 31 December from `8182f004` (main `68edb964` plus the build number); not submitted for App Review.
+The first build with the My files tab and the 30 December bug hunt; iPhone sync is in it but stays off (`CLOUD_SYNC` is `web` only).
+Not opened on a phone or in the Simulator. [Log](docs/log/2026-12-30-ios-build-45.md).
+
+**Next step:** Bryan tries it on his phone, the My files tab first ([C22](docs/test-later.md#c22)).
+
 ## Recent
 
+- 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
+- 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
+- 30 Dec — A signed-out visitor downloads none of Firebase until the first tap, or until Analytics starts (`claude/firebase-core-later`, with `claude/feedback-link-apart`): the home page is 217.3 KiB with the My files branches, limit 225. Tried in Chromium and WebKit against the emulators. Next: land with `app`, then one real Google sign-in on the live site.
 - **29 Dec, first visits:** a practice tool plays in about 2 s on a slowed phone, not 5.6 (3.7–4.2 as in Safari). The page starts the tool, then the app
   takes the running frame over; [numbers and what is left](docs/plans/performance-next.md). Next: Bryan's [first-visit](docs/test-later.md#first-visit).
 - 30 Dec — **Play after Stop is heard in Chrome again** (`claude/score-player-first-sound`, parts **sandbox,app**). A Stop pressed while a click sounded, then a wait of more than 2.5 s, left the whole next Play silent: Chrome 159 drops a planned volume change when the sound ends before it is due. Fixed in the one place every sound but drones passes (`createStopGate`, `sound/sound.ts`). `play-after-stop.spec.ts` listens in real sound; its @release test runs in three browsers at every release. Also: Score Player's Stop test listens from the press, and three microphone specs say why they are Chromium only. Left, as before: Play within 0.3 s of Stop lets old notes ring on ([follow-ups](docs/plans/follow-ups.md#sound)). Undo by reverting this branch's merge.
@@ -111,44 +123,228 @@ Bryan asked for all the folders, not only `services`. **Not landed.** Moves, the
 **Next step:** after page polish 2 has landed, run the redo on the `main` of that moment, `pnpm install`, `npm run checks`, then with no other landing
 under way `npm run land -- sandbox,worker,app "Every crowded folder grouped by subject"`.
 
-### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
+### 30 December 2026 — Page polish, second batch (`claude/page-polish-batch-2`, Claude Opus, side session)
 
-The home page's JavaScript was about to pass its 225 KiB limit with the My files branches. A signed-out visitor now downloads none of
-Firebase until the first tap, or until Analytics starts on the live site. `connectFirebase` (`services/firebase.ts`) gives out
-`loadApp()`; Auth, Firestore, App Check and Analytics ask for it together with their own code, never before it. Nothing else about them changed.
-The first half, the feedback form's id in its own file, is `claude/feedback-link-apart` (`7895b367`). Both with
-the three My files branches: 217.3 KiB, against 224.6 without this one.
+Cut from the first batch (below), after bug hunt round 1. Parts **sandbox,app** (six tools' files and the shared tuner's look changed).
 
-- **Tried in Chromium and WebKit** against the emulators, production builds of `main` and this in turn: the sign-in window opens about
-  0.78 s after a first tap on both (every file 150 ms away, Google's script imitated), with the tap still counting. Signed in, the core comes beside the
-  sign-in code (Chromium). Analytics starts after the page, only away from localhost. App Check sends a new token with each request (Chromium).
-- **Only a real Google sign-in can show:** the real window from Google and its answer, on a computer and an iPhone, and staying signed in after a reload.
-- **Known, and the same on `main`:** `tests/live` `template-admin` and `tool-memory` fail in Chromium.
+- **Two shared causes.** A link that looks like a button ignored its size and look (`a.button` outranked `.button-sm` and `.ghost`), so rows were
+  uneven all over; and every page centered itself at its own width, so titles jumped sideways between pages. Both fixed in `global.css`.
+- **Live lessons** had lost the gaps in every row (a class name made private by its stylesheet: `docs/gotchas/app-sdk-tools.md`).
+- **Pages:** no big dash where a tool has no ratings; Settings' No AI box; Share beside Start and Delete on a routine; one bright button on the
+  calendar; the YouTube library's search and filter in one row; "?" in the app's bar in line with the page.
+- **Tools:** the tuner's note over its needle and its buttons centered; the metronome's tempo word on BPM's line; the Looper's Click in the middle; the Ear
+  Trainer's two or three answers fill the row; Chord Play-Along's chord kinds as high as their neighbors; Groove Pads' Tap tempo no longer cut off
+  in the editor.
+- **Checked** with bug hunt round 2 merged in: `npm run checks` passes; `npm run e2e:changed` 1,193 passed, 1 failed (one lost click in `ear-review.spec.ts`,
+  which then passed 18 of 18 alone). The phone home page and the tuner were looked at again.
+- **Left:** "drill" and "step" name the same thing on different pages; Discover and profiles (hidden); most iPhone app pages not looked at.
 
-**Next step:** land with part `app`, then one real sign-in on the live site.
-### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
+**Next step:** land both batches from this branch with `sandbox,app`; then the pages under Left.
 
-Steps 3 and 4 of the [plan](docs/plans/my-files-sync.md), together at Bryan's request, on `claude/my-files-dropbox-e27cb3`, parts worker and app; the iPhone
-part needs an app build. **Not landed.** Merged with main at `4364e1cc`; since `f187ecb9` it has the upload progress and the offer after a download.
+### 30 December 2026 — Page polish, first batch (`claude/page-polish-a7dd68`, Claude Opus, side session)
 
-- **Dropbox:** the class (`files/sync/dropbox.ts`), the Worker's connection flow (`/cloud/*` takes a `service`), and the choice in My files. One service
-  at a time. After changing over, the browser's files stay apart until "Add them here", as with a second Google account. No new migration.
-- **iPhone:** `CloudSyncPlugin.swift` opens the Allow screen in the system sign-in window and tells of mobile data. Files from 20 MB
-  wait for Wi-Fi, with Send now; from 50 MB My files asks to keep the app open. The app's folder is never emptied at sign-out, so nothing is offered to
-  remove there.
-- **Both on Dropbox too:** the upload progress (`files/sync/upload-sender.ts`, shared with Drive) and the offer after a download, with a button for each
-  service that can be connected. Both still wait for `/files?try-new`, and the offer is only made on the website.
-- **Off by themselves:** `CLOUD_SYNC` without `ios`, `CLOUD_SYNC_DROPBOX = ""`, and no Dropbox app key yet. App Review has to be told
-  ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)).
-- **What changes for people now:** only words. The notes at sign-out, the storage line and the second-account question name the service, or say cloud storage.
-- **Tested** with pretend services only. **Not tried:** the real Dropbox ([what to try](docs/plans/my-files-sync.md#dropbox-second)), a real iPhone, mobile data
-  ([iphone-sync](docs/test-later.md#iphone-sync)).
+Bryan asked for pictures of every kind of page (desktop, phone, iPhone app) and for whatever looks uneven or odd to be fixed. Pictures and the
+numbered findings are in the main checkout's `scratch/page-polish/` (`findings.md`, `before/`, `after/`). Part **app**; one line needs an iPhone build.
 
-- **Rollback row** when it lands: "Dropbox is off and nobody has a Dropbox key, so both can go back. Once Dropbox has users: `CLOUD_SYNC_DROPBOX = ""`, keep the secret
-  and the Worker version ([why](docs/rollback.md#dropbox-off))."
+- **Fixed:** a tool's bar has buttons of one height; the editor's gear stands beside the main button and the buttons under it share a width; Your tools'
+  file buttons are equal on phones; the phone footer lines up with the page; a tool in no list has no dead Previous and Next; Templates lost
+  its TIME / RHY pills and its "Library /" line, and can clear a search; space between paragraphs on Terms and Privacy (no word changed); Guides'
+  cards; "What it trains" folds like "How to practice"; a routine's steps and timer on phones.
+- **iPhone app:** iOS drew a grey smudge behind the clock (its scroll-edge effect). Off in `CapacitorView.swift`; seen gone in the Simulator, not
+  on a real iPhone. It reaches people with the next app build.
+- **Tests:** `page-polish.spec.ts`. To photograph every page again: `scripts/shots/polish.config.ts`.
+- **Left:** most iPhone app pages, and dark mode on many pages. It lands with the second batch (above), which was tested with it.
 
-**Next step:** land it switched off, after `claude/firebase-core-later`, which makes room on the home page. Then [the steps to switch on](docs/plans/my-files-sync.md#dropbox-second):
-Bryan's yes to the privacy text, his [A35](docs/human-tasks.md#a35), and a TestFlight build.
+### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
+
+Round 1 is live (`68edb964`), and so are the private and Dropbox fixes; all of main is merged in here. About 180 findings, nearly all fixed; what was
+wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](docs/plans/bug-hunt-2026-12-30.md#round-2).
+
+- **To know:** "free" with an own key uses free AI, then the key, never credits (the app sends `ownKey`; either part can go first). Offline, a tool's saves go on
+  after 4 seconds and public ones are refused. Guitar and bass from Guitar Pro and text tab are written an octave up, as they are read. A migration on its own now needs part worker.
+  Progress saved on two devices is told apart by what each device last read or sent (`seen` in `offline-progress.ts`), not by the time.
+- **Reviewed** by three fresh readers of the whole diff: 15 faults in the fixes, all fixed.
+- **Checked:** unit tests only. Not run: `npm run checks`, the browser tests, anything by ear or on a phone. By reading, no browser test expects wording that went. The iPhone
+  and Android file changes aren't compiled; they go out with the next app build.
+- **Landing log:** docs that land beside a train, and a release finished by landing again, are logged with the commit main ends in, so the push check takes them.
+- **Next:** land parts **sandbox,worker,app**. Then round 3, a full broad pass.
+### 30 December 2026 — My files: an empty folder goes with its last kept file (`claude/dropbox-empty-folder`, Claude Opus)
+
+**Live** since 31 December, 01:08 (merge `9c37d1a5`, app `7528e178`). Part **app** only; Dropbox is still staff only.
+
+- A folder deleted in Dropbox stayed in My files as an empty one after its kept files were deleted here. It now goes with the last of them, unless anything
+  else is in it, and Undo brings both back (`remove` in `cloud-store.ts`). No file was ever at risk.
+- [Bryan's try](docs/human-tasks.md#a35-try): step 13 now looks at a second browser, and step 15 says to look in the folder before deleting it.
+- **Checked:** `npm run checks` (6,546 unit tests) and the My files browser tests (34 of 34). Not yet: the real Dropbox.
+
+**Next step:** Bryan's second try of the real Dropbox. What it turns up gets a branch of its own.
+
+### 31 December 2026 — The push check no longer takes main's own lines for private ones, corrected (Claude Opus, cloud session)
+
+Branch `claude/focused-goldberg-ju54dn`, built on `5526863d`, part `none`. A push of `main` was stopped because a `private/` branch repeated
+a few lines `main` already had. The first fix let private lines copied into `main` go once any `private/` branch met that `main`; Bryan sent it back.
+Now each private commit is judged by what `main` had when that commit was made, and a line stays held while any private commit still holds it. A
+file without lines that a merge on a `private/` branch wrote itself is now held too. [What it still can't see](docs/push-check.md#what-it-cant-see).
+Reviewed twice on the Mac; Bryan approved it knowing the two cases it can't tell apart. **Left:** nothing.
+
+### 30 December 2026 — Lesson notes from a picture, researched and planned (Claude Opus, cloud session, then a side session)
+
+Branch `claude/lesson-notes-from-a-picture-c1d507`, docs only, lands with `none`. Bryan asked for a report on turning a photo or screenshot of lesson
+notes into a clean lesson. **Nothing is built or live**, and no AI was called.
+
+- **The report:** [lesson-notes-from-a-picture.md](docs/investigations/lesson-notes-from-a-picture.md). In short: one vision model returns data, our code
+  draws and checks the diagrams, and the musician checks the doubtful spots beside a cut-out of the original. Website first; the iPhone app only shows the result.
+- **Bryan's four answers are in it:** three free per account, once, then credits or an own key; the original stays on the device; handwritten from the start with a
+  plain switch always in view; a trial of at most $5, only after Bryan gives their notes and says go.
+- **Corrected against the code:** paid lesson requests set aside $1, too much for a picture that costs 4 cents; today's clean-up and Edit would destroy the
+  diagrams; the copy of an answer in `run_results` can stay longer than a day.
+- **Also here:** two model licence decisions in [E31.4](docs/human-tasks.md#e31), from `claude/awesome-goldberg-lc10sw`.
+- **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule, seen only as search extracts.
+
+**Next step:** wait for Bryan's word to build, then step 1 of [the build plan](docs/investigations/lesson-notes-from-a-picture.md#build-plan). It uses no AI.
+
+### 30 December 2026 — Moving My files between Google Drive and Dropbox, planned (`claude/moving-plan-answers`, Claude Opus)
+
+Part `none`: docs only. Bryan asked by voice for moving everything from Drive to Dropbox, and for splitting files between the two. A cloud chat wrote
+[the plan](docs/plans/move-between-clouds.md) (`claude/zealous-euler-0hulgc`); this branch adds [Bryan's answers](docs/plans/move-between-clouds.md#bryans-answers).
+
+- **Decided:** the move first, both directions, and the split only once people run out of room; Dropbox's limit of 50 people is fine; no extra permission for free space. The privacy
+  paragraph is all right so far, and Bryan sees it once more in full before it's published.
+- **How:** through the musician's browser, never our server. Each copy is checked by checksum; changing over and removing the originals (to the trash) are two separate presses.
+- **Found in the code, a fault today:** the Worker can hold both connections and doesn't say which is in use, so a new device may open the other one. Step 1 fixes it.
+- **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages; the plan lists what only a try can show.
+
+**Next step:** nothing to build until Bryan says so, after Dropbox is open to everyone. Then step 1 of the plan.
+
+### 30 December 2026 — Accounts, Live lessons, page help and daily limits are stricter (Claude Opus)
+
+Parts **rules, worker, app**, in that order; no migration, no new secret or setting, nothing in the sandbox.
+
+- **What someone may notice:** opening a sign-in link for another account clears the first account from the browser, as signing out does; Song Studio says so when there
+  were too many tries at separating a song in a day; page help reads less of what is private on a page. Admins sign in again with Google as before.
+- **Feedback's daily limits** start over once, at the deploy.
+- **Older open pages and app builds** keep working: what they write was compared with the new rules.
+- **Going back:** each part can go back alone, the app first, then the Worker, then the rules. No data to undo.
+
+**Next step:** none once it is live. Next is round 2 of the bug hunt, on `claude/bug-hunt-round-2`.
+
+### 30 December 2026 — Bug hunt, round 1 (`claude/bug-hunt-2026-12-30-2ad61c`, Claude Opus, two sessions)
+
+Every area of the website, its tools, the Worker and the iPhone app's web code read afresh, the beta features most deeply. 409 findings listed, 20 of
+them High; 382 fixed with tests ([the list, and what waits for Bryan](docs/plans/bug-hunt-2026-12-30.md)). Parts **sandbox,worker,app**; no
+Firestore rules, no migration.
+
+- **What hurt most:** a lesson, a post or a practice lost on the way to signing in; credits refused though bought; no camera in Live lessons from the
+  app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
+- **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
+- **Late fixes:** the last quick change in a tool is kept when the page is reloaded at once; signing in from your own tool, routine or lesson says it is
+  still on this device, not that it may have been deleted; the Song Studio tapping test, which failed at random, taps on the beat.
+- **Not tried:** a phone, by ear, a real call, real payments.
+- **Decided (Bryan, 30 December):** when free AI is used up, paused or over budget, anyone with credits goes on with them, also someone who picked "free"
+  ("it should automatically switch to paid credits"). The line at the AI box says so; an own key still comes first (`ai-payer.ts`, `run-engine.ts`).
+- **Left:** the "Waiting for Bryan" list in the doc.
+
+**Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
+
+### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
+
+**Live** (`d15d2c6c`); Dropbox is still staff only. The first part of round 2 of the bug hunt. Part **app** only; no Worker, rules or migration.
+
+- **Files that went from Dropbox are kept.** Dropbox calls a file moved out of our folder deleted, so nothing deleted or moved there deletes here any
+  more. A delete in My files still reaches every device: it renames the file to `Name (deleted in My files k3f09a)` just before deleting it, and the others look
+  for that name. The letters stand for the version, so a delete that lost to an edit, or was undone in Dropbox, deletes nothing later. A kept file is deleted in one press, with Undo. Google Drive's trash works as before.
+- **Connect again** shows as soon as Dropbox or Google refuses the connection, also after a reload (deleting our folder in Dropbox ends it).
+- **A folder emptied or renamed in the cloud** goes here too, unless anything else is in it.
+- **Each picked folder has its own sync records.** With one set for all, an older copy in another folder went over the newer file in the cloud.
+- **Also fixed:** "Stop using this folder" and picking it again made a second copy of files changed in between. The browser's newer copy now takes the
+  older one's place in the folder first. (`2885b6ca` let it go and counted on Drive to bring it, also when disconnected; found in review, never live.)
+- **Checked:** `npm run checks` and the My files browser tests. Not yet: the real Dropbox ([Bryan's try](docs/human-tasks.md#a35-try),
+  steps 10, 11, 15 and 16 are new).
+- A page still open from before this deletes without the mark, so the other devices keep that file. Reloading ends it.
+
+**Next step:** Bryan's try, and the rest of round 2 (`claude/bug-hunt-round-2`).
+
+### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
+
+Branch `claude/my-files-on-phones` (from the cloud chat's `claude/funny-mccarthy-1ctrcm`), part `app`. Bryan, 30 December: he didn't see My files in the navigation, and it should be there in both
+mobile versions too, above all because of Google Drive and Dropbox. **Not landed.**
+
+- **The app:** My files is a tab between Templates and Settings, lit on `/files`, on iPhone and Android, in builds that have the file library. The five
+  names always stay whole on one line: the bar measures them and shrinks them alike when a language or the phone's text size needs it.
+- **The website:** always in the menu, in every browser and on computers too, signed in or not. One rule, `myFilesHere()`, known at once, so nothing
+  moves when it comes.
+- **The page says what is possible:** a visitor gets "Sign in to connect Google Drive"; an old browser is told which version it takes; a private
+  window that cloud storage doesn't work there. On a computer with Chrome or Edge a visitor now sees signing in first and the folder second.
+- **When Dropbox goes to everyone,** add it to `FOR_EVERY_ACCOUNT` (`files/connect/cloud-name.ts`); a test fails until it matches `wrangler.toml`.
+- **Not switched on:** cloud storage in the iPhone app. [What is missing, step by step](docs/plans/my-files-sync.md#switch-on-iphone).
+- **Known, and the same on `main`:** the app test "turning the iPad" often fails in Chromium: it measures the page before it has drawn.
+- **On a phone** the page no longer says "or drop files here": nothing can be dropped there. iPads and computers still say it.
+- **Checked on the Mac:** `npm run test:app` in WebKit (47 of 47). The Drive tests in WebKit, from a temporary copy with a normal profile
+  ([why](docs/gotchas/testing.md)): all pass but the one about picking a folder, which WebKit can't do. The five tabs in the iPhone 18 Pro Simulator at
+  normal, largest and largest accessibility text: every name whole, on one line, the lit tab right.
+- **Not tested:** a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read the five translations.
+
+**Next step:** land with part `app`, then a new TestFlight build for the tab.
+
+### 30 December 2026 — The best note model for each instrument, researched (Claude Opus, cloud session)
+
+[The report](docs/investigations/instrument-transcription-models.md) extends the [bench](tests/bench/specialists/README.md): one table (best to use, best to try
+privately, today's, for each instrument), then scores, sizes and licences with links. Branch `claude/awesome-goldberg-lc10sw`, docs only, nothing to deploy.
+No model was downloaded or run.
+
+- **Keyboards:** Dettato stays the choice. The split looks like the limit, not the note model: five models tie on real keys. DeFormer (December, non-commercial) splits electric
+  piano, organ and synth into a part of their own. No specialist for electric piano or organ exists that could be found.
+- **Also new:** Harmonica has downloadable weights, rebuilt by a third party with no licence; SheetSage2 leads for the voice (non-commercial).
+- **Corrects two beliefs:** Dettato's non-commercial training music is in the stage that names instruments and one drum model, not in the one that finds notes; and the
+  Transkun the bench ran is already the hardened version.
+- **Bryan listened to the localhost version** (`claude/dettato-notes`, on his Mac only) on 30 December: Dettato sounds better than today's notes. What is left before a release is in
+  that branch's own entry. **Its author said yes on 30 December: free features only, with a credit and a link** ([E31.4](docs/human-tasks.md#e31)). Left: try it without the
+  stage that names instruments, whose training music is still an open point, then a timed Modal run with Bryan's OK to the amount.
+- **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
+
+**Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
+
+### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
+
+Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
+
+- **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
+  `connect-src` in `firebase.json`. The iPhone app stays off.
+- **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
+  Everybody sees this. Each sentence was compared with the code and is true. An older one wasn't, with Drive either: "Recordings you make stay on your device" under Live lessons.
+  Bryan had it corrected on 30 December; it now ends "unless you connect Google Drive or Dropbox".
+- **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
+  a new yes. It covers Dropbox for staff only.
+- **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
+  or the secret staff get only Drive, as today. The code people load is the same; only the policy header and the privacy page change for everyone.
+- **The Dropbox app exists** (30 December, [A35](docs/human-tasks.md#a35)): its key is in `settings.ts`, and Bryan stored the secret, so landing this shows Dropbox to staff at once.
+- **Not tested:** the real Dropbox, with this key or otherwise, and anything on the live site.
+
+**Next step, in this order:**
+
+1. **Privacy page's date:** set to 30 December 2026, the day it lands. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
+2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
+3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
+
+- **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
+  don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
+### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
+
+Bryan: "if the guitar was loud in the recording at a certain point, it should be loud in the playback of the notes". MuScriptor gives no
+loudness, so the full score played every note alike. In a separated song each note's is now measured in its own part and the score plays by it
+([how](docs/features/song-studio.md)). The page is unchanged, note for note (tested). Measured on Bryan's neo-soul and Hozier songs: the parts now
+differ, and it takes under 0.1 s. Imported scores play as before: `dynamics` counts only in a file Song Studio wrote (it now names itself in `software`). Parts **sandbox,worker,app** (REFERENCE.md is the worker's).
+
+**Next step:** Bryan listens to a separated song's score with it. Not built: a song that isn't separated, and the lead sheet's chords, still play evenly.
+
+### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
+
+The app makes the tool as tall as its content, so in a short window the chords' lower lines sat under the window's edge and the playing bar
+went out of sight (100 to 124 px in the test). The page now follows it to the part of itself that shows, in the tool alone, as Safari lets
+no tool scroll the app's page. The full score, played as written, now follows too and can be read ahead. Parts **sandbox,app** (`lab-sheet` has a
+new `lineBox(bar)`). Tests in `song-studio.spec.ts`, "stays on the screen in a short window"; the score one passes in WebKit too.
+
+**Next step:** Bryan tries it with a song of his. Not built: a marker on the lead sheet and the score while the recording plays.
 
 ### 30 December 2026 — Live lessons notice speakers that leak (Claude Opus, cloud session)
 
@@ -237,6 +433,7 @@ Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files
 - **Nothing changes for anyone who never connected Drive.**
 
 **Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
+
 ### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
 
 **What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does
@@ -316,6 +513,7 @@ Branch `claude/teacher-links`, part app, not landed. Two repairs of TE1 ([plan](
   ([where](docs/code-architecture/06-web-app.md#routines)).
 
 **Next step:** on the Mac, `npm run test:e2e:live -- teacher-links --project chromium`, then land.
+
 ### 30 December 2026 — The tuner follows a wide vibrato (Claude Opus, cloud session)
 
 Branch `claude/tuner-vibrato`, LI1 of [better listening](docs/proposals/better-listening.md#the-vibrato-fault-li1). Not landed.

@@ -24,6 +24,12 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. While the loop plays: the ring goes round once per loop and is back at the top just as the loop starts again, also while you add a layer.
   4. Record two layers, delete Layer 2, record again: the new one is "Layer 2", not "Layer 3". With three, deleting Layer 2 makes the old Layer 3 "Layer 2".
   - Result (C27), and on what (speaker, AirPods, wired): **step 2 works** on 1.0.2 (44), Bryan, 29 December: "The numbers changed perfectly in time with the clicks." **Step 4 works**, the same day: "The layer numbering is working correctly now." Steps 1 and 3 to do.
+- [ ] <a id="hunt-round-2"></a>**hunt-round-2. Loops and recordings on the phone** · live after its landing · 6 min · the website on the iPhone, AirPods in
+  1. [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal), Free: record a phrase, then two layers. The loop starts again in time, and nothing plays over a count-in.
+  2. Record a take, lock the phone for ten seconds, unlock. The take ended when the phone locked, and what you played before is kept. Save it to Files: it opens there and in GarageBand.
+  3. Looper Pedal with the click off: let a loop play for longer than your phone's auto-lock, without touching it. The screen stays on.
+  4. A tool with a drone, on Strings: hold C, then change to B. There is no silent gap.
+  - Result (hunt-round-2):
 - [ ] <a id="sound-check"></a>**sound-check. The app checks your headphones by itself** · live 20 December · 4 min · [Play It as Written](https://practicelabmusic.com/practice/sight-reading-practice)
   1. AirPods in, start the tool and allow the microphone. "Checking your sound" shows, with a few chirps.
   2. If it asks, hold one side against the phone's microphone. It should say "All set" and go on by itself.
@@ -68,6 +74,10 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. With a song you have separated, open Stems and press Solo on a part while it plays. It carries on from the same place with only that part.
   3. Open Lead sheet and press Play. You hear a piano playing the tune and chords, not your recording.
   - Result (C26), Safari and app:
+- [ ] <a id="settings-keyboard"></a>**settings-keyboard. Closing Settings leaves the keyboard away** · live after its landing · 1 min · iPhone Safari: [Metronome](https://practicelabmusic.com/practice/online-metronome)
+  1. Tap the tempo number and type 90. Don't press Return: tap Settings above the tool, then Done.
+  2. The keyboard should stay away. In a computer's copy of Safari it does.
+  - Result (settings-keyboard):
 - [ ] <a id="held-stop"></a>**held-stop. Stop answers a finger while a recording plays** · live after its landing · 2 min · iPhone Safari: [Loop a Passage](https://practicelabmusic.com/practice/loop-tiktok-instagram-video)
   1. Choose My recording, open any recording and press Play. While it plays, press the word Stop with a normal, slightly slow press. It stops on that press. Play and stop it five times.
   - Result (held-stop), and how many of the five stopped:
@@ -111,7 +121,7 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   7. Sign out: the files are still in the app and in the Files app.
   - Result (iphone-sync):
 - [ ] <a id="c22"></a>**C22. My files on the iPhone** · live 17 December, more on 21 December · 6 min · phone app
-  1. On the first screen, is the My files row easy to see? Tap it: is the page clear?
+  1. On the first screen, is the My files row easy to see? Tap it: is the page clear? From the first build after 44, My files is also a tab: are all five names easy to read?
   2. Save a Looper take, then Settings › Your data › Export. Each time a note says "Saved to My files"; Show opens the right file and Share opens the share sheet.
   3. In Apple's Files app, On My iPhone › Practice Lab has Recordings and Backups, and the take plays there.
   4. Back in My files, rename the take, move it and delete it: the Files app shows the same. Then press Open a song in Song Studio: it offers only the kinds of file it can open.

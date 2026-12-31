@@ -1,7 +1,8 @@
+import { intlLocale } from "../i18n";
 import { addDays, fromDateKey } from "../services/practice/calendar";
 
 export const label = (key: string, options: Intl.DateTimeFormatOptions) =>
-  fromDateKey(key).toLocaleDateString(undefined, options);
+  fromDateKey(key).toLocaleDateString(intlLocale(), options);
 
 /** Touch screens can't drag and drop, so the calendar talks about + Add there instead. */
 export const TOUCH =

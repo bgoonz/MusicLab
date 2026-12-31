@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -51,6 +51,10 @@
   }
   #stage .tool-bar {
     margin: 0;
+  }
+  /* Everything else in the tuner is centered. */
+  :root[data-tool="tuner"] .tuner-tool > .lab-row {
+    justify-content: center;
   }
   .tool-copy {
     display: none;
@@ -742,9 +746,7 @@
           return "Written pitch for horn in F";
         return "Chromatic: the nearest note";
       }
-      return instrument.courses
-        .map((course) => spell(course.midi))
-        .join(" · ");
+      return instrument.courses.map((course) => spell(course.midi)).join(" · ");
     }
 
     /**
@@ -810,15 +812,20 @@
       relabel($("play"), reference().label);
     }
 
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     function saved() {
       return {
-        instrument: $("instrument").value,
-        reference: Number($("reference").value),
-        tolerance: Number($("tolerance").value),
-        hold: holding(),
-        target: $("target").value,
-        grace: Number($("grace").value),
-        accidentals: $("accidentals").value,
+        ...(lab.settings.preset
+          ? kept
+          : {
+              instrument: $("instrument").value,
+              reference: Number($("reference").value),
+              tolerance: Number($("tolerance").value),
+              hold: holding(),
+              target: $("target").value,
+              grace: Number($("grace").value),
+              accidentals: $("accidentals").value,
+            }),
         best,
       };
     }
@@ -982,6 +989,7 @@
         button.removeAttribute("aria-busy");
         relabel(button, reference().label);
       }
+      lab.sound.cancelScheduled(); // pressed again, it starts over
       const start = lab.clock.now();
       pitches.forEach((pitch, i) => {
         lab.sound.note(pitch, long ? 1.6 : 0.4, start + i * 0.36, {
@@ -1015,6 +1023,7 @@
 
     // A routine opens the tuner with its own settings; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       if (saved && saved.best) {
         best = saved.best;
         showBest();
@@ -1134,6 +1143,7 @@
       ),
       temperament: $("tuning").value,
       key: KEY_NAME[$("root").value] ?? $("root").value,
+      accidentals: "key", // as the tuner beside the map spells them
       transpose: $("transpose").value,
       names: $("names").value,
     });
@@ -1288,6 +1298,7 @@
           $("step").value === "random"
             ? lab.random.pickNew(NAMES, $("root").value)
             : NAMES[(index + STEP[$("step").value]) % 12];
+        ownRoot ??= $("root").value;
         $("root").value = next;
         retune();
         lab.announce(`Now ${$("root").selectedOptions[0].textContent}`);
@@ -1497,23 +1508,31 @@
       });
     }
 
+    let kept = null; // what the musician had saved: a routine's settings never replace it
+    // The note chosen, while Move through the keys has the drone on another: that one isn't the choice.
+    let ownRoot = null;
+    $("root").addEventListener("change", () => (ownRoot = null));
     function persist() {
       lab.save({
-        root: $("root").value,
-        octave: $("octave").value,
-        add: $("add").value,
+        ...(lab.settings.preset
+          ? kept
+          : {
+              root: ownRoot ?? $("root").value,
+              octave: $("octave").value,
+              add: $("add").value,
+              hold: $("hold").value,
+              pace: $("pace").checked,
+              measure: $("measure").checked,
+              drone: $("with-drone").checked,
+              reference: $("reference").value,
+              tuning: $("tuning").value,
+              step: $("step").value,
+              stepEvery: $("stepEvery").value,
+              transpose: $("transpose").value,
+              names: $("names").value,
+            }),
         wave: $("wave").value,
         volume: $("volume").value,
-        hold: $("hold").value,
-        pace: $("pace").checked,
-        measure: $("measure").checked,
-        drone: $("with-drone").checked,
-        reference: $("reference").value,
-        tuning: $("tuning").value,
-        step: $("step").value,
-        stepEvery: $("stepEvery").value,
-        transpose: $("transpose").value,
-        names: $("names").value,
       });
     }
 
@@ -1530,6 +1549,8 @@
       });
     $("step").addEventListener("change", () => {
       lastStep = performance.now();
+      // "Stay on this note": the note it has moved to is the choice now.
+      if ($("step").value === "off") ownRoot = null;
       persist();
     });
     $("stepEvery").addEventListener("change", persist);
@@ -1580,6 +1601,7 @@
 
     // A routine opens the drone on its own note; otherwise use the player's last choices.
     lab.load().then((saved) => {
+      kept = saved;
       const start = lab.settings.preset
         ? { ...saved, ...lab.settings.values }
         : { ...lab.settings.values, ...saved };

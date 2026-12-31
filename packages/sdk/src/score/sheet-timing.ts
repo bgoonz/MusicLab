@@ -11,6 +11,8 @@ export interface StepNote {
   part: number;
   /** Index of its stave in the part (a piano's lower staff is 1). */
   staff?: number;
+  /** How loud it plays, 0 to 1, when the score says (sheet-loudness.ts). */
+  loudness?: number;
 }
 
 export interface Step {
@@ -21,6 +23,8 @@ export interface Step {
   /** Index of the measure in the score (0 is the first). */
   measure: number;
   notes: StepNote[];
+  /** Whole notes from its bar line as written: it goes back when a repeat starts the same bar again. */
+  place?: number;
   /**
    * A whole-note position on this step's quarter-note beat grid (x/4 meters only; unset elsewhere). The grid
    * runs back from the bar line, so a pickup bar's beats line up with the bars after it.
@@ -71,6 +75,33 @@ export function clicksIn(
   for (let at = first; at < beats - EPS; at++)
     clicks.push({ at: Math.max(0, at), accent: !pickup && at === 0 });
   return clicks;
+}
+
+/**
+ * Beats counted in before the first note. A pickup is the end of a bar, so the count is that bar's own beats
+ * up to where the pickup begins ("1 2 3", then the pickup on 4). One click gives no tempo: with less than two
+ * beats to count, a whole bar goes before them. `pickup` is the pickup's length in beats, 0 without one.
+ */
+export function countInBeats(
+  bars: number,
+  { meter, pickup }: { meter: number; pickup: number },
+) {
+  if (bars <= 0) return 0;
+  const beats = bars * meter - pickup;
+  return beats < 2 - EPS && pickup > 0 ? beats + meter : beats;
+}
+
+/** Whether step `index` is the first of a bar: another bar than the step before, or the same one again. */
+export function startsBar(steps: readonly Step[], index: number) {
+  const step = steps[index]!;
+  const before = steps[index - 1];
+  if (!before || step.measure !== before.measure) return true;
+  return (
+    step.place !== undefined &&
+    before.place !== undefined &&
+    step.place <= before.place + EPS &&
+    step.at > before.at + EPS
+  );
 }
 
 /**
@@ -152,7 +183,8 @@ export function noteSeconds(
 /**
  * The steps to play for bars `from`–`to` (measure indexes, inclusive): the first step, the step
  * after the last (or steps.length), and the time span. With repeats a bar can come round more than
- * once; this takes the first pass from `from` to the first time `to` ends.
+ * once; this takes the first pass from `from` to the first time `to` ends. The whole score is played with
+ * all its repeats, also one of the last section (A A B B).
  */
 export function stepRange(
   steps: TimedStep[],
@@ -163,12 +195,14 @@ export function stepRange(
   const first = steps.findIndex((step) => step.measure === from);
   if (first < 0) return null;
   let end = steps.length;
-  for (let i = first + 1; i < steps.length; i++) {
+  const whole = first === 0 && steps.every((step) => step.measure <= to);
+  for (let i = first + 1; !whole && i < steps.length; i++) {
     const step = steps[i]!;
     const before = steps[i - 1]!.measure;
     // Past the last bar, or a repeat jumping back once the last bar is done or to before the first.
     const back =
-      step.measure < before && (before === to || step.measure < from);
+      (step.measure < before && (before === to || step.measure < from)) ||
+      (step.measure === to && before === to && startsBar(steps, i));
     if (step.measure > to || back) {
       end = i;
       break;
@@ -194,10 +228,9 @@ function measureEnd(
   index: number,
   measureLength: (measure: number) => number,
 ) {
-  const measure = steps[index]!.measure;
   let start = index;
-  while (start > 0 && steps[start - 1]!.measure === measure) start--;
-  return steps[start]!.at + measureLength(measure);
+  while (!startsBar(steps, start)) start--;
+  return steps[start]!.at + measureLength(steps[index]!.measure);
 }
 
 /** The step playing at `time` seconds: the last one that has started, from `hint` onwards. */

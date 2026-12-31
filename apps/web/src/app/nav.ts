@@ -43,9 +43,8 @@ export const TOOLS_NAV: NavItem = {
 };
 
 /**
- * My files (docs/plans/my-files.md): in the sidebar's main list, after MAIN_NAV, so it is always in sight on
- * the website and on tablets. Not in MAIN_NAV, which is also the phone app's tab bar: there it is a row on
- * Library and in Settings, and every save's toast opens it (Bryan, 16 December).
+ * My files (docs/features/my-files.md): in the sidebar's main list, after MAIN_NAV, and a tab in the phone app
+ * (Bryan, 30 December). Not in MAIN_NAV, because an app build without the file library leaves it out (myFilesHere).
  */
 export const FILES_NAV: NavItem = {
   to: "/files",

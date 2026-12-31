@@ -1,4 +1,9 @@
-import { DeferredAuthService, type LoadedAuth } from "../sign-in/auth";
+import {
+  DeferredAuthService,
+  type AppUser,
+  type HandoffResult,
+  type LoadedAuth,
+} from "../sign-in/auth";
 
 /**
  * F-5 (Bryan, 16 December 2026): signing out or deleting the account clears that account's data from
@@ -55,6 +60,35 @@ export async function signOutAndClear(
   return "cleared";
 }
 
+/**
+ * Another account takes this one's place (a sign-in link from the app, after a yes): the same goes as at sign-out.
+ * `switchTo` signs the other one in; it calls `leaving` with the account here once the person said yes, while that
+ * one is still signed in. The page always starts again, so nothing of the first account stays on it either.
+ */
+export async function switchAndClear(
+  switchTo: (leaving: (uid: string) => Promise<void>) => Promise<HandoffResult>,
+  steps: AccountCacheSteps,
+): Promise<HandoffResult> {
+  const left: { uid?: string; settled?: boolean } = {};
+  const result = await switchTo(async (uid) => {
+    const [settled] = await Promise.all([
+      steps.settled().catch(() => false),
+      steps.files?.send().catch(() => {}),
+    ]);
+    left.uid = uid;
+    left.settled = settled;
+  });
+  if (result !== "signed_in" || left.uid === undefined) return result;
+  await steps.files?.leave(null).catch(() => {});
+  steps.forgetProgress(left.uid, false);
+  // Firestore clears its whole copy: not while a write of the first account still waits in it, nor one the
+  // second made as it came in.
+  if (left.settled && (await steps.settled().catch(() => false)))
+    steps.markForClearing();
+  steps.restart();
+  return result;
+}
+
 /** After the account is deleted: nothing of it stays here. */
 export async function deleteAccountAndClear(
   uid: string,
@@ -81,6 +115,21 @@ export class AccountCacheAuth extends DeferredAuthService {
     const user = this.currentUser();
     if (user.isGuest) return super.signOut();
     await signOutAndClear(user.id, () => super.signOut(), this.steps);
+  }
+
+  override signInWithHandoff(
+    customToken: string,
+    ask: (current: AppUser) => boolean | Promise<boolean>,
+  ) {
+    return switchAndClear(
+      (leaving) =>
+        super.signInWithHandoff(customToken, async (current) => {
+          if (!(await ask(current))) return false;
+          await leaving(current.id);
+          return true;
+        }),
+      this.steps,
+    );
   }
 
   override async deleteAccount() {

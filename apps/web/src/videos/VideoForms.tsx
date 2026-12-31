@@ -1,4 +1,3 @@
-import { youtubeVideoId } from "@practice-lab/protocol";
 import { useState, type FormEvent } from "react";
 import {
   VIDEO_TITLE_MAX,
@@ -6,6 +5,7 @@ import {
   type VideoReference,
 } from "../services/tools/youtube-library";
 import { Button, Field, Notice } from "../ui";
+import { pastedVideoId } from "./video-rules";
 import styles from "./VideoResources.module.css";
 import { t } from "../i18n";
 
@@ -29,7 +29,7 @@ export function VideoLinkForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const videoId = youtubeVideoId(link);
+    const videoId = pastedVideoId(link);
     if (!videoId) {
       setError(t("Paste a valid YouTube video link."));
       return;

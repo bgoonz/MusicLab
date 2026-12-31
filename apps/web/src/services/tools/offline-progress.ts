@@ -6,7 +6,10 @@
  * finished. This keeps a copy of each tool's progress on the device: a save lands there at once and is
  * sent to the account in the background, again when the connection comes back, and again at the next
  * start if the app was closed first. A save counts as sent only if nothing newer was saved meanwhile.
+ * One that waited is compared with the account first: another device may have saved newer progress, and then
+ * the best of both is kept (withLateSave), never the old one over the new.
  */
+import { bestOfBoth, withLateSave } from "../account/move";
 import { ProgressStoreError, type ProgressRepository } from "./progress";
 
 /** The part of `Storage` this needs (localStorage in the app; a map in tests). */
@@ -22,6 +25,24 @@ interface Entry {
   pending: "save" | "clear" | null;
   /** When this copy was written (ms), so a slow send can't mark a newer save as sent. */
   at: number;
+  /**
+   * The account's copy as this device last read or sent it (`printOf`). Another one there is another device's. Not told
+   * by the time: a save the connection held up reaches the server later than the ones made after it.
+   */
+  seen?: string;
+}
+
+/** A short print of some progress, to tell two copies apart. */
+function printOf(data: unknown): string {
+  const text = JSON.stringify(data) ?? "";
+  let a = 5381;
+  let b = 52711;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    a = (Math.imul(a, 33) ^ code) >>> 0;
+    b = (Math.imul(b, 31) + code) >>> 0;
+  }
+  return `${text.length}.${a.toString(36)}.${b.toString(36)}`;
 }
 
 export interface OfflineProgressOptions {
@@ -32,6 +53,12 @@ export interface OfflineProgressOptions {
 }
 
 const PREFIX = "practice-lab:offline-progress:";
+
+/** A save sent later than this after it was made has waited, and another device may have saved since. */
+const WAITED_MS = 10_000;
+
+const offline = () =>
+  typeof navigator !== "undefined" && navigator.onLine === false;
 
 /**
  * localStorage in the app. Node's built-in localStorage throws when no file is configured
@@ -78,6 +105,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   readonly #sending = new Map<string, Promise<void>>();
   /** Saves the device's storage refused (full or blocked), held until the account has them. */
   readonly #unstored = new Map<string, Entry>();
+  /** What another device had saved, for a tool open here that hasn't loaded it: its next saves keep the best of both. */
+  readonly #others = new Map<string, unknown>();
 
   constructor(
     remote: ProgressRepository,
@@ -135,22 +164,43 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   }
 
   async load(toolId: string): Promise<unknown | null> {
-    const local = this.#read(toolId);
+    let local = this.#read(toolId);
+    // One that waited goes first, so the tool opens on what comes of it and another device's progress.
+    if (local?.pending && this.#waited(local) && !offline()) {
+      await withTimeout(this.#send(toolId), this.#loadTimeoutMs).catch(
+        () => {},
+      );
+      local = this.#read(toolId);
+    }
     // Not yet sent: the device's copy is the newest there is.
-    if (local?.pending) return local.pending === "clear" ? null : local.data;
+    if (local?.pending)
+      return local.pending === "clear"
+        ? null
+        : this.#joined(toolId, local.data);
+    this.#others.delete(toolId);
     const remote = this.#remote.load(toolId);
     // With no copy on the device there's nothing to fall back to, so wait for the account however long
     // it takes (Firestore answers from its own cache when offline).
     if (!local) {
       const data = await remote;
       if (!this.#read(toolId)?.pending)
-        this.#write(toolId, { data, pending: null, at: this.#now() });
+        this.#write(toolId, {
+          data,
+          pending: null,
+          at: this.#now(),
+          seen: printOf(data),
+        });
       return data;
     }
     try {
       const data = await withTimeout(remote, this.#loadTimeoutMs);
       if (!this.#read(toolId)?.pending)
-        this.#write(toolId, { data, pending: null, at: this.#now() });
+        this.#write(toolId, {
+          data,
+          pending: null,
+          at: this.#now(),
+          seen: printOf(data),
+        });
       return data;
     } catch {
       remote.catch(() => {});
@@ -168,15 +218,22 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   }
 
   async save(toolId: string, data: unknown): Promise<void> {
-    this.#write(toolId, { data, pending: "save", at: this.#stamp(toolId) });
+    this.#write(toolId, {
+      data,
+      pending: "save",
+      at: this.#stamp(toolId),
+      seen: this.#read(toolId)?.seen,
+    });
     await this.#deliver(toolId);
   }
 
   async clear(toolId: string): Promise<void> {
+    this.#others.delete(toolId);
     this.#write(toolId, {
       data: null,
       pending: "clear",
       at: this.#stamp(toolId),
+      seen: this.#read(toolId)?.seen,
     });
     await this.#deliver(toolId);
   }
@@ -222,6 +279,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
 
   async clearAll(): Promise<void> {
     this.#unstored.clear();
+    this.#others.clear();
     for (const toolId of this.#toolIds())
       this.#store.removeItem(this.#prefix + toolId);
     await this.#remote.clearAll();
@@ -255,19 +313,47 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     return tracked;
   }
 
+  #waited(entry: Entry): boolean {
+    return (
+      Boolean(this.#remote.loadDated) && this.#now() - entry.at > WAITED_MS
+    );
+  }
+
   async #sendNow(toolId: string): Promise<void> {
     const entry = this.#read(toolId);
-    if (!entry?.pending) return;
+    // Offline it waits here, not in Firestore's own queue, which would write it over anything newer.
+    if (!entry?.pending || offline()) return;
+    let data = entry.data;
     try {
-      if (entry.pending === "save") await this.#remote.save(toolId, entry.data);
-      else await this.#remote.clear(toolId);
+      const there = this.#waited(entry)
+        ? await this.#remote.loadDated!(toolId)
+        : null;
+      const seen = this.#read(toolId)?.seen;
+      const newer =
+        there !== null && there.at > entry.at && printOf(there.data) !== seen;
+      if (entry.pending === "save") {
+        if (newer) {
+          data = withLateSave(entry.data, there.data, toolId);
+          this.#others.set(toolId, there.data);
+        } else data = this.#joined(toolId, data);
+        // Noted before it goes: the answer may never come, though the account gets it.
+        const now = this.#read(toolId);
+        if (now) this.#write(toolId, { ...now, seen: printOf(data) });
+        await this.#remote.save(toolId, data);
+      } else if (!newer) await this.#remote.clear(toolId);
     } catch {
       return; // Still pending: the next flush tries again.
     }
     const now = this.#read(toolId);
     if (!now || now.at !== entry.at || now.pending !== entry.pending) return;
     if (entry.pending === "clear") this.#drop(toolId);
-    else this.#write(toolId, { ...entry, pending: null });
+    else this.#write(toolId, { ...now, data, pending: null });
+  }
+
+  /** A save from a tool that opened before another device's progress was found: the best of both, its own settings. */
+  #joined(toolId: string, data: unknown): unknown {
+    if (!this.#others.has(toolId) || toolId.startsWith("setup:")) return data;
+    return bestOfBoth(this.#others.get(toolId), data, toolId, true);
   }
 }
 

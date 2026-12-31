@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useConfirm } from "../../app/interaction/ConfirmDialog";
+import { RetryNotice } from "../../app/interaction/RetryNotice";
 import { useServices } from "../../app/services";
 import { classes } from "../../app/interaction/classes";
 import { timeAgo } from "../../library/export/files";
@@ -9,7 +10,7 @@ import { Badge, ButtonLink, Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";
-import { usd } from "../home";
+import { cardUsd, usd } from "../home";
 import styles from "../AdminPage.module.css";
 
 const c = classes(styles);
@@ -81,6 +82,8 @@ const stripeLink = (p: { value?: unknown }) =>
   );
 
 type Refund = AdminMoney["refunds"][number];
+/** `amount`: what goes back to the card, in words. */
+type MarkDone = (refund: Refund, amount: string) => void;
 
 /**
  * Money: purchases, refund requests, disputes, credit shortfalls and grants, from D1 through the
@@ -90,9 +93,9 @@ export function AdminMoneySection() {
   const { auth, db, user } = useServices();
   const { confirm, dialog } = useConfirm();
   const freshSignIn = useFreshSignIn();
-  const [money, setMoney] = useState<AdminMoney | null | "staff" | "none">(
-    null,
-  );
+  const [money, setMoney] = useState<
+    AdminMoney | null | "staff" | "none" | "failed"
+  >(null);
   const [message, setMessage] = useState("");
   const [reload, setReload] = useState(0);
   useEffect(() => {
@@ -112,21 +115,22 @@ export function AdminMoneySection() {
         });
         if (signal.aborted) return;
         if (response.status === 403) return setMoney("staff");
-        const json = response.ok
-          ? ((await response.json()) as AdminMoney & { enabled: boolean })
-          : null;
-        setMoney(json?.enabled ? json : "none");
+        if (!response.ok) return setMoney("failed");
+        const json = (await response.json()) as AdminMoney & {
+          enabled: boolean;
+        };
+        setMoney(json.enabled ? json : "none");
       })
-      .catch(() => !signal.aborted && setMoney("none"));
+      .catch(() => !signal.aborted && setMoney("failed"));
     return () => {
       leaving.abort();
     };
   }, [auth, reload]);
 
   const markDone = useCallback(
-    (refund: Refund) => {
+    (refund: Refund, amount: string) => {
       void confirm({
-        title: `Mark ${usd(refund.amountMicro)} refunded?`,
+        title: `Mark ${amount} refunded?`,
         body: (
           <p>
             Only after you've refunded the card in Stripe. This closes the
@@ -151,12 +155,12 @@ export function AdminMoneySection() {
                 } | null
               )?.error ?? "Couldn't mark it refunded.",
             );
-          setMessage(`Marked ${usd(refund.amountMicro)} refunded.`);
+          setMessage(`Marked ${amount} refunded.`);
           if (db)
             void logAdminAction(db, user.email, {
               action: "Marked a refund done",
               target: refund.uid,
-              detail: usd(refund.amountMicro),
+              detail: amount,
             });
           setReload((n) => n + 1);
         })
@@ -181,6 +185,19 @@ export function AdminMoneySection() {
         </p>
       </Card>
     );
+  if (money === "failed")
+    return (
+      <Card as="section" id="payments" pad="lg" className={c("admin-card")}>
+        <p className={c("muted small")}>Payments couldn't be read.</p>
+        <RetryNotice
+          message="Couldn't read the payments."
+          onRetry={() => {
+            setMoney(null);
+            setReload((n) => n + 1);
+          }}
+        />
+      </Card>
+    );
   return (
     <>
       {dialog}
@@ -192,19 +209,24 @@ export function AdminMoneySection() {
 /** An open request's two steps: refund the card in Stripe, then mark it done here. */
 function RefundActions({
   refund,
+  amount,
   onMarkDone,
 }: {
   refund: Refund;
-  onMarkDone?: (refund: Refund) => void;
+  amount: string;
+  onMarkDone?: MarkDone;
 }) {
   if (refund.status !== "open") return <span className="muted">–</span>;
-  const pi = refund.paymentIntents?.[0];
+  // A check names its own payment ("check:pi_…:…"), and must be looked at before anything is sent back.
+  const check = /^check:(pi_[^:]+):/.exec(refund.id)?.[1];
+  const pi = check ?? refund.paymentIntents?.[0];
   const more =
-    (refund.paymentIntents?.length ?? 0) > 1
+    !check && (refund.paymentIntents?.length ?? 0) > 1
       ? `Newest of ${refund.paymentIntents!.length} payments`
       : undefined;
   return (
     <div className="grid-actions">
+      {check && <span className="muted small">{refund.reason}</span>}
       <ButtonLink
         size="sm"
         href={pi ? `${STRIPE}${pi}` : "https://dashboard.stripe.com/payments"}
@@ -212,13 +234,13 @@ function RefundActions({
         rel="noreferrer"
         title={more}
       >
-        {pi ? "Refund in Stripe" : "Find in Stripe"}
+        {check ? "Check in Stripe" : pi ? "Refund in Stripe" : "Find in Stripe"}
       </ButtonLink>
       {onMarkDone && (
         <button
           type="button"
           className="primary button-sm"
-          onClick={() => onMarkDone(refund)}
+          onClick={() => onMarkDone(refund, amount)}
         >
           Mark refunded
         </button>
@@ -233,9 +255,10 @@ export function MoneyView({
   message,
 }: {
   money: AdminMoney | null;
-  onMarkDone?: (refund: Refund) => void;
+  onMarkDone?: MarkDone;
   message?: string;
 }) {
+  const creditsPerUsd = money?.creditsPerUsd ?? 100;
   const refundColumns = useMemo<GridColumn<Refund>[]>(
     () => [
       {
@@ -249,11 +272,14 @@ export function MoneyView({
         ),
       },
       {
+        // What to type into Stripe. Not the credit, which is worth less in AI spend than it cost.
+        colId: "card",
         field: "amountMicro",
-        headerName: "Credit",
+        headerName: "To card",
         minWidth: 90,
         type: "rightAligned",
-        valueFormatter: micro,
+        valueFormatter: (p) =>
+          typeof p.value === "number" ? cardUsd(p.value, creditsPerUsd) : "",
       },
       {
         colId: "actions",
@@ -268,6 +294,7 @@ export function MoneyView({
           p.data ? (
             <RefundActions
               refund={p.data}
+              amount={cardUsd(p.data.amountMicro, creditsPerUsd)}
               {...(onMarkDone ? { onMarkDone } : {})}
             />
           ) : null,
@@ -277,6 +304,14 @@ export function MoneyView({
         headerName: "Asked",
         minWidth: 100,
         valueFormatter: ago,
+      },
+      {
+        field: "amountMicro",
+        headerName: "Credit",
+        minWidth: 90,
+        type: "rightAligned",
+        valueFormatter: micro,
+        hideBelow: 800,
       },
       {
         field: "uid",
@@ -295,7 +330,7 @@ export function MoneyView({
         hideBelow: 640,
       },
     ],
-    [onMarkDone],
+    [creditsPerUsd, onMarkDone],
   );
   const disputeColumns = useMemo<
     GridColumn<NonNullable<AdminMoney["disputes"]>[number]>[]
@@ -481,9 +516,11 @@ export function MoneyView({
     >
       <h2 id="payments-title">Payments and credit</h2>
       <p className={c("muted small")}>
-        Newest 50 of each. To refund: open the payment in Stripe, refund it
-        there, then press Mark refunded. Stripe tells the Worker, which takes
-        the credit back. Credit amounts are in dollars of AI spend.
+        Newest 50 of each. To refund: open the payment in Stripe, refund the "To
+        card" amount there, then press Mark refunded. "Check in Stripe" means
+        the refund may be there already: read its reason first. Stripe tells the
+        Worker, which takes the credit back. Credit amounts are in dollars of AI
+        spend, which is less than the credit cost.
       </p>
       {message && (
         <p className={c("small")} role="status">

@@ -398,6 +398,17 @@ export const KeyMessage = z.object({
 });
 export type ShortcutKey = z.infer<typeof KeyMessage>["key"];
 
+/** The number key pressed, "0" to "9", or null. A French keyboard types & on its 1 key: without Shift the key itself counts. */
+export function digitKey(event: {
+  key: string;
+  code?: string;
+  shiftKey?: boolean;
+}): string | null {
+  if (/^\d$/.test(event.key)) return event.key;
+  if (event.shiftKey) return null;
+  return /^Digit(\d)$/.exec(event.code ?? "")?.[1] ?? null;
+}
+
 /** Physical keys of the computer-keyboard piano (`<lab-keyboard>`): A–' and W E T Y U O P play, Z and X move the octave. */
 export const PIANO_KEY_CODES = [
   "KeyA",

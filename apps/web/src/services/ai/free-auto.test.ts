@@ -8,7 +8,7 @@ const { freeGenerator } = await import("./generation");
 describe("free AI requests ask for Auto", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  async function sent(payWith: "free" | "credits", model?: string) {
+  async function sent(payWith: "free" | "credits" | undefined, model?: string) {
     const bodies: Record<string, unknown>[] = [];
     vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
       bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>);
@@ -37,6 +37,12 @@ describe("free AI requests ask for Auto", () => {
       autoModel: true,
       runId: "run-12345678",
     });
+  });
+
+  it("no purse named (a fix that may be free or on credits): the chosen model stands", async () => {
+    const body = await sent(undefined, "moonshotai/kimi-k3");
+    expect(body).not.toHaveProperty("autoModel");
+    expect(body).not.toHaveProperty("payWith");
   });
 
   it("credits: no autoModel added, so the chosen model stands", async () => {

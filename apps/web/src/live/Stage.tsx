@@ -8,6 +8,23 @@ import styles from "./Live.module.css";
 
 const c = classes(styles);
 
+/** Whether the other person sends a picture at all (one that is off, or black, counts). It can start mid-call. */
+function usePicture(remote: MediaStream | null) {
+  const [has, setHas] = useState(false);
+  useEffect(() => {
+    if (!remote) return;
+    const look = () => setHas(remote.getVideoTracks().length > 0);
+    look();
+    remote.addEventListener("addtrack", look);
+    remote.addEventListener("removetrack", look);
+    return () => {
+      remote.removeEventListener("addtrack", look);
+      remote.removeEventListener("removetrack", look);
+    };
+  }, [remote]);
+  return has;
+}
+
 /**
  * The call's picture: the other person large, you small in the corner with your microphone level, and
  * "you're muted" when you play or talk while muted. Used on the lesson's page and in the small window
@@ -23,6 +40,7 @@ export const Stage = memo(function Stage({
   volume,
   micOn,
   onUnmute,
+  keys = false,
 }: {
   remote: MediaStream | null;
   local: MediaStream | null;
@@ -33,12 +51,15 @@ export const Stage = memo(function Stage({
   volume: number;
   micOn: boolean;
   onUnmute: () => void;
+  /** Whether the M key works here (on the lesson's page, not in the small window). */
+  keys?: boolean;
 }) {
   const remoteRef = useRef<HTMLVideoElement>(null);
   /** Talking or playing while muted: say so, with the way out. */
   const [mutedSound, setMutedSound] = useState(false);
   const localRef = useRef<HTMLVideoElement>(null);
   const [blocked, setBlocked] = useState(false);
+  const hasPicture = usePicture(remote);
 
   useEffect(() => {
     const video = remoteRef.current;
@@ -83,6 +104,14 @@ export const Stage = memo(function Stage({
           )}
         </div>
       )}
+      {remote && !hasPicture && status === "connected" && (
+        <div className={c("stage-empty")} data-testid="live-no-picture">
+          <span>
+            <span data-help-private>{other ?? "The other person"}</span> has no
+            camera on.
+          </span>
+        </div>
+      )}
       {blocked && (
         <div className={c("play-blocked")}>
           <Button
@@ -100,7 +129,11 @@ export const Stage = memo(function Stage({
           </Button>
         </div>
       )}
-      <div className={c("self")} hidden={!local || (!cameraOn && !sharing)}>
+      {/* With no picture, only the level is left: the one sign that they can hear you. */}
+      <div
+        className={c("self", !cameraOn && !sharing && "sound-only")}
+        hidden={!local}
+      >
         {/* Your own picture is mirrored like a mirror; a shared screen isn't, so its text reads. */}
         <video
           ref={localRef}
@@ -123,7 +156,7 @@ export const Stage = memo(function Stage({
         >
           You're muted.{" "}
           <Button size="sm" onClick={onUnmute}>
-            Unmute (M)
+            Unmute{keys && <span className={c("key-hint")}> (M)</span>}
           </Button>
         </div>
       )}

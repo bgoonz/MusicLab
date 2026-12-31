@@ -23,13 +23,13 @@ type Why =
 
 /** File (under apps/web/src) and the start of the question's title as written in the code. */
 const KEPT: { file: string; title: string; why: Why }[] = [
-  { file: "admin/money/AdminMoney.tsx", title: "`Mark ${usd(", why: "money" },
+  { file: "admin/money/AdminMoney.tsx", title: "`Mark ${amount}", why: "money" },
   { file: "admin/people/Admins.tsx", title: "`Remove ${email}", why: "someone else" },
   { file: "admin/people/FeedbackRewards.tsx", title: "`Award ${amount}", why: "money" },
   { file: "admin/people/Moderation.tsx", title: '`Unpublish "', why: "someone else" },
   { file: "admin/people/Moderation.tsx", title: 'status === "banned"', why: "someone else" },
   { file: "admin/people/Moderation.tsx", title: "`Lift the ", why: "someone else" },
-  { file: "app/credits/Credits.tsx", title: "T.refunds.confirm.title", why: "money" },
+  { file: "app/credits/Credits.tsx", title: "unused === null", why: "money" },
   // Settings: deleting data in bulk, deleting the account, clearing this device.
   { file: "app/settings/SettingsPage.tsx", title: "`${action}?`", why: "can't be brought back" },
   { file: "app/settings/SettingsPage.tsx", title: "text.title", why: "can't be brought back" },
@@ -41,7 +41,7 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "excerpts/ExcerptPicker.tsx", title: '`Delete "${record.title}"?`', why: "can't be brought back" },
   { file: "files/FileList.tsx", title: 't("Delete {name}?"', why: "can't be brought back" },
   // Replaces the musician's own edits to the notes.
-  { file: "lessons/LessonPage.tsx", title: '"Write the notes and plan again?"', why: "can't be brought back" },
+  { file: "lessons/LessonPage.tsx", title: "lesson.cleaned", why: "can't be brought back" },
   { file: "lessons/LessonPage.tsx", title: '`Delete "${lesson.title}"?`', why: "can't be brought back" },
   { file: "library/RecentlyDeleted.tsx", title: "t('Delete \"{title}\" for good?'", why: "can't be brought back" },
   // Takes the template away from everyone.

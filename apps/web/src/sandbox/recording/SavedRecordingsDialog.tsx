@@ -1,8 +1,10 @@
+import { intlLocale } from "../../i18n";
 import { acceptsFile } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "../../app/interaction/Modal";
 import { classes } from "../../app/interaction/classes";
 import { Button, EmptyState } from "../../ui";
+import { cloudProblem } from "../../files/opening/read-entry";
 import { formatTime } from "../../services/recordings/takes";
 import {
   deviceSources,
@@ -21,7 +23,7 @@ const SEARCH_FROM = 8;
 
 function shortDate(ms: number, now = new Date()): string {
   const date = new Date(ms);
-  return date.toLocaleDateString(undefined, {
+  return date.toLocaleDateString(intlLocale(), {
     day: "numeric",
     month: "short",
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
@@ -111,10 +113,12 @@ export function SavedRecordingsDialog({
       audio.current = el;
       el.onended = () => stopPreview();
       await el.play();
-    } catch {
+    } catch (e) {
       if (mine !== pressed.current) return;
       stopPreview();
-      setError(`“${item.name}” couldn't be played here.`);
+      setError(
+        cloudProblem(e, item.name) ?? `“${item.name}” couldn't be played here.`,
+      );
     }
   }
 
@@ -126,8 +130,11 @@ export function SavedRecordingsDialog({
     try {
       const file = await item.file();
       if (mine === pressed.current) onChoose(file);
-    } catch {
-      setError(`“${item.name}” couldn't be opened. It may have been moved.`);
+    } catch (e) {
+      setError(
+        cloudProblem(e, item.name) ??
+          `“${item.name}” couldn't be opened. It may have been moved.`,
+      );
     } finally {
       setBusy(null);
     }

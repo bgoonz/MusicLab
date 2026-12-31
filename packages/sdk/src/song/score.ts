@@ -80,7 +80,12 @@ export interface ScoreOptions {
    * A drum kit's hits (lab.media.analyze({ stem: "drums" }).drums). They are written as a drum part, and
    * they say where the bars are: the kick on the first beat, the snare on the beats between.
    */
-  drums?: readonly { drum: DrumName; time: number; strength?: number }[];
+  drums?: readonly {
+    drum: DrumName;
+    time: number;
+    strength?: number;
+    loudness?: number;
+  }[];
   /** False leaves the drum part out; the drums still set the bars. */
   drumPart?: boolean;
   /**
@@ -261,6 +266,42 @@ function oneVoice(notes: ScoreNote[]): ScoreNote[] {
   return out;
 }
 
+const loudnessOf = ({ loudness }: { loudness?: number }) =>
+  loudness === undefined ? {} : { loudness };
+
+/** The song's loud notes (this share of them are quieter) play this hard, as loud as every note did before. */
+const LOUD_SHARE = 0.9;
+const LOUD = 0.9;
+/** The recording's differences, a little gentler: 20 dB apart is played 14 apart, and nothing is lost. */
+const GENTLE = 0.7;
+const SOFTEST = 0.1;
+
+/**
+ * How loud each note plays, from how loud it was in the recording (`loudness` as heard: any scale, the same for
+ * every part). The loud ones play as loud as the score always has, and the rest keep their distance from them, in
+ * their own part and between the parts. A score whose notes say nothing is left alone.
+ */
+function balance(parts: readonly ScorePart[]) {
+  const all = parts.flatMap((p): { loudness?: number }[] => [
+    ...p.notes,
+    ...(p.hits ?? []),
+  ]);
+  const heard = all
+    .flatMap((n) => (n.loudness ? [n.loudness] : []))
+    .sort((a, b) => a - b);
+  const loud = heard[Math.floor(heard.length * LOUD_SHARE)];
+  for (const n of all) {
+    if (n.loudness === undefined) continue;
+    if (!loud) delete n.loudness;
+    else
+      n.loudness =
+        Math.round(
+          Math.min(1, Math.max(SOFTEST, LOUD * (n.loudness / loud) ** GENTLE)) *
+            1000,
+        ) / 1000;
+  }
+}
+
 /** The score of a song from its notes. `analysis` and `map` (lab.theory.songMap) add beats, chords and form. */
 export function songScore(
   notes: readonly TranscribedNote[],
@@ -404,6 +445,7 @@ export function songScore(
       ...(options.tempo ? { tempo: options.tempo } : {}),
       ...(options.shift ? { shift: options.shift } : {}),
       ...(options.grid ? { grid: options.grid } : {}),
+      also: lines.flatMap((l) => (l.pulse === false ? l.notes : [])),
     },
   );
   const title = options.title ?? "Song";
@@ -437,6 +479,7 @@ export function songScore(
                 time: note.time,
                 duration: note.duration,
                 velocity: note.velocity,
+                ...loudnessOf(note),
               };
             }),
           ),
@@ -452,6 +495,7 @@ export function songScore(
         time: note.time,
         duration: note.duration,
         velocity: note.velocity,
+        ...loudnessOf(note),
       };
     });
   const parts: ScorePart[] = lines.map((line) => {
@@ -476,6 +520,7 @@ export function songScore(
         time: note.time,
         duration: note.duration,
         velocity: note.velocity,
+        ...loudnessOf(note),
       };
     });
     return {
@@ -580,11 +625,15 @@ export function songScore(
     Math.floor(lastStart / perBar) + 1,
     Math.round(songEnd / perBar),
   );
+  // An instrument placed on the others' beat may start before them (a guitar's intro): so does the page.
+  for (const p of [...parts, ...(kit ? [kit] : [])])
+    for (const n of [...p.notes, ...(p.hits ?? [])])
+      pickup = Math.max(pickup, -n.start);
   const { chords, sections } = harmony(map, analysis, rhythm, perBar, bars);
   // Chords before the first written note (an intro) get bars of their own; a pickup longer than half a
   // bar is a first bar with a rest.
   const added = Math.max(
-    pickup > perBar / 2 ? 1 : 0,
+    pickup > perBar / 2 ? Math.ceil(pickup / perBar) : 0,
     Math.ceil(-Math.min(0, ...chords.map((c) => c.start)) / perBar),
   );
   const shift = added * perBar;
@@ -617,6 +666,7 @@ export function songScore(
         (h) => h.start >= -pickup && h.start < bars * perBar,
       );
   }
+  balance(parts);
   const all = parts.flatMap((p) => p.notes).sort((a, b) => a.start - b.start);
   // The tune for a lead sheet: the top of what one instrument plays. Instruments named with no tune among
   // them: the top of the first that plays chords (its upper staff).
@@ -788,11 +838,14 @@ function drumPart(
   };
   const at = new Map<number, Set<DrumName>>();
   const played = new Map<number, number>();
+  const loud = new Map<number, number>();
   for (const hit of drums) {
     const start = tickOf(hit.time);
     if (!at.has(start)) at.set(start, new Set());
     at.get(start)!.add(hit.drum);
     played.set(start, Math.min(played.get(start) ?? Infinity, hit.time));
+    if (hit.loudness !== undefined)
+      loud.set(start, Math.max(loud.get(start) ?? 0, hit.loudness));
   }
   return {
     name: "Drums",
@@ -804,6 +857,7 @@ function drumPart(
         start,
         drums: order.filter((x) => d.has(x)),
         time: played.get(start)!,
+        ...loudnessOf({ loudness: loud.get(start) }),
       })),
   };
 }

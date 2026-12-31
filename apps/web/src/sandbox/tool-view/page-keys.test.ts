@@ -13,6 +13,13 @@ const press = (key: string, more: Partial<PageKey> = {}): PageKey => ({
 const inView = { top: 100, bottom: 700 };
 
 describe("shortcutFor", () => {
+  it("takes a French keyboard's number keys, which type & and é without Shift", () => {
+    expect(shortcutFor(press("&", { code: "Digit1" }), inView, 800)).toBe("1");
+    expect(
+      shortcutFor(press("!", { code: "Digit1", shiftKey: true }), inView, 800),
+    ).toBeNull();
+    expect(shortcutFor(press("à", { code: "Digit0" }), inView, 800)).toBeNull();
+  });
   it("passes Space, 1–9 and ? to a tool in view when nothing on the page has focus", () => {
     for (const key of [" ", "1", "9", "?"])
       expect(shortcutFor(press(key), inView, 800)).toBe(key);

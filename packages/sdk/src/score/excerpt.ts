@@ -6,6 +6,7 @@ import type {
 } from "@practice-lab/protocol";
 import { Note } from "tonal";
 import { formatLength } from "./notation";
+import { speller } from "../song/chart-music";
 import { positionText } from "../ui/tab-model";
 import type { TempoMark } from "../timing/position";
 
@@ -34,34 +35,16 @@ const MAJOR_FIFTHS: Record<string, number> = {
   "F#": 6,
   "C#": 7,
 };
-const SHARP_NAMES = [
-  "C",
-  "^C",
-  "D",
-  "^D",
-  "E",
-  "F",
-  "^F",
-  "G",
-  "^G",
-  "A",
-  "^A",
-  "B",
-];
-const FLAT_NAMES = [
-  "C",
-  "_D",
-  "D",
-  "_E",
-  "E",
-  "F",
-  "_G",
-  "G",
-  "_A",
-  "A",
-  "_B",
-  "B",
-];
+const LETTERS = "CDEFGAB";
+const ACCIDENTALS: Record<string, string> = {
+  "-2": "__",
+  "-1": "_",
+  "0": "",
+  "1": "^",
+  "2": "^^",
+};
+/** Times come from the file rounded to 6 decimals: a gap smaller than this is rounding, not a rest. */
+const GAP = 1e-3;
 
 /** Fifths of a key name like "G", "Bb", "F#m". */
 export function keyFifths(key: string | null): number {
@@ -76,6 +59,12 @@ export function keyFifths(key: string | null): number {
       : undefined);
   if (fifths === undefined) return 0;
   return minor ? fifths - 3 : fifths;
+}
+
+/** How a key writes each pitch: C sharp in D minor, C flat in G flat major (the printed lead sheet's rules). */
+function spellerFor(key: string | null) {
+  const tonic = key?.endsWith("m") ? Note.chroma(key.slice(0, -1)) : null;
+  return speller(keyFifths(key), tonic ?? null);
 }
 
 /** The accidental the key signature gives each letter: "^", "_" or "". */
@@ -113,13 +102,42 @@ function splitLength(sixteenths: number): number[] {
   }
   return parts.length ? parts : [Math.max(0.25, sixteenths)];
 }
+const isPiece = (sixteenths: number) =>
+  PIECES.some((p) => Math.abs(p - sixteenths) < 1e-3);
+/** Notes in the time of others: triplets, quintuplets, septuplets. */
+const TUPLETS = [
+  { notes: 3, time: 2 },
+  { notes: 5, time: 4 },
+  { notes: 7, time: 4 },
+];
 /**
- * A triplet length (2/3, 4/3, 8/3 of a sixteenth…): not a single note as written, but one inside a
- * "(3:2" tuplet, where notes play at 2/3 of their written length.
+ * The tuplet a length belongs to (2/3, 4/3, 8/3 of a sixteenth… a triplet's): not a single note as written, but
+ * one inside a "(3:2" tuplet, where notes play at 2/3 of their written length.
  */
-const isTriplet = (sixteenths: number) =>
-  !PIECES.some((p) => Math.abs(p - sixteenths) < 1e-3) &&
-  PIECES.some((p) => Math.abs(p - sixteenths * 1.5) < 1e-3);
+const tupletOf = (sixteenths: number) =>
+  isPiece(sixteenths)
+    ? undefined
+    : TUPLETS.find((t) => isPiece((sixteenths * t.notes) / t.time));
+/** Whether plain notes, tied, make up the length exactly. */
+const isPlain = (sixteenths: number) =>
+  Math.abs(sixteenths * 4 - Math.round(sixteenths * 4)) < 4e-3;
+/**
+ * Where to cut a length starting `at` sixteenths into its bar that is neither: a note held into a triplet (or out
+ * of one) changes on a beat. Null when no beat in it helps.
+ */
+function cutAt(at: number, sixteenths: number): number | null {
+  if (isPlain(sixteenths) || tupletOf(sixteenths)) return null;
+  const writes = (length: number) => isPlain(length) || tupletOf(length);
+  for (
+    let beat = Math.ceil((at + sixteenths) / 4) * 4 - 4;
+    beat > at + 1e-3;
+    beat -= 4
+  ) {
+    const before = beat - at;
+    if (writes(before) && writes(sixteenths - before)) return before;
+  }
+  return null;
+}
 const lengthText = (sixteenths: number) => {
   if (sixteenths === 1) return "";
   if (Number.isInteger(sixteenths)) return String(sixteenths);
@@ -184,13 +202,12 @@ export function excerptToAbc(
       tokens.push(`[K:${keyText(measure)}]`);
     const keySig = signature(fifthsOf(measure));
     const inBar: Record<string, string> = {};
-    const flats = fifthsOf(measure) < 0;
+    const spelled = spellerFor(measure.key);
     const spell = (midi: number) => {
       if (options.rhythmOnly) return "B";
-      const name = (flats ? FLAT_NAMES : SHARP_NAMES)[midi % 12]!;
-      const accidental = name.length > 1 ? name[0]! : "";
-      const letter = name.at(-1)!;
-      const octave = Math.floor(midi / 12) - 1;
+      const { letter: step, alter, octave } = spelled(midi);
+      const accidental = ACCIDENTALS[alter]!;
+      const letter = LETTERS[step]!;
       const where = `${letter}${octave}`;
       const current = inBar[where] ?? keySig[letter]!;
       let mark = "";
@@ -204,24 +221,41 @@ export function excerptToAbc(
         ? `[${unique.map(spell).join("")}]`
         : spell(unique[0]!);
     };
-    // Triplet notes gather here, written at 3/2 of their length, until they fill a whole beat
+    // A tuplet's notes gather here, written longer (a triplet's at 3/2), until they fill a whole beat
     // (bug hunt S; the same "(3:2:n" form lab.notation writes).
     let tuplet: string[] = [];
     let tupletLength = 0;
+    let tupletKind = TUPLETS[0]!;
     const endTuplet = () => {
       if (tuplet.length)
-        tokens.push(`(3:2:${tuplet.length} ${tuplet.join(" ")}`);
+        tokens.push(
+          `(${tupletKind.notes}:${tupletKind.time}:${tuplet.length} ${tuplet.join(" ")}`,
+        );
       tuplet = [];
       tupletLength = 0;
     };
+    let at = 0; // sixteenths written of this bar
     const write = (
       pitches: number[],
       sixteenths: number,
       tieAfter: boolean,
       isRest: boolean,
     ) => {
-      if (isTriplet(sixteenths)) {
-        const written = lengthText(Math.round(sixteenths * 1.5 * 1000) / 1000);
+      const cut = cutAt(at, sixteenths);
+      if (cut !== null) {
+        write(pitches, cut, true, isRest);
+        write(pitches, sixteenths - cut, tieAfter, isRest);
+        return;
+      }
+      at += sixteenths;
+      const kind = tupletOf(sixteenths);
+      if (kind) {
+        if (kind !== tupletKind) endTuplet();
+        tupletKind = kind;
+        const longer = (sixteenths * kind.notes) / kind.time;
+        const written = lengthText(
+          PIECES.find((p) => Math.abs(p - longer) < 1e-3)!,
+        );
         tuplet.push(
           isRest
             ? `z${written}`
@@ -256,7 +290,7 @@ export function excerptToAbc(
     }
     const inMeasure = notes.filter((n) => n.measure === index);
     inMeasure.forEach((note, k) => {
-      if (note.start > cursor + 1e-6)
+      if (note.start > cursor + GAP)
         write([], (note.start - cursor) * 4, false, true);
       const next = inMeasure[k + 1];
       const until = Math.min(
@@ -272,7 +306,7 @@ export function excerptToAbc(
       carry = beyond > 0 ? { pitches: note.pitches, length: beyond } : null;
       cursor = Math.max(cursor, note.start + inside);
     });
-    if (cursor < end - 1e-6) write([], (end - cursor) * 4, false, true);
+    if (cursor < end - GAP) write([], (end - cursor) * 4, false, true);
     endTuplet();
     bars.push(tokens.join(" "));
   });
@@ -388,9 +422,13 @@ export function excerptToTab(
   const indexes: number[] = excerpt.notes.map(() => -1);
   let index = 0;
   const length = (quarters: number) => {
+    // Plain lengths exactly, triplets as they are: rounded to a sixteenth, their bar would run ahead.
+    const plain = Math.round(quarters * 16) / 16;
     const value = Math.min(
       16,
-      Math.max(0.0625, Math.round(quarters * 16) / 16),
+      Math.abs(plain - quarters) < GAP
+        ? plain
+        : Math.round(quarters * 1e6) / 1e6,
     );
     return value === 1 ? "" : `:${formatLength(value)}`;
   };
@@ -403,7 +441,7 @@ export function excerptToTab(
       .map((note, i) => ({ note, i }))
       .filter(({ note }) => note.measure === m);
     inMeasure.forEach(({ note, i }, k) => {
-      if (note.start > cursor + 1e-6) {
+      if (note.start > cursor + GAP) {
         words.push(`z${length(note.start - cursor)}`);
         index++;
       }
@@ -418,12 +456,12 @@ export function excerptToTab(
         return fret ? fretText(fret) : Note.fromMidiSharps(midi);
       });
       words.push(
-        positions.join("+") + length(Math.max(until - note.start, 0.0625)),
+        positions.join("+") + length(Math.max(until - note.start, 1 / 64)),
       );
       indexes[i] = index++;
       cursor = Math.max(cursor, until);
     });
-    if (cursor < end - 1e-6) {
+    if (cursor < end - GAP) {
       words.push(`z${length(end - cursor)}`);
       index++;
     }

@@ -254,7 +254,8 @@ async function loadGoogleAnalytics({ config, loadApp }: FirebaseHandles) {
       return { analytics, logEvent };
     }
   } catch {
-    // Analytics must never block practice, including when browser settings block it.
+    // Analytics must never block practice, including when browser settings block it. The next event tries again.
+    googleAnalytics = undefined;
   }
 }
 

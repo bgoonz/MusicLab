@@ -215,7 +215,7 @@
   --shadow-modal: 0 24px 64px -16px rgb(0 0 0 / 0.7);
   --shadow-xs: 0 1px 0 rgb(0 0 0 / 0.25), 0 1px 3px rgb(0 0 0 / 0.2);
   --edge: inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --rec: #e5484d;
+  --rec: #d93036;
   --rec-ink: #ffffff;
   --backdrop: rgb(0 0 0 / 0.6);
   --art-placeholder: #2a2e36;
@@ -516,7 +516,8 @@ a:hover {
   color: var(--accent-hover);
   text-decoration-color: currentColor;
 }
-a.button {
+/* :where, so the sizes and looks below (.button-sm, .ghost) win on a link as they do on a button. */
+:where(a).button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -564,7 +565,9 @@ button.danger:hover {
 }
 .page {
   max-width: 1240px;
-  margin: 0 auto;
+  /* Every page's title starts on the same line, however wide the page: a narrower one (its own max-width) ends
+     sooner on the right. */
+  margin: 0 auto 0 max(0px, calc((100% - 1240px) / 2));
   padding: 40px var(--gutter) 56px;
   display: flex;
   flex-direction: column;
@@ -572,6 +575,7 @@ button.danger:hover {
 }
 .page.narrow {
   max-width: 640px;
+  margin-inline: auto;
   padding-top: 64px;
 }
 .page h1 {
@@ -1223,7 +1227,8 @@ select {
 .choice-group legend {
   font-size: var(--text-sm);
   font-weight: 500;
-  margin-bottom: 4px;
+  /* With the browser's own legend outside the grid, this is its whole gap: the one under a field's label. */
+  margin-bottom: var(--space-1h);
 }
 .cards.compact {
   grid-template-columns: 1fr;
@@ -1894,6 +1899,16 @@ a.button svg {
   box-shadow: var(--shadow-sm);
   font-weight: 600;
 }
+/* High contrast (forced colours) drops backgrounds and shadows, which are what shows the choice. */
+@media (forced-colors: active) {
+  .segmented > button[aria-pressed="true"],
+  .segmented > button[aria-selected="true"],
+  .segmented > button[aria-checked="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
 
 /* Dialogs and pop-ups share one box; a dialog's module adds only its width and layout. */
 :where(dialog:modal) {
@@ -2150,7 +2165,7 @@ dialog:modal::backdrop {
 /* The app has no menu button there (Sidebar.module.css), so Share and ? sit at the bar's right edge. */
 @media (max-width: 960px), (max-height: 500px) {
   html.native-app .page-actions {
-    right: calc(var(--space-3) + env(safe-area-inset-right));
+    right: calc(var(--space-4) + env(safe-area-inset-right));
   }
 }
 @media (max-height: 500px) {
@@ -2165,8 +2180,23 @@ dialog:modal::backdrop {
     position: fixed;
     top: calc(env(safe-area-inset-top) + 52px);
     right: calc(12px + env(safe-area-inset-right));
+    /* A long tip scrolls in itself on a short phone. The card is drawn on the box then: its ::before would scroll. */
+    max-height: calc(
+      100dvh - 64px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 8px;
+    padding-top: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
   }
-  /* The card now starts about 10px below the "?": this invisible strip under the "?" fills the gap, so a mouse
+  .page-tip-body::before {
+    content: none;
+  }
+  /* The card now starts about 18px below the "?": this invisible strip under the "?" fills the gap, so a mouse
      moving down onto the card stays on the tip and it doesn't close (the card's padding-top did this when the
      card hung from the "?"). */
   .page-tip.open::after {
@@ -2175,7 +2205,7 @@ dialog:modal::backdrop {
     top: 100%;
     left: 0;
     right: 0;
-    height: 12px;
+    height: 20px;
   }
 }
 
@@ -2354,6 +2384,7 @@ progress {
 @media (min-width: 861px) {
   .page.narrow.about-wide {
     max-width: 1120px;
+    margin-left: max(0px, calc((100% - 1240px) / 2));
   }
   .about-wide > .page-header:has(> .page-header-art) {
     grid-template-columns: minmax(0, 1fr) min(36%, 400px);

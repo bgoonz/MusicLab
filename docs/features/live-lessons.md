@@ -6,18 +6,18 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 
 - **Video call with music-quality sound.** Peer to peer over WebRTC, so audio and video go straight between the two browsers and there's no media server to pay for. **Music mode** (on by default) turns off the browser's echo cancellation, noise suppression and automatic gain, and asks for stereo Opus at 256 kbps instead of the usual ~32 kbps for speech. Both people need headphones in music mode, and the app [notices when somebody's speakers leak](#when-speakers-leak). The status line shows round-trip time, jitter buffer, audio bitrate and whether the route is direct.
 - **Live transcript.** Each person's browser transcribes their own microphone with the built-in speech recognizer (Chrome, Edge, Safari), so every phrase is already labelled with who said it. Phrases are stored in Firestore and appear on both screens. Copy it, or download it as `.txt` or as captions (`.vtt`).
-- **Transcript into Lessons, automatically.** When the lesson ends, the transcript is saved as a lesson. It's cleaned up with AI into notes and a practice plan when an OpenRouter key or free assists are available, and saved as is otherwise (it can be cleaned up from the lesson page later). **Edit first** opens it in *Add a lesson* instead. The transcript uses the same `Speaker: text` format as pasted transcripts, so anything that reads a lesson transcript (lesson cleanup, the planner via lessons) works with it.
+- **Transcript into Lessons, automatically.** When the lesson ends, the transcript is saved as a lesson. That automatic save never uses AI. **Save to Lessons with AI** does, when you press it: it writes notes and a practice plan (the lesson page can do it later too). A room is one lesson (`lesson-live-<room id>`), whichever device saves it: only a browser that was in the call saves by itself, and another one opens the lesson that is there. **Edit first** opens it in *Add a lesson* instead. The transcript uses the same `Speaker: text` format as pasted transcripts, so anything that reads a lesson transcript (lesson cleanup, the planner via lessons) works with it.
 - **Recording.** Records both people into one 1280×720 video (the other person large, you in the corner) with both microphones mixed in stereo. A new piece is saved every 4 seconds while recording, so a crash or closed tab loses at most a few seconds.
   - **Record to a folder** (Chrome and Edge on a computer): you pick a folder, and a subfolder for the lesson receives `part-00000.webm`, `part-00001.webm`, …. When recording stops, the parts are joined into one video and removed. If the browser closes first, the parts stay on disk; they're consecutive pieces of one stream, so joining them in order (for example `cat part-*.webm > lesson.webm`) gives the whole video.
   - **Record in the browser** (everywhere else, including phones): pieces go into IndexedDB and download as one file when you stop. An unfinished recording can be downloaded from the room page later.
-  - The other person sees a "… is recording this lesson" banner. Recording laws differ by place, and some require everyone's consent.
+  - The other person sees a "… is recording this lesson" banner. Recording starts only once the server has it (4 seconds at most), and the banner goes when nothing is being recorded: after a closed folder picker, an error, a reload, or when that person has left. The room has one line for it, so when both record and one stops, the other's page writes its name again. Recording laws differ by place, and some require everyone's consent.
 
 - **Anyone can run a lesson.** Any signed-in account can start one (and is its host in the code) or join one from a link. Teacher and student are equals: either can start, either can pay for the relay, and only one of them needs to. Keep it that way when plans arrive ([monetization plan](../plans/competition-and-monetization.md)).
 
 - **Full screen.** **Full screen** under the video shows the call (video, your picture and the call's controls:
   mute, camera, music mode, transcript, full screen, leave or end, and the shared metronome) on the whole screen.
   **Exit full screen** at the top left or Esc leaves it, and so does the lesson ending. The button announces its
-  state (`aria-pressed`). Computers and iPad use the browser's Fullscreen API (with the webkit prefix). iPhone Safari
+  state (`aria-pressed`; the buttons whose words change, such as **Mute** and **Unmute**, don't). Computers and iPad use the browser's Fullscreen API (with the webkit prefix). iPhone Safari
   can only make a single video full screen, in its own player, which would hide the controls, your picture and the
   recording notice, so there the call fills the window with CSS instead (the address bar may stay). The other
   person's recording notice is shown in full screen too. `live/useFullScreen.ts`.
@@ -32,6 +32,9 @@ A one-to-one video lesson inside Practice Lab, live on the website as a beta (Se
 | `apps/web/src/live/FloatingCall.tsx` | The small movable window the call shows in away from its page |
 | `apps/web/src/live/Stage.tsx` | The call's picture (theirs large, yours in the corner), on the page and in the window |
 | `apps/web/src/live/useCall.ts` | Camera and mic, music mode, the peer connection, stats |
+| `apps/web/src/live/peer-media.ts` | Sending and receiving the picture, also when somebody has no camera or gets one later |
+| `apps/web/src/live/camera-page.ts` | Loads the page once more when the browser refuses it the camera |
+| `apps/web/src/live/click-track.ts` | The shared metronome's clicks on the audio clock |
 | `apps/web/src/live/useTranscriber.ts` | Browser speech recognition, restarted when the browser ends a session |
 | `apps/web/src/live/useRecorder.ts` | Compositing, mixing, `MediaRecorder`, writing pieces |
 | `apps/web/src/live/useEchoWatch.ts`, `EchoNotice.tsx` | Notices this side's speakers in this side's microphone, and says so |
@@ -62,10 +65,25 @@ The Looper's match is imported, not copied. Numbers, limits and why the echo isn
 
 Each open page writes a random session id for its side of the room. A connection is identified by `hostSession:guestSession`. The host offers whenever a guest session is present, and the guest answers the offer made for its own session. Reloading either page, or **Use it here instead** from another tab, writes a new session id, and the other side reconnects on its own.
 
+**Leaving.** Leave gives the seat back (`hostSession` or `guestSession` becomes null), so nobody is told that person is
+still here. A page that was only closed can't do that, so an unanswered call says "Connecting…" for 12 seconds and
+then that it is waiting. When a call has given up, **Reconnect** (on the page and in the small window) takes a new
+session id, which connects afresh; it ends a recording that was running.
+
+**No camera.** The host's offer always has a place for video, so a host without a camera still sees the guest. A camera
+that comes later (**Camera on**, or plugged in and chosen) needs a new offer: the host makes one on the same
+connection, and the guest asks for it with `{t:"offer"}` on the data channel. Without a picture the page says
+"… has no camera on". A host whose page is from before 30 December still leaves no place for the guest's picture until it reloads.
+
+**The camera and the page's address.** The site allows the camera on `/live` pages only, and Chrome and Edge go by the
+page they loaded, not by the address the app has moved to since. So `LiveGate` checks once and, if the camera isn't
+allowed, loads the same address again (`camera-page.ts`): once per tab at most, and never while a call is going. A
+lesson opened from another page while a call floats in the small window therefore has no camera until a reload.
+
 **The same account on two devices.** Opening the link signed in to the host's own account makes that page the host,
 not the guest. So when a page opens a room and its account's side is already held by another page (another device,
 or another tab: each tab remembers its own last session id in `sessionStorage`, so a reload doesn't count), it asks
-first: **Sign out to join as someone else**, or **Use this device instead**. The host's waiting line names the account
+first: **Use this device**, or **Sign out to join as someone else**. The host's waiting line names the account
 it's signed in with and says the other person joins with their own. (On 4 December a phone signed in to the host's
 account took the host side this way, and both screens waited for the other person.)
 
@@ -83,16 +101,12 @@ page's twice running, restarts the connection, and the server copy is used strai
 2. `npm run dev`, sign in, open **Live** in the header (or **Start a live lesson** on the Lessons page) and start a lesson.
 3. Open the link in a second browser profile signed into another Google account (or on another device). Camera and microphone need `localhost` or HTTPS, so test across devices on the deployed site or through an HTTPS tunnel.
 
-## Not checked yet
+## Not checked by a test
 
-This was written in a workspace without the project's dependencies installed, so it hasn't been type-checked, built or run. The pure functions in `services/lessons/live.ts` were tested separately (`services/lessons/live.test.ts`: 6 passing). Before merging:
-
-- [ ] `npm run typecheck`, `npm test`, `npm run build`
-- [ ] Call between two accounts on one machine, then across two networks
-- [ ] Reload each side mid-call; open the room in a second tab
-- [ ] Transcript in Chrome and Safari; save to Lessons with and without an AI key
-- [ ] Record to a folder (Chrome), record in the browser (Safari), stop, and recover after closing the tab mid-recording
-- [x] Add Playwright coverage for `/live` (see **Automated test** below)
+- [ ] A call across two networks
+- [ ] The transcript in Chrome and Safari; saving to Lessons with and without an AI key
+- [ ] Recording to a folder (Chrome), in the browser on Safari, and recovering after closing the tab mid-recording
+- [ ] Anything that depends on the live site's headers (the camera above): the automated test runs without them
 
 ## Automated test
 
@@ -133,13 +147,13 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
   after about 30 s and offered the paid relay. A connection that drops after it had connected now says "Lost the
   connection" rather than blaming a network that blocks direct calls.
 - **Unplugged devices.** A headset or camera that is unplugged ends its track; the call opens the default device and
-  swaps it in (`replaceTrack`, no renegotiation).
+  swaps it in (`replaceTrack`, no renegotiation), and goes back to the chosen microphone when it returns.
 - Fixed: turning music mode on or off while toggling mute could lose the switch (the effect was cancelled midway).
 
 **Audio first when things are tight** (`useCall.ts`)
 - The video sender is capped at 1.5 Mbps with low priority. Audio stays at 256 kbps with high priority.
-- When the browser reports that the network or CPU is limiting the video (`qualityLimitationReason`), or audio loss
-  goes above 5 %, for 6 s, the video is sent at half size, then quarter size (`scaleResolutionDownBy`). It goes back
+- When the browser reports that the network or CPU is limiting the video (`qualityLimitationReason`), or the loss
+  of the audio you send goes above 5 %, for 6 s, the video is sent at half size, then quarter size (`scaleResolutionDownBy`). It goes back
   up after 30 s of calm. The page says "Your video is being sent smaller for now, so the sound stays clear."
 - Track hints: `contentHint` is `music` on the microphone in music mode, so Chrome and Safari skip speech tuning.
   On the camera it is `motion` by default and `detail` in **Show detail** mode or while sharing the screen. Sharp
@@ -160,7 +174,8 @@ What changed after reading the source of Jitsi (lib-jitsi-meet), Galène, MiroTa
 - **The metronome runs on the audio clock.** The start is turned into an audio-clock time once, and every beat is
   counted from there, so clicks don't jitter when the main thread is busy. Clicks play early by the output latency
   (`baseLatency + outputLatency`; Bluetooth adds 150 ms or more), so both people hear the beat at the agreed moment.
-  The scheduling window widens in a hidden tab.
+  The scheduling window widens in a hidden tab. Clicks not yet heard are taken back on a stop or a tempo change, and
+  the clicks line up again after the sound was interrupted (a phone call, a sleeping laptop).
 
 **Experience**
 - **Microphone, camera and sound** settings under the call:
@@ -201,7 +216,7 @@ playing early by `outputLatency`.
   - the microphone and camera pickers (the same saved choice the call uses);
   - music mode;
   - **Play a test sound**: in music mode it should be heard in the headphones, not the room;
-  - whether the other person is already there.
+  - whether the other person has already joined.
 
   The page claims its side of the room only on **Join the lesson**, so the other person isn't called while
   you're still checking. The preview stops its tracks before the call opens them, because some interfaces allow
@@ -209,7 +224,7 @@ playing early by `outputLatency`.
   already in `sessionStorage`. A new device taking the lesson over sees it.
 - **"You're muted"** (`MicLevel.tsx`). The level meter listens to a clone of the microphone track, which stays
   enabled. Muting only silences the track the call sends, so the meter still hears you. Sound above about
-  -20 dBFS for 0.4 s while muted shows "You're muted" with an **Unmute (M)** button over the call. It goes away
+  -20 dBFS for 0.4 s while muted shows "You're muted" with an **Unmute** button ("(M)" only on the lesson's page with a mouse) over the call. It goes away
   4 s after the sound stops, or on unmute. While muted, the meter shows no level.
 - **Smoother sound.** This is a checkbox under *Microphone, camera and sound*, off by default and remembered on
   this device. It sets `jitterBufferTarget` to 200 ms on both receivers, so the other person's audio and video are
@@ -248,7 +263,7 @@ running in a small window you can move around.
   another page. Full screen ends when you leave the page. The app's "newer version, reload on the next page
   change" (`ReloadOnNavigate`) waits while a lesson is in progress, because the reload would hang up. Signing out
   ends the lesson. Opening a different lesson's page ends the one before, since only one call at a time is
-  supported. If the lesson crashes, it closes instead of taking down the app (`DockBoundary`). Without
+  supported. If the lesson crashes, it closes instead of taking down the app (`DockBoundary`), and its page offers **Open it again**. Without
   `LiveDockProvider` (a page rendered alone in a test), the room behaves as before.
 - **Tests** (`tests/live/live-lesson.spec.ts`):
   - the call goes to another page and back on the same peer connection;
@@ -267,4 +282,7 @@ running in a small window you can move around.
 - **Latency is a browser call's.** Talking and playing in turns works well, and the shared metronome gives both a common pulse; tight ensemble playing still won't line up.
 - **One-to-one only.** Group lessons need a media server (SFU) such as Cloudflare Realtime SFU.
 - **The transcript is speech-only and not perfect.** Recognition also picks up some sung or played sounds, which AI cleanup mostly drops. Firefox has no built-in recognizer. Chrome sends the audio to Google's speech service.
-- **Housekeeping.** Old `signals` documents aren't deleted, and rooms stay listed forever.
+- **Deleting after 30 days** needs the Firestore time-to-live policy in [human tasks](../human-tasks.md) (A6); until it is
+  set, old rooms and transcripts stay stored.
+- **Share screen needs a camera.** The screen takes the camera's place, so without one the button is off.
+- **Their volume** isn't shown on iPhone and iPad, where only the side buttons set it.

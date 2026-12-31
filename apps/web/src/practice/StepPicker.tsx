@@ -63,7 +63,9 @@ export function StepPicker({
         label: t("Everyday tools"),
         choices: DAILY_FIVE.flatMap((tool) => {
           const found = builtIn.find((tpl) => tpl.file === tool.file);
-          return found ? [template(found.file, found.tool!.manifest.title)] : [];
+          return found
+            ? [template(found.file, found.tool!.manifest.title)]
+            : [];
         }),
       },
       {
@@ -115,7 +117,9 @@ export function StepPicker({
           event.preventDefault();
           const steps = ticked.flatMap((value) => {
             const choice = all.find((ch) => ch.value === value);
-            return choice ? [{ source: choice.source, title: choice.title }] : [];
+            return choice
+              ? [{ source: choice.source, title: choice.title }]
+              : [];
           });
           if (steps.length) onPick(steps);
         }}

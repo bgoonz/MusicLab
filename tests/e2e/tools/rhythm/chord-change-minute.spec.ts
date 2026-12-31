@@ -254,10 +254,13 @@ test("the chord-change minute offers the weakest saved pair under Advanced (pass
   );
   const sandbox = sandboxFrame(page);
   await expect(frame.locator("#weakest")).toBeHidden();
+  // What was saved can come later than "running" on a busy computer, and would replace the pairs below. Answers
+  // come in order: after this one, the tool has its own.
+  await sandbox.evaluate("lab.load().then(() => {})");
   // Two saved pairs: the weakest is one press away under Advanced.
   await sandbox.evaluate(`records = {
-    "C ↔ G · 60 s": { best: 21, last: [21] },
-    "Am ↔ E · 30 s": { best: 8, last: [8] },
+    "C ↔ G · 60 s · guitar": { best: 21, last: [21] },
+    "Am ↔ E · 30 s · guitar": { best: 8, last: [8] },
   }; showShapes();`);
   await openAdvanced(frame);
   await expect(frame.locator("#weakest")).toHaveText(

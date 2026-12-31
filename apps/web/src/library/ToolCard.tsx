@@ -25,6 +25,8 @@ import { classes } from "../app/interaction/classes";
 import { useSignIn } from "../app/interaction/action";
 import { Badge } from "../ui";
 import styles from "./ToolCard.module.css";
+import { explainActionError } from "../app/load-state";
+import { showNotice } from "../app/interaction/undo";
 import { useDeleteTool } from "../tool/useDeleteTool";
 
 const c = classes(styles);
@@ -196,8 +198,12 @@ export function ToolCard({
   }
 
   async function exportFile() {
-    const version = await tools.current(tool.id);
-    if (version) downloadTool(version.tool);
+    try {
+      const version = await tools.current(tool.id);
+      if (version) await downloadTool(version.tool);
+    } catch (error) {
+      showNotice(explainActionError(t("The export didn't finish."), error));
+    }
   }
 
   const source_ = SOURCE_LABELS[source];

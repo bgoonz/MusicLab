@@ -203,7 +203,8 @@ export function writtenBars(
       const n = sectionEnd(k) - a;
       const b = sections[k + 1]!.bar;
       const m = sectionEnd(k + 1) - b;
-      if (n === m && n >= 4) {
+      // Two names (a verse and a chorus on the same chords) are two sections: each keeps its box.
+      if (n === m && n >= 4 && named[k]!.letter === named[k + 1]!.letter) {
         let same = 0;
         while (same < n && sig(a + same) === sig(b + same)) same++;
         const differ = n - same;

@@ -226,6 +226,11 @@ export interface ToolRepository {
   restore(toolId: string): Promise<void>;
   /** Delete a tool and all its versions for good. */
   remove(toolId: string): Promise<void>;
+  /**
+   * The same tools, but every write waits until the server has it: for what must not go on before that (the copy
+   * on this device is deleted next, or the account is). A synced library otherwise goes on once a write is queued.
+   */
+  untilSaved?(): ToolRepository;
 }
 
 /** Both sections come from the same owner query. Active tools can render before cleanup finishes. */

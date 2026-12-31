@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { sentOrQueued } from "./queued-write";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { inTurn, readInTime, sendNow, sentOrQueued } from "./queued-write";
 
 describe("waiting for a write (Firestore answers only once the server has it)", () => {
   it("goes on when the server doesn't answer, as offline, and says it's still on its way", async () => {
@@ -19,5 +19,51 @@ describe("waiting for a write (Firestore answers only once the server has it)", 
     );
     expect(await sentOrQueued(late, 2)).toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+});
+
+describe("a read before a write", () => {
+  it("is null when it fails, takes too long, or the page closes before it answers", async () => {
+    const never = new Promise<string>(() => {});
+    expect(await readInTime(Promise.resolve("x"), 1000).answer).toBe("x");
+    expect(
+      await readInTime(Promise.reject(new Error("offline")), 1000).answer,
+    ).toBeNull();
+    expect(await readInTime(never, 5).answer).toBeNull();
+    const closing = readInTime(never, 60_000);
+    closing.stop();
+    expect(await closing.answer).toBeNull();
+  });
+});
+
+describe("writes in order", () => {
+  it("queues the rest at once after the first that gets no answer, and can wait for ever", async () => {
+    const never = vi.fn(() => new Promise(() => {}));
+    await inTurn([async () => {}, never, never, never], 5);
+    expect(never).toHaveBeenCalledTimes(3);
+    let done = false;
+    void inTurn([never], Infinity).then(() => (done = true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(done).toBe(false);
+  });
+
+  it("stops at one the server refuses", async () => {
+    const after = vi.fn(async () => {});
+    const refused = () => Promise.reject(new Error("denied"));
+    await expect(inTurn([refused, after], 1000)).rejects.toThrow("denied");
+    expect(after).not.toHaveBeenCalled();
+  });
+});
+
+describe("a write other people see", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("is refused offline instead of passing for done", async () => {
+    const write = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { onLine: false });
+    await expect(sendNow(write)).rejects.toMatchObject({ code: "unavailable" });
+    expect(write).not.toHaveBeenCalled();
+    vi.stubGlobal("navigator", { onLine: true });
+    await sendNow(write);
+    expect(write).toHaveBeenCalledOnce();
   });
 });

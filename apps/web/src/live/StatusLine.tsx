@@ -37,29 +37,29 @@ export const StatusLine = memo(function StatusLine({
   other: string | null;
   everConnected: boolean;
 }) {
-  const quality = status === "connected" ? stats?.quality ?? null : null;
+  const quality = status === "connected" ? (stats?.quality ?? null) : null;
   const tone =
     status === "connected"
       ? quality === "poor"
         ? "bad"
         : quality === "fair"
-        ? "warn"
-        : "good"
+          ? "warn"
+          : "good"
       : status === "failed"
-      ? "bad"
-      : status === "reconnecting" ||
-        status === "connecting" ||
-        status === "left"
-      ? "warn"
-      : "";
+        ? "bad"
+        : status === "reconnecting" ||
+            status === "connecting" ||
+            status === "left"
+          ? "warn"
+          : "";
   const route =
     stats?.route === "host"
       ? "same network"
       : stats?.route === "relay"
-      ? "relayed"
-      : stats?.route
-      ? "direct"
-      : null;
+        ? "relayed"
+        : stats?.route
+          ? "direct"
+          : null;
   let label = STATUS_LABEL[status];
   // The other person's name must not reach page help (help/private-areas.test.ts); page help reads a
   // status line whole, so the whole line is left out while it names them.
@@ -77,14 +77,14 @@ export const StatusLine = memo(function StatusLine({
   return (
     <div
       className={c("status")}
-      role="status"
       data-help-private={named || undefined}
       data-testid="live-status"
       data-quality={quality ?? undefined}
     >
       <span className={c(`dot ${tone}`)} aria-hidden="true" />
       <span>
-        {label}
+        {/* Only this is read out: the figures beside it change every two seconds. */}
+        <span role="status">{label}</span>
         {status === "connected" && stats && (
           <span className={c("muted")}>
             {stats.rttMs !== null && ` · ${stats.rttMs} ms round trip`}

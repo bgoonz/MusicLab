@@ -1,5 +1,5 @@
 import { t } from "../../i18n";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { shareImage, usePageMeta } from "../../app/page-meta";
 import { useServices } from "../../app/services";
@@ -16,13 +16,19 @@ import { TEMPLATES, groupByCategory } from "./templates";
 import { TemplateAdminControls } from "./TemplateAdminControls";
 import { currentTemplateStatus, templateListed } from "./template-status";
 import { useListedTemplates } from "./useTemplateStatus";
-import { tagFor } from "../ToolCard";
 import { Art } from "../../art/Art";
 import { templatesScene } from "../../art/scenes";
 import { TEMPLATE_ART } from "../../art/templates";
 import { Icon } from "../../app/frame/icons";
 import { classes } from "../../app/interaction/classes";
-import { Badge, ButtonLink, EmptyState, PageHeader, Section } from "../../ui";
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  EmptyState,
+  PageHeader,
+  Section,
+} from "../../ui";
 import { SearchField } from "../SearchField";
 import styles from "./TemplatesPage.module.css";
 
@@ -98,7 +104,8 @@ export function TemplatesPage() {
   const { user } = useServices();
   const { settings } = useUserSettings();
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(() => params.get("q") ?? "");
+  // From the address, so a press on Templates in the menu shows them all again.
+  const query = params.get("q") ?? "";
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
   const practiced = useLastPracticed();
   const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
@@ -137,7 +144,6 @@ export function TemplatesPage() {
   const recent = recentTemplates(opened, listed);
 
   function search(text: string) {
-    setQuery(text);
     setParams(text ? { q: text } : {}, { replace: true });
   }
 
@@ -147,7 +153,6 @@ export function TemplatesPage() {
       <PageHeader
         glow="marigold"
         className={c("head")}
-        crumbs={[{ label: t("Library"), to: "/" }, { label: t("Templates") }]}
         title={t("Templates")}
         art={templatesScene}
         lede={t("Ready-made practice tools. Open one and press Start.")}
@@ -201,7 +206,10 @@ export function TemplatesPage() {
       <div className={c("groups")} data-testid="all-templates">
         {shownGroups.length === 0 && (
           <EmptyState>
-            {t("No templates match “{query}”.", { query })}
+            {t("No templates match “{query}”.", { query })}{" "}
+            <Button variant="link" onClick={() => search("")}>
+              {t("Clear the search")}
+            </Button>
           </EmptyState>
         )}
         {shownGroups.map((group) => (
@@ -210,14 +218,7 @@ export function TemplatesPage() {
             className={c("group")}
             id={slug(group.category)}
             headingId={`${slug(group.category)}-title`}
-            title={
-              <>
-                <span className={c("group-tag")} aria-hidden="true">
-                  {tagFor(group.category)}
-                </span>
-                {t(group.category)}
-              </>
-            }
+            title={t(group.category)}
           >
             <div
               className={c(

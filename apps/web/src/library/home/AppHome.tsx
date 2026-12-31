@@ -91,7 +91,7 @@ export function AppHome({ attempt }: { attempt: number }) {
     <>
       <HomeContinue items={continueItems} />
       <DailyFive bright={continueItems.length === 0} />
-      {/* My files has no tab (Bryan, 16 December): its row sits here, in the app's first screen. */}
+      {/* My files has a tab too; the row says how many files there are. */}
       <MyFilesRow />
       {/* D2: routines for everyone, in the app too (Bryan, 17 December: "Show to everyone"). */}
       <HomeRoutines myTools={mine ?? []} />

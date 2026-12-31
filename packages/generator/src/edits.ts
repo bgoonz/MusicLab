@@ -105,7 +105,8 @@ export function applyEdits(
   text: string,
   blocks: readonly EditBlock[],
 ): Applied {
-  let current = text;
+  // The reply's lines are split on either line ending, so the file is read with plain ones too.
+  let current = text.replace(/\r\n/g, "\n");
   for (const [index, block] of blocks.entries()) {
     const which = blocks.length > 1 ? `Edit ${index + 1}` : "The edit";
     if (!block.search.trim())

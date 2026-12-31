@@ -115,8 +115,13 @@ export class FirestoreAnalytics implements Analytics {
   }
 
   visit() {
-    if (sessionStorage.getItem("practice-lab:visit-counted")) return;
-    sessionStorage.setItem("practice-lab:visit-counted", "1");
+    // Storage blocked (a privacy setting) throws: this runs as the app starts, so the app would go with it.
+    try {
+      if (sessionStorage.getItem("practice-lab:visit-counted")) return;
+      sessionStorage.setItem("practice-lab:visit-counted", "1");
+    } catch {
+      // The visit counts all the same.
+    }
     const from = referrerKind(document.referrer, location.hostname);
     if (from === null) return;
     this.count("visits");

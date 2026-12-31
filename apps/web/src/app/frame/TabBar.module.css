@@ -13,7 +13,8 @@
     z-index: 15;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    /* Alike, except where a long label needs more. */
+    grid-auto-columns: minmax(max-content, 1fr);
     padding: var(--space-1h)
       max(var(--space-2), var(--safe-right, env(safe-area-inset-right)))
       max(var(--space-1h), env(safe-area-inset-bottom))
@@ -28,12 +29,15 @@
     flex-direction: column;
     align-items: center;
     gap: var(--space-0);
-    padding: var(--space-1) 0;
+    /* 3px a side keeps two long labels apart (LABEL_GAP, TabBar.tsx). */
+    padding: var(--space-1) 3px;
     min-height: 48px;
     justify-content: center;
     /* 11px, under the type scale's smallest (12): five labels share a phone's width, as in iOS's own tab bars.
-       In the iPhone app it follows the phone's text size, to at most 1.35 times (--tab-label, global.css). */
-    font-size: var(--tab-label, 11px);
+       In the iPhone app it follows the phone's text size, to at most 1.35 times (--tab-label, global.css).
+       --tab-fit: how much less it has to be for every label to stay whole (TabBar.tsx). */
+    font-size: calc(var(--tab-label, 11px) * var(--tab-fit, 1));
+    white-space: nowrap;
     font-weight: 600;
     letter-spacing: 0.01em;
     text-decoration: none;
@@ -45,6 +49,12 @@
   }
   .tab[aria-current] {
     color: var(--accent);
+  }
+  @media (forced-colors: active) {
+    .tab[aria-current] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
   }
   .tab:active svg {
     transform: scale(0.9);

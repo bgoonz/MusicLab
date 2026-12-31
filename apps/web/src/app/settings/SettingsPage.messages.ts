@@ -66,7 +66,9 @@ export const SETTINGS = {
       },
       live: {
         label: msg("Live lessons"),
-        body: msg("Teach or take a lesson live, with video and shared tools."),
+        body: msg(
+          "Teach or take a lesson live, with video and a shared metronome.",
+        ),
       },
       videos: {
         label: msg("YouTube library"),
@@ -140,7 +142,7 @@ export const SETTINGS = {
       "Applies to your next build, change or AI request. Nothing already built changes.",
     ),
     freeModels: msg(
-      "Free AI is once per account and uses its own models. It does not reset each month. The model, planner model and effort below apply when Options is set to your key or paid credits.",
+      "Free AI is once per account and uses its own models. It does not reset each month: once it is used up, your credits are used if you have any. The model, planner model and effort below apply when your key or credits pay.",
     ),
     instrument: msg("Your instrument"),
     instrumentPlaceholder: msg("e.g. guitar, alto sax, voice"),
@@ -174,7 +176,7 @@ export const SETTINGS = {
     } satisfies Record<(typeof THEME_MODES)[number], string>,
     compact: msg("Compact templates (a list instead of cards)"),
     pageTips: msg(
-      "Page tips (a short note at the top of each page: what it's for and what it works with)",
+      "Page tips (the ? in the page's corner: what the page is for and what it works with)",
     ),
     showHidden: (count: number) =>
       t("Show the {count} you hid again", { count }),
@@ -220,7 +222,7 @@ export const SETTINGS = {
       "Everything you save, sorted into folders: takes, tool files, MIDI and score files, and backups. They're also in the Files app.",
     ),
     myFilesBody: msg(
-      "Choose a folder on this computer, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.",
+      "Choose a folder on this device, and everything you save goes into it, sorted into folders: takes, tool files, MIDI and score files, and backups.",
     ),
     myFilesButton: msg("Open My files"),
     exportTitle: msg("Export everything"),
@@ -245,7 +247,7 @@ export const SETTINGS = {
     zippedToFiles: msg("Your files are in My files, in Backups."),
     importTitle: msg("Import an export"),
     importBody: msg(
-      "Adds what's in the file. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",
+      "Adds what's in the file, except its settings. Tools whose id you already use come in as copies; lessons and routines you already have are skipped.",
     ),
     importButton: msg("Import file"),
     reading: msg("Reading the file…"),
@@ -281,7 +283,7 @@ export const SETTINGS = {
         passages: number;
       }) =>
         t(
-          "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in.",
+          "This removes {tools} tools, {lessons} lessons, {routines} routines, {passages} saved passages, {videos} YouTube videos and {playlists} playlists that this browser kept before you signed in. The practice history, calendar, saved scores, and your tools' setups and progress from then go too. It can't be undone.",
           {
             tools: n.tools,
             lessons: n.lessons,

@@ -1,6 +1,7 @@
 import { isTemplateAvailable } from "../../../../../templates/feature-flags";
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { GLOSSARY } from "@practice-lab/protocol";
 import { GUIDE_SLUGS } from "../../guides/slugs";
 import {
   ABOUT_DETAIL,
@@ -121,6 +122,13 @@ describe("public page search details", () => {
 });
 
 describe("guides", () => {
+  it("the Guides page's search text names the words the glossary has", () => {
+    const named = /A short glossary defines ([^.]+)\./.exec(GUIDES_DETAIL)![1]!;
+    expect(named.split(/, (?:and )?/)).toEqual(
+      GLOSSARY.map(({ term }) => term.toLowerCase()),
+    );
+  });
+
   it("every guide is in the pre-render list", async () => {
     const { missingFromSlugs } = await import("../../guides/guides");
     expect(missingFromSlugs()).toEqual([]);

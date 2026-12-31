@@ -11,6 +11,7 @@ import {
   type StemPart,
   type StemSource,
 } from "@practice-lab/protocol";
+import type { PartSource } from "../transcription/part-loudness";
 import { decodeAudio } from "../../services/recordings/decode-audio";
 import { waveformPeaks } from "../../services/recordings/takes";
 import { fetchFreeOffer } from "../../services/ai/generation";
@@ -613,7 +614,12 @@ export function stemSamples(
   decode: (blob: Blob) => Promise<Float32Array>,
 ) {
   const cache = new Map<StemSource, Promise<Float32Array>>();
-  const one = (source: StemSource): Promise<Float32Array> => {
+  const one = (source: PartSource): Promise<Float32Array> => {
+    // The finer pieces are only measured (part-loudness.ts), so their sound isn't kept.
+    if (source === "guitar" || source === "piano" || source === "rest") {
+      const piece = hasFineStems(set) ? set[source] : undefined;
+      return piece ? decode(piece) : Promise.reject(new Error("no part"));
+    }
     let samples = cache.get(source);
     if (!samples) {
       samples =

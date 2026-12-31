@@ -19,8 +19,11 @@ export interface DeviceLatency {
 
 const KEY = "practice-lab:mic-latency";
 const listeners = new Set<(latency: DeviceLatency | null) => void>();
+/** A value the browser wouldn't keep (storage full or blocked): it lasts until the page closes. */
+let unsaved: DeviceLatency | null = null;
 
 export function loadLatency(): DeviceLatency | null {
+  if (unsaved) return unsaved;
   try {
     const raw = JSON.parse(
       localStorage.getItem(KEY) ?? "null",
@@ -46,7 +49,12 @@ export function saveLatency(
     latencyMs: clampLatencyMs(latency.latencyMs),
     at: new Date().toISOString(),
   };
-  localStorage.setItem(KEY, JSON.stringify(stored));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(stored));
+    unsaved = null;
+  } catch {
+    unsaved = stored;
+  }
   for (const listener of listeners) listener(stored);
   return stored;
 }

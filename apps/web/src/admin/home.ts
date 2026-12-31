@@ -39,11 +39,15 @@ export interface AdminOverview {
     /** Whether the account's balance could be read (it needs OPENROUTER_MANAGEMENT_KEY). */
     account?: "known" | "unknown";
     accountProblem?: "no_management_key" | "read_failed";
+    /** Why the paid key itself couldn't be read; absent on an older Worker. */
+    keyProblem?: "refused" | "read_failed";
     lowUsd: number;
     stopUsd: number;
   };
   paidKey: { limitUsd: number; expiresOn: string };
   billingLive: boolean;
+  /** For cardUsd; absent on an older Worker. */
+  creditsPerUsd?: number;
   setup: Partial<Record<SetupKey, boolean>>;
   /** The Worker's staff list (STAFF_UIDS): Firebase uids that see payments and Worker numbers. */
   staff?: string[];
@@ -188,9 +192,30 @@ const DAY = 86_400_000;
 export const usd = (micro: number) =>
   `${micro < 0 ? "−" : ""}$${(Math.abs(micro) / 1e6).toFixed(2)}`;
 
-/** Whole days from `now` to the end of `isoDay` (UTC); negative once it has passed. */
+/**
+ * What credit cost on the card: what to give back for it. Credit is counted in dollars of AI
+ * spend, and one credit is one cent of the price.
+ */
+export const cardUsd = (micro: number, creditsPerUsd: number) =>
+  usd((micro * creditsPerUsd) / 100);
+
+/** What Home couldn't read, so it never says "All clear" over it; null when everything was read. */
+export function unreadText(unread: {
+  overview: boolean;
+  reports: boolean;
+}): string | null {
+  const what = [
+    unread.overview && "money and Worker items",
+    unread.reports && "open reports",
+  ].filter(Boolean);
+  return what.length ? `Couldn't read ${what.join(" or ")}.` : null;
+}
+
+/** Whole UTC days from today to `isoDay`, 0 on the day itself, as the daily email counts them (Worker, admin/alerts.ts). */
 export function daysUntil(isoDay: string, now: number): number {
-  return Math.ceil((Date.parse(`${isoDay}T23:59:59Z`) - now) / DAY);
+  return Math.round(
+    (Date.parse(`${isoDay}T00:00:00Z`) - Math.floor(now / DAY) * DAY) / DAY,
+  );
 }
 
 export interface AttentionInput {
@@ -232,7 +257,7 @@ export function attentionItems({
       add(
         "refunds",
         "danger",
-        `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${usd(r.refunds.openMicro)} of credit).`,
+        `${plural(r.refunds.open, "refund request")} to make by hand in Stripe (${overview.creditsPerUsd ? `${cardUsd(r.refunds.openMicro, overview.creditsPerUsd)} to cards` : `${usd(r.refunds.openMicro)} of credit`}).`,
         "/admin/money#refunds",
       );
     if (r?.disputes?.open)
@@ -268,7 +293,7 @@ export function attentionItems({
       );
 
     const days = daysUntil(overview.paidKey.expiresOn, now);
-    if (days <= 0)
+    if (days < 0)
       add(
         "paidKey",
         "danger",
@@ -279,7 +304,7 @@ export function attentionItems({
       add(
         "paidKey",
         days <= 14 ? "danger" : "warning",
-        `The paid OpenRouter key expires in ${plural(days, "day")} (${overview.paidKey.expiresOn}). Renew or raise it.`,
+        `The paid OpenRouter key expires ${days === 0 ? "today" : `in ${plural(days, "day")}`} (${overview.paidKey.expiresOn}). Renew or raise it.`,
         "/admin/money#limits",
       );
 
@@ -295,6 +320,13 @@ export function attentionItems({
         "upstream",
         "warning",
         "OpenRouter credit is running low. Check auto top-up.",
+        "/admin/money#limits",
+      );
+    if (overview.upstream.keyProblem === "refused")
+      add(
+        "upstreamKey",
+        "danger",
+        "OpenRouter refuses the paid key (deleted, disabled or mistyped): paid AI fails. Check the key on OpenRouter.",
         "/admin/money#limits",
       );
     // 8 December 2026: without the management key only the paid key's own limit was visible, and

@@ -83,7 +83,7 @@ describe("practice calendar file", () => {
     expect(unfolded).toContain(
       [
         "BEGIN:VEVENT",
-        "UID:practice-lab-2026-11-30-r1-r2@practicelabmusic.com",
+        "UID:practice-lab-2026-11-30@practicelabmusic.com",
         "DTSTAMP:20261205T153000Z",
         "DTSTART:20261130T070500",
         "DURATION:PT25M",
@@ -100,7 +100,7 @@ describe("practice calendar file", () => {
     expect(text).not.toContain("TZID");
     expect(text.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
     expect(eventUid(events[0]!)).toBe(
-      "practice-lab-2026-11-30-r1-r2@practicelabmusic.com",
+      "practice-lab-2026-11-30@practicelabmusic.com",
     );
   });
 

@@ -6,6 +6,7 @@ import {
   type StoredMemoryRecord,
 } from "../../services/tools/memory";
 import { useConfirm } from "../interaction/ConfirmDialog";
+import { explainActionError, explainError } from "../load-state";
 import { useServices } from "../services";
 import { classes } from "../interaction/classes";
 import styles from "./SettingsPage.module.css";
@@ -111,8 +112,9 @@ export function ToolMemoryPanel() {
         ),
       );
     } catch (failure) {
-      setError((failure as Error).message);
-      setRows([]);
+      // Not an empty list: that would say "Nothing yet."
+      setError(explainError(failure));
+      setRows(null);
     }
   }, [memory, memoryFiles, tools]);
 
@@ -134,10 +136,16 @@ export function ToolMemoryPanel() {
       tone: "danger",
     });
     if (!ok) return;
+    setError("");
     try {
       await forgetToolMemory(memory, memoryFiles, row.tool);
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(
+        explainActionError(
+          t('Couldn\'t delete "{title}".', { title: row.name }),
+          failure,
+        ),
+      );
     }
     await load();
   }

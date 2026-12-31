@@ -1,5 +1,7 @@
 import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { explainError } from "../app/load-state";
+import { sentOrQueued } from "../services/queued-write";
 import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
 import {
@@ -289,7 +291,9 @@ export function ExcerptPicker({
             to,
           };
     toExcerpt(record); // check it fits before saving
-    const saved = await excerpts.save(record);
+    // Offline the save waits on this device; the passage is ready to use.
+    const saving = excerpts.save(record);
+    const saved = (await sentOrQueued(saving)) ? await saving : record;
     setRecords((list) => [
       saved,
       ...(list ?? []).filter((r) => r.id !== saved.id),
@@ -320,7 +324,13 @@ export function ExcerptPicker({
       }))
     )
       return;
-    await excerpts.remove(record.id);
+    setError(null);
+    try {
+      await sentOrQueued(excerpts.remove(record.id));
+    } catch (e) {
+      setError(explainError(e));
+      return;
+    }
     setRecords((list) => (list ?? []).filter((r) => r.id !== record.id));
     choose("");
   }

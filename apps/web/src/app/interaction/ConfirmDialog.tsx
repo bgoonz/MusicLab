@@ -18,6 +18,8 @@ const c = classes(styles);
 
 export interface ConfirmRequest {
   title: string;
+  /** The title names something of the musician's (a file, a lesson), so page help doesn't read it. */
+  privateTitle?: boolean;
   body: ReactNode;
   /** The destructive action's label, e.g. "Delete all lessons". */
   action: string;
@@ -119,7 +121,12 @@ function ConfirmDialog({
           onClose(true, note);
         }}
       >
-        <h2 id="confirm-title">{request.title}</h2>
+        <h2
+          id="confirm-title"
+          data-help-private={request.privateTitle || undefined}
+        >
+          {request.title}
+        </h2>
         <div className={c("confirm-body")}>{request.body}</div>
         {request.note && (
           <label className={c("confirm-type")}>

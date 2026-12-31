@@ -306,6 +306,19 @@ describe("jumping to a range while playing (pass 3 T-8)", () => {
     c.stop();
     expect(events).toEqual(["stop"]);
   });
+  it("counts in again on a restart after a jump", async () => {
+    const { c } = await playing();
+    c.setRange({ from: 4, bars: 2 }, { countIn: 0 });
+    await Promise.resolve();
+    await Promise.resolve();
+    const { calls, spy } = countIns();
+    c.setRange({ from: 4, bars: 2 });
+    await Promise.resolve();
+    await Promise.resolve();
+    spy.mockRestore();
+    expect(calls.some((args) => args.length >= 4)).toBe(true);
+    c.stop();
+  });
   it("while play still waits for samples, the start goes on with the new range and says it started", async () => {
     let loaded = () => {};
     const c = createClock({

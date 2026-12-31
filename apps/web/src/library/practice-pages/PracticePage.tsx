@@ -46,11 +46,15 @@ import { addTemplateToTools } from "../../tool/add-template";
 import { downloadTool } from "../export/files";
 import { ActionError, useAction } from "../../app/interaction/action";
 import { AccuracyLink } from "../../accuracy/AccuracyLink";
+import foldStyles from "../../tool/PermissionBadges.module.css";
+import { Icon } from "../../app/frame/icons";
 import styles from "./PracticePage.module.css";
 import { t } from "../../i18n";
 import { ButtonLink } from "../../ui";
 
 const c = classes(styles);
+/** The same fold as How to practice, which it sits under. */
+const fold = classes(foldStyles);
 
 /** Only the shipped silent-bar exercise on its public route may report pilot milestones. */
 function onGapClickResult(event: SandboxEvent) {
@@ -195,9 +199,10 @@ export function PracticePage() {
 
   const copy = (
     <div className={c("practice-copy")}>
-      <details className="fold">
+      <details className={fold("how-to")}>
         <summary>
           <h2>{t("What it trains")}</h2>
+          <Icon name="more" size={18} />
         </summary>
         <p>{t(page.trains)}</p>
         <p>{t(page.example)}</p>

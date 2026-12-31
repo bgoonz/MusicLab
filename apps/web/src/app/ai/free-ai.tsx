@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { guideFor } from "../../workshop/model-guide";
 import { useAi, useFreeOffer } from "./ai";
 import { useServices } from "../services";
+import { useSignIn } from "../interaction/action";
 import { useWarmAppCheck } from "../account/useWarmAppCheck";
 import { BuyCreditsButton } from "../credits/BuyCredits";
 import { reportFunnelOnce } from "../../services/analytics/funnel";
@@ -75,7 +76,6 @@ export function freeBuildsSummary(offer: FreeOffer) {
 /** The whole offer, point by point, for "How free AI works". */
 export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
   const fixes = offer.repairsPerBuild ?? 2;
-  const backup = modelName(offer.assists.model);
   return [
     offer.tiers.length === 1
       ? tn(
@@ -98,8 +98,8 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
       { count: fixes },
     ),
     t(
-      "You also get {count} free AI requests on {model} for lesson notes and the practice planner. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.",
-      { count: offer.assists.builds, model: backup },
+      "You also get {count} free AI requests for lesson notes and the practice planner, where AI picks the model for each one. They don't cover building: after your free builds, build with paid credits (packs from $5) or your own OpenRouter key.",
+      { count: offer.assists.builds },
     ),
     t(
       "Requests that fail don't use up anything, but after several, free AI pauses for your account.",
@@ -108,7 +108,7 @@ export function explainFree(offer: FreeOffer & { repairsPerBuild?: number }) {
       "Your free builds and requests are once per account. They do not come back next month, or ever.",
     ),
     t(
-      "Free AI always uses these models, whatever you pick. Practice Lab pays for them from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.",
+      "Free AI chooses the model, whatever you pick. Practice Lab pays for it from a monthly budget shared by everyone. That shared budget can come back next month for people who still have their own allowance. To choose the model yourself, use Options and pick your key or paid credits.",
     ),
   ];
 }
@@ -175,6 +175,7 @@ export function AiUsage({
 }) {
   const ai = useAi();
   const { user, auth } = useServices();
+  const { signIn, error: signInError } = useSignIn();
   const aiOff = useAiOff();
   const freeOffer = useFreeOffer(aiOff ? "never" : compact ? "idle" : "now");
   // Next to an AI feature (not the Library's one-line summary), a signed-in person may use free AI or credits.
@@ -301,7 +302,7 @@ export function AiUsage({
             <button
               type="button"
               className={c("link")}
-              onClick={() => void auth.signIn()}
+              onClick={() => void signIn()}
             >
               {t("Sign in")}
             </button>
@@ -324,6 +325,13 @@ export function AiUsage({
       </>
     );
   }
+  // A blocked window or no connection: said beside the line, never swallowed.
+  const signInFailed = signInError ? (
+    <span className="error" role="alert">
+      {" "}
+      {signInError}
+    </span>
+  ) : null;
   // Compact (the Library): one quiet line. The whole story is in Settings › Plan & billing.
   if (compact) {
     const builds = freeOffer
@@ -373,11 +381,11 @@ export function AiUsage({
         );
     } else if (user.isGuest) {
       // Until the offer loads (and in the pre-rendered page) say "free builds" without a number, not "needs a key".
-      const signIn = (
+      const signInLink = (
         <button
           type="button"
           className={c("link")}
-          onClick={() => void auth.signIn()}
+          onClick={() => void signIn()}
         >
           {t("Sign in")}
         </button>
@@ -402,7 +410,7 @@ export function AiUsage({
                 )
               : t("{signIn} to get free AI tool builds, or {addKey}.")
           }
-          signIn={signIn}
+          signIn={signInLink}
           addKey={addKey}
         />
       ) : (
@@ -456,6 +464,7 @@ export function AiUsage({
         data-source={source}
       >
         {short}
+        {signInFailed}
       </p>
     );
   }
@@ -465,7 +474,10 @@ export function AiUsage({
       data-testid={`ai-usage-${kind}`}
       data-source={source}
     >
-      <p>{line}</p>
+      <p>
+        {line}
+        {signInFailed}
+      </p>
       {source === "free" && note}
     </div>
   );

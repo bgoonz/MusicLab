@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../app/interaction/classes";
 import { Button, Notice } from "../ui";
 import type { LiveRoom, Role } from "../services/lessons/live";
@@ -54,6 +54,31 @@ export function PreCallCheck({
   >("");
   const testing = useRef<AbortController | null>(null);
 
+  const listDevices = useCallback(async () => {
+    const list = await navigator.mediaDevices.enumerateDevices();
+    return {
+      audio: list.filter((d) => d.kind === "audioinput" && d.label),
+      video: list.filter((d) => d.kind === "videoinput" && d.label),
+    };
+  }, []);
+
+  // Headphones or an interface plugged in while this is open are in the list at once.
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!media?.addEventListener) return;
+    let live = true;
+    const again = () =>
+      void listDevices().then(
+        (found) => live && setDevices(found),
+        () => {},
+      );
+    media.addEventListener("devicechange", again);
+    return () => {
+      live = false;
+      media.removeEventListener("devicechange", again);
+    };
+  }, [listDevices]);
+
   // The preview reopens when a device or music mode changes, as the call would.
   useEffect(() => {
     let live = true;
@@ -72,19 +97,19 @@ export function PreCallCheck({
         }
         opened = next;
         setStream(next);
-        const list = await media.enumerateDevices();
-        if (live)
-          setDevices({
-            audio: list.filter((d) => d.kind === "audioinput" && d.label),
-            video: list.filter((d) => d.kind === "videoinput" && d.label),
-          });
+        const found = await listDevices();
+        if (live) setDevices(found);
       })
-      .catch((e: unknown) => live && setError(mediaProblem(e)));
+      .catch((e: unknown) => {
+        if (!live) return;
+        setStream(null);
+        setError(mediaProblem(e));
+      });
     return () => {
       live = false;
       for (const track of opened?.getTracks() ?? []) track.stop();
     };
-  }, [music, audioInput, videoInput]);
+  }, [music, audioInput, videoInput, listDevices]);
 
   useEffect(() => {
     if (video.current && video.current.srcObject !== stream)
@@ -148,7 +173,8 @@ export function PreCallCheck({
     }
   }
 
-  const otherHere =
+  // They joined and didn't press Leave since; whether their page is still open isn't known.
+  const otherJoined =
     role === "host" ? Boolean(room.guestSession) : Boolean(room.hostSession);
   const other = role === "host" ? room.guestName : room.hostName;
   const hasVideo = Boolean(stream?.getVideoTracks().length);
@@ -161,8 +187,8 @@ export function PreCallCheck({
     >
       <h2 id="precall-heading">Check your sound and picture</h2>
       <p className={c("muted small")} data-help-private>
-        {otherHere && other
-          ? `${other} is already here.`
+        {otherJoined && other
+          ? `${other} has already joined.`
           : role === "host"
             ? "Nobody else is here yet."
             : "The host hasn't opened the lesson yet; you can join and wait."}
@@ -174,7 +200,9 @@ export function PreCallCheck({
             <div className={c("stage-empty")}>
               {stream
                 ? "No camera: the lesson works with sound only."
-                : "Starting your camera…"}
+                : error
+                  ? "Your camera and microphone are off."
+                  : "Starting your camera…"}
             </div>
           )}
           <LevelMeter stream={stream} />

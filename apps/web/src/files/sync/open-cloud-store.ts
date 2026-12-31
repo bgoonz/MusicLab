@@ -21,7 +21,8 @@ export function openCloudStore(
   who: {
     connection: string;
     device: string;
-    place: "folder" | "browser";
+    /** "browser", "folder" (the app's own, or the first one picked) or "folder:<id>". */
+    place: string;
     owner: FolderOwner;
     service: ServiceId;
     network?: Network;

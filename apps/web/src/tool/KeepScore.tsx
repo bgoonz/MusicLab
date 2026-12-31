@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { useSignIn } from "../app/interaction/action";
 import { useServices } from "../app/services";
 import type { SandboxEvent } from "../sandbox/controller";
 import { moveDeviceProgress } from "../services/account/move";
@@ -34,6 +35,7 @@ export function useKeepScore(progressKey: string | null): {
   prompt: ReactNode;
 } {
   const { auth, user, device, progress } = useServices();
+  const { signIn: askToSignIn, error } = useSignIn();
   const pendingHere = () =>
     progressKey !== null &&
     !user.isGuest &&
@@ -93,9 +95,10 @@ export function useKeepScore(progressKey: string | null): {
   };
   const signIn = () => {
     session.set(KEEP_SCORE_PENDING, progressKey!);
-    setAsk(false);
-    // Closed or failed: nothing to move, and the next score can ask again.
-    void auth.signIn().catch(() => session.remove(KEEP_SCORE_PENDING));
+    // Closed or failed: nothing to move. The card stays, with why, until they're signed in.
+    void askToSignIn().then(
+      (done) => done || session.remove(KEEP_SCORE_PENDING),
+    );
   };
 
   const prompt =
@@ -120,6 +123,7 @@ export function useKeepScore(progressKey: string | null): {
             "**Sign in to keep your score.** Signed out, it stays only in this browser.",
           )}
         </Text>
+        {error && <Text>{error}</Text>}
       </Notice>
     ) : null;
 

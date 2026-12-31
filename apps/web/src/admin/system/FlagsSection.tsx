@@ -23,12 +23,21 @@ export function FlagsSection({ db }: { db: Firestore }) {
   const [ready, setReady] = useState(false);
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
+  const [unread, setUnread] = useState(false);
   useEffect(
     () =>
-      watchFlags(db, (next) => {
-        setLocal(next);
-        setReady(true);
-      }),
+      watchFlags(
+        db,
+        (next) => {
+          setLocal(next);
+          setReady(true);
+        },
+        // Saving writes every flag, so without knowing them nothing here can be changed.
+        () => {
+          setReady(false);
+          setUnread(true);
+        },
+      ),
     [db],
   );
 
@@ -62,9 +71,15 @@ export function FlagsSection({ db }: { db: Firestore }) {
       <p className={c("muted small")}>
         These are the switches the app already reads. Check a box to turn that
         feature on for everyone, and uncheck it to hide it again. Everyone sees
-        the change within seconds, with no deploy. A feature stays hidden until
-        its box is checked.
+        the change within a few minutes, with no deploy. A feature stays hidden
+        until its box is checked.
       </p>
+      {unread && (
+        <p className={c("error small")} role="alert">
+          The flags couldn't be read, so they can't be changed. Reload the page
+          to try again.
+        </p>
+      )}
       <ul
         className={c("admin-list flag-list")}
         data-testid="flags"
@@ -135,6 +150,7 @@ export function FlagsSection({ db }: { db: Firestore }) {
             <button
               type="button"
               className={c("danger button-sm")}
+              disabled={!ready}
               onClick={() => {
                 const { [flag]: _gone, ...rest } = flags;
                 void save(rest, `Removed ${flag}.`);
@@ -148,8 +164,8 @@ export function FlagsSection({ db }: { db: Firestore }) {
       <p className={c("muted small")}>
         To try a flag on this browser only, without turning it on for everyone,
         open the browser console, run{" "}
-        <code>localStorage.setItem("practice-lab:features", "audio")</code>, and
-        reload. Put a comma between names (<code>audio,profiles,help</code>).
+        <code>localStorage.setItem("practice-lab:features", "profiles")</code>,
+        and reload. Put a comma between names (<code>profiles,help</code>).
         Clear that preview with{" "}
         <code>localStorage.removeItem("practice-lab:features")</code>.
       </p>

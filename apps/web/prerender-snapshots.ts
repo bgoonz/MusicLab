@@ -50,6 +50,7 @@ import {
   type CommunityFacts,
   type HeadStartFacts,
 } from "./prerender.ts";
+import { communityRead, liveRead } from "./live-read.ts";
 import { llmsFullTxt } from "./llms.ts";
 import { sandboxAddress } from "@practice-lab/sdk/source";
 import { ABOUT_FAQ, GUIDES_FAQ } from "./src/app/credits/public-faq.ts";
@@ -100,7 +101,9 @@ const PAGE_META = /<!-- page-meta -->[\s\S]*?<!-- \/page-meta -->/;
 /**
  * Templates admins hid or deleted on the live site (templates/catalog-status.ts), read from the
  * project in .firebaserc: a hidden one's page is still pre-rendered but noindex and out of the sitemap
- * and llms.txt; a deleted one isn't pre-rendered (the app sends its address to /templates).
+ * and llms.txt; a deleted one isn't pre-rendered (the app sends its address to /templates). Not being able
+ * to read it stops the build: "nothing is hidden" would publish the hidden ones. Without a project (the
+ * speed and layout checks) nothing is hidden, and nothing is asked.
  */
 const firebaseProject = (): string => {
   try {
@@ -112,8 +115,14 @@ const firebaseProject = (): string => {
     return "";
   }
 };
-const catalog =
-  (await fetchTemplateStatus(firebaseProject())) ?? EMPTY_TEMPLATE_STATUS;
+const project = firebaseProject();
+const catalog = project
+  ? (await liveRead(
+      "which templates are hidden",
+      () => fetchTemplateStatus(project),
+      (status) => status === null,
+    ))!
+  : EMPTY_TEMPLATE_STATUS;
 if (catalog.hidden.length || catalog.deleted.length)
   console.log(
     `Templates hidden: ${catalog.hidden.join(", ") || "none"}; deleted: ${catalog.deleted.join(", ") || "none"}.`,
@@ -493,7 +502,16 @@ try {
   const published: CommunityFacts[] = [];
   for (const { path, jsonLd, image, noindex } of PAGES) {
     if (only && path !== "/" && !path.startsWith(only)) continue;
-    const snap = await snapshot(browser, `${origin}${path}`);
+    const read = () => snapshot(browser, `${origin}${path}`);
+    // An unread list would drop every published tool's page, and its place in the sitemap.
+    const snap =
+      project && path === "/community"
+        ? await liveRead(
+            "the Community tools",
+            read,
+            (s) => !communityRead(s.html),
+          )
+        : await read();
     if (!snap.html.includes("<h1"))
       throw new Error(
         `${path} rendered without a heading; is the build broken?`,

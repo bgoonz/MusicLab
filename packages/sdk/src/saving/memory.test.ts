@@ -48,6 +48,18 @@ describe("lab.memory", () => {
     expect((await shelf.get(items[1]!))?.data).toEqual({ minutes: 20 });
   });
 
+  it("put() twice at once with a new name keeps one item, the later one", async () => {
+    const { memory } = lab();
+    const shelf = memory("sessions");
+    await Promise.all([
+      shelf.put("Monday", { minutes: 10 }),
+      shelf.put("Monday", { minutes: 20 }),
+    ]);
+    const items = await shelf.list();
+    expect(items).toHaveLength(1);
+    expect((await shelf.get(items[0]!))?.data).toEqual({ minutes: 20 });
+  });
+
   it("keeps files from a Blob, bytes or text and gives back a File", async () => {
     const { memory } = lab();
     const scores = memory("scores");

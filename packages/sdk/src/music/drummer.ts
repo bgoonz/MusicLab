@@ -1,4 +1,4 @@
-import type { Pattern } from "./patterns";
+import { fitBar, type Pattern } from "./patterns";
 import type { Feel } from "./feel";
 
 /**
@@ -99,10 +99,38 @@ export interface DrumBarOptions {
   noFill?: boolean;
 }
 
+/** Whether a beat falls on a triplet (its second or third part). */
+const onTriplet = (beat: number) => {
+  const part = beat - Math.floor(beat);
+  return Math.abs(part - T) < 0.01 || Math.abs(part - 2 * T) < 0.01;
+};
+
+/** A straight fill played in triplets, for a 12/8 groove: its sixteenths and eighths move to the triplet. */
+function tripletFill(fill: Fill): Fill {
+  const played: Fill = [];
+  for (const [beat, drum, velocity] of fill) {
+    const whole = Math.floor(beat + EPS);
+    const part = beat - whole;
+    // An "and" is the last triplet, or the middle one when the "a" after it needs the last.
+    const late =
+      part > 0.7 ||
+      (part > 0.45 && !fill.some(([b]) => Math.abs(b - whole - 0.75) < EPS));
+    const at =
+      part < EPS || onTriplet(beat) ? beat : whole + (late ? 2 * T : T);
+    // Two hits that meet on one triplet are one, the louder (the kick is a foot of its own).
+    const same = played.findIndex(
+      ([b, d]) =>
+        Math.abs(b - at) < EPS && (d === "kick") === (drum === "kick"),
+    );
+    if (same < 0) played.push([at, drum, velocity]);
+    else if (velocity > played[same]![2]) played[same] = [at, drum, velocity];
+  }
+  return played;
+}
+
 export function drumBar(groove: Pattern, options: DrumBarOptions): DrumHit[] {
   const { beats, bar, feel, next } = options;
-  let hits: DrumHit[] = groove
-    .slice(0, beats)
+  let hits: DrumHit[] = fitBar(groove, beats)
     .events.filter((e) => e.drum)
     .map((e) => ({ beat: e.beat, drum: e.drum!, velocity: e.velocity ?? 0.8 }));
 
@@ -117,10 +145,12 @@ export function drumBar(groove: Pattern, options: DrumBarOptions): DrumHit[] {
   });
 
   const fills = feel.fills;
+  const triplets = hits.some((hit) => onTriplet(hit.beat));
   const phraseEnd = (bar + 1) % 4 === 0;
   const longEnd = (bar + 1) % 8 === 0;
   if (fills !== "none" && beats === 4 && phraseEnd && !options.noFill) {
-    const fill = FILLS[fills][longEnd ? 1 : 0];
+    const written = FILLS[fills][longEnd ? 1 : 0];
+    const fill = triplets ? tripletFill(written) : written;
     const from = Math.min(...fill.map(([b]) => b));
     // The fill takes over the snare, toms and kick from where it starts; the cymbals keep time
     // (the ride in jazz), except that rock and funk drummers drop the hats for a two-beat fill.
@@ -135,7 +165,9 @@ export function drumBar(groove: Pattern, options: DrumBarOptions): DrumHit[] {
     );
   } else if ((fills === "funk" || fills === "rock") && beats === 4) {
     // The odd ghost note on the snare, off the beat, where nothing else is.
-    for (const beat of [1.75, 2.25, 3.75]) {
+    for (const beat of triplets
+      ? [1 + 2 * T, 2 + T, 3 + 2 * T]
+      : [1.75, 2.25, 3.75]) {
       if (
         next() < (fills === "funk" ? 0.35 : 0.15) &&
         !hits.some((h) => h.drum === "snare" && Math.abs(h.beat - beat) < EPS)

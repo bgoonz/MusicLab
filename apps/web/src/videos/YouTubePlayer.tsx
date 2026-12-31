@@ -1,5 +1,5 @@
 import type { Video, VideoState } from "@practice-lab/protocol";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTheme } from "../app/settings/theme";
 import { Modal } from "../app/interaction/Modal";
 import { VideoPanel } from "../sandbox/media/VideoPanel";
@@ -7,6 +7,7 @@ import {
   youtubeWatchUrl,
   type VideoReference,
 } from "../services/tools/youtube-library";
+import { cantPlay } from "./video-rules";
 import styles from "./VideoResources.module.css";
 import { t } from "../i18n";
 
@@ -17,6 +18,8 @@ export interface VideoQueue {
 }
 
 const NO_COMMANDS = [] as const;
+/** How long the player's "couldn't play this" can be read before Auto-advance goes on. */
+const SKIP_AFTER_MS = 5_000;
 
 /** Opening a saved video is the user's gesture to load the existing sandbox player. */
 export function YouTubePlayer({
@@ -30,14 +33,27 @@ export function YouTubePlayer({
   const heading = useId();
   const [index, setIndex] = useState(queue.index);
   const [autoAdvance, setAutoAdvance] = useState(true);
+  const [stuck, setStuck] = useState(false);
   const entry = queue.videos[index];
   const video = useMemo<Video>(
     () => ({ source: { provider: "youtube", id: entry?.videoId ?? "" } }),
     [entry?.videoId],
   );
 
+  const skipping = autoAdvance && stuck && index + 1 < queue.videos.length;
+  useEffect(() => {
+    if (!skipping) return;
+    const timer = setTimeout(() => {
+      // The next one hasn't said anything yet.
+      setStuck(false);
+      setIndex(index + 1);
+    }, SKIP_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [skipping, index]);
+
   if (!entry) return null;
   function onState(state: VideoState) {
+    setStuck(cantPlay(state));
     const ended =
       !state.playing &&
       state.loaded &&
@@ -82,6 +98,12 @@ export function YouTubePlayer({
         onClose={onClose}
         loadImmediately
       />
+      {/* Always there, so the buttons under it don't move when it speaks. */}
+      {queue.videos.length > 1 && (
+        <p role="status" className={`muted small ${styles.skipping}`}>
+          {skipping ? t("Going to the next video…") : "\u00a0"}
+        </p>
+      )}
       <div className="row wrap spread">
         {queue.videos.length > 1 && (
           <div className="row wrap">

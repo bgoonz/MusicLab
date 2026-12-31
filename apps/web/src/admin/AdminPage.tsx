@@ -146,7 +146,9 @@ function MoneyLimits() {
         <p className={c("muted")}>
           {overview === "staff"
             ? "Only Worker staff can see the limits."
-            : "Limits unavailable."}
+            : overview === "failed"
+              ? "Couldn't read the limits. Reload the page to try again."
+              : "Limits unavailable."}
         </p>
       </Card>
     );
@@ -155,11 +157,11 @@ function MoneyLimits() {
 
 /** The whole audit log (the newest 50). */
 function AdminLog({ db }: { db: Firestore }) {
-  const [log, setLog] = useState<AdminLogEntry[] | null>(null);
+  const [log, setLog] = useState<AdminLogEntry[] | null | "failed">(null);
   useEffect(() => {
     recentAdminLog(db, 50)
       .then(setLog)
-      .catch(() => setLog([]));
+      .catch(() => setLog("failed"));
   }, [db]);
   return (
     <Card

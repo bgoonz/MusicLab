@@ -155,7 +155,12 @@ if (step === "release" && process.env.FAIL) process.exit(1);
         rmSync(log);
         return lines;
       };
-      return { main, wt, git, work, land, deploys, log };
+      const logged = () =>
+        readFileSync(join(base, "shared/land.jsonl"), "utf8")
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line));
+      return { main, wt, git, work, land, deploys, log, logged };
     };
 
     it("is finished by landing again: the row and the deploy, not a false success", () => {
@@ -170,10 +175,9 @@ if (step === "release" && process.env.FAIL) process.exit(1);
       const again = r.land("worker", "Worker fix");
       expect(again.stdout + again.stderr).toContain("isn't live yet");
       expect(again.status, again.stdout + again.stderr).toBe(0);
-      expect(r.deploys()).toEqual([
-        "row worker Worker fix",
-        "release worker",
-      ]);
+      expect(r.deploys()).toEqual(["row worker Worker fix", "release worker"]);
+      // The push check looks for the commit main ends in, as landed and live.
+      expect(r.logged()).toMatchObject([{ result: "live", commit: head }]);
 
       const third = r.land("worker", "Worker fix");
       expect(third.status).toBe(0);
@@ -188,6 +192,12 @@ if (step === "release" && process.env.FAIL) process.exit(1);
       expect(r.deploys()).toEqual(["row worker Worker fix", "release worker"]);
       expect(r.land("worker", "Worker fix", { FAIL: "1" }).status).toBe(1);
       expect(r.deploys()).toEqual(["release worker"]);
+      // Named, and not as live while it isn't.
+      const head = r.git(r.main, "rev-parse", "HEAD");
+      expect(r.logged()).toMatchObject([
+        { result: "deploy-failed", commit: head },
+        { result: "deploy-failed", commit: head },
+      ]);
 
       r.work("apps/web/src/a.ts");
       const next = r.land("app", "App change");

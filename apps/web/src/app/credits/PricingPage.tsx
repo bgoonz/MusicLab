@@ -170,8 +170,12 @@ export function PricingPage() {
         <ul className={c("facts")}>
           {[
             t("**Prices include sales tax** where it applies."),
+            // Bryan, 30 December: with credits and no payer chosen, they are used without another question.
             t(
-              "**A build that fails costs nothing.** Automatic fixes are part of the same build.",
+              "**Credits take over from free AI.** When your free AI is used up or paused, AI requests use the credits you have. Your own OpenRouter key, if you added one, comes first.",
+            ),
+            t(
+              "**A build that fails costs nothing.** Automatic fixes are part of the same build. If your credits run out part-way, you pay for the part that was done, and can add credits to carry on.",
             ),
             t(
               "**Unused credits are refundable.** Ask in Settings and the unused part goes back to your card straight away. Deleting your account refunds them too.",

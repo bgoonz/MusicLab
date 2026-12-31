@@ -106,6 +106,7 @@ export function FloatingCall({
   metronome,
   echo,
   onEnd,
+  onReconnect,
   onClose,
 }: {
   roomId: string;
@@ -123,6 +124,8 @@ export function FloatingCall({
   /** Set while this side's speakers leak into the call. */
   echo: { musicOff: () => void; dismiss: () => void } | null;
   onEnd: () => void;
+  /** Set once the call has given up: a fresh connection. */
+  onReconnect: (() => void) | null;
   onClose: () => void;
 }) {
   const navigate = useNavigate();
@@ -339,22 +342,26 @@ export function FloatingCall({
         <div className={c("float-controls")}>
           <button
             type="button"
-            aria-pressed={!call.micOn}
             data-testid="live-float-mute"
             disabled={!active}
             onClick={call.toggleMic}
           >
             {call.micOn ? "Mute" : "Unmute"}
           </button>
-          <button
-            type="button"
-            aria-pressed={!call.cameraOn}
-            disabled={!active}
-            onClick={call.toggleCamera}
-          >
+          <button type="button" disabled={!active} onClick={call.toggleCamera}>
             {call.cameraOn ? "Camera off" : "Camera on"}
           </button>
           <span className={c("grow")} />
+          {onReconnect && (
+            <Button
+              size="sm"
+              variant="primary"
+              data-testid="live-float-reconnect"
+              onClick={onReconnect}
+            >
+              Reconnect
+            </Button>
+          )}
           <Button size="sm" data-testid="live-float-back" onClick={back}>
             Back to lesson
           </Button>

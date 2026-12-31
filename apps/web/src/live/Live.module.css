@@ -71,6 +71,15 @@
 .self video {
   transform: scaleX(-1);
 }
+/* Your camera is off: just your level. */
+.self.sound-only {
+  aspect-ratio: auto;
+  height: 6px;
+  border: 0;
+}
+.self.sound-only video {
+  display: none;
+}
 .self video.unmirrored {
   transform: none;
 }
@@ -133,7 +142,7 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   margin-top: var(--space-2);
 }
-.settings-grid label:not(.row) {
+.settings-grid label:not(:global(.row)) {
   display: grid;
   gap: var(--space-1);
 }
@@ -332,6 +341,16 @@
   background: color-mix(in srgb, var(--stage-bg, #000) 80%, transparent);
   color: var(--stage-ink, #eee);
 }
+/* Touch screens have no M key. */
+@media (pointer: coarse) {
+  .key-hint {
+    display: none;
+  }
+}
+/* Full screen: under Exit full screen, which has that corner. */
+.call.full .muted-hint {
+  top: calc(var(--space-3) + 52px);
+}
 
 /* The pre-call check: your picture beside the settings, stacked on phones. */
 .precall {
@@ -359,7 +378,7 @@
   display: grid;
   gap: var(--space-3);
 }
-.precall-controls label:not(.row) {
+.precall-controls label:not(:global(.row)) {
   display: grid;
   gap: var(--space-1);
 }

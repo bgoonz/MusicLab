@@ -1,5 +1,5 @@
 import "fake-indexeddb/auto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { IndexedDbRecords } from "../services/records";
 import {
   addSlot,
@@ -46,6 +46,25 @@ describe("saveWeekChange", () => {
       change,
     );
     expect(saved.days.wed.slots).toHaveLength(1);
+  });
+});
+
+describe("saveWeekChange offline", () => {
+  it("keeps the change instead of losing what was typed", async () => {
+    const calendar = new IndexedDbRecords<CalendarWeek>(
+      "a",
+      "calendar",
+      `calendar-page-${++n}`,
+    );
+    const loaded = await calendar.save(emptyWeek("2026-W48", "a"));
+    // A transaction can't run offline.
+    vi.spyOn(calendar, "update").mockRejectedValueOnce(
+      Object.assign(new Error("offline"), { code: "unavailable" }),
+    );
+    const note = (w: CalendarWeek) =>
+      withDay(w, "2026-11-25", (day) => ({ ...day, note: "slow bow" }));
+    await saveWeekChange(calendar, note(loaded), note);
+    expect((await calendar.get("2026-W48"))?.days.wed.note).toBe("slow bow");
   });
 });
 

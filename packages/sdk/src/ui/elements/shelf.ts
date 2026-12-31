@@ -51,6 +51,8 @@ export function shelfDetails(
  */
 /** How long Undo stays in a deleted item's place. */
 export const SHELF_UNDO_MS = 8_000;
+/** After a delete the next item moves up under the finger: a second press this soon isn't meant for it. */
+const DOUBLE_PRESS_MS = 400;
 
 export function shelf(deps: { memory: Memory }) {
   // ---------- <lab-shelf shelf="riffs" empty="…" current="mem-…" no-rename no-delete no-size> ----------
@@ -70,6 +72,8 @@ export function shelf(deps: { memory: Memory }) {
     /** An item whose file is on another device: asked about before it goes (it can't come back). */
     #asking: string | null = null;
     #error = "";
+    /** A delete is running, or has only just redrawn the list. */
+    #deleting = false;
     #stop: (() => void) | null = null;
 
     get shelfName() {
@@ -222,6 +226,7 @@ export function shelf(deps: { memory: Memory }) {
         this.#focus(item.id);
         return;
       }
+      if (act === "delete" && this.#deleting) return;
       if (act === "delete" && item.file && !item.file.here) {
         this.#asking = item.id;
         this.#editing = null;
@@ -237,26 +242,48 @@ export function shelf(deps: { memory: Memory }) {
       }
     }
 
+    /** Undo goes after a while, but not from under the keyboard. */
+    #undoEnds(): ReturnType<typeof setTimeout> {
+      return setTimeout(() => {
+        const undo = this.#undo;
+        if (!undo) return;
+        const button = this.querySelector('[data-act="undo"]');
+        if (
+          this.isConnected &&
+          button?.matches(":focus-visible") &&
+          document.hasFocus()
+        ) {
+          undo.timer = this.#undoEnds();
+          return;
+        }
+        this.#undo = null;
+        this.#render();
+      }, SHELF_UNDO_MS);
+    }
+
     /** Delete at once, keeping what Undo needs to put it back. */
     async #delete(item: MemoryItem) {
       const shelf = deps.memory(this.shelfName);
+      this.#deleting = true;
       try {
         const kept = item.file?.here
           ? await Promise.all([shelf.get(item.id), shelf.file(item.id)])
           : ([await shelf.get(item.id), null] as const);
+        if (!kept[0]) {
+          // Already gone (deleted in another tab): nothing to keep for Undo.
+          await this.refresh();
+          return;
+        }
         await shelf.remove(item.id);
         const wasCurrent = this.current === item.id;
         if (wasCurrent) this.current = "";
         if (this.#undo) clearTimeout(this.#undo.timer);
         this.#undo = {
           item,
-          data: kept[0]?.data,
+          data: kept[0].data,
           file: kept[1],
           wasCurrent,
-          timer: setTimeout(() => {
-            this.#undo = null;
-            this.#render();
-          }, SHELF_UNDO_MS),
+          timer: this.#undoEnds(),
         };
         emit(this, "delete", { item: { ...item } });
         this.#render();
@@ -265,6 +292,10 @@ export function shelf(deps: { memory: Memory }) {
         this.#error =
           error instanceof Error ? error.message : "Couldn't delete it.";
         this.#render();
+      } finally {
+        setTimeout(() => {
+          this.#deleting = false;
+        }, DOUBLE_PRESS_MS);
       }
     }
 
@@ -274,6 +305,8 @@ export function shelf(deps: { memory: Memory }) {
       if (!undo) return;
       clearTimeout(undo.timer);
       this.#undo = null;
+      // The item is back in its place: the next Delete is meant.
+      this.#deleting = false;
       try {
         const added = await deps.memory(this.shelfName).add({
           name: undo.item.name,
@@ -317,8 +350,27 @@ export function shelf(deps: { memory: Memory }) {
       )?.focus();
     }
 
+    /** Draws it again, with the keyboard still on the button it was on. */
     #render() {
       if (!this.built) return;
+      const focused = globalThis.document?.activeElement as
+        | HTMLElement
+        | null
+        | undefined;
+      const on = focused && this.contains(focused) ? focused : null;
+      const act = on?.dataset.act;
+      const id = on?.closest<HTMLElement>("[data-id]")?.dataset.id;
+      this.#draw();
+      if (!act) return;
+      const row = id
+        ? [...this.querySelectorAll<HTMLElement>("[data-id]")].find(
+            (item) => item.dataset.id === id,
+          )
+        : this;
+      row?.querySelector<HTMLElement>(`[data-act="${act}"]`)?.focus();
+    }
+
+    #draw() {
       const error = this.#error
         ? `<p class="lab-shelf-error" role="alert">${escapeHtml(this.#error)}</p>`
         : "";

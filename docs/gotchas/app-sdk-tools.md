@@ -127,3 +127,8 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   old mode's code keeps running against removed elements. Until 20 December `lab.clock.on("stop", …)` leaked.
 - **Setting a frame's `src` to the address it has, with a `#` part, doesn't load it again** (29 December): the browser jumps within the
   page, in all three engines. Change something before the `#`, or drop it (`#retryStart` in `controller.ts`).
+- **Safari doesn't let a tool scroll the page around it** (30 December): `scrollIntoView` in the tool's frame moves the app's page in Chromium and
+  Firefox, never in WebKit. An `IntersectionObserver` tells the tool which part of an element the window shows, in all three: scroll the
+  tool's own box to that part (`paneSeen` in `templates/song-studio.html`).
+- **A shared class named in a CSS module loses its shared look** (30 December 2026): `:not(.row)` in `Live.module.css` was enough to give `row` a
+  private name there, so `c("row")` on every live page lost its gap. In a module, write a class of `global.css` as `:global(.row)`.

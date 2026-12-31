@@ -24,6 +24,11 @@ export function withWholeTranscript(
 }
 
 /**
+ * The lesson a room is saved as, the same from every device, so a second one opens it instead of saving a copy.
+ */
+export const lessonIdForRoom = (roomId: string) => `lesson-live-${roomId}`;
+
+/**
  * Whether the ended lesson's transcript should be saved to Lessons as it is now (LiveRoomPage).
  * Once true, the page marks the auto-save done. Not while another save runs ("Save with AI"):
  * save() would return early, and if that AI save then failed the transcript was never saved.
@@ -31,12 +36,18 @@ export function withWholeTranscript(
 export function shouldAutoSave(state: {
   ended: boolean;
   saving: boolean;
+  /**
+   * Whether this person was in the call in this browser. Opened anywhere else later, it was saved there (or
+   * deleted since, and stays deleted).
+   */
+  here: boolean;
   done: boolean;
   lessonId: string | null;
   text: string;
 }): boolean {
   return (
     state.ended &&
+    state.here &&
     !state.saving &&
     !state.done &&
     !state.lessonId &&

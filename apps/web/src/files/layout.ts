@@ -96,10 +96,11 @@ const MEDIA = new Set([
   "caf",
 ]);
 
-/** The file's extension, lower case, without the dot ("" when it has none). */
+/** The file's extension, lower case, without the dot ("" when it has none, as in "Take 3. My favourite solo"). */
 export function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  return ext.length > 12 || /\s/.test(ext) ? "" : ext;
 }
 
 /** The top folder for a file nobody gave a hint for, from its extension and media type. */
@@ -121,9 +122,34 @@ export function folderFor(name: string, type = ""): TopFolder {
 const UNSAFE = /[\\/:*?"<>|\u0000-\u001f\u007f]+/g;
 const RESERVED = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i;
 
+/** The most bytes a disk takes in one name (iPhone, Android, macOS, Linux); a Japanese letter is 3, an emoji 4. */
+const NAME_BYTES = 255;
+/** For a name without its extension: leaves room for a dot and the longest one extensionOf knows. */
+const BASE_BYTES = NAME_BYTES - 15;
+const bytesOf = (text: string) => new TextEncoder().encode(text).length;
+
+/** As much of the start of `text` as fits in `max` bytes, in whole characters. */
+export function cutToBytes(text: string, max: number): string {
+  if (bytesOf(text) <= max) return text;
+  let kept = "";
+  let used = 0;
+  for (const letter of text) {
+    used += bytesOf(letter);
+    if (used > max) break;
+    kept += letter;
+  }
+  return kept.trimEnd();
+}
+
+/** `base`, `mark` and `ext` as one name, the base cut when a disk wouldn't take it all. */
+export function markedName(base: string, mark: string, ext: string): string {
+  const end = `${mark}${ext ? `.${ext}` : ""}`;
+  return `${cutToBytes(base, NAME_BYTES - bytesOf(end))}${end}`;
+}
+
 /**
  * A name that's safe as a file or folder name on Windows, macOS, iOS and Linux: no slashes or reserved
- * characters, no leading dots, no trailing dots or spaces, at most `max` characters, never empty.
+ * characters, no leading dots, no trailing dots or spaces, at most `max` characters and no more than a disk takes, never empty.
  */
 export function safeName(text: string, fallback: string, max = 80): string {
   let name = text
@@ -132,10 +158,10 @@ export function safeName(text: string, fallback: string, max = 80): string {
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^[.\s]+/, "");
-  name = [...name]
-    .slice(0, max)
-    .join("")
-    .replace(/[.\s]+$/, "");
+  name = cutToBytes([...name].slice(0, max).join(""), BASE_BYTES).replace(
+    /[.\s]+$/,
+    "",
+  );
   if (!name) return fallback;
   return RESERVED.test(name.split(".")[0] ?? "") ? `${name} file` : name;
 }
@@ -147,6 +173,19 @@ export function safeFileName(name: string): string {
   const safeExt = ext ? safeName(ext, "", 12) : "";
   const safeBase = safeName(base, "Practice Lab file");
   return safeExt ? `${safeBase}.${safeExt}` : safeBase;
+}
+
+/**
+ * The name for a file the musician types a new one for, without its extension: safe on every disk, so that it is
+ * called the same on all their devices. Its own again when nothing is left of what they typed.
+ */
+export function typedName(was: string, typed: string): string {
+  const ext = extensionOf(was);
+  const base = ext ? was.slice(0, -(ext.length + 1)) : was;
+  if (typed.trim() === base) return was;
+  // As long as the box allows: a long name is only cut where a program needs it shorter.
+  const name = safeName(typed, base, 120);
+  return ext ? `${name}${was.slice(-(ext.length + 1))}` : name;
 }
 
 /** Where a file goes: its folder path from the top of My files, and its safe name. */
@@ -181,17 +220,22 @@ export function placeAdded(
 }
 
 /**
- * The first name not in `taken` (compared ignoring case): "name.ext", then "name (2).ext", "name (3).ext"…
+ * One key for the names a disk may take for the same file, so that writing one would replace the other: upper and
+ * lower case, "ß" and "SS", and the two ways of writing é (Mac programs often write an e and an accent).
  */
+export function nameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase().toUpperCase();
+}
+
+/** The first name not in `taken` (`nameKey`): "name.ext", then "name (2).ext", "name (3).ext"… */
 export function uniqueName(name: string, taken: Iterable<string>): string {
-  const used = new Set([...taken].map((n) => n.toLowerCase()));
-  if (!used.has(name.toLowerCase())) return name;
+  const used = new Set([...taken].map(nameKey));
+  if (!used.has(nameKey(name))) return name;
   const ext = extensionOf(name);
   const base = ext ? name.slice(0, name.length - ext.length - 1) : name;
-  const dot = ext ? `.${ext}` : "";
   for (let n = 2; ; n++) {
-    const next = `${base} (${n})${dot}`;
-    if (!used.has(next.toLowerCase())) return next;
+    const next = markedName(base, ` (${n})`, ext);
+    if (!used.has(nameKey(next))) return next;
   }
 }
 

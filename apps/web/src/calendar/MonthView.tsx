@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t, intlLocale } from "../i18n";
 import {
   WEEKDAYS,
   addDays,
@@ -9,6 +10,7 @@ import {
   weekStart,
   weekdayOf,
   type CalendarWeek,
+  sessionsForSlots,
 } from "../services/practice/calendar";
 import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
 import { ROUTINE_TYPE } from "./drag";
@@ -16,7 +18,7 @@ import { classes } from "../app/interaction/classes";
 import { Icon } from "../app/frame/icons";
 import { Button, Card } from "../ui";
 import styles from "./CalendarPage.module.css";
-import { label, monthFocus } from "./shared";
+import { TOUCH, label, monthFocus } from "./shared";
 import { RoutineTray } from "./RoutineTray";
 
 const c = classes(styles);
@@ -49,7 +51,8 @@ export function MonthView({
   routines?: RoutineRecord[];
   saveState?: string;
   onDropRoutine?: (date: string, routineId: string) => void;
-  onRefused?: () => void;
+  /** Something was dragged over a day that can't take it. */
+  onRefused?: (why: "past" | "rest") => void;
   dragging?: boolean;
 }) {
   const [over, setOver] = useState<string | null>(null);
@@ -69,7 +72,7 @@ export function MonthView({
   const dayOf = (date: string) =>
     weeks.find((w) => w.id === weekId(date))?.days[weekdayOf(date)];
   const month = first.getMonth();
-  const monthName = first.toLocaleDateString(undefined, {
+  const monthName = first.toLocaleDateString(intlLocale(), {
     month: "long",
     year: "numeric",
   });
@@ -77,9 +80,9 @@ export function MonthView({
   const describe = (date: string) => {
     const sessionsThen = byDate.get(date) ?? [];
     const day = dayOf(date);
-    const doneIds = new Set(sessionsThen.map((s) => s.routineId));
+    const doneBy = sessionsForSlots(day?.slots ?? [], sessionsThen);
     const planned = (day?.slots ?? [])
-      .filter((slot) => !doneIds.has(slot.routineId))
+      .filter((_, i) => !doneBy[i])
       .map((slot) => routineById.get(slot.routineId));
     return {
       sessionsThen,
@@ -88,8 +91,16 @@ export function MonthView({
       note: Boolean(day?.note),
     };
   };
+  /** The routines shown in the cell, which its label would hide from a screen reader. */
+  const names = (d: ReturnType<typeof describe>) => {
+    const all = [
+      ...d.sessionsThen.map((s) => `${s.routineTitle}, practiced`),
+      ...d.planned.map((r) => r?.title ?? t("Routine no longer available")),
+    ];
+    return all.length ? `. ${all.join("; ")}` : "";
+  };
   const aria = (date: string, d: ReturnType<typeof describe>) =>
-    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}`;
+    `${label(date, { weekday: "long", month: "long", day: "numeric" })}${date === today ? " (today)" : ""}: ${d.sessionsThen.length} practiced, ${d.planned.length} planned${d.rest ? ", rest day" : ""}${names(d)}`;
 
   if (compact) {
     return (
@@ -208,7 +219,11 @@ export function MonthView({
           routines={routines}
           daysLeft={7}
           onNextWeek={() => {}}
-          hint="Your routines. Drag one onto a day"
+          hint={
+            TOUCH
+              ? "Your routines. Pick a day below to plan one"
+              : "Your routines. Drag one onto a day"
+          }
         />
       )}
       <div className={c("month-scroll")}>
@@ -237,7 +252,7 @@ export function MonthView({
               ...d.planned.map((r, i) => ({
                 key: `p${i}`,
                 kind: "planned" as const,
-                name: r?.title ?? "Routine",
+                name: r?.title ?? t("Routine no longer available"),
                 minutes: routineMinutes(r),
               })),
             ];
@@ -258,7 +273,7 @@ export function MonthView({
                   )
                     return;
                   if (date < today || d.rest) {
-                    onRefused?.();
+                    onRefused?.(date < today ? "past" : "rest");
                     return;
                   }
                   event.preventDefault();
@@ -329,7 +344,10 @@ export function MonthView({
       </div>
       <p className={c("muted small")}>
         Pick a day to open its week
-        {onDropRoutine ? ", or drag a routine onto a day to plan it" : ""}.
+        {onDropRoutine && !TOUCH
+          ? ", or drag a routine onto a day to plan it"
+          : ""}
+        .
       </p>
     </Card>
   );

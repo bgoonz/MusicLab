@@ -1,7 +1,10 @@
 import { LoadingStatus } from "../ui/LoadingStatus";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { ActionError, useAction } from "../app/interaction/action";
+import { LoadFailed, useLoad } from "../app/load";
 import { useServices } from "../app/services";
+import { t } from "../i18n";
 import { timeAgo } from "../library/export/files";
 import {
   newRoutine,
@@ -11,6 +14,7 @@ import {
   type RoutineRecord,
   type SessionRecord,
 } from "../services/practice/routines";
+import { sentOrQueued } from "../services/queued-write";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";
@@ -36,7 +40,22 @@ export function RoutinesSection({
 }) {
   const { routines, sessions, user } = useServices();
   const navigate = useNavigate();
-  const [list, setList] = useState<RoutineRecord[] | null>(null);
+  const reading = useLoad<RoutineRecord[]>(
+    async () =>
+      (await routines.list()).sort(
+        (a, b) =>
+          (b.lastPracticedAt ?? b.updatedAt) -
+          (a.lastPracticedAt ?? a.updatedAt),
+      ),
+    [routines, refreshKey],
+  );
+  // Read again after a change: the list stays meanwhile, so the cards don't vanish under the pointer.
+  const kept = useRef<{ of: unknown; list?: RoutineRecord[] }>({ of: null });
+  if (reading.value) kept.current = { of: routines, list: reading.value };
+  const list =
+    reading.value ??
+    (kept.current.of === routines ? kept.current.list : undefined);
+  const making = useAction();
   // The latest session, for "Last time" (practiced days show on the calendar itself).
   const [last, setLast] = useState<SessionRecord | null>(null);
   // A new routine is named first and only saved once it has a name.
@@ -44,33 +63,30 @@ export function RoutinesSection({
   const [name, setName] = useState("");
 
   useEffect(() => {
-    setList(null);
-    void routines
-      .list()
-      .then((all) =>
-        setList(
-          all.sort(
-            (a, b) =>
-              (b.lastPracticedAt ?? b.updatedAt) -
-              (a.lastPracticedAt ?? a.updatedAt),
-          ),
-        ),
-      );
-    void sessions
-      .list()
-      .then((all) =>
+    let live = true;
+    // Only for "Last time": unread, the line isn't there.
+    sessions.list().then(
+      (all) =>
+        live &&
         setLast(
           routineSessions(all).sort((a, b) => b.endedAt - a.endedAt)[0] ?? null,
         ),
-      );
-  }, [routines, sessions, refreshKey]);
-
-  async function create(routine: RoutineRecord, then: "edit" | "play") {
-    const saved = await routines.save(routine);
-    navigate(
-      then === "edit" ? `/routines/${saved.id}` : `/routines/${saved.id}/play`,
+      () => {},
     );
-  }
+    return () => {
+      live = false;
+    };
+  }, [sessions, refreshKey]);
+
+  const create = (routine: RoutineRecord, then: "edit" | "play") =>
+    making.run(async () => {
+      await sentOrQueued(routines.save(routine));
+      navigate(
+        then === "edit"
+          ? `/routines/${routine.id}`
+          : `/routines/${routine.id}/play`,
+      );
+    }, t("Couldn't save the routine."));
 
   return (
     <Section
@@ -78,11 +94,7 @@ export function RoutinesSection({
       title="Your routines"
       action={
         !naming && (
-          <Button
-            variant="primary"
-            data-testid="new-routine"
-            onClick={() => setNaming(true)}
-          >
+          <Button data-testid="new-routine" onClick={() => setNaming(true)}>
             New routine
           </Button>
         )
@@ -119,7 +131,7 @@ export function RoutinesSection({
           <Button
             type="submit"
             variant="primary"
-            disabled={!name.trim()}
+            disabled={!name.trim() || making.busy}
             data-testid="create-routine"
           >
             Create
@@ -134,6 +146,7 @@ export function RoutinesSection({
           </Button>
         </form>
       )}
+      <ActionError error={making.error} />
 
       {last && (
         <Notice data-testid="pick-up">
@@ -143,7 +156,13 @@ export function RoutinesSection({
         </Notice>
       )}
 
-      {list === null ? (
+      {reading.status === "failed" ? (
+        <LoadFailed
+          what={t("Couldn't load your routines.")}
+          error={reading.error}
+          onRetry={reading.retry}
+        />
+      ) : !list ? (
         <LoadingStatus>Loading your routines…</LoadingStatus>
       ) : list.length === 0 ? (
         <EmptyState
@@ -153,6 +172,7 @@ export function RoutinesSection({
                 <Button
                   variant="primary"
                   data-testid="starter-routine"
+                  disabled={making.busy}
                   onClick={() => void create(starterRoutine(user.id), "play")}
                 >
                   Start the 10-minute warm-up

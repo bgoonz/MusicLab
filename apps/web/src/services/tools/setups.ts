@@ -1,6 +1,7 @@
 import type { SettingValues } from "@practice-lab/protocol";
 import { templatePath } from "../../library/practice-pages/practice-routes";
 import type { ProgressRepository } from "./progress";
+import { sentOrQueued } from "../queued-write";
 import type { EditableRecords, OwnedRecord } from "../records";
 
 /**
@@ -114,7 +115,7 @@ export async function createSetup(
   const state = await stores.progress.load(input.fromKey);
   if (state !== null) await stores.progress.save(setupKey(id), state);
   const now = Date.now();
-  return stores.setups.save({
+  const setup: SetupRecord = {
     id,
     ownerId: "",
     updatedAt: now,
@@ -123,7 +124,10 @@ export async function createSetup(
     tool: input.tool,
     toolTitle: input.toolTitle.slice(0, TITLE_MAX),
     settings: input.settings,
-  });
+  };
+  // Offline the account's copy waits on this device; the page goes on.
+  const saved = stores.setups.save(setup);
+  return (await sentOrQueued(saved)) ? saved : setup;
 }
 
 /**
@@ -134,7 +138,7 @@ export async function removeSetup(
   setup: SetupRecord,
 ): Promise<{ setup: SetupRecord; state: unknown }> {
   const state = await stores.progress.load(setupKey(setup.id));
-  await stores.setups.remove(setup.id);
+  await sentOrQueued(stores.setups.remove(setup.id));
   await stores.progress.clear(setupKey(setup.id));
   return { setup, state };
 }
@@ -145,7 +149,7 @@ export async function restoreSetup(
 ): Promise<void> {
   if (removed.state !== null)
     await stores.progress.save(setupKey(removed.setup.id), removed.state);
-  await stores.setups.save(removed.setup);
+  await sentOrQueued(stores.setups.save(removed.setup));
 }
 
 /**
@@ -169,7 +173,8 @@ export function setupProgress(
       await progress.save(toolId, data);
       if (pending && toolId === key) {
         pending = false;
-        await setups.patch(setup.id, { settings: null }).catch(() => {});
+        // Not waited for: offline the account answers only once connected, and the tool's next save would wait too.
+        void setups.patch(setup.id, { settings: null }).catch(() => {});
       }
     },
   };

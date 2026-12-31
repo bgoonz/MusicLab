@@ -1,6 +1,8 @@
+import { t } from "../i18n";
 import {
   ModelIdSchema,
   PromptImagesSchema,
+  tooLongToSend,
   type GenerateRequest,
   type GenerateUsage,
   type MadeWith,
@@ -15,6 +17,7 @@ import type { VersionKind } from "../services/tools/tools";
 import {
   collectableBuilds,
   finishBuild,
+  forgetBuildRun,
   heldRuns,
   holdRun,
   startBuild,
@@ -39,6 +42,7 @@ import {
 } from "../services/ai/paused-build";
 import { reportFunnelOnce } from "../services/analytics/funnel";
 import {
+  UNKEPT_TEXT,
   UNSAVED_TEXT,
   clearUnsavedBuild,
   keepUnsavedBuild,
@@ -64,6 +68,7 @@ import {
   type RunOutcome,
 } from "./delivery";
 import type { GenerationState } from "./AiBar";
+import { costsSoFar } from "./run-cost";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import {
   isAuto,
@@ -81,7 +86,11 @@ type Editable = { base: Tool; basedOn?: string };
 
 interface GenerationDeps {
   /** Save the result as a version; returns the tool as saved. */
-  /** `review`: an AI change to a saved tool, which waits for the musician's Keep or Undo. */
+  /**
+   * `review`: an AI change to a saved tool, which waits for the musician's Keep or Undo. `startedAt`: when
+   * it was asked for, so an edit saved since then isn't replaced without asking. `elsewhere`: on another page,
+   * so the tool on this one stays.
+   */
   save: (
     tool: Tool,
     label: string,
@@ -91,6 +100,8 @@ interface GenerationDeps {
       madeWith?: MadeWith;
       basedOn?: string;
       review?: boolean;
+      startedAt?: number;
+      elsewhere?: boolean;
     },
   ) => Promise<Tool>;
   /** Show and run a tool. */
@@ -99,7 +110,15 @@ interface GenerationDeps {
   watch: (onSettled: (outcome: RunOutcome) => void) => void;
   /** Link a newly built tool to the lesson it's for; true when it was. */
   linkCreated: (toolId: string) => Promise<boolean>;
+  /** This page's own tool is still loading: a build from before a reload waits for it. */
+  loading?: boolean;
+  /** The AI has made something from these pictures: they aren't sent again with the next request. */
+  picturesUsed?: (images: string[]) => void;
 }
+
+/** A fix has free uses of its own; a change is paid like a build. */
+const kindOf = (mode: GenerateRequest["mode"]) =>
+  mode === "repair" ? "fix" : "build";
 
 /**
  * AI building and changing tools. Each result is saved and run; if a built tool reports errors as it
@@ -115,6 +134,7 @@ export function useGeneration(deps: GenerationDeps) {
     runId: string;
     cancel?: (runId: string) => Promise<void>;
   } | null>(null);
+  const cancelledAt = useRef(-Infinity);
   // Whether the Workshop is still open: a build can finish after the musician has left it.
   const mounted = useRef(true);
   useEffect(() => {
@@ -151,7 +171,8 @@ export function useGeneration(deps: GenerationDeps) {
     // Where the build was started. It can end after the musician has gone to another page, and a
     // paused build is offered again only on the page it belongs to.
     const startedOn = location.pathname;
-    const generator = ai.toolGenerator();
+    const generator = ai.toolGenerator(kindOf(request.mode));
+    const payer = ai.payers[kindOf(request.mode)];
     if (!generator) {
       ai.askForAi();
       return;
@@ -174,6 +195,11 @@ export function useGeneration(deps: GenerationDeps) {
       });
       return;
     }
+    const tooLong = tooLongToSend(request);
+    if (tooLong) {
+      setState({ busy: false, error: tooLong });
+      return;
+    }
     // It's running again. A failure below puts it back.
     if (carryOn) clearPausedBuild(user.id);
     abort.current?.abort();
@@ -181,7 +207,7 @@ export function useGeneration(deps: GenerationDeps) {
     if (previous?.cancel) void previous.cancel(previous.runId);
     const controller = new AbortController();
     abort.current = controller;
-    setState({
+    setState((s) => ({
       busy: true,
       ...startProgress(Date.now()),
       building: {
@@ -190,17 +216,20 @@ export function useGeneration(deps: GenerationDeps) {
           ? { prompt: request.prompt }
           : {}),
       },
-    });
+      // An automatic fix is part of its build: the cost line adds them up.
+      ...(step === "auto_repair" ? { earlierCosts: costsSoFar(s) } : {}),
+    }));
     // Auto's choice for this request, kept on the result so the line stays after it finishes.
     let pick: GenerationState["pick"];
     const started = performance.now();
+    const startedAt = Date.now();
     // Recorded on this device, so a build that finishes after you've left the Workshop can be found.
     const owner = user.id;
     // A Worker request gets a run id: if its stream breaks, the result is collected from the Worker.
     const runId = generator.runStatus ? crypto.randomUUID() : undefined;
     // The gear's choices: sent by name, and kept with the version this makes.
-    const choices = choiceFields(request.mode, ai.choices, ai.payer);
-    const madeWith = madeWithOf(choices, ai.model, ai.effort, ai.payer);
+    const choices = choiceFields(request.mode, ai.choices, payer);
+    const madeWith = madeWithOf(choices, ai.model, ai.effort, payer);
     const history = startBuild(owner, {
       mode: request.mode,
       prompt: "prompt" in request ? request.prompt : undefined,
@@ -215,6 +244,8 @@ export function useGeneration(deps: GenerationDeps) {
               basedOn,
               review,
               step,
+              sentTo: generator.kind,
+              startedOn,
               ...(madeWith ? { madeWith } : {}),
             },
           }
@@ -242,32 +273,40 @@ export function useGeneration(deps: GenerationDeps) {
     // Who pays: the free allowance, credits, or the musician's own key (free AI is accounts only).
     const funnel = {
       mode: request.mode,
-      source: generator.kind === "free" ? ai.payer : generator.kind,
+      source: generator.kind === "free" ? payer : generator.kind,
     };
     reportFunnel("build_start", funnel);
     // Whether the result had to be collected after the stream broke (for the delivered stage).
     let path: DeliveryPath = "direct";
     try {
       const result = await withRecovery(
-        (signal) =>
-          generator.generate(
-            {
-              ...request,
-              ...(resume ? { resume } : {}),
-              ...modelFields(ai.model, DEFAULT_MODEL),
-              ...choices,
-              effort: ai.effort,
-              ...(ai.about ? { about: ai.about } : {}),
-            },
-            (event) => {
-              if (event.type === "model") pick = event.pick;
-              setState((s) => progressAfter(s, event, Date.now()));
-            },
-            signal,
-            {
-              ...(replace ? { replace: true } : {}),
-              ...(runId ? { runId } : {}),
-            },
+        (signal, alive) =>
+          afterCancel(signal, () =>
+            generator.generate(
+              {
+                ...request,
+                ...(resume ? { resume } : {}),
+                ...modelFields(ai.model, DEFAULT_MODEL),
+                ...choices,
+                effort: ai.effort,
+                ...(ai.about ? { about: ai.about } : {}),
+              },
+              (event) => {
+                alive();
+                if (event.type === "model") pick = event.pick;
+                setState((s) => progressAfter(s, event, Date.now()));
+              },
+              signal,
+              {
+                ...(replace ? { replace: true } : {}),
+                ...(runId ? { runId } : {}),
+                onOwnKey: () => {
+                  forgetBuildRun(owner, history.id);
+                  if (runId && runningBuild(owner, runId))
+                    forgetRunningBuild(owner);
+                },
+              },
+            ),
           ),
         {
           runId,
@@ -287,6 +326,8 @@ export function useGeneration(deps: GenerationDeps) {
       analytics.count("gen_ms", performance.now() - started);
       if (result.usage?.cost)
         analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
+      if (request.mode !== "repair" && request.images?.length)
+        deps.picturesUsed?.(request.images);
       await deliver(result, {
         ...(runId ? { runId } : {}),
         mode: request.mode,
@@ -303,6 +344,7 @@ export function useGeneration(deps: GenerationDeps) {
         path,
         step,
         startedOn,
+        startedAt,
       });
     } catch (error) {
       // Replaced by a newer request (a fix, or one the musician started): that one owns the bar now.
@@ -362,6 +404,30 @@ export function useGeneration(deps: GenerationDeps) {
     }
   }
 
+  /**
+   * Right after Cancel the Worker still holds the credits of the request it is stopping, and refuses the next
+   * one as "busy": asked again a few times, two seconds apart.
+   */
+  async function afterCancel<T>(
+    signal: AbortSignal,
+    ask: () => Promise<T>,
+  ): Promise<T> {
+    for (let again = 3; ; again--) {
+      try {
+        return await ask();
+      } catch (error) {
+        const stopping =
+          error instanceof ServerError &&
+          error.code === "busy" &&
+          !error.replaceable &&
+          Date.now() - cancelledAt.current < 30_000;
+        if (!stopping || again === 0) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        if (signal.aborted) throw error;
+      }
+    }
+  }
+
   /** Save a finished result, show it, and watch it start (fixing errors it reports). */
   async function deliver(
     result: GenerateResult,
@@ -381,6 +447,8 @@ export function useGeneration(deps: GenerationDeps) {
       step: DeliveryStep;
       /** The page the build was started on, when known. */
       startedOn?: string;
+      /** When it was asked for. */
+      startedAt?: number;
       /** The Worker's id for a hosted build (its picture is paid the same way). */
       runId?: string;
     },
@@ -397,6 +465,11 @@ export function useGeneration(deps: GenerationDeps) {
         : run.mode === "repair"
           ? "repaired"
           : "changed";
+    // Asked for on another tool's page than the one open now.
+    const elsewhere =
+      mounted.current &&
+      run.startedOn !== undefined &&
+      run.startedOn !== location.pathname;
     let saved: Tool;
     try {
       // A save that fails is tried again before anything is given up (E-2).
@@ -406,27 +479,34 @@ export function useGeneration(deps: GenerationDeps) {
           ...(run.madeWith ? { madeWith: run.madeWith } : {}),
           basedOn: run.basedOn,
           review: run.review,
+          ...(run.startedAt ? { startedAt: run.startedAt } : {}),
+          ...(elsewhere ? { elsewhere } : {}),
         }),
       );
     } catch {
       report.failed("save", "none");
       // E-2: the build was made, and maybe paid for: keep it on this device and offer Save again.
+      // It's offered on the page it was asked for on, wherever the musician is by now.
       const { images: _images, ...kept } = run;
+      const page = run.startedOn ?? location.pathname;
       unsaved.current = {
         result,
         run: kept,
-        page: location.pathname,
+        page,
         keptAt: Date.now(),
       };
-      keepUnsavedBuild(owner, unsaved.current);
+      const error = keepUnsavedBuild(owner, unsaved.current)
+        ? UNSAVED_TEXT
+        : UNKEPT_TEXT;
       finishBuild(owner, run.historyId, {
         status: "failed",
-        error: UNSAVED_TEXT,
+        error,
+        page,
       });
       setState({
         busy: false,
         unsaved: true,
-        error: UNSAVED_TEXT,
+        error,
         ...(run.pick ? { pick: run.pick } : {}),
       });
       return;
@@ -443,16 +523,25 @@ export function useGeneration(deps: GenerationDeps) {
     // page is still that page's to carry on.
     if (run.startedOn !== undefined && loadPausedBuild(owner, run.startedOn))
       clearPausedBuild(owner);
-    setState({
+    const apart =
+      elsewhere && location.pathname !== `/t/${saved.manifest.id}/edit`;
+    setState((s) => ({
       busy: false,
-      summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
+      summary: apart
+        ? t("“{title}” is ready. It's in Your tools.", {
+            title: saved.manifest.title,
+          })
+        : `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
       usage: result.usage,
       ...(result.cost ? { cost: result.cost } : {}),
       ...(result.cost?.paid && run.runId
         ? { costRun: run.runId, costPending: true }
         : {}),
+      ...(run.step === "auto_repair" && s.earlierCosts
+        ? { earlierCosts: s.earlierCosts }
+        : {}),
       ...(run.pick ? { pick: run.pick } : {}),
-    });
+    }));
     finishBuild(owner, run.historyId, {
       status: "done",
       toolId: saved.manifest.id,
@@ -460,7 +549,7 @@ export function useGeneration(deps: GenerationDeps) {
     });
     // Left the Workshop meanwhile: the build is saved, but there is no preview here to run it, and
     // watching would time out and count as a failed delivery.
-    if (!mounted.current) return;
+    if (!mounted.current || apart) return;
     deps.show(saved);
     deps.watch((outcome) => {
       report.settle(outcome, run.attempt, MAX_REPAIRS);
@@ -483,7 +572,8 @@ export function useGeneration(deps: GenerationDeps) {
   async function collect(
     entry: BuildEntry & { run: NonNullable<BuildEntry["run"]> },
   ) {
-    const generator = ai.toolGenerator();
+    // Whoever pays now, and whatever is left: this one was accepted when it was sent.
+    const generator = ai.runLookup(entry.run.sentTo);
     if (!generator?.runStatus || abort.current) return;
     const controller = new AbortController();
     abort.current = controller;
@@ -511,8 +601,14 @@ export function useGeneration(deps: GenerationDeps) {
         runId: entry.run.id,
         historyId: entry.id,
         ...(entry.prompt ? { prompt: entry.prompt } : {}),
-        source: generator.kind === "free" ? ai.payer : generator.kind,
+        source:
+          generator.kind !== "free"
+            ? generator.kind
+            : result.cost?.paid
+              ? "credits"
+              : "free",
         path: "reconnect",
+        startedAt: entry.startedAt,
         ...(started ? { startedOn: started.path } : {}),
         // Entries saved before the step was recorded: a fix is counted as automatic.
         step: entry.run.step ?? stepFor(entry.mode, true),
@@ -546,6 +642,8 @@ export function useGeneration(deps: GenerationDeps) {
       if (running.current?.runId === entry.run.id) running.current = null;
       releaseRun();
       if (runningBuild(user.id, entry.run.id)) forgetRunningBuild(user.id);
+      // Its hold is settled now: what can pay may have changed.
+      if (generator.kind === "free") ai.refreshFree();
     }
   }
 
@@ -598,24 +696,27 @@ export function useGeneration(deps: GenerationDeps) {
               paused: true,
               error:
                 paused.code === CREDITS_SHORT_CODE
-                  ? "This build ran out of credits partway. Add credits, then Continue: it carries on from where it stopped."
+                  ? "There weren't enough credits left to finish this build. Add credits, then Continue: it carries on from where it stopped."
                   : "This build needs more credits than you have. Add credits, then Continue.",
             },
       );
   }, [user.id]);
 
   // Once AI is ready: anything left to collect from before a reload (only Worker requests have one).
-  const collected = useRef(false);
+  const collected = useRef<string | null>(null);
+  const canLookUp = ai.runLookup() !== null;
   useEffect(() => {
-    if (collected.current || !ai.ready || ai.toolSource === "none") return;
-    collected.current = true;
+    // The tool still loading would be drawn over the change collected for it.
+    if (deps.loading) return;
+    if (collected.current === user.id || !ai.ready || !canLookUp) return;
+    collected.current = user.id;
     // Not a build another tab of this browser is still waiting on (bug hunt O).
     void heldRuns().then((elsewhere) => {
       const [newest] = collectableBuilds(user.id, Date.now(), elsewhere);
       if (newest?.run)
         void latest.current.collect({ ...newest, run: newest.run });
     });
-  }, [ai.ready, ai.toolSource, user.id]);
+  }, [ai.ready, canLookUp, user.id, deps.loading]);
 
   function repair(
     errors: string[],
@@ -704,6 +805,7 @@ export function useGeneration(deps: GenerationDeps) {
       repair(errors, undefined, undefined, 1, editable, !editable.basedOn),
     cancel: () => {
       abort.current?.abort();
+      cancelledAt.current = Date.now();
       // After its stream broke the Worker keeps going: tell it to stop too.
       const run = running.current;
       if (run?.cancel) void run.cancel(run.runId);
@@ -717,7 +819,7 @@ export function useGeneration(deps: GenerationDeps) {
       if (!paused) return;
       // Nothing can run yet (the AI status is still loading, or no way to pay is set up): ask, and
       // keep the paused build for the next press instead of throwing it away.
-      if (!ai.toolGenerator()) {
+      if (!ai.toolGenerator(kindOf(paused.request.mode))) {
         ai.askForAi();
         return;
       }

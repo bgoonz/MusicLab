@@ -5,7 +5,9 @@ import {
   type SettingField,
   type SettingValues,
 } from "@practice-lab/protocol";
+import { useState } from "react";
 import { classes } from "../app/interaction/classes";
+import { settingWhileTyping } from "../ui/bounded-number";
 import { Card } from "../ui";
 import styles from "./SettingsForm.module.css";
 
@@ -19,6 +21,51 @@ interface SettingsFormProps {
   idPrefix: string;
   /** Leave out the form's own "Open with these settings" box: the page has its own switch (the Share panel). */
   toggle?: boolean;
+}
+
+/**
+ * A number that can be typed: digits outside the range stay on screen until the field is left. Clamping each
+ * keystroke turned a typed 120 into 300 (the lowest tempo is 40).
+ */
+function SettingNumber({
+  id,
+  field,
+  value,
+  onCommit,
+}: {
+  id: string;
+  field: Extract<SettingField, { type: "number" }>;
+  value: number;
+  /** Values outside the range are clamped by the form. */
+  onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      id={id}
+      type="number"
+      min={field.min}
+      max={field.max}
+      step={field.step ?? 1}
+      value={draft ?? String(value)}
+      onChange={(event) => {
+        const raw = event.target.value;
+        setDraft(raw);
+        const next = settingWhileTyping(raw, field);
+        if (next !== null && next !== value) onCommit(next);
+      }}
+      onBlur={() => {
+        setDraft(null);
+        // An emptied box keeps the number it had.
+        const next = Number(draft ?? "");
+        if (draft?.trim() && Number.isFinite(next) && next !== value)
+          onCommit(next);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+      }}
+    />
+  );
 }
 
 /** A form for a tool's declared settings, used to preset a drill. */
@@ -72,17 +119,11 @@ export function SettingsForm({
                     : ""}
                 </span>
                 {field.type === "number" && (
-                  <input
+                  <SettingNumber
                     id={id}
-                    type="number"
-                    min={field.min}
-                    max={field.max}
-                    step={field.step ?? 1}
+                    field={field}
                     value={Number(value)}
-                    onChange={(event) =>
-                      event.target.value !== "" &&
-                      set(field.key, Number(event.target.value))
-                    }
+                    onCommit={(next) => set(field.key, next)}
                   />
                 )}
                 {field.type === "select" && (

@@ -7,7 +7,6 @@
   border: 1px solid transparent;
   background: transparent;
   padding: var(--space-0) var(--space-1h);
-  margin-left: calc(-1 * var(--space-1h));
   border-radius: var(--radius-sm);
   width: min(560px, 100%);
 }
@@ -63,10 +62,19 @@
   max-width: 360px;
 }
 @media (max-width: 720px) {
+  /* Two rows: number, name and minutes; then the arrows and Remove. */
+  .drill-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   .drill-head strong {
     min-width: 0;
-    flex-basis: 100%;
-    order: -1;
+  }
+  .drill-head > :global(.row) {
+    grid-column: 1 / -1;
+  }
+  .drill-head > :global(.row) > :last-child {
+    margin-left: auto;
   }
   .add-drill {
     max-width: none;
@@ -76,4 +84,12 @@
     width: 100%;
     font-size: var(--text-xl);
   }
+  /* Start, Share and Delete stay on one line. */
+  .routine-actions button {
+    padding-inline: var(--space-3);
+  }
+}
+/* Holds the Share button, laid out as if it stood in the row itself; takes no room without one. */
+.share-place {
+  display: contents;
 }

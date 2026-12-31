@@ -1,3 +1,4 @@
+import { digitKey } from "@practice-lab/protocol";
 import { Note } from "tonal";
 import type { Clef } from "../../score/notation";
 import { announce } from "../announce";
@@ -410,9 +411,10 @@ export function staffInput({ notation }: Pick<Deps, "notation">) {
         handled();
         return this.#addPitch("B4", false);
       }
-      if (key in LENGTH_KEYS) {
+      const digit = digitKey(event);
+      if (digit && digit in LENGTH_KEYS) {
         handled();
-        return this.#setLength(LENGTH_KEYS[key]!, this.#dotted);
+        return this.#setLength(LENGTH_KEYS[digit]!, this.#dotted);
       }
       switch (key) {
         case "ArrowUp":

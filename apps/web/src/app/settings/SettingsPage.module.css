@@ -142,6 +142,14 @@
   bottom: var(--space-3);
   box-shadow: var(--shadow-pop);
 }
+/* Above the app's tab bar, wherever that shows (TabBar.module.css). */
+@media (max-width: 960px), (max-height: 500px) {
+  :global(html.native-app) .settings-status {
+    bottom: calc(
+      var(--tab-bar-height) + env(safe-area-inset-bottom) + var(--space-3)
+    );
+  }
+}
 @media (max-width: 720px) {
   .settings-layout {
     grid-template-columns: 1fr;
@@ -321,4 +329,11 @@
   .sound-list label {
     grid-column: 1 / -1;
   }
+}
+/* No AI: the box beside its text, whose lines all start at the same edge. */
+.ai-off {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
 }

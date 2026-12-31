@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { classes } from "../app/interaction/classes";
+import { explainError } from "../app/load-state";
 import { Button, Card, Field } from "../ui";
 import { msg, t } from "../i18n";
 import styles from "./CommunityPage.module.css";
@@ -41,7 +42,7 @@ export function ReportForm({
     } catch (e) {
       setError(
         t("Couldn't send the report: {message}", {
-          message: (e as Error).message,
+          message: explainError(e),
         }),
       );
       setBusy(false);

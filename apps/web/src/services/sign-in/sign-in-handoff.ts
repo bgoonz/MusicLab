@@ -1,4 +1,5 @@
 import { apiFetch } from "@practice-lab/protocol";
+import { t } from "../../i18n";
 import type { AppUser, AuthService } from "./auth";
 
 /**
@@ -110,7 +111,10 @@ export type HandoffOutcome =
 
 /** The question when the browser is signed in to another account. */
 export function switchQuestion(current: AppUser): string {
-  return `You're signed in here as ${current.name}. Switch to the account you use in the Practice Lab app?`;
+  return t(
+    "You're signed in here as {name}. Switch to the account you use in the Practice Lab app?",
+    { name: current.name },
+  );
 }
 
 /**

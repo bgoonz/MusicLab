@@ -17,6 +17,10 @@ export interface FileEntry {
   modified: number;
   /** In the musician's cloud and not on this device yet: opening it downloads it. */
   away?: boolean;
+  /** With sync: the musician's cloud doesn't have it as it is here, so deleting it here can't be undone. */
+  unsent?: boolean;
+  /** It went from the musician's cloud, and this copy stayed. */
+  kept?: boolean;
 }
 
 export interface FolderEntry {
@@ -55,8 +59,17 @@ export interface FileStore {
    * hold an empty folder (the phone apps' plugin), and the page then offers no New folder.
    */
   makeFolder?(path: readonly string[]): Promise<void>;
+  /** Removes a folder only while nothing at all is in it, and then the empty ones it was in. Missing like makeFolder. */
+  dropIfEmpty?(path: readonly string[]): Promise<void>;
+  /**
+   * Puts these bytes in place of the file's own, all at once: until they are all there, the old ones are. Throws when the file
+   * isn't the one given any more. Missing where files can't be replaced like that.
+   */
+  replace?(file: FileEntry, blob: Blob): Promise<FileEntry>;
   /** Deletes a file, or a folder with everything in it. */
   remove(entry: Entry): Promise<void>;
+  /** Deletes a `kept` file and returns what puts it back, still kept. It is read into memory first. */
+  removeKept?(file: FileEntry): Promise<() => Promise<void>>;
   /** Files here are also in the musician's cloud, so a delete reaches it (sync/cloud-store.ts). */
   readonly synced?: boolean;
   /** Which cloud that is. */
@@ -73,10 +86,12 @@ export interface FileStore {
 export class NameError extends Error {}
 
 /**
- * A name a store will write: not empty, not "." or "..", no slashes or control characters. The stores call
- * it on every name and folder they're given, so a path can never leave My files.
+ * The name of something already in My files, exactly as it is there: a file from another program may begin or end
+ * with a space, and " Take.m4a" isn't "Take.m4a". Refused when it is empty, "." or "..", or has slashes or control
+ * characters. The stores call it (or checkName) on every name and folder they're given, so a path can never leave
+ * My files.
  */
-export function checkName(name: string): string {
+export function ownName(name: string): string {
   const trimmed = name.trim();
   if (
     !trimmed ||
@@ -85,18 +100,23 @@ export function checkName(name: string): string {
     /[\\/:\u0000-\u001f\u007f]/.test(trimmed)
   )
     throw new NameError(t("“{name}” can't be used as a name.", { name }));
-  return trimmed;
+  return name;
+}
+
+/** A name a store will write: as ownName, without spaces around it. */
+export function checkName(name: string): string {
+  return ownName(name).trim();
 }
 
 export function checkPath(path: readonly string[]): string[] {
-  return path.map(checkName);
+  return path.map(ownName);
 }
 
-/** Same folder path, ignoring case (both disks the app writes to ignore it). */
+/** Same folder path, ignoring case and the two ways of writing é (both disks the app writes to ignore them). */
 export function samePath(a: readonly string[], b: readonly string[]): boolean {
+  const key = (part: string) => part.normalize("NFC").toLowerCase();
   return (
-    a.length === b.length &&
-    a.every((part, i) => part.toLowerCase() === b[i]!.toLowerCase())
+    a.length === b.length && a.every((part, i) => key(part) === key(b[i]!))
   );
 }
 

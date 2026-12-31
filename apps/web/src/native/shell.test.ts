@@ -19,6 +19,7 @@ vi.mock("@capacitor/keyboard", () => ({ Keyboard: {}, KeyboardStyle: {} }));
 vi.mock("@capacitor/splash-screen", () => ({ SplashScreen: {} }));
 const {
   appPathFor,
+  closeForBack,
   followKeyboard,
   KEYBOARD_OPEN,
   keyboardTakesSpace,
@@ -53,6 +54,46 @@ describe("links in the app", () => {
     expect(leavesApp("mailto:hello@example.com", "capacitor://localhost")).toBe(
       false,
     );
+  });
+});
+
+describe("Android's Back", () => {
+  /** A dialog; `heard` is what the code that opened it does with "cancel" (app/interaction/Modal.tsx stops it). */
+  const dialog = (heard?: (event: Event) => void) => {
+    const element = Object.assign(new EventTarget(), { close: vi.fn() });
+    if (heard) element.addEventListener("cancel", heard);
+    return element;
+  };
+  const page = (dialogs: unknown[], drawer = false) => ({
+    querySelectorAll: () => dialogs as never,
+    querySelector: () => (drawer ? {} : null) as never,
+    dispatchEvent: vi.fn(() => true),
+  });
+
+  it("tells the code that opened a dialog, as Escape does, and leaves the closing to it", () => {
+    const heard = vi.fn((event: Event) => event.preventDefault());
+    const open = dialog(heard);
+    expect(closeForBack(page([open]))).toBe(true);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(open.close).not.toHaveBeenCalled();
+  });
+
+  it("closes a dialog nobody listens to itself", () => {
+    const open = dialog();
+    expect(closeForBack(page([open]))).toBe(true);
+    expect(open.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes the question over a dialog, not the dialog under it", () => {
+    const under = vi.fn();
+    const over = vi.fn();
+    closeForBack(page([dialog(under), dialog(over)]));
+    expect(over).toHaveBeenCalledTimes(1);
+    expect(under).not.toHaveBeenCalled();
+  });
+
+  it("goes back a page when nothing is open", () => {
+    expect(closeForBack(page([]))).toBe(false);
   });
 });
 

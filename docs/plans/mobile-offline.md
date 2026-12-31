@@ -55,6 +55,9 @@ option 2 from that plan: a copy of the sandbox ships inside the app, on an origi
   Firestore's own `setDoc` waits for the server, which offline meant a tool's save never finished.
 - **Pending saves** are sent again when the connection comes back (`online`) and at start-up. A save is
   marked done only if nothing newer was saved meanwhile.
+- **Two devices:** a save that waited over 10 seconds is compared with the account first. If another device saved later, the best
+  of both is kept, with the newer one's settings (`withLateSave` in `services/account/move.ts`); a clear that waited then does nothing. Left: on a
+  connection that says it is there and isn't, Firestore queues the write itself and sends it as it is.
 - **Load** prefers a pending (newer) copy on the phone, then Firestore with a 4-second limit, then the last
   copy the phone saw.
 - Guests' progress was already only on the phone.

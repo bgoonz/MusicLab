@@ -1,3 +1,5 @@
+import { forgetPublishedIds } from "../library/published-ids";
+import { scrollBehavior } from "../app/interaction/motion";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useWarmAppCheck } from "../app/account/useWarmAppCheck";
 import { useServices } from "../app/services";
@@ -22,7 +24,7 @@ import {
 import type { ToolRecord, ToolVersionRecord } from "../services/tools/tools";
 import { RatingBadge } from "./Ratings";
 import { classes } from "../app/interaction/classes";
-import { Button, ButtonLink, Field, FieldRow } from "../ui";
+import { Button, ButtonLink, Field, FieldRow, TryAgain } from "../ui";
 import styles from "./PublishPanel.module.css";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { ActionError, useSignIn } from "../app/interaction/action";
@@ -62,6 +64,9 @@ export function PublishPanel({
   const [published, setPublished] = useState<PublishedTool | null | undefined>(
     undefined,
   );
+  // Whether it's published couldn't be read: Publish waits, as it may be published already.
+  const [unread, setUnread] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [summary, setSummary] = useState<RatingSummary | null>(null);
   const [open, setOpen] = useState(openRequest > 0);
   const box = useRef<HTMLElement>(null);
@@ -69,10 +74,13 @@ export function PublishPanel({
     if (openRequest > 0) setOpen(true);
   }, [openRequest]);
   // Once it has drawn (it reads whether the tool is published first), scroll it into view.
-  const drawn = published !== undefined;
+  const drawn = published !== undefined || unread;
   useEffect(() => {
     if (openRequest > 0 && drawn)
-      box.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box.current?.scrollIntoView({
+        block: "center",
+        behavior: scrollBehavior(),
+      });
   }, [openRequest, drawn]);
   // Publishing runs a check on the Worker, which needs an App Check token.
   useWarmAppCheck(open && !user.isGuest);
@@ -94,6 +102,7 @@ export function PublishPanel({
       .then((entry) => {
         if (!live) return;
         setPublished(entry);
+        setUnread(false);
         // "Publish version N instead" sends these too: what was chosen last time stays.
         if (entry) {
           setName(entry.ownerName);
@@ -105,11 +114,15 @@ export function PublishPanel({
             .then((s) => live && setSummary(s));
         }
       })
-      .catch(() => live && setPublished(null));
+      .catch(() => {
+        if (!live) return;
+        setPublished(undefined);
+        setUnread(true);
+      });
     return () => {
       live = false;
     };
-  }, [community, id]);
+  }, [community, id, attempt]);
 
   // A warning or ban from the admins, so the publisher knows why (the rules enforce a ban).
   useEffect(() => {
@@ -123,7 +136,7 @@ export function PublishPanel({
     };
   }, [db, user]);
 
-  if (published === undefined) return null;
+  if (!drawn) return null;
 
   // On a tool's page the panel is a small card; in the workshop it sits on its own line.
   const frame = inline ? "publish-inline" : "ui-card pad-sm";
@@ -162,6 +175,22 @@ export function PublishPanel({
       </>
     );
   }
+
+  if (published === undefined)
+    return (
+      <div
+        ref={box as Ref<HTMLDivElement>}
+        className={c(frame)}
+        data-testid="publish-panel"
+      >
+        <div className={c("row publish-closed")}>
+          <span className={c("muted small")}>
+            {t("Couldn't check whether this tool is published.")}
+          </span>
+          <TryAgain onRetry={() => setAttempt((n) => n + 1)} />
+        </div>
+      </div>
+    );
 
   const warning =
     moderation?.status === "warned"
@@ -214,6 +243,7 @@ export function PublishPanel({
           .catch(() => {});
       }
       setPublished(entry);
+      forgetPublishedIds(community, user.id);
       setOpen(false);
       setState({ kind: "idle" });
       onChange?.();
@@ -253,6 +283,7 @@ export function PublishPanel({
     // A failure is said and Unpublish works again; it used to stay busy (pass 3, E-14).
     try {
       await community.unpublish(id);
+      forgetPublishedIds(community, user.id);
     } catch (error) {
       setState({
         kind: "error",
@@ -264,6 +295,12 @@ export function PublishPanel({
     setState({ kind: "idle" });
     onChange?.();
   }
+
+  const warningNote = warning && (
+    <p className={c("small error")} role="status" data-testid="publish-warning">
+      {t("Note from the admins: {warning}", { warning })}
+    </p>
+  );
 
   return (
     <div
@@ -295,6 +332,7 @@ export function PublishPanel({
           >
             {t("View in community")}
           </ButtonLink>
+          {published.version !== version.number && warningNote}
           {published.version !== version.number && (
             <Button
               disabled={state.kind === "busy"}
@@ -330,15 +368,7 @@ export function PublishPanel({
               title={<strong>{version.tool.manifest.title}</strong>}
             />
           </p>
-          {warning && (
-            <p
-              className={c("small error")}
-              role="status"
-              data-testid="publish-warning"
-            >
-              {t("Note from the admins: {warning}", { warning })}
-            </p>
-          )}
+          {warningNote}
           <Field label={t("Show my name as")} className={c("name-field")}>
             <input
               type="text"

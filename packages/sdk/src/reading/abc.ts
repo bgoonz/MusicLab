@@ -1,5 +1,11 @@
 import { LIMITS_EXCERPT } from "@practice-lab/protocol";
-import { keyFromFifths, type Clef, type MelodyInput, type MelodyNote, type Meter } from "./passage";
+import {
+  keyFromFifths,
+  type Clef,
+  type MelodyInput,
+  type MelodyNote,
+  type Meter,
+} from "./passage";
 
 /**
  * Read the melody of an ABC tune (https://abcnotation.com/wiki/abc:standard:v2.1): the first tune
@@ -11,16 +17,49 @@ import { keyFromFifths, type Clef, type MelodyInput, type MelodyNote, type Meter
  * symbols, decorations, lyrics and other voices are skipped.
  */
 
-const LETTER_SEMITONE: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const LETTER_SEMITONE: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
 const SHARP_ORDER = "FCGDAEB";
 const MAJOR_FIFTHS: Record<string, number> = {
-  C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, "F#": 6, "C#": 7,
+  C: 0,
+  G: 1,
+  D: 2,
+  A: 3,
+  E: 4,
+  B: 5,
+  "F#": 6,
+  "C#": 7,
   // Tonics only minor keys and modes use: G#m is 8 - 3 = 5 sharps. (A major key on one wraps to its flat twin.)
-  "G#": 8, "D#": 9, "A#": 10,
-  F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
+  "G#": 8,
+  "D#": 9,
+  "A#": 10,
+  F: -1,
+  Bb: -2,
+  Eb: -3,
+  Ab: -4,
+  Db: -5,
+  Gb: -6,
+  Cb: -7,
 };
 const MODE_SHIFT: Record<string, number> = {
-  "": 0, maj: 0, ion: 0, m: -3, min: -3, aeo: -3, dor: -2, phr: -4, lyd: 1, mix: -1, loc: -5,
+  "": 0,
+  maj: 0,
+  ion: 0,
+  m: -3,
+  min: -3,
+  aeo: -3,
+  dor: -2,
+  phr: -4,
+  lyd: 1,
+  mix: -1,
+  loc: -5,
 };
 
 export interface AbcMelody extends MelodyInput {
@@ -46,26 +85,41 @@ function parseMeter(text: string): Meter | null {
     .split("+")
     .reduce((sum, n) => sum + Number(n), 0);
   const unit = Number(match[2]);
-  if (![1, 2, 4, 8, 16, 32].includes(unit) || beats < 1 || beats > 32) return null;
+  if (![1, 2, 4, 8, 16, 32].includes(unit) || beats < 1 || beats > 32)
+    return null;
   return { beats, unit: unit as Meter["unit"] };
 }
 
 /** Key signature (fifths), a key name for display and the clef, from a K: field. */
-export function parseAbcKey(text: string): { fifths: number; key: string | null; minor: boolean; clef: Clef; extra: Record<string, string> } {
+export function parseAbcKey(text: string): {
+  fifths: number;
+  key: string | null;
+  minor: boolean;
+  clef: Clef;
+  extra: Record<string, string>;
+} {
   const t = text.trim();
   const clefMatch = /(?:clef\s*=\s*)?\b(treble|bass|alto|tenor)\b/i.exec(t);
   const clef = (clefMatch?.[1]?.toLowerCase() as Clef | undefined) ?? "treble";
-  const head = t.replace(/\b\w+\s*=\s*\S+/g, "").replace(/\b(treble|bass|alto|tenor)\b/gi, "").trim();
+  const head = t
+    .replace(/\b\w+\s*=\s*\S+/g, "")
+    .replace(/\b(treble|bass|alto|tenor)\b/gi, "")
+    .trim();
   const extra: Record<string, string> = {};
-  if (!head || /^none$/i.test(head)) return { fifths: 0, key: null, minor: false, clef, extra };
-  if (/^(HP|Hp)$/.test(head)) return { fifths: 2, key: "D", minor: false, clef, extra };
+  if (!head || /^none$/i.test(head))
+    return { fifths: 0, key: null, minor: false, clef, extra };
+  if (/^(HP|Hp)$/.test(head))
+    return { fifths: 2, key: "D", minor: false, clef, extra };
   const match = /^([A-G])([#b]?)\s*([A-Za-z]*)\s*(.*)$/.exec(head);
   if (!match) return { fifths: 0, key: "C", minor: false, clef, extra };
   const tonic = match[1]! + match[2]!;
   const modeWord = match[3]!.toLowerCase();
-  const mode = modeWord.startsWith("m") && !modeWord.startsWith("mix") && !modeWord.startsWith("maj")
-    ? "m"
-    : modeWord.slice(0, 3);
+  const mode =
+    modeWord.startsWith("m") &&
+    !modeWord.startsWith("mix") &&
+    !modeWord.startsWith("maj")
+      ? "m"
+      : modeWord.slice(0, 3);
   let fifths = (MAJOR_FIFTHS[tonic] ?? 0) + (MODE_SHIFT[mode] ?? 0);
   // Explicit accidentals after the key ("K:D ^c") are kept as extra signature marks.
   for (const acc of (match[4] ?? "").split(/\s+/)) {
@@ -79,10 +133,20 @@ export function parseAbcKey(text: string): { fifths: number; key: string | null;
 }
 
 function signatureFor(fifths: number, extra: Record<string, string>) {
-  const sig: Record<string, number> = { C: 0, D: 0, E: 0, F: 0, G: 0, A: 0, B: 0 };
+  const sig: Record<string, number> = {
+    C: 0,
+    D: 0,
+    E: 0,
+    F: 0,
+    G: 0,
+    A: 0,
+    B: 0,
+  };
   if (fifths > 0) for (const l of SHARP_ORDER.slice(0, fifths)) sig[l] = 1;
-  if (fifths < 0) for (const l of [...SHARP_ORDER].reverse().slice(0, -fifths)) sig[l] = -1;
-  for (const [letter, acc] of Object.entries(extra)) sig[letter] = acc === "^" ? 1 : acc === "_" ? -1 : 0;
+  if (fifths < 0)
+    for (const l of [...SHARP_ORDER].reverse().slice(0, -fifths)) sig[l] = -1;
+  for (const [letter, acc] of Object.entries(extra))
+    sig[letter] = acc === "^" ? 1 : acc === "_" ? -1 : 0;
   return sig;
 }
 
@@ -109,6 +173,12 @@ export function parseAbc(source: string): AbcMelody {
   const dropped = new Set<string>();
   let voice: string | null = null;
   let firstVoice: string | null = null;
+  const setVoice = (value: string) => {
+    voice = value.trim().split(/\s+/)[0] ?? "";
+    firstVoice ??= voice;
+    if (voice !== firstVoice)
+      dropped.add("other voices (only the first is read)");
+  };
 
   for (const raw of tune) {
     const line = raw.replace(/(^|[^\\])%.*$/, "$1");
@@ -122,38 +192,52 @@ export function parseAbc(source: string): AbcMelody {
         if (m && !inBody) {
           meter = m;
           meterSet = true;
-        }
+        } else if (
+          m &&
+          (voice === null || voice === firstVoice) &&
+          (m.beats !== meter.beats || m.unit !== meter.unit)
+        )
+          dropped.add("meter changes (the first meter is kept)");
       } else if (name === "L") {
         // A new note length partway through applies from there on, like an inline [L:…], not to the notes before it.
         if (!inBody) unit = parseFraction(value) ?? unit;
-        else if (voice === null || voice === firstVoice) body.push(`[L:${value.trim()}]`);
-      }
-      else if (name === "Q" && !inBody) {
+        else if (voice === null || voice === firstVoice)
+          body.push(`[L:${value.trim()}]`);
+      } else if (name === "Q" && !inBody) {
         const q = /(?:(\d+)\s*\/\s*(\d+)\s*=\s*)?(\d+)/.exec(value);
-        if (q) tempo = Number(q[3]) * (q[1] ? (4 * Number(q[1])) / Number(q[2]) : 1);
+        if (q)
+          tempo = Number(q[3]) * (q[1] ? (4 * Number(q[1])) / Number(q[2]) : 1);
       } else if (name === "K" && !inBody) {
         keyInfo = parseAbcKey(value);
         inBody = true;
+        // The header's V: lines only list the voices: none of them is being written yet.
+        voice = null;
       } else if (name === "K" && inBody) {
-        dropped.add("key changes after the start (the first key is kept)");
+        // From here on, like an inline [K:…].
+        if (voice === null || voice === firstVoice)
+          body.push(`[K:${value.trim()}]`);
       } else if (name === "V") {
-        const id = value.trim().split(/\s+/)[0] ?? "";
-        if (firstVoice === null) firstVoice = id;
-        voice = id;
-        if (id !== firstVoice) dropped.add("other voices (only the first is read)");
+        setVoice(value);
       } else if (name === "w" || name === "W") dropped.add("lyrics");
       continue;
     }
     if (!inBody) continue;
-    if (voice !== null && voice !== firstVoice) continue;
-    // Inline voice switches ([V:2]) inside a line.
-    body.push(line);
+    // Inline voice switches ([V:2]) inside a line: what follows each belongs to that voice.
+    line.split(/\[V:([^\]]*)\]/).forEach((piece, i) => {
+      if (i % 2) setVoice(piece);
+      else if (piece && (voice === null || voice === firstVoice))
+        body.push(piece);
+    });
   }
-  if (!inBody) throw new Error("This isn't an ABC tune: it needs a K: (key) line before the notes.");
-  if (unit === null) unit = !meterSet || meter.beats / meter.unit >= 0.75 ? 1 / 8 : 1 / 16;
+  if (!inBody)
+    throw new Error(
+      "This isn't an ABC tune: it needs a K: (key) line before the notes.",
+    );
+  if (unit === null)
+    unit = !meterSet || meter.beats / meter.unit >= 0.75 ? 1 / 8 : 1 / 16;
 
   const quartersPer = () => unit! * 4;
-  const sig = signatureFor(keyInfo.fifths, keyInfo.extra);
+  let sig = signatureFor(keyInfo.fifths, keyInfo.extra);
   let barAcc: Record<string, number> = {};
   const notes: MelodyNote[] = [];
   const barStarts: number[] = [];
@@ -167,6 +251,13 @@ export function parseAbc(source: string): AbcMelody {
   let lastPitch: { where: string; alter: number } | null = null;
   const all = body.join("\n");
   let i = 0;
+
+  /** Played once: every ending is skipped but the last. */
+  const anotherEnding = (n: number) => {
+    // Not in a later section, which starts with a repeat sign or an ending 1 of its own.
+    const section = all.slice(i).split(/[[|]1|\|:|::/, 1)[0]!;
+    return new RegExp(`[[|]${n + 1}`).test(section);
+  };
 
   const readLength = () => {
     const m = /^(\d*)(\/+)?(\d*)/.exec(all.slice(i))!;
@@ -246,8 +337,7 @@ export function parseAbc(source: string): AbcMelody {
       const ending = /(\d)$/.exec(token);
       if (ending) {
         dropped.add("repeats (played once)");
-        // Played once: a first ending is skipped and the last one kept.
-        skipping = Number(ending[1]) === 1 && /\[2|\|2|:\|2/.test(all.slice(i));
+        skipping = anotherEnding(Number(ending[1]));
       } else if (/\|\]|\|\||:\||\|:|\[\|/.test(token)) skipping = false;
       bar();
       continue;
@@ -256,15 +346,27 @@ export function parseAbc(source: string): AbcMelody {
     if (endingBracket) {
       i += endingBracket[0].length;
       dropped.add("repeats (played once)");
-      skipping = endingBracket[1] === "1" && /\[2|\|2|:\|2/.test(all.slice(i));
+      skipping = anotherEnding(Number(endingBracket[1]));
       continue;
     }
     if (c === "[" && /^\[[A-Za-z]:/.test(rest)) {
       const close = all.indexOf("]", i);
       const inline = all.slice(i + 1, close < 0 ? all.length : close);
-      if (inline.startsWith("L:")) unit = parseFraction(inline.slice(2)) ?? unit;
-      if (inline.startsWith("K:")) dropped.add("key changes after the start (the first key is kept)");
-      if (inline.startsWith("M:")) dropped.add("meter changes (the first meter is kept)");
+      if (inline.startsWith("L:"))
+        unit = parseFraction(inline.slice(2)) ?? unit;
+      if (inline.startsWith("K:")) {
+        dropped.add(
+          "key changes after the start (the first key signature is kept)",
+        );
+        // The notes are the new key's all the same. A K: may name only a clef.
+        const value = inline.slice(2);
+        if (/^\s*([A-G]|HP|Hp|none)/.test(value)) {
+          const key = parseAbcKey(value);
+          sig = signatureFor(key.fifths, key.extra);
+        }
+      }
+      if (inline.startsWith("M:"))
+        dropped.add("meter changes (the first meter is kept)");
       i = close < 0 ? all.length : close + 1;
       continue;
     }
@@ -291,7 +393,10 @@ export function parseAbc(source: string): AbcMelody {
       i += t[0].length;
       const p = Number(t[1]);
       const compound = meter.beats % 3 === 0 && meter.beats > 3;
-      const q = t[2] ? Number(t[2]) : ({ 2: 3, 3: 2, 4: 3, 6: 2, 8: 3 } as Record<number, number>)[p] ?? (compound ? 3 : 2);
+      const q = t[2]
+        ? Number(t[2])
+        : (({ 2: 3, 3: 2, 4: 3, 6: 2, 8: 3 } as Record<number, number>)[p] ??
+          (compound ? 3 : 2));
       tuplet = { left: t[3] ? Number(t[3]) : p, factor: q / p };
       continue;
     }
@@ -301,6 +406,7 @@ export function parseAbc(source: string): AbcMelody {
       const inner = all.slice(i + 1, close < 0 ? all.length : close);
       let top: number | null = null;
       let length: number | null = null;
+      let tied = false; // a tie written on the top note, inside the chord
       i += 1;
       while (i < (close < 0 ? all.length : close)) {
         const p = pitchAt();
@@ -310,13 +416,18 @@ export function parseAbc(source: string): AbcMelody {
         }
         const l = readLength();
         if (length === null) length = l;
-        top = top === null ? p : Math.max(top, p);
-        if (all[i] === "-") i++;
+        const tie = all[i] === "-";
+        if (tie) i++;
+        if (top === null || p > top) {
+          top = p;
+          tied = tie;
+        }
       }
       if (inner.trim()) dropped.add("chords (the top note is kept)");
       i = close < 0 ? all.length : close + 1;
       const outer = /^\d|^\//.test(all.slice(i)) ? readLength() : 1;
       if (top !== null) addNote(top, (length ?? 1) * outer);
+      if (tied) tieNext = true;
       if (all[i] === "-") {
         tieNext = true;
         i++;
@@ -335,7 +446,9 @@ export function parseAbc(source: string): AbcMelody {
       const count = bars ? Number(bars[0]) : 1;
       // "Z999999999" would otherwise count out a billion bars.
       if (count > LIMITS_EXCERPT.measures)
-        throw new Error(`This ABC tune has a rest of ${count} bars; at most ${LIMITS_EXCERPT.measures} can be read.`);
+        throw new Error(
+          `This ABC tune has a rest of ${count} bars; at most ${LIMITS_EXCERPT.measures} can be read.`,
+        );
       for (let b = 0; b < count; b++) {
         if (!skipping) time += (meter.beats * 4) / meter.unit;
         if (b < count - 1) bar();
@@ -374,7 +487,10 @@ export function parseAbc(source: string): AbcMelody {
     key: keyInfo.key,
     tempo,
     notes,
-    barStarts: lastBar !== undefined && lastBar >= time - 1e-6 ? barStarts.slice(0, -1) : barStarts,
+    barStarts:
+      lastBar !== undefined && lastBar >= time - 1e-6
+        ? barStarts.slice(0, -1)
+        : barStarts,
     length: time,
     dropped: [...dropped],
   };

@@ -165,13 +165,44 @@ const localDay = (time: number) => {
 };
 
 /**
- * Group entries by day, newest first. An entry is "new" if it's newer than `lastSeen` (when you
- * last opened the change log; null the first time, when nothing is new), and "recent" within
- * `recentDays` of `now`.
+ * What this browser has shown of the change log: the commits themselves, since work can land days after
+ * its commits were made. Before 30 December it was the newest commit's time. Null the first time.
+ */
+export type SeenChanges = ReadonlySet<string> | number | null;
+
+/** git makes the short hashes longer as the project grows. */
+const seenKey = (hash: string) => hash.slice(0, 7);
+
+export function readSeenChanges(stored: string | null): SeenChanges {
+  if (!stored) return null;
+  const time = Number(stored);
+  if (Number.isFinite(time)) return time > 0 ? time : null;
+  return new Set(stored.split(" "));
+}
+
+/** What to keep once `entries` have been shown. An older build in another tab doesn't undo a newer one. */
+export function addSeenChanges(
+  stored: string | null,
+  entries: readonly ChangeEntry[],
+): string {
+  const before = readSeenChanges(stored);
+  return [
+    ...new Set([
+      ...entries.map((entry) => seenKey(entry.hash)),
+      ...(before instanceof Set ? before : []),
+    ]),
+  ]
+    .slice(0, 1000)
+    .join(" ");
+}
+
+/**
+ * Group entries by day, newest first. An entry is "new" if `lastSeen` doesn't have it (null the first
+ * time, when nothing is new), and "recent" within `recentDays` of `now`.
  */
 export function groupChanges(
   entries: readonly ChangeEntry[],
-  options: { now: number; lastSeen: number | null; recentDays?: number },
+  options: { now: number; lastSeen: SeenChanges; recentDays?: number },
 ): ChangeDay[] {
   const recentSince = options.now - (options.recentDays ?? 7) * 86_400_000;
   const days = new Map<string, ChangeDay>();
@@ -181,7 +212,10 @@ export function groupChanges(
   for (const entry of sorted) {
     const time = Date.parse(entry.date);
     if (Number.isNaN(time)) continue;
-    const isNew = options.lastSeen !== null && time > options.lastSeen;
+    const seen = options.lastSeen;
+    const isNew =
+      seen !== null &&
+      (typeof seen === "number" ? time > seen : !seen.has(seenKey(entry.hash)));
     const recent = time >= recentSince;
     const key = localDay(time);
     let day = days.get(key);

@@ -286,6 +286,17 @@ describe("the automatic sound check", () => {
     expect(tool.context.resumed).toBe(1);
   });
 
+  it("says so when the microphone goes away half way", async () => {
+    await use("Headphones");
+    loudness = () => 0;
+    setTimeout(() => (FakeBroker.made[0]!.open = false), 900);
+    const { result } = await check();
+    expect(result).toMatchObject({
+      ok: "threw",
+      message: "The microphone was disconnected.",
+    });
+  });
+
   it("stops when asked, and a skipped output isn't asked about again", async () => {
     await use("Headphones");
     const stop = new AbortController();

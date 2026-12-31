@@ -9,6 +9,9 @@ const store = new Map<string, Record<string, unknown>>();
 const DELETE = Symbol("deleteField");
 let auto = 0;
 const reads = vi.fn();
+/** Offline: a write is applied here at once, and its promise never settles. */
+let offline = false;
+const answered = () => (offline ? new Promise<void>(() => {}) : undefined);
 
 type Ref = { path: string; id: string };
 type Col = { col: string };
@@ -62,10 +65,13 @@ vi.mock("firebase/firestore", () => {
       }
       return { docs };
     },
-    updateDoc: async (ref: Ref, fields: Record<string, unknown>) =>
-      apply(ref.path, fields),
+    updateDoc: async (ref: Ref, fields: Record<string, unknown>) => {
+      apply(ref.path, fields);
+      await answered();
+    },
     deleteDoc: async (ref: Ref) => {
       store.delete(ref.path);
+      await answered();
     },
     setDoc: async (ref: Ref, data: Record<string, unknown>) => {
       store.set(ref.path, structuredClone(data));
@@ -89,6 +95,7 @@ vi.mock("firebase/firestore", () => {
         },
         commit: async () => {
           for (const op of ops) op();
+          await answered();
         },
       };
     },
@@ -212,5 +219,35 @@ describe("Recently deleted (Firestore)", () => {
     ).toMatchObject([{ id: "new-one" }]);
     expect([...store.keys()].some((p) => p.includes("old-one"))).toBe(false);
     expect((await tools.listDeleted()).map((t) => t.id)).toEqual(["new-one"]);
+  });
+});
+
+describe("offline (Firestore)", () => {
+  it("goes on once each write is queued, and still waits for the server where that matters", async () => {
+    store.clear();
+    offline = true;
+    try {
+      const tools = new FirestoreToolRepository({} as never, "uid-1", 5);
+      const add = (label: string) =>
+        tools.addVersion({ tool: tool("drill-1"), label, kind: "created" });
+      await add("v1");
+      const { version } = await add("v2");
+      await tools.keepOnly("drill-1", version.id);
+      expect(await tools.versions("drill-1")).toHaveLength(1);
+      await tools.trash("drill-1");
+      await tools.restore("drill-1");
+      expect(await tools.get("drill-1")).not.toBeNull();
+      let saved = false;
+      void tools
+        .untilSaved()
+        .trash("drill-1")
+        .then(() => (saved = true));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(saved).toBe(false);
+      await tools.remove("drill-1");
+      expect(store.size).toBe(0);
+    } finally {
+      offline = false;
+    }
   });
 });

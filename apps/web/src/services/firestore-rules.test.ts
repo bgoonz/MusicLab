@@ -11,6 +11,7 @@ import {
   collectionGroup,
   connectFirestoreEmulator,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -32,6 +33,7 @@ import {
   firestoreSwapCard,
   swapPictures,
 } from "../admin/pictures/picture-swap";
+import { addAdmin, readAdmins, removeAdmin } from "../admin/people/admin-list";
 import {
   loadRatings,
   saveRating,
@@ -60,9 +62,17 @@ import { createAccountStorage } from "./firestore";
 import {
   addSegment,
   addSignal,
+  claimSession,
   createRoom,
   deleteMyRooms,
+  endRoom,
   joinRoom,
+  listMyRooms,
+  newSessionId,
+  releaseSession,
+  setAnswer,
+  setOffer,
+  setRecordingBy,
 } from "./lessons/live";
 import { deleteSentRecaps } from "./practice/shared-routines";
 
@@ -73,8 +83,13 @@ const apps: FirebaseApp[] = [];
 const dbs: Firestore[] = [];
 
 /** A Firestore client as `uid` (signed in), or as a guest (null). */
-/** Signed in just now, unless `minutesAgo` says otherwise. */
-function as(uid: string | null, email?: string, minutesAgo = 0): Firestore {
+/** Signed in just now with Google, unless `minutesAgo` and `provider` say otherwise ("custom": from a sign-in link). */
+function as(
+  uid: string | null,
+  email?: string,
+  minutesAgo = 0,
+  provider: "google.com" | "custom" = "google.com",
+): Firestore {
   const app = initializeApp(
     { projectId: PROJECT, apiKey: "demo-key" },
     `rules-${uid ?? "guest"}-${apps.length}`,
@@ -91,6 +106,7 @@ function as(uid: string | null, email?: string, minutesAgo = 0): Firestore {
           mockUserToken: {
             user_id: uid,
             auth_time: Math.floor(Date.now() / 1000) - minutesAgo * 60,
+            firebase: { sign_in_provider: provider, identities: {} },
             ...(email ? { email, email_verified: true } : {}),
           },
         }
@@ -101,7 +117,10 @@ function as(uid: string | null, email?: string, minutesAgo = 0): Firestore {
 }
 
 /** An admin added on the admin page (admin/config.adminEmails), seeded past the rules. */
-async function listedAdmin(minutesAgo = 0) {
+async function listedAdmin(
+  minutesAgo = 0,
+  provider: "google.com" | "custom" = "google.com",
+) {
   const email = "admin@example.test";
   const response = await fetch(
     `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/admin/config`,
@@ -119,7 +138,7 @@ async function listedAdmin(minutesAgo = 0) {
     },
   );
   expect(response.ok).toBe(true);
-  return as("the-admin", email, minutesAgo);
+  return as("the-admin", email, minutesAgo, provider);
 }
 
 /** The least a published tool's manifest holds. */
@@ -558,6 +577,47 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
     await denied(deleteDoc(standing(stale)));
     await deleteDoc(standing(fresh));
     await deleteDoc(entry(fresh));
+  });
+
+  it("a session from a sign-in link is never a fresh one for an admin's sensitive writes", async () => {
+    const linked = await listedAdmin(0, "custom");
+    await seed("community/bob-drill", { ownerId: OTHER, title: "Drill" });
+    const config = doc(linked, "admin", "config");
+    await denied(
+      setDoc(config, { adminEmails: ["b@example.test"] }, { merge: true }),
+    );
+    await denied(deleteDoc(config));
+    await denied(
+      setDoc(doc(linked, "moderation", OTHER), {
+        uid: OTHER,
+        status: "banned",
+        note: "Spam",
+        by: "admin@example.test",
+        at: Date.now(),
+      }),
+    );
+    await denied(deleteDoc(doc(linked, "community", "bob-drill")));
+    // It is still an admin's session for everything else.
+    expect((await getDoc(config)).exists()).toBe(true);
+  });
+
+  it("adding or removing an admin leaves what another admin did meanwhile alone", async () => {
+    const mine = await listedAdmin();
+    const theirs = await listedAdmin();
+    await addAdmin(mine, "c@example.test");
+    // Both have the list open, with C in it.
+    expect(await readAdmins(mine)).toContain("c@example.test");
+    expect(await readAdmins(theirs)).toContain("c@example.test");
+    await removeAdmin(mine, "c@example.test");
+    expect(await addAdmin(theirs, "d@example.test")).toEqual([
+      "admin@example.test",
+      "d@example.test",
+    ]);
+    await addAdmin(mine, "e@example.test");
+    expect(await removeAdmin(theirs, "d@example.test")).toEqual([
+      "admin@example.test",
+      "e@example.test",
+    ]);
   });
 
   describe("community entries after their publisher deletes the account", () => {
@@ -1635,6 +1695,94 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         `/${hosted.id}/signals`,
       ])
         expect(await pastRules(`liveLessons${path}`)).toBe(0);
+    });
+
+    it("a live room only takes the kinds of values the other person's page can show", async () => {
+      const person = (id: string, name: string) =>
+        ({ id, name, isGuest: false }) as AppUser;
+      const room = await createRoom(alice, person(OWNER, "Alice"), "Lesson");
+      const hosts = doc(alice, "liveLessons", room.id);
+      const guests = doc(bob, "liveLessons", room.id);
+      // Made with something in the other person's fields already.
+      for (const bad of [
+        { guestName: { a: 1 } },
+        { hostSession: { a: 1 } },
+        { offer: "x" },
+        { recordingBy: { a: 1 } },
+        { endedAt: "x" },
+      ])
+        await denied(
+          setDoc(doc(alice, "liveLessons", "made-bad"), {
+            ...(await getDoc(hosts)).data(),
+            id: "made-bad",
+            ...bad,
+          }),
+        );
+      // Taking the seat with a bad name.
+      await denied(updateDoc(guests, { guestId: OTHER, guestName: { a: 1 } }));
+      await joinRoom(bob, room.id, person(OTHER, "Bob"));
+
+      for (const bad of [
+        { guestName: { a: 1 } },
+        { guestName: "b".repeat(81) },
+        { guestName: deleteField() },
+        { guestSession: { a: 1 } },
+        { guestSession: "s".repeat(41) },
+      ])
+        await denied(updateDoc(guests, bad));
+      for (const bad of [
+        { title: { a: 1 } },
+        { title: "t".repeat(121) },
+        { hostName: ["Alice"] },
+        { hostName: "a".repeat(81) },
+        { hostSession: 7 },
+        { status: { a: 1 } },
+        { status: "paused" },
+        { endedAt: "now" },
+      ])
+        await denied(updateDoc(hosts, bad));
+
+      // What the app writes still goes through.
+      await claimSession(alice, room.id, "host", newSessionId());
+      await claimSession(bob, room.id, "guest", newSessionId());
+      await setOffer(alice, room.id, { key: "a:b", sdp: "v=0" });
+      await setAnswer(bob, room.id, { key: "a:b", sdp: "v=0" });
+      await setRecordingBy(bob, room.id, "Bob");
+      await releaseSession(bob, room.id, "guest");
+      await endRoom(alice, room.id);
+      expect((await getDoc(hosts)).data()).toMatchObject({ status: "ended" });
+    });
+
+    it("a live room that already holds a bad value can still be ended and left", async () => {
+      const person = (id: string, name: string) =>
+        ({ id, name, isGuest: false }) as AppUser;
+      const room = await createRoom(alice, person(OWNER, "Alice"), "Lesson");
+      await joinRoom(bob, room.id, person(OTHER, "Bob"));
+      // As rooms could be written before the rules checked it.
+      const response = await fetch(
+        `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/liveLessons/${room.id}?updateMask.fieldPaths=guestName&updateMask.fieldPaths=hostSession`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: "Bearer owner",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fields: {
+              guestName: restValue({ a: 1 }),
+              hostSession: restValue({ a: 1 }),
+            },
+          }),
+        },
+      );
+      expect(response.ok).toBe(true);
+      // The list opens with it, as text.
+      const [listed] = await listMyRooms(alice, OWNER);
+      expect(listed).toMatchObject({ guestName: null, hostSession: null });
+      await endRoom(alice, room.id);
+      await deleteMyRooms(bob, OTHER);
+      await deleteMyRooms(alice, OWNER);
+      expect(await pastRules("liveLessons")).toBe(0);
     });
 
     it("anything not named in the rules is closed", async () => {

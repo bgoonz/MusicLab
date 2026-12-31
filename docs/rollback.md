@@ -15,10 +15,10 @@ says they must go together (an app change that needs a new sandbox page, for exa
 
 **Sandbox (Cloudflare Pages, tool frames and score page).** Fastest: Cloudflare dashboard → Workers &
 Pages → `practice-lab-sandbox` → Deployments → the previous deployment's "…" menu → **Rollback to this
-deployment**. Takes seconds, no build. The deployment ids are in the table below; the full list is
+deployment**. Takes seconds, no build. The table below has commits, not deployment ids: match by the deployment's time or commit. The full list is
 
 ```bash
-cd apps/sandbox && npx wrangler pages deployment list --project-name practice-lab-sandbox
+cd apps/sandbox && pnpm exec wrangler pages deployment list --project-name practice-lab-sandbox
 ```
 
 **App (Firebase Hosting, practicelabmusic.com).** Fastest: Firebase console → Hosting → Release
@@ -26,12 +26,12 @@ history → the previous release's menu → **Rollback**. Or rebuild the earlier
 worktree (never from the shared working folder, which may hold other sessions' edits):
 
 ```bash
-git worktree add --detach /tmp/rollback <commit>
+git worktree add --detach .claude/worktrees/rollback <commit>
 ```
 
 Run `pnpm install --frozen-lockfile --offline` in that checkout and provide the ignored web configuration as described in [setup](setup.md). For an approved rollback, use `scripts/heavy.sh node scripts/deploy.mjs app --rollback "<reason>"` and check the app’s `deploy-meta.json`.
 
-**Worker (Cloudflare Workers).** Use the previous Worker version in the release row. Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
+**Worker (Cloudflare Workers).** In the Cloudflare dashboard → Workers & Pages → the Worker → Deployments, pick the version deployed just before the release row's time (the row has the commit, not the version id). Verify `GET /deploy-meta` against its recorded commit. Rolling back code leaves applied D1 migrations in place. Check compatibility and coupling in the row before choosing a version.
 
 **Google Drive, off for everyone.** Only the Worker is needed: set `CLOUD_SYNC = ""` in `apps/worker/wrangler.toml` and land part worker; leave
 `CLOUD_SYNC_EVERYONE` as it is, it does nothing then. In a hurry, Cloudflare dashboard → Workers & Pages → the Worker → Settings → Variables: empty
@@ -63,6 +63,14 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 31 Dec 07:07 UTC | Song Studio: a separated song's score plays each note as loud as it was in the recording. Go back sandbox, worker and app together; no data to undo | sandbox, worker, app | `40c28a42` + this row | sandbox `3c6134f4`, worker `3c6134f4`, app `7528e178` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 31 Dec 06:07 UTC | Recaps from students are read one part at a time. To go back, redeploy the previous app version; no data to undo; My files: an empty folder goes with its last kept file. To go back, redeploy the previous app version; no data to undo | app | `9c37d1a5` + this row | app `3c6134f4` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
+| 31 Dec 05:44 UTC | Bug hunt, round 2: about 180 fixes. Go back all together, the app first; no data to undo | sandbox, worker, app | `dc57cb67` + this row | sandbox `68edb964`, worker `1a550169`, app `d15d2c6c` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 31 Dec 03:42 UTC | My files: a newer file is never replaced by an older copy when a computer folder is switched, and files deleted in Dropbox are handled safely (Dropbox stays staff only) | app | `8518e671` + this row | app `1a550169` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
+| 31 Dec 03:11 UTC | Accounts, Live lessons, Page help and daily limits are stricter (rules, worker, app). Each part can go back alone, app first, then Worker, then rules; no data to undo. Fix forward if you can; iOS build 45: build number, log and handoff | rules, worker, app | `f7652ab5` + this row | rules: the previous release (no marker; Firebase console › Firestore › Rules history), worker `68edb964`, app `68edb964` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 31 Dec 01:09 UTC | Song Studio: the bar playing stays on the screen; Bug hunt, round 1: about 380 fixes in the tools, routines, lessons, live lessons, My files, the AI builder and credits | sandbox, worker, app | `243a1fe1` + this row | sandbox `4364e1cc`, worker `5869e739`, app `23e84ac3` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
+| 31 Dec 00:36 UTC | My files is in the navigation on phones: the mobile website, and the phone app from its next build | app | `89ded24e` + this row | app `5869e739` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
+| 30 Dec 23:07 UTC | Dropbox in My files, for staff accounts only | worker, app | `88f22ed9` + this row | worker `5c20b46a`, app `5c20b46a` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 18:08 UTC | Dropbox for My files is built in, switched off for everyone | worker, app | `22971268` + this row | worker `4e446d9a`, app `1c9eaeba` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 30 Dec 17:31 UTC | The home page is lighter: Firebase loads only when something needs it (undo this if signing in fails) | app | `64c9531d` + this row | app `4364e1cc` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit. |
 | 30 Dec 14:47 UTC | Play after Stop is heard again in Chrome (undo this if a Play is silent, or something sounds after Stop); Skip to the tool works by keyboard in Firefox | sandbox, app | `dc9fc2b4` + this row | sandbox `1dc9fbff`, app `1dc9fbff` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |

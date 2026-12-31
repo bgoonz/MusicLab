@@ -50,8 +50,8 @@ export function BuildNotice() {
               ? t("A build failed: {error}", { error: entry.error })
               : t("A build failed.")}
           </span>
-          <Link to="/" onClick={() => setEntry(null)}>
-            {t("Try again")}
+          <Link to={entry.page ?? "/"} onClick={() => setEntry(null)}>
+            {entry.page ? t("Open") : t("Try again")}
           </Link>
         </>
       )}

@@ -125,7 +125,12 @@ stacked under anything else.
   trainer). The tool's Play is started in the same task as the tool's message (`ToolFrame.tsx` `playNow`), because
   Safari counts a press only there.
 - **Reading ahead** (25 December): scrolling the chord chart while the song plays keeps it there until **Back to
-  playing**, a press on a chord or the waveform, or a stop. The playing bar stays marked.
+  playing**, a press on a chord or the waveform, or a stop. The playing bar stays marked. The full score played as
+  written does the same (30 December).
+- **The bar playing stays on the screen** (30 December; Bryan: "when ... the active bar goes below what is visible on your
+  screen it should scroll"). The page follows it to the part of itself that the window shows (`paneSeen`, `showPlaying`), since
+  the window can end partway down the page. The full score follows when Play plays what is written; no bar is marked on the
+  score or the lead sheet while the recording plays.
 - **Loop in bars** (off, 1, 2, 4, 8 bars or this section), shaded on the waveform and the grid. **Key** names the
   keys and moves the sound, the chords and the page together.
 - **Settings**, in three named groups (19 December; it was one run of fields): The page (title, composer,
@@ -258,6 +263,8 @@ UTC day at a time, nothing charged:
   person's try back. Only the service's report does that, never the browser. A ticket with no report gives the
   person's own try back after 10 minutes (it was never used, or the report was lost). A song paid for before
   21 December gets its held credit back when reported.
+- A person can also take at most twice their songs in tickets a day (4 signed out, 20 for an account), used or not, so that one person can't use
+  up everyone's 50: "Too many tries at separating a song today. Try again tomorrow."
 - Everyone's 50 a day counts every ticket given, whatever came of it. So failing on purpose doesn't run the GPU for
   free, and if the service's reports ever stop arriving (an old service, a changed Worker address) the cost stays
   bounded. The service logs a report the Worker refuses. Deploy the service before the Worker when both change.
@@ -380,8 +387,17 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
 - **Played as written:** each part on the app's own sound for its instrument, the drums on the sampled kit
   (`sheet-sounds.ts`, for any MusicXML). Tapping a staff shows it alone and plays it alone (as written; from the
   recording, its separated part when the song is separated).
+- **Played as loud as it was** (30 December; Bryan: "if the guitar was loud in the recording at a certain point, it should
+  be loud in the playback of the notes"). MuScriptor gives no loudness, so every note played alike. In a separated song
+  the app now measures each note's in its own part, over its first 0.3 s (`part-loudness.ts`; a chord's notes share its
+  sound; an electric piano or organ missing from the piano part is read from the rest). `songScore` keeps the parts' balance
+  and evens it a little (20 dB apart plays 14 apart, `balance`), `toMusicXML` writes it as each note's `dynamics`, and
+  `<lab-sheet>` plays by that (`sheet-loudness.ts`), only in a score that names Practice Lab as its writer
+  (`software`): an imported score plays as it always has, whatever `dynamics` it carries. It is never `velocity`, which the page is written from: the page is
+  the same, note for note. The MIDI as played has it too. **Not separated:** every note plays alike, as before. The lead
+  sheet's chords do too.
 - **On the wire** (all optional): `TranscribeRange.instruments` (MuScriptor's group names,
-  `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid`; init `mediaParts`, said when the Worker's
+  `MEDIA_PART_INSTRUMENTS`); `Transcription.parts`, `drums` and `grid`; a note's or hit's `loudness`; init `mediaParts`, said when the Worker's
   public offer has `notes` (asked as the app loads) or the developer's switch is on. `media-transcribe.ts` sends the
   decoded whole song (mono, 22,050 Hz) as one WAV; `hosted-parts.ts` takes a ticket, sends it, and asks after the
   job every few seconds.
@@ -389,6 +405,6 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   benchmarks.
 - Tests: `apps/web/src/sandbox/transcription/hosted-parts.test.ts`, `local-parts.test.ts`, `media-transcribe.test.ts`,
   `packages/sdk/src/song/song.test.ts` (the named parts, beams, voices, octaves, swung sixteenths),
-  `packages/sdk/src/score/sheet-sounds.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
+  `packages/sdk/src/score/sheet-sounds.test.ts`, `sheet-loudness.test.ts`, `part-loudness.test.ts`, the Worker's `app-song-studio.test.ts` ("Song Studio notes"), and four in
   `tests/e2e/tools/songs/song-studio.spec.ts` (the service with a stand-in Worker, run with `E2E_FREE_API`; the developer's
   switch; the dialog, staves and a staff tapped; and no trace of it when off).

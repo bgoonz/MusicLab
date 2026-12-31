@@ -7,6 +7,7 @@ import type * as AlphaTab from "@coderline/alphatab/core";
 import type { ParsedMeasure, ParsedPart, ParsedScore } from "./musicxml";
 import {
   EPSILON,
+  asWritten,
   groupChords,
   keyName,
   round,
@@ -143,8 +144,15 @@ function scoreFrom(
         tuning.length <= 12 &&
         tuning.every((midi) => midi > 0 && midi <= 127);
       const left = new Map<string, number>();
-      const notes = notesOf(at, staff, bars, isTab ? tuning.length : 0, left);
-      if (!notes.length) continue;
+      const sounding = notesOf(
+        at,
+        staff,
+        bars,
+        isTab ? tuning.length : 0,
+        left,
+      );
+      if (!sounding.length) continue;
+      const { notes, transpose } = asWritten(sounding, isTab ? tuning : []);
       const several = track.staves.length > 1;
       const measures: ParsedMeasure[] = bars.map((bar, i) => {
         const written = staff.bars[i];
@@ -171,6 +179,7 @@ function scoreFrom(
         notes,
         tempoMarks,
         ...(isTab ? { tuning } : {}),
+        ...(transpose ? { transpose } : {}),
         ...(isTab && staff.capo > 0 && staff.capo <= 24
           ? { capo: staff.capo }
           : {}),

@@ -1,3 +1,4 @@
+import { intlLocale } from "../../i18n";
 import type { DrillOutcome } from "./routines";
 import { workerFetch } from "../worker-request";
 
@@ -169,7 +170,7 @@ export function describeCode(
     return { ok: false, text: "This code belongs to a different student." };
   const minutes = Math.floor((result.seconds ?? 0) / 60);
   const when = result.at
-    ? new Date(result.at).toLocaleString(undefined, {
+    ? new Date(result.at).toLocaleString(intlLocale(), {
         dateStyle: "medium",
         timeStyle: "short",
       })

@@ -1,5 +1,5 @@
 import { Chord } from "tonal";
-import { splitSlash } from "./chord-symbol";
+import { plainSymbol, splitSlash } from "./chord-symbol";
 import { readStyle, type SectionStyle } from "../music/patterns";
 import type { Meter, TempoMark } from "../timing/position";
 
@@ -7,6 +7,7 @@ import type { Meter, TempoMark } from "../timing/position";
  * Chord charts as musicians write them: "| Dm7 | G7 | Cmaj7 | % |". Pure, so it's unit-tested;
  * lab.band({ chart }) plays one.
  *
+ * - Chords may have ♯ ♭ − Δ7 ø7 signs ("B♭", "Aø7"); the chart keeps them in plain letters ("Bb", "Am7b5").
  * - `|` separates bars (`||` too); `[A]` names a section at the start of a bar.
  * - Chords in a bar share it evenly ("| C G |" is two beats each in 4/4); `/` holds the previous
  *   chord for one more share ("| C / / G |" is C for three beats, G for one).
@@ -102,7 +103,7 @@ function readBar(
       last.beats += share;
       return;
     }
-    const symbol = NO_CHORD.test(token) ? "" : token;
+    const symbol = NO_CHORD.test(token) ? "" : plainSymbol(token);
     if (symbol && Chord.get(splitSlash(symbol)[0]).empty)
       throw new RangeError(
         `chart: bar ${barNumber}: "${token}" isn't a chord symbol`,

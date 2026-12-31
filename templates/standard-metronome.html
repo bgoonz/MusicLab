@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "standard-metronome",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Standard Metronome",
     "description": "An everyday metronome with everything in view: any tempo, time signatures from 1/4 to 12/8, eighths, triplets or sixteenths, and a tap on any beat to accent or silence it. Let it go silent for a few bars to test your time, speed up as you play, or click a groove.",
@@ -80,14 +80,12 @@
     width: 4ch;
   }
   /* The Italian tempo name hangs to the right of "BPM", so a longer word never moves anything. */
-  .metro lab-tempo .lab-tempo-value .lab-label {
-    position: relative;
-  }
   .metro lab-tempo .lab-tempo-value .lab-label::after {
     content: var(--tempo-name, "");
-    position: absolute;
-    left: 100%;
-    margin-left: 0.6em;
+    /* No width of its own, on the same line of writing as BPM. */
+    display: inline-block;
+    width: 0;
+    margin: 0 -0.6em 0 0.6em;
     white-space: nowrap;
     color: var(--lab-muted);
     font-family: var(--lab-font, inherit);
@@ -274,7 +272,7 @@
     <lab-play-button clock count-in="0"></lab-play-button>
     <span class="lab-muted lab-num" id="timeLeft"></span>
   </div>
-  <p class="lab-feedback lab-quiet lab-num" id="status" role="status"></p>
+  <p class="lab-feedback lab-quiet lab-num" id="status"></p>
 
   <div class="choices" data-lab-inline>
     <label
@@ -708,6 +706,10 @@
   let levels = standardLevels(steps, null);
   let byBeat = [];
   let accentFirst = true; // a plain bar starts with an accent, unless its first dot was tapped off
+  /** Only a tap on the plain bar's first dot sets that: a pattern may start on a plain hit of its own. */
+  function keepAccent() {
+    if (pattern.value === "standard") accentFirst = levels[0] === 3;
+  }
   // While it plays, a changed bar waits for the next downbeat so the one being heard isn't cut short:
   // `held` keeps the bar being heard until then. A new meter goes in as a tempo-map meter mark on that
   // downbeat, so the bars count on from there (setMeter would re-count them all from bar 0).
@@ -794,7 +796,6 @@
   function showBar() {
     beats.setAttribute("beats", String(plan.pulses.length));
     beats.levels = dotLevels(steps, levels);
-    accentFirst = levels[0] === 3;
     feel.textContent =
       (plan.kind === "eighths" && plan.grouping
         ? `Groups ${plan.grouping.replaceAll("+", " + ")} · `
@@ -863,7 +864,8 @@
           ...kept,
           ...(custom && { custom }),
           // With My pattern chosen, the levels are that pattern's as it was left: now the new one's.
-          ...(custom && kept?.pattern === "custom" && { levels: custom.levels }),
+          ...(custom &&
+            kept?.pattern === "custom" && { levels: custom.levels }),
         }
       : {
           bpm: lab.clock.running ? startBpm : lab.clock.bpm,
@@ -929,7 +931,10 @@
     fillPatterns();
     lab.clock.bpm = start.bpm;
     signature.value = SIGNATURES[start.signature] ? start.signature : "4/4";
-    accentFirst = start.accent !== false;
+    // Before version 14 a pattern starting on a plain hit was saved as "no accent" for the plain bar too.
+    accentFirst =
+      start.accent !== false ||
+      (!lab.settings.preset && (saved?.pattern ?? "standard") !== "standard");
     swing.value = ["0", "0.5", "1"].includes(String(start.swing))
       ? String(start.swing)
       : "0";
@@ -1011,6 +1016,7 @@
   beats.addEventListener("change", ({ detail }) => {
     const i = steps.findIndex((step) => step.pulse === detail.beat);
     if (i >= 0) levels[i] = fromDot(detail.levels[detail.beat]);
+    keepAccent();
     showBar();
     save();
   });
@@ -1021,7 +1027,7 @@
     levels[i] = nextStepLevel(levels[i]);
     paintStep(button, i);
     beats.levels = dotLevels(steps, levels);
-    accentFirst = levels[0] === 3;
+    keepAccent();
     save();
   });
   $("saveCustom").addEventListener("click", () => {
@@ -1067,11 +1073,19 @@
       startBpm = reached = bpm;
     }
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => {
-      if (!lab.clock.running) save();
-    }, 400);
+    tempoSave = window.setTimeout(saveTempo, 400);
   }
-  tempo.addEventListener("change", ({ detail }) => tempoChanged(detail.bpm));
+  function saveTempo() {
+    window.clearTimeout(tempoSave);
+    tempoSave = 0;
+    if (!lab.clock.running) save();
+  }
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
+  tempo.addEventListener("change", ({ detail }) => {
+    if (detail) tempoChanged(detail.bpm); // not the number field's own event, inside the control
+  });
   // Arrow Up / Down: tempo by 1, with Shift by 5 (never while typing or on a slider).
   document.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
@@ -1187,8 +1201,7 @@
       const seconds = 60 / bpm;
       // Silent bars go dark as well as quiet: the count is the player's. Random silent beats keep the dots.
       const silentNow = silentBar(bar, silent.value);
-      const hushed =
-        silentNow || silentBeat(beat, Number(silent.value) || 0);
+      const hushed = silentNow || silentBeat(beat, Number(silent.value) || 0);
       for (const i of hushed ? [] : (heard.byBeat[beat] ?? [])) {
         const level = heard.levels[i];
         if (!level) continue;
@@ -1247,9 +1260,11 @@
     if (timeUp) {
       const minutes = Number(stopAfter.value);
       status.textContent = `Time's up: ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`;
+      lab.announce(status.textContent);
       if (reached > startBpm) lab.clock.bpm = startBpm;
     } else if (reached > startBpm) {
       status.textContent = `You went from ${startBpm} to ${reached} BPM.`;
+      lab.announce(status.textContent);
       lab.clock.bpm = startBpm;
     } else idle();
     save();

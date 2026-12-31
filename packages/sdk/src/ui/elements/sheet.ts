@@ -360,6 +360,20 @@ export function sheet({
       )
         this.#scrollTo(here.lineTop - 8);
     }
+    /**
+     * Where the line of music holding `bar` (from 1) is drawn, in the window's pixels, or null: for a page that
+     * scrolls the score in a box of its own.
+     */
+    lineBox(bar: number): { top: number; bottom: number } | null {
+      const line = this.#sheet
+        ?.drawnBars()
+        .find((one) => bar >= one.from && bar <= one.to);
+      if (!line) return null;
+      const view = this.#view;
+      const from =
+        view.getBoundingClientRect().top + view.clientTop - view.scrollTop;
+      return { top: from + line.lineTop, bottom: from + line.lineBottom };
+    }
     /** The MusicXML text of a file (.mxl too) without drawing it: what `.xml` would be once loaded. */
     async textOf(input: string | Blob | ArrayBuffer | Uint8Array) {
       return typeof input === "string" ? input : sheetText(input);
@@ -406,10 +420,11 @@ export function sheet({
               ),
             );
           },
-          note: (midi, time, seconds, part) => {
+          note: (midi, time, seconds, part, loudness) => {
             const on = this.#sounds[part] ?? this.#instrument();
-            if (on === "drums") sound.drum(drumAt(midi), time);
-            else sound.note(midi, seconds, time, { instrument: on });
+            const how = loudness === undefined ? {} : { velocity: loudness };
+            if (on === "drums") sound.drum(drumAt(midi), time, how);
+            else sound.note(midi, seconds, time, { instrument: on, ...how });
           },
           click: (time, accent) => sound.click(time, { accent }),
         },
@@ -768,12 +783,23 @@ export function sheet({
             const entry = entries.find((e) => e.id === select.value);
             select.value = "";
             if (!entry) return;
+            // The newest choice wins: a slower one before it is dropped when it arrives.
+            const mine = ++this.#loads;
+            let file: File;
             try {
-              await this.load(
-                await defaultLibrary().open(entry),
-                entry.file.split("/").pop(),
-              );
-              this.#status.textContent = `${entry.title}, ${entry.composer}. ${entry.credit} (${entry.license}).`;
+              file = await defaultLibrary().open(entry);
+            } catch {
+              if (mine !== this.#loads) return;
+              this.#status.textContent = `“${entry.title}” couldn't be opened. Check your connection and choose it again.`;
+              this.#status.classList.remove("lab-busy");
+              this.#status.classList.add("lab-bad");
+              return;
+            }
+            if (mine !== this.#loads) return;
+            try {
+              await this.load(file, entry.file.split("/").pop());
+              if (this.#loads === mine + 1)
+                this.#status.textContent = `${entry.title}, ${entry.composer}. ${entry.credit} (${entry.license}).`;
             } catch {
               // load() has already said what went wrong.
             }

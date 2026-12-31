@@ -10,6 +10,7 @@ import { IndexedDbToolRepository } from "../../services/tools/tools";
 import {
   askImport,
   importToolFile,
+  whyFileFailed,
   importQuestion,
   type ImportChoice,
 } from "./files";
@@ -223,4 +224,21 @@ describe("importing a tool file (D-1: never replace one of your tools unasked)",
     expect(await askImport(async () => "other")(record)).toBe("replace");
     expect(await askImport(async () => null)(record)).toBeNull();
   });
+});
+
+it("an import's failure is explained in the app's words, and its own words are kept", async () => {
+  const tools = {
+    get: () => Promise.reject(new TypeError("Failed to fetch")),
+  } as never;
+  const why = (file: File) =>
+    importToolFile(file, tools, NO_TEMPLATES).then(
+      () => "",
+      (error: unknown) => whyFileFailed(error),
+    );
+  expect(await why(plainFile(tool("groove-abc123", "Groove")))).toContain(
+    "couldn't be reached",
+  );
+  expect(await why({ size: 9_000_000 } as File)).toBe(
+    "That file is too large to be a tool file.",
+  );
 });

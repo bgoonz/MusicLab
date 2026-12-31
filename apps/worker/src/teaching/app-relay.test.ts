@@ -253,6 +253,31 @@ describe("the paid TURN relay", () => {
     expect(await late.json()).toMatchObject({ code: "turn_ended" });
   });
 
+  it("lets a request that was cut off long ago try again, and one that is cut off finish", async () => {
+    const ledger = await funded();
+    const app = setup({ ledger, turn: turn().config });
+    // Cut off between the hold and the charge, as before the work was kept alive.
+    await ledger.holdRelay({
+      id: "turn:cut-off",
+      uid: "a",
+      amountMicro: 1_000_000,
+      now: Date.parse("2026-12-05T12:00:00Z"),
+      requestKey: "room-1-abcdef",
+      accountLimit: 4,
+      serviceLimit: 100,
+    });
+    const send = () =>
+      app.request("/free/turn", {
+        user: "a",
+        body: { requestId: "room-1-abcdef" },
+      });
+    app.setClock(new Date("2026-12-05T12:05:00Z"));
+    expect((await send()).status).toBe(409);
+    app.setClock(new Date("2026-12-05T12:20:00Z"));
+    expect((await send()).status).toBe(200);
+    expect((await ledger.balance("a")).availableMicro).toBe(9_000_000);
+  });
+
   it("charges once when the same requestId arrives twice at once", async () => {
     const ledger = await funded();
     const relay = turn();

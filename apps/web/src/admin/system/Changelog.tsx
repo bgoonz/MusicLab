@@ -4,7 +4,13 @@ import { Link } from "react-router";
 import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
 import { DataGrid, type GridColumn } from "../../ui/DataGrid";
-import { groupChanges, isHandoffNote, type ChangeEntry } from "./change-log";
+import {
+  addSeenChanges,
+  groupChanges,
+  isHandoffNote,
+  readSeenChanges,
+  type ChangeEntry,
+} from "./change-log";
 import styles from "./Changelog.module.css";
 import admin from "../AdminPage.module.css";
 
@@ -13,11 +19,6 @@ const c = classes(styles, admin);
 const SEEN_KEY = "practice-lab:changelog-seen";
 /** Rows on one page of the table. */
 const PAGE_SIZE = 25;
-
-function readSeen(): number | null {
-  const value = Number(localStorage.getItem(SEEN_KEY));
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
 
 const whenLabel = (date: string) =>
   new Date(date).toLocaleString(undefined, {
@@ -39,8 +40,11 @@ type Cell = ICellRendererParams<ChangeRow>;
  */
 export function Changelog({ open: startOpen = false }: { open?: boolean }) {
   const [entries, setEntries] = useState<ChangeEntry[] | null>(null);
-  // When you last looked, read once: the highlights stay while you're on the page.
-  const [lastSeen] = useState(readSeen);
+  const [unread, setUnread] = useState(false);
+  // What you had seen, read once: the highlights stay while you're on the page.
+  const [lastSeen] = useState(() =>
+    readSeenChanges(localStorage.getItem(SEEN_KEY)),
+  );
   const [showNotes, setShowNotes] = useState(false);
   // The commit whose message is open under the table.
   const [open, setOpen] = useState<string | null>(null);
@@ -50,19 +54,18 @@ export function Changelog({ open: startOpen = false }: { open?: boolean }) {
     // Its own chunk, loaded only on the admin page.
     import("virtual:practice-lab-changelog")
       .then((module) => live && setEntries(module.default))
-      .catch(() => live && setEntries([]));
+      .catch(() => live && setUnread(true));
     return () => {
       live = false;
     };
   }, []);
 
   useEffect(() => {
-    const newest = entries?.reduce(
-      (max, e) => Math.max(max, Date.parse(e.date) || 0),
-      0,
-    );
-    if (newest)
-      localStorage.setItem(SEEN_KEY, String(Math.max(newest, readSeen() ?? 0)));
+    if (entries?.length)
+      localStorage.setItem(
+        SEEN_KEY,
+        addSeenChanges(localStorage.getItem(SEEN_KEY), entries),
+      );
   }, [entries]);
 
   const rows = useMemo<ChangeRow[]>(
@@ -191,7 +194,11 @@ export function Changelog({ open: startOpen = false }: { open?: boolean }) {
           in this browser; the last 7 days are highlighted. A change about one
           page links to it.
         </p>
-        {entries === null ? (
+        {unread ? (
+          <p className={c("error small")} role="alert">
+            Couldn't load the change log. Reload the page to try again.
+          </p>
+        ) : entries === null ? (
           <p className={c("muted")}>…</p>
         ) : entries.length === 0 ? (
           <p className={c("muted small")}>

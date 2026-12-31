@@ -16,6 +16,7 @@ import { Button, Card } from "../ui";
 import { tagFor } from "./ToolCard";
 import { timeAgo } from "./export/files";
 import { explainActionError } from "../app/load-state";
+import { LoadFailed } from "../app/load";
 import styles from "./RecentlyDeleted.module.css";
 
 const c = classes(styles);
@@ -23,7 +24,7 @@ const c = classes(styles);
 /**
  * The library's Recently deleted: tools you deleted in the last 30 days, each with the days it has
  * left, Restore, and Delete now. Loading it first purges tools whose 30 days are up (on this device
- * or account; there is no server job). Hidden while there's nothing in it.
+ * or account; there is no server job). Hidden while there's nothing in it; one that couldn't be read says so.
  * `version` reloads it (a tool was just deleted); `onRestored` tells the page to list the tool again.
  */
 export function RecentlyDeleted({
@@ -36,6 +37,8 @@ export function RecentlyDeleted({
   const { tools, progress, memory, memoryFiles } = useServices();
   const { confirm, dialog } = useConfirm();
   const [deleted, setDeleted] = useState<ToolRecord[]>([]);
+  const [listError, setListError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [restored, setRestored] = useState<ToolRecord | null>(null);
   const [error, setError] = useState("");
@@ -52,6 +55,7 @@ export function RecentlyDeleted({
 
   useEffect(() => {
     let live = true;
+    setListError(null);
     void remainingDeleted(
       tools,
       savedByTool(progress, memory, memoryFiles),
@@ -59,15 +63,17 @@ export function RecentlyDeleted({
       (list) => {
         if (live) setDeleted(list);
       },
-      () => {
-        if (live) setDeleted([]);
+      (e: unknown) => {
+        if (!live) return;
+        setDeleted([]);
+        setListError(e ?? new Error("No answer"));
       },
     );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- memory and memoryFiles are rebuilt together with progress
-  }, [tools, progress, version]);
+  }, [tools, progress, version, attempt]);
 
   async function restore(record: ToolRecord) {
     setBusy(record.id);
@@ -124,7 +130,14 @@ export function RecentlyDeleted({
     }
   }
 
-  if (deleted.length === 0 && !restored) return null;
+  const failed = listError ? (
+    <LoadFailed
+      error={listError}
+      onRetry={() => setAttempt((n) => n + 1)}
+      what={t("Recently deleted didn't load.")}
+    />
+  ) : null;
+  if (deleted.length === 0 && !restored) return failed;
 
   return (
     <Card
@@ -155,6 +168,7 @@ export function RecentlyDeleted({
           />
         </p>
       )}
+      {failed}
       {error && (
         <p className="error" role="alert">
           {error}

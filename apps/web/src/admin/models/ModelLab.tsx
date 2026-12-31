@@ -104,7 +104,11 @@ export function ModelLab({ db }: { db: Firestore | null }) {
   async function saveToAccount() {
     if (!run || !db) return;
     setMessage("Saving…");
-    await importRun(db, run);
+    try {
+      await importRun(db, run);
+    } catch (e) {
+      return setMessage(`Couldn't save: ${(e as Error).message}`);
+    }
     setMessage(
       `Saved "${run.title}" to your account; it shows on the live dashboard too.`,
     );
@@ -281,6 +285,8 @@ function NewComparison({
     failed: number;
   } | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const [running, setRunning] = useState(false);
+  const [problem, setProblem] = useState("");
 
   useEffect(
     () => localStorage.setItem(SETUPS_KEY, JSON.stringify(setups)),
@@ -319,14 +325,21 @@ function NewComparison({
       custom.trim() && prompts.length === 1
         ? `Custom: ${custom.trim().slice(0, 60)}`
         : `${prompts.length} prompts × ${setups.length} models`;
-    await saveRunMeta(db, {
-      id,
-      title,
-      startedAt: new Date().toISOString(),
-      source: "dashboard",
-      prompts,
-      setups,
-    });
+    setProblem("");
+    setRunning(true);
+    try {
+      await saveRunMeta(db, {
+        id,
+        title,
+        startedAt: new Date().toISOString(),
+        source: "dashboard",
+        prompts,
+        setups,
+      });
+    } catch (e) {
+      setRunning(false);
+      return setProblem(`Couldn't start: ${(e as Error).message}`);
+    }
     onStarted(id);
     const jobs = prompts.flatMap((prompt) =>
       setups.map((setup) => ({ prompt, setup })),
@@ -378,7 +391,11 @@ function NewComparison({
             attempts,
           };
         }
-        await saveResult(db, id, result).catch(() => {});
+        await saveResult(db, id, result).catch((e: unknown) =>
+          setProblem(
+            `A result couldn't be saved, so it goes when you leave this page: ${(e as Error).message}`,
+          ),
+        );
         onResult(id, result);
         done += 1;
         setProgress({ done, total: jobs.length, failed });
@@ -388,12 +405,9 @@ function NewComparison({
       Array.from({ length: Math.min(PARALLEL, jobs.length) }, worker),
     );
     abort.current = null;
+    setRunning(false);
   }
 
-  const running =
-    progress !== null &&
-    progress.done < progress.total &&
-    abort.current !== null;
   const count = (promptIds.length + (custom.trim() ? 1 : 0)) * setups.length;
 
   return (
@@ -511,6 +525,11 @@ function NewComparison({
             <span className={c("small")} role="status">
               {progress.done} of {progress.total} done
               {progress.failed ? `, ${progress.failed} failed` : ""}
+            </span>
+          )}
+          {problem && (
+            <span className={c("error small")} role="alert">
+              {problem}
             </span>
           )}
           <span className={c("muted small")}>

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Popover } from "../interaction/Popover";
+import { showNotice } from "../interaction/undo";
 import { usePublicPage } from "../page-meta";
 import { IS_NATIVE } from "../../platform";
 import { t } from "../../i18n";
@@ -152,7 +153,7 @@ export function ShareMenu({
           // The app goes straight to the phone's own share sheet, as other apps do (Android's web view has
           // none, so it keeps the menu).
           if (IS_NATIVE && typeof navigator.share === "function") {
-            void sharePage(page);
+            void sharePage(page).then((said) => said && showNotice(said));
             return;
           }
           setMessage("");

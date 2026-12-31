@@ -116,7 +116,7 @@ Admin → Docs (`GET /free/admin/docs`) is a separate staff route that serves th
 
 ## Feedback → GitHub issues
 
-`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per IP hash (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
+`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per address, kept only as a keyed hash and for two days (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
 
 Reward feedback (a report that can earn credits) is a different path: `reward_feedback` in D1, awarded by staff. See `reward-feedback.ts`.
 

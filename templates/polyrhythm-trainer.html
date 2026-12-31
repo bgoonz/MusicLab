@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -425,8 +425,8 @@
       </label>
     </div>
     <div class="lab-card top">
-      <lab-play-button clock count-in="1"></lab-play-button>
-      <lab-tempo clock min="30" max="160" value="60"></lab-tempo>
+      <lab-play-button clock count-in="1" escape-stops></lab-play-button>
+      <lab-tempo min="30" max="160" value="60"></lab-tempo>
     </div>
   </div>
 
@@ -689,7 +689,8 @@
   // Expected notes and the player's taps, per voice, for the whole run (lab.score.match pairs them).
   let expected = { a: [], b: [] };
   let played = { a: [], b: [] };
-  let cycle = -1;
+  let cycle = -1; // the one being laid out, a moment before it is heard
+  let shownCycle = -1; // the one heard, whose marks are on screen
   let current = null,
     previous = null; // { start, length } of the cycle being heard and the one before
   let listening = false; // the first cycle of this run is for listening: both voices sound, nothing is scored
@@ -703,31 +704,51 @@
   // Session totals, across every time play is pressed: for the practice recap.
   const scores = [];
   let best = {};
-  // Speed up when clean: clean cycles in a row, and a faster tempo waiting for the next downbeat.
-  let cleanRun = 0,
-    fasterBpm = null;
+  let kept = null; // what the musician had saved: a routine's settings never replace it
+  // Speed up when clean: clean cycles in a row.
+  let cleanRun = 0;
+  // A tempo waiting for the next downbeat, as a cycle's notes are all laid out at its start: the
+  // musician's own change, or a clean run's faster one.
+  let nextBpm = null;
 
-  const preferences = () => ({
-    ratio: ratioSelect.value,
-    bpm: lab.clock.bpm,
-    play: playSelect.value,
-    input: inputSelect.value,
-    inputChosen,
-    guide: guide.checked,
-    listenFirst: listenFirst.checked,
-    speedUp: speedUp.checked,
-    strictness: strictness.value,
-    best,
+  const tempo = document.querySelector("lab-tempo");
+  const preferences = () =>
+    lab.settings.preset
+      ? { ...kept, best }
+      : {
+          ratio: ratioSelect.value,
+          bpm: tempo.value,
+          play: playSelect.value,
+          input: inputSelect.value,
+          inputChosen,
+          guide: guide.checked,
+          listenFirst: listenFirst.checked,
+          speedUp: speedUp.checked,
+          strictness: strictness.value,
+          best,
+        };
+  lab.clock.on("tempo", () => {
+    if (nextBpm === null) tempo.value = lab.clock.bpm;
   });
   // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
   let tempoSave = 0;
-  document.querySelector("lab-tempo").addEventListener("change", () => {
+  tempo.addEventListener("change", ({ detail }) => {
+    if (!detail) return; // the number field's own event, inside the control
+    if (lab.clock.running) nextBpm = detail.bpm;
+    else lab.clock.bpm = detail.bpm;
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => {
-      lab.save(preferences());
-    }, 400);
+    tempoSave = window.setTimeout(saveTempo, 400);
   });
+  function saveTempo() {
+    window.clearTimeout(tempoSave);
+    tempoSave = 0;
+    lab.save(preferences());
+  }
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
   lab.load().then((saved) => {
+    kept = saved;
     best = saved?.best ?? {};
     const start = lab.settings.preset
       ? lab.settings.values
@@ -894,8 +915,7 @@
     else applyRatio();
     lab.save(preferences());
   });
-  async function changeInput() {
-    await useInput();
+  function inputChanged() {
     lab.save(preferences());
     // A native select keeps keyboard focus after a choice. Move to the playing surface so
     // Space/F/J reach the trainer, rather than being swallowed by the select below.
@@ -903,11 +923,26 @@
     if (inputSelect.value === "tap" && mine.length)
       $(`pad-${mine[0]}`).focus({ preventScroll: true });
   }
-  playSelect.addEventListener("change", changeInput);
-  inputSelect.addEventListener("change", () => {
+  // The microphone opens for Play or for choosing it, never for the voice you play.
+  playSelect.addEventListener("change", () => {
+    $("error").textContent = "";
+    showPads();
+    if (
+      lab.clock.running &&
+      inputSelect.value === "mic" &&
+      yours().length &&
+      !lab.mic.active
+    )
+      lab.clock.stop();
+    inputChanged();
+  });
+  inputSelect.addEventListener("change", async () => {
     inputChosen = true;
     calledOff = false;
-    changeInput();
+    // The app may check the sound first, the first time on these speakers or headphones.
+    if (inputSelect.value === "mic") lab.clock.stop();
+    await useInput();
+    inputChanged();
   });
   guide.addEventListener("change", () => lab.save(preferences()));
   listenFirst.addEventListener("change", () => lab.save(preferences()));
@@ -937,7 +972,8 @@
   /** Marks where a clap or tap landed on its note's track, for the cycle on screen. */
   function markHit(voice, note) {
     const cycleAt = starts.get(note.pass);
-    if (note.pass !== cycle || !cycleAt) return;
+    // The cycle on screen, or the one about to come (a hit a little early for its downbeat).
+    if (note.pass < shownCycle || !cycleAt) return;
     // Got it: the circle goes around the note itself, not where the clap fell inside the window.
     const at = note.rating === "good" ? note.time : note.played.time;
     const phase = (at - cycleAt.start) / cycleAt.length;
@@ -945,6 +981,7 @@
     mark.className = `mark${note.rating === "good" ? " good" : note.rating === "ok" ? " ok" : " off"}`;
     mark.style.left = `${4 + Math.min(1, Math.max(0, phase)) * 92}%`;
     mark.title = inWords(note.offsetMs);
+    mark.dataset.pass = note.pass;
     $(`track-${voice}`).append(mark);
     return mark;
   }
@@ -972,10 +1009,7 @@
     const who =
       yours().length === 2 ? (voice === "a" ? "High: " : "Low: ") : "";
     $("last").textContent =
-      say ??
-      (note
-        ? `${who}${inWords(note.offsetMs)}`
-        : `${who}no note there`);
+      say ?? (note ? `${who}${inWords(note.offsetMs)}` : `${who}no note there`);
     return note ? markHit(voice, note) : null;
   }
 
@@ -992,6 +1026,8 @@
       event.target instanceof HTMLInputElement
     )
       return;
+    // By microphone there is nothing to tap: Space stays Start and Stop.
+    if (inputSelect.value !== "tap") return;
     const mine = yours();
     const keyedVoice =
       event.code === "KeyF" ? "a" : event.code === "KeyJ" ? "b" : null;
@@ -1089,26 +1125,39 @@
     // Speed up when clean: the new tempo starts on the next downbeat, so no cycle is cut.
     if (speedUp.checked) {
       cleanRun = score >= 90 ? cleanRun + 1 : 0;
-      const next = cleanSpeed(cleanRun, fasterBpm ?? lab.clock.bpm);
+      const next = cleanSpeed(cleanRun, nextBpm ?? lab.clock.bpm);
       if (next !== null) {
         cleanRun = 0;
-        fasterBpm = next;
+        nextBpm = next;
         $("cycle").textContent += `. Clean 4 in a row: ${next} BPM next.`;
       }
     }
-    // Filed under the polyrhythm that cycle was played in (it may have changed since).
-    const cycleRatio = starts.get(pass)?.ratio ?? ratio;
+    // Filed under the polyrhythm and tempo that cycle was played in (they may have changed since).
+    const { ratio: cycleRatio, bpm } = starts.get(pass);
     const record = best[cycleRatio];
     if (
       !record ||
       score > record.score ||
-      (score === record.score && lab.clock.bpm > record.bpm)
+      (score === record.score && bpm > record.bpm)
     )
-      best[cycleRatio] = { score, bpm: lab.clock.bpm };
-    summarise();
+      best[cycleRatio] = { score, bpm };
+    summarise(bpm);
+    forget(pass - 2);
   }
 
-  function summarise() {
+  /** Drop the notes and taps from before cycle `pass`: every tap is matched against all that are kept. */
+  function forget(pass) {
+    const from = starts.get(pass)?.start - missMs() / 1000;
+    if (!Number.isFinite(from)) return;
+    for (const voice of ["a", "b"]) {
+      expected[voice] = expected[voice].filter((note) => note.pass >= pass);
+      played[voice] = played[voice].filter((time) => time >= from);
+    }
+    for (const [key, clap] of credited)
+      if (clap.time < from) credited.delete(key);
+  }
+
+  function summarise(bpm) {
     const average = Math.round(
       scores.reduce((s, n) => s + n, 0) / scores.length,
     );
@@ -1117,14 +1166,14 @@
     $("session").textContent =
       `${scores.length} ${scores.length === 1 ? "cycle" : "cycles"}, average ${average}, ${clean} at 90 or more.`;
     lab.result({
-      summary: `${ratio} polyrhythm, ${playSelect.value === "both" ? "both voices" : playSelect.value === "a" ? "high voice" : "low voice"}: ${scores.length} cycles, average ${average} at ${lab.clock.bpm} BPM`,
+      summary: `${ratio} polyrhythm, ${playSelect.value === "both" ? "both voices" : playSelect.value === "a" ? "high voice" : "low voice"}: ${scores.length} cycles, average ${average} at ${bpm} BPM`,
       attempts: scores.length,
       correct: clean,
       reps: clean,
       measurements: {
         "average score": average,
         "best cycle": top,
-        BPM: lab.clock.bpm,
+        BPM: bpm,
       },
     });
   }
@@ -1132,11 +1181,13 @@
   lab.clock.on("start", () => {
     expected = { a: [], b: [] };
     played = { a: [], b: [] };
-    cycle = -1;
+    cycle = shownCycle = -1;
     current = previous = null;
     listening = listenFirst.checked && yours().length > 0;
     cleanRun = 0;
-    fasterBpm = null;
+    // A tempo changed while the sounds were loading.
+    if (nextBpm !== null) lab.clock.bpm = nextBpm;
+    nextBpm = null;
     hits = [];
     sounds = [];
     starts.clear();
@@ -1170,17 +1221,24 @@
           ui(showRatio);
         }
       }
-      if (beat === 0 && fasterBpm !== null) {
-        lab.clock.setBpm(fasterBpm, time);
-        bpm = fasterBpm * lab.clock.speed;
-        fasterBpm = null;
+      if (beat === 0 && nextBpm !== null) {
+        lab.clock.setBpm(nextBpm, time);
+        bpm = nextBpm * lab.clock.speed;
+        nextBpm = null;
       }
       if (beat === 0) {
         // Schedule the whole cycle at its downbeat: both voices, evenly spaced over the bar.
         const length = (b * 60) / bpm;
         cycle = bar;
         previous = current;
-        current = { start: time, length, a, b, ratio };
+        current = {
+          start: time,
+          length,
+          a,
+          b,
+          ratio,
+          bpm: Math.round(bpm / lab.clock.speed),
+        };
         starts.set(bar, current);
         // For the microphone: this cycle's notes in both voices, and the next one's as far as it can be
         // known now (a clap a little early for the next downbeat arrives before its beat does).
@@ -1196,14 +1254,17 @@
                 id: k,
                 pass,
               });
-        // The listening cycle plays both voices out loud; you join on the next one. Taps during it
-        // aren't scored, so drop them (keeping an early one for this downbeat).
+        // The listening cycle plays both voices out loud; you join on the next one. Taps during it, and
+        // during the count-in, aren't scored: drop them as this downbeat is heard (keeping an early one
+        // for it).
         const listen = listening && bar === 0;
-        if (listening && bar === 1)
-          for (const voice of ["a", "b"])
-            played[voice] = played[voice].filter(
-              (t) => t >= time - missMs() / 1000,
-            );
+        if (bar === 0 || (listening && bar === 1))
+          ui(() => {
+            for (const voice of ["a", "b"])
+              played[voice] = played[voice].filter(
+                (t) => t >= time - missMs() / 1000,
+              );
+          });
         const mine = listen ? [] : yours();
         current.mine = mine;
         // Clapping by microphone, your clap carries the shared downbeat and the other voice plays it
@@ -1228,13 +1289,15 @@
           }
         }
         ui(() => {
-          document.querySelectorAll(".mark").forEach((mark) => mark.remove());
+          shownCycle = bar;
+          for (const mark of document.querySelectorAll(".mark"))
+            if (Number(mark.dataset.pass) !== bar) mark.remove();
           const next = yours();
           $("state").textContent =
             listen && next.length
-              ? `Cycle 1: listen. You play the ${next.length === 2 ? "high voice (F) and the low voice (J)" : next[0] === "a" ? "high voice" : "low voice"} next.`
+              ? `Cycle 1: listen. You play the ${voiceNames(next)} next.`
               : mine.length
-                ? `Cycle ${bar + 1}: play the ${mine.length === 2 ? "high voice (F) and the low voice (J)" : mine[0] === "a" ? "high voice" : "low voice"}`
+                ? `Cycle ${bar + 1}: play the ${voiceNames(mine)}`
                 : `Cycle ${bar + 1}: listen to both voices`;
         });
       }
@@ -1245,6 +1308,15 @@
     },
     { duringCountIn: true },
   );
+
+  /** The voices you play, with their keys when there are two to tell apart and a keyboard to press. */
+  function voiceNames(voices) {
+    if (voices.length < 2)
+      return voices[0] === "a" ? "high voice" : "low voice";
+    return phoneView() || inputSelect.value === "mic"
+      ? "high voice and the low voice"
+      : "high voice (F) and the low voice (J)";
+  }
 
   /** Moves the cursor and lights each voice's note as it sounds. */
   function draw() {
@@ -1288,6 +1360,9 @@
       .querySelectorAll(".dot.lit")
       .forEach((dot) => dot.classList.remove("lit"));
     $("state").textContent = READY;
+    // The next Play has the tempo on screen, also when it was still waiting for its downbeat.
+    nextBpm = null;
+    lab.clock.bpm = tempo.value;
     lab.save(preferences());
   });
 </script>

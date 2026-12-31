@@ -30,7 +30,16 @@ function degrees(symbol: string): Degrees | null {
   const semis = chord.intervals.map((i) => Interval.semitones(i) ?? 0);
   const mod = semis.map((s) => ((s % 12) + 12) % 12);
   const has = (s: number) => semis.includes(s);
-  const third = has(4) ? 4 : has(3) ? 3 : has(5) ? 5 : has(2) ? 2 : null;
+  // An 11th chord leaves its third out: the 11th stands there, as in a sus chord.
+  const third = has(4)
+    ? 4
+    : has(3)
+      ? 3
+      : has(5) || has(17)
+        ? 5
+        : has(2)
+          ? 2
+          : null;
   const fifth = has(7) ? 7 : has(6) ? 6 : has(8) ? 8 : null;
   const seventh = has(11)
     ? 11
@@ -112,9 +121,8 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
       if (d.third === 5 && d.seventh !== 10) return [7, 12, 17];
       if (d.third === 4 && d.fifth === 8 && !d.dominant) return [4, 8, 12, 14];
       if (d.dominant || d.third === 5)
-        return [10, 4 + 12, 9 + 12, 2 + 24].map((s) =>
-          d.third === 5 && s === 16 ? 17 : s,
-        );
+        // b7 3 13 9, the 13th and 9th altered when the symbol says so (G7b9: F B D Ab).
+        return [10, (d.third === 5 ? 5 : 4) + 12, fifthOr13 + 12, ninth + 24];
       if (d.minor) return [2, 7, 12, 17];
       return [4, 9, 14, 19];
     }

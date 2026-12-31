@@ -113,7 +113,8 @@ export function AddToCalendar({
               </p>
               <p>
                 Opening a newer file later updates the same days instead of
-                adding copies.
+                adding copies. A day you have cleared since stays in your
+                calendar until you delete it there.
               </p>
             </div>
             <label className={c("confirm-type")}>

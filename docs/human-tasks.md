@@ -177,19 +177,67 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a35"></a>
 
-- [ ] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **wait until a session says Drive is
-  live and Dropbox is next**). The Dropbox part is built and switched off. [The plan](plans/my-files-sync.md#dropbox-second).
-  1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in, and press **Create app**.
+- [x] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **done 30 December**). [The plan](plans/my-files-sync.md#dropbox-second).
+  - **Done, as the main chat passed on:** the App folder app `Practice Lab` in Bryan's Dropbox account, with the three permissions and the redirect address below; its app key
+    is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **Still to do:** [the try](#a35-try), once Dropbox for staff is live.
+  1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in with the Dropbox account you will also try it with (only
+     that account can connect until **Enable additional users**, below), and press **Create app**.
   2. Choose **Scoped access**, then **App folder**, and name it `Practice Lab`. The name can't change once Dropbox has approved the app.
      If it is taken, stop and tell the session.
   3. **Permissions** tab: tick `files.metadata.read`, `files.content.read` and `files.content.write`, and press **Submit**. Leave the rest.
   4. **Settings** tab › OAuth 2 › Redirect URIs: add `https://practicelabmusic.com/files/connect`, exactly that.
-  5. In your own terminal, in `apps/worker`: `npx wrangler secret put DROPBOX_APP_SECRET`, then paste the **App secret** from the
-     Settings tab. It should answer "Success! Uploaded secret". Never paste it into a chat.
+  5. In your own terminal, run this, then paste the **App secret** from the Settings tab when it asks. It should answer "Success! Uploaded
+     secret". Never paste it into a chat.
+
+     ```bash
+     cd "/Users/bryan/Developer/Music Tool/apps/worker" && npx wrangler secret put DROPBOX_APP_SECRET
+     ```
+
   6. Tell the session: "A35 is done", and the **App key** (it isn't secret). It then tries it with your account only.
   - **Later, before other people get it:** on the Settings tab press **Enable additional users**, and add the icon on the Branding tab.
   - **At 50 people:** press **Apply for production** the same day. From then there are two weeks to be approved, or nobody new
     can connect. Asking before 50 isn't possible without a special reason.
+
+  <a id="a35-try"></a>**Your own try of the real Dropbox** (25 min; sessions: only once Dropbox for staff is live, and give Bryan one step at a time).
+  Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right › Add Chrome profile). Changes made in Dropbox can take up to five
+  minutes to show in My files; reloading My files shows them sooner.
+
+  Connect:
+  1. Open [My files](https://practicelabmusic.com/files) and sign in with the account that opens the admin page.
+  2. If it says "Google Drive › Practice Lab", press **Disconnect**. Your files stay in both places. Only one service can be connected at a time.
+  3. If a note then offers **Add them here**, leave it alone during the try: it would copy those files to Dropbox.
+  4. Press **Connect Dropbox** and allow it. You should come back to My files, with "Dropbox › Practice Lab" and "Up to date".
+
+  Save:
+  5. Press **Add files** and add three small files and one bigger than 10 MB. Wait for "Up to date".
+  6. Open [your Dropbox](https://www.dropbox.com/home). In `Apps` › `Practice Lab` all four should be there once, in folders by kind.
+  7. In My files, open one small file's menu, press **Move**, and choose **Calendar**. In Dropbox a new `Calendar` folder should appear with the file in it.
+
+  Change things in Dropbox, and look in My files after each:
+  8. Rename the second small file. My files should show the new name, and the file once.
+  9. Rename the `Calendar` folder to `Gigs`. The file should move to Gigs in My files.
+  10. Delete the `Gigs` folder. Its file should **stay** in My files, with a note that 1 file went from Dropbox and was kept here. Delete that file in
+      My files: it should go at once, with **Undo**, and so should the Gigs folder (a Gigs folder left empty by an earlier try stays).
+  11. Move the third small file out of `Practice Lab`, to the top of your Dropbox. It should **stay** in My files, with the same note and
+      a button **Upload again**. Don't press it.
+  12. Put any small file from your Mac straight into the `Practice Lab` folder. It should show up in My files.
+
+  Delete, and sign out:
+  13. Open My files in a second browser too, signed in with the same account, and wait until it shows the file from step 12. Delete that file in the first
+      browser. In Dropbox it should be under **Deleted files**, and it should go from the second browser as well.
+  14. Sign out. A note should offer to remove the file from step 11, which isn't in Dropbox (and any files left from Google
+      Drive): press **Keep**. Sign in again: the files should come back by themselves,
+      without a Dropbox screen.
+
+  Last:
+  15. Look in the `Practice Lab` folder in Dropbox. Anything you want to keep? **Copy** the folder somewhere else first: big files may be only there. Then
+      delete the whole folder. That also ends the connection: My files should say "Not connected any more" and show **Connect
+      again**, with the files that are in this browser still there.
+  16. Press **Connect again** and allow it. Then add one new small file in My files. Dropbox should have a `Practice Lab` folder again, with that file in it.
+  17. Press **Disconnect**. On Dropbox's [connected apps page](https://www.dropbox.com/account/connected_apps) Practice Lab should be gone.
+  18. Want Google Drive back? Press **Connect Google Drive**.
+
+  Tell the session "it worked", or the number of the step that went differently and what you saw. Other people get Dropbox only after a separate yes from you.
 
 <a id="a29"></a>
 
@@ -403,7 +451,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   1. **Decided 20 December: dropped.** MuScriptor, live for band songs since 20 December, already scores note F1 0.94 on the bass part (band bench), above this model's 74 %, so Bryan dropped it. (Earlier the same day he had chosen a localhost experiment, before hearing that.) **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
   2. **Decided 20 December: a localhost experiment.** Used only when the musician answers "What's playing in this song?" with one guitar alone (today that goes the usual way, Basic Pitch: `templates/song-studio.html`, the band check); bands and MuScriptor untouched. Its own branch, apart from the ongoing Song Studio work; measured on the GuitarSet bench against Basic Pitch; Bryan tests it on localhost and it ships only if it works, and only after the authors answer about the licence. Not started yet. Licence email sent from Bryan's Gmail on 20 December to the two addresses on the GAPS paper (j.x.riley and s.e.dixon at qmul.ac.uk), saying the feature would be free (not behind the paywall); waiting for their reply. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
   3. ~~**A guitar part in Instruments.**~~ **Done 21 December: guitar and piano parts are live, from BS-RoFormer-SW in place of Demucs** (Bryan, after a side-by-side listen; [README](../services/stems/README.md)). Earlier: **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts). **Decided 20 December: skip that measurement.** Bryan: what's live works really well and he doubts the four-part model beats it.
-  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. (a) Leave it. (b) A localhost version you can listen to with your own songs, free (recommended). (c) Build it for release.
+  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. (a) Leave it. (b) A localhost version you can listen to with your own songs, free (recommended). (c) Build it for release. **Heard 30 December: Bryan chose (b), listened on his Mac and says Dettato sounds better than today's notes.** Not released: the licence question and a timed Modal run, with his OK to the amount, come first. **Dettato's author said yes** (by LinkedIn, as Bryan told a session on 30 December): for free features only, with a credit and a link on the site. So notes from Dettato must stay free: no paywall, paid plan or credits without asking again. The author did not answer the questions about training music, so the stage that names instruments (trained partly on MUSDB18 and IRMAS, non-commercial) is still an open point: measure Dettato without it before a release. **Tsumugi, decided 30 December:** Bryan accepts the risk that its maker doesn't say what music it learned from, and uses it under its MIT licence, on the code and on the model page, without asking first. Ship its copyright and licence notice, and keep MuScriptor ready to take its parts back. **Timed on Modal, 30 December** (Bryan's OK, up to $2; a T4, a temporary app, now stopped; his mix by ear: Dettato for guitar and voice, Tsumugi for keys, tune, bass and drums): a 5-minute song with every part took 190 s of model work, 149 s of it Dettato's two parts and 42 s Tsumugi's four; a 2-minute song with keys, bass and drums took 14 to 20 s. So about 3 to 4 cents and half a cent. The keys and voice note counts matched the Mac's. Not timed: MuScriptor's beat. The live service can't run this mix yet: `services/transcription/app.py` knows only MuScriptor. Other models worth a private try, 30 December: [report](investigations/instrument-transcription-models.md#what-the-mac-should-measure-next).
 
 <a id="e27"></a>
 

@@ -8,10 +8,12 @@ import {
   RETIRED_PRESETS,
   REMOVED_TEMPLATES,
   TEMPLATES,
+  currentTemplate,
   loadTemplate,
 } from "../../library/templates/templates";
 
 const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
+import { DRILL_PLANNED_MAX_MINUTES } from "./drill-timer";
 import type { LessonRecord } from "../lessons/lessons";
 import type { OwnedRecord } from "../records";
 import type { ToolRepository } from "../tools/tools";
@@ -138,6 +140,63 @@ export function drillSettings(
   return extra || drill.settings ? { ...(extra ?? {}), ...renamed } : null;
 }
 
+/**
+ * A drill after its settings were changed from what `drillSettings` shows. A merged template's drill becomes
+ * its survivor's: kept under the old file, its preset would go over the new settings and open another tool.
+ */
+export function withDrillSettings(
+  source: DrillSource,
+  settings: SettingValues | null,
+): Pick<Drill, "source" | "settings"> {
+  return {
+    source:
+      source.kind === "template" && settings
+        ? { kind: "template", file: currentTemplate(source.file) }
+        : source,
+    settings,
+  };
+}
+
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/** What the routine's page changes. */
+export type RoutineEdit = Pick<RoutineRecord, "title" | "drills">;
+
+/**
+ * An edit laid over the routine as it is stored now. `opened` is what the page last knew to be stored: only
+ * what differs from it was changed here, so a drill added or changed in another tab or on another device stays.
+ */
+export function applyRoutineEdit(
+  current: RoutineEdit,
+  opened: RoutineEdit,
+  edited: RoutineEdit,
+): RoutineEdit {
+  const before = new Map(opened.drills.map((d) => [d.id, d]));
+  const now = new Map(current.drills.map((d) => [d.id, d]));
+  const drills = edited.drills.flatMap((drill) => {
+    const was = before.get(drill.id);
+    const live = now.get(drill.id);
+    if (!was) return [drill]; // Added in this edit.
+    if (!live) return same(drill, was) ? [] : [drill]; // Removed elsewhere.
+    const changed = Object.entries(drill).filter(
+      ([key, value]) => !same(value, was[key as keyof Drill]),
+    );
+    return [{ ...live, ...Object.fromEntries(changed) }];
+  });
+  // Added elsewhere: each goes after the drill it follows there.
+  current.drills.forEach((drill, i) => {
+    if (before.has(drill.id) || drills.some((d) => d.id === drill.id)) return;
+    const previous = current.drills[i - 1]?.id;
+    const at = drills.findIndex((d) => d.id === previous);
+    drills.splice(i === 0 ? 0 : at < 0 ? drills.length : at + 1, 0, drill);
+  });
+  return {
+    title: edited.title !== opened.title ? edited.title : current.title,
+    drills: drills.slice(0, MAX_DRILLS),
+  };
+}
+
 /** What a routine's player says when a drill's tool can't be opened. */
 export function missingDrillMessage(source: DrillSource): string {
   return source.kind === "template" && REMOVED_TEMPLATES.has(source.file)
@@ -237,23 +296,30 @@ export function starterRoutine(ownerId: string): RoutineRecord {
   ]);
 }
 
+/** What a plan item is practiced with: its tool while that still exists, else its template. */
+export function planItemSource(
+  item: LessonRecord["plan"][number],
+  toolExists: (id: string) => boolean,
+): DrillSource | null {
+  if (item.toolId && toolExists(item.toolId))
+    return { kind: "tool", id: item.toolId };
+  return item.template ? { kind: "template", file: item.template } : null;
+}
+
 /** A routine from a lesson's practice plan: every item that has a tool or a template becomes a drill. */
 export function routineFromLesson(
   ownerId: string,
   lesson: LessonRecord,
+  toolExists: (id: string) => boolean = () => true,
 ): RoutineRecord {
   const drills = lesson.plan.flatMap((item) => {
-    const source: DrillSource | null = item.toolId
-      ? { kind: "tool", id: item.toolId }
-      : item.template
-        ? { kind: "template", file: item.template }
-        : null;
+    const source = planItemSource(item, toolExists);
     return source
       ? [
           newDrill(
             source,
             item.title,
-            item.minutes ?? 5,
+            Math.min(DRILL_PLANNED_MAX_MINUTES, item.minutes ?? 5),
             null,
             [item.title, item.details].filter(Boolean).join(". ").slice(0, 300),
           ),
@@ -315,6 +381,44 @@ export function suggestPickUp(outcomes: DrillOutcome[]): string {
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/**
+ * A drill's result when its tool started again (a reload, Back to the drills, Reset): the tool counts from nothing,
+ * so what it says now goes with `before`, the result from before that start.
+ */
+export function joinResults(
+  before: SessionResult | undefined,
+  now: SessionResult,
+): SessionResult {
+  if (!before) return now;
+  const sum = (key: "attempts" | "correct" | "reps") =>
+    before[key] === undefined && now[key] === undefined
+      ? {}
+      : { [key]: Math.min(1_000_000, (before[key] ?? 0) + (now[key] ?? 0)) };
+  const items = (key: "missed" | "correctItems", most: number) => {
+    // The newest are kept when there are too many.
+    const all = [...new Set([...(now[key] ?? []), ...(before[key] ?? [])])];
+    return all.length ? { [key]: all.slice(0, most) } : {};
+  };
+  const measurements = Object.entries({
+    ...now.measurements,
+    ...before.measurements,
+    ...now.measurements,
+  }).slice(0, 10);
+  const both = [before.summary, now.summary].filter(Boolean).join("; ");
+  const summary = both.length <= 200 ? both : (now.summary ?? before.summary);
+  return {
+    ...(summary ? { summary } : {}),
+    ...sum("attempts"),
+    ...sum("correct"),
+    ...sum("reps"),
+    ...(measurements.length
+      ? { measurements: Object.fromEntries(measurements) }
+      : {}),
+    ...items("missed", 30),
+    ...items("correctItems", 60),
+  };
 }
 
 export const formatSeconds = (seconds: number) =>

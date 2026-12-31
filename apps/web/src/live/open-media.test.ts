@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { openMedia } from "./open-media";
+import { micNeedsReopening, openMedia } from "./open-media";
 
 /** A computer that opens only the devices named here; `asked` is what was tried, in order. */
 function computer(has: { audio: string[]; video: string[] }) {
@@ -41,6 +41,24 @@ it("an unplugged camera doesn't cost the chosen microphone, nor an unplugged mic
     "interface/webcam",
   );
   expect(await openMedia(devices, true, "gone", null)).toBe("built-in/webcam");
+});
+
+it("opens the microphone again when one is back after it stopped, or when the chosen one returns", () => {
+  const using = {
+    ended: false,
+    inUse: "built-in",
+    chosen: "interface",
+    before: ["built-in"],
+    now: ["built-in", "interface"],
+  };
+  expect(micNeedsReopening(using)).toBe(true);
+  // It was there all along and couldn't be opened: not tried at every other device change.
+  expect(micNeedsReopening({ ...using, before: using.now })).toBe(false);
+  expect(micNeedsReopening({ ...using, inUse: "interface" })).toBe(false);
+  expect(micNeedsReopening({ ...using, chosen: null })).toBe(false);
+  const ended = { ...using, ended: true, chosen: null };
+  expect(micNeedsReopening(ended)).toBe(true);
+  expect(micNeedsReopening({ ...ended, now: [] })).toBe(false);
 });
 
 it("asks no more often than it has different things to ask for", async () => {

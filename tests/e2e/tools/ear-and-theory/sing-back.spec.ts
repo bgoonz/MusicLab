@@ -196,7 +196,7 @@ test("the sing-back check judges each sung note in cents and moves the level", a
     [hz(second - 12, 40), 0.6],
   ]);
   await expect(frame.locator("#verdict")).toHaveText(
-    /^1 of 2 in tune \(a .+ up\): [A-G]♯?\d was 40 cents sharp\.$/,
+    /^1 of 2 in tune \(a .+ up\): [A-G][♯♭]?\d was 40 cents sharp\.$/,
     { timeout: 6_000 },
   );
   await expect(frame.locator("#notes li.good")).toHaveCount(1);

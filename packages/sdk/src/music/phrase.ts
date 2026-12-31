@@ -1,5 +1,6 @@
 import { Chord, Note, Scale } from "tonal";
 import { splitSlash } from "../chords/chord-symbol";
+import { chordScale } from "./bass";
 import { mulberry32, seedNumber } from "../theory/random";
 
 /**
@@ -72,12 +73,12 @@ function rootClass(symbol: string): number | null {
   return tonic ? (Note.chroma(tonic) ?? null) : null;
 }
 
-function defaultScale(symbol: string): string {
-  const [main] = splitSlash(symbol);
-  const chord = Chord.get(main);
-  const tonic = chord.tonic ?? "C";
-  const minor = chord.quality === "Minor" || chord.quality === "Diminished";
-  return `${tonic} ${minor ? "dorian" : chord.aliases.some((a) => a === "7" || a === "dom") ? "mixolydian" : "major"}`;
+/** The pitch classes of a scale by name (C major when there is no such scale). */
+function scaleNamed(name: string): number[] {
+  const scale = Scale.get(name);
+  return (scale.empty ? Scale.get("C major") : scale).notes.map(
+    (n) => Note.chroma(n) ?? 0,
+  );
 }
 
 /** Bar rhythm in beats, scaled to the bar length (the patterns above are for 4 beats). */
@@ -113,12 +114,11 @@ export function phrase(options: PhraseOptions): Phrase {
   const pick = <T>(items: readonly T[]): T =>
     items[Math.floor(rng() * items.length)]!;
 
-  const scaleName = options.scale ?? defaultScale(chords[0]!);
-  const scaleInfo = Scale.get(scaleName);
+  // No scale named: the first chord's own, as the walking bass uses it.
   const scaleClasses = new Set(
-    (scaleInfo.empty ? Scale.get("C major") : scaleInfo).notes.map(
-      (n) => Note.chroma(n) ?? 0,
-    ),
+    options.scale === undefined
+      ? chordScale(chords[0]!).map((s) => (rootClass(chords[0]!)! + s) % 12)
+      : scaleNamed(options.scale),
   );
   const chordAt = (bar: number) => chords[bar % chords.length]!;
   const inScale = (midi: number, bar: number) =>

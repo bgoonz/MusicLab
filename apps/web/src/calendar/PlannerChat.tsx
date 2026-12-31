@@ -27,7 +27,7 @@ import { useUserSettings } from "../app/settings/settings";
 import {
   MAX_CHAT,
   addDays,
-  emptyWeek,
+  changeWeek,
   weekId,
   type CalendarWeek,
   type PlannerChatMessage,
@@ -64,6 +64,9 @@ interface PlannerChatProps {
   routines: RoutineRecord[];
 }
 
+/** The questions being answered now, by whose week they're in: they go on when the page is left. */
+const answering = new Map<string, Promise<void>>();
+
 /**
  * Chat with the AI practice planner. It reads a summary of your routines, sessions, lessons and
  * calendar, and proposes changes as cards; nothing changes until you accept one.
@@ -95,22 +98,66 @@ export function PlannerChat({
   const lastHistory = useRef<PlannerChatMessage[] | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const chat = week?.chat ?? [];
+  // The names of the musician's own tools, read once a proposal uses one.
+  const [toolTitles, setToolTitles] = useState<ReadonlyMap<string, string>>(
+    new Map(),
+  );
+  const namesTools = chat.some((message) =>
+    message.actions?.some(
+      ({ action }) =>
+        action.type === "create_routine" && action.drills.some((d) => d.toolId),
+    ),
+  );
+  useEffect(() => {
+    if (!namesTools) return;
+    let live = true;
+    services.tools
+      .list()
+      .then(
+        (tools) =>
+          live && setToolTitles(new Map(tools.map((t) => [t.id, t.title]))),
+      )
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [namesTools, services.tools]);
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [chat.length, busy]);
-  useEffect(() => () => abort.current?.abort(), []);
+  // Leaving the calendar doesn't stop the planner: its answer is saved in the week's conversation, and this waits
+  // for one asked before the page was left.
+  const conversation = week ? `${user.id}:${week.id}` : "";
+  const latest = useRef(onWeekChange);
+  latest.current = onWeekChange;
+  useEffect(() => {
+    const going = answering.get(conversation);
+    if (!going || abort.current) return;
+    let live = true;
+    setBusy(RECONNECTING);
+    void going.then(async () => {
+      if (!live) return;
+      setBusy(null);
+      const [, id = ""] = conversation.split(":");
+      const found = await calendar.get(id).catch(() => null);
+      if (live && found) latest.current(found);
+    });
+    return () => {
+      live = false;
+      setBusy(null);
+    };
+  }, [conversation, calendar]);
 
   /** Save a change to this week's conversation on top of the freshest copy of the week. */
   async function saveChat(
     change: (chat: PlannerChatMessage[]) => PlannerChatMessage[],
   ) {
     if (!week) return;
-    const fresh = (await calendar.get(week.id)) ?? emptyWeek(week.id, user.id);
-    const saved = await calendar.save({
+    const saved = await changeWeek(calendar, week.id, user.id, (fresh) => ({
       ...fresh,
       chat: change(fresh.chat ?? []).slice(-MAX_CHAT),
-    });
+    }));
     onWeekChange(saved);
     return saved;
   }
@@ -135,9 +182,11 @@ export function PlannerChat({
     setProgress(startProgress(Date.now(), "Reading your practice…"));
     const controller = new AbortController();
     abort.current = controller;
+    let answered = () => {};
+    answering.set(conversation, new Promise<void>((done) => (answered = done)));
     try {
       // What the planner reads: routines, recent sessions, lessons, the next four weeks, your tools.
-      const weekIds = [0, 7, 14, 21].map((days) =>
+      const weekIds = [0, 7, 14, 21, 27].map((days) =>
         weekId(addDays(today, days)),
       );
       const [allRoutines, sessions, lessons, tools, ...weeks] =
@@ -229,6 +278,8 @@ export function PlannerChat({
       setBusy(null);
       abort.current = null;
       running.current = null;
+      answering.delete(conversation);
+      answered();
       if (generator.kind === "free") ai.refreshFree();
     }
   }
@@ -251,9 +302,11 @@ export function PlannerChat({
       text: question.slice(0, 4000),
       at: Date.now(),
     };
-    const history = [...chat, asked];
+    let history = [...chat, asked];
     try {
-      await saveChat(() => history);
+      // On top of the conversation as stored: another device may have gone on with it.
+      const saved = await saveChat((current) => [...current, asked]);
+      history = saved?.chat ?? history;
     } catch (e) {
       // Not sent: give the question back so it isn't lost.
       setText(message);
@@ -268,13 +321,19 @@ export function PlannerChat({
     const message = chat.find((m) => m.at === messageAt);
     if (!message?.actions || !week) return;
     setBusy(accept ? "Applying…" : null);
+    // Not the last answer's characters and time.
+    setProgress({});
     const outcomes = new Map<
       number,
       { status: "accepted" | "skipped" | "failed"; detail?: string }
     >();
     let goTo: { path: string; state?: unknown } | undefined;
+    // Accepted or skipped on another device since this was drawn: not again.
+    const stored = await calendar.get(week.id).catch(() => null);
+    const now =
+      stored?.chat?.find((m) => m.at === messageAt)?.actions ?? message.actions;
     for (const index of indexes) {
-      const proposal = message.actions[index];
+      const proposal = now[index];
       if (!proposal || proposal.status !== "proposed") continue;
       if (!accept) {
         outcomes.set(index, { status: "skipped" });
@@ -357,7 +416,9 @@ export function PlannerChat({
                     className={c(`proposal ${proposal.status}`)}
                     data-testid="proposal"
                   >
-                    <span>{describeAction(proposal.action, routines)}</span>
+                    <span>
+                      {describeAction(proposal.action, routines, toolTitles)}
+                    </span>
                     {proposal.status === "proposed" ? (
                       <div className={c("row")}>
                         <Button
@@ -414,10 +475,16 @@ export function PlannerChat({
         {busy && (
           <li>
             <span role="status" className="ai-progress-block">
-              <AiProgress
-                progress={{ ...progress, message: busy }}
-                testId="planner-progress"
-              />
+              {progress.startedAt ? (
+                <AiProgress
+                  progress={{ ...progress, message: busy }}
+                  testId="planner-progress"
+                />
+              ) : (
+                <span className="busy">
+                  <span className="spinner" aria-hidden="true" /> {busy}
+                </span>
+              )}
               {progress.pick && <PickedModel pick={progress.pick} />}
             </span>
           </li>

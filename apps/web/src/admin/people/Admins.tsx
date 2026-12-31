@@ -1,5 +1,5 @@
 import { LoadingStatus } from "../../ui/LoadingStatus";
-import { doc, getDoc, setDoc, type Firestore } from "firebase/firestore";
+import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useServices } from "../../app/services";
@@ -10,6 +10,7 @@ import { useConfirm } from "../../app/interaction/ConfirmDialog";
 import { useOverview } from "../AdminHome";
 import { logAdminAction } from "../audit-log";
 import { useFreshSignIn } from "../fresh-sign-in";
+import { addAdmin, readAdmins, removeAdmin } from "./admin-list";
 import styles from "../AdminPage.module.css";
 
 const c = classes(styles);
@@ -27,42 +28,31 @@ export function Admins({ db }: { db: Firestore }) {
   const [emails, setEmails] = useState<string[] | null>(null);
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState("");
-  const config = doc(db, "admin", "config");
 
   useEffect(() => {
-    getDoc(config)
-      .then((snapshot) =>
-        setEmails(
-          ((snapshot.data()?.adminEmails as string[] | undefined) ?? []).filter(
-            (e) => typeof e === "string",
-          ),
-        ),
-      )
+    readAdmins(db)
+      .then(setEmails)
       .catch((e: unknown) => setMessage((e as Error).message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- config is rebuilt each render but names the same document; reload only when db changes
   }, [db]);
 
-  async function save(next: string[], done: string) {
+  /** Whether it was saved. */
+  async function save(
+    change: typeof addAdmin,
+    email: string,
+    done: string,
+  ): Promise<boolean> {
     try {
       await freshSignIn();
-      const before = emails ?? [];
-      await setDoc(config, { adminEmails: next }, { merge: true });
-      setEmails(next);
+      setEmails(await change(db, email));
       setMessage(done);
-      const added = next.filter((e) => !before.includes(e));
-      const removed = before.filter((e) => !next.includes(e));
-      for (const email of added)
-        void logAdminAction(db, user.email, {
-          action: "Added an admin",
-          target: email,
-        });
-      for (const email of removed)
-        void logAdminAction(db, user.email, {
-          action: "Removed an admin",
-          target: email,
-        });
+      void logAdminAction(db, user.email, {
+        action: change === addAdmin ? "Added an admin" : "Removed an admin",
+        target: email,
+      });
+      return true;
     } catch (e) {
       setMessage(`Couldn't save: ${(e as Error).message}`);
+      return false;
     }
   }
 
@@ -84,11 +74,7 @@ export function Admins({ db }: { db: Firestore }) {
       body: <p>They won't be able to open this page.</p>,
       action: "Remove admin",
     }).then((ok) => {
-      if (ok)
-        void save(
-          (emails ?? []).filter((e) => e !== email),
-          `${email} is no longer an admin.`,
-        );
+      if (ok) void save(removeAdmin, email, `${email} is no longer an admin.`);
     });
   };
 
@@ -98,11 +84,12 @@ export function Admins({ db }: { db: Firestore }) {
       return setMessage("That doesn't look like an email address.");
     if (email === OWNER_EMAIL || emails?.includes(email))
       return setMessage(`${email} is already an admin.`);
-    await save(
-      [...(emails ?? []), email],
+    const saved = await save(
+      addAdmin,
+      email,
       `${email} is now an admin. They see the Admin link after signing in with that Google account.`,
     );
-    setDraft("");
+    if (saved) setDraft("");
   }
 
   return (
@@ -192,6 +179,10 @@ function StaffList({ db }: { db: Firestore }) {
         <p className={c("muted small")}>Only staff can see this list.</p>
       ) : overview === "none" ? (
         <p className={c("muted small")}>No Worker configured here.</p>
+      ) : overview === "failed" ? (
+        <p className={c("muted small")}>
+          Couldn't read the list. Reload the page to try again.
+        </p>
       ) : staff === null ? (
         <LoadingStatus>Loading…</LoadingStatus>
       ) : staff.length === 0 ? (

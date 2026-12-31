@@ -82,7 +82,7 @@
 .app-footer {
   display: flex;
   gap: var(--space-6);
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   row-gap: var(--space-2);
   border-top: 1px solid var(--line);
@@ -106,6 +106,17 @@
   color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Phones: the name on a line of its own, then the links from the page's own left edge (global.css .page). */
+@media (max-width: 720px) {
+  .app-footer {
+    padding-inline: var(--space-4);
+    gap: var(--space-3) var(--space-5);
+  }
+  .app-footer > span:first-child {
+    flex-basis: 100%;
+  }
 }
 
 /* Skip link: off screen until Tab reaches it, then a chip at the top left. Lifted by its own height, so

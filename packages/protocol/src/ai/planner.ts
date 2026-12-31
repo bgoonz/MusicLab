@@ -67,6 +67,9 @@ export const PlannerReplySchema = z.object({
 });
 export type PlannerReply = z.infer<typeof PlannerReplySchema>;
 
+/** The longest summary of someone's practice the planner takes, in characters. */
+export const PLANNER_CONTEXT_MAX_CHARS = 80_000;
+
 export const PlannerRequestSchema = z.object({
   /** The conversation so far, oldest first; the last message is the musician's new one. */
   messages: z
@@ -79,11 +82,13 @@ export const PlannerRequestSchema = z.object({
     .min(1)
     .max(50),
   /** A JSON summary of the musician's practice data, built by the app. */
-  context: z.string().max(80_000),
+  context: z.string().max(PLANNER_CONTEXT_MAX_CHARS),
   model: ModelIdSchema.optional(),
   effort: z.enum(EFFORTS).optional(),
-  /** Free allowance or paid credits. Omitted, free is used first. */
+  /** "credits": only paid credits. "free", or omitted: free AI first, then credits when it can't pay. */
   payWith: z.enum(["free", "credits"]).optional(),
+  /** They have an OpenRouter key of their own in the app: when free AI can't pay, say so instead of using credits. */
+  ownKey: z.boolean().optional(),
   /** No model chosen ("Auto"): a short call picks one first. */
   autoModel: z.boolean().optional(),
   runId: RunIdSchema.optional(),

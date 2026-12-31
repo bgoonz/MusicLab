@@ -7,8 +7,8 @@ import { workerFetch } from "../worker-request";
 
 export interface HelpAnswer {
   text: string;
-  /** What it cost upstream, in dollars of model cost (shown as credits, never as money). */
-  costUsd?: number;
+  /** The credits it was charged, when the Worker could tell. */
+  credits?: number;
 }
 
 export const helpAvailable = () => Boolean(FREE_API);
@@ -32,8 +32,9 @@ export async function askHelp(
       event.type === "answer"
         ? {
             text: event.text,
-            ...(event.usage?.cost !== undefined
-              ? { costUsd: event.usage.cost }
+            // At least 1: a tiny charge rounds to nothing, and still uses some of a credit.
+            ...(event.cost?.paid && event.cost.chargedMicro > 0
+              ? { credits: Math.max(1, event.cost.credits) }
               : {}),
           }
         : undefined,
@@ -41,10 +42,8 @@ export async function askHelp(
   );
 }
 
-/** Credits available to spend now, and how many credits a dollar of model cost is. Null when unknown. */
-export async function fetchCredits(
-  idToken: string,
-): Promise<{ available: number; perUsd: number } | null> {
+/** Credits available to spend now. Null when unknown. */
+export async function fetchCredits(idToken: string): Promise<number | null> {
   if (!FREE_API) return null;
   try {
     const response = await workerFetch("/free/credits", {
@@ -59,10 +58,7 @@ export async function fetchCredits(
     };
     if (!state.enabled) return null;
     const perUsd = state.creditsPerUsd ?? 100;
-    return {
-      available: Math.floor(((state.availableMicro ?? 0) / 1_000_000) * perUsd),
-      perUsd,
-    };
+    return Math.floor(((state.availableMicro ?? 0) / 1_000_000) * perUsd);
   } catch {
     return null;
   }

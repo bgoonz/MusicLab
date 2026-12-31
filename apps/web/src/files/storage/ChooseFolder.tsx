@@ -29,7 +29,7 @@ export function useFolderButton(state: FilesState, size: "sm" | "lg") {
       >
         {offer
           ? t("Choose {folder} again", { folder: folderToPick(offer) })
-          : t("Use a folder on this computer")}
+          : t("Use a folder on this device")}
       </Button>
     ),
     problem: problem && (

@@ -52,8 +52,12 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
   const frame = await openTemplate(page, "Groove Pads");
   await frame.locator("#dropout").selectOption("3-1");
   await frame.locator("lab-tempo input[type=range]").fill("180");
-  await frame.locator("lab-play-button button").press("Enter");
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
+  // When the band's drums are hit.
+  await sandbox.evaluate(
+    "globalThis.hits = []; { const drum = band.drum.bind(band); band.drum = (name, time, ...rest) => { hits.push(time); return drum(name, time, ...rest); }; } 0",
+  );
+  await frame.locator("lab-play-button button").press("Enter");
   // The fourth bar is silent; tap its beats (and the band's return) 30 ms late: close, so no figure.
   // As soon as the first silent beat is queued, queue taps for it, the next three and the return.
   await expect
@@ -74,11 +78,14 @@ test("groove pads drop out for a bar and report how far your taps drifted", asyn
   );
   await expect(frame.locator("#state")).toHaveText("Band playing");
   // Silent from the first silent downbeat, back on the downbeat after.
-  expect(
-    await sandbox.evaluate(
-      "[-0.05, 0.01, 3.9, 4.01].map((d) => lab.parts.get('groove').audible(silent[0].time + d * 60 / lab.clock.bpm))",
-    ),
-  ).toEqual([true, false, false, true]);
+  const beats = (await sandbox.evaluate(
+    "hits.map((time) => ((time - silent[0].time) * lab.clock.bpm) / 60)",
+  )) as number[];
+  const between = (from: number, to: number) =>
+    beats.filter((beat) => beat > from && beat < to).length;
+  expect(between(-1.1, -0.05)).toBeGreaterThan(0);
+  expect(between(-0.05, 3.95)).toBe(0);
+  expect(between(3.95, 4.05)).toBeGreaterThan(0);
 });
 
 // The Ear Trainer's Chords and Scales (separate tools until 11 December 2026).

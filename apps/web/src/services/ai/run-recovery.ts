@@ -76,6 +76,21 @@ const sleepOrVisible = (ms: number, signal: AbortSignal) =>
 
 const aborted = () => new DOMException("Aborted", "AbortError");
 
+/** What a run that failed is told as: its message and what it cost. */
+function failedRun(status: RunStatus): Error {
+  if (status.code === "cancelled") return new Error("Cancelled.");
+  // Ran short of credits: its message already says what was charged, and its code lets the
+  // Workshop offer Add credits and Continue.
+  if (status.code === CREDITS_SHORT_CODE)
+    return new ServerError(
+      friendlyError(status.error ?? "The request failed."),
+      status.code,
+    );
+  return new Error(
+    `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
+  );
+}
+
 /**
  * Ask until the run is done (its result), failed (a plain message and what it cost), or unknown for
  * a few tries (it never reached the Worker: nothing charged). A lookup that fails (still offline)
@@ -107,19 +122,7 @@ export async function waitForRun<T>(options: {
         "Your request finished, but its result couldn't be read. Try again.",
       );
     }
-    if (status?.status === "failed") {
-      if (status.code === "cancelled") throw new Error("Cancelled.");
-      // Ran short of credits: its message already says nothing was charged, and its code lets the
-      // Workshop offer Add credits and Continue.
-      if (status.code === CREDITS_SHORT_CODE)
-        throw new ServerError(
-          friendlyError(status.error ?? "The request failed."),
-          status.code,
-        );
-      throw new Error(
-        `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
-      );
-    }
+    if (status?.status === "failed") throw failedRun(status);
     if (
       status?.status === "unknown" &&
       ++unknown >= (options.unknownTries ?? 3)
@@ -132,13 +135,17 @@ export async function waitForRun<T>(options: {
   }
 }
 
+/** Nothing on the stream for this long after coming back to the page: ask what became of the run. */
+const QUIET_STREAM_MS = 10_000;
+
 /**
  * Run a streamed request with recovery: if the stream breaks, wait for the run's result instead; and
- * whenever the page becomes visible again, check whether the run already finished (a stream iOS left
- * hanging), and use that result.
+ * once the page has been away and is visible again, check at once whether the run has ended, then every
+ * few seconds while the stream says nothing (iOS can leave it hanging), and use that answer.
+ * `start` may call `alive` for each thing that arrives on its stream.
  */
 export async function withRecovery<T>(
-  start: (signal: AbortSignal) => Promise<T>,
+  start: (signal: AbortSignal, alive: () => void) => Promise<T>,
   options: {
     runId?: string;
     lookup?: RunLookup;
@@ -149,32 +156,47 @@ export async function withRecovery<T>(
   },
 ): Promise<T> {
   const { runId, lookup } = options;
-  if (!runId || !lookup) return start(options.signal);
+  if (!runId || !lookup) return start(options.signal, () => {});
   // The stream's own signal: cancelled with the request, and once a result arrived another way.
   const stop = new AbortController();
   const stopStream = () => stop.abort();
   options.signal.addEventListener("abort", stopStream);
-  const finishedMeanwhile = new Promise<T>((resolve) => {
-    const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
-      void lookup
-        .status(runId)
-        .then((status) => {
-          if (status.status !== "done") return;
-          const value = options.result(status.event);
-          if (value !== undefined) resolve(value);
-        })
-        .catch(() => {});
+  let lastEvent = 0;
+  const endedMeanwhile = new Promise<T>((resolve, reject) => {
+    let asking = false;
+    const ask = async () => {
+      if (asking || document.visibilityState !== "visible") return;
+      asking = true;
+      for (let first = true; !stop.signal.aborted; first = false) {
+        if (first || Date.now() - lastEvent >= QUIET_STREAM_MS) {
+          // Still offline: asked again. Unknown is no answer either, the stream may be working.
+          const status = await lookup.status(runId).catch(() => null);
+          if (status?.status === "done") {
+            const value = options.result(status.event);
+            if (value !== undefined) return resolve(value);
+          }
+          if (status?.status === "failed" && !stop.signal.aborted)
+            return reject(failedRun(status));
+        }
+        await sleepOrVisible(options.pollMs ?? 3_000, stop.signal);
+        if (stop.signal.aborted || document.visibilityState !== "visible")
+          break;
+      }
+      asking = false;
     };
+    const onVisible = () => void ask();
     document.addEventListener("visibilitychange", onVisible);
     stop.signal.addEventListener("abort", () =>
       document.removeEventListener("visibilitychange", onVisible),
     );
   });
-  const streamed = start(stop.signal);
+  endedMeanwhile.catch(() => {});
+  const streamed = start(stop.signal, () => {
+    lastEvent = Date.now();
+  });
   streamed.catch(() => {});
   try {
-    return await Promise.race([streamed, finishedMeanwhile]);
+    return await Promise.race([streamed, endedMeanwhile]);
   } catch (error) {
     if (options.signal.aborted || !isNetworkError(error)) throw error;
     options.onReconnecting?.();

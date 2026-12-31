@@ -78,7 +78,7 @@
   }
   .play-timer .timer-status {
     grid-column: 1 / -1;
-    justify-self: end;
+    justify-self: start;
   }
   .play-timer :global(.row) {
     justify-content: flex-end;

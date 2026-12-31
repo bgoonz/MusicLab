@@ -143,8 +143,12 @@ export function forgetOpened(userId: string, path: string) {
     delete counts[path];
     writeCounts(userId, counts);
   }
-  localStorage.setItem(
-    key(userId),
-    JSON.stringify(recentTools(userId).filter((r) => r.path !== path)),
-  );
+  try {
+    localStorage.setItem(
+      key(userId),
+      JSON.stringify(recentTools(userId).filter((r) => r.path !== path)),
+    );
+  } catch {
+    // Storage full or blocked: the tool is deleted all the same.
+  }
 }

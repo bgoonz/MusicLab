@@ -193,6 +193,31 @@ test("key signature reader: names the key, and explains a miss", async ({
   await noConsoleErrors(page);
 });
 
+// E♯ has no button: the letter alone isn't what was typed, so it isn't graded, but Enter takes it (bug hunt, 30 December).
+for (const [entry, before] of [
+  ["key-signature-reader", null],
+  ["note-reader:scales", "#rowType button"],
+  ["note-reader:chords", "#rowQuality button"],
+] as const)
+  test(`${entry}: after a sign that makes no name on the buttons, Enter checks the letter typed`, async ({
+    page,
+  }) => {
+    const [id, read] = entry.split(":");
+    const { frame } = await open(page, id!, read);
+    // The other half of the answer first, so the letter is the last thing it waits for.
+    if (before) await press(frame.locator(before).first());
+    else await frame.locator("#modes").selectOption("major");
+    await settled(page);
+    await frame.locator("#staff").click();
+    await page.keyboard.press("e");
+    await page.keyboard.press("#");
+    // Longer than the wait for a sign.
+    await page.waitForTimeout(900);
+    await expect(frame.locator("#feedback")).not.toHaveText(/^(Right: |It's )/);
+    await page.keyboard.press("Enter");
+    await expect(frame.locator("#feedback")).toHaveText(/^(Right: |It's )/);
+  });
+
 // note-reader:scales is the Staff Reader's Scales (Scale Reader until 11 December 2026).
 for (const entry of ["note-reader:scales", "key-signature-reader"])
   // It used to lock them (batch 9: nothing half-applies).

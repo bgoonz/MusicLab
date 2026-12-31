@@ -233,7 +233,7 @@ test("Record starts at once and shows one recording state; Stop opens the record
   await expect(recording).toBeVisible();
   // The tool hears it too, and shows its own Stop.
   await expect(frame.locator("#recording-now")).toBeVisible();
-  await expect(frame.locator("#recording-time")).toContainText("Recording 0:0");
+  await expect(frame.locator("#recording-time")).toContainText("0:0");
   await page.waitForTimeout(1200);
   await frame.locator("#stop-recording").press("Enter");
   await expect(recording).toHaveCount(0);

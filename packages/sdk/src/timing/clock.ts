@@ -122,6 +122,8 @@ export function createClock(
   let rangeOptions: RangeOptions | null = null;
   let range: TickRange | null = null;
   let rangeIds: number[] = [];
+  /** Calls off the stop at the range's end, once it is due. */
+  let cancelEnd: (() => void) | null = null;
   let tempoBeforeRange: number | null = null;
   // Practice speed (0.25–2) multiplies every written tempo; the tempo map holds written tempos.
   let speed = 1;
@@ -314,9 +316,16 @@ export function createClock(
       rangeIds.push(
         transport.scheduleOnce(
           (time) => {
-            draw.schedule(() => {
-              if (running) clock.stop();
-            }, time);
+            // Not through `draw`: a hidden tab draws nothing, and the range would never end there.
+            const context = Tone.getContext();
+            const id = context.setTimeout(
+              () => {
+                cancelEnd = null;
+                if (running) clock.stop();
+              },
+              Math.max(0, time - Tone.immediate()),
+            );
+            cancelEnd = () => void context.clearTimeout(id);
           },
           `${offset + range.repeat * range.length}i`,
         ),
@@ -347,6 +356,8 @@ export function createClock(
     countInId = null;
     for (const id of rangeIds) transport.clear(id);
     rangeIds = [];
+    cancelEnd?.();
+    cancelEnd = null;
     if (followerId !== null) transport.clear(followerId);
     followerId = null;
     haltedAt = dropWaitingTicks();
@@ -394,7 +405,8 @@ export function createClock(
       if (!running || mine !== starts) return; // stopped while waiting
     }
     if (transport.state === "stopped") {
-      lastStart = options;
+      // A jump keeps the start play was pressed with, so a later restart still counts in.
+      if (!quiet) lastStart = options;
       countInBars = Math.max(0, Math.min(8, Math.floor(options.countIn ?? 0)));
       scheduleRange();
       if (countInBars > 0) {
@@ -580,6 +592,8 @@ export function createClock(
     /** Pause, keeping the position. start() resumes. */
     pause() {
       if (!running) return;
+      // The range's last moments: its end has been handed over, so resuming would play on past it for ever.
+      if (cancelEnd) return clock.stop();
       running = false;
       haltedAt = Tone.now();
       transport.pause(haltedAt);

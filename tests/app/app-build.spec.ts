@@ -639,10 +639,9 @@ test.describe("the app's own build", () => {
     await expect(page.getByTestId("file-share")).toBeVisible();
     await expect(page.getByTestId("file-download")).toHaveCount(0);
     await expect(page.getByTestId("my-files")).toContainText("Files app");
-    // My files belongs to the Library tab.
-    await expect(page.getByTestId("tab-library")).toHaveAttribute(
+    await expect(page.getByTestId("tab-my-files")).toHaveAttribute(
       "aria-current",
-      "true",
+      "page",
     );
   });
 
@@ -682,22 +681,72 @@ test.describe("the app's own build", () => {
       await expect(page.getByTestId("folder-list")).toContainText(folder);
   });
 
-  // My files has no tab of its own (Bryan, 16 December): a row on Library and one in Settings lead there.
-  test("Library and Settings lead to My files", async ({ page }) => {
+  // My files has a tab of its own (Bryan, 30 December), and still a row on Library and one in Settings.
+  test("the tab, Library and Settings lead to My files", async ({ page }) => {
     await open(page, "/");
+    await expect(page.getByTestId("tab-bar").locator("a")).toHaveText([
+      "Library",
+      "Community",
+      "Templates",
+      "My files",
+      "Settings",
+    ]);
+    await page.getByTestId("tab-my-files").tap();
+    await expect(page).toHaveURL(/\/files$/);
+    // A tab's own page is a starting point: no way back beside the tabs.
+    await expect(page.getByTestId("page-back")).toHaveCount(0);
+    await page.getByTestId("tab-library").tap();
     const row = page.getByTestId("library-my-files");
     await expect(row).toContainText("My files");
     await row.click();
     await expect(page).toHaveURL(/\/files$/);
     await expect(page.getByText("Nothing saved yet")).toBeVisible();
-    await expect(page.getByTestId("tab-library")).toHaveAttribute(
+    await expect(page.getByTestId("tab-my-files")).toHaveAttribute(
       "aria-current",
-      "true",
+      "page",
     );
     await page.getByTestId("tab-settings").click();
     await page.getByTestId("settings-my-files").click();
     await expect(page).toHaveURL(/\/files$/);
   });
+
+  // Five tabs on the narrowest phone, in the languages with the longest names, at iOS's default and largest text.
+  for (const [language, labels] of Object.entries({
+    de: ["Bibliothek", "Community", "Vorlagen", "Dateien", "Einstellungen"],
+    pt: ["Biblioteca", "Comunidade", "Modelos", "Arquivos", "Configurações"],
+    fr: ["Bibliothèque", "Communauté", "Modèles", "Fichiers", "Réglages"],
+  }))
+    test(`the tabs' names stay whole at 320 px: ${language}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.addInitScript((choice) => {
+        Object.defineProperty(navigator, "languages", { value: [choice] });
+      }, language);
+      for (const textSize of [IPHONE_BODY_TEXT, 53]) {
+        await open(page, "/files", "fail", { textSize });
+        const tabs = page.getByTestId("tab-bar").locator("a");
+        await expect(tabs).toHaveText(labels);
+        const boxes = await tabs.locator("span").evaluateAll((spans) =>
+          spans.map((span) => {
+            const { left, right, height } = span.getBoundingClientRect();
+            const size = parseFloat(getComputedStyle(span).fontSize);
+            return { left, right, size, lines: height / size };
+          }),
+        );
+        let end = 0;
+        for (const { left, right, size, lines } of boxes) {
+          expect(
+            left,
+            `at ${textSize} pt: beside the one before`,
+          ).toBeGreaterThan(end + 4);
+          expect(lines).toBeLessThan(2);
+          expect(size).toBeGreaterThan(10);
+          end = right;
+        }
+        expect(end).toBeLessThanOrEqual(320);
+      }
+    });
 
   // My files with Google Drive or Dropbox needs an account (docs/plans/my-files-sync.md, step 3): a guest's My files
   // is as it was, and neither the Worker nor the phone is asked anything.

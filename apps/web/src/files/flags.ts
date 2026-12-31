@@ -109,6 +109,23 @@ export function setFolderFlag(on: boolean) {
   write(FOLDER_FLAG, on ? "1" : null);
 }
 
+/**
+ * Whether My files has its entries here: the sidebar, the phone app's tab, and the rows on Library and in Settings.
+ * Always on the website, signed in or not, because the page itself says what works in this browser (Bryan, 30 December
+ * 2026). In the apps, in a build with FileLibraryPlugin. Known at once: the native side lists its plugins before the
+ * page's code runs, so no entry comes late and moves the others.
+ */
+export const myFilesHere = (
+  native = IS_NATIVE,
+  scope: {
+    Capacitor?: { PluginHeaders?: readonly { name: string }[] };
+  } = globalThis as never,
+): boolean =>
+  !native ||
+  Boolean(
+    scope.Capacitor?.PluginHeaders?.some(({ name }) => name === "FileLibrary"),
+  );
+
 type Picker = (...args: never[]) => Promise<unknown>;
 
 /** True where this browser lets a page keep a folder on disk (Chrome and Edge on a computer). */

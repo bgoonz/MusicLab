@@ -35,10 +35,27 @@ export function leavingHref(
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/** The questions of the pages with unsaved work now, the newest last. */
+const questions = new Set<() => Promise<boolean>>();
+
+/** Asks `ask` before the app's own ← leaves the page, until the returned function is called. */
+export function askBeforeLeaving(ask: () => Promise<boolean>): () => void {
+  questions.add(ask);
+  return () => void questions.delete(ask);
+}
+
+/** Runs `leave` (the app's ←, which isn't a link): at once, or after a yes when there is unsaved work. */
+export function leavePage(leave: () => void) {
+  const ask = [...questions].at(-1);
+  if (!ask) leave();
+  else void ask().then((ok) => ok && leave());
+}
+
 /**
  * Asks before leaving a page that holds unsaved work (interaction standard rule 6). While `dirty`:
  * closing or reloading the tab shows the browser's own question, and a click on a link to another page of
- * the app asks first ("Leave without saving?"). Render the returned `dialog`.
+ * the app, or on the app's own ← (PageBack.tsx), asks first ("Leave without saving?"). Render the returned
+ * `dialog`.
  *
  * Browser Back isn't caught: the router has already moved by the time the page hears of it.
  */
@@ -52,6 +69,25 @@ export function useLeaveWarning(dirty: boolean) {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
+    };
+    const ask = async () => {
+      if (asking.current) return false;
+      asking.current = true;
+      try {
+        return await confirm({
+          title: t("Leave without saving?"),
+          body: (
+            <p>
+              {t(
+                "You have changes that aren't saved. If you leave now, you'll lose them.",
+              )}
+            </p>
+          ),
+          action: t("Leave"),
+        });
+      } finally {
+        asking.current = false;
+      }
     };
     const onClick = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest?.("a[href]") as
@@ -73,26 +109,15 @@ export function useLeaveWarning(dirty: boolean) {
       // Before the router's own link handler hears of it.
       event.preventDefault();
       event.stopPropagation();
-      if (asking.current) return;
-      asking.current = true;
-      void confirm({
-        title: t("Leave without saving?"),
-        body: (
-          <p>
-            {t(
-              "You have changes that aren't saved. If you leave now, you'll lose them.",
-            )}
-          </p>
-        ),
-        action: t("Leave"),
-      }).then((ok) => {
-        asking.current = false;
+      void ask().then((ok) => {
         if (ok) void navigate(href);
       });
     };
+    const answered = askBeforeLeaving(ask);
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
+      answered();
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", onClick, true);
     };

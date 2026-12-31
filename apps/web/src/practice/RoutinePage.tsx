@@ -4,11 +4,15 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import {
   MAX_DRILLS,
+  applyRoutineEdit,
+  drillSettings,
   loadDrillTool,
   newDrill,
   sourceKey,
   totalMinutes,
+  withDrillSettings,
   type Drill,
+  type RoutineEdit,
   type RoutineRecord,
 } from "../services/practice/routines";
 import type { ToolRecord } from "../services/tools/tools";
@@ -26,19 +30,17 @@ import { unshareRoutine } from "../services/practice/shared-routines";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { VideoResources } from "../videos/VideoResources";
 import { hasVideoResources } from "../services/tools/youtube-library";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
-import { showUndo } from "../app/interaction/undo";
-import { sentOrQueued } from "../services/queued-write";
+import { showNotice, showUndo } from "../app/interaction/undo";
+import { readInTime, sentOrQueued } from "../services/queued-write";
 
 const c = classes(styles);
+
+/** A drill's tool once asked for: null when it's gone. */
+type LoadedTool = Tool | null | "loading" | "failed";
 
 /** Edit a routine: its drills, their minutes, goals and preset settings. Changes save as you go. */
 export function RoutinePage() {
@@ -58,6 +60,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const { routines, tools, db, user } = useServices();
   const navigate = useNavigate();
   const [deleteError, setDeleteError] = useState("");
+  const [sharePlace, setSharePlace] = useState<HTMLElement | null>(null);
   const [routine, setRoutine] = useState<RoutineRecord | null | undefined>(
     undefined,
   );
@@ -68,16 +71,18 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   const slow = useSlow(routine === undefined && !loadError, attempt);
   const [myTools, setMyTools] = useState<ToolRecord[]>([]);
   const [picking, setPicking] = useState(false);
-  const [loaded, setLoaded] = useState<Record<string, Tool | null | "loading">>(
-    {},
-  );
+  const [loaded, setLoaded] = useState<Record<string, LoadedTool>>({});
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">(
     "saved",
   );
   const timer = useRef<number | null>(null);
   const latest = useRef<RoutineRecord | null>(null);
+  /** The routine as last read or saved: what differs from it was changed on this page (applyRoutineEdit). */
+  const stored = useRef<RoutineEdit | null>(null);
   const writes = useRef(Promise.resolve());
   const mounted = useRef(true);
+  const onScreen = useRef(routine);
+  onScreen.current = routine;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -90,7 +95,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     setRoutine(undefined);
     setLoadError(null);
     pageRead(() => routines.get(routineId)).then(
-      (found) => live && setRoutine(found),
+      (found) => {
+        if (!live) return;
+        stored.current = found;
+        setRoutine(found);
+      },
       (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
     );
     // Only for the step picker: without it, the picker offers templates alone.
@@ -109,12 +118,14 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       const key = sourceKey(drill.source);
       if (key in loaded) continue;
       setLoaded((current) => ({ ...current, [key]: "loading" }));
-      void loadDrillTool(drill.source, tools).then((tool) =>
-        setLoaded((current) => ({ ...current, [key]: tool })),
-      );
+      void loadDrillTool(drill.source, tools)
+        .catch(() => "failed" as const)
+        .then((tool) => setLoaded((current) => ({ ...current, [key]: tool })));
     }
   }, [routine, tools, loaded]);
 
+  const closing = useRef(false);
+  const stopReading = useRef(() => {});
   // Save shortly after the last change, and right away when leaving the page.
   async function flush() {
     if (timer.current) window.clearTimeout(timer.current);
@@ -125,15 +136,28 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     const write = writes.current.then(async () => {
       try {
         // Offline the write waits on this device: the next edit and Start don't wait for the server.
-        await sentOrQueued(
-          routines.patch(toSave.id, {
-            title: toSave.title,
-            drills: toSave.drills,
-          }),
-        );
+        const opened = stored.current ?? toSave;
+        // On top of what another tab or device saved meanwhile; what can't be read in time isn't waited for.
+        const read = readInTime(routines.get(toSave.id));
+        stopReading.current = read.stop;
+        if (closing.current) read.stop();
+        const current = await read.answer;
+        const next = applyRoutineEdit(current ?? opened, opened, toSave);
+        await sentOrQueued(routines.patch(toSave.id, next));
+        stored.current = next;
+        const merge = (r: RoutineRecord): RoutineRecord => ({
+          ...r,
+          ...applyRoutineEdit(next, toSave, r),
+        });
+        if (latest.current) latest.current = merge(latest.current);
+        setRoutine((r) => r && merge(r));
         if (writes.current === write && !latest.current) setSaveState("saved");
       } catch {
-        if (writes.current === write && !latest.current) setSaveState("error");
+        // Kept for the next change, Start or leaving the page, whichever comes first.
+        if (!latest.current) {
+          latest.current = toSave;
+          setSaveState("error");
+        }
       }
     });
     writes.current = write;
@@ -148,6 +172,21 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     },
     [],
   );
+  // Closing the tab: the edit goes now, without the read. Firestore keeps it on the device and sends it next time.
+  useEffect(() => {
+    const hide = () => {
+      closing.current = true;
+      stopReading.current();
+      void flushRef.current();
+    };
+    const show = () => (closing.current = false);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
+    };
+  }, []);
 
   function update(change: (r: RoutineRecord) => RoutineRecord) {
     setRoutine((current) => {
@@ -179,21 +218,35 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       ...r,
       drills: r.drills.filter((d) => d.id !== drill.id),
     }));
+    let full = false;
     const putBack = (r: RoutineRecord): RoutineRecord => {
       if (r.drills.some((d) => d.id === drill.id)) return r;
+      if (r.drills.length >= MAX_DRILLS) {
+        full = true;
+        return r;
+      }
       const drills = [...r.drills];
       drills.splice(Math.min(index, drills.length), 0, drill);
-      return { ...r, drills: drills.slice(0, MAX_DRILLS) };
+      return { ...r, drills };
     };
     showUndo({
       message: t('Removed "{title}" from the routine.', { title: drill.title }),
       onUndo: async () => {
-        if (mounted.current) update(putBack);
-        else {
+        if (mounted.current) {
+          full = (onScreen.current?.drills.length ?? 0) >= MAX_DRILLS;
+          if (!full) update(putBack);
+        } else {
           // Left the page: its last save may still be on its way, so wait for it to land first.
           await writes.current;
           await routines.update(routineId, putBack);
         }
+        if (full)
+          showNotice(
+            t(
+              "A routine holds {count} steps. Take one out before bringing this one back.",
+              { count: MAX_DRILLS },
+            ),
+          );
       },
     });
   }
@@ -230,7 +283,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
     try {
       // A share must not outlive its routine (nothing would lead back to it to stop it).
       if (db && !user.isGuest) await unshareRoutine(db, user.id, routine.id);
-      await routines.remove(routine.id);
+      await sentOrQueued(routines.remove(routine.id));
     } catch (error) {
       setDeleteError(
         explainActionError(t("Couldn't delete the routine."), error),
@@ -246,8 +299,11 @@ function RoutineDetail({ routineId }: { routineId: string }) {
   if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (routine === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={routineId}
+        find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );
@@ -282,7 +338,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
             </span>
           </p>
         </div>
-        <div className={c("row")}>
+        <div className={c("row routine-actions")}>
           <Button
             variant="primary"
             data-testid="play-routine"
@@ -293,6 +349,8 @@ function RoutineDetail({ routineId }: { routineId: string }) {
           >
             Start
           </Button>
+          {/* SharePanel's button comes here; the panel itself opens under the heading. */}
+          <span className={c("share-place")} ref={setSharePlace} />
           <Button variant="danger" onClick={() => void remove()}>
             Delete
           </Button>
@@ -304,7 +362,12 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         </p>
       )}
 
-      <SharePanel key={routine.id} routine={routine} flush={flush} />
+      <SharePanel
+        key={routine.id}
+        routine={routine}
+        flush={flush}
+        buttonPlace={sharePlace}
+      />
       {routine.sharedFrom && (
         <p className={c("muted small")}>
           From {routine.sharedFrom.ownerName}'s shared routine.
@@ -314,7 +377,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
       <ol className={c("drills")} data-testid="drills">
         {routine.drills.map((drill, index) => {
           const entry = loaded[sourceKey(drill.source)];
-          const tool = entry && entry !== "loading" ? entry : null;
+          const tool = typeof entry === "object" ? entry : null;
           const fields = tool?.manifest.settings ?? [];
           return (
             <Card
@@ -330,6 +393,25 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 {entry === null && (
                   <span className={c("error small")}>Tool not found</span>
                 )}
+                {entry === "failed" && (
+                  <span className={c("error small")}>
+                    {t("The tool didn't load.")}{" "}
+                    <Button
+                      variant="link"
+                      onClick={() =>
+                        setLoaded((now) =>
+                          Object.fromEntries(
+                            Object.entries(now).filter(
+                              ([, tool]) => tool !== "failed",
+                            ),
+                          ),
+                        )
+                      }
+                    >
+                      {t("Try again")}
+                    </Button>
+                  </span>
+                )}
                 <label className={c("drill-minutes")}>
                   <BoundedNumber
                     min={1}
@@ -344,7 +426,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 <div className={c("row")}>
                   <button
                     type="button"
-                    aria-label="Move up"
+                    aria-label={`Move ${drill.title} up`}
                     disabled={index === 0}
                     onClick={() => move(index, -1)}
                   >
@@ -352,7 +434,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                   </button>
                   <button
                     type="button"
-                    aria-label="Move down"
+                    aria-label={`Move ${drill.title} down`}
                     disabled={index === routine.drills.length - 1}
                     onClick={() => move(index, 1)}
                   >
@@ -394,8 +476,16 @@ function RoutineDetail({ routineId }: { routineId: string }) {
                 <SettingsForm
                   idPrefix={drill.id}
                   fields={fields}
-                  values={drill.settings}
-                  onChange={(settings) => updateDrill(drill.id, { settings })}
+                  values={drillSettings(drill)}
+                  onChange={(settings) => {
+                    const change = withDrillSettings(drill.source, settings);
+                    // The same tool under its present name: its form stays on screen.
+                    setLoaded((now) => ({
+                      ...now,
+                      [sourceKey(change.source)]: tool,
+                    }));
+                    updateDrill(drill.id, change);
+                  }}
                 />
               ) : tool ? (
                 <p className={c("muted small")}>

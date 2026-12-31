@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "theory-calculator",
-    "version": 4,
+    "version": 5,
     "sdkVersion": "0",
     "title": "Theory Calculator",
     "description": "Press the notes you're playing on a keyboard, guitar, bass or staff and see what they are: the chord, interval or scale, and the keys they belong to. Or pick a chord, scale, interval or Roman numeral and see where its notes lie on your instrument. Play it to hear it.",
@@ -1104,6 +1104,7 @@
     return {
       kind: "interval",
       names: down ? [to, from] : [from, to],
+      size,
       title: say(to),
       symbol: "",
       sub: `${capital(a(intervalWords(name)))} ${down ? "below" : "above"} ${say(from)}`,
@@ -1449,13 +1450,19 @@
       }
     return [];
   }
-  /** Put a chord or other notes on the instrument: the notes it plays. */
-  function show(names, chord) {
-    const { lowest } = INSTRUMENTS[instrument];
-    const notes = stack(
-      names,
-      instrument === "staff" ? STAFF_LOWEST[$("clef").value] : lowest,
-    );
+  /** Two notes `size` half steps apart, the lower one at the first place from `lowest`: a 10th isn't a 3rd. */
+  function spaced([low, high], size, lowest) {
+    const [first] = stack([low], lowest);
+    const midi = first.midi + size;
+    return [first, { midi, name: withOctave(midi, high) }];
+  }
+  /** Put a chord or other notes on the instrument: the notes it plays. `size`: an interval's half steps. */
+  function show(names, chord, size) {
+    const lowest =
+      instrument === "staff"
+        ? STAFF_LOWEST[$("clef").value]
+        : INSTRUMENTS[instrument].lowest;
+    const notes = size ? spaced(names, size, lowest) : stack(names, lowest);
     const shapes = instrument === "guitar" && chord ? shapesOf(chord) : [];
     $("shape").hidden = shapes.length < 2;
     if (shapes.length) {
@@ -1482,18 +1489,29 @@
       );
       return places;
     }
-    const places = fretted() ? placed(notes) : notes;
+    // Two octaves fit in the keyboard's three, and near the staff, an octave lower where they must.
+    const places =
+      size && instrument === "keyboard"
+        ? fitted(notes, 48, 83)
+        : fretted() || size
+          ? placed(notes)
+          : notes;
+    const lost = fretted() && places.some((n) => n.string === undefined);
     showBoard(places);
-    light(places, names, chord ? names : []);
+    light(places, names, chord || lost ? names : []);
     legend(
-      fretted() && chord ? "Rings: the same notes elsewhere on the neck." : "",
+      lost && !chord
+        ? "No one shape on the neck has all of these. The rings show where each one lies."
+        : fretted() && chord
+          ? "Rings: the same notes elsewhere on the neck."
+          : "",
     );
     return places;
   }
   function drawFound() {
     const result = found();
     if (kind !== "scale") {
-      sounding = show(result.names, result.chord);
+      sounding = show(result.names, result.chord, result.size);
       return result;
     }
     $("shape").hidden = true;
@@ -1677,7 +1695,8 @@
     "nu-symbol",
   ];
   function save() {
-    if (starting) return;
+    // Everything saved here is something a routine sets, and its settings never replace the musician's own.
+    if (starting || lab.settings.preset) return;
     const written = picked.length > 0 && picked.every((n) => n.name);
     lab.save({
       mode,

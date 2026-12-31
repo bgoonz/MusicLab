@@ -162,19 +162,34 @@ export function followKeyboard(
   signals.onRotate(clear);
 }
 
+/**
+ * Closes the open dialog or drawer, the way Escape closes it on the website; false when there is none. A dialog
+ * hears "cancel", as it does from a real Escape (a made-up key press sends none), so the code that opened it knows
+ * it closed (app/interaction/Modal.tsx).
+ */
+export function closeForBack(
+  page: Pick<Document, "querySelector" | "querySelectorAll" | "dispatchEvent">,
+): boolean {
+  // The last one: a question asked over a dialog comes after it in the page.
+  const dialog = [
+    ...page.querySelectorAll<HTMLDialogElement>("dialog[open]"),
+  ].at(-1);
+  if (dialog) {
+    if (dialog.dispatchEvent(new Event("cancel", { cancelable: true })))
+      dialog.close();
+    return true;
+  }
+  if (!page.querySelector("[aria-expanded='true'][aria-controls='main-menu']"))
+    return false;
+  page.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
+  return true;
+}
+
 function backButton() {
   void App.addListener("backButton", ({ canGoBack }) => {
-    // An open dialog or drawer closes first, the way Escape closes it on the website.
-    const open = document.querySelector(
-      "dialog[open], [aria-expanded='true'][aria-controls='main-menu']",
-    );
-    if (open) {
-      document.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-      );
-      if (open instanceof HTMLDialogElement) open.close();
-      return;
-    }
+    if (closeForBack(document)) return;
     if (canGoBack && location.pathname !== "/") history.back();
     else void App.exitApp();
   });

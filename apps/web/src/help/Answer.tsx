@@ -13,10 +13,14 @@ import { sitePathOnly } from "../app/text/rich-text";
 export function Answer({
   text,
   onShow,
+  canShow = () => true,
 }: {
   text: string;
   onShow?: (ref: number) => void;
+  /** Whether that control is still on the page; without it there's nothing to show, so no button. */
+  canShow?: (ref: number) => boolean;
 }) {
+  const inline = (part: string) => withButtons(part, onShow, canShow);
   return (
     <>
       {markdownBlocks(text, { lines: "paragraphs" }).map((block, i) => {
@@ -24,11 +28,11 @@ export function Answer({
           case "h":
             return (
               <p key={i}>
-                <strong>{inline(block.text, onShow)}</strong>
+                <strong>{inline(block.text)}</strong>
               </p>
             );
           case "p":
-            return <p key={i}>{inline(block.text, onShow)}</p>;
+            return <p key={i}>{inline(block.text)}</p>;
           case "code":
             return (
               <pre key={i}>
@@ -39,7 +43,7 @@ export function Answer({
             return (
               <ul key={i}>
                 {block.items.map((item, j) => (
-                  <li key={j}>{inline(item, onShow)}</li>
+                  <li key={j}>{inline(item)}</li>
                 ))}
               </ul>
             );
@@ -47,7 +51,7 @@ export function Answer({
             return (
               <ol key={i}>
                 {block.items.map((item, j) => (
-                  <li key={j}>{inline(item, onShow)}</li>
+                  <li key={j}>{inline(item)}</li>
                 ))}
               </ol>
             );
@@ -59,7 +63,11 @@ export function Answer({
 
 const SHOW = /\[\[show:(\d{1,4})\]\]/g;
 
-function inline(text: string, onShow?: (ref: number) => void): ReactNode[] {
+function withButtons(
+  text: string,
+  onShow: ((ref: number) => void) | undefined,
+  canShow: (ref: number) => boolean,
+): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   for (const match of text.matchAll(SHOW)) {
@@ -70,8 +78,8 @@ function inline(text: string, onShow?: (ref: number) => void): ReactNode[] {
           {text.slice(last, at)}
         </Text>,
       );
-    if (onShow) {
-      const ref = Number(match[1]);
+    const ref = Number(match[1]);
+    if (onShow && canShow(ref)) {
       out.push(
         <button
           key={at}

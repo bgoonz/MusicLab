@@ -31,12 +31,12 @@ files and store files from any tool that uses files… not show ineligible optio
 
 ## Bryan's decisions (16 December, a short question form)
 
-| Question                        | Decision                                                                                                                                                                   |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where My files lives in the app | **A My files row on Library, a row in Settings → Your data, and a toast after every save** ("Saved to My files › Recordings › Looper", with Share and Open). No fifth tab. |
-| What a save does in the app     | **It goes straight into My files** and the toast offers Share. The share sheet opens only from Share, on the toast or later from My files (today it opens at once).        |
-| How files are organized         | **By kind, with a folder per tool inside where that helps**, the same in the app and in the website's folder. My files adds search and a Recent list on top.               |
-| The iPhone Files app            | **Yes:** the app's My files is its Documents folder, shown in Files under On My iPhone › Practice Lab (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`).       |
+| Question                        | Decision                                                                                                                                                                                                                                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where My files lives in the app | **A My files row on Library, a row in Settings → Your data, and a toast after every save** ("Saved to My files › Recordings › Looper", with Share and Open). No fifth tab. **Changed 30 December: its own tab in the app, and always in the website's menu.** |
+| What a save does in the app     | **It goes straight into My files** and the toast offers Share. The share sheet opens only from Share, on the toast or later from My files (today it opens at once).                                                                                           |
+| How files are organized         | **By kind, with a folder per tool inside where that helps**, the same in the app and in the website's folder. My files adds search and a Recent list on top.                                                                                                  |
+| The iPhone Files app            | **Yes:** the app's My files is its Documents folder, shown in Files under On My iPhone › Practice Lab (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`).                                                                                          |
 
 ## What gets saved today
 
@@ -99,7 +99,7 @@ and the toast says why, so nothing is ever lost silently.
 
 - **Header:** "My files". In the app the lede adds that the files are also in the Files app. On the
   website a bar under it shows the folder ("Documents › Practice Lab") with Change folder and Stop using.
-- **Website, no folder yet:** one card: "Keep everything you save in a folder on this computer", with
+- **Website, no folder yet:** one card: "Keep everything you save in a folder on this device", with
   Choose a folder and a preview of the folders it makes. Until then saves are downloads.
 - **Folders:** cards for the top folders that hold files, with an icon, the translated name, how many files
   and when the last one came. A first visit shows "Nothing saved yet".
@@ -114,7 +114,7 @@ and the toast says why, so nothing is ever lost silently.
   folder path and file, with **Show** (My files at that file, opened) and, in the app, **Share**. If the
   folder couldn't take it, "couldn't be saved in My files" and what happened instead.
 
-**Easy to find without a tab:** in the app, a My files row in Library's first screen (under Start from a
+**Easy to find** (since 30 December also a tab of its own in the app, and in the website's menu in every browser): in the app, a My files row in Library's first screen (under Start from a
 template, with the count), a row at the top of Settings → Your data, and every save's toast. On the website,
 My files sits in the sidebar's main list (not under More), and after three plain downloads a one-time toast
 suggests picking a folder.

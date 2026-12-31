@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { reopenOnceOnline } from "../chunk-recovery";
 import { classes } from "../interaction/classes";
@@ -8,6 +8,7 @@ import {
   PAGE_NEEDS_CONNECTION,
   needsConnection,
   onlineOnlyFeature,
+  pageToShow,
   useOnline,
 } from "./offline";
 import styles from "./OfflineNote.module.css";
@@ -27,12 +28,17 @@ export function OfflineNote() {
   );
 }
 
-/** Offline, a page that needs the internet says so instead of failing; back online, it comes back. */
+/**
+ * Offline, a page that needs the internet says so instead of failing; back online, it comes back. One that is
+ * already open stays: a tool being played and a review being typed need no connection.
+ */
 export function OnlineOnlyGate({ children }: { children: ReactNode }) {
   const online = useOnline();
   const { pathname } = useLocation();
+  const shown = useRef<string | null>(null);
+  shown.current = pageToShow(pathname, online, shown.current);
   const what = onlineOnlyFeature(pathname);
-  if (online || !what) return children;
+  if (shown.current !== null || !what) return children;
   return <NeedsConnection>{needsConnection(what)}</NeedsConnection>;
 }
 

@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { sentOrQueued } from "../queued-write";
 import type { MemoryBackend, MemoryRecord } from "@practice-lab/protocol";
 
 /**
@@ -158,6 +159,12 @@ async function allFileBytes() {
   );
 }
 
+/**
+ * A tool's requests run one after another and each has 10 seconds, so a write offline holds the next up only this
+ * long; it is on the device at once.
+ */
+const MEMORY_WAIT_MS = 1_000;
+
 /** The backend lab.memory requests run against for one person: their items and this device's files. */
 export function memoryBackend(
   records: MemoryRepository,
@@ -169,9 +176,11 @@ export function memoryBackend(
     list: (tool) => records.listFor(tool),
     get: (id) => records.get(id),
     put: async (record) => {
-      await records.save(record);
+      await sentOrQueued(records.save(record), MEMORY_WAIT_MS);
     },
-    remove: (id) => records.remove(id),
+    remove: async (id) => {
+      await sentOrQueued(records.remove(id), MEMORY_WAIT_MS);
+    },
     readFile: (id) => files.read(id),
     writeFile: (id, tool, bytes) => files.write(id, tool, bytes),
     removeFile: (id) => files.remove(id),
@@ -253,10 +262,9 @@ export async function forgetToolMemory(
   files: MemoryFileStore,
   tool: string,
 ) {
-  for (const record of await records.listFor(tool)) {
-    await records.remove(record.id);
-    if (record.file) await files.remove(record.id);
-  }
+  const kept = await records.listFor(tool);
+  await sentOrQueued(Promise.all(kept.map(({ id }) => records.remove(id))));
+  for (const record of kept) if (record.file) await files.remove(record.id);
   // Files whose items were removed on another device.
   for (const info of await files.list())
     if (info.tool === tool) await files.remove(info.id);

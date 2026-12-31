@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -275,6 +276,16 @@ export function ServicesProvider({
   );
   const [accountFailed, setAccountFailed] = useState<unknown>(null);
   const [accountAttempt, setAccountAttempt] = useState(0);
+  // Someone signing in on a page already on screen: the page stays the guest's until the account's
+  // storage is here, then person and storage change together. Taking the page down for that moment threw
+  // away what was typed on it, a running tool and practice not saved yet.
+  const waiting = !user.isGuest && Boolean(platform.account) && !account;
+  const onScreen = useRef<AppUser | null>(null);
+  const pageUser =
+    waiting && !accountFailed && onScreen.current ? onScreen.current : user;
+  useEffect(() => {
+    if (ready && !waiting) onScreen.current = user;
+  }, [ready, waiting, user]);
 
   useEffect(() => {
     if (user.isGuest || !platform.account || account) return;
@@ -337,10 +348,10 @@ export function ServicesProvider({
   }, []);
 
   const services = useMemo<Services>(() => {
-    const cloud = user.isGuest ? null : account;
+    const cloud = pageUser.isGuest ? null : account;
     return {
       auth: platform.auth,
-      user,
+      user: pageUser,
       secrets: platform.secrets,
       community: platform.community,
       profiles: cloud?.profiles ?? noProfiles,
@@ -349,19 +360,21 @@ export function ServicesProvider({
       loadDb: platform.loadDb,
       publicDocs: cloud ? null : platform.publicDocs,
       device,
-      ...(cloud?.repositories(user.id) ?? device),
-      scores: user.isGuest
+      ...(cloud?.repositories(pageUser.id) ?? device),
+      scores: pageUser.isGuest
         ? device.scores
         : (new IndexedDbRecords<ScoreRecord>(
-            user.id,
+            pageUser.id,
             "scores",
           ) as RecordRepository<ScoreRecord>),
       // Files belong to whoever owns the items: the account once its storage is here.
-      memoryFiles: cloud ? new MemoryFileStore(user.id) : device.memoryFiles,
+      memoryFiles: cloud
+        ? new MemoryFileStore(pageUser.id)
+        : device.memoryFiles,
     };
     // Rebuild repositories when the account or its storage changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new user object for the same account must not rebuild every repository
-  }, [user.id, platform, device, account]);
+  }, [pageUser.id, platform, device, account]);
 
   useEffect(() => platform.analytics.visit(), [platform]);
   useEffect(() => {
@@ -379,7 +392,7 @@ export function ServicesProvider({
       </>
     );
   // Signed-in reads and writes must use the account repositories as soon as pages mount.
-  if (!user.isGuest && platform.account && !account)
+  if (!pageUser.isGuest && platform.account && !account)
     return (
       <>
         <DatabaseStatus

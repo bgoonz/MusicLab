@@ -1,5 +1,6 @@
 import type { PlannerAction } from "@practice-lab/protocol";
-import type { OwnedRecord, RecordRepository } from "../records";
+import type { EditableRecords, OwnedRecord, RecordRepository } from "../records";
+import { sentOrQueued } from "../queued-write";
 import type { RoutineRecord, SessionRecord } from "./routines";
 
 /**
@@ -120,6 +121,44 @@ export function sessionsByDate(
   return byDate;
 }
 
+/** Whether anything was practiced: a session ended before its first drill leaves every drill skipped. */
+export const wasPracticed = (session: SessionRecord): boolean =>
+  session.drills.some((drill) => !drill.skipped);
+
+/**
+ * For each planned routine of a day, the session that did it, if any. One session does one: a routine planned
+ * twice (morning and evening) is done twice.
+ */
+export function sessionsForSlots(
+  slots: readonly { routineId: string }[],
+  sessions: readonly SessionRecord[],
+): (SessionRecord | undefined)[] {
+  const left = [...sessions].sort((a, b) => a.endedAt - b.endedAt);
+  return slots.map((slot) => {
+    const at = left.findIndex((s) => s.routineId === slot.routineId);
+    return at < 0 ? undefined : left.splice(at, 1)[0];
+  });
+}
+
+/** Planned routines still to do from `today` to the end of its week. Not on a rest day, nor one deleted since. */
+export function plannedLeft(
+  week: CalendarWeek | null,
+  today: string,
+  byDate: ReadonlyMap<string, SessionRecord[]>,
+  routines: ReadonlyMap<string, unknown>,
+): number {
+  let left = 0;
+  for (const date of weekDates(weekStart(today))) {
+    const day = week?.days[weekdayOf(date)];
+    if (date < today || !day || day.rest) continue;
+    const slots = day.slots.filter((slot) => routines.has(slot.routineId));
+    left += sessionsForSlots(slots, byDate.get(date) ?? []).filter(
+      (session) => !session,
+    ).length;
+  }
+  return left;
+}
+
 /** How many of the last `days` days (including today) had at least one finished session. */
 export function practicedDays(
   sessions: SessionRecord[],
@@ -148,6 +187,61 @@ export function withDay(
     ...week,
     days: { ...week.days, [weekday]: change(week.days[weekday]) },
   };
+}
+
+/**
+ * A week to show. Offline, Firestore refuses to read one this device has no copy of, also one nobody ever
+ * planned: null then, so the routines and the practice history beside it still show.
+ */
+export async function readWeek(
+  calendar: Pick<EditableRecords<CalendarWeek>, "get">,
+  id: string,
+): Promise<CalendarWeek | null> {
+  try {
+    return await calendar.get(id);
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code !== "unavailable")
+      throw error;
+    return null;
+  }
+}
+
+/**
+ * Change a week on top of the stored copy, in one step, so a change made meanwhile (on screen, in another
+ * tab, by the planner) stays. A week nobody has planned yet starts empty. Offline, as changeLesson: only what
+ * changed is sent, once connected; a week that was never read here can't be changed until then.
+ */
+export async function changeWeek(
+  calendar: EditableRecords<CalendarWeek>,
+  id: string,
+  ownerId: string,
+  change: (week: CalendarWeek) => CalendarWeek,
+  /** The changed week as the page has it, for one nobody has planned yet. */
+  fresh = change(emptyWeek(id, ownerId)),
+): Promise<CalendarWeek> {
+  if (globalThis.navigator?.onLine !== false)
+    try {
+      if (await calendar.get(id)) return await calendar.update(id, change);
+      return await calendar.save(fresh);
+    } catch (error) {
+      if ((error as { code?: unknown } | null)?.code !== "unavailable")
+        throw error;
+    }
+  const known = await calendar.get(id);
+  if (!known) {
+    await sentOrQueued(calendar.save(fresh));
+    return fresh;
+  }
+  const next = change(known);
+  const fields = Object.fromEntries(
+    Object.entries(next).filter(
+      ([key, value]) =>
+        JSON.stringify(value) !==
+        JSON.stringify(known[key as keyof CalendarWeek]),
+    ),
+  );
+  await sentOrQueued(calendar.patch(id, fields));
+  return { ...next, updatedAt: Date.now() };
 }
 
 export const addSlot = (day: CalendarDay, routineId: string): CalendarDay => ({

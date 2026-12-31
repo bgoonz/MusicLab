@@ -23,6 +23,7 @@ import {
   type SetupRecord,
   type SetupTool,
 } from "../services/tools/setups";
+import { sentOrQueued } from "../services/queued-write";
 import { Notice } from "../ui";
 import type { ToolCommand } from "./commands";
 import shared from "./SettingsLink.module.css";
@@ -171,7 +172,7 @@ function SetupNotice({
       return;
     }
     try {
-      await setups.patch(setup.id, { name: clean });
+      await sentOrQueued(setups.patch(setup.id, { name: clean }));
       setName(clean);
       onRenamed(clean);
     } catch (error) {

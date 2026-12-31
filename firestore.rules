@@ -24,8 +24,11 @@ service cloud.firestore {
     // E2 (Bryan, 20 December 2026): what changes someone else's account or work, or who is an admin, also needs
     // a sign-in from the last 10 minutes, so a browser left signed in isn't enough. The admin page asks for it
     // first (apps/web/src/admin/fresh-sign-in.ts); the Worker's FRESH_SIGN_IN_MS says the same.
+    // A session made from a sign-in link (a custom token) doesn't count: its auth_time is new although
+    // nobody signed in, so it could turn a browser left signed in into a fresh one.
     function freshAdmin() {
       return isAdmin()
+        && request.auth.token.firebase.sign_in_provider != 'custom'
         && request.auth.token.auth_time is int
         && request.auth.token.auth_time * 1000 > request.time.toMillis() - 10 * 60 * 1000;
     }
@@ -322,6 +325,27 @@ service cloud.firestore {
           && request.resource.data[field].sdp is string && request.resource.data[field].sdp.size() <= 20000);
     }
 
+    // The other person's page draws these, so what changes has to be the type and size it expects. Only what
+    // changes is checked: a room that already holds a bad value can still be ended, left or cleaned up.
+    function liveKept(field) {
+      return !(field in request.resource.data.diff(resource.data).affectedKeys());
+    }
+    function liveTextOk(field, max) {
+      return request.resource.data[field] is string && request.resource.data[field].size() <= max;
+    }
+    function liveSessionOk(field) {
+      return request.resource.data.get(field, null) == null || liveTextOk(field, 40);
+    }
+    function liveChangesOk() {
+      return (liveKept('title') || liveTextOk('title', 120))
+        && (liveKept('hostName') || liveTextOk('hostName', 80))
+        && (liveKept('guestName') || liveTextOk('guestName', 80))
+        && (liveKept('hostSession') || liveSessionOk('hostSession'))
+        && (liveKept('guestSession') || liveSessionOk('guestSession'))
+        && (liveKept('status') || request.resource.data.status in ['open', 'ended'])
+        && (liveKept('endedAt') || request.resource.data.endedAt == null || request.resource.data.endedAt is int);
+    }
+
     match /liveLessons/{roomId} {
       // The two people in it can always read it. Anyone else with the link sees it only while
       // it's open, not expired, and the guest seat is still free (to take that seat).
@@ -340,8 +364,16 @@ service cloud.firestore {
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
         && request.resource.data.hostName is string && request.resource.data.hostName.size() <= 80
         && request.resource.data.createdAt is int
+        // Nobody is in it yet: the call's own fields start empty.
+        && request.resource.data.get('guestName', null) == null
+        && request.resource.data.get('hostSession', null) == null
+        && request.resource.data.get('guestSession', null) == null
+        && request.resource.data.get('offer', null) == null
+        && request.resource.data.get('answer', null) == null
+        && request.resource.data.get('endedAt', null) == null
+        && request.resource.data.get('recordingBy', null) == null
         && liveExpiryOk(request.resource.data);
-      allow update: if request.auth != null && liveSdpOk('offer') && liveSdpOk('answer') && (
+      allow update: if request.auth != null && liveSdpOk('offer') && liveSdpOk('answer') && liveChangesOk() && (
         // The host: the call's state, the offer and ending it.
         (resource.data.hostId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'hostName', 'hostSession', 'offer', 'status', 'endedAt', 'recordingBy']))

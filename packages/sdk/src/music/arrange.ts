@@ -1,6 +1,6 @@
 import { Chord, Note } from "tonal";
 import { splitSlash } from "../chords/chord-symbol";
-import type { Pattern } from "./patterns";
+import { fitBar, type Pattern } from "./patterns";
 import { mulberry32, seedNumber } from "../theory/random";
 import { bassLine, type BassNote } from "./bass-lines";
 import { drumBar } from "./drummer";
@@ -1000,8 +1000,7 @@ export function arrangeBar(
           ? variants[0]!
           : variants[Math.floor(random() * variants.length)]!;
     } else {
-      cells = input.comping
-        .slice(0, beats)
+      cells = fitBar(input.comping, beats)
         .events.filter((e) => e.chord !== undefined)
         .map((e, i, all) => {
           const end =

@@ -1,7 +1,8 @@
+import { intlLocale } from "../i18n";
 import type { RunCost } from "@practice-lab/protocol";
 
 const plural = (n: number, word: string) =>
-  `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+  `${n.toLocaleString(intlLocale())} ${word}${n === 1 ? "" : "s"}`;
 
 /**
  * One short line on what a finished build cost, for the Workshop's AI bar: credits charged (and
@@ -31,10 +32,59 @@ export function describeCost(cost: RunCost | undefined): string | null {
 /** How long the cost line waits for the tool's picture, which is part of the build's cost. */
 export const COST_WAIT_MS = 120_000;
 
+/** A finished request and what it cost, for adding a build and its automatic fixes up. */
+export interface RunSpend {
+  run?: string;
+  cost: RunCost;
+}
+
+interface CostState {
+  cost?: RunCost;
+  costRun?: string;
+  costPending?: boolean;
+  /** The build and automatic fixes before the one `cost` is for. */
+  earlierCosts?: RunSpend[];
+}
+
+/** What an automatic fix carries over: everything its build has cost so far. */
+export function costsSoFar(state: CostState): RunSpend[] {
+  return [
+    ...(state.earlierCosts ?? []),
+    ...(state.cost ? [{ run: state.costRun, cost: state.cost }] : []),
+  ];
+}
+
+/**
+ * What a build and its automatic fixes cost together: each is a request of its own, charged by itself.
+ * Free ones add nothing to a paid one; with nothing paid, the last says what it was.
+ */
+export function totalCost(state: CostState): RunCost | undefined {
+  const paid = costsSoFar(state)
+    .map(({ cost }) => cost)
+    .filter((cost): cost is Extract<RunCost, { paid: true }> => cost.paid);
+  const last = paid.at(-1);
+  if (!last) return state.cost;
+  return {
+    ...last,
+    credits: paid.reduce((sum, cost) => sum + cost.credits, 0),
+    chargedMicro: paid.reduce((sum, cost) => sum + cost.chargedMicro, 0),
+  };
+}
+
 /** The build's cost once its picture is done with: the total, or the build alone when no picture was charged. */
-export function withTotal<
-  S extends { cost?: RunCost; costRun?: string; costPending?: boolean },
->(state: S, run: string | undefined, total?: RunCost): S {
+export function withTotal<S extends CostState>(
+  state: S,
+  run: string | undefined,
+  total?: RunCost,
+): S {
+  // An automatic fix is under way or done: the picture was its build's.
+  if (run && total && state.earlierCosts?.some((spend) => spend.run === run))
+    return {
+      ...state,
+      earlierCosts: state.earlierCosts.map((spend) =>
+        spend.run === run ? { ...spend, cost: total } : spend,
+      ),
+    };
   if (!run || state.costRun !== run) return state;
   return { ...state, costPending: false, ...(total ? { cost: total } : {}) };
 }

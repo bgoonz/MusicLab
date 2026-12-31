@@ -4,8 +4,12 @@
  * closed the window themselves.
  */
 import { t } from "../../i18n";
+import { isInAppBrowser } from "../banners/get-app";
 
-export function explainSignInError(error: unknown): string | null {
+export function explainSignInError(
+  error: unknown,
+  userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent,
+): string | null {
   const code = (error as { code?: string } | null)?.code ?? "";
   if (
     code === "auth/popup-closed-by-user" ||
@@ -13,6 +17,10 @@ export function explainSignInError(error: unknown): string | null {
     code === "auth/user-cancelled"
   )
     return null;
+  if (code !== "auth/network-request-failed" && isInAppBrowser(userAgent))
+    return t(
+      "Google can't sign you in inside another app. Open this page in Safari or Chrome, then press Sign in there.",
+    );
   if (code === "auth/popup-blocked")
     return t(
       "Your browser blocked the sign-in window. Allow pop-ups for this site, then press Sign in again.",

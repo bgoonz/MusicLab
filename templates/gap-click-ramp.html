@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -76,6 +76,27 @@
   :root[data-drill="gaps"] .verdict:empty,
   :root[data-drill="gaps"] #summary:empty {
     display: none;
+  }
+  /* Room for the verdict and chart, kept from the start so neither Play nor the first result pushes
+     anything when they appear (U7: nothing moves on Start). Before the first result the room shows the
+     empty chart and its legend, so it reads as where the result goes, not as an empty band (pass 3 D3). */
+  :root[data-drill="gaps"] .ramp > .lab-stack {
+    min-height: 276px;
+  }
+  .results-waiting {
+    display: grid;
+    gap: 6px;
+  }
+  :root[data-drill="gaps"] #results:not([hidden]) + .results-waiting {
+    display: none;
+  }
+  .results-waiting .chart {
+    opacity: 0.6;
+  }
+  .results-waiting p {
+    margin: 0;
+    text-align: center;
+    font-size: var(--lab-text-sm);
   }
   :root[data-drill="gaps"] .chart {
     display: flex;
@@ -196,26 +217,8 @@
     :root[data-drill="gaps"] .ramp > .lab-stack {
       gap: 6px;
     }
-    /* Room for the verdict and chart, kept from the start so neither Play nor the first result pushes
-       anything when they appear (U7: nothing moves on Start). Before the first result the room shows the
-       empty chart and its legend, so it reads as where the result goes, not as an empty band (pass 3 D3). */
     :root[data-drill="gaps"] .ramp > .lab-stack {
       min-height: 172px;
-    }
-    :root[data-drill="gaps"] .results-waiting {
-      display: grid;
-      gap: 6px;
-    }
-    :root[data-drill="gaps"] #results:not([hidden]) + .results-waiting {
-      display: none;
-    }
-    .results-waiting .chart {
-      opacity: 0.6;
-    }
-    .results-waiting p {
-      margin: 0;
-      text-align: center;
-      font-size: var(--lab-text-sm);
     }
     :root[data-drill="gaps"] .verdict {
       font-size: var(--lab-text-md);
@@ -232,10 +235,6 @@
       font-size: var(--lab-text-sm);
       line-height: 1.35;
     }
-  }
-  /* The empty chart that holds the result's place on a phone (gaps, below). */
-  .results-waiting {
-    display: none;
   }
   /* Offbeats (offbeat-click-ladder until 11 December 2026). */
   :root[data-drill="offbeats"] .ladder {
@@ -385,7 +384,7 @@
       <div class="state lab-feedback lab-num" id="state">
         Press play. You get one bar of count-in.
       </div>
-      <lab-play-button clock count-in="1"></lab-play-button>
+      <lab-play-button clock count-in="1" escape-stops></lab-play-button>
       <lab-tempo clock min="30" max="220" value="70"></lab-tempo>
     </div>
 
@@ -648,6 +647,7 @@
     let startBpm = lab.clock.bpm;
     let reached = startBpm;
     let best = 0;
+    let kept = null; // what the musician had saved: a routine's settings never replace it
     // This session, across every time play is pressed: for the practice recap.
     let cycles = 0,
       sessionStart = null,
@@ -702,7 +702,7 @@
       const d = drift();
       lab.result({
         summary:
-          `${cycles} ${cycles === 1 ? "cycle" : "cycles"}, from ${sessionStart} up to ${sessionTop} BPM` +
+          `${cycles} ${cycles === 1 ? "cycle" : "cycles"}${sessionTop > sessionStart ? `, from ${sessionStart} up to ${sessionTop} BPM` : ` at ${sessionTop} BPM`}` +
           (d
             ? `; ${d.count} tapped, ${d.steady} steady` +
               (d.avgReturn === null
@@ -739,22 +739,25 @@
       if (!lab.clock.running) idle();
     };
 
-    const preferences = () => ({
-      best,
-      clickSound: clickSound.value,
-      // While playing, the ramp has moved the tempo: keep the one play started at.
-      bpm: lab.clock.running ? startBpm : lab.clock.bpm,
-      on: on.value,
-      off: off.value,
-      step: step.value,
-      top: upTo.value,
-      countIn: Number(countIn.value),
-      input: input.value,
-      meter: Number($("meter").value),
-      subdivide: $("subdivide").value,
-      placement: $("placement").value,
-      levels: beats.levels,
-    });
+    const preferences = () =>
+      lab.settings.preset
+        ? { ...kept, best }
+        : {
+            best,
+            clickSound: clickSound.value,
+            // While playing, the ramp has moved the tempo: keep the one play started at.
+            bpm: lab.clock.running ? startBpm : lab.clock.bpm,
+            on: on.value,
+            off: off.value,
+            step: step.value,
+            top: upTo.value,
+            countIn: Number(countIn.value),
+            input: input.value,
+            meter: Number($("meter").value),
+            subdivide: $("subdivide").value,
+            placement: $("placement").value,
+            levels: beats.levels,
+          };
     /** Beats in a bar: the dots follow the clock's meter; saved accents carry over beat by beat. */
     const useMeter = () => {
       if (lab.clock.meter.beats !== Number($("meter").value))
@@ -762,12 +765,21 @@
     };
     // A tempo change is saved as it happens (once the − / + hold settles), so a reload keeps it.
     let tempoSave = 0;
-    document.querySelector("lab-tempo").addEventListener("change", () => {
+    document.querySelector("lab-tempo").addEventListener("change", (event) => {
+      if (!event.detail) return; // the number field's own event, inside the control
+      // Changed while it plays: Stop keeps this one, and a ramp goes on from it.
+      if (lab.clock.running) startBpm = reached = event.detail.bpm;
       clearTimeout(tempoSave);
-      tempoSave = setTimeout(() => {
-        if (!lab.clock.running) lab.save(preferences());
-      }, 400);
+      tempoSave = setTimeout(saveTempo, 400);
     });
+    function saveTempo() {
+      clearTimeout(tempoSave);
+      tempoSave = 0;
+      if (!lab.clock.running) lab.save(preferences());
+    }
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => tempoSave && saveTempo());
 
     const idle = () => {
       const bars = Number(countIn.value);
@@ -797,6 +809,7 @@
 
     // A routine opens the drill with its own settings; otherwise pick up the player's last ones.
     lab.load().then((saved) => {
+      kept = saved;
       best = saved?.best ?? 0;
       const start = lab.settings.preset
         ? lab.settings.values
@@ -900,18 +913,59 @@
       if (input.value === "mic") tap(onset.time);
     });
 
-    // The microphone opens only when the musician chooses it (or presses Play with it chosen).
-    const listen = () =>
-      lab.mic.start().catch((error) => {
-        input.value = "tap";
-        showPad();
-        verdict.textContent = error.message;
-      });
+    // The microphone opens only when the musician chooses it, or presses Play with it chosen.
+    const refused = (error) => {
+      input.value = "tap";
+      showPad();
+      verdict.textContent = error.message;
+    };
+    // Play with the microphone: it opens first (and the app checks the sound, the first time on these
+    // speakers or headphones), then the count-in starts. A second press meanwhile calls it off.
+    let opening = null;
+    function stopOpening() {
+      opening = null;
+      playButton.playing = false;
+      lab.mic.stop();
+      idle();
+    }
+    playButton.addEventListener(
+      "click",
+      async (event) => {
+        if (opening) {
+          event.stopPropagation();
+          stopOpening();
+          return;
+        }
+        if (lab.clock.running || input.value !== "mic" || lab.mic.active)
+          return; // the button starts and stops the clock
+        event.stopPropagation();
+        const mine = (opening = {});
+        playButton.playing = true;
+        state.textContent = "Opening the microphone…";
+        lab.sound.unlock().catch(() => {}); // while the press still counts as one
+        try {
+          await lab.mic.start();
+        } catch (error) {
+          if (mine !== opening) return;
+          stopOpening();
+          refused(error);
+          return;
+        }
+        if (mine !== opening) return; // called off meanwhile
+        opening = null;
+        if (!__mode.alive) return lab.mic.stop(); // another drill has the page now
+        void lab.clock.start({ countIn: Number(countIn.value) });
+      },
+      { capture: true },
+    );
     input.addEventListener("change", () => {
+      if (opening) stopOpening();
       showPad();
       lab.save(preferences());
-      if (input.value === "mic") listen();
-      else lab.mic.stop();
+      if (input.value === "mic") {
+        lab.clock.stop(); // the app may check the sound first, as on Play
+        lab.mic.start().catch(refused);
+      } else lab.mic.stop();
     });
 
     /** Score the cycle that just ended (its clicked and silent bars plus the return beat). */
@@ -981,8 +1035,6 @@
       silentRun = 0;
       verdict.textContent = "";
       showPad();
-      // A saved or preset "microphone" choice starts listening with Play (a click, so the browser can ask).
-      if (input.value === "mic" && !lab.mic.active) listen();
     });
 
     lab.clock.onBeat(({ time, bar, beat, bpm, countingIn, ui }) => {
@@ -1032,6 +1084,7 @@
       if (newCycle && bar > 0 && step.value > 0 && bpm < upTo.value) {
         reached = Math.min(upTo.value, Math.round(bpm + step.value));
         lab.clock.setBpm(reached, time);
+        bpm = reached * lab.clock.speed; // this beat's subdivisions too
       }
       if (!silent) {
         // Each beat at its own level (tap a dot to change it); the subdivisions softly in between.
@@ -1060,6 +1113,8 @@
         ui(() => score(ended));
       }
       cycleBeats.push({ time, silent });
+      // Counted here: ui() leaves out what a hidden tab would have drawn.
+      if (newCycle && bar > 0) cycles += 1;
 
       ui(() => {
         beats.highlight(beat, { dim: silent });
@@ -1071,7 +1126,6 @@
             : `Bar ${barInCycle + 1} of ${clicksOn}`;
         // The scheduler looks ahead. Report the milestones when the beat is due, not when queued.
         if (!newCycle) return;
-        if (bar > 0) cycles += 1;
         if (bar === 0 || (gapFinished && !heardGap)) {
           heardStart = true;
           heardGap ||= gapFinished;
@@ -1104,7 +1158,7 @@
       sessionTop = Math.max(sessionTop, reached);
       lab.clock.bpm = startBpm;
       lab.save(preferences());
-      report();
+      if (heardStart) report(); // stopped in the count-in: nothing was played
     });
 
     __mode.expose = {
@@ -1180,7 +1234,8 @@
     });
     settings.addEventListener("change", () => {
       apply();
-      lab.save(config);
+      // A routine's settings, or changes to them, never replace the musician's own.
+      if (!lab.settings.preset) lab.save(config);
     });
     lab.clock.on("start", () => {
       round = config;
@@ -1233,6 +1288,8 @@
         if (supported && step % 4 === 0)
           lab.sound.click(time, { sound: "wood", volume: 0.35 });
         if (step !== 0) return;
+        const finished = home && bar > 0;
+        if (finished) reps += 1; // here, as ui() leaves out a hidden tab's rounds
 
         ui(() => {
           const nextPhase = home
@@ -1247,8 +1304,7 @@
             : supported
               ? "The quiet wood click marks your beat."
               : "Keep playing quarter notes against the offbeat click.";
-          if (home && bar > 0) {
-            reps += 1;
+          if (finished) {
             lab.result({
               summary: `${reps} offbeat ${reps === 1 ? "round" : "rounds"} completed`,
               reps,
@@ -1365,7 +1421,8 @@
     // a change applies from the next take (new tempos from the next draw).
     settings.addEventListener("change", () => {
       apply();
-      lab.save(config);
+      // A routine's settings, or changes to them, never replace the musician's own.
+      if (!lab.settings.preset) lab.save(config);
     });
 
     function drawTempo() {
@@ -1411,21 +1468,14 @@
       ({ time, bar, beat, countingIn, ui }) => {
         if (take && countingIn)
           return ui(() => {
+            // Said once as it starts: a screen reader would talk over the count.
+            phase.setAttribute("aria-live", "off");
             phase.textContent = `Count-in: ${beat + 1} · ${take.bpm} BPM`;
           });
-        if (!take || countingIn || bar > take.bars) return;
-        if (bar === take.bars) {
-          if (beat === 0)
-            ui(() => {
-              awaitingRating = true;
-              lab.clock.stop();
-              phase.textContent = `How was ${take.bpm} BPM?`;
-              cue.textContent = "Rate the take for timing and accuracy.";
-              render();
-              if (document.hasFocus()) $("clean").focus();
-            });
-          return;
-        }
+        if (!take || countingIn) return;
+        // Asked again on every beat after the last bar: a hidden tab draws nothing, and the take ends once
+        // it is back.
+        if (bar >= take.bars) return ui(endTake);
         if (take.click === "throughout")
           lab.sound.click(time, { accent: beat === 0 });
         if (bar === 0 && beat === 0)
@@ -1443,10 +1493,22 @@
     lab.clock.on("stop", () => {
       if (awaitingRating) return;
       take = null;
+      phase.setAttribute("aria-live", "polite");
       phase.textContent = "Attempt stopped";
       cue.textContent = "Start again when you’re ready.";
       render();
     });
+
+    function endTake() {
+      if (!take || awaitingRating) return;
+      awaitingRating = true;
+      lab.clock.stop();
+      phase.setAttribute("aria-live", "polite");
+      phase.textContent = `How was ${take.bpm} BPM?`;
+      cue.textContent = "Rate the take for timing and accuracy.";
+      render();
+      if (document.hasFocus()) $("clean").focus();
+    }
 
     function rate(clean) {
       if (!awaitingRating || !take) return;
@@ -1826,8 +1888,11 @@
 
   function choose(name) {
     if (!MODES[name] || name === stage.dataset.drill) return;
-    store.drill = name;
-    writeStore();
+    // On a routine the drill they last chose stays theirs.
+    if (!realLab.settings.preset) {
+      store.drill = name;
+      writeStore();
+    }
     start(name);
   }
   for (const button of switchButtons)

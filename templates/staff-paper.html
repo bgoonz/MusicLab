@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "staff-paper",
-    "version": 3,
+    "version": 4,
     "sdkVersion": "0",
     "title": "Print Blank Staff Paper",
     "description": "Make printable manuscript paper and save it as a PDF: plain staves or staves with a clef, piano grand staves, guitar staff with tab, tab alone, or drum and percussion staves, in the page size, staff size and spacing you want.",
@@ -59,6 +59,17 @@
   }
   .controls .lab-segmented > button {
     flex: 1;
+  }
+  /* One line whatever it says, so the fields under it stay put. */
+  .title-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #title-note.cannot {
+    color: var(--lab-bad);
+    text-transform: none;
   }
   .preview {
     display: grid;
@@ -197,7 +208,9 @@
         </select>
       </label>
       <label class="lab-wide"
-        ><span class="lab-label">Title (optional)</span>
+        ><span class="lab-label title-label"
+          >Title <span id="title-note" role="status">(optional)</span></span
+        >
         <input
           type="text"
           id="title"
@@ -479,11 +492,16 @@
     const staffWidth = { small: 0.5, medium: 0.6, large: 0.7 }[o.size];
     const barWidth = staffWidth + 0.3;
 
-    if (L.header.title !== undefined)
-      text(L.W / 2, L.header.title, o.title.trim(), 18, {
+    if (L.header.title !== undefined) {
+      // A title too long for the line at 18 points gets smaller until it fits between the margins.
+      const title = o.title.trim();
+      const width = metrics.textWidth(title, { size: 18, bold: true });
+      const size = 18 * Math.min(1, (L.W - 2 * MARGIN.side) / width);
+      text(L.W / 2, L.header.title, title, size, {
         bold: true,
         anchor: "middle",
       });
+    }
     if (L.header.nameDate !== undefined) {
       const y = L.header.nameDate;
       const name = metrics.textWidth("Name", { size: 10 });
@@ -584,6 +602,13 @@
     };
   }
 
+  // The PDF's own fonts have only these letters (WinAnsi), and music signs, which it spells with # and b;
+  // anything else prints as "?" (encodeText in packages/sdk/src/score/pdf.ts).
+  const PRINTS = /[\x20-\x7e\xa0-\xff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ♯♭♮𝄪𝄫]/gu;
+  /** The letters of a title that can't be printed, each once. */
+  const unprintable = (title) =>
+    [...new Set(title.normalize("NFC").replace(PRINTS, ""))].join("");
+
   // ---- Options ------------------------------------------------------------------------------
   const sizeButtons = [...$("size").querySelectorAll("button")];
   const options = () => ({
@@ -624,6 +649,12 @@
     const single = o.paper === "staff";
     $("clef-field").hidden = !single;
     $("clefs-field").hidden = single;
+    const cannot = unprintable(o.title);
+    const note = cannot ? `can't print ${cannot}` : "(optional)";
+    // Only when it changes: a screen reader says it each time it's written.
+    if ($("title-note").textContent !== note)
+      $("title-note").textContent = note;
+    $("title-note").className = cannot ? "cannot" : "";
     const sheet = $("sheet");
     const width = sheet.clientWidth || 340;
     const [W] = pageSize(o);
@@ -642,10 +673,15 @@
       o.pages === 1 ? "Save PDF" : `Save PDF (${o.pages} pages)`;
   }
 
+  let saveTimer = 0;
   const persist = () => {
+    window.clearTimeout(saveTimer);
+    saveTimer = 0;
     if (!lab.settings.preset) lab.save(options());
   };
-  let saveTimer = 0;
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => saveTimer && persist());
   // Set by the musician's first change, so settings that load late don't undo it.
   let touched = false;
   function changed({ restaff = false } = {}) {

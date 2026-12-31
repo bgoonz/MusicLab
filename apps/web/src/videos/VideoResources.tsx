@@ -19,6 +19,7 @@ import {
   type VideoResources as Resources,
 } from "../services/tools/youtube-library";
 import { SavedVideoPicker, VideoLinkForm } from "./VideoForms";
+import { explainVideoError } from "./video-rules";
 import { VideoThumbnail } from "./VideoThumbnail";
 import { YouTubePlayer, type VideoQueue } from "./YouTubePlayer";
 import { Button, Card, EmptyState, Field, Section } from "../ui";
@@ -114,7 +115,10 @@ export function VideoResources({
       setFeedback({ error: false, message: success });
       return true;
     } catch (error) {
-      setFeedback({ error: true, message: (error as Error).message });
+      setFeedback({
+        error: true,
+        message: explainVideoError(t("Couldn't update the playlist."), error),
+      });
       return false;
     } finally {
       setBusy(false);

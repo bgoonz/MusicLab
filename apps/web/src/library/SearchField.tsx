@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
 import { classes } from "../app/interaction/classes";
 import styles from "./SearchField.module.css";
 
@@ -29,8 +29,20 @@ export function SearchField({
   landmark = true,
   size = "md",
   className,
+  value,
   ...rest
 }: SearchFieldProps) {
+  // The box keeps its own text: a page that keeps it in the address hands it back a moment later, and showing that
+  // would drop letters typed meanwhile, move the caret and break off a Japanese word.
+  const given = String(value ?? "");
+  const [text, setText] = useState(given);
+  const sent = useRef<string[]>([]);
+  useEffect(() => {
+    const at = sent.current.lastIndexOf(given);
+    sent.current = at < 0 ? [] : sent.current.slice(at + 1);
+    // Not typed here: the page changed it.
+    if (at < 0) setText(given);
+  }, [given]);
   return (
     <div
       className={c("search", size === "lg" && "large", className)}
@@ -60,7 +72,12 @@ export function SearchField({
           // The phone keyboard's return key reads "search", and closes the keyboard: results filter as
           // you type, so there is nothing to submit.
           enterKeyHint="search"
-          onChange={(event) => onChange(event.target.value)}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            sent.current.push(event.target.value);
+            onChange(event.target.value);
+          }}
           {...rest}
           onKeyDown={(event) => {
             rest.onKeyDown?.(event);

@@ -33,7 +33,7 @@ import {
   subjectPart,
   whenCell,
 } from "./release/rollback-row.mjs";
-import { ignoredWork, parseWorktrees } from "./status.mjs";
+import { ignoredWork, parseWorktrees, removeWorktree } from "./status.mjs";
 
 const root = join(import.meta.dirname, "..");
 const dirs: string[] = [];
@@ -110,7 +110,10 @@ describe("the docs layout", () => {
       "docs/resume",
       "docs/history",
     ].filter((path) => statSync(join(root, path), { throwIfNoEntry: false }));
-    expect(back, "status goes in HANDOFF.md, finished docs in docs/archive").toEqual([]);
+    expect(
+      back,
+      "status goes in HANDOFF.md, finished docs in docs/archive",
+    ).toEqual([]);
   });
 
   it("names log files by date and topic", () => {
@@ -338,6 +341,41 @@ describe("status and plans", () => {
       mkdirSync(join(dir, "bench/results"), { recursive: true });
       writeFileSync(join(dir, "bench/results/run.json"), "{}");
       expect(ignoredWork(dir)).toEqual([".tool-edits", "bench/results"]);
+    },
+  );
+
+  it(
+    "removes a merged worktree and its branch, whatever the worktree it is run from holds",
+    { timeout: 30_000 },
+    () => {
+      const base = realpathSync(temp());
+      const main = join(base, "main");
+      const git = (cwd: string, ...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args],
+          { cwd, encoding: "utf8" },
+        ).trim();
+      git(base, "init", "-q", "-b", "main", main);
+      git(main, "commit", "-q", "--allow-empty", "-m", "start");
+      const done = join(base, "done");
+      git(main, "worktree", "add", "-q", "-b", "done", done);
+      git(done, "commit", "-q", "--allow-empty", "-m", "work");
+      git(main, "merge", "-q", "--ff-only", "done");
+      const list = () =>
+        parseWorktrees(git(main, "worktree", "list", "--porcelain"));
+      expect(removeWorktree(main, { path: done, branch: "done" })).toBe(true);
+      expect(list().map((w) => w.branch)).toEqual(["main"]);
+      expect(git(main, "branch", "--list", "done")).toBe("");
+
+      // A branch git won't delete is kept, and said, so the rest of the list still goes.
+      const ahead = join(base, "ahead");
+      git(main, "worktree", "add", "-q", "-b", "ahead", ahead);
+      git(ahead, "commit", "-q", "--allow-empty", "-m", "more");
+      expect(removeWorktree(main, { path: ahead, branch: "ahead" })).toBe(
+        false,
+      );
+      expect(git(main, "branch", "--list", "ahead")).toContain("ahead");
     },
   );
 

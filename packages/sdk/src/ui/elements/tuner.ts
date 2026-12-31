@@ -319,24 +319,24 @@ export function tuner({
           ? noteName(written - transposition(tuning), tuning)
           : (target ?? "–");
       this.querySelector(".lab-tuner-cents")!.textContent = "";
-      const stringName = this.querySelector<HTMLElement>(".lab-tuner-string");
-      if (stringName) {
-        stringName.hidden = true;
-        stringName.textContent = "";
-      }
+      this.#showString(null);
       this.querySelector(".lab-tuner-status")!.textContent = mic.active
         ? "Play or sing a note"
         : "";
       this.style.setProperty("--cents", "0");
       this.classList.remove("in-tune", "heard");
     }
+    /** The string being tuned. Its line keeps its place while nothing sounds, so the note below never moves. */
+    #showString(name: string | null) {
+      const label = this.querySelector<HTMLElement>(".lab-tuner-string");
+      if (!label) return;
+      const strings = Boolean(this.instrument?.courses.length);
+      label.hidden = !name && (!strings || this.hasAttribute("target"));
+      label.textContent = name ? `${name} string` : "\u00a0";
+    }
     #show(note: string, cents: number, stringName: string | null) {
       const inTune = Math.abs(cents) <= this.tolerance;
-      const label = this.querySelector<HTMLElement>(".lab-tuner-string");
-      if (label) {
-        label.hidden = !stringName;
-        label.textContent = stringName ? `${stringName} string` : "";
-      }
+      this.#showString(stringName);
       this.querySelector(".lab-tuner-note strong")!.textContent = note;
       this.querySelector(".lab-tuner-cents")!.textContent = formatCents(cents);
       this.querySelector(".lab-tuner-status")!.textContent = inTune

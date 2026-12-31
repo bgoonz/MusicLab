@@ -13,3 +13,49 @@ export { money } from "../../i18n";
 
 /** A whole number with the reader's thousands separator. */
 export const count = (n: number) => n.toLocaleString(intlLocale());
+
+/** The parts of a history entry that say what became of paid and given credit. */
+export interface CreditMove {
+  kind: string;
+  amountMicro: number;
+  /** The balance once this entry was made. */
+  balanceAfterMicro?: number;
+  ref?: string | null;
+}
+
+/**
+ * How much of the balance was bought, which is all a refund gives back: credit Practice Lab gave stays. The
+ * same replay as the Worker's (credits/ledger.ts: paid credit is spent first, and a request in progress holds
+ * paid credit). Null when the history, newest first, doesn't reach back far enough to tell.
+ */
+export function refundableMicro(
+  history: readonly CreditMove[],
+  availableMicro: number,
+): number | null {
+  const first = history.at(-1);
+  if (!first) return availableMicro > 0 ? null : 0;
+  // What there was before the oldest entry shown: bought or given, it doesn't say.
+  const before =
+    first.balanceAfterMicro === undefined
+      ? null
+      : Math.max(0, first.balanceAfterMicro - first.amountMicro);
+  if (before === null) return null;
+  const left = (paidBefore: number) => {
+    let paid = paidBefore;
+    let balance = before;
+    for (const { kind, amountMicro, ref } of [...history].reverse()) {
+      balance += amountMicro;
+      if (amountMicro < 0) paid -= Math.min(paid, -amountMicro);
+      else if (
+        kind === "purchase" ||
+        kind === "refund" ||
+        (kind === "adjustment" && ref?.endsWith(":dispute-won"))
+      )
+        paid += amountMicro;
+    }
+    const held = Math.max(0, balance - availableMicro);
+    return Math.max(0, Math.min(availableMicro, paid - held));
+  };
+  const least = left(0);
+  return least === left(before) ? least : null;
+}

@@ -58,6 +58,7 @@ export function joinNotes(
       time: first.time,
       duration: end.time + end.duration - first.time,
       velocity: Math.max(...pieces.map((n) => n.velocity)),
+      ...(first.loudness !== undefined ? { loudness: first.loudness } : {}),
     });
   };
   for (const chain of chains) {

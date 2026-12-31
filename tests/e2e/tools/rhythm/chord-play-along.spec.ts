@@ -135,6 +135,18 @@ test("the play-along follows a typed progression and flags bad symbols", async (
   await expect(frame.locator("#grid .cell")).toHaveText(["C", "C", "G", "G"]);
 });
 
+test("a list with printed signs (B♭, Cø7) shows every chord, and a press on the chart changes that one", async ({
+  page,
+}) => {
+  const frame = await openPlayAlong(page);
+  await typeChords(frame, "C B♭ F Cø7");
+  await expect(frame.locator("#error")).toHaveText("");
+  const cells = frame.locator("#grid .cell");
+  await expect(cells).toHaveText(["C", "Bb", "F", "Cm7b5"]);
+  await cells.nth(2).press("Enter");
+  await expect(frame.locator("#picking")).toHaveText("Change F");
+});
+
 test("the play-along loops the hard part, ramping the tempo each pass", async ({
   page,
 }) => {
@@ -593,7 +605,9 @@ test("on a phone a fifth chord keeps the chart one strip of bars: the tool's hei
     .poll(() =>
       frame.locator("#grid").evaluate((grid) => {
         const box = grid.getBoundingClientRect();
-        return Math.round(grid.children[4]!.getBoundingClientRect().left - box.left);
+        return Math.round(
+          grid.children[4]!.getBoundingClientRect().left - box.left,
+        );
       }),
     )
     .toBe(0);

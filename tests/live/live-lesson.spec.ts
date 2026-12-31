@@ -314,7 +314,7 @@ test("the same account on a second device asks before taking over, and can sign 
   await second.goto(new URL(first.url()).pathname);
   await signIn(second, email);
   await expect(second.getByTestId("live-elsewhere")).toContainText(
-    "already open with your account",
+    "already opened with your account",
   );
   // Asking takes nothing from the first page.
   await expect(first.getByTestId("live-superseded")).toHaveCount(0);
@@ -652,6 +652,84 @@ test("when the other person leaves, the call waits for them instead of reporting
     });
 });
 
+/** No camera until `__plugCamera()`: asking for one fails, as on a computer without one. */
+async function withoutCamera(page: Page) {
+  await page.addInitScript(() => {
+    const media = navigator.mediaDevices;
+    const open = media.getUserMedia.bind(media);
+    let camera = false;
+    (window as unknown as { __plugCamera: () => void }).__plugCamera = () => {
+      camera = true;
+    };
+    media.getUserMedia = (want) =>
+      want?.video && !camera
+        ? Promise.reject(new DOMException("No camera", "NotFoundError"))
+        : open(want);
+  });
+}
+
+const plugCamera = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __plugCamera: () => void }).__plugCamera(),
+  );
+
+/** The kinds of track in what this page plays of the other person. */
+const remoteKinds = (page: Page) =>
+  page
+    .getByTestId("remote-video")
+    .evaluate((video: HTMLVideoElement) =>
+      ((video.srcObject as MediaStream | null)?.getTracks() ?? [])
+        .map((track) => track.kind)
+        .sort(),
+    );
+
+for (const missing of ["host", "guest"] as const) {
+  test(`a ${missing} without a camera sees the other person, and can add a camera during the call`, async ({
+    browser,
+  }) => {
+    const run = Date.now();
+    const host = await signedIn(browser, `nocam-host-${run}@example.com`);
+    const guest = await person(browser, `nocam-guest-${run}@example.com`);
+    const [without, other] = missing === "host" ? [host, guest] : [guest, host];
+    await withoutCamera(without);
+    await trackPeers(without);
+    await host.reload();
+    await startLesson(host);
+    await expect(host).toHaveURL(/\/live\/[A-Za-z0-9]{20}$/);
+    await guest.goto(new URL(host.url()).pathname);
+    await signIn(guest, `nocam-guest-${run}@example.com`);
+    await joinCall(guest);
+    for (const page of [host, guest])
+      await expect(page.getByTestId("live-status")).toContainText("Connected", {
+        timeout: 30_000,
+      });
+    await expect
+      .poll(() => remotePlaying(without), { timeout: 15_000 })
+      .toBe(true);
+    await expect(other.getByTestId("live-no-picture")).toContainText(
+      "has no camera on",
+    );
+    expect(await remoteKinds(other)).toEqual(["audio"]);
+
+    // A camera is plugged in: its picture joins the sound, on the same connection.
+    await plugCamera(without);
+    await without.getByRole("button", { name: "Camera on" }).click();
+    await expect
+      .poll(() => remotePlaying(other), { timeout: 15_000 })
+      .toBe(true);
+    await expect(other.getByTestId("live-no-picture")).toHaveCount(0);
+    expect(await remoteKinds(other)).toEqual(["audio", "video"]);
+    expect(await remotePlaying(without)).toBe(true);
+    expect(
+      await without.evaluate(
+        () =>
+          (window as unknown as { __peers: RTCPeerConnection[] }).__peers
+            .length,
+      ),
+    ).toBe(1);
+  });
+}
+
 test("a dropped connection is repaired in place with an ICE restart", async ({
   browser,
   browserName,
@@ -861,7 +939,7 @@ test("the pre-call check shows your level and devices, and nobody is called unti
   await student.goto(new URL(teacher.url()).pathname);
   await signIn(student, `check-student-${run}@example.com`);
   const check = student.getByTestId("live-precall");
-  await expect(check).toContainText(`check-teacher-${run} is already here.`);
+  await expect(check).toContainText(`check-teacher-${run} has already joined.`);
   await expect(
     check.getByRole("checkbox", { name: /Music mode/ }),
   ).toBeChecked();

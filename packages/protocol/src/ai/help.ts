@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { GenerateUsage } from "./generate";
+import type { GenerateUsage, RunCost } from "./generate";
 
 /**
  * Page help: a chat behind each page's "?" that answers questions about the page the musician is on
@@ -22,6 +22,11 @@ export const HELP_HIDDEN_PATHS: readonly string[] = [
 export const HELP_MAX_TURNS = 10;
 /** The longest single message. */
 export const HELP_MAX_MESSAGE = 2000;
+/**
+ * The credits set aside while a question is answered, so the fewest someone needs to ask one; what the answer
+ * didn't use goes back. The Worker's HELP_HOLD_USD in credits (a Worker test keeps the two in step).
+ */
+export const HELP_NEEDS_CREDITS = 10;
 /** The longest page outline. */
 export const HELP_MAX_PAGE = 16_000;
 
@@ -55,5 +60,6 @@ export type HelpRequest = z.infer<typeof HelpRequestSchema>;
 export type HelpEvent =
   | { type: "status"; message: string }
   | { type: "progress"; chars: number }
-  | { type: "answer"; text: string; usage?: GenerateUsage }
+  /** `cost`: what it was charged, once settled (absent when the Worker couldn't tell). */
+  | { type: "answer"; text: string; usage?: GenerateUsage; cost?: RunCost }
   | { type: "error"; message: string; code?: string };
