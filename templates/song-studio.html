@@ -2874,7 +2874,8 @@
     if (
       screen ||
       (chart && view !== "lead") ||
-      ($("sheet").playing && view !== "score")
+      ($("sheet").playing && view !== "score") ||
+      (carried?.bar && (view !== "score" || !noted))
     )
       stopScore();
     else drawSource();
@@ -2924,6 +2925,33 @@
   }
   /** The full score in its sheet. One at a time, and one already out of date is skipped: the newest is shown. */
   let loading = Promise.resolve();
+  let staves = ""; // the song and the staves in the sheet
+  // While a song's page is written again (a new key, Capo): the bar it plays, the staff shown alone, and `staves`.
+  // Loading ends both in the sheet.
+  let carried = null;
+  function carryScore() {
+    const sheet = $("sheet");
+    if (sheet.playing || sheet.isolated)
+      carried = {
+        bar: sheet.playing ? Math.max(1, scoreBar) : 0,
+        alone: sheet.isolated,
+        staves,
+      };
+    return sheet;
+  }
+  /** The page is in the sheet: on from the bar it was playing, with the same staff alone. */
+  function carryOn() {
+    const was = carried;
+    carried = null;
+    const alone = was?.staves === staves && was.alone;
+    if (alone) $("sheet").isolate(alone);
+    else hearIsolated(null);
+    if (was?.bar)
+      playScore(Math.min(was.bar, measureOf(score.bars - 1)), 0).catch(
+        stopScore,
+      );
+    drawSource();
+  }
   async function loadScore() {
     const at = version;
     if (drawn.score === at) return;
@@ -2931,11 +2959,17 @@
     const names = shown.parts.map((p) => p.name);
     loading = loading
       .catch(quiet)
-      .then(() => (at === version ? $("sheet").load(xml) : null));
-    await loading;
+      .then(() => (at === version ? carryScore().load(xml) : null));
+    try {
+      await loading;
+    } catch (error) {
+      if (at === version) carried = null;
+      throw error;
+    }
     if (at !== version) return;
     drawn.score = at;
-    hearIsolated(null);
+    staves = [current, ...names].join("|");
+    carryOn();
     $("staves").hidden = names.length < 2;
     $("staves").textContent =
       `Staves, top to bottom: ${names.join(", ")}. Tap a staff to see and hear it alone.`;
@@ -3004,7 +3038,8 @@
   const hasChords = () =>
     !!shown && shown.chords.some((c) => /^[A-G]/.test(c.heard));
   let chart = null; // the lead sheet playing: { timer, place() } (the tick it has come to)
-  const playingWritten = () => !!chart || !!$("sheet").playing;
+  const playingWritten = () =>
+    !!chart || !!carried?.bar || !!$("sheet").playing;
   function drawSource() {
     const written = writtenHere();
     for (const button of $("source").querySelectorAll("button")) {
@@ -3016,6 +3051,7 @@
     $("play").playing = state.playing || playingWritten();
   }
   function stopScore() {
+    if (carried) carried.bar = 0;
     if ($("sheet").playing) $("sheet").stop();
     if (chart) {
       clearInterval(chart.timer);

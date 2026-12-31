@@ -197,6 +197,89 @@ describe("Song Studio: the full score, played as written", () => {
   });
 });
 
+describe("Song Studio: the full score written again while it plays", () => {
+  /** A sheet that stops, and shows every staff again, on each load, as the SDK's does. */
+  function page() {
+    const plays: unknown[] = [];
+    const waiting: (() => void)[] = [];
+    const sheet = {
+      playing: true,
+      isolated: { part: 1 } as unknown,
+      load: vi.fn(async () => {
+        sheet.playing = false;
+        sheet.isolated = null;
+        await new Promise<void>((done) => waiting.push(done));
+      }),
+      isolate: vi.fn((to: unknown) => (sheet.isolated = to)),
+      play: vi.fn(async (how: unknown) => {
+        sheet.playing = true;
+        plays.push(how);
+      }),
+      stop: () => (sheet.playing = false),
+    };
+    const other = standIn();
+    const scope: Record<string, any> = {
+      $: (id: string) => (id === "sheet" ? sheet : other),
+      version: 1,
+      drawn: { score: 0 },
+      current: "A|60",
+      shown: { parts: [{ name: "Melody" }, { name: "Bass" }] },
+      score: { bars: 8, pickup: 0 },
+      state: { rate: 1 },
+      scoreBar: 5,
+      loopFrom: -1,
+      loopTo: -1,
+      chart: null,
+      quiet: () => {},
+      hearIsolated: vi.fn(),
+      clearInterval: () => {},
+    };
+    const tool = runScript(
+      `${["let loading =", "let staves =", "let carried =", "function carryScore(", "function carryOn(", "async function loadScore(", "const pageLoop =", "const measureOf =", "function playScore(", "const playingWritten =", "function stopScore("].map(cut).join("\n")}
+       staves = "A|60|Melody|Bass";
+       return { loadScore, playingWritten, stopScore };`,
+      scope,
+    );
+    const settle = async () => {
+      for (let i = 0; i < 5; i++) {
+        await new Promise((next) => setTimeout(next, 0));
+        waiting.splice(0).forEach((done) => done());
+      }
+    };
+    return { ...tool, sheet, scope, plays, settle };
+  }
+  it("plays on from the same bar, with the same staff alone", async () => {
+    const { loadScore, playingWritten, sheet, plays, settle } = page();
+    void loadScore();
+    await new Promise((next) => setTimeout(next, 0));
+    // Still Stop on the button while the new page is drawn.
+    expect(playingWritten()).toBe(true);
+    await settle();
+    expect(plays).toEqual([{ rate: 1, from: 5, countIn: 0 }]);
+    expect(sheet.isolated).toEqual({ part: 1 });
+  });
+  it("plays on after two changes in a row, too", async () => {
+    const { loadScore, scope, plays, settle } = page();
+    void loadScore();
+    await new Promise((next) => setTimeout(next, 0));
+    scope.version = 2;
+    void loadScore();
+    await settle();
+    expect(plays).toHaveLength(1);
+  });
+  it("stays stopped when Stop is pressed meanwhile, and shows every staff of another song", async () => {
+    const { loadScore, stopScore, sheet, scope, plays, settle } = page();
+    scope.current = "B|90";
+    void loadScore();
+    await new Promise((next) => setTimeout(next, 0));
+    stopScore();
+    await settle();
+    expect(plays).toEqual([]);
+    expect(sheet.isolate).not.toHaveBeenCalled();
+    expect(scope.hearIsolated).toHaveBeenCalledWith(null);
+  });
+});
+
 describe("Song Studio: the full score as a PDF", () => {
   function print(alone: unknown, fails = false) {
     const drawn: string[] = [];
