@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { explainActionError } from "../app/load-state";
+import { LoadFailed } from "../app/load";
+import { explainActionError, plainMessage } from "../app/load-state";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/theme";
 import { showUndo } from "../app/undo";
@@ -35,9 +36,13 @@ export function LessonScores({
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Apart from "none": the scores are still there.
+  const [unread, setUnread] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setUnread(null);
     void lessonScores(scores, lessonId).then(
       (found) => {
         if (active) {
@@ -45,14 +50,14 @@ export function LessonScores({
           setOpen((current) => current ?? found[0]?.id ?? null);
         }
       },
-      () => {
-        if (active) setList([]);
+      (problem: unknown) => {
+        if (active) setUnread(problem ?? new Error("No answer"));
       },
     );
     return () => {
       active = false;
     };
-  }, [scores, lessonId]);
+  }, [scores, lessonId, attempt]);
 
   async function add(file: File | undefined) {
     if (!file) return;
@@ -65,11 +70,7 @@ export function LessonScores({
       setList((current) => [...(current ?? []), saved]);
       setOpen(saved.id);
     } catch (problem) {
-      setError(
-        problem instanceof Error
-          ? problem.message
-          : "That score couldn't be added.",
-      );
+      setError(plainMessage(problem));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -99,7 +100,8 @@ export function LessonScores({
     });
   }
 
-  const full = (list?.length ?? 0) >= LESSON_SCORE_MAX;
+  // Nothing is added beside scores that haven't been read.
+  const full = !list || list.length >= LESSON_SCORE_MAX;
   return (
     <Section
       className={className}
@@ -138,6 +140,13 @@ export function LessonScores({
           {error}
         </Notice>
       )}
+      {unread ? (
+        <LoadFailed
+          error={unread}
+          onRetry={() => setAttempt((n) => n + 1)}
+          what={t("The scores didn't load.")}
+        />
+      ) : null}
       {list && !list.length && !error && (
         <p className="muted small">
           Export MusicXML (.musicxml or .mxl) from MuseScore, Sibelius, Finale

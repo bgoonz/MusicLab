@@ -38,6 +38,18 @@ describe("scoreFromFile", () => {
     expect(plain.title.length).toBeGreaterThan(0);
   });
 
+  it("a score with no title of its own is named after its file", async () => {
+    const untitled = new TextDecoder()
+      .decode(fixture("melody.musicxml"))
+      .replace(/<work>[\s\S]*?<\/work>/, "")
+      .replace(/<movement-title>[\s\S]*?<\/movement-title>/, "")
+      .replace(/<credit[\s\S]*?<\/credit>/g, "");
+    const named = (name: string) =>
+      scoreFromFile("me", "lesson-1", file(name, untitled));
+    expect((await named("Etude in G.musicxml")).title).toBe("Etude in G");
+    expect((await named(".xml")).title).toBe("Untitled");
+  });
+
   it("refuses a file that isn't a score", async () => {
     await expect(
       scoreFromFile(

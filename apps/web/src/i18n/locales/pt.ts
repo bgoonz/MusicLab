@@ -2492,6 +2492,10 @@ const catalog: Catalog = {
   "Just “{title}” (no longer in the routine)": "Só “{title}” (não está mais na rotina)",
   "Couldn't update the lesson.": "Não foi possível atualizar a aula.",
   "Couldn't update the routine.": "Não foi possível atualizar a rotina.",
+  "Replace what was written meanwhile?": "Substituir o que foi escrito enquanto isso?",
+  "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "As notas e o plano da IA estão prontos, mas esta aula foi alterada enquanto eram escritos. Suas notas e os itens do plano sem ferramenta nem marcação serão substituídos.",
+  "Replace them": "Substituir",
+  "The scores didn't load.": "As partituras não carregaram.",
 };
 
 export default catalog;

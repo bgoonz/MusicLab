@@ -15,6 +15,7 @@ import type { ExcerptRecord } from "./excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons";
 import type { MemoryFileStore, MemoryRepository } from "./memory";
 import type { ProgressRepository } from "./progress";
+import { needConnection } from "./queued-write";
 import type { RecordRepository } from "./records";
 import type { RoutineRecord, SessionRecord } from "./routines";
 import type { ScoreRecord } from "./scores";
@@ -721,10 +722,15 @@ export async function deleteAllTools(
     await stores.memoryFiles!.remove(file.id);
 }
 
-/** Every lesson, and the score files attached to them (kept on this device). */
+/**
+ * Every lesson, and the score files attached to them (kept on this device). An `account`'s lessons need a
+ * connection: offline the first deletion would wait for ever, and the rest would never be asked for.
+ */
 export async function deleteAllLessons(
   stores: Pick<DataStores, "lessons" | "scores">,
+  account = false,
 ) {
+  if (account) needConnection();
   for (const lesson of await stores.lessons.list())
     await stores.lessons.remove(lesson.id);
   for (const score of (await stores.scores?.list()) ?? [])
@@ -787,7 +793,7 @@ export async function deleteEverything(
 ) {
   if (account) await account.repository.removeAllBy(account.uid);
   await deleteAllTools(stores);
-  await deleteAllLessons(stores);
+  await deleteAllLessons(stores, Boolean(account));
   await deleteAllRoutines(stores, account?.unshare);
   await deleteAllVideos(stores);
   await deleteAllExcerpts(stores);

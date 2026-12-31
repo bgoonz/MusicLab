@@ -571,7 +571,13 @@ function Room({
           digest: result?.digest,
           usage: result?.usage,
         });
-        const lesson = there === null ? { ...fresh, id: roomLessonId } : fresh;
+        // Asked again after the AI, which takes a while: the page may have been saved from another device meanwhile,
+        // and that lesson isn't replaced. These notes are saved beside it.
+        const free =
+          there === null &&
+          (!result ||
+            (await lessons.get(roomLessonId).catch(() => undefined)) === null);
+        const lesson = free ? { ...fresh, id: roomLessonId } : fresh;
         // Offline it is on this device at once, and goes to the account when it can.
         await sentOrQueued(lessons.save(lesson));
         rememberSaved(savedKey, lesson.id);

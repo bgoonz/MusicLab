@@ -1044,7 +1044,7 @@ export function SettingsPage() {
                           void confirmDelete(
                             T.danger.bulk.lessons.what,
                             T.danger.bulk.lessons.action,
-                            () => deleteAllLessons(stores),
+                            () => deleteAllLessons(stores, !user.isGuest),
                           )
                         }
                       >

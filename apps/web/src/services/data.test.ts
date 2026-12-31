@@ -525,6 +525,13 @@ describe("export and import", () => {
       fileName: "etude.musicxml",
       xml: "<score-partwise/>",
     });
+    // An account's can't be deleted offline: it says so before the first one, and none goes.
+    vi.stubGlobal("navigator", { onLine: false });
+    await expect(
+      deleteAllLessons({ lessons: source.lessons, scores }, true),
+    ).rejects.toMatchObject({ code: "unavailable" });
+    expect(await source.lessons.list()).not.toEqual([]);
+    vi.unstubAllGlobals();
     await deleteAllLessons({ lessons: source.lessons, scores });
     expect(await scores.list()).toEqual([]);
 
