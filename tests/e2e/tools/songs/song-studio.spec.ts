@@ -833,7 +833,7 @@ test("every instrument chosen has a staff with its name, also when nothing was h
   await ask.getByRole("button", { name: "Write it down" }).press("Enter");
   await expect(frame.locator("#status")).toContainText("but for those it couldn't tell apart, which share one", { timeout: 120_000 });
   await expect(frame.locator("#staves")).toHaveText(
-    "Staves, top to bottom: Voice, Strings and Trumpet, Electric Guitar, Piano, Organ, Bass Guitar, Drums. Nothing was heard for: Electric Guitar. Press a clef to see and hear its staff alone, or a bar to go there.",
+    "Staves, top to bottom: Voice, Electric Guitar, Strings and Trumpet, Piano, Organ, Bass Guitar, Drums. Nothing was heard for: Electric Guitar. Press a clef to see and hear its staff alone, or a bar to go there.",
   );
   // Seven instruments' staves, the piano's and the organ's two each, every one with its name and its clef's button.
   const clefs = frame.locator("#sheet .lab-sheet-clefs button:not([aria-hidden])");

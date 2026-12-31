@@ -2783,7 +2783,11 @@
         ? {
             instruments: stemLines.instruments
               .filter((i) => !namedOff.has(i.id))
-              .map((i) => ({ id: i.id, notes: moved(i.notes) })),
+              .map((i) => ({
+                id: i.id,
+                ...(i.with ? { with: i.with } : {}),
+                notes: moved(i.notes),
+              })),
           }
         : {}),
       ...(stemmed
