@@ -29,6 +29,9 @@ describe("createHostedParts", () => {
       ticket?: Response;
       start?: Response;
       replies?: Response[];
+      /** The Worker's answers for a pass (/free/notes/again); the last one stays. */
+      passes?: Response[];
+      signedIn?: boolean;
       jobs?: Map<string, string>;
     } = {},
   ) {
@@ -37,12 +40,18 @@ describe("createHostedParts", () => {
     const replies = [
       ...(options.replies ?? [json({ pending: true }, 202), json(answer)]),
     ];
+    const passes = [...(options.passes ?? [])];
     let clock = 0;
     const hear = createHostedParts({
-      idToken: async () => null,
+      idToken: async () => (options.signedIn ? "id-token" : null),
       storage: null,
       ticket: (async (path: string, init: { body: unknown }) => {
         asked.push({ path, body: init.body });
+        if (path === "/free/notes/again") {
+          const pass = passes.length > 1 ? passes.shift()! : passes[0]!;
+          if (pass.type === "error") throw new TypeError("Failed to fetch");
+          return pass.clone();
+        }
         return (
           options.ticket ??
           json({ url: "https://notes.test/transcribe", token: "t.k" })
@@ -50,10 +59,13 @@ describe("createHostedParts", () => {
       }) as never,
       fetch: (async (url: string, init: RequestInit) => {
         sent.push({ url, init });
-        if (init.method === "POST")
+        if (init.method === "POST") {
+          if (options.start?.type === "error")
+            throw new TypeError("Failed to fetch");
           return (
             options.start ?? json({ job: "job-0123456789abcdefghij" }, 202)
           );
+        }
         const reply = replies.shift() ?? json({ pending: true }, 202);
         // A dropped connection: fetch rejects.
         if (reply.type === "error") throw new TypeError("Failed to fetch");
@@ -241,6 +253,190 @@ describe("createHostedParts", () => {
       replies: [new Response('{"notes":[', { status: 200 }), json(answer)],
     });
     expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+  });
+
+  describe("when the Worker names the song in its ticket", () => {
+    const ticket = () =>
+      json({ url: "https://notes.test/transcribe", token: "t.k", song: "s-1" });
+    const pass = (token = "p.1") =>
+      json({ url: "https://notes.test/transcribe", token, expires: 1 });
+    const cutOff = () => new Response('{"notes":[{"midi":4', { status: 200 });
+    const gets = (t: ReturnType<typeof setup>) =>
+      t.sent
+        .filter((one) => one.init.method === "GET")
+        .map((one) => [
+          one.url.replace("https://notes.test/transcribe", ""),
+          (one.init.headers as Record<string, string> | undefined)
+            ?.Authorization ?? null,
+        ]);
+    const job = "/job-0123456789abcdefghij";
+
+    it("asks for no pass when the notes arrive the usual way", async () => {
+      const jobs = new Map<string, string>();
+      const t = setup({ ticket: ticket(), jobs });
+      expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+      expect(t.asked.map((one) => one.path)).toEqual(["/free/notes/ticket"]);
+      expect(gets(t)).toEqual([
+        [job, null],
+        [job, null],
+      ]);
+      expect(jobs.size).toBe(0);
+    });
+
+    it("fetches the notes again when their answer is cut off or its connection drops, with one ticket", async () => {
+      for (const lost of [cutOff(), Response.error()]) {
+        const t = setup({
+          ticket: ticket(),
+          passes: [pass()],
+          replies: [lost, cutOff(), json(answer)],
+        });
+        expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+        expect(t.asked).toEqual([
+          { path: "/free/notes/ticket", body: { device: expect.any(String) } },
+          {
+            path: "/free/notes/again",
+            body: { song: "s-1", device: expect.any(String) },
+          },
+        ]);
+        expect(gets(t)).toEqual([
+          [job, null],
+          ["/again", "Bearer p.1"],
+          ["/again", "Bearer p.1"],
+        ]);
+      }
+    });
+
+    it("finds the song again when the answer to sending it was lost: it isn't sent twice", async () => {
+      for (const start of [
+        Response.error(),
+        new Response('{"jo', { status: 202 }),
+      ]) {
+        const t = setup({
+          ticket: ticket(),
+          start,
+          passes: [pass()],
+          replies: [json({ pending: true }, 202), json(answer)],
+          signedIn: true,
+        });
+        expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+        expect(t.asked[1]).toEqual({
+          path: "/free/notes/again",
+          body: { song: "s-1" },
+        });
+        expect(t.sent.filter((s) => s.init.method === "POST")).toHaveLength(1);
+        expect(gets(t).map(([path]) => path)).toEqual(["/again", "/again"]);
+      }
+    });
+
+    it("comes back to a song a closed page had sent, even while it was still being sent", async () => {
+      for (const start of [
+        undefined,
+        new Promise<Response>(() => {}) as never as Response,
+      ]) {
+        const jobs = new Map<string, string>();
+        const before = setup({
+          ticket: ticket(),
+          jobs,
+          start,
+          replies: [new Promise<Response>(() => {}) as never],
+        });
+        void before.hear(samples, 22_050, range);
+        await vi.waitFor(() => expect(before.sent).toHaveLength(start ? 1 : 2));
+        const taken = json({ detail: "Already taken." }, 404);
+        const after = setup({
+          jobs,
+          passes: [pass()],
+          replies: [...(start ? [] : [taken]), json(answer)],
+        });
+        expect((await after.hear(samples, 22_050, range)).meter).toBe(4);
+        expect(after.asked.map((one) => one.path)).toEqual([
+          "/free/notes/again",
+        ]);
+        expect(after.sent.every((s) => s.init.method === "GET")).toBe(true);
+        expect(jobs.size).toBe(0);
+      }
+    });
+
+    it("gets a new pass when one has run out, and asks again when asking fails in passing", async () => {
+      const t = setup({
+        ticket: ticket(),
+        passes: [
+          Response.error(),
+          json({ error: "Too many requests" }, 429),
+          pass("p.1"),
+          pass("p.2"),
+        ],
+        replies: [
+          cutOff(),
+          json({ detail: "That pass has run out." }, 401),
+          json(answer),
+        ],
+      });
+      expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+      expect(gets(t)).toEqual([
+        [job, null],
+        ["/again", "Bearer p.1"],
+        ["/again", "Bearer p.2"],
+      ]);
+    });
+
+    it("says why when the notes are gone, and keeps nothing", async () => {
+      const jobs = new Map<string, string>();
+      const said = async (options: Parameters<typeof setup>[0]) =>
+        setup({ ticket: ticket(), jobs, ...options })
+          .hear(samples, 22_050, range)
+          .then(
+            () => "",
+            (error: Error) => error.message,
+          );
+      expect(
+        await said({
+          replies: [cutOff()],
+          passes: [json({ code: "notes_gone", error: "Too long ago." }, 404)],
+        }),
+      ).toBe("Too long ago.");
+      // An older Worker, rolled back to meanwhile.
+      expect(
+        await said({
+          replies: [cutOff()],
+          passes: [json({ error: "Not found" }, 404)],
+        }),
+      ).toContain("connection dropped before they arrived");
+      expect(
+        await said({
+          replies: [cutOff(), json({ detail: "The notes are gone." }, 404)],
+          passes: [pass()],
+        }),
+      ).toBe("The notes are gone.");
+      expect(
+        await said({
+          replies: [cutOff(), json({ detail: "Couldn't be written." }, 500)],
+          passes: [pass()],
+        }),
+      ).toBe("Couldn't be written.");
+      expect(jobs.size).toBe(0);
+    });
+
+    it("sends nothing after a refusal, and gives up at the deadline", async () => {
+      const refused = setup({
+        ticket: ticket(),
+        start: json({ detail: "The song is too large." }, 413),
+      });
+      await expect(refused.hear(samples, 22_050, range)).rejects.toThrow(
+        "too large",
+      );
+      expect(refused.asked).toHaveLength(1);
+      const offline = setup({
+        ticket: ticket(),
+        start: Response.error(),
+        passes: [Response.error()],
+      });
+      await expect(offline.hear(samples, 22_050, range)).rejects.toThrow(
+        "took too long",
+      );
+      // A few seconds apart, then ten.
+      expect(offline.asked.length).toBeLessThan(NOTES_WAIT_MS / 8000);
+    });
   });
 
   it("stops at once when the service says the job failed", async () => {

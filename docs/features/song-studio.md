@@ -171,6 +171,9 @@ Bryan asked for it: send a song to be separated and written down, go to another 
   things as the tool's own `listen()` (**change both together**); `kept-songs.ts` keeps up to three songs with their sound on
   the device, 30 days; `song-notice.tsx` is the app's one floating notice. Nothing new is stored on a server.
 - **Closing or reloading Practice Lab.** Notes the service was already writing are asked after again, with no new ticket.
+  When their answer, or the answer to sending the song, was lost on the way, the app gets a pass to the same song from the
+  Worker (`/free/notes/again`, `hosted-parts.ts`) and fetches the notes with it, up to about 10 minutes after they were
+  finished. A Worker whose ticket names no `song` doesn't do this yet; the app then works as before.
   A separation can't be: its answer comes on the connection that was closed. The notice then says that it wasn't finished.
   While a song is being finished, the app doesn't load a newer version of itself on a page change (`holdPage`).
 - **Only on Song Studio's own page**, signed out too. Not as a routine's step, in a changed copy, or for a link's sound.

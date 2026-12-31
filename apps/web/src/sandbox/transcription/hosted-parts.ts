@@ -18,6 +18,11 @@ import { stemsDevice } from "../media/stems";
  * ticket; the recording goes straight to the service, which answers with a job; the app asks after it every few
  * seconds until the notes are written. Any refusal or failure is a sentence the tool shows before writing the
  * song the usual way.
+ *
+ * The usual answer gives the notes once. When it, or the job's address, is lost on the way, the app asks the Worker for
+ * a pass to the same song (`/free/notes/again`, by the ticket's `song`), with which the service gives the notes as often
+ * as asked for about ten minutes after they were finished. That counts as no new song. A Worker without `song` in its
+ * ticket is an older one: then a lost answer is lost.
  */
 
 let offered: Promise<boolean> | null = null;
@@ -48,9 +53,11 @@ export const NOTES_BY =
 /** How long the app waits for a song to be written: a 6.5-minute song is about 2 minutes on the GPU. */
 export const NOTES_WAIT_MS = 8 * 60 * 1000;
 
-/** The service gives a song's notes once: an answer cut off on its way here can't be asked for again. */
+/** Cut off on the way, and not to be had again. */
 const LOST =
   "The notes were written, but the connection dropped before they arrived.";
+
+const TOO_LONG = "MuScriptor took too long with this song.";
 
 export interface NotesEnv {
   idToken(): Promise<string | null>;
@@ -60,7 +67,8 @@ export interface NotesEnv {
   storage?: Pick<Storage, "getItem" | "setItem"> | null;
   /**
    * Songs the service is still writing, by what was asked for: kept from when one is taken until its notes are here (or
-   * it failed), so a page that was closed meanwhile asks after the same job. Nothing is sent or counted again.
+   * it failed), so a page that was closed meanwhile asks after the same job. Nothing is sent or counted again. What is
+   * kept is a word of this file's own (`written`), never to be logged: with it the notes can be asked for.
    */
   jobs?: {
     get(asked: string): string | null;
@@ -73,6 +81,20 @@ export interface NotesEnv {
 
 const UNAVAILABLE = "Writing each instrument apart isn't available right now.";
 
+/** A song the service has: the address its job answers at (null when that never arrived), and the ticket's `song`. */
+interface Sent {
+  at: string | null;
+  song: string | null;
+}
+/** Kept as "address#song"; one kept before `song` came is the address alone. */
+const written = ({ at, song }: Sent) => `${at ?? ""}${song ? `#${song}` : ""}`;
+function readSent(kept: string): Sent {
+  const cut = kept.indexOf("#");
+  return cut < 0
+    ? { at: kept, song: null }
+    : { at: kept.slice(0, cut) || null, song: kept.slice(cut + 1) };
+}
+
 /**
  * Notes per instrument from the app's MuScriptor service, as createLocalParts gives them from a developer's own
  * computer: `instruments` are the song's, and times come back in the file's timeline.
@@ -83,25 +105,33 @@ export function createHostedParts(env: NotesEnv) {
     apiFetch("never", url, init, { fetch: env.fetch });
   const wait = env.wait ?? pause;
   const now = env.now ?? (() => Date.now());
-  /** Sends the song with a ticket and gives the address to ask after it. */
+  /** The Worker, asked as whoever is here: the same account or browser gets its own song again. */
+  async function askWorker(path: string, body: { song?: string }) {
+    const idToken = await env.idToken().catch(() => null);
+    const ask = env.ticket ?? workerFetch;
+    const answer = await ask(path, {
+      idToken,
+      body: idToken ? body : { ...body, device: stemsDevice(env.storage) },
+      appCheck: true,
+    }).catch(() => null);
+    const said = (await answer?.json().catch(() => null)) as {
+      url?: unknown;
+      token?: unknown;
+      song?: unknown;
+      code?: unknown;
+      error?: unknown;
+    } | null;
+    return { answer, said };
+  }
+  /** Sends the song with a ticket. `keep` is told of it as soon as it may have reached the service. */
   async function start(
     samples: Float32Array,
     rate: number,
     range: PartsRange,
     query: string,
-  ): Promise<string> {
-    const idToken = await env.idToken().catch(() => null);
-    const ask = env.ticket ?? workerFetch;
-    const answer = await ask("/free/notes/ticket", {
-      idToken,
-      body: idToken ? {} : { device: stemsDevice(env.storage) },
-      appCheck: true,
-    }).catch(() => null);
-    const ticket = (await answer?.json().catch(() => null)) as {
-      url?: unknown;
-      token?: unknown;
-      error?: unknown;
-    } | null;
+    keep: (sent: Sent) => void,
+  ): Promise<Sent> {
+    const { answer, said: ticket } = await askWorker("/free/notes/ticket", {});
     if (
       !answer?.ok ||
       typeof ticket?.url !== "string" ||
@@ -111,6 +141,9 @@ export function createHostedParts(env: NotesEnv) {
         typeof ticket?.error === "string" ? ticket.error : UNAVAILABLE,
       );
     const url = ticket.url;
+    const song =
+      typeof ticket.song === "string" && ticket.song ? ticket.song : null;
+    if (song) keep({ at: null, song });
     const started = await send(`${url}${query}`, {
       method: "POST",
       headers: {
@@ -123,22 +156,68 @@ export function createHostedParts(env: NotesEnv) {
       job?: unknown;
       detail?: unknown;
     } | null;
-    if (started?.status !== 202 || typeof job?.job !== "string")
-      throw new Error(
-        typeof job?.detail === "string"
-          ? job.detail
-          : "MuScriptor couldn't take the song. Try again in a minute.",
-      );
-    return `${url}/${encodeURIComponent(job.job)}`;
+    if (started?.status === 202 && typeof job?.job === "string") {
+      const sent = { at: `${url}/${encodeURIComponent(job.job)}`, song };
+      keep(sent);
+      return sent;
+    }
+    // No answer, or one cut off: the service may well have taken the song.
+    if (song && (!started || (started.ok && !job))) return { at: null, song };
+    throw new Error(
+      typeof job?.detail === "string"
+        ? job.detail
+        : "MuScriptor couldn't take the song. Try again in a minute.",
+    );
+  }
+  /** A pass to a song's notes; null when asking went wrong in passing. */
+  async function passTo(song: string) {
+    const { answer, said } = await askWorker("/free/notes/again", { song });
+    if (
+      answer?.ok &&
+      typeof said?.url === "string" &&
+      typeof said.token === "string"
+    )
+      return { url: said.url, token: said.token };
+    if (!answer || answer.ok || isTemporaryStatus(answer.status)) return null;
+    // An older Worker (rolled back) has no such page: its own 404 says nothing about the song.
+    const why = answer.status === 404 && said?.code !== "notes_gone";
+    throw new Error(
+      !why && typeof said?.error === "string" ? said.error : LOST,
+    );
   }
   /** Asks after a song until its notes are written. */
-  async function answerOf(at: string): Promise<unknown> {
+  async function answerOf({ at, song }: Sent): Promise<unknown> {
     const deadline = now() + NOTES_WAIT_MS;
     let dropped = false;
+    /** The usual answer was lost, or never had an address: from here on it is asked for with a pass. */
+    let again = song !== null && at === null;
+    let pass: { url: string; token: string } | null = null;
+    let tries = 0;
     for (let times = 0; ; times++) {
-      await wait(times < 15 ? 2000 : 4000);
+      await wait(
+        again
+          ? Math.min(3000 + 1000 * tries++, 10_000)
+          : times < 15
+            ? 2000
+            : 4000,
+      );
+      if (again && song) {
+        pass ??= await passTo(song);
+        if (!pass) {
+          if (now() > deadline) throw new Error(TOO_LONG);
+          continue;
+        }
+      }
       // A dropped connection on one ask, or a passing refusal, is tried again: the job goes on without it.
-      const reply = await send(at, { method: "GET" }).catch(() => null);
+      const reply = await send(
+        pass ? `${pass.url}/again` : at!,
+        pass
+          ? {
+              method: "GET",
+              headers: { Authorization: `Bearer ${pass.token}` },
+            }
+          : { method: "GET" },
+      ).catch(() => null);
       const body = (await reply?.json().catch(() => null)) as {
         detail?: unknown;
       } | null;
@@ -152,14 +231,24 @@ export function createHostedParts(env: NotesEnv) {
         reply.status !== 202 &&
         (!body || typeof body !== "object");
       if (!reply || unreadable) dropped = true;
-      if (!reply || unreadable || reply.status === 202 || passing) {
-        if (now() > deadline)
-          throw new Error(
-            unreadable ? LOST : "MuScriptor took too long with this song.",
-          );
+      // The pass ran out while the song waited its turn: a new one.
+      const stale = pass !== null && reply?.status === 401;
+      if (stale) pass = null;
+      // Its notes went out, here or to a page closed since, and may not have arrived.
+      const gone = song !== null && !again && reply?.status === 404;
+      if (song && (dropped || gone)) again = true;
+      if (
+        !reply ||
+        unreadable ||
+        reply.status === 202 ||
+        passing ||
+        stale ||
+        gone
+      ) {
+        if (now() > deadline) throw new Error(unreadable ? LOST : TOO_LONG);
         continue;
       }
-      if (reply.status === 404 && dropped) throw new Error(LOST);
+      if (reply.status === 404 && dropped && !song) throw new Error(LOST);
       if (!reply.ok)
         throw new Error(
           typeof body?.detail === "string"
@@ -177,13 +266,14 @@ export function createHostedParts(env: NotesEnv) {
     const named = namedOf(range.instruments);
     const query = partsQuery(named, range);
     const asked = `${query}|${Math.round(range.from)}|${Math.round(range.to)}`;
-    let at = env.jobs?.get(asked) ?? null;
-    if (!at) {
-      at = await start(samples, rate, range, query);
-      env.jobs?.set(asked, at);
-    }
+    const kept = env.jobs?.get(asked);
     try {
-      return readHeard(await answerOf(at), named, range);
+      const sent = kept
+        ? readSent(kept)
+        : await start(samples, rate, range, query, (taken) =>
+            env.jobs?.set(asked, written(taken)),
+          );
+      return readHeard(await answerOf(sent), named, range);
     } finally {
       env.jobs?.set(asked, null);
     }

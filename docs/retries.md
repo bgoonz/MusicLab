@@ -74,6 +74,7 @@ at random (not `save`, `order` and `busy`), so many devices don't all ask again 
 | Ticket for a song | `never` | Each takes one of the day's songs |
 | Sending the song | `never` | See below |
 | Asking whether the notes are ready | its own loop, every 2 to 4 s for 8 minutes | The loop is the retry |
+| Fetching notes again whose answer was lost | the same loop, 3 to 10 s apart | A pass from `/free/notes/again` counts as no new song |
 | Songs left today | `read` | Changes nothing |
 | The service's report to the Worker | twice, in the service's own Python | A repeat is recognised by the ticket. Unchanged |
 

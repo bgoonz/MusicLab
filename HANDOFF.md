@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
+
+When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works only with the Worker and service of
+`song-studio-notes-kept`; without them nothing changes. Built on `claude/song-studio-stored-songs`. Part **app**. The privacy page's new sentence is the last commit: **Bryan reads it first**, and it
+must be live before or together with the service. **Next:** try it against that Worker's real answers, then land.
+
 ## Latest — Settings lists the separated songs on this device (`claude/song-studio-stored-songs`, 31 December)
 
 Bryan's yes of 31 December: name, date, size and Delete (with Undo) for each, the total, and a warning from 500 MB, there and in Song Studio before another song is separated.
