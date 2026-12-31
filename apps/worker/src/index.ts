@@ -336,6 +336,13 @@ export default {
     );
     const config = readConfig(env);
     const store = new FreeStore(env.DB);
+    context.waitUntil(
+      store
+        .sweepRunResults(Date.now())
+        .catch((error: unknown) =>
+          console.error("AI results sweep failed", error),
+        ),
+    );
     const reports = new AdminReports(env.DB);
     const to = String(env.ALERT_TO ?? "");
     const from = String(env.ALERT_FROM ?? "");

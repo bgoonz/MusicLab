@@ -212,6 +212,11 @@ function world(options: { paidChat?: ChatModel } = {}) {
         amount_refunded: cents,
       }),
     balance: async () => (await ledger.balance("a")).balanceMicro,
+    /** How many AI results are still stored. */
+    madeByAi: async () =>
+      (await db
+        .prepare("SELECT COUNT(*) AS n FROM run_results")
+        .first<{ n: number }>())!.n,
     requests: async () =>
       (
         await db
@@ -698,7 +703,9 @@ describe("deleting an account while a paid request is running", () => {
     expect(await remove(w)).toMatchObject({ status: 409, code: "busy" });
     expect(await w.balance()).toBe(reservedMicro);
     await w.settled();
+    expect(await w.madeByAi()).toBe(1);
     expect(await remove(w)).toMatchObject({ status: 200 });
+    expect(await w.madeByAi()).toBe(0);
     expect(w.stripe.total()).toBe(500);
     expect(await w.balance()).toBe(0);
     expect(await w.requests()).toEqual([]);

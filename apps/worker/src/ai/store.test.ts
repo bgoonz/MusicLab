@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FreeStore, RUN_TIMEOUT_MS } from "./store";
+import { FreeStore, RUN_RESULT_KEEP_MS, RUN_TIMEOUT_MS } from "./store";
 import { d1 } from "../test-d1";
 
 const limits = { builds: 5, repairsPerBuild: 2, assists: 5, failures: 6 };
@@ -154,6 +154,49 @@ describe("free runs are counted once", () => {
     expect(await begin(store, "r3", 4)).toEqual({ ok: false, reason: "busy" });
     expect((await store.usage("u")).builds).toBe(0);
     expect((await store.usage("u")).failures).toBe(1);
+  });
+});
+
+describe("how long a request's result is kept", () => {
+  const made = async () => {
+    const store = new FreeStore(d1());
+    const day = RUN_RESULT_KEEP_MS;
+    for (const [uid, run, at] of [
+      ["ana", "old", 1],
+      ["ana", "new", day],
+      ["ben", "old", 1],
+      ["ben", "new", day],
+    ] as const) {
+      await store.startRunResult(uid, run, false, at);
+      await store.finishRunResult(uid, run, { ok: true, result: "{}" }, at);
+    }
+    const left = async () => {
+      const rows: string[] = [];
+      for (const uid of ["ana", "ben"])
+        for (const run of ["old", "new"])
+          if (await store.runResult(uid, run)) rows.push(`${uid} ${run}`);
+      return rows;
+    };
+    return { store, day, left };
+  };
+
+  it("the daily sweep takes everyone's older than a day, and nothing newer", async () => {
+    const { store, day, left } = await made();
+    await store.sweepRunResults(day + 1);
+    expect(await left()).toEqual(["ana old", "ana new", "ben old", "ben new"]);
+    await store.sweepRunResults(day + 2);
+    expect(await left()).toEqual(["ana new", "ben new"]);
+  });
+
+  it("a deleted account's go at once, nobody else's, and one still running once it has ended", async () => {
+    const { store, day, left } = await made();
+    await store.startRunResult("ana", "going", false, day);
+    await store.forgetRunResults("ana");
+    expect(await store.cancelRunResult("ana", "going", day)).toBe(true);
+    await store.finishRunResult("ana", "going", { ok: false }, day);
+    await store.forgetRunResults("ana");
+    expect(await store.runResult("ana", "going")).toBeNull();
+    expect(await left()).toEqual(["ben old", "ben new"]);
   });
 });
 
