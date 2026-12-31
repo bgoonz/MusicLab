@@ -34,7 +34,11 @@ import { t } from "../../i18n";
 import { IS_NATIVE } from "../../platform";
 import { bucketPeaks } from "../../services/recordings/peaks";
 import { HEADPHONES_LINE } from "./looper-tip";
-import { isAndroid, isAppleMobile, midiUnsupportedText } from "../sound-check/midi-support";
+import {
+  isAndroid,
+  isAppleMobile,
+  midiUnsupportedText,
+} from "../sound-check/midi-support";
 import {
   applyGain,
   MAKEUP_TARGET,
@@ -48,7 +52,10 @@ import {
   rawAudio,
   stopTracks,
 } from "../../services/sound/raw-mic";
-import { onCaptureChange, preferPlayback } from "../../services/sound/audio-session";
+import {
+  onCaptureChange,
+  preferPlayback,
+} from "../../services/sound/audio-session";
 import { inputConstraints } from "../../services/sound/record-input";
 import { openDefaultInput, phoneMicEnv } from "../../services/sound/phone-mic";
 import { followMic, noteLooper } from "../../services/recordings/looper-report";
@@ -61,7 +68,10 @@ import {
   countingMicFailures,
   type MicFailureReport,
 } from "../../services/analytics/failures";
-import type { StoredTake, TakeStore } from "../../services/recordings/tool-takes";
+import type {
+  StoredTake,
+  TakeStore,
+} from "../../services/recordings/tool-takes";
 import {
   SAMPLE_RATE as TRANSCRIBE_RATE,
   transcribeSamples,
@@ -1286,7 +1296,14 @@ export class LooperHost {
       },
     };
     this.#monitor = monitor;
-    const ctx = await this.#context();
+    let ctx: LooperContext;
+    try {
+      ctx = await this.#context();
+    } catch (error) {
+      // The next press tries again: this check never opened.
+      if (this.#monitor === monitor) this.#monitor = null;
+      throw error;
+    }
     let mic: MicCapture;
     this.#armAsking();
     try {
