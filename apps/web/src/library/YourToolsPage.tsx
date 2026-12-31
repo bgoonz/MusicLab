@@ -26,6 +26,7 @@ import { byNewest, toolSource } from "./shelf";
 import { ToolCard, ToolGrid } from "./ToolCard";
 import { RecentlyDeleted } from "./RecentlyDeleted";
 import { onToolRestored } from "../tool/tool-events";
+import { onToolCollected } from "../workshop/tool-collected";
 import { Button, ButtonLink, EmptyState, PageHeader, Section } from "../ui";
 import { emptyArt } from "../art/scenes";
 import { HomeContinue, HomeRoutines } from "./home/HomeSections";
@@ -98,6 +99,22 @@ export function YourToolsPage() {
       active = false;
     };
   }, [tools, mineAttempt]);
+
+  // A build whose page was closed was just saved: list its tool, without the list going away meanwhile.
+  useEffect(() => {
+    let active = true;
+    const off = onToolCollected(
+      () =>
+        void tools.list().then(
+          (list) => active && setMine(list),
+          () => {},
+        ),
+    );
+    return () => {
+      active = false;
+      off();
+    };
+  }, [tools]);
 
   const shown = (mine ?? [])
     .filter((tool) =>

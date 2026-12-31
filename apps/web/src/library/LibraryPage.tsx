@@ -3,6 +3,7 @@ import { AppHome } from "./home/AppHome";
 import { DailyFive } from "./home/HomeSections";
 import { Art } from "../art/Art";
 import { buildScene } from "../art/scenes";
+import { onToolCollected } from "../workshop/tool-collected";
 import type { SetupRecord } from "../services/setups";
 import { t, tn } from "../i18n";
 import { IS_NATIVE } from "../platform";
@@ -88,6 +89,8 @@ export function LibraryPage() {
   const navigate = useNavigate();
   // Goes up when guest items moved into the account, so the app's home reads its tools again.
   const [movedCount, setMovedCount] = useState(0);
+  // Or when a build whose page was closed was just saved.
+  useEffect(() => onToolCollected(() => setMovedCount((n) => n + 1)), []);
   const [prompt, setPrompt] = useState("");
   const pictures = usePromptImages();
   // "Paste lesson notes" only where Lessons is turned on (Settings → Beta features).

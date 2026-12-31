@@ -162,6 +162,8 @@ test("a build whose page is closed is saved by the next page that opens, once", 
   const notice = page.getByTestId("build-notice");
   await expect(notice).toContainText("Your tool Tap Trainer is ready.");
   await expect.poll(() => build.seen).toBe(1);
+  // The list that was open while it was saved has it too.
+  await expect(page.getByRole("link", { name: /Tap Trainer/ })).toHaveCount(1);
 
   // A page whose "seen" got lost finds it there already.
   build.seen = 0;
