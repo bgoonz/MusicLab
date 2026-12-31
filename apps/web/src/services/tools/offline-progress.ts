@@ -407,18 +407,14 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     let data = entry.data;
     try {
       const looked = this.#mustLook(toolId, entry);
-      let there = looked ? await this.#remote.loadDated!(toolId) : null;
+      const found = looked ? await this.#remote.loadDated!(toolId) : null;
       const seen = this.#read(toolId)?.seen;
       // Reset on another device since: only what was done here after that copy goes back.
-      if (
-        looked &&
-        !there &&
-        seen &&
-        entry.pending === "save" &&
-        entry.base !== undefined &&
-        entry.base !== null
-      )
-        there = { data: withoutResults(entry.base, toolId), at: 0 };
+      const reset =
+        looked && !found && seen && entry.pending === "save" && entry.base;
+      const there = reset
+        ? { data: withoutResults(reset, toolId), at: 0 }
+        : found;
       const later = there !== null && there.at > entry.at;
       const elsewhere =
         there !== null &&
