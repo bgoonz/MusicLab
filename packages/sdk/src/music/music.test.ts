@@ -447,6 +447,13 @@ describe("lab.music toTracks", () => {
 });
 
 describe("phrase", () => {
+  it("keeps the place of a chord it can't read, going on over the one before", () => {
+    const phrase = music.phrase({ chords: ["Dm7", "%", "G7", "C"], seed: 3 });
+    expect(phrase).toEqual(
+      music.phrase({ chords: ["Dm7", "Dm7", "G7", "C"], seed: 3 }),
+    );
+    expect(music.phrase({ chords: ["%"], seed: 3 }).bars).toBe(0);
+  });
   const chords = ["Dm7", "G7", "Cmaj7", "Cmaj7"];
   it("is repeatable for a seed and fills every bar", () => {
     const a = music.phrase({ chords, seed: 3 });
