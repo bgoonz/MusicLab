@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 19,
+    "version": 20,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -1514,22 +1514,32 @@
     });
   }
 
-  async function useMic() {
+  /** The app takes the input, or the tool goes on showing the one it still records (a layer is being recorded). */
+  async function useInput(next, input) {
+    const before = source;
     chosen += 1;
-    source = "microphone";
+    source = next;
     showSource();
-    const select = $("device");
-    const label = select.selectedOptions[0]
-      ? select.selectedOptions[0].textContent
-      : "Microphone";
-    await lab.looper.setInput({
-      source: "microphone",
-      deviceId: select.value,
-      label,
-      channel: Number($("channel").value),
-    });
-    render(lab.looper.state);
+    try {
+      await lab.looper.setInput(input());
+    } catch (error) {
+      source = before;
+      const used = lab.looper.state.input;
+      if (used?.source === "microphone") fillDevices(used.deviceId || "");
+      showSource();
+      throw error;
+    } finally {
+      render(lab.looper.state);
+    }
   }
+
+  const useMic = () =>
+    useInput("microphone", () => ({
+      source: "microphone",
+      deviceId: $("device").value,
+      label: $("device").selectedOptions[0]?.textContent ?? "Microphone",
+      channel: Number($("channel").value),
+    }));
 
   async function addFile() {
     const added = await lab.looper.loadFile();
@@ -1546,13 +1556,9 @@
 
   $("src-mic").addEventListener("click", () => press(useMic));
   $("src-midi").addEventListener("click", () =>
-    press(async () => {
-      chosen += 1;
-      source = "midi";
-      showSource();
-      await lab.looper.setInput({ source: "midi", label: "MIDI keyboard" });
-      render(lab.looper.state);
-    }),
+    press(() =>
+      useInput("midi", () => ({ source: "midi", label: "MIDI keyboard" })),
+    ),
   );
   $("src-file").addEventListener("click", () => {
     chosen += 1;
@@ -2972,6 +2978,16 @@
     if (!lab.clock.running)
       drawBeats(hasLoop ? state.beatsPerBar || 0 : o.onSound ? 0 : o.beats);
     $("beats").hidden = (hasLoop && !state.bars) || (!hasLoop && o.onSound);
+
+    // The layer being counted in or recorded keeps its input.
+    const inputHeld =
+      recording ||
+      state.status === "waiting" ||
+      Boolean(overdub) ||
+      Boolean(opening) ||
+      busy;
+    for (const id of ["src-mic", "src-midi", "src-file", "device", "channel"])
+      $(id).disabled = inputHeld;
 
     // Not the microphone a press opened for its recording (openInput).
     const monitoring = Boolean(state.monitoring) && !busy;
