@@ -97,7 +97,7 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — Lesson notes from a picture, researched (Claude Opus, cloud session)
+### 31 December 2026 — Lesson notes from a picture, researched and planned (Claude Opus, cloud session)
 
 Branch `claude/sleepy-carson-vj6q64`, docs only. Bryan asked for a report on turning a photo or screenshot of lesson notes into a clean lesson.
 **Nothing is built, landed or live**, and no AI was called.
@@ -109,8 +109,9 @@ Branch `claude/sleepy-carson-vj6q64`, docs only. Bryan asked for a report on tur
   lesson code was read at `23e84ac3`, before the live lesson fixes.
 - **For cloud sessions:** `npm run checks` needs Node 26 there (one unit test fails on 24), the full git history and `PRACTICE_LAB_HEAVY_HELD=1`.
 
-**Next step:** Bryan answers [the four questions](docs/investigations/lesson-notes-from-a-picture.md#questions-for-bryan). With a yes to the first, build step 1, the
-test set and the trial.
+- **Put off by Bryan on 31 December,** with [a detailed plan](docs/plans/lesson-notes-from-a-picture.md) for later. The AI trial in it may cost at most $5 in all.
+
+**Next step:** land this branch with `none`. Then nothing until Bryan asks; it starts at step 1 of the plan.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 

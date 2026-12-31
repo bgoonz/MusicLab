@@ -3,6 +3,8 @@
 30 December 2026. Bryan asked for it: share a screenshot or photo of lesson notes on the Lessons page and get a clean,
 organized lesson, with diagrams only where they can be right, and perhaps a tidy handwritten look.
 
+**The steps to build it are in [the plan](../plans/lesson-notes-from-a-picture.md)**, put off on 31 December. Where the two differ, the plan is newer.
+
 Research only. Nothing is built, no AI was called for it, and no real person's notes were used. Read against `23e84ac3`; the live site
 (`68edb964`) has lesson fixes that weren't on GitHub, so check small details of the lesson code before building.
 
@@ -298,8 +300,8 @@ A wrong diagram that looks right is the one failure to avoid, so it decides firs
 sample: the true rate could still be about 3 in 100. So switch on for staff, then as a beta, and count how often people correct a block without
 storing what they wrote.
 
-**Cost of the trial:** five models (Sol, Sonnet, Haiku, Hydrogen, Opus), 40 pictures, twice: about $16, worked out from the sums above. Start with
-10 pictures once, about $2, and drop the models that clearly fail.
+**Cost of the trial:** at most $5 in all (Bryan, 31 December). That means fewer pictures and models than above: 20 pages and four models, about $2.55
+expected. [How](../plans/lesson-notes-from-a-picture.md#step-1-the-trial-2-sessions-at-most-5).
 
 ## Build plan
 
@@ -307,7 +309,7 @@ One session is a few hours of an agent's work, with its tests. Everything stays 
 
 | Step | What | Size |
 |---|---|---|
-| 1 | **Test set and trial:** the format, the checks above as pure code, 10 pictures, then 40. Measure the Worker with one large picture. *Stop here if no model passes.* | 2 sessions, about $16, and 1 to 2 hours of handwriting |
+| 1 | **Test set and trial:** the format, the checks above as pure code, 20 pictures. Measure the Worker with one large picture. *Stop here if no model passes.* | 2 sessions, at most $5, and about an hour of handwriting |
 | 2 | **Chord box:** one small drawing with its spoken text; share the chord-name reading of `chart-font.ts` | 1 |
 | 3 | **Show blocks in a lesson:** all kinds, notes made from blocks, the size limit in `firestore.rules`, offline and in the iPhone app | 2 |
 | 4 | **Read a picture:** prompt, shape, one retry, Worker route, credits and own key | 2 |
@@ -321,7 +323,7 @@ Step 3 is useful by itself: the same blocks could later come from typed notes.
 
 ## Questions for Bryan
 
-1. **May the trial spend up to $20 of AI, and will you write out about ten pages by hand?** Suggestion: yes. Nothing else can tell us whether it is accurate enough.
+1. **May the trial spend AI money, and will you write out about ten pages by hand?** Answered 31 December: at most $5 in all, and not now.
 2. **How much is free?** Suggestion: two picture lessons per account and at most $5 a month in all, then credits or an own key. Look again if Haiku passes.
 3. **Should originals stay only on the device that added them?** Suggestion: yes. It is the most private and costs nothing. The price: on another device the
    cut-outs are missing.

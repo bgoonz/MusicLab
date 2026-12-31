@@ -50,6 +50,7 @@ the branch's own `HANDOFF.md`. Start with `git log --oneline main..<branch>`.
 | Files grouped into folders              | `claude/group-admin`                    | The Worker is live; the staff pages are ready | Land: `worker,app`; then the next folder ([plan](plans/folder-grouping.md)) | –                 |
 | One retry for every service call        | `claude/api-retries-8ac4a4`             | Built and tested, not live                    | The browser specs, then land: `sandbox,worker,app` (Bryan said yes)          | –                 |
 | Reaching musicians                      | `claude/adoption-plan`                  | [Plan](plans/adoption-plan.md) written, Part A steps 1 to 10 live | Bryan's [Part B](plans/adoption-plan.md#part-b-steps-that-need-bryan) | – |
+| Lesson notes from a picture             | none yet                                | [Plan](plans/lesson-notes-from-a-picture.md) written, nothing built | Only when Bryan asks: step 1, the trial, at most $5 | Parked |
 | Security audit                          | none yet                                | Planned                                       | Start after the security work is live                                  | Reports only      |
 
 **Live, rows still to remove** (29 December): sheet music's first wave and Your audio retired. The rows beside them are being
