@@ -45,6 +45,7 @@ import {
 } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { noteAccountDeleted } from "./account-deleted";
+import { toDateKey } from "../services/calendar";
 import { explainError, plainMessage } from "./load-state";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
@@ -864,7 +865,7 @@ export function SettingsPage() {
                               await deviceFiles(services),
                             );
                             downloadBlob(
-                              `Practice Lab files ${new Date().toISOString().slice(0, 10)}.zip`,
+                              `Practice Lab files ${toDateKey(new Date())}.zip`,
                               zip,
                             );
                             return savesToMyFiles()

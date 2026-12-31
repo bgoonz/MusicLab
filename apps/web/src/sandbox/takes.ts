@@ -207,6 +207,7 @@ export class TakeHost {
   /** Stop was pressed while #starting: the microphone is let go once the browser's prompt is answered. */
   #stopAsked = false;
   #lastStart = -Infinity;
+  #updating: Promise<void> = Promise.resolve();
   #refusedAt = -Infinity;
   #asking = false;
   #declinedAt = -Infinity;
@@ -725,6 +726,8 @@ export class TakeHost {
 
   async remove(id: string) {
     if (this.#playing?.take.id === id) this.#stopPlaying();
+    // After a change under way, which would bring it back.
+    await this.#updating;
     await this.#o.store.delete(id);
     await this.#refreshCount();
     this.#emit();
@@ -786,12 +789,19 @@ export class TakeHost {
     return take;
   }
 
-  async #update(
-    take: StoredTake,
+  /** One change at a time, each on the take as it is by then: a new name and new data at once are both kept. */
+  #update(
+    { id }: StoredTake,
     change: Partial<Pick<StoredTake, "name" | "note" | "data">>,
-  ) {
-    await this.#o.store.put({ ...take, ...change });
-    this.#o.onChange?.();
+  ): Promise<void> {
+    const work = this.#updating.then(async () => {
+      const take = await this.#o.store.get(id);
+      if (!take) throw new Error("There's no take with that id.");
+      await this.#o.store.put({ ...take, ...change });
+      this.#o.onChange?.();
+    });
+    this.#updating = work.catch(() => {});
+    return work;
   }
 
   /** One question at a time, and a pause after each Cancel so a tool can't nag. */

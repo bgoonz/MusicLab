@@ -289,9 +289,10 @@ public class FileLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
         return (folder, file, path)
     }
 
-    /// A tool's folder left empty goes too; the top folders (and My files itself) stay.
+    /// A tool's folder left empty goes too; the top folders (and My files itself) stay. Only what the system
+    /// itself leaves there goes with it: other hidden files are somebody's.
     private func prune(_ folder: URL, depth: Int) {
-        guard depth >= 2, Self.names(in: folder).allSatisfy({ $0.hasPrefix(".") }) else { return }
+        guard depth >= 2, Self.names(in: folder).allSatisfy({ $0 == ".DS_Store" }) else { return }
         try? FileManager.default.removeItem(at: folder)
     }
 

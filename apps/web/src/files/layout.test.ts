@@ -77,6 +77,9 @@ describe("safe names", () => {
     expect(safeFileName(".m4a")).toBe("m4a");
     expect(safeFileName("...")).toBe("Practice Lab file");
     expect(safeFileName("no extension")).toBe("no extension");
+    expect(safeFileName("Take 3. My favourite solo")).toBe(
+      "Take 3. My favourite solo",
+    );
   });
 });
 

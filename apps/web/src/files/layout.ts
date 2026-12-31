@@ -96,10 +96,11 @@ const MEDIA = new Set([
   "caf",
 ]);
 
-/** The file's extension, lower case, without the dot ("" when it has none). */
+/** The file's extension, lower case, without the dot ("" when it has none, as in "Take 3. My favourite solo"). */
 export function extensionOf(name: string): string {
   const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  return ext.length > 12 || /\s/.test(ext) ? "" : ext;
 }
 
 /** The top folder for a file nobody gave a hint for, from its extension and media type. */

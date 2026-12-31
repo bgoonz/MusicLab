@@ -542,6 +542,21 @@ describe("the app's take recorder", () => {
     );
   });
 
+  it("keeps a new name and new notes that arrive at once", async () => {
+    const { host } = setup({ takes: [stored("take-mine0001", "sing-back")] });
+    await Promise.all([
+      host.handle(
+        { action: "rename", id: "take-mine0001", name: "Best" },
+        false,
+      ),
+      host.handle({ action: "note", id: "take-mine0001", note: "Slow" }, false),
+    ]);
+    expect((await host.list())[0]).toMatchObject({
+      name: "Best",
+      note: "Slow",
+    });
+  });
+
   it("lists this tool's takes, and others' only for tools that aren't from the community", async () => {
     const takes = [
       stored("take-mine0001", "sing-back"),
