@@ -38,15 +38,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 6 (`claude/bug-hunt-round-6`, 31 December)
+## Latest — Bug hunt, round 7 (`claude/bug-hunt-round-7`, 31 December)
 
-56 fixes, none High, parts **sandbox, worker, app**; tested on the branch, not live until `land` writes its rollback row. What was found, why it was missed and what
-behaves differently: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-6). No migration, rule, limit or stored data changes.
-If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`: it now holds a save made before they came.
-**Next:** a seventh full pass; the hunt ends with the first one that finds nothing. The leftovers in files the builds branch has open come after it lands.
+About 25 fixes, two of them High: a Looper layer cut off by a phone call is kept, and the Calendar's last day can be given a routine by pressing. Parts **sandbox, worker, app** (the Worker only for three of the examples the AI learns from);
+tested on the branch, not live until `land` writes its rollback row. What was found, why it was missed and what behaves differently:
+[the plan](docs/plans/bug-hunt-2026-12-30.md#round-7). No Worker code, migration, rule, limit or stored data changes.
+**The change to undo if** the layout is wrong on a sideways phone or tablet: the `(max-width: 1020px) and (max-height: 500px)` queries.
+**Next:** an eighth full pass; the hunt ends with the first one that finds nothing. For Bryan: [hunt-round-7](docs/test-later.md#hunt-round-7).
 
 ## Recent
 
+- 31 Dec — Bug hunt, round 6, 56 fixes, live (`95c8159a`). If a tool's saved settings seem not to stick, look at `load` in `packages/sdk/src/saving/save.ts`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-6).
 - 31 Dec — Live lessons (`claude/live-lesson-camera-stays-off`): a reload keeps the microphone and camera off when they were (not known: both off), and after Leave the lesson opens at the sound check. `apps/web/src/live/this-tab.ts`. App only; live when its rollback row says so.
 - 31 Dec — Bug hunt, round 5, about 180 fixes, live (`2a3448c4`); go back all together, the app first. If the page tips' "?" stays away, look at `app/frame/PageTip.tsx`. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-5).
 - 30 Dec — iOS 1.0.2 (45) is in TestFlight (`claude/ios-build-45-c600b2`, from `8182f004`), not submitted for App Review; the first with the My files tab. iPhone sync stays off. [Log](docs/log/2026-12-30-ios-build-45.md). Next: Bryan tries it on his phone ([C22](docs/test-later.md#c22)).
