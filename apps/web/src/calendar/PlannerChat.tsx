@@ -64,6 +64,9 @@ interface PlannerChatProps {
   routines: RoutineRecord[];
 }
 
+/** The questions being answered now, by whose week they're in: they go on when the page is left. */
+const answering = new Map<string, Promise<void>>();
+
 /**
  * Chat with the AI practice planner. It reads a summary of your routines, sessions, lessons and
  * calendar, and proposes changes as cards; nothing changes until you accept one.
@@ -123,7 +126,28 @@ export function PlannerChat({
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [chat.length, busy]);
-  useEffect(() => () => abort.current?.abort(), []);
+  // Leaving the calendar doesn't stop the planner: its answer is saved in the week's conversation, and this waits
+  // for one asked before the page was left.
+  const conversation = week ? `${user.id}:${week.id}` : "";
+  const latest = useRef(onWeekChange);
+  latest.current = onWeekChange;
+  useEffect(() => {
+    const going = answering.get(conversation);
+    if (!going || abort.current) return;
+    let live = true;
+    setBusy(RECONNECTING);
+    void going.then(async () => {
+      if (!live) return;
+      setBusy(null);
+      const [, id = ""] = conversation.split(":");
+      const found = await calendar.get(id).catch(() => null);
+      if (live && found) latest.current(found);
+    });
+    return () => {
+      live = false;
+      setBusy(null);
+    };
+  }, [conversation, calendar]);
 
   /** Save a change to this week's conversation on top of the freshest copy of the week. */
   async function saveChat(
@@ -158,6 +182,8 @@ export function PlannerChat({
     setProgress(startProgress(Date.now(), "Reading your practice…"));
     const controller = new AbortController();
     abort.current = controller;
+    let answered = () => {};
+    answering.set(conversation, new Promise<void>((done) => (answered = done)));
     try {
       // What the planner reads: routines, recent sessions, lessons, the next four weeks, your tools.
       const weekIds = [0, 7, 14, 21, 27].map((days) =>
@@ -252,6 +278,8 @@ export function PlannerChat({
       setBusy(null);
       abort.current = null;
       running.current = null;
+      answering.delete(conversation);
+      answered();
       if (generator.kind === "free") ai.refreshFree();
     }
   }

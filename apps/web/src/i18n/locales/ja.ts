@@ -277,6 +277,8 @@ const catalog: Catalog = {
   "Checking with OpenRouter…": "OpenRouter で確認しています…",
   "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "OpenRouter のキーではないようです。OpenRouter のキーは sk-or-v1- で始まります。",
   "Couldn't save the key.": "キーを保存できませんでした。",
+  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "保存しました。AIリクエストには引き続き有料クレジットが使われます。自分のキーを使うには、オプションで選んでください。",
+  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "保存しました。まず無料のAI、次に自分のキーが使われます。自分のキーだけを使うには、オプションで選んでください。",
   "Saved. Tools are now generated with your key.": "保存しました。これからはあなたのキーでツールを作成します。",
   "Key removed from this browser.": "このブラウザからキーを削除しました。",
   "Couldn't remove the key.": "キーを削除できませんでした。",
@@ -2128,6 +2130,9 @@ const catalog: Catalog = {
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
   "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
   "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
+
+  // workshop/useGeneration.ts
+  "“{title}” is ready. It's in Your tools.": "「{title}」ができました。「マイツール」にあります。",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",

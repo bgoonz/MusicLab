@@ -41,7 +41,14 @@ export function useLessonCleanup() {
     cancel?: (runId: string) => Promise<void>;
   } | null>(null);
 
-  useEffect(() => () => abort.current?.abort(), []);
+  /** Stops it at the Worker too: cut off here only, it would finish there and use up a request. */
+  const cancel = () => {
+    abort.current?.abort();
+    const run = running.current;
+    if (run?.cancel) void run.cancel(run.runId);
+  };
+  // Leaving the page: nobody would get the notes.
+  useEffect(() => () => cancel(), []);
 
   /** `replace` stops the free run that's already going and cleans up this transcript instead. */
   async function run(
@@ -131,11 +138,7 @@ export function useLessonCleanup() {
   return {
     state,
     run,
-    cancel: () => {
-      abort.current?.abort();
-      const run = running.current;
-      if (run?.cancel) void run.cancel(run.runId);
-    },
+    cancel,
     hasKey: ai.assistSource !== "none",
     ready: ai.ready,
     openKeySettings: ai.openKeySettings,

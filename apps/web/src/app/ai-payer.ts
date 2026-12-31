@@ -21,6 +21,11 @@ export function availability(account: {
   key: boolean;
   guest: boolean;
   free: FreeStatus | null;
+  /**
+   * What is left couldn't be read, though the account may have some: the Worker, which knows, is asked first, and a
+   * key pays when it says no (services/free-then-key.ts).
+   */
+  unread?: boolean;
 }): Availability {
   const free = account.guest ? null : account.free;
   // The allowance: accounts only (Bryan, 8 December), while it isn't paused and the shared budget lasts.
@@ -31,7 +36,7 @@ export function availability(account: {
   // Credits are the musician's own money: a paused or used-up free allowance doesn't touch them.
   const pay = (left: number): PayerAvailability => ({
     key: account.key,
-    free: left > 0,
+    free: left > 0 || Boolean(account.unread && account.key && !account.guest),
     credits: Boolean(free?.credits?.ready),
   });
   // Fixing a tool the free AI didn't make counts as a build, so a free build can pay for a fix too.

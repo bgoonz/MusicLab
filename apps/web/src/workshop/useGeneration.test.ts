@@ -364,54 +364,64 @@ it("sends a fix on the fix's own purse", () => {
   expect(toolGenerator.mock.calls).toEqual([["fix"], ["build"]]);
 });
 
-it("collects a build from before a reload when nothing can pay right now (10-5)", async () => {
-  const { deps } = setup();
-  const runLookup = vi.fn(() => ({
-    kind: "free",
-    runStatus: async () => ({
-      status: "done",
-      event: {
-        type: "tool",
-        tool,
-        summary: "Done.",
-        cost: { paid: true, credits: 30, chargedMicro: 1 },
+it.each([
+  ["", "/new", 1],
+  [", and stays on another tool's page if that is open", "/t/b/edit", 0],
+])(
+  "collects a build from before a reload when nothing can pay right now%s (10-5)",
+  async (_, here, shown) => {
+    const { deps } = setup();
+    vi.stubGlobal("location", { pathname: here, search: "", hash: "" });
+    const runLookup = vi.fn(() => ({
+      kind: "free",
+      runStatus: async () => ({
+        status: "done",
+        event: {
+          type: "tool",
+          tool,
+          summary: "Done.",
+          cost: { paid: true, credits: 30, chargedMicro: 1 },
+        },
+      }),
+    }));
+    // Its own hold took the balance below what a new request needs.
+    Object.assign(fake.ai, {
+      ready: true,
+      toolSource: "none",
+      toolGenerator: () => null,
+      runLookup,
+    });
+    fake.collectable = [
+      {
+        id: "h1",
+        mode: "create",
+        prompt: "a drone",
+        startedAt: 5,
+        run: {
+          id: "run-1",
+          label: "Built: a drone",
+          attempt: 0,
+          review: false,
+          sentTo: "free",
+          startedOn: "/new",
+        },
       },
-    }),
-  }));
-  // Its own hold took the balance below what a new request needs.
-  Object.assign(fake.ai, {
-    ready: true,
-    toolSource: "none",
-    toolGenerator: () => null,
-    runLookup,
-  });
-  fake.collectable = [
-    {
-      id: "h1",
-      mode: "create",
-      prompt: "a drone",
-      startedAt: 5,
-      run: {
-        id: "run-1",
-        label: "Built: a drone",
-        attempt: 0,
-        review: false,
-        sentTo: "free",
-        startedOn: "/new",
-      },
-    },
-  ];
-  react.effects = [];
-   
-  useGeneration(deps);
-  for (const effect of react.effects) effect();
-  await flush();
-  expect(runLookup).toHaveBeenLastCalledWith("free");
-  expect(deps.save).toHaveBeenCalledWith(
-    tool,
-    "Built: a drone",
-    "created",
-    expect.objectContaining({ startedAt: 5 }),
-  );
-  expect(fake.finished).toEqual([expect.objectContaining({ status: "done" })]);
-});
+    ];
+    react.effects = [];
+
+    useGeneration(deps);
+    for (const effect of react.effects) effect();
+    await flush();
+    expect(runLookup).toHaveBeenLastCalledWith("free");
+    expect(deps.save).toHaveBeenCalledWith(
+      tool,
+      "Built: a drone",
+      "created",
+      expect.objectContaining({ startedAt: 5 }),
+    );
+    expect(fake.finished).toEqual([
+      expect.objectContaining({ status: "done" }),
+    ]);
+    expect(deps.show).toHaveBeenCalledTimes(shown);
+  },
+);

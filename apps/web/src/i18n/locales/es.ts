@@ -277,6 +277,8 @@ const catalog: Catalog = {
   "Checking with OpenRouter…": "Comprobando con OpenRouter…",
   "That doesn't look like an OpenRouter key. OpenRouter keys start with sk-or-v1-.": "Eso no parece una clave de OpenRouter. Las claves de OpenRouter empiezan por sk-or-v1-.",
   "Couldn't save the key.": "No se pudo guardar la clave.",
+  "Saved. AI requests still use your paid credits. To use your key, choose it in Options.": "Guardada. Las solicitudes de IA siguen usando tus créditos de pago. Para usar tu clave, elígela en Opciones.",
+  "Saved. Your free AI is used first, then your key. To use only your key, choose it in Options.": "Guardada. Primero se usa tu IA gratuita y después tu clave. Para usar solo tu clave, elígela en Opciones.",
   "Saved. Tools are now generated with your key.": "Guardada. Ahora las herramientas se generan con tu clave.",
   "Key removed from this browser.": "Se quitó la clave de este navegador.",
   "Couldn't remove the key.": "No se pudo quitar la clave.",
@@ -2128,6 +2130,9 @@ const catalog: Catalog = {
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "No se pudo leer esa imagen. Prueba con una captura en JPEG o PNG.",
   "That picture is too large. Try a smaller one.": "Esa imagen es demasiado grande. Prueba con una más pequeña.",
   "You can attach up to 3 pictures. Remove one to add another.": "Puedes adjuntar hasta 3 imágenes. Quita una para añadir otra.",
+
+  // workshop/useGeneration.ts
+  "“{title}” is ready. It's in Your tools.": "«{title}» está lista. La encuentras en Tus herramientas.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrónomo, afinador y herramientas de práctica",

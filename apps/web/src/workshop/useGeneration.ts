@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import {
   ModelIdSchema,
   PromptImagesSchema,
@@ -85,7 +86,8 @@ interface GenerationDeps {
   /** Save the result as a version; returns the tool as saved. */
   /**
    * `review`: an AI change to a saved tool, which waits for the musician's Keep or Undo. `startedAt`: when
-   * it was asked for, so an edit saved since then isn't replaced without asking.
+   * it was asked for, so an edit saved since then isn't replaced without asking. `elsewhere`: on another page,
+   * so the tool on this one stays.
    */
   save: (
     tool: Tool,
@@ -97,6 +99,7 @@ interface GenerationDeps {
       basedOn?: string;
       review?: boolean;
       startedAt?: number;
+      elsewhere?: boolean;
     },
   ) => Promise<Tool>;
   /** Show and run a tool. */
@@ -426,6 +429,11 @@ export function useGeneration(deps: GenerationDeps) {
         : run.mode === "repair"
           ? "repaired"
           : "changed";
+    // Asked for on another tool's page than the one open now.
+    const elsewhere =
+      mounted.current &&
+      run.startedOn !== undefined &&
+      run.startedOn !== location.pathname;
     let saved: Tool;
     try {
       // A save that fails is tried again before anything is given up (E-2).
@@ -436,6 +444,7 @@ export function useGeneration(deps: GenerationDeps) {
           basedOn: run.basedOn,
           review: run.review,
           ...(run.startedAt ? { startedAt: run.startedAt } : {}),
+          ...(elsewhere ? { elsewhere } : {}),
         }),
       );
     } catch {
@@ -476,9 +485,15 @@ export function useGeneration(deps: GenerationDeps) {
     // page is still that page's to carry on.
     if (run.startedOn !== undefined && loadPausedBuild(owner, run.startedOn))
       clearPausedBuild(owner);
+    const apart =
+      elsewhere && location.pathname !== `/t/${saved.manifest.id}/edit`;
     setState((s) => ({
       busy: false,
-      summary: `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
+      summary: apart
+        ? t("“{title}” is ready. It's in Your tools.", {
+            title: saved.manifest.title,
+          })
+        : `${result.summary || "Your tool is ready."}${linked ? " It's linked to your lesson plan." : ""}`,
       usage: result.usage,
       ...(result.cost ? { cost: result.cost } : {}),
       ...(result.cost?.paid && run.runId
@@ -496,7 +511,7 @@ export function useGeneration(deps: GenerationDeps) {
     });
     // Left the Workshop meanwhile: the build is saved, but there is no preview here to run it, and
     // watching would time out and count as a failed delivery.
-    if (!mounted.current) return;
+    if (!mounted.current || apart) return;
     deps.show(saved);
     deps.watch((outcome) => {
       report.settle(outcome, run.attempt, MAX_REPAIRS);

@@ -304,6 +304,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
     key: keySource !== "none",
     guest: user.isGuest,
     free,
+    unread: settings.aiPayer === "free" && !free && Boolean(freeFailed),
   });
   // The lesson/planner requests don't cover building, and free fixes don't pay for a build.
   const canPay = { build: can.build, assist: can.assist };
@@ -533,6 +534,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
               freeOffer={freeOffer}
               onClose={() => setKeyOpen(false)}
               onSave={saveKey}
+              payer={saved}
               onRemove={removeKey}
             />
           )}

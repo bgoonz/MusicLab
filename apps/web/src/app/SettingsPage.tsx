@@ -743,6 +743,7 @@ export function SettingsPage() {
                             savedKey={ai.key.saved}
                             server={ai.key.server}
                             onSave={ai.key.save}
+                            payer={settings.aiPayer ?? null}
                             onRemove={ai.key.remove}
                           />
                           <div className="field">

@@ -300,6 +300,15 @@ describe("payerFor", () => {
     expect(payerFor("build", "free", can, true)).toBe("key");
   });
 
+  it("asks the free AI first when what is left couldn't be read, instead of moving to the key", () => {
+    const unread = { guest: false, free: null, unread: true };
+    const can = availability({ key: true, ...unread });
+    expect(payerFor("build", "free", can, true)).toBe("free");
+    expect(canRun("build", "free", can)).toBe(true);
+    // With nothing to go on to, the page says it couldn't be checked.
+    expect(availability({ key: false, ...unread }).build.free).toBe(false);
+  });
+
   it("shows free, so the message says what is used up, while another kind is still free", () => {
     expect(payerFor("assist", null, canOf({ left: [1, 2, 0] }), true)).toBe(
       "free",
