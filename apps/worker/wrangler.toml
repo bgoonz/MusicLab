@@ -23,7 +23,8 @@ command = "pnpm run build"
 NOTES_URL = "https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run/transcribe"
 # Its budget (Bryan, 20 December 2026): 2,000 songs a month for everyone, about a cent and a half each (~$30);
 # 200 a day for everyone, 15 per account or browser, 30 per network signed out (apps/worker/src/song-studio/notes.ts).
-# NOTES_PARTS = "1" gives each part of a separated song its own model, and counts every song as ten; without it, MuScriptor writes them all (docs/rollback.md).
+# NOTES_PARTS = "1" gives each part of a separated song its own model, and counts every song as eleven; without it, MuScriptor writes them all (docs/rollback.md).
+NOTES_PARTS = "1"
 NOTES_MONTHLY_MAX = "2000"
 NOTES_DAILY_MAX = "200"
 NOTES_PER_DAY = "15"
