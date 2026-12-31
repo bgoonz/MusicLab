@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "note-reader.html";
 const theory = fullTheory();
@@ -67,7 +67,7 @@ describe("Staff Reader, Notes", () => {
       runScript(
         `${cutScript(FILE, "function applyOptions(", "function notesMode(")} applyOptions();`,
         {
-          $: (id: string) => (id === "feedback" ? feedback : {}),
+          $: (id: string) => (id === "feedback" ? feedback : standIn()),
           usesMic: () => mic,
           racing: true,
         },
@@ -78,6 +78,35 @@ describe("Staff Reader, Notes", () => {
     expect(options(false)).toBe("Find this note on the keyboard.");
     feedback.textContent = "Race stopped. Back to practice.";
     expect(options(true)).toBe("Race stopped. Back to practice.");
+  });
+});
+
+describe("Staff Reader: due reviews", () => {
+  it.each([
+    ["intervalsMode", "interval"],
+    ["chordsMode", "type"],
+  ])("%s: doesn't ask one the set hasn't got", (mode, kind) => {
+    const code = cutScript(FILE, "function next() {", `function ${mode}(`);
+    const [off, on, due] = ["off", "on", "due"].map((name) => ({ name }));
+    const asked = (REVIEW: unknown[]) => {
+      const scope: Record<string, any> = {
+        REVIEW,
+        current: null,
+        pool: () => [on, due],
+        makeQuestion: (item: unknown) => ({ [kind]: item }),
+        tally: { pick: (pool: unknown[]) => pool[0] },
+        lab: standIn({
+          random: {
+            chance: () => true,
+            pickNew: (list: unknown[]) => list[0],
+          },
+        }),
+      };
+      runScript(`${code} next();`, scope);
+      return scope.current[kind];
+    };
+    expect(asked([off])).toBe(on);
+    expect(asked([off, due])).toBe(due);
   });
 });
 
@@ -195,4 +224,28 @@ describe("Staff Reader, Chords: inversions as figured bass", () => {
     ]);
     expect(own).toEqual({ M: "5/3", "7": "7", sus4: "5/4" });
   });
+});
+
+describe("Staff Reader: a challenge's best", () => {
+  it.each(["intervalsMode", "chordsMode", "scalesMode"])(
+    "%s: nothing right is no best",
+    (mode) => {
+      const ended = (right: number) => {
+        const feedback = { textContent: "" };
+        const scope: Record<string, any> = {
+          $: (id: string) => (id === "feedback" ? feedback : standIn()),
+          document: { querySelectorAll: () => [] },
+          bests: {},
+          challenge: { key: "k", right, asked: 20, startedAt: 0 },
+        };
+        runScript(
+          `${cutScript(FILE, "function endChallenge(", `function ${mode}(`)} endChallenge(true);`,
+          scope,
+        );
+        return [feedback.textContent.includes("new best"), scope.bests.k];
+      };
+      expect(ended(0)).toEqual([false, undefined]);
+      expect(ended(1)).toEqual([true, expect.objectContaining({ right: 1 })]);
+    },
+  );
 });

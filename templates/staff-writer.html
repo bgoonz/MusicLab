@@ -1348,9 +1348,10 @@
     const key = challengeKey();
     const old = bests[key];
     const better =
-      !old ||
-      run.right > old.right ||
-      (run.right === old.right && !run.seconds && seconds < old.seconds);
+      run.right > 0 &&
+      (!old ||
+        run.right > old.right ||
+        (run.right === old.right && !run.seconds && seconds < old.seconds));
     if (better)
       bests[key] = {
         right: run.right,
@@ -1363,7 +1364,7 @@
       ? `Time's up: ${run.right} right of ${run.done}.`
       : `Challenge done: ${run.right} of ${run.done} right in ${clock(seconds)}.`;
     $("feedback").textContent =
-      `${verdict}${better ? " A new best!" : ` Your best: ${bestText()}.`}`;
+      `${verdict}${better ? " A new best!" : old ? ` Your best: ${bestText()}.` : ""}`;
     $("feedback").className =
       `lab-feedback lab-feedback-start ${better ? "lab-good" : ""}`;
     lab.announce($("feedback").textContent);

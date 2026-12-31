@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "staff-writer.html";
 const theory = fullTheory();
@@ -139,4 +139,36 @@ describe("Staff Writer on the guitar's clef", () => {
     expect(heard("treble", "hear-mine")).toEqual([64, [60, 67]]);
     expect(heard("treble", "hear-answer")).toEqual([60]);
   });
+});
+
+it("Staff Writer: a challenge with nothing right is no best", () => {
+  const ended = (right: number, bests: Record<string, object> = {}) => {
+    const feedback = { textContent: "" };
+    runScript(
+      `${[
+        "const challengeKey =",
+        "const clock =",
+        "function bestText(",
+        "function endChallenge(",
+      ]
+        .map((head) => cutScript(FILE, head))
+        .join("\n")} endChallenge(true);`,
+      {
+        $: (id: string) =>
+          id === "feedback"
+            ? feedback
+            : standIn({ value: "180", children: [] }),
+        mode: "note",
+        bests,
+        challenge: { right, done: 10, seconds: 180, startedAt: 0 },
+        endedAt: 0,
+      },
+    );
+    return [feedback.textContent, Object.keys(bests).length];
+  };
+  expect(ended(0)).toEqual(["Time's up: 0 right of 10.", 0]);
+  expect(ended(1)).toEqual(["Time's up: 1 right of 10. A new best!", 1]);
+  expect(ended(0, { "note-180": { right: 3 } })[0]).toBe(
+    "Time's up: 0 right of 10. Your best: 3.",
+  );
 });

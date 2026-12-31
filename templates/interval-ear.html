@@ -1470,9 +1470,13 @@
 
     function notes(scale = current.scale) {
       const up = lab.theory.scaleNotes(`${current.root} ${scale.scale}`, 3);
-      return $("direction").value === "updown"
-        ? [...up, ...up.slice(0, -1).reverse()]
-        : up;
+      if ($("direction").value !== "updown") return up;
+      // Classical melodic minor: natural minor on the way down.
+      const down =
+        scale.scale === "melodic minor"
+          ? lab.theory.scaleNotes(`${current.root} aeolian`, 3)
+          : up;
+      return [...up, ...down.slice(0, -1).reverse()];
     }
 
     /** Play the question; after an answer, any choice plays from the same root so you can compare. */

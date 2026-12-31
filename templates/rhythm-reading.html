@@ -1067,7 +1067,7 @@
     const counts = document.createElement("span");
     counts.className = "counts";
     if (!clean || avg === null)
-      counts.textContent = `${result.matched} hits, ${missed} missed or extra. `;
+      counts.textContent = `${result.matched} ${result.matched === 1 ? "hit" : "hits"}, ${missed} missed or extra. `;
     const words = !completed
       ? `Stopped early: ${result.matched} of ${runNotes()} notes.`
       : clean && avg !== null
@@ -1369,11 +1369,13 @@
     if (tapTempo) tapTempo.textContent = "Tap tempo";
   });
   function persist() {
+    // The average milliseconds off: when two saves meet, the lower one is the better.
+    const record = { best, bestIs: "lowest" };
     lab.save(
       lab.settings.preset
-        ? { ...kept, best }
+        ? { ...kept, ...record }
         : {
-            best,
+            ...record,
             level: $("level").value,
             // An excerpt is read in one take at its own tempo: neither is the musician's choice.
             ...(lab.excerpt

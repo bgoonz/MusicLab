@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 const FILE = "key-signature-reader.html";
 const cut = (heads: string[], after: string) =>
@@ -92,4 +92,23 @@ describe("Key Signatures, Read on a phone: messages leave the question there", (
     expect(stop(true)).toBe("Challenge stopped. Which major key?");
     expect(stop(false)).toBe("Challenge stopped. Back to practice.");
   });
+});
+
+it("Key Signatures: a challenge with nothing right is no best", () => {
+  const ended = (right: number) => {
+    const feedback = { textContent: "" };
+    const scope: Record<string, any> = {
+      $: (id: string) => (id === "feedback" ? feedback : standIn()),
+      document: { querySelectorAll: () => [] },
+      bests: {},
+      challenge: { key: "k", right, asked: 5 },
+    };
+    runScript(
+      `${cutScript(FILE, "function endChallenge(", "function readMode(")} endChallenge(true);`,
+      scope,
+    );
+    return [feedback.textContent.includes("new best"), scope.bests.k];
+  };
+  expect(ended(0)).toEqual([false, undefined]);
+  expect(ended(1)).toEqual([true, { right: 1 }]);
 });

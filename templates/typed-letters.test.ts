@@ -50,7 +50,7 @@ describe.each([
     beforeEach(() => void vi.useFakeTimers());
     afterEach(() => void vi.useRealTimers());
 
-    function open() {
+    function open(names = "letter") {
       const checked: string[] = [];
       let press = (_: object) => {};
       const picks: Record<string, string | undefined> = { ...own.picked };
@@ -60,6 +60,7 @@ describe.each([
       };
       const scope: Record<string, any> = {
         ...own.scope,
+        $: () => ({ value: names }),
         picks,
         answered: false,
         current: {},
@@ -79,6 +80,7 @@ describe.each([
           "function stopTyping(",
           "function checkTyped(",
           "function pick(",
+          "const typedNote =",
           `${heard}, "keydown"`,
         ]
           .map((head) => cutScript(file, head, mode))
@@ -118,6 +120,24 @@ describe.each([
       vi.advanceTimersByTime(500);
       key("#");
       expect(checked).toEqual(["F#"]);
+    });
+    it("reads German letters: h is B natural, b is B flat", () => {
+      const typed = (...keys: string[]) => {
+        const { checked, key } = open("german");
+        for (const one of keys) key(one);
+        vi.runAllTimers();
+        return checked;
+      };
+      expect(typed("h")).toEqual(["B"]);
+      expect(typed("b")).toEqual(["Bb"]);
+      expect(typed("b", "#")).toEqual(["B"]);
+      expect(typed("h", "-")).toEqual(["Bb"]);
+      expect(typed("a")).toEqual(["A"]);
+      // Only in German: elsewhere there is no H.
+      const letters = open();
+      letters.key("h");
+      vi.runAllTimers();
+      expect(letters.checked).toEqual([]);
     });
     it("checks at once on Enter, and on a click", () => {
       const typed = open();
