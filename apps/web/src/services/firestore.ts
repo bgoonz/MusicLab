@@ -2,6 +2,7 @@ import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import { offlineFirstProgress } from "./offline-progress";
 import { WRITE_WAIT_MS, inTurn } from "./queued-write";
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   deleteField,
@@ -31,7 +32,7 @@ import {
   type LessonRecord,
   type LessonRepository,
 } from "./lessons";
-import type { EditableRecords, OwnedRecord } from "./records";
+import type { EditableRecords, MapEntries, OwnedRecord } from "./records";
 import { pickSettings, type SettingsRepository } from "./user-settings";
 import type { ProgressRepository } from "./progress";
 import type { SetupRecord } from "./setups";
@@ -449,14 +450,14 @@ export class FirestoreRecords<
     return saved;
   }
 
-  async update(id: string, change: (record: T) => T) {
+  async update(id: string, change: (record: T) => T, fresh?: T) {
     const ref = doc(this.#collection(), id);
     return runTransaction(this.db, async (tx) => {
       const snapshot = await tx.get(ref);
-      if (!snapshot.exists())
+      if (!snapshot.exists() && !fresh)
         throw new Error("This item is no longer available.");
       const saved = {
-        ...change(snapshot.data() as T),
+        ...(snapshot.exists() ? change(snapshot.data() as T) : fresh!),
         id,
         ownerId: this.uid,
         updatedAt: Date.now(),
@@ -466,11 +467,59 @@ export class FirestoreRecords<
     });
   }
 
-  async patch(id: string, fields: Partial<Omit<T, keyof OwnedRecord>>) {
+  async patch(
+    id: string,
+    fields: Partial<Omit<T, keyof OwnedRecord>>,
+    entries: MapEntries = {},
+  ) {
     await updateDoc(doc(this.#collection(), id), {
       ...fields,
+      ...Object.fromEntries(
+        Object.entries(entries).flatMap(([field, changed]) =>
+          Object.entries(changed).map(([key, value]) => [
+            `${field}.${key}`,
+            value,
+          ]),
+        ),
+      ),
       updatedAt: Date.now(),
     });
+  }
+
+  async add(record: T, entries: MapEntries) {
+    // Adding nothing to a list keeps one that is there and makes an empty one where there is none, so the
+    // document is whole however it was before.
+    const lists = (map: object) =>
+      Object.fromEntries(
+        Object.entries(map).flatMap(([key, value]) =>
+          Array.isArray(value)
+            ? [[key, arrayUnion(...(value as unknown[]))]]
+            : [],
+        ),
+      );
+    const maps = Object.entries(entries).map(([field, changed]) => {
+      const all = record[field as keyof T] as Record<string, object>;
+      return [
+        field,
+        Object.fromEntries(
+          Object.entries(all).map(([key, value]) => [
+            key,
+            changed[key] ?? lists(value),
+          ]),
+        ),
+      ] as const;
+    });
+    await setDoc(
+      doc(this.#collection(), record.id),
+      {
+        id: record.id,
+        ownerId: this.uid,
+        updatedAt: Date.now(),
+        ...lists(record),
+        ...Object.fromEntries(maps),
+      },
+      { merge: true },
+    );
   }
 
   async remove(id: string) {

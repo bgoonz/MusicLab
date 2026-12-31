@@ -43,6 +43,7 @@ import {
   publishVersion,
   publishedId,
 } from "./community";
+import { emptyWeek } from "./calendar";
 import { deleteEverything } from "./data";
 import { deleteAccountInOrder } from "./delete-account";
 import { freePlayRecord } from "./free-play";
@@ -423,6 +424,38 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
         mine(alice),
         item({ tool: "tab-riff-trainer", shelf: "riffs" }),
       );
+    });
+  });
+
+  describe("users/{uid}/calendar, a day at a time", () => {
+    const day = (routineId: string) => ({
+      slots: [{ routineId }],
+      rest: false,
+      note: "",
+    });
+    const plan = (weekday: "mon" | "thu", routineId: string) => {
+      const week = emptyWeek("2026-W49", OWNER);
+      week.days[weekday] = day(routineId);
+      return week;
+    };
+
+    it("adds a day to a week that isn't there yet, and to one that is", async () => {
+      const { calendar } = createAccountStorage(alice).repositories(OWNER);
+      await calendar.add(plan("mon", "etude"), { days: { mon: day("etude") } });
+      const made = (await calendar.get("2026-W49"))!;
+      expect(Object.keys(made.days)).toHaveLength(7);
+      expect(made.chat).toEqual([]);
+      expect(made.days.tue.slots).toEqual([]);
+      await calendar.add(plan("thu", "scales"), {
+        days: { thu: day("scales") },
+      });
+      await calendar.patch("2026-W49", {}, { days: { tue: day("tone") } });
+      const { days } = (await calendar.get("2026-W49"))!;
+      expect([days.mon, days.tue, days.thu]).toEqual([
+        day("etude"),
+        day("tone"),
+        day("scales"),
+      ]);
     });
   });
 
