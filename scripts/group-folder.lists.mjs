@@ -302,7 +302,7 @@ export const LISTS = {
       "tools/ear-and-theory": "interval-ear ear-review dictation sing-back chromatic-tuner template-quality-tuner shapes-and-ear theory-hints flashcards-webkit practice-randomizer computer-keys",
       "tool-page": "sandbox first-visit play-after-stop tool-failures b1-load-fail tool-navigation tool-export tools-export settings settings-layout settings-link setups full-screen shelf-phone input hands-free adaptive-practice listening-clock listening-latency mic-errors-phone mic-permissions-phone audio-session-phone instrument-sounds first-key-webkit accuracy save-burst",
       "library": "library templates template-polish template-update template-visibility competitor-templates retired-carried your-tools delete-restore my-files my-files-drive tool-picture",
-      "ai": "generate models ai-auto-model ai-progress-phone ai-stream-cut build-cost plain-ai-settings unsaved-build while-you-wait delivery-events resume credits-resume pricing help help-snapshot build-pool",
+      "ai": "generate models ai-auto-model ai-progress-phone ai-stream-cut build-cost plain-ai-settings unsaved-build closed-page-builds while-you-wait delivery-events resume credits-resume pricing help help-snapshot build-pool",
       "practice": "calendar today first-practice free-play practice-milestone lessons lesson-echo lesson-scores",
       "people": "community community-block sign-in-handoff feedback admin-docs admin-grids admin-panel",
     },
