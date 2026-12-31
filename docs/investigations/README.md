@@ -21,6 +21,9 @@ for a press in a tool.
 [Speakers that leak in a live lesson](lesson-echo.md) (30 December): how others handle echo, how surely the app notices it, and why it
 isn't removed live.
 
+[Lesson notes from a picture](lesson-notes-from-a-picture.md) (30 December): turning a photo or screenshot of lesson notes into a clean lesson.
+Which AI model to try, which diagrams can be drawn safely, the build plan, and four questions for Bryan.
+
 ## Archived research
 
 - [07 · Builder token spend](../archive/research/07-token-spend.md) informed [cheaper and faster builds](../plans/ai-build-cost-and-speed.md).
