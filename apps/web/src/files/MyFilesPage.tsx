@@ -1,9 +1,18 @@
 import { RetryNotice } from "../app/RetryNotice";
-import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from "react";
+import { IS_NATIVE } from "../platform";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { Link, useSearchParams } from "react-router";
 import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
+import { useSignIn } from "../app/action";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
 import { showNotice } from "../app/undo";
@@ -13,7 +22,8 @@ import { SearchField } from "../library/SearchField";
 import { Button, Card, EmptyState, Notice, PageHeader, Segmented } from "../ui";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { filesHref } from "./announce";
-import { cloudName } from "./cloud-name";
+import { hasParts, browserRoot, keepsFiles } from "./browser-storage";
+import { cloudName, FOR_EVERY_ACCOUNT, type ServiceId } from "./cloud-name";
 import { ConnectDrive } from "./ConnectDrive";
 import { DriveBar, EarlierFilesNotice } from "./DriveBar";
 import { FileList, sizeText } from "./FileList";
@@ -82,16 +92,18 @@ export function MyFilesPage() {
         <EarlierFilesNotice earlier={state.earlier} cloud={goesTo(state)} />
       )}
       {soon ? <Opening /> : <Body state={state} />}
-      {state.refused && (
-        <p className={c("muted")} data-testid="storage-refused">
-          {t(
-            "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
-          )}
-        </p>
-      )}
+      {state.refused && <StorageRefused />}
     </main>
   );
 }
+
+const StorageRefused = () => (
+  <p className={c("muted")} data-testid="storage-refused">
+    {t(
+      "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.",
+    )}
+  </p>
+);
 
 /** Where files go once they are added: the service connected now, or the only one that can be. */
 function goesTo({ sync, connect = [] }: FilesState): string {
@@ -137,16 +149,11 @@ function Body({ state }: { state: FilesState }) {
     case "loading":
       return <Opening />;
     case "unavailable":
-      return state.connect?.length ? (
-        <ConnectCard state={state} connect={state.connect} />
-      ) : (
-        <Unavailable why={state.why} />
-      );
     case "none":
       return state.connect?.length ? (
         <ConnectCard state={state} connect={state.connect} />
       ) : (
-        <ChooseFolder />
+        <NotConnected state={state} />
       );
     case "locked":
       return <Locked folder={state.folder} />;
@@ -175,6 +182,41 @@ function Body({ state }: { state: FilesState }) {
   }
 }
 
+type NoFiles = Extract<FilesState, { status: "none" | "unavailable" }>;
+
+/** Nowhere to keep files yet, and nothing that can be connected as things are. */
+function NotConnected({ state }: { state: NoFiles }) {
+  const { auth, user } = useServices();
+  // The phone app's sign-in doesn't bring cloud storage with it: that is still switched off there.
+  const visitor = !IS_NATIVE && user.isGuest && auth.canSignIn;
+  return visitor ? <Visitor state={state} /> : <WithoutCloud state={state} />;
+}
+
+const WithoutCloud = ({ state }: { state: NoFiles }) =>
+  state.status === "none" ? <ChooseFolder /> : <Unavailable why={state.why} />;
+
+/** Not signed in: offers it for cloud storage, but only once this browser has shown that it can keep the files. */
+function Visitor({ state }: { state: NoFiles }) {
+  const [keeps, setKeeps] = useState<boolean | null>(null);
+  useEffect(() => {
+    let live = true;
+    void browserRoot()
+      .then(keepsFiles)
+      .then((able) => live && setKeeps(able));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (keeps === null) return <Opening />;
+  if (keeps) return <SignInCard state={state} />;
+  return (
+    <>
+      <WithoutCloud state={state} />
+      {hasParts() && <StorageRefused />}
+    </>
+  );
+}
+
 /** A preview of the folders, for the cards that explain My files before there are any files. */
 function LayoutPreview() {
   return (
@@ -192,7 +234,6 @@ function LayoutPreview() {
   );
 }
 
-/** The cloud first: there is nothing to pick, and the files are on every device. */
 function ConnectCard({
   state,
   connect,
@@ -200,16 +241,74 @@ function ConnectCard({
   state: FilesState;
   connect: readonly Connect[];
 }) {
+  return (
+    <CloudCard
+      state={state}
+      services={connect.map(({ service }) => service)}
+      testId="connect-drive-card"
+    >
+      {connect.map((each) => (
+        <ConnectDrive key={each.service} connect={each} size="lg" />
+      ))}
+    </CloudCard>
+  );
+}
+
+/** Connecting needs an account; once signed in, the same place has Connect. */
+function SignInCard({ state }: { state: FilesState }) {
+  const { auth } = useServices();
+  const { signIn, error } = useSignIn();
+  // Phones open the sign-in window only straight from the press, so it is got ready before.
+  useEffect(() => auth.preparePopup(), [auth]);
+  const [first, ...others] = FOR_EVERY_ACCOUNT;
+  return (
+    <CloudCard
+      state={state}
+      services={FOR_EVERY_ACCOUNT}
+      testId="sign-in-for-cloud"
+      note={t("Until then, each file you save is a download.")}
+      error={error}
+    >
+      <Button
+        variant="primary"
+        size="lg"
+        data-testid="files-sign-in"
+        onClick={() => void signIn()}
+      >
+        {first && !others.length
+          ? t("Sign in to connect {cloud}", { cloud: cloudName(first) })
+          : t("Sign in")}
+      </Button>
+    </CloudCard>
+  );
+}
+
+/** The cloud first: there is nothing to pick, and the files are on every device. `children`: the way to it. */
+function CloudCard({
+  state,
+  services,
+  testId,
+  note,
+  error,
+  children,
+}: {
+  state: FilesState;
+  services: readonly ServiceId[];
+  testId: string;
+  note?: string;
+  error?: string;
+  children: ReactNode;
+}) {
   const offer = useOfferedFolder(state);
   const { button, problem } = useFolderButton(state, "lg");
   return (
-    <Card pad="lg" className={c("intro")} data-testid="connect-drive-card">
+    <Card pad="lg" className={c("intro")} data-testid={testId}>
       <div className={c("intro-text")}>
         <h2>
-          {connect.length > 1
+          {services.length > 1
             ? t("Keep everything you save in Google Drive or Dropbox")
             : t("Keep everything you save in {cloud}", {
-                cloud: cloudName(connect[0]!.service),
+                cloud: cloudName(services[0]!),
               })}
         </h2>
         <p>
@@ -227,12 +326,16 @@ function ConnectCard({
             {t("You saved to {folder} before", { folder: folderText(offer) })}
           </p>
         )}
+        {note && <p className={c("muted")}>{note}</p>}
         <div className={c("intro-actions")}>
-          {connect.map((each) => (
-            <ConnectDrive key={each.service} connect={each} size="lg" />
-          ))}
+          {children}
           {button}
         </div>
+        {error && (
+          <Notice tone="bad" role="alert">
+            {error}
+          </Notice>
+        )}
         {problem}
       </div>
       <LayoutPreview />
@@ -400,6 +503,14 @@ function Unavailable({ why }: { why: "browser" | "app" }) {
         {why === "browser" ? (
           <>
             <h2>{t("This browser saves each file to Downloads")}</h2>
+            {!hasParts() && (
+              <p data-testid="browser-too-old">
+                {t(
+                  "To connect {cloud}, update your browser. It takes Safari 26 (on an iPhone or iPad, iOS 26), Chrome or Edge 109, Firefox 111, or a later version.",
+                  { cloud: cloudName(FOR_EVERY_ACCOUNT[0]!) },
+                )}
+              </p>
+            )}
             <p>
               {t(
                 "To keep everything you save organized in a folder you choose, open Practice Lab in Chrome or Edge on a computer. Everything else works the same here.",

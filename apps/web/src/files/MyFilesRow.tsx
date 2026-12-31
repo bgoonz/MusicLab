@@ -4,19 +4,18 @@ import { classes } from "../app/classes";
 import { Icon } from "../app/icons";
 import { t, tn } from "../i18n";
 import styles from "./MyFilesRow.module.css";
-import { useMyFilesHere } from "./useMyFilesHere";
+import { myFilesHere } from "./flags";
 
 const c = classes(styles);
 
 /**
- * My files' row at the top of Library in the phone app (Bryan, 16 December: no fifth tab, but a row on
- * Library, one in Settings and the save toast). Drawn at once; the count comes once the folder is read, and
+ * My files' row at the top of Library in the phone app, beside its tab (Bryan, 16 and 30 December). Drawn at once; the count comes once the folder is read, and
  * My files' code loads only then, so Library's first paint doesn't wait for it.
  */
 export function MyFilesRow() {
   const [count, setCount] = useState<number | null>(null);
   // Nothing on a build without FileLibraryPlugin: saves there stay the share sheet.
-  const here = useMyFilesHere();
+  const here = myFilesHere();
   useEffect(() => {
     if (!here) return;
     let live = true;
