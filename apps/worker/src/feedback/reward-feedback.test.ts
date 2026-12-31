@@ -25,6 +25,8 @@ function setup(signedInAgoMs = 0) {
       token.startsWith("good-")
         ? {
             uid: token.slice(5),
+            email: `${token.slice(5)}@home.example`,
+            name: `${token.slice(5)} Harper-Lee`,
             authTimeMs: Date.parse("2026-12-06T12:00:00Z") - signedInAgoMs,
             signInProvider: "google.com",
           }
@@ -53,7 +55,7 @@ function setup(signedInAgoMs = 0) {
       json: (await response.json()) as Record<string, any>,
     };
   };
-  return { call, ledger, config };
+  return { call, db, ledger, config };
 }
 
 describe("feedback rewards", () => {
@@ -304,5 +306,109 @@ describe("feedback rewards", () => {
         })
       ).status,
     ).toBe(404);
+  });
+
+  describe("when the sender deletes their account", () => {
+    const rows = async (t: ReturnType<typeof setup>) =>
+      (
+        await t.db
+          .prepare("SELECT * FROM reward_feedback")
+          .all<Record<string, unknown>>()
+      ).results!;
+    const remove = (t: ReturnType<typeof setup>, user: string) =>
+      t.call("/free/credits/refund", user, { reason: "account_deleted" });
+
+    it("keeps the words, and nothing in the row leads to the person", async () => {
+      const t = setup();
+      const send = async (user: string, message: string) =>
+        (
+          await t.call("/free/reward-feedback", user, {
+            topic: "promotion",
+            message,
+            page: "/tools/amys-own-tool",
+          })
+        ).json.feedback.id as string;
+      const awarded = await send(
+        "amy",
+        "The tuner is too slow. AMY  harper-lee, amy@home.example or a.h@school.co.uk, account amy",
+      );
+      const fresh = await send("amy", "More scales, please.");
+      const other = await send("bob", "Mine stays. bob@home.example");
+      await t.call("/free/admin/reward-feedback/award", "boss", {
+        id: awarded,
+        credits: 500,
+      });
+      const bobs = (await rows(t)).find((row) => row.id === other);
+
+      await remove(t, "amy");
+      await remove(t, "amy");
+
+      const after = await rows(t);
+      expect(after.find((row) => row.id === other)).toEqual(bobs);
+      const kept = after.filter((row) => row.id !== other);
+      expect(kept.map((row) => row.message).sort()).toEqual([
+        "More scales, please.",
+        "The tuner is too slow. [name removed], [email removed] or [email removed], account [ID removed]",
+      ]);
+      // The whole row, so that a column added later is looked at too.
+      expect(JSON.stringify(kept)).not.toMatch(/amy|harper|@/i);
+      for (const row of kept) {
+        expect(row).toMatchObject({ uid: "", page: null, decided_at: null });
+        expect(Number(row.created_at) % 86_400_000).toBe(0);
+        // The credit history has the old id beside the account's.
+        expect([awarded, fresh]).not.toContain(row.id);
+        expect(
+          await t.db
+            .prepare("SELECT 1 AS n FROM credit_entries WHERE ref = ?")
+            .bind(`feedback:${String(row.id)}`)
+            .first(),
+        ).toBeNull();
+      }
+    });
+
+    it("can still be read and marked not used, but not awarded", async () => {
+      const t = setup();
+      await t.call("/free/reward-feedback", "amy", {
+        topic: "promotion",
+        message: "More scales.",
+      });
+      await remove(t, "amy");
+      const [item] = (await t.call("/free/admin/reward-feedback", "boss")).json
+        .items;
+      expect(item).toMatchObject({
+        uid: "",
+        message: "More scales.",
+        status: "new",
+      });
+      const award = await t.call("/free/admin/reward-feedback/award", "boss", {
+        id: item.id,
+        credits: 500,
+      });
+      expect(award.status).toBe(409);
+      expect(award.json.code).toBe("sender_gone");
+      const declined = await t.call(
+        "/free/admin/reward-feedback/decide",
+        "boss",
+        { id: item.id, status: "declined" },
+      );
+      expect(declined.json.feedback.status).toBe("declined");
+    });
+
+    it("a plain refund request leaves the feedback alone", async () => {
+      const t = setup();
+      await t.call("/free/reward-feedback", "amy", {
+        topic: "promotion",
+        message: "hi",
+      });
+      await t.call("/free/credits/refund", "amy", { reason: "requested" });
+      expect((await rows(t))[0]).toMatchObject({ uid: "amy", message: "hi" });
+    });
+
+    it("the account isn't told it can go while its ID is still there", async () => {
+      const t = setup();
+      await t.db.prepare("DROP TABLE reward_feedback").run();
+      const response = await remove(t, "amy").catch(() => ({ status: 500 }));
+      expect(response.status).toBe(500);
+    });
   });
 });

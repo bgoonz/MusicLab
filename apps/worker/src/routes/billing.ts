@@ -104,6 +104,10 @@ export function billingRoutes(app: Hono<Env>, ctx: AppContext) {
           .catch((error: unknown) =>
             console.error("AI results not removed", error),
           );
+      // The privacy policy promises this one, and no sweep would do it later: if it fails, so does the request, and
+      // the app keeps the account and asks again.
+      if (reason === "account_deleted")
+        await deps.rewardFeedback?.forgetSender(c.get("user"));
       if (!deps.ledger) return c.json({ error: "Credits aren't set up." }, 503);
       const note =
         typeof input?.note === "string" ? input.note.trim().slice(0, 200) : "";

@@ -45,6 +45,9 @@ writing staff on a phone, tap pads without a mouse, held notes over the bar line
 Parts **sandbox, worker, app**; not live until `land` writes its rollback row. Go back all together, the app first, to the row before it. No migration, rule, limit or stored data changes.
 If a lesson's or routine's change made offline goes missing, look at `services/kept-edits.ts`; if a setting won't stay, at `app/settings/settings-sync.ts`.
 What was found, why it was missed and what waits for the builds branch: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
+**With it: three corrections to the privacy policy** (`claude/privacy-corrections`, approved by Bryan): how long our server keeps an AI result, that video players set cookies, and what stays of feedback sent for credits. That last one is new behaviour: deleting an
+account takes the ID, name and email addresses off those messages (`forgetSender` in `apps/worker/src/feedback/reward-feedback.ts`; [how](docs/features/credits.md#feedback-rewards-6-december-2026)). The policy promises what the Worker does, so if the Worker goes back, so must the app.
+Messages left by accounts deleted earlier still have their ID: live data, so it waits for Bryan.
 **Next:** the browser tests and the full release check, land, then another broad pass, as this one found something.
 
 ## Recent

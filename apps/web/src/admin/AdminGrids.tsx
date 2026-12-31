@@ -709,6 +709,9 @@ export function ServicesGrid({
 
 // ---------- feedback rewards ----------
 
+/** Who sent it, once their account is gone: the words are kept without the ID (the privacy policy). */
+export const DELETED_ACCOUNT = "Deleted account";
+
 const TOPIC: Record<AdminRewardFeedback["topic"], string> = {
   promotion: "Banner",
   "paid-limit": "AI limit report",
@@ -740,9 +743,12 @@ export function RewardsGrid({
         headerName: "Who",
         minWidth: 120,
         flex: 1,
-        valueGetter: (p) => names[p.data!.uid] || p.data!.uid.slice(0, 8),
+        valueGetter: (p) =>
+          p.data!.uid
+            ? names[p.data!.uid] || p.data!.uid.slice(0, 8)
+            : DELETED_ACCOUNT,
         cellRenderer: (p: Cell<AdminRewardFeedback>) =>
-          names[p.data!.uid] ? p.value : <code>{p.value}</code>,
+          names[p.data!.uid] || !p.data!.uid ? p.value : <code>{p.value}</code>,
         hideBelow: 480,
       },
       {

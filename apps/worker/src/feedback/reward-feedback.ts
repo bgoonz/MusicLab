@@ -13,6 +13,7 @@ export type RewardStatus = "new" | "awarded" | "declined";
 
 export interface RewardFeedback {
   id: string;
+  /** Empty once the sender deleted their account (`forgetSender`). */
   uid: string;
   topic: RewardTopic;
   message: string;
@@ -41,7 +42,33 @@ const COLUMNS =
 
 export type AwardResult =
   | { ok: true; feedback: RewardFeedback; creditedMicro: number }
-  | { ok: false; reason: "not_found" | "already_awarded" };
+  | { ok: false; reason: "not_found" | "already_awarded" | "sender_gone" };
+
+const DAY_MS = 86_400_000;
+const EMAIL = /[^\s@<>()[\]"',;:]+@[^\s@<>()[\]"',;:]+\.[\p{L}\p{N}-]+/gu;
+
+/** The words of a message without what says who wrote it: any email address, the account's ID and its name. */
+function withoutSender(
+  message: string,
+  { uid, name }: { uid: string; name?: string },
+): string {
+  const cut = message
+    .replace(EMAIL, "[email removed]")
+    .replaceAll(uid, "[ID removed]");
+  const who = name
+    ?.trim()
+    .split(/\s+/)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!who?.[0]) return cut;
+  // A one-word name only as written: "will" is a word, "Will" may be the sender.
+  return cut.replace(
+    new RegExp(
+      `(?<![\\p{L}\\p{N}])${who.join("\\s+")}(?![\\p{L}\\p{N}])`,
+      who.length > 1 ? "giu" : "gu",
+    ),
+    "[name removed]",
+  );
+}
 
 export class RewardFeedbackStore {
   constructor(
@@ -98,6 +125,27 @@ export class RewardFeedbackStore {
     return results ?? [];
   }
 
+  /**
+   * The account is being deleted: its messages keep their words and lose what leads to the person. The ID goes, and so
+   * does the row's own id, which the credit history has beside the account's (`feedback:<id>`); the page, which can be
+   * one of their own; the time of day and of the decision, which the credit history has too. Safe to run again.
+   */
+  async forgetSender(sender: { uid: string; name?: string }): Promise<void> {
+    if (!sender.uid) return;
+    const { results } = await this.db
+      .prepare("SELECT id, message FROM reward_feedback WHERE uid = ?")
+      .bind(sender.uid)
+      .all<{ id: string; message: string }>();
+    for (const row of results ?? [])
+      await this.db
+        .prepare(
+          `UPDATE reward_feedback SET id = ?2, uid = '', message = ?3, page = NULL,
+             created_at = created_at - created_at % ${DAY_MS}, decided_at = NULL WHERE id = ?1`,
+        )
+        .bind(row.id, this.newId(), withoutSender(row.message, sender))
+        .run();
+  }
+
   /** Everyone's messages for the admin page, newest first; `status` narrows it. */
   async list(
     options: { status?: RewardStatus; limit?: number } = {},
@@ -133,6 +181,7 @@ export class RewardFeedbackStore {
     if (!feedback) return { ok: false, reason: "not_found" };
     if (feedback.status === "awarded")
       return { ok: false, reason: "already_awarded" };
+    if (!feedback.uid) return { ok: false, reason: "sender_gone" };
     const credited = await award.ledger.credit({
       uid: feedback.uid,
       kind: "grant",
