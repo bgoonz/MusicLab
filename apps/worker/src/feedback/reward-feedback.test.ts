@@ -26,6 +26,7 @@ function setup(signedInAgoMs = 0) {
         ? {
             uid: token.slice(5),
             authTimeMs: Date.parse("2026-12-06T12:00:00Z") - signedInAgoMs,
+            signInProvider: "google.com",
           }
         : null,
     chat: {

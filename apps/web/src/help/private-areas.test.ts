@@ -116,6 +116,56 @@ const AREAS: [string, string, string][] = [
     "who past lessons were with",
   ],
   [
+    "lessons/LessonPage.tsx",
+    '<div className={c("row wrap")} data-help-private>{lesson.topics.map(',
+    "a lesson's topics",
+  ],
+  [
+    "lessons/LessonPage.tsx",
+    "<strong data-help-private>{item.title}</strong>",
+    "what a practice plan has",
+  ],
+  [
+    "lessons/LessonPage.tsx",
+    'aria-label={`Practiced: ${item.title}`} data-help-name="Practiced"',
+    "a plan item's name on its checkbox",
+  ],
+  [
+    "videos/PlaylistLibrary.tsx",
+    'title: entry.title })} data-help-name="Move up"',
+    "a video's title on its buttons",
+  ],
+  [
+    "files/FileList.tsx",
+    '<strong className={c("file-name")} data-help-private>{file.name}',
+    "a file's name",
+  ],
+  [
+    "files/FileList.tsx",
+    '<h2 id="move-title" data-help-private>',
+    "the name of the file being moved",
+  ],
+  [
+    "files/FileList.tsx",
+    'title: t("Delete {name}?", { name: file.name }), privateTitle: true',
+    "the name of the file being deleted",
+  ],
+  [
+    "files/SavedToast.tsx",
+    '<div className={c("text")} data-help-private>',
+    "the name of the file just saved",
+  ],
+  [
+    "files/pick.tsx",
+    '<strong className={c("pick-name")} data-help-private>{file.name}',
+    "a file's name in the chooser",
+  ],
+  [
+    "app/ConfirmDialog.tsx",
+    "data-help-private={request.privateTitle || undefined}",
+    "a question that names a lesson or a file",
+  ],
+  [
     "admin/AdminPage.tsx",
     '<main className={c("page admin-page")} data-help-private>',
     "admin data",

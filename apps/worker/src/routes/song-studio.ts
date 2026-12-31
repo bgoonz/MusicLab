@@ -26,6 +26,8 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
         return `You've used today's ${limits.visitorDaily} free separations without an account. Sign in for ${limits.accountDaily} a day, or try again tomorrow.`;
       case "stems_daily":
         return `You've used today's ${limits.accountDaily} free separations. Try again tomorrow.`;
+      case "stems_tries":
+        return "Too many tries at separating a song today. Try again tomorrow.";
       case "stems_all":
         return "Free separations are used up for today. Try again tomorrow.";
       default:

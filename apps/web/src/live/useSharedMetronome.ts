@@ -32,6 +32,52 @@ export interface MetronomeState {
 }
 
 const LEAD_MS = 800;
+/** The tempo box's range (LiveRoomPage) and the bars a click can count. */
+const BPM = { min: 30, max: 260 };
+const MAX_BEATS = 16;
+/** A clock can be hours out until it is lined up, never days. */
+const DAY_MS = 24 * 60 * 60_000;
+
+/** A time in ms since 1970, small enough to count on from. */
+const isTime = (value: unknown): value is number =>
+  typeof value === "number" && value > 0 && value < 1e14;
+
+/**
+ * A metronome message from the other side, or null for anything else. It comes straight from their browser, and
+ * one odd number (a tempo below zero, a start in the year 30000) would keep this tab counting clicks for ever.
+ */
+export function readMessage(data: unknown): Message | null {
+  let value: Record<string, unknown> | null;
+  try {
+    value = JSON.parse(String(data)) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+  switch (value?.t) {
+    case "ping":
+      return isTime(value.a) ? { t: "ping", a: value.a } : null;
+    case "pong":
+      return isTime(value.a) && isTime(value.b)
+        ? { t: "pong", a: value.a, b: value.b }
+        : null;
+    case "start": {
+      const { bpm, beats, at } = value;
+      return typeof bpm === "number" &&
+        bpm >= BPM.min &&
+        bpm <= BPM.max &&
+        Number.isInteger(beats) &&
+        (beats as number) >= 1 &&
+        (beats as number) <= MAX_BEATS &&
+        isTime(at)
+        ? { t: "start", bpm, beats: beats as number, at }
+        : null;
+    }
+    case "stop":
+      return { t: "stop" };
+    default:
+      return null;
+  }
+}
 
 /** One NTP-style sample: how far the remote clock is ahead, given send, remote and receive times. */
 export function clockOffset(
@@ -131,12 +177,8 @@ export function useSharedMetronome(
       if (channel.readyState === "open") channel.send(JSON.stringify(message));
     };
     const onMessage = (event: MessageEvent) => {
-      let message: Message;
-      try {
-        message = JSON.parse(String(event.data)) as Message;
-      } catch {
-        return;
-      }
+      const message = readMessage(event.data);
+      if (!message) return;
       if (message.t === "ping")
         send({ t: "pong", a: message.a, b: Date.now() });
       else if (message.t === "pong") {
@@ -156,9 +198,10 @@ export function useSharedMetronome(
             ? s
             : { ...s, offsetMs, synced },
         );
-      } else if (message.t === "start")
-        startLocal(message.bpm, message.beats, message.at);
-      else if (message.t === "stop") stopLocal();
+      } else if (message.t === "start") {
+        if (Math.abs(message.at - offset.current - Date.now()) < DAY_MS)
+          startLocal(message.bpm, message.beats, message.at);
+      } else if (message.t === "stop") stopLocal();
     };
     channel.addEventListener("message", onMessage);
     // The other side stops hearing our ticks when the channel closes, so stop ours too.
