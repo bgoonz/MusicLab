@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "gap-click-ramp",
-    "version": 18,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Timing Trainer",
     "description": "Three timing drills: a click that drops out for a few bars, a click that moves to the offbeats, and one phrase at three shuffled tempos. Tap or play along and see whether you rushed or dragged.",
@@ -664,6 +664,13 @@
     let cycleBeats = [];
     let played = [];
     let pending = null;
+    let clicks = []; // the latest: { time, loud, n: its place in the run, countingIn }
+    let clickNo = 0;
+    let firstClicks = {}; // how the microphone heard the first four (isClickEcho)
+    let echo = null; // how the click comes back from the speaker: { late, level }, once known
+    /** Keep a click for isClickEcho: `loud` is what lab.sound.click makes of its volume and accent. */
+    const noteClick = (time, loud, countingIn = false, n = clickNo++) =>
+      (clicks = [...clicks.slice(-15), { time, loud, n, countingIn }]);
 
     const ms = (n) => `${Math.abs(n)} ms`;
     // Close enough to say "You got it" rather than a figure: lab.score.match's own good window.
@@ -930,8 +937,43 @@
     });
     // With the microphone, every clap or played note is an attack the app hears and timestamps.
     lab.mic.onOnset((onset) => {
-      if (input.value === "mic") tap(onset.time);
+      if (input.value === "mic" && !isClickEcho(onset)) tap(onset.time);
     });
+    /**
+     * Whether the microphone heard the tool's click from the speaker, not the player. The first four clicks teach it: from a
+     * speaker they come back equally late and equally loud, which nobody's claps do. After that, a sound that late after a
+     * click counts only when it's clearly louder. With headphones nothing is learned, and everything counts.
+     */
+    function isClickEcho({ time, level }) {
+      if (echo)
+        return clicks.some(
+          (c) =>
+            Math.abs(time - c.time - echo.late) <= 0.015 &&
+            level <= 2 * echo.level * c.loud,
+        );
+      const click = clicks.find(
+        (c) => time >= c.time - 0.03 && time <= c.time + 0.15,
+      );
+      if (!click) return false;
+      if (click.n < 4) {
+        firstClicks[click.n] = {
+          late: time - click.time,
+          level: level / click.loud,
+        };
+        const all = Object.values(firstClicks);
+        const late = all.map((h) => h.late);
+        const levels = all.map((h) => h.level);
+        if (
+          all.length === 4 &&
+          Math.max(...late) - Math.min(...late) <= 0.006 &&
+          Math.max(...levels) <= 2 * Math.min(...levels)
+        ) {
+          echo = { late: late[3], level: Math.min(...levels) };
+          return true;
+        }
+      }
+      return click.countingIn;
+    }
     // Unplugged, or stopped from the app: end here, not on with cycles nobody can be heard in.
     lab.mic.onChange((on) => {
       if (on || input.value !== "mic" || !lab.clock.running) return;
@@ -1058,6 +1100,10 @@
       cycleBeats = [];
       played = [];
       pending = null;
+      clicks = [];
+      clickNo = 0;
+      firstClicks = {};
+      echo = null;
       silentRun = 0;
       verdict.textContent = "";
       showPad();
@@ -1065,6 +1111,7 @@
 
     lab.clock.onBeat(({ time, bar, beat, bpm, writtenBpm, countingIn, ui }) => {
       if (countingIn) {
+        noteClick(time, beat === 0 ? 1 : 0.6, true);
         ui(() => {
           beats.highlight(beat);
           state.textContent = "Count-in…";
@@ -1125,17 +1172,19 @@
       if (!silent) {
         // Each beat at its own level (tap a dot to change it); the subdivisions softly in between.
         const level = beats.level(beat);
-        if (level)
+        if (level) {
+          noteClick(time, level === 2 ? 1 : 0.6);
           lab.sound.click(time, {
             accent: level === 2,
             sound: clickSound.value,
           });
+        }
         const parts = Number($("subdivide").value);
-        for (let i = 1; i < parts; i += 1)
-          lab.sound.click(time + (60 / bpm) * (i / parts), {
-            volume: 0.35,
-            sound: clickSound.value,
-          });
+        for (let i = 1; i < parts; i += 1) {
+          const at = time + (60 / bpm) * (i / parts);
+          noteClick(at, 0.35 * 0.6, false, Infinity); // too soft to learn from
+          lab.sound.click(at, { volume: 0.35, sound: clickSound.value });
+        }
       }
 
       // The first beat of a new cycle is the return beat that ends the last one. Score it a beat later,

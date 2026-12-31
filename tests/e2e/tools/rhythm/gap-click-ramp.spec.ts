@@ -363,7 +363,8 @@ test("the microphone listens only when chosen, and its onsets count as beats pla
   await sandbox.evaluate(
     "document.getElementById('on').value = 1; document.getElementById('off').value = 1",
   );
-  await frame.locator("lab-tempo input[type=range]").fill("120");
+  // Not 120: bursts every half second would come exactly with each click, as only its echo does.
+  await frame.locator("lab-tempo input[type=range]").fill("100");
   await start(page, frame);
   await expect(frame.locator("#pad")).toHaveText(
     "Listening: clap or play on every beat",
