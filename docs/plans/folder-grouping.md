@@ -1,18 +1,29 @@
 # Grouping files into folders
 
 **Status, 30 December 2026: all done, the last eight not landed.** The Worker, the staff pages, the SDK and the generator are on `main`. The rest are on
-`claude/eager-mccarthy-46fq25`, two commits a folder (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`, in that
+`claude/group-services`, two commits a folder (`services`, `library`, `files`, `app`, `sandbox`, `tests/e2e`, `packages/protocol`, `scripts`, in that
 order), because Bryan asked for every folder at once. [What was proved](#the-last-eight-done).
 
-**When `main` moves before they land:** `sh scripts/group-folder-redo.sh` on the branch merges it in and groups what is new, in about a minute. If it says a
-file "has no place", add its name to `scripts/group-folder.lists.mjs`, commit, and run it again. A listed file that `main` deleted only
-gets a "look:" line: leave its name, because the script also groups the older `main`, which still has the file. "A pattern with an old path" is a
-regular expression nothing rewrites: give it a line in the list's `edits`. The script stages in bulk, which a cloud session's permission check
-refuses: there, run `moves` and `refs` for each folder in a worktree and stage the files by name.
+**When `main` moves before they land:** `sh scripts/group-folder-redo.sh main` on the branch merges this Mac's `main` in and groups what is new, in about a
+minute (without `main`: GitHub's). If it says a file "has no place", add its name to `scripts/group-folder.lists.mjs`, commit, and run it again. A listed
+file that isn't there only gets a "look:" line: leave its name, because the script also groups the older `main`, and names of files on branches still to
+come are in the lists too. "A pattern with an old path" is a regular expression nothing rewrites: give it a line in the list's `edits`. The script stages
+in bulk, which a cloud session's permission check refuses: there, run `moves` and `refs` for each folder in a worktree and stage the files by name.
+
+<a id="a-branch-from-before"></a>
+**After they land, a branch whose files are still in the old places** comes over in one step. Don't merge `main` into it: finish it as it is, then
+
+1. make a new branch and worktree from `main`, and `pnpm install`;
+2. there, `sh scripts/group-folder-redo.sh branch <the old branch>`. It groups the old branch and the `main` it was cut from, and merges the two onto
+   the grouped `main`. "Has no place" is as above. What both sides really changed is left as open conflicts to fix and commit;
+3. `pnpm install`, `npm run checks`, and land the new branch. Carry on there: the old one is done with.
+
+A branch with branches of its own (a bug hunt's round and its parts) merges those first, in the old places, and comes over once.
 
 **How a folder is moved:** `node scripts/group-folder.mjs moves <folder>`, look at what it prints, prove it ([below](#how-to-prove-nothing-changed)),
 commit; then `refs <folder>` for comments and docs, and commit. The places are in `scripts/group-folder.lists.mjs`, one list per folder,
-which also decides where a table below is out of date. All three `group-folder` files go once the last folder has landed.
+which also decides where a table below is out of date. The three `group-folder` files go once no unfinished
+branch has files in the old places.
 
 Bryan finds 30 or more files side by side hard to navigate (29 December). So each crowded folder is grouped by what the code
 is for in the product, so that a folder's name says where to look. Moves only: no renamed files, no changed code.

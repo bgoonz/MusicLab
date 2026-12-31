@@ -95,22 +95,21 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
-### 30 December 2026 — Every crowded folder is grouped by subject (`claude/eager-mccarthy-46fq25`, Claude Opus, cloud session)
+### 30 December 2026 — Every crowded folder is grouped by subject (`claude/group-services`, Claude Opus, two sessions)
 
-Bryan asked for all the folders, not only `services`. This takes over `claude/group-services`. **Not landed.** Moves, the paths that follow them, comments
-and docs; no code changed. Parts **sandbox,worker,app** (the protocol's paths reach all three).
+Bryan asked for all the folders, not only `services`. **Not landed.** Moves, the paths that follow them, comments and docs; no code changed. Parts
+**sandbox,worker,app** (the protocol's paths reach all three).
 
-- **What:** `services`, `library`, `files`, `app` and `sandbox` in `apps/web/src`, `packages/protocol/src`, `scripts` and `tests/e2e`: two commits a folder.
+- **What:** `services`, `library`, `files`, `app` and `sandbox` in `apps/web/src`, `packages/protocol/src`, `scripts` and `tests/e2e`.
   Commands people type stay where they were (`scripts/land.mjs`, `checks.mjs`, `heavy.sh`). Where a file went, and the proof: [the plan](docs/plans/folder-grouping.md).
-- **Carried on in `claude/group-services`** (from `d9a185ae`): the script now copes with files `main` deleted, and says which regular expressions
-  still name an old path. Tried on `main` `23e84ac3`; the real redo waits for the newest `main` on GitHub.
-- **`main` moved?** `sh scripts/group-folder-redo.sh` on this branch merges it and groups what is new; then the checks again.
-- **Smaller first step:** commit `d810d0f1` has only the script and `services`, and ships only `app`.
-- **Other unfinished branches:** git follows the renames; new files and import lines are fixed by hand.
-- **Left for the Mac:** the WebKit specs and what GitHub's machines can't judge.
+- **`main` moved?** `sh scripts/group-folder-redo.sh main` on this branch merges it and groups what is new, about a minute; then the checks again.
+  Tried on `main` `d15d2c6c` and on bug hunt round 2 (`e44c9906`).
+- **Unfinished branches, once this is on `main`:** don't merge `main` into them. A new branch from `main`, then
+  `sh scripts/group-folder-redo.sh branch <old branch>` ([how](docs/plans/folder-grouping.md#a-branch-from-before)). Tried with bug hunt rounds 3 and 4.
+- **Not run yet:** any browser test on the result.
 
-**Next step:** land the bug-fix branch first, run `sh scripts/group-folder-redo.sh` here, then with no other landing under way
-`npm run land -- sandbox,worker,app "Every crowded folder grouped by subject"`.
+**Next step:** after page polish 2 has landed, run the redo on the `main` of that moment, `pnpm install`, `npm run checks`, then with no other landing
+under way `npm run land -- sandbox,worker,app "Every crowded folder grouped by subject"`.
 
 ### 30 December 2026 — Firebase's core loads only when something needs it (`claude/firebase-core-later`, Claude Opus, side session)
 

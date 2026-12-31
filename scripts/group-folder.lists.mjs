@@ -66,8 +66,8 @@ export const LISTS = {
       "banners": "AnnouncementBanner BannerText SiteBanner PromotionBanner GetAppBanner get-app UpdateBanner BuildingElsewhereNotice OfflineNote offline NativeVersionGate app-versions use-app-version",
       "account": "Account SignInButton SignInCard SignInChooser SignInNudge sign-in-error useWarmAppCheck account-deleted move-to-account MissingItem missing-item",
       "settings": "SettingsPage settings settings-sync InstrumentSounds instrument-sound-choices OutputTimings ToolMemory language theme",
-      "credits": "Billing BuyCredits Credits credit-math PricingPage public-faq PaidLimitNotice checkout-measurement-deps",
-      "ai": "ai AiOptions AiProgress ai-payer ai-progress free-ai free-ai-wording KeySettings RequestError free-ai-sign-in build-pool",
+      "credits": "Billing BuyCredits Credits credit-math PricingPage public-faq PaidLimitNotice checkout-measurement-deps credits-refund",
+      "ai": "ai AiOptions AiProgress ai-payer ai-progress free-ai free-ai-wording KeySettings RequestError free-ai-sign-in build-pool ai-options-left ai-provider free-ai-blocked",
       "feedback": "feedback-form ContactForm FeedbackPage RewardFeedbackForm public-feedback",
       "public": "AboutPage StartPage",
       "interaction": "Modal Popover ConfirmDialog confirm-queue action one-press RetryNotice retry-notice UndoMessage undo classes cover CopyButton motion menu-keys",
@@ -163,7 +163,7 @@ export const LISTS = {
   },
   "apps/web/src/admin": {
     groups: {
-      "top": "AdminPage AdminNav AdminHome home AdminGrids admin-grids access fresh-sign-in audit-log since DevAdminPage DevGridsPage",
+      "top": "AdminPage AdminNav AdminHome home AdminGrids admin-grids access fresh-sign-in audit-log since DevAdminPage DevGridsPage home-tiles",
       "people": "AdminAccount Users Admins Moderation FeedbackRewards Announcements",
       "money": "AdminMoney BuildUsage Usage Analytics AdvertisingPanel advertising",
       "system": "Health FlagsSection ServicesSection services SetupStatus SearchEngines Changelog change-log",

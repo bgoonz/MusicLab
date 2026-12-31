@@ -7,7 +7,7 @@
 #   sh scripts/group-folder-redo.sh main     this Mac's main, which can be ahead of GitHub's, or any branch cut from it
 #   sh scripts/group-folder-redo.sh branch <branch>   the other way round, once the folders are on main: on a new branch
 #                                            cut from main, brings in a branch whose files are still in the old places
-#   sh scripts/group-folder-redo.sh check    only says whether the script alone still makes this branch, by-hand changes listed
+#   sh scripts/group-folder-redo.sh check [<main>]   only says whether the script alone still makes this branch, by-hand changes listed
 set -eu
 FOLDERS="apps/web/src/services apps/web/src/library apps/web/src/files apps/web/src/app apps/web/src/sandbox tests/e2e packages/protocol/src scripts"
 cd "$(git rev-parse --show-toplevel)"
@@ -16,7 +16,7 @@ main=origin/main
 mode=main
 case "${1:-}" in
   "") git fetch origin main ;;
-  check) ;;
+  check) main=${2:-origin/main} ;;
   branch) mode=branch; main=${2:?"Which branch?"} ;;
   *) main=$1 ;;
 esac
