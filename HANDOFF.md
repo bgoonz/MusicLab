@@ -54,7 +54,7 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
 - **Checks, in the cloud, with rounds 2 to 9 in:** `npm run checks` passed (7,675 unit and 568 Worker tests), and so did the 50 browser tests of the AI specs, the hosted builds among them (GitHub skips those: they need `E2E_FREE_API`).
   The home page is 219.3 KiB of its 225 limit.
   **Look at on the Mac:** Chord Play-Along's start-up as in Safari (limit 620). This machine can't measure it: before round 5 it said 876 for `main`, where the Mac said 615, and 877 with this work.
-- **GitHub's browser tests** with round 9 in: running when this was written; the commit after this one says how they went.
+- **GitHub, on `dd5263b1` (round 9 in):** its checks passed, and so did all 981 browser tests, none needing a rerun. 38 skipped themselves; 16 WebKit specs and 78 tests are left for the Mac.
 - **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
 **Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
