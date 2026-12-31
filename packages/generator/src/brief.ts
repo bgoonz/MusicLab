@@ -21,7 +21,7 @@ export { wholeText };
  * call reads only the request, the SDK's capability list and a line about each template, and answers
  * with a fixed plan: a title and one line for the musician, the SDK parts and two or three example
  * templates the tool needs (which the smaller prompt then carries), a short design for the model that
- * writes it, whether the build is hard (Opus) or everyday (Sonnet), and whether a template already does
+ * writes it, whether the build is hard (Opus, 5.6 or 5.5) or everyday (Sonnet), and whether a template already does
  * this. It replaces Auto's model pick for new tools. If it fails or takes too long, the build goes on
  * without it.
  */
@@ -46,7 +46,10 @@ const LESSON_CHARS = 3_000;
 
 /** The models a brief chooses between when the musician left it to Auto. */
 export const BRIEF_EVERYDAY_MODEL = "anthropic/claude-sonnet-5.5";
+/** Hard builds when the plan names no model, or one it may not have; it also stands in for BRIEF_HARDEST_MODEL. */
 export const BRIEF_HARD_MODEL = "anthropic/claude-opus-5.5";
+/** What the plan may name for a hard build instead (Bryan, 31 December). Same price per token. */
+export const BRIEF_HARDEST_MODEL = "anthropic/claude-opus-5.6";
 
 export interface Brief {
   /** A short name for the tool: "Silent-bar timing drill". */
@@ -61,6 +64,8 @@ export interface Brief {
   design: string;
   /** Several parts together, exact timing or recording, or a picture to follow: Opus writes it. */
   hard: boolean;
+  /** Which Opus writes a hard build; absent when the plan named none, or one that isn't offered. */
+  model?: string;
   /** One short sentence for the musician on why that model. */
   reason: string;
   /** A template that already does what was asked, almost exactly. */
@@ -108,6 +113,10 @@ The templates (file: title. what it does):
 ${templateLines(sources.templates)}
 </templates>
 
+A tool that isn't hard is written by Claude Sonnet 5.5. For a hard one, choose between two models at the same price ($4 in, $20 out per million tokens):
+- ${BRIEF_HARDEST_MODEL}: scores clearly higher on published coding tests; its speed on our tools hasn't been measured. The natural choice for the hardest tools.
+- ${BRIEF_HARD_MODEL}: built all 4 tools in our own test, in about 67 seconds each. A good choice for other hard tools.
+
 Answer with only a JSON object:
 {"title": "a short name for the tool, under 6 words",
  "plan": "one line for the musician on what the tool will do, under 20 words",
@@ -115,6 +124,7 @@ Answer with only a JSON object:
  "examples": ["two or three template files whose code best shows those parts, best first"],
  "design": "under 150 words for the developer: the skill trained, what is on screen, the defaults (start slow and guided), how it scores, what it saves, what is easy to get wrong",
  "hard": true when it needs several SDK parts working together, exact timing, recording, or copying a picture, otherwise false,
+ "model": when hard is true, "${BRIEF_HARDEST_MODEL}" or "${BRIEF_HARD_MODEL}", otherwise null,
  "reason": "one short sentence for the musician on why it needs a stronger or a quicker model, under 15 words",
  "template": "a template file only if it already does what was asked almost exactly, otherwise null"}`;
   const pictures = request.images?.length
@@ -197,13 +207,18 @@ export function parseBrief(
     ),
   ].slice(0, 3);
   const template = file(raw.template);
+  const hard = raw.hard === true;
+  const model = [BRIEF_HARDEST_MODEL, BRIEF_HARD_MODEL].find(
+    (id) => hard && id === raw.model,
+  );
   return {
     title,
     plan,
     capabilities,
     examples,
     design: text(raw.design, 1_500),
-    hard: raw.hard === true,
+    hard,
+    ...(model ? { model } : {}),
     reason: text(raw.reason, 120),
     ...(template ? { template } : {}),
   };

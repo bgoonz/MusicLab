@@ -52,7 +52,7 @@ The reference and `templates/README.md` are the prompt. A vague sentence in eith
 
 `packages/generator/src/generate.ts`:
 
-1. Build the messages. Auto may first call a small picker (`pick-model.ts`) to choose the model. A brief step can tighten the description.
+1. Build the messages. Auto may first call a small picker (`pick-model.ts`) to choose the model. For a new tool the brief (`brief.ts`) plans first and chooses instead: Sonnet 5.5, or for a hard tool Opus 5.6 or 5.5, with 5.5 standing in when 5.6 can't be used.
 2. Stream a completion. Transient failures retry.
 3. `extract.ts` takes the fenced HTML block. Anything else is a failed extraction.
 4. Parse with the protocol schema, run `lint.ts`, run the structure and SDK-name checks (`structure.ts`, `sdk-check.ts`).

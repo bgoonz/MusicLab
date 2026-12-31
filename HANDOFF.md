@@ -38,6 +38,13 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Opus 5.6 as a choice for Auto (`claude/great-shannon-0bkh0d`, 31 December)
+
+When someone builds a new tool on Auto, the plan (still Sonnet 5.5) may now name Opus 5.6 or Opus 5.5 for a hard one. If 5.6 is refused or its service fails, Opus 5.5 writes the tool at once,
+without an error, and "Auto chose" shows the new name. Free builds, changes, fixes, lessons and the planner are as before ([how](docs/features/credits.md#auto-model-choice-9-december-2026)).
+Parts **worker, app**; no migration, rule or limit changes. Nobody has timed 5.6 on our tools: no AI call was made. To switch it off, take Opus 5.6 out of `PAID_MODELS` and deploy the Worker (own keys need the app put back).
+**Next:** merge main once free builds for anyone and `claude/brave-hypatia-pncnoy` are live, then land.
+
 ## Latest — Builds finish after their page is closed (`claude/brave-hypatia-pncnoy`, 31 December), not landed
 
 A hosted build now runs to its end when the person closes the page, tab or phone browser, and the tool lands in Your tools on whichever device opens next, on
