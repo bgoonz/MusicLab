@@ -38,6 +38,14 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — iOS 1.0.2 (45) in TestFlight (`claude/ios-build-45-c600b2`, 30 December)
+
+Uploaded 01:54 UTC on 31 December from `8182f004` (main `68edb964` plus the build number); not submitted for App Review.
+The first build with the My files tab and the 30 December bug hunt; iPhone sync is in it but stays off (`CLOUD_SYNC` is `web` only).
+Not opened on a phone or in the Simulator. [Log](docs/log/2026-12-30-ios-build-45.md).
+
+**Next step:** Bryan tries it on his phone, the My files tab first ([C22](docs/test-later.md#c22)).
+
 ## Recent
 
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
