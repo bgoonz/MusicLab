@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { classes } from "../app/interaction/classes";
+import { useMenuKeys } from "../app/interaction/menu-keys";
 import { Popover } from "../app/interaction/Popover";
 import styles from "./Menu.module.css";
 
@@ -31,6 +32,7 @@ export function Menu({
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState(align);
   const list = useRef<HTMLDivElement>(null);
+  const onKeyDown = useMenuKeys(list, open);
 
   // Open towards whichever side has room, so a menu at the screen's edge stays on screen.
   useLayoutEffect(() => {
@@ -66,6 +68,8 @@ export function Menu({
           ref={list}
           className={c(`pop-surface pop-menu-list ${side}`)}
           role="menu"
+          aria-label={ariaLabel}
+          onKeyDown={onKeyDown}
           onClick={(event) => {
             if ((event.target as HTMLElement).closest("[role=menuitem]"))
               setOpen(false);

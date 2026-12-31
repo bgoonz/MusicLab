@@ -133,8 +133,10 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
           const owed = dispute
             ? Math.min(purchase.amountMicro - already, back)
             : back - already;
+          let matched = 0;
           const closeRequests = () =>
             ledger.closeRefundRequests({
+              matched,
               uid: purchase.uid,
               paymentIntent: pi,
               cents: backCents,
@@ -155,6 +157,7 @@ export function stripeWebhookRoutes(app: Hono<Env>, ctx: AppContext) {
               owed,
               await ledger.setAsideMicro(purchase.uid, at),
             );
+            matched = setAside;
             if (setAside > 0)
               await ledger.credit({
                 uid: purchase.uid,

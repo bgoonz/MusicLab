@@ -322,6 +322,9 @@ describe("lab.media.transcribe on the app's side", () => {
     await expect(setup(player({ end: 10 }), big).run({})).rejects.toThrow(
       /too big/,
     );
+    const long = setup(player({ duration: 4 * 60 * 60, end: 10 }));
+    await expect(long.run({})).rejects.toThrow(/too big/);
+    expect(long.decode).not.toHaveBeenCalled();
     const broken = setup(player({ end: 10 }));
     broken.decode.mockRejectedValueOnce(new Error("EncodingError"));
     await expect(broken.run({})).rejects.toThrow(/can't read the sound/);

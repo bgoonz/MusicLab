@@ -26,6 +26,7 @@ const c = classes(styles);
 export function PreCallCheck({
   room,
   role,
+  account,
   music,
   setMusic,
   audioInput,
@@ -36,6 +37,8 @@ export function PreCallCheck({
 }: {
   room: LiveRoom;
   role: Role;
+  /** The account they are joining with: on a shared computer it can be someone else's. */
+  account: string;
   music: boolean;
   setMusic: (on: boolean) => void;
   audioInput: string | null;
@@ -191,7 +194,8 @@ export function PreCallCheck({
           ? `${other} has already joined.`
           : role === "host"
             ? "Nobody else is here yet."
-            : "The host hasn't opened the lesson yet; you can join and wait."}
+            : "The host hasn't opened the lesson yet; you can join and wait."}{" "}
+        {t("You're joining as {account}.", { account })}
       </p>
       <div className={c("precall-grid")}>
         <div className={c("stage precall-preview")}>

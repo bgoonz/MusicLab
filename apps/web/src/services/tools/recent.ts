@@ -33,6 +33,14 @@ export function recentTools(userId: string): RecentTool[] {
   }
 }
 
+function writeRecent(userId: string, list: RecentTool[]) {
+  try {
+    localStorage.setItem(key(userId), JSON.stringify(list.slice(0, MAX)));
+  } catch {
+    // Storage full or blocked: Continue just won't show, and a deletion goes on all the same.
+  }
+}
+
 function writeCounts(userId: string, counts: Record<string, number>) {
   try {
     localStorage.setItem(countsKey(userId), JSON.stringify(counts));
@@ -125,30 +133,52 @@ export function rememberOpened(
   const list = [
     { path, title, at },
     ...recentTools(userId).filter((r) => r.path !== path),
-  ].slice(0, MAX);
-  try {
-    localStorage.setItem(key(userId), JSON.stringify(list));
-  } catch {
-    // Storage full or blocked: Continue just won't show.
-  }
+  ];
+  writeRecent(userId, list);
 }
 
 /** When each path was last opened. */
 export const lastOpened = (userId: string) =>
   new Map(recentTools(userId).map((r) => [r.path, r.at]));
 
-export function forgetOpened(userId: string, path: string) {
+/** What was kept about one address, for restoreOpened when a deletion is undone. */
+export interface ForgottenOpens {
+  recent?: RecentTool;
+  opens: number;
+}
+
+export function forgetOpened(userId: string, path: string): ForgottenOpens {
   const counts = readCounts(userId);
+  const list = recentTools(userId);
+  const forgotten = {
+    recent: list.find((r) => r.path === path),
+    opens: counts[path] ?? 0,
+  };
   if (counts[path]) {
     delete counts[path];
     writeCounts(userId, counts);
   }
-  try {
-    localStorage.setItem(
-      key(userId),
-      JSON.stringify(recentTools(userId).filter((r) => r.path !== path)),
-    );
-  } catch {
-    // Storage full or blocked: the tool is deleted all the same.
+  writeRecent(
+    userId,
+    list.filter((r) => r.path !== path),
+  );
+  return forgotten;
+}
+
+/** Undo of a deletion: the tool is back in its place in Continue and among the most used. */
+export function restoreOpened(
+  userId: string,
+  path: string,
+  { recent, opens }: ForgottenOpens,
+) {
+  if (opens) {
+    const counts = readCounts(userId);
+    writeCounts(userId, { ...counts, [path]: (counts[path] ?? 0) + opens });
   }
+  const list = recentTools(userId);
+  if (recent && !list.some((r) => r.path === path))
+    writeRecent(
+      userId,
+      [...list, recent].sort((a, b) => b.at - a.at),
+    );
 }

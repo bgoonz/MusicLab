@@ -440,10 +440,11 @@ button:hover:not(:disabled) {
 }
 /* Can't be pressed now: a grey fill and lighter words you can still read (over 4.5:1). :where, so a button with a
    colour of its own keeps it and only fades. */
-button:where(:disabled) {
+button:where(:disabled, [aria-disabled="true"]) {
   background: var(--surface-2);
 }
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.65;
   cursor: default;
 }

@@ -283,6 +283,72 @@ describe("paid requests stay within bounds", () => {
     expect((await t.ledger.balance("a")).balanceMicro).toBe(5_000_000);
   });
 
+  it("says the connection dropped, not that credits ran short, when the build held all the credit there was", async () => {
+    const dropping: ChatModel = {
+      complete: async () => {
+        throw new OpenRouterError(
+          "The connection to the model dropped before the reply finished.",
+          undefined,
+          true,
+        );
+      },
+    };
+    const t = paidSetup(0.1, undefined, dropping);
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_200_000,
+      now: 1,
+    });
+    const last = (await t.build("a")).events?.at(-1);
+    expect(last).toMatchObject({
+      type: "error",
+      message: expect.stringContaining("connection to the model dropped"),
+    });
+    expect(last).not.toHaveProperty("code");
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(1_200_000);
+  });
+
+  it("charges nothing, and doesn't say it carries on, when credits ran short before there was anything to carry on from", async () => {
+    const cutOff: ChatModel = {
+      complete: async (request) => ({
+        text: "<!doctype html><p>half a to",
+        finishReason: "length",
+        usage: {
+          model: request.model,
+          promptTokens: 10,
+          completionTokens: 32_000,
+          cachedTokens: 0,
+          cost: 0.64,
+        },
+      }),
+    };
+    const t = paidSetup(0.1, undefined, cutOff);
+    await t.ledger.credit({
+      uid: "a",
+      kind: "grant",
+      amountMicro: 1_200_000,
+      now: 1,
+    });
+    const last = (
+      await t.build("a", {
+        mode: "create",
+        prompt: "a drone",
+        payWith: "credits",
+        runId: "run-cut-1",
+      })
+    ).events?.at(-1);
+    expect(last).toMatchObject({
+      type: "error",
+      code: "credits_short",
+      resumable: false,
+      message: expect.stringContaining("starts again from the beginning"),
+    });
+    expect((await t.ledger.balance("a")).balanceMicro).toBe(1_200_000);
+    // It counts as one of the day's uncharged requests: the paid key did pay for it.
+    expect(await t.ledger.unchargedToday("a", 0)).toBe(1);
+  });
+
   it("records a paid build's calls as paid and a free build's as free", async () => {
     const paidOf = async (t: Pick<ReturnType<typeof setup>, "db">) =>
       (
@@ -506,46 +572,52 @@ describe("paid requests stay within bounds", () => {
       expect(t.calls).toHaveLength(1);
     });
 
-    it("keeps room for a correction when a chosen plan model is too slow, within the same hold", async () => {
-      let builds = 0;
-      const slowPlan: ChatModel = {
-        complete: async (request) => {
-          if (isPlan(request)) throw new Error("stopped at the time limit");
-          builds++;
-          return {
-            text: builds === 1 ? "not a tool" : TOOL_REPLY,
-            finishReason: "stop",
-            usage: {
-              model: request.model,
-              promptTokens: 1,
-              completionTokens: 1,
-              cachedTokens: 0,
-              cost: 0.8,
-            },
-          };
-        },
-      };
-      const t = paidSetup(0.1, undefined, slowPlan, {
-        billing: autoModels,
-        brief: true,
-      });
-      await t.ledger.credit({
-        uid: "a",
-        kind: "grant",
-        amountMicro: 5_000_000,
-        now: 1,
-      });
-      await t.build("a", {
-        mode: "create",
-        prompt: "a drone",
-        model: "anthropic/claude-opus-5.5",
-        planModel: "anthropic/claude-haiku-5.5",
-        payWith: "credits",
-      });
-      expect(builds).toBe(2);
-      // Charged what is known, never more than the $2 it held.
-      expect((await t.ledger.balance("a")).balanceMicro).toBe(3_400_000);
-    });
+    it.each([
+      ["a chosen plan model", { planModel: "anthropic/claude-haiku-5.5" }],
+      ["the usual plan", {}],
+    ])(
+      "keeps room for a correction when %s is too slow, within the same hold",
+      async (_, choice) => {
+        let builds = 0;
+        const slowPlan: ChatModel = {
+          complete: async (request) => {
+            if (isPlan(request)) throw new Error("stopped at the time limit");
+            builds++;
+            return {
+              text: builds === 1 ? "not a tool" : TOOL_REPLY,
+              finishReason: "stop",
+              usage: {
+                model: request.model,
+                promptTokens: 1,
+                completionTokens: 1,
+                cachedTokens: 0,
+                cost: 0.8,
+              },
+            };
+          },
+        };
+        const t = paidSetup(0.1, undefined, slowPlan, {
+          billing: autoModels,
+          brief: true,
+        });
+        await t.ledger.credit({
+          uid: "a",
+          kind: "grant",
+          amountMicro: 5_000_000,
+          now: 1,
+        });
+        await t.build("a", {
+          mode: "create",
+          prompt: "a drone",
+          model: "anthropic/claude-opus-5.5",
+          ...choice,
+          payWith: "credits",
+        });
+        expect(builds).toBe(2);
+        // Charged what is known, never more than the $2 it held.
+        expect((await t.ledger.balance("a")).balanceMicro).toBe(3_400_000);
+      },
+    );
 
     it("ignores a choice sent with a free build", async () => {
       const t = setup({ reply, brief: true });

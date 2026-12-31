@@ -236,7 +236,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   of one part at once. `--rollback "<reason>"` is for real rollbacks only.
 - **What ships together** (`land` checks it, `scripts/release/deploy-parts.mjs`): a `packages/sdk` change goes to
   the sandbox, to the app too when the player inside downloaded tools has that file (most do; the app serves it),
-  and, for `REFERENCE.md`, to the Worker (the AI builder's copy); a `packages/protocol` or
+  and, for `REFERENCE.md`, to the Worker (the AI builder's copy); a changed template goes to the app and the Worker (the AI
+  builder, the planner and page help read them); a `packages/protocol` or
   host↔sandbox message change goes to the sandbox, the app and the Worker together. Phone app 1.0 (29) can never be told to update, so messages, the Worker and the rules stay
   compatible with it.
 - **The golden-path check runs itself after an app or sandbox deploy** (each daily-five page, muted, in three

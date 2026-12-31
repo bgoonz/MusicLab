@@ -681,6 +681,18 @@ describe("intervals", () => {
     ]);
   });
 
+  it("spells a pressed tritone the plain way, with or without a key", () => {
+    const spelled = (notes: string, k: string | null = null) =>
+      theory.explain(pressed(notes), k ? key(k) : null).names.join(" ");
+    expect(
+      ["B3 F4", "E4 Bb4", "A3 Eb4", "F4 B4", "C4 F#4", "Bb3 E4"].map((notes) =>
+        spelled(notes),
+      ),
+    ).toEqual(["B F", "E Bb", "A Eb", "F B", "C F#", "Bb E"]);
+    expect(spelled("E4 Bb4", "B")).toBe("E A#");
+    expect(spelled("E4 Bb4", "C")).toBe("E Bb");
+  });
+
   it("hears through the spelling, and knows enharmonic notes are two notes on paper", () => {
     expect(row(theory.explain(written("C4 D#4"), null), "Sounds like")).toBe(
       "a minor 3rd",
@@ -902,6 +914,10 @@ describe("keys and Roman numerals", () => {
     expect(theory.explain(written("F#3 Ab3 C4"), key("Cm")).title).toBe(
       "Italian augmented 6th",
     );
+    // What it sounds like keeps the written name of its root.
+    expect(
+      row(theory.explain(written("Ab3 C4 D4 F#4"), null), "Sounds like"),
+    ).toMatch(/^A♭7♭5,/);
     const heard = theory.explain(pressed("Ab3 C4 Eb4 F#4"), key("C"));
     expect(heard.symbol).toBe("A♭7");
     expect(heard.inKey).toMatchObject({ numeral: "Ger65" });

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { cutScript, runScript } from "./cut-script";
+import { describe, expect, it, vi } from "vitest";
+import { cutScript, runScript, standIn } from "./cut-script";
 
 /** Random Chord Progression: what comes back when it's opened again, and what a count of passes belongs to. */
 const cut = (head: string) => cutScript("practice-randomizer.html", head);
@@ -66,5 +66,44 @@ describe("Random Chord Progression: rolling", () => {
   });
   it("is not practice yet: nothing is reported", () => {
     expect(roll("all").done).toEqual(["show", "persist"]);
+  });
+});
+
+describe("Random Chord Progression: playing it", () => {
+  it("lets the clock alone click the count-in", () => {
+    let beat = (_: object) => {};
+    const click = vi.fn();
+    const clock: Record<string, any> = {
+      onBeat: (then: typeof beat) => (beat = then),
+    };
+    runScript(
+      `${cut("lab.clock.countInClick =")} ${cut("lab.clock.onBeat(")}`,
+      {
+        current: mix(),
+        lab: { clock, sound: { click } },
+      },
+    );
+    beat({ time: 1, bar: 0, beat: 0, countingIn: true, ui: () => {} });
+    expect(click).not.toHaveBeenCalled();
+    expect(clock.countInClick).toEqual({ volume: 0.5 });
+  });
+
+  it("lights the first chord where it sounds", () => {
+    const chordNotes = vi.fn(() => []);
+    runScript(`${cut("function render() {")} render();`, {
+      current: {
+        progression: {
+          level: "easy",
+          chords: [{ symbol: "Cmaj7", numeral: "I" }],
+        },
+        rhythm: { cells: [], grid: "" },
+        melody: { notes: [] },
+      },
+      document: { createElement: () => standIn() },
+      lab: standIn({ theory: { chordNotes } }),
+    });
+    expect(chordNotes).toHaveBeenCalledWith("Cmaj7", 3);
+    // The sound's own octave.
+    expect(cut("lab.clock.onBeat(")).toContain("octave: 3");
   });
 });

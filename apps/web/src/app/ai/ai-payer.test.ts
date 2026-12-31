@@ -2,6 +2,7 @@ import type { FreeStatus } from "@practice-lab/protocol";
 import { describe, expect, it } from "vitest";
 import {
   availability,
+  blockedBy,
   canRun,
   defaultPayer,
   payWithFor,
@@ -314,5 +315,52 @@ describe("payerFor", () => {
       "free",
     );
     expect(payerFor("build", null, canOf({}), true)).toBe("key");
+  });
+});
+
+describe("blockedBy", () => {
+  const why = (
+    kind: "build" | "assist",
+    account: Account | null,
+    saved: Payer | null = null,
+  ) => {
+    const free = account && status(account);
+    const can = availability({ key: false, guest: false, free });
+    return blockedBy(kind, {
+      saved,
+      payer: payerFor(kind, saved, can, true),
+      free,
+      failed: !account,
+    });
+  };
+
+  it("says what is only out of reach for now, before asking for a key", () => {
+    for (const saved of [null, "free"] as const) {
+      expect(why("build", null, saved)).toBe("unread");
+      expect(why("assist", null, saved)).toBe("unread");
+      const spent = { left: [2, 0, 10] as [number, number, number] };
+      expect(why("build", { ...spent, budgetOpen: false }, saved)).toBe(
+        "budget",
+      );
+      expect(why("assist", { ...spent, paused: true }, saved)).toBe("paused");
+    }
+  });
+
+  it("asks for a key once the allowance is used up, also with the shared budget spent", () => {
+    expect(why("build", {})).toBe("key");
+    expect(why("build", { budgetOpen: false })).toBe("key");
+    // Another kind is still free: the message says which is used up.
+    expect(why("build", { left: [0, 0, 5] })).toBe("used-up");
+  });
+
+  it("keeps to what was chosen: a key that isn't there, or credits that ran out", () => {
+    expect(why("build", null, "key")).toBe("key");
+    expect(why("build", { left: [2, 0, 0], paused: true }, "key")).toBe("key");
+    expect(why("build", { left: [2, 0, 0] }, "credits")).toBe("credits");
+  });
+
+  it("says nothing while the allowance is still loading", () => {
+    const loading = { payer: "free", free: null, failed: false } as const;
+    expect(blockedBy("build", { saved: "free", ...loading })).toBeNull();
   });
 });

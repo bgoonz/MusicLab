@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import {
-  COMMAND_ORDER,
-  menuStep,
-  orderCommands,
-  type ToolCommand,
-} from "./commands";
+import { COMMAND_ORDER, orderCommands, type ToolCommand } from "./commands";
 
-const make = (slot: ToolCommand["slot"], label: string = slot): ToolCommand => ({
+const make = (
+  slot: ToolCommand["slot"],
+  label: string = slot,
+): ToolCommand => ({
   slot,
   label,
 });
@@ -43,18 +41,5 @@ describe("orderCommands", () => {
       "export",
       "delete",
     ]);
-  });
-});
-
-describe("menuStep", () => {
-  it("moves through the menu with the arrows, round the ends, and with Home and End", () => {
-    expect(menuStep("ArrowDown", 0, 3)).toBe(1);
-    expect(menuStep("ArrowDown", 2, 3)).toBe(0);
-    expect(menuStep("ArrowUp", 0, 3)).toBe(2);
-    expect(menuStep("ArrowUp", -1, 3)).toBe(2);
-    expect(menuStep("Home", 2, 3)).toBe(0);
-    expect(menuStep("End", 0, 3)).toBe(2);
-    expect(menuStep("a", 0, 3)).toBeNull();
-    expect(menuStep("ArrowDown", -1, 0)).toBeNull();
   });
 });

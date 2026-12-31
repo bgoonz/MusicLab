@@ -275,6 +275,8 @@ export class CreditLedger {
     uid: string;
     paymentIntent: string;
     cents: number;
+    /** Set-aside credit this very refund was matched to, 0 when it wasn't. */
+    matched?: number;
     leeway: number;
     now: number;
   }) {
@@ -299,9 +301,14 @@ export class CreditLedger {
     const waiting = await this.setAsideMicro(refund.uid, refund.now);
     const refunded =
       setAside.reduce((sum, r) => sum + r.amountMicro, 0) - waiting;
-    const match = setAside.find(
-      (r) => Math.abs(r.amountMicro - refunded) <= refund.leeway,
-    );
+    // An earlier request closed by hand and paid back outside Stripe still counts in `waiting`, so what this
+    // refund was matched to is looked at as well.
+    const amounts = [refunded, refund.matched ?? 0].filter((n) => n > 0);
+    const match = amounts
+      .map((amount) =>
+        setAside.find((r) => Math.abs(r.amountMicro - amount) <= refund.leeway),
+      )
+      .find(Boolean);
     if (waiting <= refund.leeway) settled.push(...setAside.map((r) => r.id));
     else if (match) settled.push(match.id);
     for (const id of settled)
@@ -320,8 +327,9 @@ export class CreditLedger {
    * - purchase adds to paid; grant and a positive adjustment add to granted (credit Practice Lab gave);
    * - usage, a negative adjustment (a refund request, a correction) and a refund take from paid
    *   first, then from granted;
-   * - a positive refund (a cancelled automatic refund `…:undo`, a won dispute `…:dispute-won`) puts
-   *   paid credit back. So does a won dispute written before 7 December as an adjustment.
+   * - a positive refund (a cancelled automatic refund `…:undo`) puts paid credit back;
+   * - a won dispute (`…:dispute-won`, an adjustment before 7 December) puts back what its `…:dispute`
+   *   took, into the pools it came from.
    */
   async paidCreditMicro(uid: string): Promise<number> {
     const { results } = await this.db
@@ -332,16 +340,22 @@ export class CreditLedger {
       .all<{ kind: CreditKind; amountMicro: number; ref: string | null }>();
     let paid = 0;
     let granted = 0;
+    /** How much of what each dispute took was paid credit, by the ref its win has. */
+    const disputedPaid = new Map<string, number>();
     for (const { kind, amountMicro, ref } of results ?? []) {
       if (amountMicro < 0) {
         const fromPaid = Math.min(paid, -amountMicro);
         paid -= fromPaid;
         granted = Math.max(0, granted - (-amountMicro - fromPaid));
-      } else if (
-        kind === "purchase" ||
-        kind === "refund" ||
-        (kind === "adjustment" && ref?.endsWith(":dispute-won"))
-      ) {
+        if (ref?.endsWith(":dispute")) disputedPaid.set(`${ref}-won`, fromPaid);
+      } else if (ref?.endsWith(":dispute-won")) {
+        const toPaid = Math.min(
+          amountMicro,
+          disputedPaid.get(ref) ?? amountMicro,
+        );
+        paid += toPaid;
+        granted += amountMicro - toPaid;
+      } else if (kind === "purchase" || kind === "refund") {
         paid += amountMicro;
       } else {
         granted += amountMicro;

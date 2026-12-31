@@ -14,8 +14,11 @@ import {
   oneLine,
   parseHide,
   scoreBeatSeconds,
+  scoreNotes,
   scorePosition,
   wrapLines,
+  type ScoreNote,
+  type ScoreTiming,
 } from "../score-layout";
 
 /** Below this width (px) <lab-score> may put crowded music on several lines. */
@@ -33,18 +36,6 @@ function scoreClef(clef: string | null): Clef {
 /** The <lab-score> element, given the SDK services it uses. */
 export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
   // ---------- <lab-score abc="…" clock start-bar="1" selectable hide="current" layout="line"> ----------
-  interface ScoreNote {
-    /** Index among the score's notes and chords (rests aren't counted). */
-    index: number;
-    /** Measure from 0 within the score. */
-    measure: number;
-    /** Beats from the start of the score. */
-    beat: number;
-    /** Length in beats. */
-    beats: number;
-    /** MIDI numbers sounding (one for a note, several for a chord). */
-    pitches: number[];
-  }
   type ScoreMark = "active" | "good" | "ok" | "bad" | "hint" | "selected";
   const SCORE_MARKS: ScoreMark[] = [
     "active",
@@ -73,7 +64,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       "labels",
     ];
     #renderId = 0;
-    #notes: (ScoreNote & { elements: Element[] })[] = [];
+    #notes: ScoreNote<Element>[] = [];
     #measureElements = new Map<number, Element[]>();
     #marks = new Map<number, { mark: ScoreMark; title?: string }>();
     #selection: { from: number; to: number } | null = null;
@@ -159,7 +150,7 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       return numberAttr(this, "start-bar", 0);
     }
     /** Every note and chord: { index, measure, beat, beats, pitches }. */
-    get notes(): ScoreNote[] {
+    get notes(): Omit<ScoreNote<Element>, "elements">[] {
       return this.#notes.map(({ elements: _e, ...note }) => note);
     }
     get measures() {
@@ -429,18 +420,11 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
 
     /** Work out where each note is in time from abcjs's timing, and which elements draw each measure. */
     #index(tunes: unknown) {
-      type Timing = {
-        type: string;
-        milliseconds: number;
-        millisecondsPerMeasure: number;
-        elements?: Element[][];
-        midiPitches?: { pitch: number; duration?: number }[];
-      };
       const tune = (
         tunes as {
           setUpAudio(): unknown;
           setTiming(bpm: number): void;
-          noteTimings?: Timing[];
+          noteTimings?: ScoreTiming<Element>[];
           getBeatsPerMeasure(): number;
           getMeterFraction(): { num: number; den: number };
         }[]
@@ -453,35 +437,11 @@ export function score({ clock, notation }: Pick<Deps, "clock" | "notation">) {
       // Building the (unused) audio sequence is what gives each timing event its pitches.
       tune.setUpAudio();
       tune.setTiming(60);
-      const events = (tune.noteTimings ?? []).filter((e) => e.type === "event");
-      const sounding = events.filter((e) => e.midiPitches?.length);
-      sounding.forEach((event, i) => {
-        const measures = event.milliseconds / event.millisecondsPerMeasure;
-        const nextEvent = events.find(
-          (e) => e.milliseconds > event.milliseconds,
-        );
-        const endMs =
-          nextEvent?.milliseconds ??
-          event.milliseconds +
-            (event.midiPitches?.[0]?.duration ?? 0.25) *
-              event.millisecondsPerMeasure;
-        const elements = (event.elements ?? []).flat();
-        this.#notes.push({
-          index: i,
-          measure: Math.floor(measures + 1e-6),
-          beat: Math.round(measures * this.#beatsPerMeasure * 1000) / 1000,
-          beats:
-            Math.round(
-              ((endMs - event.milliseconds) / event.millisecondsPerMeasure) *
-                this.#beatsPerMeasure *
-                1000,
-            ) / 1000,
-          pitches: (event.midiPitches ?? []).map((p) => p.pitch),
-          elements,
-        });
-      });
+      const timings = tune.noteTimings ?? [];
+      this.#notes = scoreNotes(timings, this.#beatsPerMeasure);
       // Measures, by the timing of what's in them (rests included), so anchors match the music.
-      for (const event of events) {
+      for (const event of timings) {
+        if (event.type !== "event") continue;
         const measure = Math.floor(
           event.milliseconds / event.millisecondsPerMeasure + 1e-6,
         );

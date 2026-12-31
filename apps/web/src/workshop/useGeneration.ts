@@ -20,6 +20,7 @@ import {
   forgetBuildRun,
   heldRuns,
   holdRun,
+  reopenBuild,
   startBuild,
   type BuildEntry,
 } from "../services/ai/build-history";
@@ -42,11 +43,12 @@ import {
 } from "../services/ai/paused-build";
 import { reportFunnelOnce } from "../services/analytics/funnel";
 import {
+  STILL_UNSAVED_TEXT,
   UNKEPT_TEXT,
   UNSAVED_TEXT,
   clearUnsavedBuild,
   keepUnsavedBuild,
-  loadUnsavedBuild,
+  loadUnsavedBuilds,
   saveWithRetry,
   type UnsavedBuild,
 } from "../services/ai/unsaved-build";
@@ -56,7 +58,7 @@ import {
 } from "../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "../app/credits/checkout-measurement-deps";
 import { lookUpOrder } from "../services/credits/billing";
-import { FREE_API } from "../services/ai/generation";
+import { FREE_API, type ToolGenerator } from "../services/ai/generation";
 import { funnelConnected } from "../services/analytics/funnel";
 import { CREDITS_SHORT_CODE } from "@practice-lab/protocol";
 import { failureReason, reportFunnel } from "../services/analytics/funnel";
@@ -71,6 +73,7 @@ import type { GenerationState } from "./AiBar";
 import { costsSoFar } from "./run-cost";
 import { DEFAULT_MODEL } from "@practice-lab/generator";
 import {
+  cantSend,
   isAuto,
   modelFields,
   choiceFields,
@@ -132,7 +135,9 @@ export function useGeneration(deps: GenerationDeps) {
   // The Worker request that's running, so Cancel also stops it there after its stream broke.
   const running = useRef<{
     runId: string;
-    cancel?: (runId: string) => Promise<void>;
+    historyId: string;
+    cancel?: ToolGenerator["cancelRun"];
+    status?: ToolGenerator["runStatus"];
   } | null>(null);
   const cancelledAt = useRef(-Infinity);
   // Whether the Workshop is still open: a build can finish after the musician has left it.
@@ -143,8 +148,30 @@ export function useGeneration(deps: GenerationDeps) {
       mounted.current = false;
     };
   }, []);
-  // A finished build whose save failed (E-2), for Save again; also kept on the device.
-  const unsaved = useRef<UnsavedBuild | null>(null);
+  // Finished builds whose save failed (E-2), for Save again, oldest first; also kept on the device.
+  const unsaved = useRef<UnsavedBuild[]>([]);
+  /** The one Save again and Discard are about: the newest. */
+  const waiting = () => unsaved.current.at(-1);
+  const forgetUnsaved = (historyId: string) => {
+    unsaved.current = unsaved.current.filter(
+      (kept) => kept.run.historyId !== historyId,
+    );
+    clearUnsavedBuild(user.id, historyId);
+  };
+  // Another build ran since: whatever became of it, the one that waits is offered again.
+  useEffect(() => {
+    const kept = waiting();
+    if (state.busy || state.unsaved || !kept) return;
+    setState((s) =>
+      s.busy || s.unsaved
+        ? s
+        : {
+            ...s,
+            unsaved: true,
+            unsavedMessage: STILL_UNSAVED_TEXT(kept.result.tool.manifest.title),
+          },
+    );
+  }, [state.busy, state.unsaved]);
   const last = useRef<{
     request: GenerateRequest;
     label: string;
@@ -200,8 +227,17 @@ export function useGeneration(deps: GenerationDeps) {
       setState({ busy: false, error: tooLong });
       return;
     }
+    const offline = cantSend();
+    if (offline) {
+      setState({
+        busy: false,
+        error: offline,
+        ...(carryOn ? { paused: true } : {}),
+      });
+      return;
+    }
     // It's running again. A failure below puts it back.
-    if (carryOn) clearPausedBuild(user.id);
+    if (carryOn) clearPausedBuild(user.id, carryOn.path);
     abort.current?.abort();
     const previous = running.current;
     if (previous?.cancel) void previous.cancel(previous.runId);
@@ -266,7 +302,9 @@ export function useGeneration(deps: GenerationDeps) {
     running.current = runId
       ? {
           runId,
-          ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
+          historyId: history.id,
+          cancel: generator.cancelRun,
+          status: generator.runStatus,
         }
       : null;
     analytics.count("gen_started");
@@ -328,6 +366,8 @@ export function useGeneration(deps: GenerationDeps) {
         analytics.count("gen_cost_micro_usd", result.usage.cost * 1e6);
       if (request.mode !== "repair" && request.images?.length)
         deps.picturesUsed?.(request.images);
+      // It's made: Cancel has nothing to stop there any more, and must not collect it a second time.
+      running.current = null;
       await deliver(result, {
         ...(runId ? { runId } : {}),
         mode: request.mode,
@@ -371,7 +411,11 @@ export function useGeneration(deps: GenerationDeps) {
         isCreditsStop(error.code)
           ? pausedFrom(
               { request, label, attempt, basedOn, review, step },
-              error.code === CREDITS_SHORT_CODE ? (runId ?? resume) : resume,
+              error.code === CREDITS_SHORT_CODE
+                ? error.resumable
+                  ? (runId ?? resume)
+                  : undefined
+                : resume,
               error.code as PausedBuild["code"],
               startedOn,
             )
@@ -426,6 +470,37 @@ export function useGeneration(deps: GenerationDeps) {
         if (signal.aborted) throw error;
       }
     }
+  }
+
+  /**
+   * Tell the Worker to stop a request that was cancelled here. When it had already finished, the tool was
+   * counted or charged, so it is collected after all. When the Worker can't be told (offline), the build
+   * stays in the history as running: asked again once back online, or collected when the Workshop next opens.
+   */
+  async function stopThere(run: NonNullable<typeof running.current>) {
+    if (!run.cancel) return;
+    const owner = user.id;
+    // The request here ends first: it says "Cancelled." and lets go of the bar.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    let reopened = false;
+    for (let tries = 20; (await run.cancel(run.runId)) === null; tries--) {
+      reopened = Boolean(reopenBuild(owner, run.historyId));
+      if (!reopened || tries === 0) return;
+      await backOnline();
+    }
+    // It answers "stopped" for one that is just being settled, so look at what became of it.
+    for (let again = 4; again > 0; again--) {
+      const now = await run.status?.(run.runId).catch(() => null);
+      if (now?.status === "done") {
+        const entry = reopenBuild(owner, run.historyId);
+        if (entry?.run && mounted.current)
+          await latest.current.collect({ ...entry, run: entry.run });
+        return;
+      }
+      if (now && now.status !== "running") break;
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+    if (reopened) finishBuild(owner, run.historyId, { status: "cancelled" });
   }
 
   /** Save a finished result, show it, and watch it start (fixing errors it reports). */
@@ -487,17 +562,21 @@ export function useGeneration(deps: GenerationDeps) {
       report.failed("save", "none");
       // E-2: the build was made, and maybe paid for: keep it on this device and offer Save again.
       // It's offered on the page it was asked for on, wherever the musician is by now.
-      const { images: _images, ...kept } = run;
+      const { images: _images, ...rest } = run;
       const page = run.startedOn ?? location.pathname;
-      unsaved.current = {
+      const kept: UnsavedBuild = {
         result,
-        run: kept,
+        run: rest,
         page,
         keptAt: Date.now(),
       };
-      const error = keepUnsavedBuild(owner, unsaved.current)
-        ? UNSAVED_TEXT
-        : UNKEPT_TEXT;
+      unsaved.current = [
+        ...unsaved.current.filter(
+          (other) => other.run.historyId !== run.historyId,
+        ),
+        kept,
+      ];
+      const error = keepUnsavedBuild(owner, kept) ? UNSAVED_TEXT : UNKEPT_TEXT;
       finishBuild(owner, run.historyId, {
         status: "failed",
         error,
@@ -511,18 +590,15 @@ export function useGeneration(deps: GenerationDeps) {
       });
       return;
     }
-    // Saved at last: nothing waits for Save again any more.
-    if (unsaved.current) {
-      unsaved.current = null;
-      clearUnsavedBuild(owner);
-    }
+    // Saved at last: this one doesn't wait for Save again any more. Another that does goes on waiting.
+    if (unsaved.current.some((kept) => kept.run.historyId === run.historyId))
+      forgetUnsaved(run.historyId);
     if (run.runId) rememberBuildRun(saved.manifest.id, run.runId);
     const linked =
       run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
     // A paused build on the page this one was started from is replaced by it; one paused on another
     // page is still that page's to carry on.
-    if (run.startedOn !== undefined && loadPausedBuild(owner, run.startedOn))
-      clearPausedBuild(owner);
+    if (run.startedOn !== undefined) clearPausedBuild(owner, run.startedOn);
     const apart =
       elsewhere && location.pathname !== `/t/${saved.manifest.id}/edit`;
     setState((s) => ({
@@ -580,7 +656,9 @@ export function useGeneration(deps: GenerationDeps) {
     const releaseRun = holdRun(entry.run.id);
     running.current = {
       runId: entry.run.id,
-      ...(generator.cancelRun ? { cancel: generator.cancelRun } : {}),
+      historyId: entry.id,
+      cancel: generator.cancelRun,
+      status: generator.runStatus,
     };
     setState({
       busy: true,
@@ -595,6 +673,7 @@ export function useGeneration(deps: GenerationDeps) {
         result: toolResult,
         signal: controller.signal,
       });
+      running.current = null;
       await deliver(result, {
         mode: entry.mode,
         ...entry.run,
@@ -629,7 +708,16 @@ export function useGeneration(deps: GenerationDeps) {
         error.code === CREDITS_SHORT_CODE
           ? runningBuild(user.id, entry.run.id)
           : null;
-      if (kept) savePausedBuild(user.id, { ...kept, pausedAt: Date.now() });
+      if (kept) {
+        const { resumeRunId, ...afresh } = kept;
+        savePausedBuild(user.id, {
+          ...afresh,
+          ...(resumeRunId && (error as ServerError).resumable
+            ? { resumeRunId }
+            : {}),
+          pausedAt: Date.now(),
+        });
+      }
       // Not when a newer request replaced it: that one owns the bar now.
       if (abort.current === controller)
         setState({
@@ -680,8 +768,8 @@ export function useGeneration(deps: GenerationDeps) {
         `${location.pathname}${cleaned ? `?${cleaned}` : ""}${location.hash}`,
       );
     }
-    const kept = loadUnsavedBuild(user.id, location.pathname);
-    unsaved.current = kept;
+    unsaved.current = loadUnsavedBuilds(user.id, location.pathname);
+    const kept = waiting();
     if (kept)
       setState((s) =>
         s.busy ? s : { busy: false, unsaved: true, error: UNSAVED_TEXT },
@@ -695,12 +783,24 @@ export function useGeneration(deps: GenerationDeps) {
               busy: false,
               paused: true,
               error:
-                paused.code === CREDITS_SHORT_CODE
+                paused.code === CREDITS_SHORT_CODE && paused.resumeRunId
                   ? "There weren't enough credits left to finish this build. Add credits, then Continue: it carries on from where it stopped."
                   : "This build needs more credits than you have. Add credits, then Continue.",
             },
       );
   }, [user.id]);
+
+  // Back from Checkout with credits bought: Stripe's word to the Worker can come seconds later, and until
+  // the page knows of them Continue would only say there are none.
+  const refreshFree = ai.refreshFree;
+  useEffect(() => {
+    if (new URLSearchParams(returnSearch.current).get("credits") !== "bought")
+      return;
+    const timers = [2_000, 6_000, 15_000, 40_000].map((ms) =>
+      setTimeout(refreshFree, ms),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [refreshFree]);
 
   // Once AI is ready: anything left to collect from before a reload (only Worker requests have one).
   const collected = useRef<string | null>(null);
@@ -808,7 +908,7 @@ export function useGeneration(deps: GenerationDeps) {
       cancelledAt.current = Date.now();
       // After its stream broke the Worker keeps going: tell it to stop too.
       const run = running.current;
-      if (run?.cancel) void run.cancel(run.runId);
+      if (run) void stopThere(run);
     },
     /**
      * Carry on with the build that ran short of credits: from its saved draft when the Worker still
@@ -820,6 +920,8 @@ export function useGeneration(deps: GenerationDeps) {
       // Nothing can run yet (the AI status is still loading, or no way to pay is set up): ask, and
       // keep the paused build for the next press instead of throwing it away.
       if (!ai.toolGenerator(kindOf(paused.request.mode))) {
+        // Credits bought a moment ago may not have been counted yet when the page looked.
+        ai.refreshFree();
         ai.askForAi();
         return;
       }
@@ -836,27 +938,27 @@ export function useGeneration(deps: GenerationDeps) {
     },
     /** Save the build whose save failed again (E-2). */
     saveAgain: () => {
-      const kept = unsaved.current;
+      const kept = waiting();
       if (!kept || abort.current) return;
       setState({ busy: false, unsaved: true, saving: true });
       void deliver(kept.result, kept.run).catch((error: unknown) =>
         setState({
           busy: false,
           // Saved, then a later step failed: nothing is left to save again.
-          unsaved: Boolean(unsaved.current),
+          unsaved: unsaved.current.includes(kept),
           error: friendlyError((error as Error).message),
         }),
       );
     },
     /** Throw away the build whose save failed, after the musician said so. */
     discardUnsaved: () => {
-      unsaved.current = null;
-      clearUnsavedBuild(user.id);
+      const kept = waiting();
+      if (kept) forgetUnsaved(kept.run.historyId);
       setState({ busy: false });
     },
     /** Forget the paused build. */
     discardPaused: () => {
-      clearPausedBuild(user.id);
+      clearPausedBuild(user.id, location.pathname);
       setState({ busy: false });
     },
     /** Stop the free run that's already going and start the request that was just refused. */
@@ -876,6 +978,18 @@ export function useGeneration(deps: GenerationDeps) {
     },
   };
 }
+
+/** When the connection is back; on one that is up in name only, a while later. */
+const backOnline = () =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", done);
+      resolve();
+    };
+    const timer = navigator.onLine ? setTimeout(done, 15_000) : undefined;
+    window.addEventListener("online", done);
+  });
 
 /** The tool in a finished run's final event (GET /free/run/:id). */
 function toolResult(event: unknown): GenerateResult | undefined {

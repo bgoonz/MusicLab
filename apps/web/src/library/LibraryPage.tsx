@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { Sentence } from "../app/text/RichText";
 import { AppHome } from "./home/AppHome";
 import { DailyFive } from "./home/HomeSections";
@@ -15,12 +16,13 @@ import { AiOptions } from "../app/ai/AiOptions";
 import { AiUsage } from "../app/ai/free-ai";
 import { MoveBanner } from "../app/account/move-to-account";
 import { shareImage, usePageMeta } from "../app/page-meta";
+import { useBlocking } from "../community/blocking";
 import { useServices } from "../app/services";
 import { useAiOff, useBetaShown, useUserSettings } from "../app/settings/settings";
 import {
   suggestPublished,
   sweepOrphansOnce,
-  type PublishedTool,
+  type CommunityCard,
 } from "../services/community/community";
 import {
   APP_HOME_DESCRIPTION,
@@ -140,7 +142,7 @@ export function LibraryPage() {
                 onChange={(event) => setPrompt(event.target.value)}
                 onPaste={pictures.onPaste}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (isEnter(event) && !event.shiftKey) {
                     event.preventDefault();
                     build();
                   }
@@ -299,7 +301,8 @@ function TemplateSuggestion({
 /** Before building: published tools that already look like the request, to try first. */
 function CommunitySuggestions({ request }: { request: string }) {
   const { community } = useServices();
-  const [published, setPublished] = useState<PublishedTool[] | null>(null);
+  const { isBlocked } = useBlocking();
+  const [published, setPublished] = useState<CommunityCard[] | null>(null);
   const [debounced, setDebounced] = useState(request);
   useEffect(() => {
     const timer = setTimeout(() => setDebounced(request), 400);
@@ -308,11 +311,16 @@ function CommunitySuggestions({ request }: { request: string }) {
   useEffect(() => {
     if (published !== null || debounced.trim().length < 6) return;
     void community
-      .list()
+      .cards()
       .then(setPublished)
       .catch(() => setPublished([]));
   }, [community, debounced, published]);
-  const found = published ? suggestPublished(published, debounced) : [];
+  const found = published
+    ? suggestPublished(
+        published.filter((tool) => !isBlocked(tool.ownerId)),
+        debounced,
+      )
+    : [];
   if (!found.length) return null;
   return (
     <p className={c("small")} data-testid="community-suggestions">

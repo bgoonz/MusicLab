@@ -10,6 +10,7 @@ import { hasVideoResources } from "../services/tools/youtube-library";
 import { templateSource } from "../library/templates/templates";
 import { ToolFrame } from "../sandbox/ToolFrame";
 import {
+  countedTime,
   drillSettings,
   formatSeconds,
   joinResults,
@@ -17,7 +18,9 @@ import {
   missingDrillMessage,
   newSession,
   newSessionId,
+  percentRight,
   routineSessions,
+  skipsDrill,
   suggestPickUp,
   type DrillOutcome,
   type DrillSource,
@@ -41,7 +44,12 @@ import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Field, Notice, PageHeader } from "../ui";
 import styles from "./PlayRoutinePage.module.css";
-import { recapFrom, sendRecap } from "../services/practice/shared-routines";
+import {
+  recapFrom,
+  sendRecap,
+  sharingStopped,
+} from "../services/practice/shared-routines";
+import { chime, readyChime } from "./chime";
 import { deliverRecap, recapMissed } from "./deliver-recap";
 import {
   finishPractice,
@@ -51,7 +59,6 @@ import {
 import { rememberOpened } from "../services/tools/recent";
 import { FREE_API } from "../services/ai/generation";
 import { feel } from "../services/sound/haptics";
-import { preferPlayback } from "../services/sound/audio-session";
 import {
   NotFoundPage,
   PageLoadFailed,
@@ -60,6 +67,7 @@ import {
   useSlow,
 } from "../app/load";
 import { ActionError, useAction, useSignIn } from "../app/interaction/action";
+import { CopyButton } from "../app/interaction/CopyButton";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
@@ -67,6 +75,7 @@ import { showNotice } from "../app/interaction/undo";
 import {
   clearRoutineProgress,
   loadRoutineProgress,
+  proofTokenOf,
   saveRoutineProgress,
   type RoutineProgress,
 } from "../services/practice/routine-progress";
@@ -74,30 +83,6 @@ import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
 import { routineScene } from "../art/pages";
 
 const c = classes(styles);
-
-/** A short, quiet two-note chime from the app itself, when a drill's time is up. */
-function chime() {
-  try {
-    // Heard with the silent switch on, like the tools' sound.
-    preferPlayback();
-    const context = new AudioContext();
-    for (const [i, frequency] of [880, 1318.5].entries()) {
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-      const start = context.currentTime + i * 0.18;
-      osc.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.6);
-      osc.connect(gain).connect(context.destination);
-      osc.start(start);
-      osc.stop(start + 0.65);
-    }
-    window.setTimeout(() => void context.close(), 1500);
-  } catch {
-    // No audio: the banner is enough.
-  }
-}
 
 /** The storage a routine is played from (Services, or this device's while signed in). */
 type Home = Pick<Services, "routines" | "sessions" | "tools" | "progress"> & {
@@ -163,6 +148,8 @@ export function PlayRoutinePage() {
   const [unsent, setUnsent] = useState<{
     endedAt: number;
     message: string;
+    /** The teacher isn't sharing the routine any more: trying again doesn't help. */
+    stopped?: boolean;
   } | null>(null);
   const { signIn, error: signInError } = useSignIn();
   const { theme } = useTheme();
@@ -227,10 +214,13 @@ export function PlayRoutinePage() {
     seconds: number;
     scores: number;
   } | null>(null);
-  const proofToken = useRef<string | undefined>(undefined);
+  const proofToken = useRef<{ token: string; at: number } | undefined>(
+    undefined,
+  );
+  /** The Worker had a start token but gave no code for it. */
+  const [noProof, setNoProof] = useState(false);
   /** The code asked for at the last finish, until it comes. */
   const proofAsked = useRef<Promise<typeof proof> | null>(null);
-  const [copied, setCopied] = useState(false);
   const chimed = useRef(new Set<number>());
   const shownRoutine = useRef<string | undefined>(undefined);
   // The routine in progress is kept on this device as it goes (D-3): a reload picks it up again.
@@ -265,9 +255,12 @@ export function PlayRoutinePage() {
         sessionId.current = kept?.sessionId ?? newSessionId();
         if (found.drills.length && !kept) analytics.count("routine_started");
         if (found.sharedFrom && !user.isGuest && !proofStart.current) {
-          // After a reload, the one from when it was opened: a new one would count only from here.
-          const token = kept?.proofToken
-            ? Promise.resolve(kept.proofToken)
+          // After a reload, the one from when it was opened: a new one would count only from here. Not one too old
+          // to be signed by the end.
+          const earlier = kept ? proofTokenOf(kept) : undefined;
+          const at = earlier?.at ?? Date.now();
+          const token = earlier
+            ? Promise.resolve(earlier.token)
             : auth
                 .idToken()
                 .then((idToken) =>
@@ -276,7 +269,7 @@ export function PlayRoutinePage() {
                 .catch(() => null);
           proofStart.current = token;
           void token.then((got) => {
-            proofToken.current = got ?? undefined;
+            proofToken.current = got ? { token: got, at } : undefined;
           });
         }
         setSeconds(found.drills.map(() => 0));
@@ -446,9 +439,19 @@ export function PlayRoutinePage() {
   useEffect(() => {
     if (timeUp && phase === "practice" && !chimed.current.has(index)) {
       chimed.current.add(index);
-      chime();
+      void chime();
     }
   }, [timeUp, index, phase]);
+
+  // Any press here lets the chime sound later; the tool's own presses are in its frame, and don't count for this page.
+  useEffect(() => {
+    window.addEventListener("click", readyChime, true);
+    window.addEventListener("keydown", readyChime, true);
+    return () => {
+      window.removeEventListener("click", readyChime, true);
+      window.removeEventListener("keydown", readyChime, true);
+    };
+  }, []);
 
   const keep = useRef(() => {});
   keep.current = () => {
@@ -471,7 +474,12 @@ export function PlayRoutinePage() {
       sendToTeacher,
       ...(unsent ? { unsentEndedAt: unsent.endedAt } : {}),
       ...(proof ? { proof } : {}),
-      ...(proofToken.current ? { proofToken: proofToken.current } : {}),
+      ...(proofToken.current
+        ? {
+            proofToken: proofToken.current.token,
+            proofTokenAt: proofToken.current.at,
+          }
+        : {}),
     };
     // A full or blocked store: say so once, and practice goes on (it just won't survive a reload).
     if (!saveRoutineProgress(owner.current, progress) && !toldFull.current) {
@@ -533,6 +541,7 @@ export function PlayRoutinePage() {
     setSendToTeacher(false);
     setUnsent(null);
     setProof(null);
+    setNoProof(false);
     proofAsked.current = null;
     setTimer(READY_TIMER);
     startedAt.current = Date.now();
@@ -585,16 +594,16 @@ export function PlayRoutinePage() {
       title: toolAt(i)?.manifest.title ?? d.title,
       source: d.source,
       plannedMinutes: d.minutes,
-      seconds: Math.round(seconds[i] ?? 0),
-      skipped: skippedNow.has(d.id) || (seconds[i] ?? 0) < 1,
+      ...countedTime(seconds[i] ?? 0, skippedNow.has(d.id)),
       result: results[d.id] ?? null,
       ...(reviews[i]?.length
         ? { reviewed: reviews[i]!.map((item) => item.item) }
         : {}),
     }));
 
-  function advance(skip: boolean) {
+  function advance(skipPressed: boolean) {
     if (!routine || !drill) return;
+    const skip = skipPressed && skipsDrill(spent);
     // A step done (not skipped): a success tap you can feel in the app (services/sound/haptics.ts).
     if (!skip) feel("done");
     const nextSkipped = skip ? new Set(skipped).add(drill.id) : skipped;
@@ -618,6 +627,7 @@ export function PlayRoutinePage() {
     setPhase("recap");
     // More practice after a recap that didn't arrive: the session ends later than it said.
     setUnsent((now) => now && { ...now, endedAt: endedAt() });
+    setNoProof(false);
     if (routine?.sharedFrom && proofStart.current) {
       const list = outcomes(skippedNow);
       const total = list.reduce((sum, o) => sum + o.seconds, 0);
@@ -635,6 +645,7 @@ export function PlayRoutinePage() {
             routine.title,
             scores,
           );
+          if (!done && proofAsked.current === asked) setNoProof(true);
           if (!done || done.seconds < (proof?.seconds ?? 0)) return null;
           const made = { ...done, scores: scores.length };
           if (proofAsked.current === asked) setProof(made);
@@ -670,6 +681,18 @@ export function PlayRoutinePage() {
       }
       const teacher = routine.sharedFrom;
       if (send && teacher && db && !user.isGuest) {
+        // Offline the recap waits with the session: it can't be looked up, and mustn't wait for the answer.
+        if (sent && (await sharingStopped(db, teacher.id))) {
+          setUnsent({
+            endedAt: session.endedAt,
+            message: t(
+              "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.",
+              { teacher: teacher.ownerName },
+            ),
+            stopped: true,
+          });
+          return;
+        }
         // The code may still be on its way when Save is pressed at once.
         const signed =
           (await Promise.race([
@@ -740,14 +763,11 @@ export function PlayRoutinePage() {
                 </span>
               </div>
               {o.result?.summary && <p>{o.result.summary}</p>}
-              {o.result?.attempts ? (
+              {percentRight(o.result) !== null && (
                 <p className={c("muted small")}>
-                  {Math.round(
-                    ((o.result.correct ?? 0) / o.result.attempts) * 100,
-                  )}
-                  % right
+                  {percentRight(o.result)}% right
                 </p>
-              ) : null}
+              )}
               {o.reviewed?.length && !o.skipped ? (
                 <p className={c("small")} data-testid="reviewed">
                   Brought back: {o.reviewed.join(", ")}.{" "}
@@ -768,7 +788,11 @@ export function PlayRoutinePage() {
                           <>None of them missed this time. </>
                         ) : null}
                         {known.length ? (
-                          <>Moved up a box: {known.join(", ")}.</>
+                          <>
+                            {t("Got right: {items}.", {
+                              items: known.join(", "),
+                            })}
+                          </>
                         ) : null}
                       </>
                     );
@@ -811,7 +835,10 @@ export function PlayRoutinePage() {
             />
             {user.isGuest
               ? `Sign in to send this recap to ${routine.sharedFrom.ownerName}`
-              : `Send this recap to ${routine.sharedFrom.ownerName} (drill titles, time, results and your note; not your saved progress)`}
+              : t(
+                  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)",
+                  { teacher: routine.sharedFrom.ownerName },
+                )}
           </label>
         )}
         {routine.sharedFrom && user.isGuest && services.auth.canSignIn && (
@@ -842,19 +869,16 @@ export function PlayRoutinePage() {
               <code className={c("proof-code")}>
                 {proof.code.slice(0, 24)}…
               </code>
-              <button
-                type="button"
-                onClick={() =>
-                  void navigator.clipboard
-                    .writeText(proof.code)
-                    .then(() => setCopied(true))
-                    .catch(() => {})
-                }
-              >
-                {copied ? "Copied" : "Copy code"}
-              </button>
+              <CopyButton text={proof.code} />
             </div>
           </div>
+        )}
+        {routine.sharedFrom && !proof && noProof && (
+          <p className={c("muted small")} data-testid="no-completion-code">
+            {t(
+              "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.",
+            )}
+          </p>
         )}
         <div className={c("row")}>
           <Button
@@ -900,14 +924,16 @@ export function PlayRoutinePage() {
             data-testid="recap-unsent"
             action={
               <span className={c("row")}>
-                <Button
-                  size="sm"
-                  data-testid="resend-recap"
-                  disabled={saving.busy}
-                  onClick={() => void save(true)}
-                >
-                  {t("Try again")}
-                </Button>
+                {!unsent.stopped && (
+                  <Button
+                    size="sm"
+                    data-testid="resend-recap"
+                    disabled={saving.busy}
+                    onClick={() => void save(true)}
+                  >
+                    {t("Try again")}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   disabled={saving.busy}

@@ -108,9 +108,9 @@ export function isTemporaryStatus(status: number): boolean {
   return status === 408 || status === 429 || (status >= 500 && status !== 501);
 }
 
-/** A browser's, Node's or the Workers runtime's words for a request that got no answer. */
+/** A browser's, Node's, the Workers runtime's or Firebase's words for a request that got no answer. */
 export const NETWORK_FAILURE =
-  /load failed|failed to fetch|fetch failed|networkerror|network connection (?:was )?lost|internet connection appears to be offline|network request failed/i;
+  /load failed|failed to fetch|fetch failed|networkerror|network connection (?:was )?lost|internet connection appears to be offline|network[- ]request[- ]failed/i;
 
 const TEMPORARY_CODES =
   /^(?:(?:auth|firestore)\/)?(?:unavailable|deadline-exceeded|network-request-failed)$/;

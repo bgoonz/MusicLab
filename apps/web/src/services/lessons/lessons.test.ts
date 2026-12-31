@@ -5,6 +5,7 @@ import {
   IndexedDbLessonRepository,
   applyDigest,
   replacesOwnWork,
+  writtenSince,
   applyLessonEdit,
   changeLesson,
   newLesson,
@@ -112,6 +113,45 @@ describe("lessons", () => {
     expect(replacesOwnWork(lesson)).toBe(false);
     expect(replacesOwnWork({ ...lesson, notes: "Mine" })).toBe(true);
     expect(replacesOwnWork(applyDigest(lesson, digest))).toBe(true);
+  });
+
+  it("knows what was written while the AI was busy, but not a tick or a tool, which stay", () => {
+    const asked = applyDigest(
+      newLesson({
+        ownerId: "me",
+        transcript: "We worked on thirds.",
+        lessonDate: "2026-12-30",
+      }),
+      digest,
+    );
+    const [first, second] = asked.plan as [
+      (typeof asked.plan)[0],
+      (typeof asked.plan)[0],
+    ];
+    expect(writtenSince(asked, asked)).toBe(false);
+    expect(writtenSince(asked, { ...asked, title: "Other" })).toBe(false);
+    expect(
+      writtenSince(asked, {
+        ...asked,
+        plan: [
+          { ...first, title: "Renamed", toolId: "t1" },
+          { ...second, done: true },
+        ],
+      }),
+    ).toBe(false);
+    expect(writtenSince(asked, { ...asked, notes: "Mine" })).toBe(true);
+    expect(
+      writtenSince(asked, {
+        ...asked,
+        plan: [first, { ...second, minutes: 15 }],
+      }),
+    ).toBe(true);
+    expect(
+      writtenSince(asked, {
+        ...asked,
+        plan: [...asked.plan, { ...first, id: "added" }],
+      }),
+    ).toBe(true);
   });
 
   it("saves per owner, newest lesson first", async () => {

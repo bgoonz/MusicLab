@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-change-minute",
-    "version": 12,
+    "version": 13,
     "sdkVersion": "0",
     "title": "Chord-Change Minute",
     "permissions": ["microphone"],
@@ -547,7 +547,8 @@
   });
 
   /**
-   * Practice my weakest pair: the instrument's saved pair with the lowest best, as { chords, seconds, best }.
+   * Practice my weakest pair: the instrument's saved pair with the fewest changes a minute at its best,
+   * as { chords, seconds, best }.
    * Only once at least two pairs have a best, so there is something to compare.
    */
   function weakestPair(records, instrument) {
@@ -556,10 +557,13 @@
         key.endsWith(` · ${instrument}`) && Number.isFinite(record?.best),
     );
     if (pairs.length < 2) return null;
+    const parts = (key) => /^(.+) ↔ (.+) · (\d+) s · /.exec(key) ?? [];
+    // The times differ (30 seconds to 2 minutes), so the pairs are compared by their pace.
+    const pace = ([key, record]) => record.best / Number(parts(key)[3] ?? 60);
     const [key, record] = pairs.reduce((low, pair) =>
-      pair[1].best < low[1].best ? pair : low,
+      pace(pair) < pace(low) ? pair : low,
     );
-    const [, a, b, seconds] = /^(.+) ↔ (.+) · (\d+) s · /.exec(key) ?? [];
+    const [, a, b, seconds] = parts(key);
     return a ? { chords: [a, b], seconds, best: record.best } : null;
   }
   function showWeakest() {
@@ -567,7 +571,7 @@
     $("weakest").hidden = !weakest;
     if (weakest)
       $("weakest").textContent =
-        `Practice my weakest pair: ${weakest.chords.join(" ↔ ")} (best ${weakest.best})`;
+        `Practice my weakest pair: ${weakest.chords.join(" ↔ ")} (best ${weakest.best} in ${format(Number(weakest.seconds))})`;
   }
   $("weakest").addEventListener("click", () => {
     const weakest = weakestPair(records, select.instrument.value);
@@ -856,9 +860,22 @@
     lab.sound.click(time, { ...CLICK, accent: beat === 0 }),
   );
 
+  /** When a minute last ran out. The Space meant for its last change doesn't press Start and clear the count. */
+  let endedAt = -Infinity;
+  const LATE_KEY_MS = 1500;
+  function ignoreLate(event) {
+    if (
+      ["Enter", " "].includes(event.key) &&
+      performance.now() - endedAt < LATE_KEY_MS
+    )
+      event.preventDefault();
+  }
+  document.addEventListener("keydown", ignoreLate, true);
+  document.addEventListener("keyup", ignoreLate, true);
   function finish() {
     if (!running) return;
     running = false;
+    endedAt = performance.now();
     run++;
     clearInterval(timer);
     lab.clock.stop();

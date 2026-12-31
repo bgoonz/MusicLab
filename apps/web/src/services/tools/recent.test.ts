@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { forgetOpened, openCounts, rememberOpened } from "./recent";
+import {
+  forgetOpened,
+  openCounts,
+  recentTools,
+  rememberOpened,
+  restoreOpened,
+} from "./recent";
 
 const store = new Map<string, string>();
 vi.stubGlobal("localStorage", {
@@ -33,6 +39,19 @@ describe("open counts", () => {
     rememberOpened("cy", "/t/scales", "Scales", 1_000);
     forgetOpened("cy", "/t/scales");
     expect(openCounts("cy").has("/t/scales")).toBe(false);
+  });
+
+  it("Undo of a deletion puts a tool back in its place, with its count", () => {
+    rememberOpened("eve", "/t/drone", "Drone", 1_000);
+    rememberOpened("eve", "/t/scales", "Scales", 2_000);
+    rememberOpened("eve", "/t/scales", "Scales", 3_000);
+    rememberOpened("eve", "/t/looper", "Looper", 4_000);
+    const before = recentTools("eve");
+    const forgotten = forgetOpened("eve", "/t/scales");
+    expect(recentTools("eve")).toHaveLength(2);
+    restoreOpened("eve", "/t/scales", forgotten);
+    expect(recentTools("eve")).toEqual(before);
+    expect(openCounts("eve").get("/t/scales")).toBe(2);
   });
 });
 

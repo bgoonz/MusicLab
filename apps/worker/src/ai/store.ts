@@ -237,10 +237,29 @@ export class FreeStore {
     return { ok: true };
   }
 
-  /** Whether this run still holds the user's slot. A newer request can take it. */
+  /** Every account's results past their day (the daily cron). */
+  async sweepRunResults(now: number) {
+    await this.db
+      .prepare("DELETE FROM run_results WHERE started_at < ?")
+      .bind(now - RUN_RESULT_KEEP_MS)
+      .run();
+  }
+
+  /**
+   * The account is being deleted: what the AI made for it goes at once. One still running keeps its row, which is
+   * how it is told to stop; it goes when the app asks again, or with the daily sweep.
+   */
+  async forgetRunResults(uid: string) {
+    await this.db
+      .prepare("DELETE FROM run_results WHERE uid = ? AND status <> 'running'")
+      .bind(uid)
+      .run();
+  }
+
   /**
    * Run results (migration 0015): what happened to a request, by the run id the app sent, so a result
-   * survives the browser's stream breaking. Older than RUN_RESULT_KEEP_MS, they're removed. A cancel
+   * survives the browser's stream breaking. Older than RUN_RESULT_KEEP_MS, they're removed: here for the
+   * account that asks again, and every day for everyone (`sweepRunResults`). A cancel
    * that came first (cancelRunResult) stays, so the run stops at its first check.
    */
   async startRunResult(uid: string, runId: string, paid: boolean, now: number) {
@@ -320,6 +339,17 @@ export class FreeStore {
     return result.meta.changes > 0;
   }
 
+  /** How many of the account's runs since `since` ended without a result and were charged to the budget. */
+  async costlyFailures(uid: string, since: number): Promise<number> {
+    const row = await this.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM free_runs WHERE uid = ? AND started_at >= ? AND ok = 0 AND cost_micro > 0",
+      )
+      .bind(uid, since)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
+  }
+
   async owns(uid: string, runId: string): Promise<boolean> {
     const row = await this.db
       .prepare("SELECT busy_run AS busyRun FROM free_users WHERE uid = ?")
@@ -347,6 +377,8 @@ export class FreeStore {
       outputHash?: string;
       now: number;
       releaseUser?: boolean;
+      /** False when the failure was ours (our key, the model service): it doesn't count towards the pause. */
+      countFailure?: boolean;
     },
     reclaiming = false,
   ) {
@@ -393,7 +425,7 @@ export class FreeStore {
           run.releaseUser === false ? 0 : 1,
           run.id,
           run.ok ? 1 : 0,
-          run.ok ? 0 : 1,
+          run.ok || run.countFailure === false ? 0 : 1,
           run.uid,
           run.id,
           token,

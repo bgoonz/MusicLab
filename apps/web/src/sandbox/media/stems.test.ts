@@ -13,7 +13,10 @@ import {
   stemParts,
   stemPictures,
   stemsAtFull,
+  cutFolderName,
+  stemsFolderName,
   StemsRefusal,
+  saveStems,
   stemsDevice,
   stemSamples,
   stemsFromZip,
@@ -33,6 +36,32 @@ const zip = () =>
     "other.m4a": bytes(4, 5, 6),
     "vocals.m4a": bytes(7),
   });
+
+it("keeps the parts of two songs apart whose long names begin alike", async () => {
+  const name = `file:${"Concerto, second movement (Remastered) ".repeat(4)}.mp3`;
+  const one = await stemsFolderName(`${name}:1000:240`);
+  const other = await stemsFolderName(`${name}:1001:240`);
+  expect(one).not.toBe(other);
+  expect(one.length).toBeLessThanOrEqual(120);
+  expect(await stemsFolderName(`${name}:1000:240`)).toBe(one);
+  // A short name is found where it always was.
+  expect(await stemsFolderName("file:My song.mp3:1000:240")).toBe(
+    "file_My_song.mp3_1000_240",
+  );
+});
+
+it("still finds the parts kept under a long name that was cut short, when they are surely this song's", () => {
+  const key = (letters: number, rest = ":1234567:240") =>
+    `file:${"a".repeat(letters)}.mp3${rest}`;
+  expect(cutFolderName(key(20))).toBeNull();
+  // The whole name and most of the size are in it.
+  expect(cutFolderName(key(106))).toEqual({
+    name: `file_${"a".repeat(106)}.mp3_1234`,
+    sure: true,
+  });
+  expect(cutFolderName(key(107))?.sure).toBe(false);
+  expect(cutFolderName(key(200))?.sure).toBe(false);
+});
 
 describe("stems", () => {
   it("reads the files of a stored zip", () => {
@@ -285,6 +314,58 @@ describe("stems", () => {
       }),
     ).rejects.toThrow("didn't use one of today's songs");
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when Practice Lab can't be reached, and asks to sign in only when that is why", async () => {
+    const ask = (ticket: () => Promise<Response>) =>
+      separate(new Blob(["x"]), {
+        idToken: async () => null,
+        storage: null,
+        ticket,
+      });
+    await expect(
+      ask(async () => {
+        throw new TypeError("Failed to fetch");
+      }),
+    ).rejects.toThrow("couldn't be reached");
+    await expect(
+      ask(async () => new Response("", { status: 502 })),
+    ).rejects.toThrow("isn't available right now");
+    await expect(
+      ask(async () => new Response("", { status: 401 })),
+    ).rejects.toThrow("Sign in to separate");
+  });
+
+  it("leaves no half-written song behind when the device is full", async () => {
+    const songs = new Map<string, string[]>();
+    const all = {
+      getDirectoryHandle: async (name: string) => {
+        const parts = songs.get(name) ?? [];
+        songs.set(name, parts);
+        return {
+          getFileHandle: async (part: string) => ({
+            createWritable: async () => ({
+              write: async () => {
+                if (parts.length === 2) throw new Error("QuotaExceededError");
+                parts.push(part);
+              },
+              close: async () => {},
+              abort: async () => {},
+            }),
+          }),
+        };
+      },
+      removeEntry: async (name: string) => void songs.delete(name),
+    };
+    vi.stubGlobal("navigator", {
+      storage: {
+        getDirectory: async () => ({ getDirectoryHandle: async () => all }),
+      },
+    });
+    songs.set("other_song", ["vocals"]);
+    expect(await saveStems("song.mp3_1_2", set)).toBe(false);
+    expect([...songs.keys()]).toEqual(["other_song"]);
+    vi.unstubAllGlobals();
   });
 
   const set = {

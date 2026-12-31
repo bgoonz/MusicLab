@@ -15,17 +15,38 @@ import { newLesson } from "../lessons/lessons";
 import { IndexedDbRecords, moveRecords } from "../records";
 import {
   applyRoutineEdit,
+  countedTime,
   drillSettings,
   missingDrillMessage,
   newDrill,
+  percentRight,
   routineFromLesson,
   starterRoutine,
   joinResults,
+  skipsDrill,
   suggestPickUp,
   totalMinutes,
   withDrillSettings,
   type RoutineRecord,
 } from "./routines";
+
+describe("what a drill counts for", () => {
+  it("Skip after a minute of practice keeps the drill; a skipped one has no time anywhere", () => {
+    expect(skipsDrill(12)).toBe(true);
+    expect(skipsDrill(290)).toBe(false);
+    expect(countedTime(290.4, false)).toEqual({ seconds: 290, skipped: false });
+    expect(countedTime(42, true)).toEqual({ seconds: 0, skipped: true });
+    expect(countedTime(0.4, false)).toEqual({ seconds: 0, skipped: true });
+  });
+
+  it("says how much was right only for a tool that counts right answers", () => {
+    expect(percentRight({ attempts: 8, correct: 6 })).toBe(75);
+    expect(percentRight({ attempts: 8, correct: 0 })).toBe(0);
+    // Chord changes in a minute, layers recorded, passes played.
+    expect(percentRight({ attempts: 1, reps: 42 })).toBeNull();
+    expect(percentRight(null)).toBeNull();
+  });
+});
 
 describe("routines", () => {
   it("the starter warm-up is 10 minutes of real templates with settings they accept as given", () => {

@@ -18,9 +18,19 @@ it("copies the public URL when sharing is unavailable or fails", async () => {
   for (const share of [undefined, vi.fn().mockRejectedValue(new Error())]) {
     expect(
       await sharePage(page, { clipboard, share } as unknown as Navigator),
-    ).toBe("Link copied");
+    ).toBe("copied");
   }
   expect(clipboard.writeText.mock.calls).toEqual([[page.url], [page.url]]);
+});
+
+it("says so when the clipboard refuses too, instead of that it was copied", async () => {
+  const refuse = vi.fn().mockRejectedValue(new Error("blocked"));
+  expect(
+    await sharePage(page, {
+      clipboard: { writeText: refuse },
+      share: refuse,
+    } as unknown as Navigator),
+  ).toBe("failed");
 });
 
 it("quietly handles cancellation", async () => {

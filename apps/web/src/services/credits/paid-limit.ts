@@ -24,6 +24,8 @@ export class ServerError extends Error {
     message: string,
     readonly code?: string,
     readonly replaceable = false,
+    /** False when a build that ran short of credits kept nothing to carry on from. */
+    readonly resumable = true,
   ) {
     super(message);
   }
@@ -72,9 +74,10 @@ export function serverError(
   code?: string,
   replaceable = false,
   resetsAt?: string,
+  resumable = true,
 ): ServerError {
   if (code === PAID_LIMIT_CODE) notifyPaidLimit(message);
   if (code === PAID_UNCHARGED_LIMIT_CODE)
     return new ServerError(inLocalTime(message, resetsAt), code);
-  return new ServerError(message, code, replaceable);
+  return new ServerError(message, code, replaceable, resumable);
 }

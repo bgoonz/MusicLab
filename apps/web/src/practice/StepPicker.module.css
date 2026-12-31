@@ -83,6 +83,9 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+.step-count[role="alert"] {
+  color: var(--bad);
+}
 @media (max-width: 640px) {
   .step-actions > button {
     flex: 1 1 0;

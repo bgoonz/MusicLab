@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import type { Firestore } from "firebase/firestore";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { classes } from "../../app/interaction/classes";
@@ -511,7 +512,7 @@ function NoteField({
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key !== "Enter") return;
+        if (!isEnter(event)) return;
         // Leaving the field saves it.
         event.currentTarget.blur();
         onEnter();

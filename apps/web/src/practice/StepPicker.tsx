@@ -32,6 +32,7 @@ export function StepPicker({
   myTools,
   room,
   busy = false,
+  error = "",
   onPick,
   onClose,
 }: {
@@ -42,6 +43,8 @@ export function StepPicker({
   /** How many more steps the routine can take. */
   room: number;
   busy?: boolean;
+  /** Why the ticked tools couldn't be added: the picker lies over the page, which can't say it. */
+  error?: string;
   onPick: (steps: PickedStep[]) => void;
   onClose: () => void;
 }) {
@@ -175,11 +178,22 @@ export function StepPicker({
           )}
         </div>
         <div className={c("step-actions")}>
-          <span className={c("step-count")} role="status">
-            {ticked.length
-              ? tn(ticked.length, "{count} tool ticked", "{count} tools ticked")
-              : t("Nothing ticked yet")}
-          </span>
+          {/* In the count's place, so the buttons stay where they are. */}
+          {error ? (
+            <span className={c("step-count error")} role="alert">
+              {error}
+            </span>
+          ) : (
+            <span className={c("step-count")} role="status">
+              {ticked.length
+                ? tn(
+                    ticked.length,
+                    "{count} tool ticked",
+                    "{count} tools ticked",
+                  )
+                : t("Nothing ticked yet")}
+            </span>
+          )}
           <Button onClick={onClose}>{t("Cancel")}</Button>
           <Button
             type="submit"

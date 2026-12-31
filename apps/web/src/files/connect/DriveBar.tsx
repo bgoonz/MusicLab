@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { classes } from "../../app/interaction/classes";
 import { Icon } from "../../app/frame/icons";
+import { RetryNotice } from "../../app/interaction/RetryNotice";
 import { showNotice } from "../../app/interaction/undo";
 import { t, tn } from "../../i18n";
 import { Button, Card, Notice } from "../../ui";
@@ -254,6 +255,17 @@ export function DriveBar({
             "{count} big files wait for Wi-Fi.",
           )}
         </Notice>
+      )}
+      {status.failed.length > 0 && (
+        <RetryNotice
+          message={tn(
+            status.failed.length,
+            "“{name}” couldn't be sent to {cloud}. It is still here.",
+            "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.",
+            { name: status.failed[0]!, cloud },
+          )}
+          onRetry={() => run(() => sync.retryFailed())}
+        />
       )}
       {status.kept > 0 && (
         <Notice

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -403,18 +403,23 @@
       while (pitch > high) pitch -= 12;
       return lab.theory.noteName(pitch);
     };
-    // Bar by bar, as toTab() writes one: a note lasts until the next (voices overlap) or the end of its bar,
-    // and every bar is filled, an empty one with a rest.
+    // Bar by bar, as toTab() writes one: a note lasts until the next (voices overlap), "-" going on with it
+    // over a bar line, and every bar is filled, an empty one with a rest.
     const words = [];
     const write = (what, from, to) => {
       if (to - from > 0.001)
         words.push(`${what}:${Math.round((to - from) * 1e6) / 1e6}`);
     };
+    let ringing = 0; // where the last note ends
     for (const [bar, { start, length }] of passage.measures.entries()) {
       if (bar) words.push("|");
       const inBar = passage.notes.filter((n) => n.measure === bar);
       const end = start + length;
-      let beat = start;
+      let beat = Math.max(
+        start,
+        Math.min(ringing, inBar[0]?.start ?? end, end),
+      );
+      write("-", start, beat);
       inBar.forEach((note, i) => {
         write("z", beat, note.start);
         const until = Math.min(
@@ -425,6 +430,7 @@
         const names = new Set(note.pitches.map((p) => onNeck(sounding(p))));
         write([...names].join("+"), note.start, until);
         beat = until;
+        ringing = note.start + note.length;
       });
       write("z", beat, end);
     }
@@ -442,7 +448,7 @@
   // Which score passage the saved tempo belongs to: a new one starts at its own marked tempo.
   let scoreKey = null;
 
-  // The musician's own tabs, saved with the tool as they're written: { id, name, tab, tuning, capo?, bass?, meter? }.
+  // The musician's own tabs, saved with the tool as they're written: { id, name, tab, tuning, capo?, bass?, meter?, bar? }.
   let mine = [];
   const ownTab = (value) => mine.find((r) => `mine:${r.id}` === value) ?? null;
   const riffOf = (value) => ownTab(value) ?? RIFFS[value];
@@ -453,11 +459,23 @@
   const isBass = (riff) => riff.tuning === "bass" || riff.bass;
   const strings = () => tuningOf(current()).split(" ").length;
   const capo = () => current().capo ?? 0;
-  /** Beats in a bar: a score keeps its time signature (quarter-note meters; others count in 4). */
+  /**
+   * Beats in a bar: a score keeps its time signature (quarter-note meters; others count in 4). A copy of one
+   * is saved with its own bar's length (`bar`); a copy from before that opens as it always did.
+   */
   function perBar() {
-    const { meter } = current();
+    const { meter, bar } = current();
+    if (bar) return bar;
     return meter?.unit === 4 && meter.beats <= 12 ? meter.beats : 4;
   }
+  /** Quarter notes in a bar of a meter (6/8 has 3, 7/8 3½); undefined when the clock can't count it. */
+  function barOf({ beats, unit }) {
+    const bar = (beats * 4) / unit;
+    return clockBar(bar) ? bar : undefined;
+  }
+  /** Beats the clock counts to a bar: as many of the tab's bars as make whole beats (3/8 two, 7/8 two). */
+  const clockBar = (bar) =>
+    [1, 2, 4].map((n) => bar * n).find((b) => Number.isInteger(b) && b <= 12);
 
   /** How much of its bar a score's short first bar has (in quarter notes); null when it begins with a whole bar. */
   function pickup() {
@@ -653,7 +671,18 @@
     if (last) fillRiffs(`mine:${last.id}`);
     else addTab({ tab: "", tuning: "guitar" });
   }
+  // A tool's save holds 100 KB, the tabs with the rest: a new tab needs some of it free.
+  const ROOM = 90_000;
+  const NO_ROOM =
+    "There's no room for more tabs. Delete one you no longer need.";
+  const sizeOf = (data) =>
+    new TextEncoder().encode(JSON.stringify(data)).length;
+  /** Add a tab and open it. False, and it says so, when there is no room to keep it. */
   function addTab(made) {
+    if (sizeOf([...mine, made]) > ROOM) {
+      $("status").textContent = NO_ROOM;
+      return false;
+    }
     const id = Date.now().toString(36);
     let n = 1;
     while (mine.some((r) => r.name === `My tab ${n}`)) n++;
@@ -661,28 +690,31 @@
     mine.push({ id, name: `My tab ${n}`, ...made });
     undone.length = 0;
     fillRiffs(`mine:${id}`);
+    return true;
   }
   function newTab() {
-    addTab({ tab: "", tuning: own()?.tuning ?? "guitar" });
-    setMode("write");
+    if (addTab({ tab: "", tuning: own()?.tuning ?? "guitar" }))
+      setMode("write");
   }
   $("new").addEventListener("click", newTab);
   $("copy").addEventListener("click", () => {
-    const { name, tab: text, tuning, capo, bass, meter } = current();
+    const { name, tab: text, tuning, capo, bass, meter, bar } = current();
     const title = $("riff").value === "score" ? passage.title : name;
-    addTab({
+    const added = addTab({
       name: `${title} (my copy)`,
       tuning,
       capo,
       bass,
       meter,
+      bar: bar ?? ($("riff").value === "score" ? barOf(meter) : undefined),
       tab: text,
     });
+    if (!added) return;
     // Bars are counted from the first note: a score's short first bar gets a rest in front, so the rest line up.
     const first = $("riff").value === "score" ? pickup() : null;
     // Only where the tab's bars are as long as the score's.
     const short =
-      first !== null && passage.measures[0].meter.unit === 4
+      first !== null && (own().bar || passage.measures[0].meter.unit === 4)
         ? perBar() - first
         : 0;
     const notes = tab.notes;
@@ -703,9 +735,10 @@
   const beatsOf = ({ value, dotted }) =>
     Math.min(perBar(), value * (dotted ? 1.5 : 1));
   const written = () =>
-    tab.notes.map(({ positions, beats }) => ({
+    tab.notes.map(({ positions, beats, held }) => ({
       positions: positions.map((p) => ({ ...p })),
       beats,
+      held,
     }));
   function write(list, change = {}) {
     const riff = own();
@@ -758,7 +791,8 @@
   }
   $("rest").addEventListener("click", () => {
     const list = written();
-    if (picked) list[picked.index].positions = [];
+    if (picked)
+      Object.assign(list[picked.index], { positions: [], held: false });
     else list.push({ positions: [], beats: beatsOf(next) });
     write(list);
   });
@@ -767,7 +801,11 @@
     showWriting();
   });
   function erase() {
-    change((list, index) => list.splice(index, 1));
+    change((list, index) => {
+      list.splice(index, 1);
+      // What held it over a bar line isn't the note before's.
+      for (let i = index; list[i]?.held; i++) list[i].held = false;
+    });
     picked = null;
     showWriting();
   }
@@ -921,9 +959,11 @@
   });
   // One press does it: Delete deletes at once, and Undo beside the message brings the tab back for 8 seconds.
   let deleted = null;
+  let deletedAt = 0; // its place among My tabs
   let undoTimer = 0;
   deleteTab.addEventListener("click", () => {
     deleted = own();
+    deletedAt = mine.indexOf(deleted);
     mine = mine.filter((r) => r !== deleted);
     undone.length = 0;
     fillRiffs("pentatonic");
@@ -936,7 +976,7 @@
   $("undo-delete").addEventListener("click", () => {
     clearTimeout(undoTimer);
     $("undo-delete").hidden = true;
-    mine.push(deleted);
+    mine.splice(deletedAt, 0, deleted);
     undone.length = 0;
     fillRiffs(`mine:${deleted.id}`);
     setMode("write");
@@ -1102,14 +1142,20 @@
     };
     // A routine's riff, tempo and sound never replace the musician's own.
     const counted = { counted: true }; // My tabs' bars are counted from the lengths (since version 11)
-    lab.save({
-      ...(lab.settings.preset ? (kept ?? counted) : { ...now, ...counted }),
-      ...(audible() && { tone: now.tone }),
-      mine: mine.filter((r) => r.tab),
-      click: clicks(),
-      speedup: $("speedup").value,
-      bests,
-    });
+    lab
+      .save({
+        ...(lab.settings.preset ? (kept ?? counted) : { ...now, ...counted }),
+        ...(audible() && { tone: now.tone }),
+        mine: mine.filter((r) => r.tab),
+        click: clicks(),
+        speedup: $("speedup").value,
+        bests,
+      })
+      .catch((error) => {
+        // Too big to keep. Any other failure the app tells the musician itself.
+        if (error instanceof RangeError)
+          $("status").textContent = `This isn't saved. ${NO_ROOM}`;
+      });
   }
   const clicks = () => $("click").getAttribute("aria-pressed") === "true";
   /** A song's own tempo, from its file, or 0. */
@@ -1157,6 +1203,7 @@
       }
       const perBeat = 60 / bpm;
       const { from, to } = span();
+      const finished = passes.at(-1); // the loop that just ended, at the tempo it was played
       passes.push({ time, perBeat, from });
       const falling = [];
       for (const note of notes) {
@@ -1175,12 +1222,13 @@
         );
       }
       const effective = Math.round(bpm);
-      if (pass > 0) {
+      if (pass > 0 && finished) {
+        const played = Math.round(60 / finished.perBeat);
         // Counted here: ui() leaves out what a hidden tab would have drawn.
         loops += 1;
-        sessionBest = Math.max(sessionBest, effective);
-        if (effective > best()) {
-          bests[riffKey()] = effective;
+        sessionBest = Math.max(sessionBest, played);
+        if (played > best()) {
+          bests[riffKey()] = played;
           persist();
         }
       }
@@ -1305,9 +1353,7 @@
     showStart(true);
     tab.cursor(null);
     const { from, to } = span();
-    const meter = perBar();
-    writtenBpm = Number($("tempo").value);
-    lab.clock.bpm = writtenBpm;
+    const meter = clockBar(perBar()) ?? 4;
     lab.clock.setMeter(meter, 4);
     lab.clock.setRange({
       from: { bar: Math.floor(from / meter), beat: from % meter },
@@ -1320,6 +1366,9 @@
       // Stop pressed, or another riff or loop chosen, while the sound was loading.
       if (turn !== starts || !wanted()) return;
     }
+    // Read now: it may have been changed while the sound was loading.
+    writtenBpm = Number($("tempo").value);
+    lab.clock.bpm = writtenBpm;
     shown = [];
     passes = [];
     climb = pendingBpm = null;

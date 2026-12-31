@@ -56,7 +56,7 @@ export function MonthView({
   dragging?: boolean;
 }) {
   const [over, setOver] = useState<string | null>(null);
-  const anchor = monthFocus(start);
+  const anchor = monthFocus(start, today);
   const first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
   const lastDay = toDateKey(
     new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0),

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -583,12 +583,16 @@
     if (mine !== opening) return false;
     open = what;
     passes = bestSpeed = 0; // the results are this score's
+    runPass = -1;
+    leftAt = null;
     played = false;
     $("title").textContent = title || sheet.info.title || fileName;
     setPractice(data ?? {});
     showCredit();
     return true;
   }
+  /** The title as Your scores and the results take it: they have room for 120 characters. */
+  const shortTitle = () => $("title").textContent.slice(0, 120);
   function cantOpen(fileName = "") {
     if (/\.mscz?x?$/i.test(fileName))
       return "That is MuseScore's own file. In MuseScore, choose File, Export, MusicXML, then open the new file here.";
@@ -655,7 +659,7 @@
     // Before iOS 16.4 the browser can't zip: kept as it is there.
     const zips = typeof CompressionStream === "function";
     const item = {
-      name: $("title").textContent,
+      name: shortTitle(),
       data: practice(),
       fileName: zips ? `${sheet.fileName}.gz` : sheet.fileName,
       fileType: zips ? "application/gzip" : "application/xml",
@@ -1146,13 +1150,31 @@
   });
 
   // ---- While it plays ----
-  let passes = 0,
+  let passes = 0, // of the runs that have stopped
     played = false,
     bestSpeed = 0;
+  // This run: its pass (from 0; -1 before its first note), its first bar and the bar it is at.
+  let runPass = -1,
+    firstBar = 0,
+    lastBar = 0,
+    leftAt = null; // the bar the last run stopped in, partway through the piece
+  /** A run stopped: add its passes. Going on from the bar it was stopped in is still the same pass. */
+  function countRun() {
+    if (runPass < 0) return;
+    const looping = !!(loop || drill);
+    if (looping)
+      passes += runPass + (switching ? 0 : 1); // started again at once: the pass begins again
+    else if (firstBar !== leftAt) passes += 1;
+    // `running` still: it came to the end by itself.
+    leftAt = looping || (running && !switching) ? null : lastBar;
+    runPass = -1;
+  }
   sheet.addEventListener("move", (event) => {
     const { bar, pass, rate: speed, bpm, notes } = event.detail;
     played = true;
-    passes = Math.max(passes, pass);
+    if (runPass < 0) firstBar = bar;
+    runPass = pass;
+    lastBar = bar;
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
     if (!loop && !drill && !dragging) {
       start = bar;
@@ -1173,6 +1195,7 @@
   });
   sheet.addEventListener("stop", (event) => {
     keys.clear();
+    countRun();
     if (switching) return;
     // It came to the end by itself: next time from the top again.
     if (once) start = once.from;
@@ -1382,7 +1405,7 @@
 
   function report(waited) {
     if (!played) return;
-    const title = $("title").textContent;
+    const title = shortTitle();
     if (waited?.right !== undefined) {
       lab.result({
         summary: `${title}: ${waited.right} right notes, ${waited.wrong} wrong, waiting for you`,
@@ -1392,8 +1415,8 @@
       return;
     }
     lab.result({
-      summary: `${title}: ${passes + 1} pass${passes ? "es" : ""}, up to ${bestSpeed}% speed`,
-      attempts: passes + 1,
+      summary: `${title}: ${passes} pass${passes === 1 ? "" : "es"}, up to ${bestSpeed}% speed`,
+      attempts: passes,
       measurements: { "top speed": bestSpeed },
     });
   }

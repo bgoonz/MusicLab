@@ -1,3 +1,4 @@
+import { isEnter } from "@practice-lab/protocol";
 import { LabElement, numberAttr, emit, type Deps } from "./shared";
 import { tapTempo } from "../tap-tempo";
 
@@ -51,7 +52,7 @@ export function tempo({ clock }: Pick<Deps, "clock">) {
         this.#label.value = String(this.#value);
       });
       this.#label.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") this.#label.blur();
+        if (isEnter(event)) this.#label.blur();
         if (event.key === "Escape") {
           this.#label.value = String(this.#value);
           this.#label.blur();

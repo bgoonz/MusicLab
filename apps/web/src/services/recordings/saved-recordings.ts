@@ -170,28 +170,36 @@ function myFile(entry: FileEntry, store: FileStore): SavedRecording {
   };
 }
 
-/** Every saved recording, newest first; a place that can't be read is left out, not an error. */
+/** Every saved recording, newest first. A place that can't be read is left out, and `unread` says that one was. */
 export async function listSavedRecordings(
   sources: SavedSources,
   /** Which files in My files belong here: sound, or what the player that asks can open (videos too). */
   opens: (name: string) => boolean = isAudioName,
-): Promise<{ recordings: SavedRecording[]; files: SavedFilesStatus }> {
+): Promise<{
+  recordings: SavedRecording[];
+  files: SavedFilesStatus;
+  unread: boolean;
+}> {
+  let unread = false;
+  function none<T>(): T[] {
+    unread = true;
+    return [];
+  }
   const render = sources.render ?? renderTake;
   const [tool, practice, files] = await Promise.all([
-    sources.toolTakes().catch(() => [] as StoredTake[]),
-    sources.practiceTakes().catch(() => [] as Take[]),
+    sources.toolTakes().catch(none<StoredTake>),
+    sources.practiceTakes().catch(none<Take>),
     Promise.resolve()
       .then(() => sources.files())
-      .catch(
-        (): { status: "ready"; store: FileStore } | { status: "none" } => ({
-          status: "none",
-        }),
-      ),
+      .catch((): { status: "ready"; store: FileStore } | { status: "none" } => {
+        unread = true;
+        return { status: "none" };
+      }),
   ]);
   let entries: SavedRecording[] = [];
   if (files.status === "ready") {
     const store = files.store;
-    entries = (await store.all().catch(() => [] as FileEntry[]))
+    entries = (await store.all().catch(none<FileEntry>))
       .filter((entry) => opens(entry.name))
       .map((entry) => myFile(entry, store));
   }
@@ -200,7 +208,7 @@ export async function listSavedRecordings(
     ...practice.map(practiceTake),
     ...entries,
   ].sort((a, b) => b.createdAt - a.createdAt || a.name.localeCompare(b.name));
-  return { recordings, files: files.status };
+  return { recordings, files: files.status, unread };
 }
 
 /** The rows a search keeps: every word in the name or where it came from, ignoring case. */

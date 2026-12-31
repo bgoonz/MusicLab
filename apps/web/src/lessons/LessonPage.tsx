@@ -1,5 +1,5 @@
 import { LESSON_LIMITS } from "@practice-lab/protocol";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { templateManifest } from "../library/templates/templates";
@@ -9,6 +9,7 @@ import {
   changeLesson,
   newPlanItemId,
   replacesOwnWork,
+  writtenSince,
   type LessonRecord,
   type PlanItem,
 } from "../services/lessons/lessons";
@@ -17,6 +18,7 @@ import { sentOrQueued } from "../services/queued-write";
 import { useLeaveWarning } from "../app/frame/leave-warning";
 import { ActionError, useAction } from "../app/interaction/action";
 import { formatLessonDate } from "./LessonsPage";
+import { useLessonDraft, type LessonDraft } from "./lesson-draft";
 import { Notes } from "./Notes";
 import { VideoResources } from "../videos/VideoResources";
 import { LessonScores } from "./LessonScores";
@@ -86,11 +88,24 @@ function blankItem(): PlanItem {
 export function LessonPage() {
   const { lessonId } = useParams();
   const { user } = useServices();
+  const kept = useRef<LessonDraft | null>(null);
   if (!lessonId) return null;
-  return <LessonDetail key={`${user.id}:${lessonId}`} lessonId={lessonId} />;
+  return (
+    <LessonDetail
+      key={`${user.id}:${lessonId}`}
+      lessonId={lessonId}
+      kept={kept}
+    />
+  );
 }
 
-function LessonDetail({ lessonId }: { lessonId: string }) {
+function LessonDetail({
+  lessonId,
+  kept,
+}: {
+  lessonId: string;
+  kept: RefObject<LessonDraft | null>;
+}) {
   const { confirm, dialog } = useConfirm();
   const aiOff = useAiOff();
   usePageMeta("Lesson | Practice Lab", "Your lesson notes and practice plan.", {
@@ -102,9 +117,11 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const [lesson, setLesson] = useState<LessonRecord | null | undefined>(
     undefined,
   );
-  const [draft, setDraft] = useState<LessonRecord | null>(null);
-  /** The lesson when Edit was pressed: what the draft is compared with when it's saved. */
-  const opened = useRef<LessonRecord | null>(null);
+  const { draft, setDraft, opened } = useLessonDraft(
+    kept,
+    lessonId,
+    user.isGuest,
+  );
   /** The musician's tools by id; null until they're read, or when they can't be. */
   const [toolTitles, setToolTitles] = useState<Map<string, string> | null>(
     null,
@@ -113,7 +130,10 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const [savingDraft, setSavingDraft] = useState(false);
   const routine = useAction();
   const { dialog: leaveDialog } = useLeaveWarning(
-    draft !== null && JSON.stringify(draft) !== JSON.stringify(opened.current),
+    // Not before the lesson is read (an edit kept through a sign-in): the question is part of the page.
+    lesson !== undefined &&
+      draft !== null &&
+      JSON.stringify(draft) !== JSON.stringify(opened.current),
   );
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -124,6 +144,11 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   const saved = useRef<LessonRecord | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pending = useRef(0);
+  /** The AI's notes until they are saved: a save that failed, or was held back, doesn't cost a second request. */
+  const digested = useRef<{
+    transcript: string;
+    result: NonNullable<Awaited<ReturnType<typeof cleanup.run>>>;
+  } | null>(null);
 
   useEffect(() => {
     // A different lesson or account: forget the old one, and ignore a slow answer for it.
@@ -195,13 +220,16 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
   if (lesson === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (lesson === null)
     return (
-      <MissingItem
-        id={lessonId}
-        find={deviceLesson}
-        detail={t("This lesson may have been deleted.")}
-        onMoved={retry}
-        back={back}
-      />
+      <>
+        {leaveDialog}
+        <MissingItem
+          id={lessonId}
+          find={deviceLesson}
+          detail={t("This lesson may have been deleted.")}
+          onMoved={retry}
+          back={back}
+        />
+      </>
     );
 
   const editing = draft !== null;
@@ -241,11 +269,45 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       }))
     )
       return;
-    const result = await cleanup.run(lesson.transcript, replace);
-    if (result)
-      await persist((current) =>
-        applyDigest(current, result.digest, result.usage),
+    const { transcript } = lesson;
+    const result =
+      digested.current?.transcript === transcript
+        ? digested.current.result
+        : await cleanup.run(transcript, replace);
+    if (!result) return;
+    digested.current = { transcript, result };
+    // What may be replaced is the lesson as it was at the press. Written since, it asks first.
+    let asked = lesson;
+    for (;;) {
+      const newer: { lesson?: LessonRecord } = {};
+      const done = await persist(
+        (current) => {
+          newer.lesson = writtenSince(asked, current) ? current : undefined;
+          return (
+            newer.lesson ?? applyDigest(current, result.digest, result.usage)
+          );
+        },
+        { optimistic: false },
       );
+      if (!done) return;
+      if (!newer.lesson) break;
+      asked = newer.lesson;
+      if (
+        !(await confirm({
+          title: t("Replace what was written meanwhile?"),
+          body: (
+            <p>
+              {t(
+                "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.",
+              )}
+            </p>
+          ),
+          action: t("Replace them"),
+        }))
+      )
+        return;
+    }
+    digested.current = null;
   }
 
   async function remove() {
@@ -304,7 +366,16 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
       lessonDate: draft.lessonDate,
       notes: draft.notes,
       plan: draft.plan
-        .filter((item) => item.title.trim())
+        .filter((item) => item.title.trim() || item.details.trim())
+        // Written without a name: its first words stand in for one.
+        .map((item) =>
+          item.title.trim()
+            ? item
+            : {
+                ...item,
+                title: item.details.trim().split("\n")[0]!.slice(0, 120),
+              },
+        )
         .slice(0, LESSON_LIMITS.planItems),
     };
     const from = opened.current ?? lesson!;
@@ -618,6 +689,7 @@ function LessonDetail({ lessonId }: { lessonId: string }) {
         {editing ? (
           <textarea
             className={c("notes-editor")}
+            aria-labelledby="notes-title"
             rows={18}
             maxLength={40_000}
             value={view.notes}

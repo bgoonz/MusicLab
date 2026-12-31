@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseNotes } from "./Notes";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Notes, parseNotes } from "./Notes";
 import { tidyTranscript } from "./transcript";
 
 describe("tidyTranscript", () => {
@@ -32,6 +34,14 @@ describe("tidyTranscript", () => {
       ),
     ).toBe("Keep the wrist loose.");
   });
+
+  it("keeps a number someone said", () => {
+    expect(
+      tidyTranscript(
+        "1\n00:00:01,000 --> 00:00:02,000\nSet the click to\n120\n\n2\n00:00:02,000 --> 00:00:03,000\n90\n",
+      ),
+    ).toBe("Set the click to 120 90");
+  });
 });
 
 describe("parseNotes", () => {
@@ -43,8 +53,21 @@ describe("parseNotes", () => {
     ).toEqual([
       { kind: "heading", level: 3, text: "Scales" },
       { kind: "list", ordered: false, items: ["C major", "G major"] },
-      { kind: "list", ordered: true, items: ["Slow", "Fast"] },
+      { kind: "list", ordered: true, start: 1, items: ["Slow", "Fast"] },
       { kind: "paragraph", text: "Keep it even. Always." },
     ]);
+  });
+
+  it("a numbered list goes on after a line of text, and doesn't start at 1 again", () => {
+    const source = "1. Slow\nKeep it even.\n2. Fast\n3) Faster";
+    expect(parseNotes(source).at(-1)).toEqual({
+      kind: "list",
+      ordered: true,
+      start: 2,
+      items: ["Fast", "Faster"],
+    });
+    expect(renderToStaticMarkup(createElement(Notes, { source }))).toContain(
+      '<ol start="2"',
+    );
   });
 });

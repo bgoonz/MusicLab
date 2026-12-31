@@ -7,6 +7,8 @@ import {
   barQuarters,
   melodyPassage,
 } from "../packages/sdk/src/reading/passage";
+import { speller } from "../packages/sdk/src/song/chart-music";
+import { Key, Note } from "tonal";
 
 // The built-in tunes of Play It as Written: each must read as whole bars of its meter (a pickup and the
 // last bar may be short and together make one bar), with a credit, so the score draws and scores right.
@@ -130,7 +132,13 @@ describe("Play It as Written: first run", () => {
       options: { value: string }[];
     };
     expect(reads.default).toBe("C");
-    expect(reads.options.map((o) => o.value)).toEqual(["C", "Bb", "Eb", "F"]);
+    const values = ["C", "Bb", "Bb-tenor", "Eb", "Eb-baritone", "F"];
+    expect(reads.options.map((o) => o.value)).toEqual(values);
+    // The menu has the same choices as the setting.
+    const menu = /<select id="reads">([\s\S]*?)<\/select>/.exec(source)![1]!;
+    expect([...menu.matchAll(/value="([^"]+)"/g)].map((m) => m[1])).toEqual(
+      values,
+    );
     expect(source).toMatch(/\n {4}reads: "C",\n/);
   });
 });
@@ -323,6 +331,24 @@ describe("Play It as Written: a passage from a file", () => {
     );
     expect(shift).toBe(-transpose);
   });
+  it.each([
+    ["C", 0],
+    ["Bb", 2],
+    ["Bb-tenor", 14],
+    ["Eb", 9],
+    ["Eb-baritone", 21],
+    ["F", 7],
+  ])("my instrument reads %s: written %i half steps above", (reads, up) => {
+    const shift = runScript(
+      `${cut(["function readsShift(", "function shiftOf("])} return readsShift();`,
+      {
+        lab: { score: { pitch } },
+        setting: { input: { value: "mic" }, reads: { value: reads } },
+        octaveShift: 0,
+      },
+    );
+    expect(shift).toBe(up);
+  });
   it("hears a piece from the library where its part is written too", async () => {
     const scope: Record<string, any> = {
       lab: {
@@ -385,4 +411,113 @@ describe("Play It as Written: a passage from a file", () => {
     expect(run(2)).toBe(false);
     expect(run(-1)).toBe(true);
   });
+});
+
+const nameBlock = source
+  .split("/* name-math:start */")[1]!
+  .split("/* name-math:end */")[0]!;
+const writtenName = new Function(`${nameBlock}; return writtenName;`)() as (
+  midi: number,
+  key: string | null,
+) => string;
+
+describe("Play It as Written: notes named as the staff prints them", () => {
+  it.each([
+    ["Eb", [63, 65, 67, 68, 70, 72, 74], "E♭4 F4 G4 A♭4 B♭4 C5 D5"],
+    ["Gb", [66, 68, 70, 71, 73, 75, 77], "G♭4 A♭4 B♭4 C♭5 D♭5 E♭5 F5"],
+    ["C#", [61, 63, 65, 66, 68, 70, 72], "C♯4 D♯4 E♯4 F♯4 G♯4 A♯4 B♯4"],
+    ["D", [61, 62, 66, 73], "C♯4 D4 F♯4 C♯5"],
+    // The raised seventh of a minor key, a letter under its tonic.
+    ["Dm", [61, 62, 70], "C♯4 D4 B♭4"],
+    ["Cm", [59, 60, 63, 68], "B3 C4 E♭4 A♭4"],
+    ["G#m", [67, 68], "F𝄪4 G♯4"],
+    // No key given reads as C.
+    [null, [61, 63, 66, 68, 70], "C♯4 E♭4 F♯4 A♭4 B♭4"],
+  ] as const)("in %s", (key, midis, words) => {
+    expect(midis.map((midi) => writtenName(midi, key)).join(" ")).toBe(words);
+  });
+
+  it("agrees with the staff's own speller in every key", () => {
+    const signs: Record<string, string> = {
+      "-2": "𝄫",
+      "-1": "♭",
+      "0": "",
+      "1": "♯",
+      "2": "𝄪",
+    };
+    const major = "C G D A E B F# C# F Bb Eb Ab Db Gb Cb".split(" ");
+    const minor = "A E B F# C# G# D# A# D G C F Bb Eb Ab".split(" ");
+    for (const key of [...major, ...minor.map((tonic) => `${tonic}m`)]) {
+      const isMinor = key.endsWith("m");
+      const tonic = key.replace(/m$/, "");
+      const fifths = isMinor
+        ? Key.minorKey(tonic).alteration
+        : Key.majorKey(tonic).alteration;
+      const spell = speller(fifths, isMinor ? Note.chroma(tonic)! : null);
+      for (let midi = 48; midi < 84; midi++) {
+        const { letter, alter, octave } = spell(midi);
+        expect(writtenName(midi, key), `${midi} in ${key}`).toBe(
+          `${"CDEFGAB"[letter]}${signs[alter]}${octave}`,
+        );
+      }
+    }
+  });
+});
+
+describe("Play It as Written: waiting for a transposing part", () => {
+  /** What the tool makes of a sound (concert pitch) while it waits for the written note. */
+  function waiting(written: number[], transpose: number, sound: number) {
+    const said: string[] = [];
+    runScript(
+      `${cutScript("sight-reading-listen.html", "const partShift =")}
+       ${cutScript("sight-reading-listen.html", "function heard(note) {")}
+       heard({ pitch: sound, time: 1 });`,
+      {
+        select: { passage: { value: "excerpt" } },
+        lab: { excerpt: { transpose } },
+        sound,
+        sounding: [],
+        prune: (list: unknown) => list,
+        running: true,
+        steps: [{ pitches: written }],
+        index: 0,
+        got: new Set(),
+        isBleed: () => false,
+        judgeHeard: (pitch: number, pitches: number[]) =>
+          pitches.some((p) => (((pitch - p) % 12) + 12) % 12 === 0)
+            ? "right"
+            : "wrong",
+        advance: () => said.push("right"),
+        wrongNote: (midi: number) => said.push(`wrong ${midi}`),
+      },
+    );
+    return said[0];
+  }
+
+  it("takes the note the part sounds, and says a wrong one as the player reads it", () => {
+    // B♭ clarinet (sounds a tone lower), alto sax (a sixth lower), horn in F, guitar, concert pitch.
+    for (const transpose of [-2, -9, -7, -12, 0])
+      for (const written of [60, 66, 71, 74]) {
+        expect(waiting([written], transpose, written + transpose)).toBe(
+          "right",
+        );
+        expect(waiting([written], transpose, written + transpose + 1)).toBe(
+          `wrong ${written + 1}`,
+        );
+      }
+    // A written C from a clarinet at concert C is a written D, so it is wrong.
+    expect(waiting([60], -2, 60)).toBe("wrong 62");
+  });
+});
+
+it("Play It as Written: a run with nothing right is no best", () => {
+  const isBest = (head: string, bests: object, points: number) =>
+    runScript(`${cutScript("sight-reading-listen.html", head)} return best;`, {
+      ...{ bests, key: "k", percent: points, result: { score: points } },
+    });
+  for (const head of ["const best = percent", "const best = result.score"]) {
+    expect(isBest(head, {}, 0)).toBe(false);
+    expect(isBest(head, {}, 40)).toBe(true);
+    expect(isBest(head, { k: 40 }, 40)).toBe(false);
+  }
 });

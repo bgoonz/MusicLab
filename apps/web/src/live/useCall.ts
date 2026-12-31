@@ -160,6 +160,12 @@ export function useCall({
   const [remote, setRemote] = useState<MediaStream | null>(null);
   const [status, setStatus] = useState<CallStatus>("starting");
   const [mediaError, setMediaError] = useState("");
+  /** The call has no sound or picture to send: opening them failed. `retryMedia` opens them again. */
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const [mediaAttempt, setMediaAttempt] = useState(0);
+  const retryMedia = useCallback(() => setMediaAttempt((n) => n + 1), []);
+  const mediaFailedRef = useRef(mediaFailed);
+  mediaFailedRef.current = mediaFailed;
   const [stats, setStats] = useState<CallStats | null>(null);
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
@@ -407,9 +413,7 @@ export function useCall({
   const switchMode = useCallback(() => {
     musicRef.current = wantMusicRef.current;
     void reopenMic().catch((error: unknown) =>
-      setMediaError(
-        `Couldn't switch the microphone: ${(error as Error).message}`,
-      ),
+      setMediaError(`Couldn't switch the microphone. ${mediaProblem(error)}`),
     );
   }, [reopenMic]);
 
@@ -418,6 +422,7 @@ export function useCall({
     if (!active) return;
     let live = true;
     setMediaError("");
+    setMediaFailed(false);
     musicRef.current = music;
     openMedia(
       navigator.mediaDevices,
@@ -447,7 +452,9 @@ export function useCall({
         if (wantMusicRef.current !== musicRef.current) switchMode();
       })
       .catch((error: unknown) => {
-        if (live) setMediaError(mediaProblem(error));
+        if (!live) return;
+        setMediaError(mediaProblem(error));
+        setMediaFailed(true);
       });
     const onDevices = async () => {
       const before = micsRef.current;
@@ -477,7 +484,7 @@ export function useCall({
     };
     // Music mode and device changes swap a track below instead of restarting the call.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- music and device changes swap a track below instead of restarting the call
-  }, [active, closePeer, stopMedia]);
+  }, [active, mediaAttempt, closePeer, stopMedia]);
 
   // Switching between music and talk mode: a new microphone track with the other processing.
   useEffect(() => {
@@ -489,16 +496,15 @@ export function useCall({
       audioInputRef.current = id;
       setAudioInputState(id);
       saveDevice("audio", id);
+      if (mediaFailedRef.current) retryMedia();
       if (!localRef.current) return;
       // What went wrong with the last choice isn't true of this one.
       setMediaError("");
       void reopenMic().catch((error: unknown) =>
-        setMediaError(
-          `Couldn't open that microphone: ${(error as Error).message}`,
-        ),
+        setMediaError(`Couldn't open that microphone. ${mediaProblem(error)}`),
       );
     },
-    [reopenMic],
+    [reopenMic, retryMedia],
   );
 
   const setVideoInput = useCallback(
@@ -506,13 +512,14 @@ export function useCall({
       videoInputRef.current = id;
       setVideoInputState(id);
       saveDevice("video", id);
+      if (mediaFailedRef.current) retryMedia();
       if (!localRef.current) return;
       setMediaError("");
       void reopenCamera().catch((error: unknown) =>
-        setMediaError(`Couldn't open that camera: ${(error as Error).message}`),
+        setMediaError(cameraProblem(error)),
       );
     },
-    [reopenCamera],
+    [reopenCamera, retryMedia],
   );
 
   /** Set the video sender's encoding: its ceiling, priority below audio, and what gives way first. */
@@ -940,7 +947,7 @@ export function useCall({
     ) {
       setMediaError("");
       void reopenCamera().catch((error: unknown) =>
-        setMediaError(`Couldn't open a camera: ${(error as Error).message}`),
+        setMediaError(cameraProblem(error)),
       );
       return;
     }
@@ -978,13 +985,14 @@ export function useCall({
         if (cameraTrackRef.current) void swapTrack(cameraTrackRef.current);
       });
       setSharing(true);
+      setMediaError((said) => (said === NO_SHARE ? "" : said));
       await swapTrack(track);
     } catch (error) {
       if (
         (error as Error).name !== "NotAllowedError" &&
         (error as Error).name !== "AbortError"
       )
-        setMediaError(`Couldn't share the screen: ${(error as Error).message}`);
+        setMediaError(NO_SHARE);
     }
   }, [swapTrack]);
 
@@ -1001,6 +1009,8 @@ export function useCall({
     status,
     stats,
     mediaError,
+    mediaFailed,
+    retryMedia,
     micOn,
     cameraOn,
     toggleMic,
@@ -1057,6 +1067,15 @@ export function mediaProblem(error: unknown, native = IS_NATIVE): string {
       : "No microphone was found. Plug one in, then reload.";
   // The rest (no getUserMedia, the page's sound set for playback, anything unexpected) as for tools.
   return micProblem(error, native).text;
+}
+
+const NO_SHARE = "Couldn't share the screen. Try again, or share a window.";
+
+/** The same for a camera alone; the sound goes on without it. */
+function cameraProblem(error: unknown): string {
+  return micProblemKind(error) === "blocked"
+    ? mediaProblem(error)
+    : "Couldn't open the camera. Check it's plugged in and no other app is using it, then try again.";
 }
 
 /** Browsers send far less than the negotiated maximum unless asked; ask for full music quality. */

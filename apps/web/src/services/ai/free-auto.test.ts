@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../sign-in/app-check", () => ({ appCheckHeaders: async () => ({}) }));
 const { freeGenerator } = await import("./generation");
+const { isNetworkError } = await import("./run-recovery");
 
 // Free AI always lets Auto choose the model (Bryan, 9 December: "Everything should use the auto
 // picker. Not just paid requests."); paid credits keep the person's own choice.
@@ -49,5 +50,25 @@ describe("free AI requests ask for Auto", () => {
     expect(await sent("credits", "moonshotai/kimi-k3")).not.toHaveProperty(
       "autoModel",
     );
+  });
+});
+
+describe("a sign-in that can't be renewed offline", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says the request wasn't sent, and is never waited for as if it ran", async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal("fetch", fetched);
+    const failure = Object.assign(
+      new Error("Firebase: Error (auth/network-request-failed)."),
+      { code: "auth/network-request-failed" },
+    );
+    const generator = freeGenerator(() => Promise.reject(failure));
+    const error: unknown = await generator
+      .plan({} as never, () => {}, new AbortController().signal)
+      .catch((e: unknown) => e);
+    expect((error as Error).message).toMatch(/^The request didn't reach/);
+    expect(isNetworkError(error)).toBe(false);
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

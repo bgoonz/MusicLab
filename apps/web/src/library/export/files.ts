@@ -5,8 +5,10 @@ import { explainError } from "../../app/load-state";
 import { showNotice, showUndo } from "../../app/interaction/undo";
 import {
   asNewTool,
+  reviewBase,
   type ToolRecord,
   type ToolRepository,
+  type ToolVersionRecord,
 } from "../../services/tools/tools";
 import { zipStored } from "./zip";
 
@@ -197,6 +199,7 @@ export async function importToolFile(
     templateIds.has(parsed.manifest.id) || (found && !replacing)
       ? asNewTool(parsed)
       : parsed;
+  const earlier = replacing ? await tools.versions(existing.id) : [];
   const { record, version } = await tools.addVersion({
     tool,
     label: replacing
@@ -205,7 +208,13 @@ export async function importToolFile(
     kind: "imported",
   });
   if (!replacing) return record;
-  const kept = (await tools.keepOnly(record.id, version.id)).record;
+  const kept = (
+    await tools.keepOnly(
+      record.id,
+      version.id,
+      earlier.map((v) => v.id),
+    )
+  ).record;
   if (before) {
     showUndo({
       message: t("Replaced {title} with the file.", { title: existing.title }),
@@ -221,12 +230,18 @@ export async function importToolFile(
           });
           return;
         }
-        const back = await tools.addVersion({
-          tool: before.tool,
-          label: before.label,
-          kind: before.kind,
-        });
-        await tools.keepOnly(back.record.id, back.version.id);
+        // An AI change that was waiting for Keep or Undo waits again, beside what it would replace.
+        const base = reviewBase(earlier, before);
+        const again = (old: ToolVersionRecord, replaces?: string) =>
+          tools.addVersion({
+            tool: old.tool,
+            label: old.label,
+            kind: old.kind,
+            ...(replaces ? { replaces } : {}),
+          });
+        const under = base && (await again(base));
+        const back = await again(before, under?.version.id);
+        await tools.keepOnly(back.record.id, back.version.id, [version.id]);
       },
     });
   }

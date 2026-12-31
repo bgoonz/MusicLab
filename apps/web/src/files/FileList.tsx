@@ -1,12 +1,17 @@
-import { FILE_PICK_MAX_BYTES } from "@practice-lab/protocol";
+import { focusIfLost } from "../app/interaction/motion";
 import { cloudName } from "./connect/cloud-name";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { useNavigate } from "react-router";
-import { ToolFileError } from "@practice-lab/protocol";
+import {
+  FILE_PICK_MAX_BYTES,
+  ToolFileError,
+  composing,
+} from "@practice-lab/protocol";
 import { classes } from "../app/interaction/classes";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { Icon, type IconName } from "../app/frame/icons";
+import { plainMessage } from "../app/load-state";
 import { Modal } from "../app/interaction/Modal";
 import { showUndo } from "../app/interaction/undo";
 import { useServices } from "../app/services";
@@ -31,6 +36,7 @@ import { useStatus } from "./connect/DriveBar";
 import { defaultToolFor, handToTool, type DefaultTool } from "./opening/open-in";
 import { cloudProblem, readEntry } from "./opening/read-entry";
 import { placeText } from "./saving/SavedToast";
+import { showInTab } from "./opening/show-in-tab";
 import {
   samePath,
   type FileEntry,
@@ -123,11 +129,28 @@ export function FileList({
       : undefined;
     return found ? keyOf(found) : null;
   });
+  const rows = useRef<HTMLUListElement>(null);
+  const followed = useRef<{ from: string; to: string; at: number } | null>(
+    null,
+  );
+  // A renamed or moved file is another row once the list is read again: the keyboard goes along, or stays at its place.
+  useEffect(() => {
+    const next = followed.current;
+    if (!next) return;
+    const at = list.findIndex((file) => keyOf(file) === next.to);
+    if (at < 0 && list.some((file) => keyOf(file) === next.from)) return;
+    followed.current = null;
+    focusIfLost(() =>
+      rows.current?.children[
+        at < 0 ? Math.min(next.at, list.length - 1) : at
+      ]?.querySelector("button"),
+    );
+  }, [list]);
   const state = useFilesState();
   const uploading = useStatus("sync" in state ? state.sync : null)?.uploading;
   return (
-    <ul className={c("file-list")} data-testid="file-list">
-      {list.map((file) => {
+    <ul ref={rows} className={c("file-list")} data-testid="file-list">
+      {list.map((file, at) => {
         const key = keyOf(file);
         return (
           <FileRow
@@ -147,7 +170,10 @@ export function FileList({
             }
             onToggle={() => setOpen(open === key ? null : key)}
             onChange={(next) => {
-              if (next) setOpen(keyOf(next));
+              if (next) {
+                setOpen(keyOf(next));
+                followed.current = { from: key, to: keyOf(next), at };
+              }
               onChange();
             }}
           />
@@ -337,6 +363,8 @@ function FileDetails({
   const { confirm, choose, dialog } = useConfirm();
   const inBrowser = useFilesState().status === "cloud";
   const [mode, setMode] = useState<"actions" | "rename" | "move">("actions");
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const moveButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const kind = kindOf(file.name);
@@ -361,10 +389,7 @@ function FileDetails({
       setProblem(
         error instanceof ToolFileError
           ? t("That isn't a valid tool file. {error}", { error: error.message })
-          : (cloudProblem(error, file.name) ??
-              (error instanceof Error && error.message
-                ? error.message
-                : t("That didn't work. Try again."))),
+          : (cloudProblem(error, file.name) ?? plainMessage(error)),
       );
     } finally {
       setBusy(false);
@@ -402,14 +427,12 @@ function FileDetails({
   };
 
   const openInTab = () =>
-    run(async () => {
-      const blob = await store.read(file);
-      const type =
-        ext === "pdf" ? "application/pdf" : "text/plain;charset=utf-8";
-      const url = URL.createObjectURL(new Blob([blob], { type }));
-      window.open(url, "_blank", "noopener");
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    });
+    run(() =>
+      showInTab(
+        () => store.read(file),
+        ext === "pdf" ? "application/pdf" : "text/plain;charset=utf-8",
+      ),
+    );
 
   const remove = () => {
     // The question whether it should go everywhere is behind us, and Undo brings it back.
@@ -448,8 +471,8 @@ function FileDetails({
     }).then((ok) => {
       if (ok)
         void run(async () => {
-          await store.remove(file);
-          onChange();
+          // Refused when it changed meanwhile: the list then shows it as it is now.
+          await store.remove(file).finally(() => onChange());
         });
     });
   };
@@ -461,7 +484,10 @@ function FileDetails({
         <RenameForm
           file={file}
           busy={busy}
-          onCancel={() => setMode("actions")}
+          onCancel={() => {
+            setMode("actions");
+            focusIfLost(() => renameButton.current);
+          }}
           onSave={(name) =>
             void run(async () => {
               const renamed = await store.rename(file, name);
@@ -547,6 +573,7 @@ function FileDetails({
           )}
           <span className={c("file-actions-end")}>
             <Button
+              ref={renameButton}
               size="sm"
               variant="ghost"
               disabled={busy}
@@ -555,6 +582,7 @@ function FileDetails({
               {t("Rename")}
             </Button>
             <Button
+              ref={moveButton}
               size="sm"
               variant="ghost"
               disabled={busy}
@@ -585,13 +613,13 @@ function FileDetails({
           files={files}
           store={store}
           onClose={() => setMode("actions")}
-          onMove={(to) =>
-            void run(async () => {
-              const moved = await store.move(file, to);
-              setMode("actions");
-              onChange(moved);
-            })
-          }
+          onMove={(to) => {
+            // Closed first: the row shows it is busy, and why a move didn't work.
+            setMode("actions");
+            void run(async () => onChange(await store.move(file, to))).then(
+              () => focusIfLost(() => moveButton.current),
+            );
+          }}
         />
       )}
       {dialog}
@@ -633,7 +661,7 @@ function RenameForm({
           autoFocus
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Escape") onCancel();
+            if (event.key === "Escape" && !composing(event)) onCancel();
           }}
         />
         {ext && <span className={c("muted")}>.{ext}</span>}

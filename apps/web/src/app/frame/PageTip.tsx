@@ -53,10 +53,10 @@ export function PageTip() {
   };
 
   return (
-    // A pinned tip closes on Escape or a click elsewhere; a hovered one closes when the mouse leaves.
+    // Closes on Escape or a click elsewhere, and a hovered one also when the mouse leaves.
     <Popover
       as="aside"
-      open={pinned}
+      open={open}
       onDismiss={() => {
         setPinned(false);
         setHovered(false);

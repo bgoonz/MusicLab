@@ -1,7 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import {
   formatElapsed,
   noticeIsMine,
+  pieceWriter,
   recordingFolder,
   recordingName,
   whoRecords,
@@ -51,6 +52,43 @@ it("gives every recording a folder of its own, also with a long title in the sam
   expect(first.name.length).toBeLessThanOrEqual(80);
   expect(second.name).toBe(`${first.name} (2)`);
   expect(later.name).toMatch(/ 17-06$/);
+});
+
+it("writes a piece that failed before the next one, so the video has no hole", async () => {
+  const written: number[] = [];
+  let full = false;
+  const trouble = vi.fn();
+  const saved = vi.fn();
+  const writer = pieceWriter(
+    async (index) => {
+      if (full) throw new Error("disk full");
+      written.push(index);
+    },
+    { saved, trouble },
+  );
+  writer.add(0, new Blob(["0"]));
+  await vi.waitFor(() => expect(written).toEqual([0]));
+  full = true;
+  writer.add(1, new Blob(["1"]));
+  await vi.waitFor(() => expect(trouble).toHaveBeenCalledTimes(1 + 1));
+  full = false;
+  writer.add(2, new Blob(["2"]));
+  expect(await writer.finish()).toEqual({ held: new Map(), lost: 0 });
+  expect(written).toEqual([0, 1, 2]);
+  expect(saved).toHaveBeenLastCalledWith(3);
+  expect(trouble).toHaveBeenLastCalledWith(null);
+});
+
+it("gives back at the end what never could be written, and counts what was too much to hold", async () => {
+  const writer = pieceWriter(
+    () => Promise.reject(new Error("disk full")),
+    { saved() {}, trouble() {} },
+    2,
+  );
+  for (let i = 0; i < 3; i++) writer.add(i, new Blob(["x"]));
+  const { held, lost } = await writer.finish();
+  expect([...held.keys()]).toEqual([0, 1]);
+  expect(lost).toBe(1);
 });
 
 it("says the other person is recording, whatever name the line holds", () => {

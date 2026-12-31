@@ -32,6 +32,8 @@ const fake = vi.hoisted(() => ({
   ai: {} as Record<string, unknown>,
   collectable: [] as unknown[],
   finished: [] as unknown[],
+  reopened: [] as string[],
+  started: 0,
 }));
 vi.mock("../app/ai/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../app/services", () => ({
@@ -47,7 +49,11 @@ vi.mock("../services/ai/build-history", () => ({
     fake.finished.push(result),
   heldRuns: async () => new Set(),
   holdRun: () => () => {},
-  startBuild: () => ({ id: "h1" }),
+  startBuild: () => ({ id: `h${++fake.started}` }),
+  reopenBuild: (_owner: string, id: string) => {
+    fake.reopened.push(id);
+    return { id, mode: "create", startedAt: 0, run: { id: "r", attempt: 0 } };
+  },
 }));
 vi.mock("../services/analytics/funnel", () => ({
   reportFunnel: () => {},
@@ -71,7 +77,7 @@ vi.mock("../services/ai/unsaved-build", async (importOriginal) => ({
   saveWithRetry: (save: () => Promise<unknown>) => save(),
 }));
 
-import { loadUnsavedBuild } from "../services/ai/unsaved-build";
+import { loadUnsavedBuilds } from "../services/ai/unsaved-build";
 import { savePausedBuild, loadPausedBuild } from "../services/ai/paused-build";
 import { ServerError } from "../services/credits/paid-limit";
 import type { RunOutcome } from "./delivery";
@@ -141,6 +147,8 @@ beforeEach(() => {
   storage.clear();
   fake.collectable = [];
   fake.finished = [];
+  fake.reopened = [];
+  fake.started = 0;
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
@@ -316,11 +324,114 @@ it("keeps a build whose save failed for the page it was started on (10-10)", asy
   deps.save.mockRejectedValueOnce(new Error("offline"));
   calls[0]!.resolve({ tool, summary: "Done." });
   await flush();
-  expect(loadUnsavedBuild("u1", "/calendar")).toBeNull();
-  expect(loadUnsavedBuild("u1", "/new")).not.toBeNull();
+  expect(loadUnsavedBuilds("u1", "/calendar")).toHaveLength(0);
+  expect(loadUnsavedBuilds("u1", "/new")).toHaveLength(1);
   expect(fake.finished).toEqual([
     expect.objectContaining({ status: "failed", page: "/new" }),
   ]);
+});
+
+it("a build that waits to be saved outlives the ones after it, until it is saved itself", async () => {
+  const { generation, deps } = setup();
+  const waiting = () =>
+    loadUnsavedBuilds("u1", "/new").map((kept) => kept.run.label);
+  generation.create("first");
+  deps.save.mockRejectedValueOnce(new Error("offline"));
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  generation.create("second");
+  calls[1]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(waiting()).toEqual(["Built: first"]);
+  generation.create("third");
+  deps.save.mockRejectedValueOnce(new Error("offline"));
+  calls[2]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(waiting()).toEqual(["Built: first", "Built: third"]);
+  // Save again is about the newest, then the one before it.
+  generation.saveAgain();
+  await flush();
+  expect(waiting()).toEqual(["Built: first"]);
+  generation.saveAgain();
+  await flush();
+  expect(waiting()).toEqual([]);
+});
+
+it("a build that had nothing to carry on from starts again, and isn't said to carry on", async () => {
+  const { generation, generator } = setup();
+  generation.create("a drone");
+  calls[0]!.reject(
+    new ServerError("Not enough credits.", "credits_short", false, false),
+  );
+  await flush();
+  expect(state()).toMatchObject({ paused: true });
+  expect(loadPausedBuild("u1", "/new")).not.toHaveProperty("resumeRunId");
+  generation.continuePaused();
+  expect(generator.generate.mock.calls[1]![0]).not.toHaveProperty("resume");
+});
+
+it("collects a build that had already finished when it was cancelled", async () => {
+  const { generation, generator, deps } = setup();
+  const done = {
+    status: "done",
+    event: { type: "tool", tool, summary: "Done." },
+  };
+  Object.assign(generator, {
+    cancelRun: async () => false,
+    runStatus: async () => done,
+  });
+  fake.ai.runLookup = () => generator;
+  generation.create("first");
+  generation.cancel();
+  await flush();
+  await flush();
+  expect(fake.reopened).toEqual(["h1"]);
+  expect(deps.save).toHaveBeenCalledTimes(1);
+  expect(state()).toMatchObject({ busy: false, summary: "Done." });
+});
+
+it("Cancel while a finished build is being saved doesn't save it twice", async () => {
+  const { generation, generator, deps } = setup();
+  const done = {
+    status: "done",
+    event: { type: "tool", tool, summary: "Done." },
+  };
+  const cancelRun = vi.fn(async () => false);
+  Object.assign(generator, { cancelRun, runStatus: async () => done });
+  fake.ai.runLookup = () => generator;
+  let saved = () => {};
+  deps.save.mockImplementation(
+    () => new Promise((resolve) => (saved = () => resolve(tool))),
+  );
+  generation.create("first");
+  await flush();
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(deps.save).toHaveBeenCalledTimes(1);
+  generation.cancel();
+  await flush();
+  saved();
+  await flush();
+  await flush();
+  expect(cancelRun).not.toHaveBeenCalled();
+  expect(fake.reopened).toEqual([]);
+  expect(deps.save).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a build cancelled offline to be asked about, instead of losing it", async () => {
+  vi.stubGlobal("window", { addEventListener: () => {} });
+  try {
+    const { generation, generator } = setup();
+    Object.assign(generator, { cancelRun: async () => null });
+    generation.create("first");
+    vi.stubGlobal("navigator", { onLine: false });
+    generation.cancel();
+    await flush();
+    expect(fake.reopened).toEqual(["h1"]);
+    expect(state().error).toBe("Cancelled.");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 const picture = "data:image/jpeg;base64,QUJD";
@@ -451,3 +562,17 @@ it.each([
     expect(deps.show).toHaveBeenCalledTimes(shown);
   },
 );
+
+it("offline, says so at once instead of waiting for a build that was never sent", async () => {
+  const { generation, generator } = setup();
+  vi.stubGlobal("navigator", { onLine: false });
+  generation.create("a drone");
+  await flush();
+  expect(generator.generate).not.toHaveBeenCalled();
+  expect(fake.started).toBe(0);
+  expect(state()).toEqual({
+    busy: false,
+    error: "You're offline. Connect to the internet, then try again.",
+  });
+  vi.unstubAllGlobals();
+});

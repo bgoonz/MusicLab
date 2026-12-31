@@ -360,8 +360,11 @@ function PlaylistEditor({
                       type="button"
                       aria-label={t("Move {title} up", { title: entry.title })}
                       data-help-name="Move up"
-                      disabled={busy || index === 0}
-                      onClick={() => void move(entry.videoId, -1)}
+                      // Not disabled: the keyboard would lose its place at each move.
+                      aria-disabled={busy || index === 0 || undefined}
+                      onClick={() => {
+                        if (!busy && index > 0) void move(entry.videoId, -1);
+                      }}
                     >
                       ↑
                     </button>
@@ -371,8 +374,15 @@ function PlaylistEditor({
                         title: entry.title,
                       })}
                       data-help-name="Move down"
-                      disabled={busy || index === playlist.videos.length - 1}
-                      onClick={() => void move(entry.videoId, 1)}
+                      aria-disabled={
+                        busy ||
+                        index === playlist.videos.length - 1 ||
+                        undefined
+                      }
+                      onClick={() => {
+                        if (!busy && index < playlist.videos.length - 1)
+                          void move(entry.videoId, 1);
+                      }}
                     >
                       ↓
                     </button>

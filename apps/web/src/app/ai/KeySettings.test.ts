@@ -32,7 +32,10 @@ function settings(props: Partial<Parameters<typeof KeySettings>[0]>) {
       find(mounted.result, (e) => e.props["data-testid"] === "key-message")
         ?.props.children as string,
     async save() {
-      const input = find(mounted.result, (e) => e.props.id === "key-input")!;
+      const input = find(
+        mounted.result,
+        (e) => e.type === "input" && e.props.type === "password",
+      )!;
       (input.props.onChange as (event: unknown) => void)({
         target: { value: "sk-or-test" },
       });

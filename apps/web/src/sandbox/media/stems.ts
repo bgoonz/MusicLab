@@ -229,18 +229,24 @@ export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
     body: idToken ? {} : { device: stemsDevice(env.storage) },
     appCheck: true,
   }).catch(() => null);
-  const ticket = (await answer?.json().catch(() => null)) as {
+  if (!answer)
+    throw new Error(
+      t(
+        "Practice Lab couldn't be reached. Check your connection, then try again.",
+      ),
+    );
+  const ticket = (await answer.json().catch(() => null)) as {
     url?: string;
     token?: string;
     error?: string;
     code?: string;
   } | null;
-  if (!answer?.ok || !ticket?.url || !ticket.token)
+  if (!answer.ok || !ticket?.url || !ticket.token)
     throw new StemsRefusal(
       ticket?.error ??
-        (idToken
-          ? "Separating isn't available right now."
-          : "Sign in to separate the instruments."),
+        (answer.status === 401
+          ? "Sign in to separate the instruments."
+          : "Separating isn't available right now."),
       ticket?.code ?? "unavailable",
     );
   // Never sent again by itself: up to 60 MB, another of the day's songs and a second wait of minutes,
@@ -281,11 +287,57 @@ export async function separate(file: Blob, env: SeparateEnv): Promise<StemSet> {
 
 // --- Kept on the device (the browser's private file system), one folder a song. ---
 
+/**
+ * A song's folder. The key ends in the song's size and length: where it is too long to be a name whole, a hash of all of
+ * it takes the place of its end, or two long names that begin alike would share a folder.
+ */
+export async function stemsFolderName(key: string): Promise<string> {
+  const name = key.replace(/[^\w.-]+/g, "_");
+  if (name.length <= 120) return name;
+  const hash = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)),
+  );
+  const mark = [...hash.slice(0, 10)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  return `${name.slice(0, 99)}-${mark}`;
+}
+
+/**
+ * Before 31 December 2026 a long name was only cut short, so two songs could share a folder. `sure`: enough of this
+ * song's size is left in it to know that it's this one's. Null for a name that was never cut.
+ */
+export function cutFolderName(
+  key: string,
+): { name: string; sure: boolean } | null {
+  const name = key.replace(/[^\w.-]+/g, "_");
+  if (name.length <= 120) return null;
+  const end = /_(\d+)_\d+$/.exec(name);
+  return {
+    name: name.slice(0, 120),
+    sure: end !== null && 120 >= end.index + 1 + Math.min(4, end[1]!.length),
+  };
+}
+
+const allStems = async (create: boolean) =>
+  (await navigator.storage.getDirectory()).getDirectoryHandle("stems", {
+    create,
+  });
+
 async function folder(key: string, create: boolean) {
-  const root = await navigator.storage.getDirectory();
-  const all = await root.getDirectoryHandle("stems", { create });
-  const name = key.replace(/[^\w.-]+/g, "_").slice(0, 120);
+  const all = await allStems(create);
+  const name = await stemsFolderName(key);
   return all.getDirectoryHandle(name, { create });
+}
+
+/** The folder a song with a long name had before; one that may be another song's goes, as nothing opens it now. */
+async function cutFolder(key: string) {
+  const cut = cutFolderName(key);
+  if (!cut) return null;
+  const all = await allStems(false);
+  if (cut.sure) return all.getDirectoryHandle(cut.name);
+  await all.removeEntry(cut.name, { recursive: true }).catch(() => {});
+  return null;
 }
 
 /** Whether the stems are on the device now. */
@@ -295,12 +347,23 @@ export async function saveStems(key: string, set: StemSet): Promise<boolean> {
     for (const stem of stemParts(set)) {
       const handle = await dir.getFileHandle(stem, { create: true });
       const writer = await handle.createWritable();
-      await writer.write(set[stem]!);
-      await writer.close();
+      try {
+        await writer.write(set[stem]!);
+        await writer.close();
+      } catch (error) {
+        await writer.abort().catch(() => {});
+        throw error;
+      }
     }
     return true;
   } catch {
-    // No private file system here (older WebKit): separateAndKeep holds them until the page closes.
+    // No private file system here (older WebKit), or it is full: separateAndKeep holds them until the page
+    // closes. What was written is no use without the rest, so it doesn't stay to take up room.
+    await allStems(false)
+      .then(async (all) =>
+        all.removeEntry(await stemsFolderName(key), { recursive: true }),
+      )
+      .catch(() => {});
     return false;
   }
 }
@@ -356,7 +419,8 @@ export function separateAndKeep(
 
 export async function loadStems(key: string): Promise<StemSet | null> {
   try {
-    const dir = await folder(key, false);
+    const dir = await folder(key, false).catch(() => cutFolder(key));
+    if (!dir) return null;
     const set = {} as StemSet;
     for (const stem of STEMS) {
       const file = await (await dir.getFileHandle(stem)).getFile();

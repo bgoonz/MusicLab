@@ -3,6 +3,7 @@ import {
   PROGRESS_MAX_AGE_MS,
   clearRoutineProgress,
   loadRoutineProgress,
+  proofTokenOf,
   saveRoutineProgress,
   type RoutineProgress,
 } from "./routine-progress";
@@ -48,6 +49,22 @@ const progress = (over: Partial<RoutineProgress> = {}): RoutineProgress => ({
   startedAt: NOW - 400_000,
   savedAt: NOW - 1000,
   ...over,
+});
+
+it("a start token is used again only while a code can still be signed with it", () => {
+  const HOUR = 3_600_000;
+  const store = new MemoryStorage();
+  const kept = (over: Partial<RoutineProgress>) => {
+    saveRoutineProgress("me", progress({ proofToken: "tok", ...over }), store);
+    return proofTokenOf(loadRoutineProgress("me", routine, NOW, store)!, NOW);
+  };
+  const at = NOW - 2 * HOUR;
+  expect(kept({ proofTokenAt: at })).toEqual({ token: "tok", at });
+  // Opened in the morning, picked up again in the evening.
+  expect(kept({ proofTokenAt: NOW - 12.5 * HOUR })).toBeUndefined();
+  // Kept by an older version: the time the practice started stands in.
+  expect(kept({ startedAt: NOW - 12.5 * HOUR })).toBeUndefined();
+  expect(kept({ startedAt: at })).toEqual({ token: "tok", at });
 });
 
 describe("routine progress (D-3: an interrupted routine picks up again)", () => {

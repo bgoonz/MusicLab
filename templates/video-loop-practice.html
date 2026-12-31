@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 13,
+    "version": 14,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -776,7 +776,11 @@
       </div>
       <label class="lab-stack"
         >Notes on this recording
-        <textarea id="notes" placeholder="Phrase 1: E G A B D…"></textarea>
+        <textarea
+          id="notes"
+          maxlength="4000"
+          placeholder="Phrase 1: E G A B D…"
+        ></textarea>
       </label>
     </div>
 
@@ -892,6 +896,7 @@
     let canUndo = false;
     let beforeRep = null; // the ladder before the last clean rep, for Undo; null once it starts over
     let passages = [];
+    let dropped = null; // the passage just deleted, for Undo: { passage, at }
     let lastRange = "";
 
     const seconds = (input) =>
@@ -1189,12 +1194,14 @@
       const goal = Number($("goal").value) || 10;
       const heard = Math.max(0, passes - passesAtReset);
       if (!reps && !heard) return;
+      // A rep pressed before the loop comes round is a pass not counted yet.
+      const tries = Math.max(heard, reps);
       const speed = ladderOn() ? `, up to ${topSpeed || currentSpeed()}×` : "";
       lab.result({
-        summary: `${reps} clean of ${heard} passes${speed}${
+        summary: `${reps} clean of ${tries} ${tries === 1 ? "pass" : "passes"}${speed}${
           reps >= goal ? ", goal reached" : ""
         }`,
-        attempts: heard || reps,
+        attempts: tries,
         correct: reps,
         measurements: {
           goal,
@@ -1412,6 +1419,8 @@
 
     $("search-go").addEventListener("click", search);
     $("search").addEventListener("keydown", (event) => {
+      // Not the Enter that takes a word being composed (Japanese, Chinese…).
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Enter") {
         event.preventDefault();
         search();
@@ -1430,14 +1439,28 @@
       $("saved-card").querySelector("summary").textContent = passages.length
         ? `Saved passages (${passages.length})`
         : "Saved passages";
+      // A passage just deleted keeps its row, with Undo in it.
+      const rows = [...passages];
+      if (dropped) rows.splice(dropped.at, 0, dropped.passage);
       $("saved").replaceChildren(
-        ...(passages.length ? passages : [null]).map((p, i) => {
+        ...(rows.length ? rows : [null]).map((p) => {
           const item = document.createElement("li");
           if (!p) {
             const empty = document.createElement("span");
             empty.className = "lab-muted";
             empty.textContent = "Passages you save show up here.";
             item.append(empty);
+            return item;
+          }
+          if (p === dropped?.passage) {
+            const gone = document.createElement("span");
+            gone.textContent = `Deleted "${p.name}".`;
+            const undo = document.createElement("button");
+            undo.type = "button";
+            undo.id = "undo-delete";
+            undo.textContent = "Undo";
+            undo.addEventListener("click", undoDelete);
+            item.append(gone, undo);
             return item;
           }
           const label = document.createElement("span");
@@ -1464,15 +1487,7 @@
           remove.type = "button";
           remove.textContent = "✕";
           remove.setAttribute("aria-label", `Delete ${p.name}`);
-          remove.addEventListener("click", () => {
-            passages.splice(i, 1);
-            renderSaved();
-            // At once, as Save passage does: switching to My recording would drop a save still waiting.
-            clearTimeout(saveTimer);
-            saveNow().catch((error) => {
-              $("message").textContent = error.message;
-            });
-          });
+          remove.addEventListener("click", () => deletePassage(p));
           const buttons = document.createElement("span");
           buttons.className = "lab-row";
           buttons.append(open, remove);
@@ -1480,6 +1495,27 @@
           return item;
         }),
       );
+    }
+    /** Deleted at once; Undo takes its row until the next change to the list. */
+    function deletePassage(p) {
+      dropped = { passage: p, at: passages.indexOf(p) };
+      passages = passages.filter((other) => other !== p);
+      passagesChanged();
+      $("undo-delete").focus();
+      lab.announce(`Deleted "${p.name}".`);
+    }
+    function undoDelete() {
+      passages.splice(dropped.at, 0, dropped.passage);
+      dropped = null;
+      passagesChanged();
+    }
+    /** Shown and saved at once: switching to My recording would drop a save still waiting. */
+    function passagesChanged() {
+      renderSaved();
+      clearTimeout(saveTimer);
+      saveNow().catch((error) => {
+        $("message").textContent = error.message;
+      });
     }
     // The same video already playing just moves to the passage; another one is offered (and loaded) again.
     async function openPassage(p) {
@@ -1508,20 +1544,18 @@
           "Paste a video link before saving a passage.";
         return;
       }
+      if (passages.length >= 30) {
+        $("message").textContent =
+          "There's room for 30 saved passages. Delete one you no longer need first.";
+        return;
+      }
       const { start, end, gap } = options(null);
       const name = $("name").value.trim() || `Passage at ${formatTime(start)}`;
-      passages = [{ name, link, start, end: end || 0, gap }, ...passages].slice(
-        0,
-        30,
-      );
+      passages = [{ name, link, start, end: end || 0, gap }, ...passages];
+      dropped = null;
       $("name").value = "";
-      renderSaved();
       $("message").textContent = `Saved "${name}".`;
-      // At once: switching to My recording would drop a save still waiting.
-      clearTimeout(saveTimer);
-      saveNow().catch((error) => {
-        $("message").textContent = error.message;
-      });
+      passagesChanged();
     });
 
     (async () => {
@@ -1578,6 +1612,7 @@
     let startRate = 0.75; // where Play starts, and where speeding up starts from
     let running = false; // Play pressed and not stopped (the player pauses during the gap)
     let idleTimer = 0;
+    const session = { passes: 0, best: 0 }; // since the tool opened, whichever recordings: what the results say
     let best = 0; // highest speed (%) of a finished pass while speeding up, this recording
     let selection = null; // { start, end } being dragged on the waveform
     let guessing = false;
@@ -1604,13 +1639,14 @@
       current ? (files[openId] ??= { notes: "", looped: 0 }) : null;
     /** Notes saved under the name alone go to the first recording of that name opened. */
     function takeOldEntry() {
-      if (files[openId]) return;
+      // Just recorded: it has no notes yet, whatever another take of that name has.
+      if (files[openId] || state.recorded) return;
       // Browsers can read the length of one recording a little differently.
       const [, seconds] = openId.split(/\|(?=\d+$)/);
       const near = Object.keys(files).find(
         (key) =>
           key.startsWith(`${current}|`) &&
-          Math.abs(Number(key.slice(current.length + 1)) - seconds) <= 2,
+          Math.abs(Number(key.slice(current.length + 1)) - seconds) <= 1,
       );
       if (near) files[openId] = { ...files[near] };
       if (near || !files[current]) return;
@@ -1822,11 +1858,11 @@
     }
 
     function report() {
+      if (!session.passes) return; // opening a recording isn't practice yet
       const looped = Object.values(files).reduce(
         (sum, file) => sum + (file.looped ?? 0),
         0,
       );
-      const here = entry()?.looped ?? 0;
       const markers = state.markers.length;
       const chords = chart.length
         ? `; chords ${chart
@@ -1836,11 +1872,11 @@
         : "";
       lab.result({
         summary:
-          `${here} passes on this recording${best ? `, up to ${best}%` : ""}, ${markers} phrases marked${chords}`.slice(
+          `${session.passes} ${session.passes === 1 ? "pass" : "passes"}${session.best ? `, up to ${session.best}%` : ""}, ${markers} ${markers === 1 ? "phrase" : "phrases"} marked${chords}`.slice(
             0,
             200,
           ),
-        attempts: here,
+        attempts: session.passes,
         measurements: {
           phrases: markers,
           "loops all files": looped,
@@ -1885,7 +1921,20 @@
       for (const id of ["work", "chords", "find", "advanced"])
         $(id).hidden = !next.loaded;
       $("guess").disabled = !next.loaded || guessing;
-      if (!next.loaded) return;
+      // A guess belongs to the recording it was heard in.
+      if (opened || !next.loaded) {
+        guessText = "";
+        $("guessed").hidden = $("keep").hidden = true;
+      }
+      if (!next.loaded) {
+        // The player was closed: nothing is left to stop.
+        running = false;
+        clearTimeout(idleTimer);
+        idleTimer = 0;
+        $("status").textContent = "";
+        showPlaying();
+        return;
+      }
       $("file").textContent = next.name;
       if (opened) {
         current = next.name;
@@ -1940,11 +1989,13 @@
       if (next.passes < passesSeen) passesSeen = next.passes;
       if (next.passes > passesSeen) {
         entry().looped += next.passes - passesSeen;
+        session.passes += next.passes - passesSeen;
         passesSeen = next.passes;
         if (next.trainer) {
           // The pass that just finished was played at the speed before this step.
           const played = Math.round(before.rate * 100);
           best = Math.max(best, played);
+          session.best = Math.max(session.best, played);
           entry().best = best;
           if (next.rate >= next.trainer.to)
             $("status").textContent =
@@ -2444,6 +2495,7 @@
     $("guess").addEventListener("click", async () => {
       if (guessing) return;
       guessing = true;
+      const heardIn = openId;
       $("guess").disabled = true;
       $("keep").hidden = true;
       $("guessed").hidden = false;
@@ -2453,6 +2505,7 @@
       $("keys").clear();
       try {
         const { notes } = await lab.media.transcribe();
+        if (openId !== heardIn) return; // another recording is open now
         // As they sound: the app hears the file itself, without the player's Transpose.
         const clear = notes
           .filter((n) => n.velocity >= 0.25)
@@ -2499,8 +2552,13 @@
       if (!guessText || !entry()) return;
       const phrase = state.markers.find((m) => m.id === active)?.name;
       const line = `${phrase ? `${phrase}: ` : ""}${guessText}`;
-      $("notes").value =
-        ($("notes").value ? `${$("notes").value}\n` : "") + line;
+      const notes = ($("notes").value ? `${$("notes").value}\n` : "") + line;
+      if (notes.length > 4000) {
+        $("guess-detail").textContent =
+          "Your notes are full (4,000 characters). Shorten them to add this.";
+        return;
+      }
+      $("notes").value = notes;
       entry().notes = $("notes").value.slice(0, 4000);
       void save();
       $("keep").hidden = true;
@@ -2736,7 +2794,8 @@
       realLab.sound?.stopAll?.();
     } catch {}
     try {
-      if (realLab.mic?.active) realLab.mic.stop();
+      // Even when it isn't on yet: the browser may still be asking (lab.mic.stop calls that off).
+      realLab.mic?.stop?.();
     } catch {}
   }
 

@@ -87,7 +87,7 @@ export function nextSetupName(
   }
 }
 
-function newSetupId(): string {
+export function newSetupId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   return `setup-${Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
@@ -167,7 +167,7 @@ export function setupProgress(
   return {
     load: (toolId) => progress.load(toolId),
     clear: (toolId) => progress.clear(toolId),
-    list: () => progress.list(),
+    list: (options) => progress.list(options),
     clearAll: () => progress.clearAll(),
     async save(toolId, data) {
       await progress.save(toolId, data);

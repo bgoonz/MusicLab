@@ -1,4 +1,4 @@
-import { t } from "../../i18n";
+import { t, tn } from "../../i18n";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { shareImage, usePageMeta } from "../../app/page-meta";
@@ -10,7 +10,11 @@ import { useLastPracticed } from "../useLastPracticed";
 import { timeAgo } from "../export/files";
 import { templatePath } from "../practice-pages/practice-routes";
 import addedAt from "virtual:practice-lab-template-added";
-import { PAGE_ART, TEMPLATES_DESCRIPTION, TEMPLATES_TITLE } from "../practice-pages/site-meta";
+import {
+  PAGE_ART,
+  TEMPLATES_DESCRIPTION,
+  TEMPLATES_TITLE,
+} from "../practice-pages/site-meta";
 import { newestTemplate } from "./template-added";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { TemplateAdminControls } from "./TemplateAdminControls";
@@ -204,14 +208,27 @@ export function TemplatesPage() {
       )}
 
       <div className={c("groups")} data-testid="all-templates">
-        {shownGroups.length === 0 && (
-          <EmptyState>
-            {t("No templates match “{query}”.", { query })}{" "}
-            <Button variant="link" onClick={() => search("")}>
-              {t("Clear the search")}
-            </Button>
-          </EmptyState>
-        )}
+        {/* Always here, so a screen reader says what a search finds. */}
+        <div
+          aria-live="polite"
+          className={shownGroups.length ? "sr-only" : undefined}
+        >
+          {shownGroups.length === 0 ? (
+            <EmptyState>
+              {t("No templates match “{query}”.", { query })}{" "}
+              <Button variant="link" onClick={() => search("")}>
+                {t("Clear the search")}
+              </Button>
+            </EmptyState>
+          ) : (
+            query &&
+            tn(
+              shownGroups.reduce((sum, g) => sum + g.templates.length, 0),
+              "{count} tool",
+              "{count} tools",
+            )
+          )}
+        </div>
         {shownGroups.map((group) => (
           <Section
             key={group.category}

@@ -44,6 +44,28 @@ describe("tab model", () => {
     expect(formatTab(parseTab("D2 C6@6 3@7 3@2+5@2 5 E4@1:0 Q4"))).toBe("");
   });
 
+  it("keeps the notes of a chord that fit, and its length", () => {
+    // E2 and G2 are both only on the low string: the top one stays, and the bar keeps its two beats.
+    expect(formatTab(parseTab("E2+G2:2 | A2:2"))).toBe("3@6:2 | 0@5:2");
+    // Seven notes on six strings, and one below the lowest string.
+    expect(formatTab(parseTab("E2+B2+E3+G#3+B3+E4+G#4:4"))).toBe(
+      "4@1+5@2+4@3+6@4+7@5+7@6:4",
+    );
+    expect(formatTab(parseTab("C2+C3+G3"))).toBe("0@3+3@5");
+    expect(formatTab(parseTab("C1+G2:3", { tuning: "bass" }))).toBe("0@1:3");
+    expect(formatTab(parseTab("C2+D2"))).toBe("");
+  });
+
+  it("holds a note over a bar line, which isn't a rest", () => {
+    expect(formatTab(parseTab("3@6:2 | -:2 - z"))).toBe("3@6:2 | -:2 - z");
+    const [, , held] = parseTab("3@6:2 | -:2");
+    expect(held).toEqual({ kind: "rest", beats: 2, held: true });
+    // A hammer-on or a slide still finds the note it lands on; after a rest it doesn't.
+    const next = (text: string) => nextOnString(parseTab(text), 0, 3)?.index;
+    expect(next("5@3h | - 7@3")).toBe(3);
+    expect(next("5@3h | z 7@3")).toBeUndefined();
+  });
+
   it("counts frets from the capo", () => {
     // With a capo on 2, the open high string sounds F#4.
     expect(parseTab("0@1", { capo: 2 })[0]).toMatchObject({
@@ -205,6 +227,11 @@ describe("writing tab", () => {
         { positions: [], beats: 0.25 },
       ]),
     ).toBe("2@5b1+0@6m:1/2 z:1/4");
+  });
+  it("keeps a note held over the bar line held, and not after a rest", () => {
+    const held = { positions: [], beats: 2, held: true };
+    expect(writeTab([note(3, 4), held])).toBe("3@5:4 | -:2");
+    expect(writeTab([{ positions: [], beats: 4 }, held])).toBe("z:4 | z:2");
   });
   it("counts triplets to the bar line", () => {
     const text = writeTab(

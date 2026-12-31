@@ -17,7 +17,7 @@ import {
 } from "./takes";
 
 /** A fake browser: time moves only when the test says, the microphone and recorder are stand-ins. */
-function fakeEnv(options: { refuseMic?: boolean } = {}) {
+function fakeEnv(options: { refuseMic?: boolean; heardDelay?: number } = {}) {
   let now = 1_000_000;
   const timers = new Map<
     number,
@@ -103,6 +103,7 @@ function fakeEnv(options: { refuseMic?: boolean } = {}) {
       };
     },
     latencyMs: () => 50,
+    heardDelay: async () => options.heardDelay ?? 0,
     setTimeout: (fn, ms) => {
       const id = nextTimer++;
       timers.set(id, { at: now + ms, fn });
@@ -143,16 +144,21 @@ function setup(
     owner?: string;
     fromCommunity?: boolean;
     refuseMic?: boolean;
+    /** The headphones' delay in seconds. */
+    heardDelay?: number;
     answer?: boolean;
     takes?: StoredTake[];
     onePress?: boolean;
+    /** The browser can't store another take. */
+    full?: () => boolean;
   } = {},
 ) {
   const fake = fakeEnv(options);
-  const store = memoryTakeStore(options.takes);
+  const store = memoryTakeStore(options.takes, options.full);
   const states: TakesState[] = [];
   const questions: string[] = [];
   const downloads: string[] = [];
+  const notKept: { message: string; save: () => void }[] = [];
   const reference = {
     started: [] as { at: number; time?: number; rate?: number }[],
     stopped: 0,
@@ -181,8 +187,18 @@ function setup(
       },
     },
     onState: (state) => states.push(state),
+    onNotKept: (message, save) => notKept.push({ message, save }),
   });
-  return { ...fake, host, store, states, questions, downloads, reference };
+  return {
+    ...fake,
+    host,
+    store,
+    states,
+    questions,
+    downloads,
+    notKept,
+    reference,
+  };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -258,6 +274,26 @@ describe("the app's take recorder", () => {
     expect(vi.mocked(keepDataOnDevice)).toHaveBeenCalled();
   });
 
+  it("moves a take played along with something back by the headphones' delay, and leaves a free take", async () => {
+    const { host, advance, recorders, store } = setup({ heardDelay: 0.2 });
+    const offsetOf = async (request: {
+      startAt?: number;
+      withReference?: true;
+    }) => {
+      const { id } = (await host.handle(
+        { action: "record", ...request },
+        true,
+      )) as { id: string };
+      recorders.at(-1)!.chunk(500);
+      advance(3_000);
+      await host.stop();
+      return (await store.get(id))!.offset;
+    };
+    expect(await offsetOf({ withReference: true })).toBeCloseTo(0.25);
+    expect(await offsetOf({ startAt: 1_004_000 })).toBeCloseTo(1.25);
+    expect(await offsetOf({})).toBeCloseTo(0.05);
+  });
+
   it("keeps a take before reading its waveform, so closing the page meanwhile doesn't lose it", async () => {
     const { host, env, advance, recorders, store } = setup();
     let read: (peaks: number[]) => void = () => {};
@@ -275,46 +311,56 @@ describe("the app's take recorder", () => {
     expect((await store.get(id))!.peaks.length).toBeGreaterThan(0);
   });
 
-  describe("a take changed while its waveform is read", () => {
-    const midway = async () => {
-      const all = setup();
-      let read: (peaks: number[]) => void = () => {};
-      all.env.peaks = () => new Promise((resolve) => (read = resolve));
-      const { id } = (await all.host.handle({ action: "record" }, true)) as {
-        id: string;
-      };
-      all.recorders[0]!.chunk(500);
-      all.advance(3_000);
-      const stopped = all.host.stop();
-      await vi.waitFor(async () =>
-        expect(await all.store.get(id)).toBeTruthy(),
-      );
-      return { ...all, id, stopped, read: () => read([0.5, 0.5]) };
+  it("leaves a take renamed or deleted while its waveform is read as it is by then", async () => {
+    const { host, env, advance, recorders, store } = setup();
+    let read: (peaks: number[]) => void = () => {};
+    env.peaks = () => new Promise((resolve) => (read = resolve));
+    const record = async () => {
+      await host.handle({ action: "record" }, true);
+      recorders.at(-1)!.chunk(500);
+      advance(3_000);
+      const done = host.stop();
+      await flush();
+      return { done, id: (await store.all()).at(-1)!.id };
     };
+    const first = await record();
+    await host.rename(first.id, "Solo");
+    read([0.5]);
+    expect(await first.done).toMatchObject({ name: "Solo" });
+    expect((await store.get(first.id))!.peaks.length).toBeGreaterThan(0);
+    const second = await record();
+    await host.remove(second.id);
+    read([0.5]);
+    expect(await second.done).toBeNull();
+    expect((await store.all()).map(({ name }) => name)).toEqual(["Solo"]);
+  });
 
-    it("keeps its new name and note", async () => {
-      const { host, id, stopped, read, store } = await midway();
-      await host.rename(id, "Verse");
-      await host.handle({ action: "note", id, note: "Rushed" }, true);
-      read();
-      expect(await stopped).toMatchObject({
-        id,
-        name: "Verse",
-        note: "Rushed",
-      });
-      const kept = (await store.get(id))!;
-      expect(kept).toMatchObject({ name: "Verse", note: "Rushed" });
-      expect(kept.peaks.length).toBeGreaterThan(0);
+  it("keeps a take the browser can't store in the page, to hear and save", async () => {
+    let full = true;
+    const { host, advance, recorders, states, downloads, notKept, audios } =
+      setup({ full: () => full });
+    await host.handle({ action: "record" }, true);
+    recorders[0]!.chunk(500);
+    advance(3_000);
+    const take = await host.stop();
+    expect(take).toMatchObject({ name: "Take 1" });
+    await flush();
+    expect(states.at(-1)).toMatchObject({
+      finished: { id: take!.id },
+      stopped: expect.stringContaining("Save it before you close"),
     });
-
-    it("stays deleted, and isn't told of as finished", async () => {
-      const { host, id, stopped, read, store, states } = await midway();
-      await host.remove(id);
-      read();
-      expect(await stopped).toBeNull();
-      expect(await store.get(id)).toBeFalsy();
-      expect(states.some((state) => state.finished)).toBe(false);
-    });
+    expect(await host.list()).toHaveLength(1);
+    expect(host.isHeld(take!.id)).toBe(true);
+    await host.playFromApp(take!.id);
+    expect(audios).toHaveLength(1);
+    expect(notKept[0]!.message).toContain("“Take 1” isn't kept");
+    notKept[0]!.save();
+    expect(downloads).toEqual(["Take 1.webm"]);
+    // Room again: the next change to it stores it.
+    full = false;
+    await host.rename(take!.id, "Solo");
+    expect(host.isHeld(take!.id)).toBe(false);
+    expect(await host.list()).toMatchObject([{ name: "Solo" }]);
   });
 
   it("plays a quiet take louder, as one gain to -6 dBFS, and keeps its file as recorded", async () => {

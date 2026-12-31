@@ -36,8 +36,10 @@ export function useKeepScore(progressKey: string | null): {
 } {
   const { auth, user, device, progress } = useServices();
   const { signIn: askToSignIn, error } = useSignIn();
+  // A setup's score moves with the setup itself, as the page looks that up (bringPendingSetup).
   const pendingHere = () =>
     progressKey !== null &&
+    !progressKey.startsWith("setup:") &&
     !user.isGuest &&
     session.get(KEEP_SCORE_PENDING) === progressKey;
   const [ready, setReady] = useState(() => !pendingHere());

@@ -1,5 +1,6 @@
 import { Chord, Interval, Note } from "tonal";
 import { splitSlash } from "../chords/chord-symbol";
+import { keyScale, parseKey } from "../theory/note-names";
 import type { Instrument } from "../sound/sound";
 
 /**
@@ -89,12 +90,52 @@ function transposePitch(
     : Note.fromMidi(midi + semitones);
 }
 
-/** Transpose a chord symbol by semitones, keeping its quality and any slash bass: "Dm7" + 2 → "Em7". */
-export function transposeChord(symbol: string, semitones: number): string {
+/** How each key's tonic is usually written, from C up. */
+const TONICS = {
+  major: "C Db D Eb E F F# G Ab A Bb B".split(" "),
+  minor: "C C# D Eb E F F# G G# A Bb B".split(" "),
+};
+
+/** Moves note names from `key` to the key `step` semitones up, each keeping its place in the key. */
+function keyMover(key: string, step: number) {
+  const from = parseKey(key);
+  const tonic =
+    TONICS[from.minor ? "minor" : "major"][
+      (Note.chroma(from.tonic)! + step) % 12
+    ]!;
+  // From tonic to tonic, not a fixed interval: B♭ up a half step is B, so Cm7 F7 B♭ is C♯m7 F♯7 B.
+  const interval = Interval.distance(from.tonic, tonic);
+  const scale = keyScale({ ...from, tonic });
+  return (pc: string) => {
+    const moved = Note.pitchClass(Note.transpose(pc, interval));
+    if (scale.includes(moved)) return moved;
+    // Outside the key the plain name reads best (E, not F♭; A, not B𝄫).
+    return /##|bb|^[CF]b$|^[EB]#$/.test(moved) ? Note.simplify(moved) : moved;
+  };
+}
+
+/**
+ * Transpose a chord symbol by semitones, keeping its quality and any slash bass: "Dm7" + 2 → "Em7". With the
+ * `key` it is in now ("Bb", "Cm"), the root and bass are spelled as the key it moves to spells them.
+ */
+export function transposeChord(
+  symbol: string,
+  semitones: number,
+  key?: string | null,
+): string {
   const [main, bass] = splitSlash(symbol);
   const chord = Chord.get(main!);
   if (chord.empty || !chord.tonic) return symbol;
   const step = ((semitones % 12) + 12) % 12;
+  if (key && !step) return symbol;
+  if (key) {
+    const root = keyMover(key, step)(chord.tonic);
+    const name = root + main!.slice(chord.tonic.length);
+    if (!bass) return name;
+    // The bass keeps its place in the chord: A♭/C up a half step is A/C♯.
+    const under = Note.transpose(root, Interval.distance(chord.tonic, bass));
+    return `${name}/${/##|bb/.test(under) ? Note.simplify(under) : under}`;
+  }
   const move = (pc: string) => {
     const moved = Note.pitchClass(
       Note.transpose(pc, Interval.fromSemitones(step)),

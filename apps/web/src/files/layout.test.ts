@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   folderFor,
+  folderName,
   kindOf,
   markedName,
   placeAdded,
@@ -71,6 +72,12 @@ describe("safe names", () => {
     expect(safeName("  .hidden  ", "x")).toBe("hidden");
     expect(safeName("", "Fallback")).toBe("Fallback");
     expect(safeName("a\u0000b", "x")).toBe("a b");
+  });
+
+  it("makes a new folder's name one that every browser takes", () => {
+    expect(folderName(" What's next? ")).toBe("What's next");
+    expect(folderName(".hidden")).toBe("hidden");
+    expect(() => folderName("?")).toThrow("“?” can't be used as a name.");
   });
 
   it("keeps the extension", () => {

@@ -73,6 +73,26 @@ describe("BuildCallStore", () => {
     expect(summary.cacheCostRatio).toBeCloseTo((1.25 + 0.2) / 3);
   });
 
+  it("measures gaps by the model that wrote the tool, not the one that planned it", async () => {
+    const store = new BuildCallStore(d1());
+    const planned = (writer: string, role = "brief") => [
+      { ...call(1), role },
+      { ...call(2), role: "first", configuredModel: writer },
+      { ...call(3), role: "retry", configuredModel: "z/backup" },
+    ];
+    await store.record(build("b1", NOW - 40 * MIN), planned("a/one"));
+    await store.record(build("b2", NOW - 30 * MIN), planned("b/two", "picker"));
+    await store.record(build("b3", NOW - 10 * MIN), planned("a/one"));
+    // Stopped while planning: nothing was written.
+    await store.record(build("b4", NOW - 5 * MIN), planned("").slice(0, 1));
+    expect(await store.summary(NOW, 7)).toMatchObject({
+      builds: 4,
+      medianGapMinutes: 30,
+      within5m: 0,
+      within1h: 1,
+    });
+  });
+
   it("counts why answers needed a correction and what errors sent tools back, as labels only", async () => {
     const db = d1();
     const store = new BuildCallStore(db);

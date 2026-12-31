@@ -21,6 +21,8 @@ const SEARCH = "<<<<<<< SEARCH";
 const DIVIDER = "=======";
 const REPLACE = ">>>>>>> REPLACE";
 
+const NEARLY_A_MARKER = /^\s*(<{4,}|>{4,})\s*(SEARCH|REPLACE)\b/i;
+
 /** How the model is told to answer with edits (a change, a fix, or a correction of its own file). */
 export const EDIT_FORMAT = `Reply with at most two short sentences saying what you changed, then only the changes, as one or more blocks in exactly this form:
 
@@ -44,6 +46,8 @@ export function parseEdits(
   let complete = true;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i]!.trim() !== SEARCH) {
+      // A block whose marker is written wrongly would be left out unseen: the whole file is asked for instead.
+      if (NEARLY_A_MARKER.test(lines[i]!)) complete = false;
       if (!started) before.push(lines[i]!);
       continue;
     }

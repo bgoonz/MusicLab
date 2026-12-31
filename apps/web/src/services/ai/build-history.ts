@@ -211,6 +211,17 @@ export function forgetBuildRun(owner: string, id: string) {
   write(owner, update(read(owner), id, { run: undefined }));
 }
 
+/** One that was cancelled here but may still have finished at the Worker: running again, so it is collected. */
+export function reopenBuild(owner: string, id: string): BuildEntry | null {
+  const entries = update(read(owner), id, {
+    status: "running",
+    finishedAt: null,
+    error: null,
+  });
+  write(owner, entries);
+  return entries.find((entry) => entry.id === id) ?? null;
+}
+
 export function finishBuild(
   owner: string,
   id: string,

@@ -59,6 +59,8 @@ export function NewLessonPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const transcriptNow = useRef(transcript);
   transcriptNow.current = transcript;
+  const titleNow = useRef(title);
+  titleNow.current = title;
   const tooLong = transcript.length > LESSON_LIMITS.transcript;
   // The form is locked while cleaning up and saving, so what's shown is what gets saved, once.
   const busy = saving || cleanup.state.busy;
@@ -116,6 +118,9 @@ export function NewLessonPage() {
 
   async function openFile(file: File | undefined) {
     if (!file) return;
+    // Now, so the same file can be chosen again after it couldn't be read.
+    if (fileInput.current) fileInput.current.value = "";
+    setSaveError("");
     const request = ++fileRequest.current;
     let text: string;
     try {
@@ -128,19 +133,22 @@ export function NewLessonPage() {
     if (request !== fileRequest.current) return;
     const before = transcriptNow.current;
     setTranscript(tidyTranscript(text));
+    const named = titleNow.current
+      ? null
+      : file.name
+          .replace(/\.[^.]+$/, "")
+          .replace(/[_-]+/g, " ")
+          .slice(0, 120);
+    if (named !== null) setTitle(named);
     if (before.trim())
       showUndo({
         message: "The file replaced what was in the box.",
-        onUndo: () => setTranscript(before),
+        onUndo: () => {
+          setTranscript(before);
+          // The file's name goes with it, unless the title was changed since.
+          setTitle((now) => (now === named ? "" : now));
+        },
       });
-    if (!title)
-      setTitle(
-        file.name
-          .replace(/\.[^.]+$/, "")
-          .replace(/[_-]+/g, " ")
-          .slice(0, 120),
-      );
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   return (
@@ -194,7 +202,11 @@ export function NewLessonPage() {
       <div className={c("field lesson-paste")}>
         <span className={c("row spread field-label")}>
           <label htmlFor="lesson-transcript">Transcript or notes</label>
-          <Button variant="link" onClick={() => fileInput.current?.click()}>
+          <Button
+            variant="link"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+          >
             Open a text or caption file
           </Button>
         </span>

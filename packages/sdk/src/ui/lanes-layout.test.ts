@@ -66,6 +66,8 @@ describe("lanes", () => {
     expect(formatTime(65.24)).toBe("1:05");
     expect(formatTime(65.24, true)).toBe("1:05.2");
     expect(formatTime(3)).toBe("0:03");
+    expect(formatTime(59.96, true)).toBe("1:00.0");
+    expect(formatTime(59.96)).toBe("0:59");
   });
 });
 
