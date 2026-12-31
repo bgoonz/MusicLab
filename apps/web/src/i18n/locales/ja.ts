@@ -537,6 +537,7 @@ const catalog: Catalog = {
   "Exporting…": "エクスポート中…",
   "Your export is downloading.": "エクスポートをダウンロードしています。",
   "Your export is in My files, in Backups.": "エクスポートはマイファイルの「バックアップ」にあります。",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "エクスポートは保存されましたが、インポートでは受け付けられません。これを頼りに何かを削除しないでください。{why}",
   "Download your files": "ファイルをダウンロード",
   "The {count} files Practice Lab keeps in this browser, which the export can't hold ({size}): files tools kept, takes and lesson recordings, as one zip. Import doesn't read the zip back; keep it as a copy.": "Practice Lab がこのブラウザに保存している、エクスポートに含められない {count} 個のファイル（{size}）を、1つの zip にまとめます。ツールが保存したファイル、テイク、レッスンの録音が対象です。インポートでは zip を読み込まないので、控えとして保管してください。",
   "Download files (.zip)": "ファイルをダウンロード（.zip）",
@@ -709,19 +710,22 @@ const catalog: Catalog = {
   "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",
 
   // app/ai.tsx
+  "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。問題があればフィードバックを送ってください。",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "無料リクエストのいくつかが結果なしで終わったため、このアカウントの無料 AI は一時停止しています。続けるには自分の OpenRouter キーを追加するか、問題があればフィードバックを送ってください。",
+  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
   "Add your OpenRouter key in Options.": "オプションで OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "今は有料クレジットが足りません。設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "今は有料クレジットが足りません。自分の OpenRouter キーを追加してください。",
-  "Your free AI allowance couldn't be checked. {reason}": "無料 AI の残りを確認できませんでした。{reason}",
-  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "今月の無料 AI 共有予算はほかの利用者によって使い切られました。{date} に戻ります。あなた自身の無料枠はリセットされません。それまでは自分のキーか有料クレジットをお使いください。",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "無料のツール作成 {count} 回とその修正を使い切りました。アカウントごとに1回限りで、戻ることはありません。作成を続けるには、自分の OpenRouter キーを追加してください。",
   "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると AI によるツール作成が {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、設定 › プランとお支払いでクレジットを購入するか、自分の OpenRouter キーを追加してください。",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "レッスンメモとプランナー用の無料 AI リクエスト {count} 回を使い切りました。アカウントごとに1回限りで、戻ることはありません。引き続き使うには、自分の OpenRouter キーを追加してください。",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "無料の AI を使うにはアカウントが必要です。ログインすると、レッスンメモとプランナー用の AI リクエストが {count} 回無料になります。ログインせずに、自分の OpenRouter キーを追加することもできます。",
+
+  // app/credit-math.ts
+  "under 1": "1 未満",
 
   // app/free-ai.tsx
   "the first {count} on {model}": "最初の {count} 回は {model}",
@@ -819,11 +823,24 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "このアドレスはログインを許可されていません。Authentication → Settings → Authorized domains で追加してください。",
   "Sign-in didn't work. Please try again.": "ログインできませんでした。もう一度お試しください。",
 
+  // calendar/AddToCalendar.tsx
+  "Nothing is planned in these weeks yet. Add a routine to a day first.": "この期間にはまだ予定がありません。先にルーティンを日に追加してください。",
+  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "読み込めなかった週があるため、ファイルに含まれていない日があるかもしれません。接続してからもう一度ダウンロードしてください。",
+  "Couldn't make the file.": "ファイルを作成できませんでした。",
+  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "{from}から{to}までの予定がある日をすべて入れた {file} をダウンロードします。スマートフォンやパソコンで開くと、カレンダーに追加できます。休みの日と予定のない日は含まれません。",
+
   // calendar/CalendarPage.tsx
+  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "その日は休みの日です。別の日を選ぶか、その日の ⋯ を押して「Not a rest day」を選んでください。",
+  "Your calendar didn't load.": "カレンダーを読み込めませんでした。",
+  "Couldn't save the week.": "この週を保存できませんでした。",
   "Removed \"{title}\" from {day}.": "「{title}」を{day}から削除しました。",
 
   // calendar/DayCard.tsx
   "Routine no longer available": "ルーティンは利用できなくなりました",
+
+  // calendar/PlannerChat.tsx
+  "Couldn't send your message.": "メッセージを送信できませんでした。",
+  "Couldn't save the conversation.": "会話を保存できませんでした。",
 
   // community/CommunityPage.tsx
   "Community tools | Practice Lab": "コミュニティのツール | Practice Lab",
@@ -852,6 +869,7 @@ const catalog: Catalog = {
   "The community didn't load.": "コミュニティを読み込めませんでした。",
   "No tools here yet. Check back soon.": "まだツールがありません。また見に来てください。",
   "Nobody has published a tool yet. Open one of [your tools](/tools) and choose **Publish to community** to be the first.": "まだ誰もツールを公開していません。[自分のツール](/tools)を開き、**コミュニティに公開**を選んで最初の1人になりましょう。",
+  "No match among the {count} newest tools.": "新しい順の{count}件のツールには一致するものがありません。",
   "No tools match.": "一致するツールはありません。",
   "{count} tools match · {order}": "一致するツール {count} 件 · {order}",
   "top rated first": "評価の高い順",
@@ -975,6 +993,9 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} をブロックしました。このユーザーのツール、投稿、評価、レビュー、コメントは表示されなくなります。相手には通知されません。ブロックはいつでも設定で解除できます。",
   "this person": "このユーザー",
 
+  // excerpts/ExcerptPicker.tsx
+  "Your passages didn't load.": "パッセージを読み込めませんでした。",
+
   // files/ChooseFolder.tsx
   "Choose {folder} again": "{folder} をもう一度選ぶ",
   "Use a folder on this device": "このデバイスのフォルダを使う",
@@ -1014,6 +1035,7 @@ const catalog: Catalog = {
   "Keep Practice Lab open while this uploads.": "アップロードが終わるまで Practice Lab を開いたままにしてください。",
   "Send now": "今すぐ送信",
   "{count} big files wait for Wi-Fi.": "{count}個の大きなファイルが Wi-Fi を待っています。",
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": "「{name}」など{count}個のファイルを{cloud}に送れませんでした。この端末には残っています。",
   "Upload again": "もう一度アップロード",
   "{count} files went from {cloud} and were kept here.": "{count}個のファイルが {cloud} からなくなり、ここに残されました。",
   "Add them here": "ここに追加",
@@ -1052,6 +1074,7 @@ const catalog: Catalog = {
 
   // files/MyFilesPage.tsx
   "Everything you save from Practice Lab, sorted into folders.": "Practice Lab で保存したものすべてを、フォルダ別に整理しています。",
+  "Couldn't check whether you have files in cloud storage.": "クラウドストレージにファイルがあるか確認できませんでした。",
   "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "このブラウザではPractice Labがファイルを保存できないため、Google ドライブなどのクラウドストレージはここでは使えません。プライベートウィンドウではよくあることです。通常のウィンドウでPractice Labを開いてください。",
   "your cloud storage": "クラウドストレージ",
   "Opening your files…": "ファイルを開いています…",
@@ -1179,8 +1202,15 @@ const catalog: Catalog = {
   "My files is empty. Add files on the My files page.": "マイファイルは空です。マイファイルのページでファイルを追加してください。",
   "Files you can open": "開けるファイル",
 
+  // files/read-entry.ts
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud}との接続が切れています。マイファイルで接続し直してください。",
+  "Cloud storage": "クラウドストレージ",
+
   // files/show-in-tab.ts
   "Your browser blocked the new tab. Allow pop-ups for Practice Lab and try again.": "ブラウザが新しいタブをブロックしました。Practice Labのポップアップを許可して、もう一度お試しください。",
+
+  // files/store.ts
+  "“{name}” has changed since it was listed, so it wasn't deleted. Look at it first, then delete it again.": "「{name}」は一覧に表示されたあとで変更されたため、削除しませんでした。内容を確認してから、もう一度削除してください。",
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "{cloud} を接続しました。これから保存するものは、サインインするどのデバイスでもそこに保存されます。",
@@ -1352,11 +1382,15 @@ const catalog: Catalog = {
   "Couldn't save the lesson.": "レッスンを保存できませんでした。",
   "Back to your lessons": "レッスンに戻る",
   "This lesson may have been deleted.": "このレッスンは削除された可能性があります。",
+  "Replace what was written meanwhile?": "その間に書かれた内容を置き換えますか？",
+  "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "AIのメモとプランができましたが、作成中にこのレッスンが変更されました。あなたのメモと、ツールやチェックのないプラン項目は置き換えられます。",
+  "Replace them": "置き換える",
   "Couldn't delete the lesson.": "レッスンを削除できませんでした。",
 
   // lessons/LessonScores.tsx
   "Couldn't remove the score.": "楽譜を削除できませんでした。",
   "Removed \"{name}\".": "「{name}」を削除しました。",
+  "The scores didn't load.": "楽譜を読み込めませんでした。",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**自分専用のツールが欲しいですか？** practicelabmusic.com でドリルを説明すると、Practice Lab が作ります。同じアカウントでログインすると、ここの「マイツール」に表示されます。",
@@ -1436,6 +1470,7 @@ const catalog: Catalog = {
   "Can't draw a picture for this tool.": "このツールの画像は描けません。",
   "Couldn't draw a picture. Try again.": "画像を描けませんでした。もう一度お試しください。",
   "Drawing a picture…": "画像を描いています…",
+  "The picture was removed.": "画像を削除しました。",
   "Couldn't remove the picture. Try again.": "画像を削除できませんでした。もう一度お試しください。",
   "The export didn't finish.": "エクスポートが完了しませんでした。",
   "Made {date} · changed {when}": "{date} に作成 · {when}に変更",
@@ -1578,30 +1613,41 @@ const catalog: Catalog = {
   "The other person hears an echo of themselves.": "相手に自分の音がエコーで聞こえています。",
   "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "マイクがスピーカーの音を拾っています。ヘッドホンを使えば解決します。音楽モードをオフにすると会話には効果的ですが、長い音が途切れることがあります。",
 
+  // live/LivePage.tsx
+  "Couldn't end the lesson.": "レッスンを終了できませんでした。",
+  "Couldn't start the lesson.": "レッスンを開始できませんでした。",
+  "Your live lessons didn't load.": "ライブレッスンを読み込めませんでした。",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "レッスンとの接続が切れました。",
   "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.": "レッスンを保存した後の発言は、文字起こしを変更したため保存版に入っていません。ここからコピーしてください。",
-  "Couldn't end the lesson.": "レッスンを終了できませんでした。",
   "Back to live lessons": "ライブレッスンに戻る",
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
 
   // live/PreCallCheck.tsx
+  "You're joining as {account}.": "{account} として参加します。",
   "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "テスト音がスピーカーから出てマイクに入りました。このままだと相手に自分の音が返って聞こえます。ヘッドホンを着けてもう一度再生するか、音楽モードをオフにしてください。",
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "マイクはテスト音を拾わなかったので、相手に自分の音が返ることはありません。あなたにも聞こえなかった場合は、音量を上げてください。",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "マイクが拾ったかどうか判断できませんでした。ほかに音が鳴っていないときに、もう一度再生してください。",
+
+  // live/RecordingPanel.tsx
+  "That recording couldn't be read.": "その録音を読み込めませんでした。",
 
   // live/remove-recording.ts
   "Deleted the recording.": "録画を削除しました。",
   "Couldn't delete the recording.": "録画を削除できませんでした。",
 
   // practice/PlayRoutinePage.tsx
-  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher}さんはこのルーティンの共有をやめたため、振り返りを送れません。練習は保存されました。",
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "この端末の保存領域がいっぱいのため、再読み込みするとこの練習の続きから再開できません。終わったら保存してください。",
   "Back to the calendar": "カレンダーに戻る",
   "This routine may have been deleted.": "このルーティンは削除された可能性があります。",
+  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher}さんはこのルーティンの共有をやめたため、振り返りを送れません。練習は保存されました。",
   "Couldn't save this practice.": "この練習を保存できませんでした。",
   "Picked up where you left off.": "前回の続きから再開しました。",
   "Start over": "最初からやり直す",
+  "Got right: {items}.": "正解: {items}。",
+  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "このまとめを{teacher}に送る（あなたの名前、練習のタイトル、時間、結果、メモ。保存された進み具合は送りません）",
+  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "今回は完了コードがありません（署名できませんでした）。練習とまとめには影響しません。",
   "Discard this session?": "このセッションを破棄しますか？",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "今練習した内容は保存されず、履歴や連続記録にも含まれません。",
   "Discard": "破棄",
@@ -1619,13 +1665,16 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "ルーティンを共有できませんでした。",
   "Couldn't stop sharing.": "共有を停止できませんでした。",
+  "The links to this routine didn't load.": "このルーティンのリンクを読み込めませんでした。",
+  "The page shows your name, {name}.": "ページにはあなたの名前（{name}）が表示されます。",
   "Just “{title}” (has its own link)": "「{title}」だけ（専用リンクあり）",
+  "Just “{title}” (no longer in the routine)": "「{title}」のみ（ルーティンにはもうありません）",
 
   // practice/SharedRoutinePage.tsx
-  "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "このリンクは共有ルーティンにつながっていません。送ってくれた人に新しいリンクを頼んでください。",
   "Left out, because its tool isn't published any more: {titles}": "ツールが公開されていないため除外しました：{titles}",
   "Couldn't add it.": "追加できませんでした。",
+  "Couldn't load the recaps.": "振り返りを読み込めませんでした。",
 
   // practice/StepPicker.tsx
   "Everyday tools": "毎日のツール",
@@ -1644,6 +1693,9 @@ const catalog: Catalog = {
   // profiles/PostPages.tsx
   "Discover musicians": "ミュージシャンを探す",
   "This post may have been deleted, or it isn't public.": "この投稿は削除されたか、公開されていない可能性があります。",
+  "Delete this comment?": "このコメントを削除しますか？",
+  "Its replies go too. It can't be undone.": "返信も一緒に削除されます。元に戻すことはできません。",
+  "Delete comment": "コメントを削除",
   "Couldn't delete the comment.": "コメントを削除できませんでした。",
   "Couldn't delete the post.": "投稿を削除できませんでした。",
   "[Make a public profile](/profile) to comment: its name goes on your comments.": "コメントするには[公開プロフィールを作成](/profile)してください。コメントにはその名前が表示されます。",
@@ -1706,8 +1758,8 @@ const catalog: Catalog = {
   "Songs up to six and a half minutes can be separated.": "分離できるのは6分30秒までの曲です。",
   "The song couldn't be separated.": "曲を分離できませんでした。",
   "This browser couldn't mix the separated parts.": "このブラウザでは分離したパートをミックスできませんでした。",
-  "Press Play to hear the change.": "再生を押すと変更が聞こえます。",
   "This browser can't transpose or filter this file.": "このブラウザではこのファイルの移調やフィルターができません。",
+  "Press Play to hear the change.": "再生を押すと変更が聞こえます。",
   "Press Play to start; the browser needs a click first.": "再生を押して開始してください。ブラウザは最初にクリックが必要です。",
   "This part couldn't be saved. Try again.": "このパートを保存できませんでした。もう一度お試しください。",
   "The tool didn't give a video link.": "ツールから動画のリンクが渡されませんでした。",
@@ -1764,6 +1816,7 @@ const catalog: Catalog = {
   "Open Settings": "設定を開く",
 
   // sandbox/RecordInputPicker.tsx
+  "{name} (not connected)": "{name}（未接続）",
   "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "その入力は接続されていません。別の入力（または内蔵マイク）を選んで、もう一度お試しください。",
   "Default microphone": "既定のマイク",
   "input {number}": "入力{number}",
@@ -1783,6 +1836,10 @@ const catalog: Catalog = {
 
   // sandbox/RecordingNow.tsx
   "{time} recorded, at most {limit}": "{time} 録音済み、最長 {limit}",
+
+  // sandbox/SavedRecordingsDialog.tsx
+  "Some of your recordings couldn't be read, so they aren't listed.": "一部の録音を読み込めなかったため、一覧に表示されていません。",
+  "Your saved recordings couldn't be read.": "保存した録音を読み込めませんでした。",
 
   // sandbox/SoundCheck.tsx
   "All set": "準備できました",
@@ -1822,6 +1879,7 @@ const catalog: Catalog = {
   "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Practice Labがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "ブラウザがマイクの使用を求めています。このツールが演奏した音と拍を聞き取れるように、「許可」を選んでください。音はこのデバイスの中にとどまり、ツールが受け取るのは音と拍だけで、録音は渡りません。",
   "Open a file in {tool}": "{tool} でファイルを開く",
+  "Recording couldn't be loaded. Check your connection and try again.": "録音機能を読み込めませんでした。接続を確認して、もう一度お試しください。",
   "Reset {title}?": "{title}をリセットしますか？",
   "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "ツールは最初からやり直し、保存したすべてを忘れます。スコアや連続記録、選んだ設定、復習の予定も消えます。ログインしている場合は、このデバイスだけでなくすべてのデバイスで消えます。録音したテイク、ループ、ツールがあなたのために保管しているもの（保存したリフや楽譜など）は残ります。それらは設定から削除できます。",
   "Reset": "リセット",
@@ -1866,6 +1924,9 @@ const catalog: Catalog = {
 
   // sandbox/looper-undo.ts
   "Layer {number} was deleted.": "レイヤー{number}を削除しました。",
+
+  // sandbox/looper.ts
+  "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
 
   // sandbox/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
@@ -2080,6 +2141,8 @@ const catalog: Catalog = {
   "Choose a video": "動画を選択",
 
   // videos/VideoResources.tsx
+  "Couldn't update the lesson.": "レッスンを更新できませんでした。",
+  "Couldn't update the routine.": "ルーティンを更新できませんでした。",
   "Couldn't update the lesson. Try again.": "レッスンを更新できませんでした。もう一度お試しください。",
   "Couldn't update the routine. Try again.": "ルーティンを更新できませんでした。もう一度お試しください。",
   "Video saved to the playlist.": "動画をプレイリストに保存しました。",
@@ -2168,6 +2231,9 @@ const catalog: Catalog = {
 
   // workshop/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "「{title}」ができました。「マイツール」にあります。",
+
+  // workshop/useToolVersions.ts
+  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "このツールは別のタブまたは別のデバイスで変更されました。最新バージョンを表示しています。試してから、もう一度選んでください。",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · メトロノーム、チューナーと練習ツール",
@@ -2474,51 +2540,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
-
-  // app/credit-math.ts
-  "under 1": "1 未満",
-  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "このツールは別のタブまたは別のデバイスで変更されました。最新バージョンを表示しています。試してから、もう一度選んでください。",
-  "The picture was removed.": "画像を削除しました。",
-  "Delete this comment?": "このコメントを削除しますか？",
-  "Its replies go too. It can't be undone.": "返信も一緒に削除されます。元に戻すことはできません。",
-  "Delete comment": "コメントを削除",
-  "No match among the {count} newest tools.": "新しい順の{count}件のツールには一致するものがありません。",
-  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "エクスポートは保存されましたが、インポートでは受け付けられません。これを頼りに何かを削除しないでください。{why}",
-  "Couldn't check whether you have files in cloud storage.": "クラウドストレージにファイルがあるか確認できませんでした。",
-  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud}との接続が切れています。マイファイルで接続し直してください。",
-  "Cloud storage": "クラウドストレージ",
-  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": "「{name}」など{count}個のファイルを{cloud}に送れませんでした。この端末には残っています。",
-  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "その日は休みの日です。別の日を選ぶか、その日の ⋯ を押して「Not a rest day」を選んでください。",
-  "Your calendar didn't load.": "カレンダーを読み込めませんでした。",
-  "Couldn't save the week.": "この週を保存できませんでした。",
-  "Nothing is planned in these weeks yet. Add a routine to a day first.": "この期間にはまだ予定がありません。先にルーティンを日に追加してください。",
-  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "読み込めなかった週があるため、ファイルに含まれていない日があるかもしれません。接続してからもう一度ダウンロードしてください。",
-  "Couldn't make the file.": "ファイルを作成できませんでした。",
-  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "{from}から{to}までの予定がある日をすべて入れた {file} をダウンロードします。スマートフォンやパソコンで開くと、カレンダーに追加できます。休みの日と予定のない日は含まれません。",
-  "Couldn't send your message.": "メッセージを送信できませんでした。",
-  "Couldn't save the conversation.": "会話を保存できませんでした。",
-  "Got right: {items}.": "正解: {items}。",
-  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "このまとめを{teacher}に送る（あなたの名前、練習のタイトル、時間、結果、メモ。保存された進み具合は送りません）",
-  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "今回は完了コードがありません（署名できませんでした）。練習とまとめには影響しません。",
-  "The links to this routine didn't load.": "このルーティンのリンクを読み込めませんでした。",
-  "The page shows your name, {name}.": "ページにはあなたの名前（{name}）が表示されます。",
-  "Just “{title}” (no longer in the routine)": "「{title}」のみ（ルーティンにはもうありません）",
-  "Couldn't update the lesson.": "レッスンを更新できませんでした。",
-  "Couldn't update the routine.": "ルーティンを更新できませんでした。",
-  "Replace what was written meanwhile?": "その間に書かれた内容を置き換えますか？",
-  "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "AIのメモとプランができましたが、作成中にこのレッスンが変更されました。あなたのメモと、ツールやチェックのないプラン項目は置き換えられます。",
-  "Replace them": "置き換える",
-  "The scores didn't load.": "楽譜を読み込めませんでした。",
-  "You're joining as {account}.": "{account} として参加します。",
-  "That recording couldn't be read.": "その録音を読み込めませんでした。",
-  "Couldn't start the lesson.": "レッスンを開始できませんでした。",
-  "Your live lessons didn't load.": "ライブレッスンを読み込めませんでした。",
-  "Your passages didn't load.": "パッセージを読み込めませんでした。",
-  "Recording couldn't be loaded. Check your connection and try again.": "録音機能を読み込めませんでした。接続を確認して、もう一度お試しください。",
-  "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
-  "{name} (not connected)": "{name}（未接続）",
-  "Your saved recordings couldn't be read.": "保存した録音を読み込めませんでした。",
-  "Some of your recordings couldn't be read, so they aren't listed.": "一部の録音を読み込めなかったため、一覧に表示されていません。",
 };
 
 export default catalog;

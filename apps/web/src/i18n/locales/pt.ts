@@ -537,6 +537,7 @@ const catalog: Catalog = {
   "Exporting…": "Exportando…",
   "Your export is downloading.": "Sua exportação está sendo baixada.",
   "Your export is in My files, in Backups.": "Sua exportação está em Meus arquivos, em Backups.",
+  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "A exportação foi salva, mas a importação não a aceitaria de volta. Não apague nada contando com ela. {why}",
   "Download your files": "Baixe seus arquivos",
   "The {count} files Practice Lab keeps in this browser, which the export can't hold ({size}): files tools kept, takes and lesson recordings, as one zip. Import doesn't read the zip back; keep it as a copy.": { one: "O arquivo que o Practice Lab guarda neste navegador e que a exportação não comporta ({size}): arquivos guardados pelas ferramentas, takes e gravações de aulas, em um zip. A importação não lê o zip; guarde-o como cópia.", other: "Os {count} arquivos que o Practice Lab guarda neste navegador e que a exportação não comporta ({size}): arquivos guardados pelas ferramentas, takes e gravações de aulas, em um zip. A importação não lê o zip; guarde-o como cópia." },
   "Download files (.zip)": "Baixar arquivos (.zip)",
@@ -709,19 +710,22 @@ const catalog: Catalog = {
   "Auto chose {model}: {reason}": "O Auto escolheu {model}: {reason}",
 
   // app/ai.tsx
+  "Your free AI allowance couldn't be checked. {reason}": "Não foi possível verificar sua IA gratuita. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "A IA grátis está pausada na sua conta porque vários dos seus pedidos grátis terminaram sem resultado. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter para continuar. Se algo estiver errado, envie feedback.",
   "Free AI is paused for your account because several of your free requests ended without a result. Add your own OpenRouter key to keep going, or send feedback if something's wrong.": "A IA grátis está pausada na sua conta porque vários dos seus pedidos grátis terminaram sem resultado. Adicione sua própria chave do OpenRouter para continuar, ou envie feedback se algo estiver errado.",
+  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Outras pessoas já esgotaram o orçamento compartilhado de IA grátis deste mês. Ele volta em {date}. Sua própria cota grátis não renova. Até lá, use sua chave ou créditos pagos.",
   "Add your OpenRouter key in Options.": "Adicione sua chave do OpenRouter em Opções.",
   "Paid credits can't cover a request right now. Buy credits in Settings › Plan & billing, or add your own OpenRouter key.": "Os créditos pagos não cobrem um pedido agora. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter.",
   "Paid credits can't cover a request right now. Add your own OpenRouter key.": "Os créditos pagos não cobrem um pedido agora. Adicione sua própria chave do OpenRouter.",
-  "Your free AI allowance couldn't be checked. {reason}": "Não foi possível verificar sua IA gratuita. {reason}",
-  "Other people have used up this month's shared free-AI budget. It comes back on {date}. Your own free allowance does not reset. Until then, use your key or paid credits.": "Outras pessoas já esgotaram o orçamento compartilhado de IA grátis deste mês. Ele volta em {date}. Sua própria cota grátis não renova. Até lá, use sua chave ou créditos pagos.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep building.": "Você já usou suas {count} criações grátis de ferramentas e as correções. Elas valem uma vez por conta e não voltam. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter para continuar criando.",
   "You've used your {count} free tool builds and their fixes. They're once per account and don't come back. Add your own OpenRouter key to keep building.": "Você já usou suas {count} criações grátis de ferramentas e as correções. Elas valem uma vez por conta e não voltam. Adicione sua própria chave do OpenRouter para continuar criando.",
   "Free AI needs an account. Sign in to get {count} free AI tool builds, or add your own OpenRouter key (no sign-in needed).": "A IA grátis precisa de uma conta. Entre para ganhar {count} criações grátis de ferramentas com IA, ou adicione sua própria chave do OpenRouter (sem precisar entrar).",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "Você já usou seus {count} pedidos grátis de IA para anotações de aula e o planejador. Eles valem uma vez por conta e não voltam. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter para continuar usando.",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "Você já usou seus {count} pedidos grátis de IA para anotações de aula e o planejador. Eles valem uma vez por conta e não voltam. Adicione sua própria chave do OpenRouter para continuar usando.",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "A IA grátis precisa de uma conta. Entre para ganhar {count} pedidos grátis de IA para anotações de aula e o planejador, ou adicione sua própria chave do OpenRouter (sem precisar entrar).",
+
+  // app/credit-math.ts
+  "under 1": "menos de 1",
 
   // app/free-ai.tsx
   "the first {count} on {model}": "as primeiras {count} com {model}",
@@ -819,11 +823,24 @@ const catalog: Catalog = {
   "This address isn't allowed to sign in. Add it under Authentication → Settings → Authorized domains.": "Este endereço não tem permissão para fazer login. Adicione-o em Authentication → Settings → Authorized domains.",
   "Sign-in didn't work. Please try again.": "O login não funcionou. Tente de novo.",
 
+  // calendar/AddToCalendar.tsx
+  "Nothing is planned in these weeks yet. Add a routine to a day first.": "Ainda não há nada planejado nestas semanas. Adicione primeiro uma rotina a um dia.",
+  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "Algumas destas semanas não puderam ser lidas, então podem faltar dias no arquivo. Baixe-o de novo quando estiver conectado.",
+  "Couldn't make the file.": "Não foi possível criar o arquivo.",
+  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Baixa {file} com cada dia planejado de {from} a {to}. Abra-o no celular ou no computador para adicionar os dias ao seu calendário. Dias de descanso e dias vazios ficam de fora.",
+
   // calendar/CalendarPage.tsx
+  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "É um dia de descanso. Escolha outro dia, ou toque em ⋯ nele e escolha “Not a rest day”.",
+  "Your calendar didn't load.": "Seu calendário não carregou.",
+  "Couldn't save the week.": "Não foi possível salvar a semana.",
   "Removed \"{title}\" from {day}.": "\"{title}\" foi removida de {day}.",
 
   // calendar/DayCard.tsx
   "Routine no longer available": "Rotina não disponível",
+
+  // calendar/PlannerChat.tsx
+  "Couldn't send your message.": "Não foi possível enviar sua mensagem.",
+  "Couldn't save the conversation.": "Não foi possível salvar a conversa.",
 
   // community/CommunityPage.tsx
   "Community tools | Practice Lab": "Ferramentas da comunidade | Practice Lab",
@@ -852,6 +869,7 @@ const catalog: Catalog = {
   "The community didn't load.": "A comunidade não carregou.",
   "No tools here yet. Check back soon.": "Ainda não há ferramentas aqui. Volte em breve.",
   "Nobody has published a tool yet. Open one of [your tools](/tools) and choose **Publish to community** to be the first.": "Ninguém publicou uma ferramenta ainda. Abra uma das [suas ferramentas](/tools) e escolha **Publicar na comunidade** para ser o primeiro.",
+  "No match among the {count} newest tools.": "Nenhum resultado entre as {count} ferramentas mais recentes.",
   "No tools match.": "Nenhuma ferramenta corresponde.",
   "{count} tools match · {order}": { one: "{count} ferramenta corresponde · {order}", other: "{count} ferramentas correspondem · {order}" },
   "top rated first": "mais bem avaliadas primeiro",
@@ -975,6 +993,9 @@ const catalog: Catalog = {
   "Blocked {who}. You won't see their tools, posts, ratings, reviews or comments; they aren't told. Unblock them any time in Settings.": "{who} foi bloqueado. Você não verá as ferramentas, postagens, avaliações, comentários ou respostas dessa pessoa; ela não é avisada. Desbloqueie quando quiser em Configurações.",
   "this person": "esta pessoa",
 
+  // excerpts/ExcerptPicker.tsx
+  "Your passages didn't load.": "Seus trechos não carregaram.",
+
   // files/ChooseFolder.tsx
   "Choose {folder} again": "Escolher {folder} de novo",
   "Use a folder on this device": "Usar uma pasta deste dispositivo",
@@ -1014,6 +1035,7 @@ const catalog: Catalog = {
   "Keep Practice Lab open while this uploads.": "Deixe o Practice Lab aberto durante o envio.",
   "Send now": "Enviar agora",
   "{count} big files wait for Wi-Fi.": { one: "{count} arquivo grande espera pelo Wi-Fi.", other: "{count} arquivos grandes esperam pelo Wi-Fi." },
+  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": { one: "Não foi possível enviar “{name}” para {cloud}. Ele continua aqui.", other: "Não foi possível enviar {count} arquivos para {cloud}, como “{name}”. Eles continuam aqui." },
   "Upload again": "Enviar de novo",
   "{count} files went from {cloud} and were kept here.": { one: "{count} arquivo saiu do {cloud} e foi mantido aqui.", other: "{count} arquivos saíram do {cloud} e foram mantidos aqui." },
   "Add them here": "Adicionar aqui",
@@ -1052,6 +1074,7 @@ const catalog: Catalog = {
 
   // files/MyFilesPage.tsx
   "Everything you save from Practice Lab, sorted into folders.": "Tudo o que você salva no Practice Lab, organizado em pastas.",
+  "Couldn't check whether you have files in cloud storage.": "Não foi possível verificar se você tem arquivos no armazenamento em nuvem.",
   "This browser isn't letting Practice Lab keep files, so cloud storage such as Google Drive doesn't work here. That is usual in a private window: open Practice Lab in an ordinary one.": "Este navegador não deixa o Practice Lab guardar arquivos, então o armazenamento na nuvem, como o Google Drive, não funciona aqui. Isso é comum em uma janela privada: abra o Practice Lab em uma janela normal.",
   "your cloud storage": "seu armazenamento na nuvem",
   "Opening your files…": "Abrindo seus arquivos…",
@@ -1179,8 +1202,15 @@ const catalog: Catalog = {
   "My files is empty. Add files on the My files page.": "Meus arquivos está vazio. Adicione arquivos na página Meus arquivos.",
   "Files you can open": "Arquivos que você pode abrir",
 
+  // files/read-entry.ts
+  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} não está mais conectado. Conecte de novo em Meus arquivos.",
+  "Cloud storage": "O armazenamento em nuvem",
+
   // files/show-in-tab.ts
   "Your browser blocked the new tab. Allow pop-ups for Practice Lab and try again.": "Seu navegador bloqueou a nova aba. Permita pop-ups do Practice Lab e tente de novo.",
+
+  // files/store.ts
+  "“{name}” has changed since it was listed, so it wasn't deleted. Look at it first, then delete it again.": "“{name}” mudou desde que apareceu na lista, por isso não foi excluído. Veja o arquivo primeiro e depois exclua de novo.",
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "O {cloud} está conectado. O que você salvar agora também vai para lá, em todos os dispositivos em que você entrar.",
@@ -1352,11 +1382,15 @@ const catalog: Catalog = {
   "Couldn't save the lesson.": "Não foi possível salvar a aula.",
   "Back to your lessons": "Voltar às suas aulas",
   "This lesson may have been deleted.": "Esta aula pode ter sido excluída.",
+  "Replace what was written meanwhile?": "Substituir o que foi escrito enquanto isso?",
+  "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "As notas e o plano da IA estão prontos, mas esta aula foi alterada enquanto eram escritos. Suas notas e os itens do plano sem ferramenta nem marcação serão substituídos.",
+  "Replace them": "Substituir",
   "Couldn't delete the lesson.": "Não foi possível excluir a aula.",
 
   // lessons/LessonScores.tsx
   "Couldn't remove the score.": "Não foi possível remover a partitura.",
   "Removed \"{name}\".": "\"{name}\" removido.",
+  "The scores didn't load.": "As partituras não carregaram.",
 
   // library/BuildOnWebsite.tsx
   "**Want a tool made just for you?** Describe a drill on practicelabmusic.com and Practice Lab builds it. Sign in with the same account and it shows up here under Your tools.": "**Quer uma ferramenta feita só para você?** Descreva um exercício em practicelabmusic.com e o Practice Lab cria. Entre com a mesma conta e ela aparece aqui em Suas ferramentas.",
@@ -1436,6 +1470,7 @@ const catalog: Catalog = {
   "Can't draw a picture for this tool.": "Não é possível desenhar uma imagem para esta ferramenta.",
   "Couldn't draw a picture. Try again.": "Não foi possível desenhar a imagem. Tente de novo.",
   "Drawing a picture…": "Desenhando uma imagem…",
+  "The picture was removed.": "A imagem foi removida.",
   "Couldn't remove the picture. Try again.": "Não foi possível remover a imagem. Tente de novo.",
   "The export didn't finish.": "A exportação não terminou.",
   "Made {date} · changed {when}": "Criada em {date} · alterada {when}",
@@ -1578,30 +1613,41 @@ const catalog: Catalog = {
   "The other person hears an echo of themselves.": "A outra pessoa ouve o eco do próprio som.",
   "Your microphone is picking up your speakers. Headphones fix it. Turning music mode off helps most with talking, but can cut off long notes.": "Seu microfone está captando seus alto-falantes. Fones de ouvido resolvem. Desativar o modo música ajuda mais na conversa, mas pode cortar notas longas.",
 
+  // live/LivePage.tsx
+  "Couldn't end the lesson.": "Não foi possível encerrar a aula.",
+  "Couldn't start the lesson.": "Não foi possível começar a aula.",
+  "Your live lessons didn't load.": "Suas aulas ao vivo não carregaram.",
+
   // live/LiveRoomPage.tsx
   "Lost the connection to the lesson.": "A conexão com a aula foi perdida.",
   "What was said after you saved the lesson isn't in it, because you changed its transcript. Copy it from here.": "O que foi dito depois de você salvar a aula não está nela, porque você mudou a transcrição. Copie daqui.",
-  "Couldn't end the lesson.": "Não foi possível encerrar a aula.",
   "Back to live lessons": "Voltar às aulas ao vivo",
   "This live lesson doesn't exist. Check the link.": "Esta aula ao vivo não existe. Verifique o link.",
 
   // live/PreCallCheck.tsx
+  "You're joining as {account}.": "Você vai entrar como {account}.",
   "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "O som de teste saiu dos seus alto-falantes e entrou no seu microfone, então a outra pessoa ouviria a si mesma. Coloque fones de ouvido e toque de novo, ou desative o modo música.",
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Seu microfone não captou o som de teste, então a outra pessoa não vai ouvir a si mesma. Se você também não ouviu, aumente o volume.",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Não deu para saber se seu microfone captou o som. Toque de novo quando não houver nenhum outro som.",
+
+  // live/RecordingPanel.tsx
+  "That recording couldn't be read.": "Não foi possível ler essa gravação.",
 
   // live/remove-recording.ts
   "Deleted the recording.": "Gravação excluída.",
   "Couldn't delete the recording.": "Não foi possível excluir a gravação.",
 
   // practice/PlayRoutinePage.tsx
-  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher} não compartilha mais esta rotina, então o resumo não pode ser enviado. Sua prática foi salva.",
   "This device's storage is full, so this practice can't be picked up again after a reload. Save it when you finish.": "O armazenamento deste dispositivo está cheio, então esta prática não poderá ser retomada depois de recarregar a página. Salve quando terminar.",
   "Back to the calendar": "Voltar ao calendário",
   "This routine may have been deleted.": "Esta rotina pode ter sido excluída.",
+  "{teacher} isn't sharing this routine any more, so the recap can't be sent. Your practice is saved.": "{teacher} não compartilha mais esta rotina, então o resumo não pode ser enviado. Sua prática foi salva.",
   "Couldn't save this practice.": "Não foi possível salvar esta prática.",
   "Picked up where you left off.": "Continuando de onde você parou.",
   "Start over": "Recomeçar",
+  "Got right: {items}.": "Você acertou: {items}.",
+  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "Enviar este resumo para {teacher} (seu nome, os títulos dos exercícios, o tempo, os resultados e sua nota; não o seu progresso salvo)",
+  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "Desta vez não há código de conclusão: não foi possível assiná-lo. Sua prática e seu resumo não precisam dele.",
   "Discard this session?": "Descartar esta sessão?",
   "What you just practiced won't be saved, and it won't count toward your history or your streak.": "O que você acabou de praticar não será salvo e não contará no seu histórico nem na sua sequência.",
   "Discard": "Descartar",
@@ -1619,13 +1665,16 @@ const catalog: Catalog = {
   // practice/SharePanel.tsx
   "Couldn't share the routine.": "Não foi possível compartilhar a rotina.",
   "Couldn't stop sharing.": "Não foi possível parar de compartilhar.",
+  "The links to this routine didn't load.": "Os links desta rotina não carregaram.",
+  "The page shows your name, {name}.": "A página mostra seu nome, {name}.",
   "Just “{title}” (has its own link)": "Só “{title}” (tem um link próprio)",
+  "Just “{title}” (no longer in the routine)": "Só “{title}” (não está mais na rotina)",
 
   // practice/SharedRoutinePage.tsx
-  "Couldn't load the recaps.": "Não foi possível carregar os resumos.",
   "This link doesn't lead to a shared routine. Ask whoever sent it for a new one.": "Este link não leva a uma rotina compartilhada. Peça um novo a quem o enviou.",
   "Left out, because its tool isn't published any more: {titles}": "Deixado de fora porque a ferramenta não está mais publicada: {titles}",
   "Couldn't add it.": "Não foi possível adicionar.",
+  "Couldn't load the recaps.": "Não foi possível carregar os resumos.",
 
   // practice/StepPicker.tsx
   "Everyday tools": "Ferramentas do dia a dia",
@@ -1644,6 +1693,9 @@ const catalog: Catalog = {
   // profiles/PostPages.tsx
   "Discover musicians": "Descobrir músicos",
   "This post may have been deleted, or it isn't public.": "Esta publicação pode ter sido excluída ou não é pública.",
+  "Delete this comment?": "Apagar este comentário?",
+  "Its replies go too. It can't be undone.": "As respostas também são apagadas. Não é possível desfazer.",
+  "Delete comment": "Apagar comentário",
   "Couldn't delete the comment.": "Não foi possível excluir o comentário.",
   "Couldn't delete the post.": "Não foi possível excluir a publicação.",
   "[Make a public profile](/profile) to comment: its name goes on your comments.": "[Crie um perfil público](/profile) para comentar: o nome dele aparece nos seus comentários.",
@@ -1706,8 +1758,8 @@ const catalog: Catalog = {
   "Songs up to six and a half minutes can be separated.": "É possível separar músicas de até seis minutos e meio.",
   "The song couldn't be separated.": "Não foi possível separar a música.",
   "This browser couldn't mix the separated parts.": "Este navegador não conseguiu mixar as partes separadas.",
-  "Press Play to hear the change.": "Toque em Play para ouvir a mudança.",
   "This browser can't transpose or filter this file.": "Este navegador não consegue transpor nem filtrar este arquivo.",
+  "Press Play to hear the change.": "Toque em Play para ouvir a mudança.",
   "Press Play to start; the browser needs a click first.": "Toque em Play para começar; o navegador precisa de um clique antes.",
   "This part couldn't be saved. Try again.": "Não foi possível salvar esta parte. Tente de novo.",
   "The tool didn't give a video link.": "A ferramenta não forneceu um link de vídeo.",
@@ -1764,6 +1816,7 @@ const catalog: Catalog = {
   "Open Settings": "Abrir Ajustes",
 
   // sandbox/RecordInputPicker.tsx
+  "{name} (not connected)": "{name} (não conectado)",
   "That input isn't connected. Choose another one (or the built-in microphone) and try again.": "Essa entrada não está conectada. Escolha outra (ou o microfone integrado) e tente de novo.",
   "Default microphone": "Microfone padrão",
   "input {number}": "entrada {number}",
@@ -1783,6 +1836,10 @@ const catalog: Catalog = {
 
   // sandbox/RecordingNow.tsx
   "{time} recorded, at most {limit}": "{time} gravados, no máximo {limit}",
+
+  // sandbox/SavedRecordingsDialog.tsx
+  "Some of your recordings couldn't be read, so they aren't listed.": "Algumas das suas gravações não puderam ser lidas e por isso não estão na lista.",
+  "Your saved recordings couldn't be read.": "Não foi possível ler suas gravações salvas.",
 
   // sandbox/SoundCheck.tsx
   "All set": "Tudo pronto",
@@ -1822,6 +1879,7 @@ const catalog: Catalog = {
   "Practice Lab is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "O Practice Lab está pedindo para usar o microfone. Escolha Permitir para que esta ferramenta ouça as notas e os tempos que você toca. O som fica neste dispositivo: a ferramenta recebe só as notas e os tempos, nunca a gravação.",
   "Your browser is asking to use the microphone. Choose Allow so this tool can hear the notes and beats you play. The sound stays on this device: the tool gets only the notes and beats, never the recording.": "Seu navegador está pedindo para usar o microfone. Escolha Permitir para que esta ferramenta ouça as notas e os tempos que você toca. O som fica neste dispositivo: a ferramenta recebe só as notas e os tempos, nunca a gravação.",
   "Open a file in {tool}": "Abrir um arquivo em {tool}",
+  "Recording couldn't be loaded. Check your connection and try again.": "Não foi possível carregar a gravação. Verifique sua conexão e tente de novo.",
   "Reset {title}?": "Redefinir {title}?",
   "The tool starts over and forgets everything it saved: scores and streaks, the settings you chose, and what was due for review. Signed in, that clears it on all your devices, not just this one. Recorded takes, loops and what it keeps for you (like saved riffs or scores) stay; delete those in Settings.": "A ferramenta recomeça do zero e esquece tudo o que salvou: pontuações e sequências, as configurações que você escolheu e o que estava para revisar. Com a conta conectada, isso é apagado em todos os seus dispositivos, não só neste. Os takes gravados, os loops e o que ela guarda para você (como riffs ou partituras salvos) permanecem; apague-os em Configurações.",
   "Reset": "Redefinir",
@@ -1866,6 +1924,9 @@ const catalog: Catalog = {
 
   // sandbox/looper-undo.ts
   "Layer {number} was deleted.": "A camada {number} foi apagada.",
+
+  // sandbox/looper.ts
+  "The sound couldn't start. Press the button again.": "O som não conseguiu começar. Aperte o botão de novo.",
 
   // sandbox/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "O microfone está bloqueado aqui. Permita-o nas configurações do navegador (ou do celular), ou abra uma gravação.",
@@ -2080,6 +2141,8 @@ const catalog: Catalog = {
   "Choose a video": "Escolha um vídeo",
 
   // videos/VideoResources.tsx
+  "Couldn't update the lesson.": "Não foi possível atualizar a aula.",
+  "Couldn't update the routine.": "Não foi possível atualizar a rotina.",
   "Couldn't update the lesson. Try again.": "Não foi possível atualizar a aula. Tente de novo.",
   "Couldn't update the routine. Try again.": "Não foi possível atualizar a rotina. Tente de novo.",
   "Video saved to the playlist.": "Vídeo salvo na playlist.",
@@ -2168,6 +2231,9 @@ const catalog: Catalog = {
 
   // workshop/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "“{title}” está pronta. Ela está em Suas ferramentas.",
+
+  // workshop/useToolVersions.ts
+  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Esta ferramenta foi alterada em outra aba ou em outro dispositivo. A versão mais recente está aqui agora: experimente e escolha de novo.",
 
   // library/site-meta.ts
   "Practice Lab Music · Metronome, Tuner and Practice Tools": "Practice Lab Music · Metrônomo, afinador e ferramentas de prática",
@@ -2474,51 +2540,6 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "Para cantores: sirenes, escalas de cinco notas e vibração de lábios na sua própria extensão confortável, subindo meio tom de cada vez até o topo e descendo de volta.",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "Escolha sua voz, ou toque em “Find my range” e cante uma nota grave confortável, depois uma aguda confortável. Escolha um exercício e toque em “Start”: você ouve o tom e o padrão e canta em seguida, ou canta junto com o piano. O tom sobe meio tom a cada vez até o topo da sua extensão e depois desce de novo. As setas ao lado do tom levam você mais para baixo ou para cima. Nunca force: se um tom parecer cansativo, desça ou pare.",
-
-  // app/credit-math.ts
-  "under 1": "menos de 1",
-  "This tool was changed in another tab or on another device. The newest version is here now: try it, then choose again.": "Esta ferramenta foi alterada em outra aba ou em outro dispositivo. A versão mais recente está aqui agora: experimente e escolha de novo.",
-  "The picture was removed.": "A imagem foi removida.",
-  "Delete this comment?": "Apagar este comentário?",
-  "Its replies go too. It can't be undone.": "As respostas também são apagadas. Não é possível desfazer.",
-  "Delete comment": "Apagar comentário",
-  "No match among the {count} newest tools.": "Nenhum resultado entre as {count} ferramentas mais recentes.",
-  "The export is saved, but Import wouldn't take it back, so don't delete anything because of it. {why}": "A exportação foi salva, mas a importação não a aceitaria de volta. Não apague nada contando com ela. {why}",
-  "Couldn't check whether you have files in cloud storage.": "Não foi possível verificar se você tem arquivos no armazenamento em nuvem.",
-  "{cloud} isn't connected any more. Connect it again in My files.": "{cloud} não está mais conectado. Conecte de novo em Meus arquivos.",
-  "Cloud storage": "O armazenamento em nuvem",
-  "{count} files couldn't be sent to {cloud}, such as “{name}”. They are still here.": {"one": "Não foi possível enviar “{name}” para {cloud}. Ele continua aqui.", "other": "Não foi possível enviar {count} arquivos para {cloud}, como “{name}”. Eles continuam aqui."},
-  "That's a rest day. Pick another day, or press ⋯ on it and choose “Not a rest day”.": "É um dia de descanso. Escolha outro dia, ou toque em ⋯ nele e escolha “Not a rest day”.",
-  "Your calendar didn't load.": "Seu calendário não carregou.",
-  "Couldn't save the week.": "Não foi possível salvar a semana.",
-  "Nothing is planned in these weeks yet. Add a routine to a day first.": "Ainda não há nada planejado nestas semanas. Adicione primeiro uma rotina a um dia.",
-  "Some of these weeks couldn't be read, so days may be missing from the file. Download it again once you're connected.": "Algumas destas semanas não puderam ser lidas, então podem faltar dias no arquivo. Baixe-o de novo quando estiver conectado.",
-  "Couldn't make the file.": "Não foi possível criar o arquivo.",
-  "Downloads {file} with each planned day from {from} to {to}. Open it on your phone or computer to add the days to your calendar. Rest days and empty days are left out.": "Baixa {file} com cada dia planejado de {from} a {to}. Abra-o no celular ou no computador para adicionar os dias ao seu calendário. Dias de descanso e dias vazios ficam de fora.",
-  "Couldn't send your message.": "Não foi possível enviar sua mensagem.",
-  "Couldn't save the conversation.": "Não foi possível salvar a conversa.",
-  "Got right: {items}.": "Você acertou: {items}.",
-  "Send this recap to {teacher} (your name, drill titles, time, results and your note; not your saved progress)": "Enviar este resumo para {teacher} (seu nome, os títulos dos exercícios, o tempo, os resultados e sua nota; não o seu progresso salvo)",
-  "There's no completion code this time: it couldn't be signed. Your practice and your recap don't need it.": "Desta vez não há código de conclusão: não foi possível assiná-lo. Sua prática e seu resumo não precisam dele.",
-  "The links to this routine didn't load.": "Os links desta rotina não carregaram.",
-  "The page shows your name, {name}.": "A página mostra seu nome, {name}.",
-  "Just “{title}” (no longer in the routine)": "Só “{title}” (não está mais na rotina)",
-  "Couldn't update the lesson.": "Não foi possível atualizar a aula.",
-  "Couldn't update the routine.": "Não foi possível atualizar a rotina.",
-  "Replace what was written meanwhile?": "Substituir o que foi escrito enquanto isso?",
-  "The AI's notes and plan are ready, but this lesson was changed while they were being written. Your notes, and plan items without a tool or a tick, will be replaced.": "As notas e o plano da IA estão prontos, mas esta aula foi alterada enquanto eram escritos. Suas notas e os itens do plano sem ferramenta nem marcação serão substituídos.",
-  "Replace them": "Substituir",
-  "The scores didn't load.": "As partituras não carregaram.",
-  "You're joining as {account}.": "Você vai entrar como {account}.",
-  "That recording couldn't be read.": "Não foi possível ler essa gravação.",
-  "Couldn't start the lesson.": "Não foi possível começar a aula.",
-  "Your live lessons didn't load.": "Suas aulas ao vivo não carregaram.",
-  "Your passages didn't load.": "Seus trechos não carregaram.",
-  "Recording couldn't be loaded. Check your connection and try again.": "Não foi possível carregar a gravação. Verifique sua conexão e tente de novo.",
-  "The sound couldn't start. Press the button again.": "O som não conseguiu começar. Aperte o botão de novo.",
-  "{name} (not connected)": "{name} (não conectado)",
-  "Your saved recordings couldn't be read.": "Não foi possível ler suas gravações salvas.",
-  "Some of your recordings couldn't be read, so they aren't listed.": "Algumas das suas gravações não puderam ser lidas e por isso não estão na lista.",
 };
 
 export default catalog;

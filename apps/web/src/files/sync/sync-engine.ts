@@ -1,5 +1,5 @@
 import { extensionOf, markedName, typeFor, uniqueName } from "../layout";
-import { samePath, type FileEntry, type FileStore } from "../store";
+import { sameBytes, samePath, type FileEntry, type FileStore } from "../store";
 import type { FolderOwner } from "./folder-owner";
 import type { Locks } from "./sync-locks";
 import {
@@ -130,11 +130,6 @@ export const entryOf = (copy: LocalCopy): FileEntry => ({
   kind: "file",
   ...copy,
 });
-
-export const sameBytes = (
-  a: { size: number; modified: number },
-  b: { size: number; modified: number },
-) => a.size === b.size && a.modified === b.modified;
 
 /** Whether the cloud's file is what this record last sent. Dropbox keeps times in whole seconds. */
 const isOurs = ({ sent }: SyncRecord, file: CloudFile) =>

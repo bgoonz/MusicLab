@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { DirectoryStore } from "../directory-store";
 import { FakeDirectory, type FakeFile } from "../fake-directory";
-import type { FileEntry } from "../store";
+import { FileChangedError, type FileEntry } from "../store";
 import type { CloudReason, CloudService } from "./cloud-service";
 import { CloudStore } from "./cloud-store";
 import { FakeService } from "./fake-service";
@@ -225,7 +225,11 @@ export async function randomRun(seed: number, cloud: TestCloud) {
     };
     // A round in the background may have moved the file since it was listed.
     await act().catch((error: Error) => {
-      if (error.name !== "NotFoundError") throw error;
+      if (
+        error.name !== "NotFoundError" &&
+        !(error instanceof FileChangedError)
+      )
+        throw error;
     });
     if (pick(2)) await on.engine.sync();
   }

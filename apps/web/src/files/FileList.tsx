@@ -471,8 +471,8 @@ function FileDetails({
     }).then((ok) => {
       if (ok)
         void run(async () => {
-          await store.remove(file);
-          onChange();
+          // Refused when it changed meanwhile: the list then shows it as it is now.
+          await store.remove(file).finally(() => onChange());
         });
     });
   };

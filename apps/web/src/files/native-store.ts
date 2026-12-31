@@ -2,9 +2,11 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { blobToBase64, CHUNK_BYTES, MAX_BYTES } from "../native/save-file";
 import { t } from "../i18n";
 import {
+  FileChangedError,
   checkName,
   ownName,
   checkPath,
+  sameBytes,
   samePath,
   type Entry,
   type FileEntry,
@@ -167,6 +169,13 @@ export class NativeStore implements FileStore {
   }
 
   async remove(item: Entry): Promise<void> {
+    if (item.kind === "file") {
+      const now = (await this.list(item.path)).find(
+        (other) => other.kind === "file" && other.name === item.name,
+      );
+      if (now?.kind === "file" && !sameBytes(now, item))
+        throw new FileChangedError(item.name);
+    }
     await this.plugin.remove({
       path: checkPath(item.path),
       name: ownName(item.name),

@@ -24,7 +24,7 @@ import {
 } from "../location";
 import { setDownloadOffer, TabBlocked, type Downloaded } from "../offer";
 import { saveToMyFiles } from "../save";
-import type { FileEntry, FileStore } from "../store";
+import { sameBytes, type FileEntry, type FileStore } from "../store";
 import { placeKey, type CloudService } from "./cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
@@ -44,7 +44,6 @@ import {
   CHANGE,
   entryOf,
   isWaiting,
-  sameBytes,
   type Network,
   type SyncEvent,
 } from "./sync-engine";

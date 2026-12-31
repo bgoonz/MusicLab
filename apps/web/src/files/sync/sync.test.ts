@@ -497,6 +497,31 @@ describe("when something goes wrong", () => {
     expect(await service.tree()).toEqual([]);
   });
 
+  it("doesn't delete an edit made in another app that no round has seen", async () => {
+    const { service, mac, both } = await fakePair();
+    await mac.store.save(["Tools"], "A.html", text("first"));
+    await both();
+    const seen = await find(mac, "A.html");
+    await editOnDisk(mac, ["Tools"], "A.html", "edited since");
+    await expect(mac.store.remove(seen)).rejects.toThrow("has changed");
+    expect(await onDisk(mac)).toEqual(["Tools/A.html=edited since"]);
+    await both();
+    expect(await service.tree()).toEqual(["Tools/A.html=edited since"]);
+    // Seen as it is now, it goes.
+    await mac.store.remove(await find(mac, "A.html"));
+    await both();
+    expect(await service.tree()).toEqual([]);
+  });
+
+  it("doesn't delete a new file edited in another app before its first round", async () => {
+    const { service, mac } = await fakePair();
+    service.offline = true;
+    const seen = await mac.store.save(["Tools"], "A.html", text("first"));
+    await editOnDisk(mac, ["Tools"], "A.html", "edited since");
+    await expect(mac.store.remove(seen)).rejects.toThrow("has changed");
+    expect(await onDisk(mac)).toEqual(["Tools/A.html=edited since"]);
+  });
+
   it("doesn't bring back a file deleted while it was uploading", async () => {
     const { service, mac, both } = await fakePair();
     service.meanwhile = async (call) => {

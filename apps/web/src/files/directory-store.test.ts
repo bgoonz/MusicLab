@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DirectoryStore } from "./directory-store";
 import { FakeDirectory, type FakeFile } from "./fake-directory";
-import { NameError } from "./store";
+import { FileChangedError, NameError } from "./store";
 
 const text = (value: string) => new Blob([value], { type: "text/plain" });
 
@@ -216,6 +216,20 @@ describe.each([
     await store.remove(take);
   });
 
+  it("keeps a file another app wrote to since it was listed", async () => {
+    const { root, store } = setUp();
+    const listed = await store.save(["Tools"], "A.html", text("first"));
+    const dir = await root.getDirectoryHandle("Tools");
+    const writable = await (await dir.getFileHandle("A.html")).createWritable();
+    await writable.write(text("edited since"));
+    await writable.close();
+    await expect(store.remove(listed)).rejects.toBeInstanceOf(FileChangedError);
+    const [now] = await store.all();
+    expect(await (await store.read(now!)).text()).toBe("edited since");
+    await store.remove(now!);
+    expect(await store.all()).toEqual([]);
+  });
+
   it("deletes and reads the file it was given, not one whose name differs by a space", async () => {
     const { root, store } = setUp();
     const mine = await store.save(["Recordings"], "Take.m4a", text("mine"));
@@ -226,7 +240,9 @@ describe.each([
     await writable.close();
     const spaced = { ...mine, name: " Take.m4a" };
     expect(await (await store.read(spaced)).text()).toBe("other");
-    await store.remove(spaced);
+    await store.remove(
+      (await store.all()).find((file) => file.name === " Take.m4a")!,
+    );
     expect((await store.all()).map((file) => file.name)).toEqual(["Take.m4a"]);
   });
 
