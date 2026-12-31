@@ -241,6 +241,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 - [ ] **A36. Builds that finish after the page is closed: say yes to four things, then try it** (~20 min; added 31 December). [What it is](plans/builds-outlive-the-page.md). It goes
   live switched off, so nothing changes until step 3.
+  - **31 December, Bryan: "OK to land switched off"**, knowing the Worker can't go back past that deploy. That covers steps 1 and 2, which come with the landing. Still his: steps 3 and 4.
   1. **The database change** (`0027_background_builds.sql`): two empty columns on the table of build results, applied by the Worker's deploy. Nothing existing changes and it needs no undoing.
      **Suggested answer: yes.**
   2. **Cost:** $0 a month on today's Cloudflare free plan, with room for about 430 builds a day. Over that, builds run as they do today. The catch: after this deploy the Worker can't be

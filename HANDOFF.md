@@ -55,7 +55,7 @@ any page. Built in a cloud session; **switched off** (`BACKGROUND_BUILDS = "off"
   The home page is 224.0 KiB of its 225 limit; `main` alone is 223.4, so the next change to it needs room.
 - **Not tested:** the Worker's real deploy (its settings were read by wrangler, but a dry run is not allowed here), the live service (whether a build of several minutes survives there, and what a deploy does to one: the local runtime doesn't apply Cloudflare's 30-second limit), a real AI call, two real devices, an iPhone.
 
-**Next step:** bug hunt round 2 is merged in. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
+**Next step:** Bryan's OK, 31 December: land it switched off, knowing the Worker can't go back past that deploy. Bug hunt round 2 is merged in. On the Mac, review and land: `npm run land -- worker,app "Builds can finish after their page is closed (switched off)"`.
 Then [A36](docs/human-tasks.md#a36): staff first, [the try, step by step](docs/human-tasks.md#a36-try), then everyone.
 
 ## Recent
