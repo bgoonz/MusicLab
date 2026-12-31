@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   APP_MIC_SETTING,
   isMicBlocked,
+  micBlockedNote,
   micBlockedText,
   micProblem,
   micProblemKind,
@@ -80,6 +81,11 @@ describe("on the website", () => {
       /site settings/,
     );
     expect(micBlockedText(false)).not.toContain(APP_MIC_SETTING);
+  });
+
+  it("says what to do when the site has it and the computer keeps it from the browser", () => {
+    for (const text of [micBlockedText(false), micBlockedNote(false)])
+      expect(text).toMatch(/already allowed there.*device's own settings/);
   });
 
   it("suggests another browser when there's no microphone API", () => {

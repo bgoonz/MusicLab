@@ -2002,7 +2002,7 @@ const catalog: Catalog = {
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "設定 › Practice Lab › マイク",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Labにマイクの使用が許可されていません。{setting}でオンにしてから、もう一度お試しください。",
-  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。そこで許可済みの場合は、お使いのデバイスの設定でも、このブラウザにマイクを許可してください。",
 
   // services/sound/output-device.ts
   "this device's speaker": "この端末のスピーカー",

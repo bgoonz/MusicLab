@@ -2002,7 +2002,7 @@ const catalog: Catalog = {
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "Ajustes › Practice Lab › Micrófono",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Lab no tiene permiso para usar el micrófono. Actívalo en {setting} y vuelve a intentarlo.",
-  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "Se bloqueó el acceso al micrófono. Para volver a activarlo, abre los ajustes del sitio (el icono a la izquierda de la dirección), permite el micrófono y vuelve a intentarlo.",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.": "Se bloqueó el acceso al micrófono. Para volver a activarlo, abre los ajustes del sitio (el icono a la izquierda de la dirección), permite el micrófono y vuelve a intentarlo. Si ahí ya está permitido, permite el micrófono a este navegador también en los ajustes de tu dispositivo.",
 
   // services/sound/output-device.ts
   "this device's speaker": "el altavoz de este dispositivo",
