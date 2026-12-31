@@ -6,6 +6,7 @@ import {
   type KeyValueStore,
 } from "./offline-progress";
 import type { ProgressRepository } from "./progress";
+import { createSetup, setupKey } from "./setups";
 
 class MapStore implements KeyValueStore {
   map = new Map<string, string>();
@@ -186,6 +187,21 @@ describe("practice progress offline", () => {
     account.reconnect();
     await repo.flush();
     expect(account.data.has("t")).toBe(false);
+  });
+
+  it("a look for a copy gives what the open tool has, and its next save still keeps another device's", async () => {
+    const { account, repo } = setup();
+    account.data.set("t", { bpm: 80, best: { easy: 1 } });
+    await repo.load("t");
+    // Practiced on the phone meanwhile; then Save setup here.
+    account.data.set("t", { bpm: 80, best: { easy: 1, hard: 5 } });
+    expect(await repo.peek("t")).toEqual({ bpm: 80, best: { easy: 1 } });
+    // Another tool, not open here: what the account has, and nothing is kept of the look.
+    account.data.set("u", { bpm: 60 });
+    expect(await repo.peek("u")).toEqual({ bpm: 60 });
+    expect(await repo.peek("none")).toBeNull();
+    account.data.set("u", { bpm: 61 });
+    expect(await repo.peek("u")).toEqual({ bpm: 61 });
   });
 
   it("lists the account's progress with saves not yet sent on top", async () => {
@@ -432,6 +448,36 @@ describe("practice progress offline", () => {
       await repo.save("t", { best: 8 });
       await repo.flush();
       expect(account.data.get("t")).toEqual({ best: 20 });
+    });
+
+    it("Save setup in an open tool keeps what is on screen, and the tool's next save another device's progress", async () => {
+      const { account, repo, at } = later({ data: { best: 5 }, at: 0 });
+      account.data.set("t", { best: 5, bpm: 80 });
+      at(HOUR);
+      await repo.load("t");
+      // Practiced on the phone while the tool stays open here.
+      const there = { data: { best: 20, bpm: 80 }, at: HOUR + 60_000 };
+      (account as unknown as { loadDated: unknown }).loadDated = async () =>
+        there;
+      account.data.set("t", there.data);
+      at(2 * HOUR);
+      const made = await createSetup(
+        {
+          progress: repo,
+          setups: { save: async (s: unknown) => s } as never,
+        },
+        {
+          name: "Mine",
+          tool: { kind: "template", file: "t" } as never,
+          toolTitle: "T",
+          fromKey: "t",
+          settings: null,
+        },
+      );
+      expect(await repo.load(setupKey(made.id))).toEqual({ best: 5, bpm: 80 });
+      await repo.save("t", { best: 8, bpm: 90 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ best: 20, bpm: 90 });
     });
 
     it("a tool first opened with no connection starts afresh and doesn't replace the account's progress", async () => {

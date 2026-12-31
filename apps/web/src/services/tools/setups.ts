@@ -1,6 +1,6 @@
 import type { SettingValues } from "@practice-lab/protocol";
 import { templatePath } from "../../library/practice-pages/practice-routes";
-import type { ProgressRepository } from "./progress";
+import { peekProgress, type ProgressRepository } from "./progress";
 import { sentOrQueued } from "../queued-write";
 import type { EditableRecords, OwnedRecord } from "../records";
 
@@ -112,7 +112,7 @@ export async function createSetup(
   },
 ): Promise<SetupRecord> {
   const id = newSetupId();
-  const state = await stores.progress.load(input.fromKey);
+  const state = await peekProgress(stores.progress, input.fromKey);
   if (state !== null) await stores.progress.save(setupKey(id), state);
   const now = Date.now();
   const setup: SetupRecord = {
