@@ -1100,6 +1100,7 @@ C G Am F</textarea>
     );
   }
 
+  let startTempo = 70; // the tempo a loop starts from (while one plays, the clock's tempo climbs)
   function applyLoop() {
     const on = $("loop").checked && Boolean(chart);
     $("loop-card").dataset.on = String(on);
@@ -1123,14 +1124,18 @@ C G Am F</textarea>
       40,
       Math.min(280, Number($("rampTo").value) || 95),
     );
+    if (!lab.clock.running || !lab.clock.range?.bars)
+      startTempo = lab.clock.bpm;
+    // Already past the top: play at the tempo chosen, rather than drop to it.
+    const climbs = step > 0 && target > startTempo;
     // Bars count from 0 in the SDK; people count from 1.
     setRange({
       from: from - 1,
       bars: to - from + 1,
       ...(repeat ? { repeat } : {}),
-      ...(step ? { tempo: { step, to: target } } : {}),
+      ...(climbs ? { tempo: { step, to: target } } : {}),
     });
-    const text = `Bars ${from}–${to}, ${repeat ? `${repeat} times` : "until you stop"}${step ? `, +${step} BPM a pass up to ${target}` : ""}.`;
+    const text = `Bars ${from}–${to}, ${repeat ? `${repeat} times` : "until you stop"}${climbs ? `, +${step} BPM a pass up to ${target}` : ""}.`;
     $("loop-info").textContent = text;
     $("loop-line").textContent = `Looping: ${text}`;
   }
@@ -1323,6 +1328,7 @@ C G Am F</textarea>
   lab.clock.on("stop", () => {
     if (byHand) lab.clock.bpm = byHand.bpm;
     byHand = null;
+    applyLoop(); // from this tempo there may be speeding up to do
     // A groove picked while it played starts the next run from its first bar.
     if (grooveMarks.length || grooveWaiting) {
       grooveMarks = [];
@@ -1455,6 +1461,8 @@ C G Am F</textarea>
   }
   document.querySelector("lab-tempo").addEventListener("change", () => {
     setByHand();
+    if (lab.clock.running) startTempo = lab.clock.bpm;
+    else applyLoop();
     showSpeed();
     persist();
   });
