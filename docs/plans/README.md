@@ -20,6 +20,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 - [Practice improvements for returning musicians](practice-improvements.md)
 - [Routine editor and lesson context](routine-editor-and-lesson-context.md): not started
 - [My files sync through Google Drive or Dropbox](my-files-sync.md), and the finished [My files](my-files.md) plan it builds on
+- [Move My files from Google Drive to Dropbox, and split between the two](move-between-clouds.md): planned, nothing built
 - [Page help, the "?" chat](page-help-chat.md): built, switched off
 - [Translating the app](i18n.md)
 - [Image style: the method-book engraving](image-style-test.md)

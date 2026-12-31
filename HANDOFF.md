@@ -121,6 +121,18 @@ notes into a clean lesson. **Nothing is built or live**, and no AI was called.
 - **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule, seen only as search extracts.
 
 **Next step:** wait for Bryan's word to build, then step 1 of [the build plan](docs/investigations/lesson-notes-from-a-picture.md#build-plan). It uses no AI.
+### 30 December 2026 — Moving My files between Google Drive and Dropbox, planned (`claude/moving-plan-answers`, Claude Opus)
+
+Part `none`: docs only. Bryan asked by voice for moving everything from Drive to Dropbox, and for splitting files between the two. A cloud chat wrote
+[the plan](docs/plans/move-between-clouds.md) (`claude/zealous-euler-0hulgc`); this branch adds [Bryan's answers](docs/plans/move-between-clouds.md#bryans-answers).
+
+- **Decided:** the move first, both directions, and the split only once people run out of room; Dropbox's limit of 50 people is fine; no extra permission for free space. The privacy
+  paragraph is all right so far, and Bryan sees it once more in full before it's published.
+- **How:** through the musician's browser, never our server. Each copy is checked by checksum; changing over and removing the originals (to the trash) are two separate presses.
+- **Found in the code, a fault today:** the Worker can hold both connections and doesn't say which is in use, so a new device may open the other one. Step 1 fixes it.
+- **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages; the plan lists what only a try can show.
+
+**Next step:** nothing to build until Bryan says so, after Dropbox is open to everyone. Then step 1 of the plan.
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
