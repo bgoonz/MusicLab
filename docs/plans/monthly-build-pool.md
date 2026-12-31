@@ -1,7 +1,6 @@
 # A monthly pool of free builds for anyone
 
-**Built on 30 December 2026 on `claude/modest-brahmagupta-duldlf`, reviewed, now on `claude/free-builds-grouped`, not landed. It is on (`POOL_LIVE`) from the moment it lands.** Next:
-land it, then [the first real build](#switching-it-on).
+**Live since 31 December 2026, 14:33.**
 
 Bryan, 30 December: a Claude Max plan comes with $100 of API credits a month. Spend those first on the website's tool builder, for
 anyone, signed in or not. When they are gone, everything is as it was: two free builds for an account, then credits or your own key.
@@ -47,6 +46,8 @@ supported countries apply.
 5. **If the pool can't pay** (switched off, empty, over a limit, no key, the key or credit refused, Anthropic down, a database error),
    the same request goes on by today's rules, in the same stream, with no error shown. A visitor is asked to sign in; an account
    goes on to its own free builds, then to its credits if it has them (Bryan, 30 December), even when it chose "free". After Anthropic refuses the credit or limit the pool stays shut for 6 hours (1 hour for a refused key).
+
+It also finishes a build whose credits ran out, as one of the person's builds ([how](finish-from-free-budget.md)).
 
 A build the model itself declines, or that comes back broken, is shown as it is today: it isn't paid for twice.
 

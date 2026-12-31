@@ -26,7 +26,7 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     name: "Claude Opus 5.5",
     tag: msg("Best quality"),
     bestFor:
-      "The most complete, polished tools. Leads the independent coding benchmarks we checked.",
+      "The most complete, polished tools. Led the independent coding benchmarks we checked in November.",
     watchOut: "Slowest and most expensive of the tested models.",
     tested: { effort: "medium", seconds: 67, costPerTool: 0.17, clean: "4/4" },
   },
@@ -80,7 +80,8 @@ export const MODEL_GUIDE: ModelGuideEntry[] = [
     id: "anthropic/claude-opus-5.6",
     name: "Claude Opus 5.6",
     tag: msg("Newest Opus"),
-    bestFor: "Hard tools, at the same price per token as Opus 5.5.",
+    bestFor:
+      "Hard tools, at the same price per token as Opus 5.5. Auto may choose it for a hard new tool.",
     watchOut:
       "Not in our comparison yet. Anthropic keeps what is sent to it for 30 days, as it does for Fable.",
   },
