@@ -84,6 +84,13 @@ import { t } from "../i18n";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
 import { useStaleSync } from "./useStaleSync";
+import {
+  forgetSession,
+  lastMedia,
+  lastSession,
+  rememberMedia,
+  rememberSession,
+} from "./this-tab";
 import { RelayNote } from "./RelayNote";
 import { StatusLine } from "./StatusLine";
 import { CallSettings } from "./CallSettings";
@@ -170,24 +177,6 @@ function RoomSlot({
   return <div ref={setSlot} style={{ display: "contents" }} />;
 }
 
-/** This tab's last session id for a room (kept across reloads), so a reload isn't mistaken for another device. */
-const sessionKey = (roomId: string, userId: string) =>
-  `practice-lab:live-session:${roomId}:${userId}`;
-function lastSession(roomId: string, userId: string) {
-  try {
-    return sessionStorage.getItem(sessionKey(roomId, userId));
-  } catch {
-    return null;
-  }
-}
-function rememberSession(roomId: string, userId: string, session: string) {
-  try {
-    sessionStorage.setItem(sessionKey(roomId, userId), session);
-  } catch {
-    // Without storage a reload asks once before taking over; nothing else changes.
-  }
-}
-
 /** Set in this browser once this person has been in the call here, so the end of it is saved from here. */
 const joinedKey = (roomId: string, userId: string) =>
   `practice-lab:live-joined:${roomId}:${userId}`;
@@ -272,6 +261,10 @@ function Room({
   const [checked, setChecked] = useState(() =>
     Boolean(lastSession(roomId, user.id)),
   );
+  /** Back in the call without that check: what was off stays off. */
+  const [startWith] = useState(() =>
+    checked ? lastMedia(roomId, user.id) : { mic: true, camera: true },
+  );
   /**
    * Set when this account's side of the room is already open on another page (another device or tab):
    * usually someone opened the link signed in to the other person's account. This page asks before
@@ -280,6 +273,7 @@ function Room({
   const [elsewhere, setElsewhere] = useState<Role | null>(null);
   const [takeOver, setTakeOver] = useState(false);
   const [left, setLeft] = useState(false);
+  const leftNow = useRef(false);
   const [music, setMusic] = useState(true);
   // Off until someone turns it on: in Chrome it sends microphone audio to Google's speech service.
   const [transcribe, setTranscribe] = useState(false);
@@ -319,6 +313,11 @@ function Room({
         if (result.room.status === "open" && !checked) return;
         if (result.room.status === "open") {
           await claimSession(db, roomId, result.role, session);
+          if (leftNow.current) {
+            // Leave was pressed meanwhile: the seat goes back.
+            void releaseSession(db, roomId, result.role).catch(() => {});
+            return;
+          }
           rememberSession(roomId, user.id, session);
           rememberJoined(roomId, user.id);
           // Reloaded or closed while recording: nothing is recorded from here now, so the notice goes.
@@ -398,6 +397,7 @@ function Room({
     session,
     music,
     active,
+    startWith,
     iceServers: relay.iceServers,
     onEnding: () => lastWords.current(),
   });
@@ -409,6 +409,12 @@ function Room({
     watching: Boolean(role),
     connected: call.status === "connected" || !active,
   });
+  // For a reload, also the one after buying the relay hour.
+  const { micOn, cameraWanted } = call;
+  useEffect(() => {
+    if (active)
+      rememberMedia(roomId, user.id, { mic: micOn, camera: cameraWanted });
+  }, [active, roomId, user.id, micOn, cameraWanted]);
   const metronome = useSharedMetronome(call.channel, role);
   const [metroBpm, setMetroBpm] = useState(80);
   /** How loud the other person is here (their video element's volume), to balance against your own instrument. */
@@ -742,6 +748,7 @@ function Room({
   /** Take the call back in this tab: a new session id makes the other side reconnect to it. */
   function rejoin() {
     setChecked(true);
+    leftNow.current = false;
     setLeft(false);
     setTakeOver(true);
     setSession(newSessionId());
@@ -762,7 +769,9 @@ function Room({
       void clearSignals(db, roomId).catch(() => {});
     } else {
       call.hangUp();
+      leftNow.current = true;
       setLeft(true);
+      forgetSession(roomId, user.id);
       if (role && mySession === session)
         void releaseSession(db, roomId, role).catch(() => {});
     }
