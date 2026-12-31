@@ -55,6 +55,9 @@ export const NOTES_BY =
 /** How long the app waits for a song to be written: a 6.5-minute song is about 2 minutes on the GPU. */
 export const NOTES_WAIT_MS = 8 * 60 * 1000;
 
+/** Longer than this from one ask to the next, the device was asleep. */
+const ASLEEP_MS = 60_000;
+
 /** Cut off on the way, and not to be had again. */
 const LOST =
   "The notes were written, but the connection dropped before they arrived.";
@@ -209,7 +212,8 @@ export function createHostedParts(env: NotesEnv) {
   }
   /** Asks after a song until its notes are written. */
   async function answerOf({ at, song }: Sent): Promise<unknown> {
-    const deadline = now() + NOTES_WAIT_MS;
+    let deadline = now() + NOTES_WAIT_MS;
+    let looked = now();
     let dropped = false;
     /** The usual answer was lost, or never had an address: from here on it is asked for with a pass. */
     let again = song !== null && at === null;
@@ -224,6 +228,10 @@ export function createHostedParts(env: NotesEnv) {
             ? 2000
             : 4000,
       );
+      // The device slept meanwhile: that time wasn't spent asking.
+      const gap = now() - looked;
+      if (gap > ASLEEP_MS) deadline += gap;
+      looked = now();
       if (again && song) {
         pass ??= await passTo(song, unconfirmed);
         if (!pass) {

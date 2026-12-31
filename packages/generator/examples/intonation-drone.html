@@ -469,6 +469,7 @@
     (drones.length ? (performance.now() - droneStart) / 1000 : 0);
   function report() {
     if (tones.length) return reportTones();
+    if (!sounded()) return; // measuring with the drone off, or before the microphone is on
     const count = paced + (drones.length ? pacedThisRun : 0);
     lab.result({
       summary: count

@@ -4,7 +4,11 @@
  * Postgres) once accounts exist.
  */
 export interface ProgressRepository {
-  load(toolId: string): Promise<unknown | null>;
+  /**
+   * `within`: how long the one asking will wait (ms). An answer from the account later than that never reached the
+   * tool, so what it saves then is joined with what the account has.
+   */
+  load(toolId: string, options?: { within?: number }): Promise<unknown | null>;
   save(toolId: string, data: unknown): Promise<void>;
   clear(toolId: string): Promise<void>;
   /**

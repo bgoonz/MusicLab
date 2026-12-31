@@ -1471,16 +1471,18 @@ C G Am F</textarea
       (has("5A") || has("5d")) &&
       (has("9m") || has("9A"))
     )
-      name = "altered";
+      name = has("13M") || has("6M") ? "half-whole diminished" : "altered";
     else if (has("5A")) name = has("7M") ? "lydian augmented" : "whole tone";
-    else if (has("9A") || (has("9m") && has("13M")))
+    else if (has("9A") || (has("9m") && (has("13M") || has("11A"))))
       name = "half-whole diminished";
     else if (has("9m")) name = "phrygian dominant";
     else if (has("11A") || has("5d"))
       name = has("7m") ? "lydian dominant" : "lydian";
     else if (has("13m")) name = "mixolydian b6";
     else name = has("7m") ? "mixolydian" : "major";
-    if ($("pentatonic").checked) {
+    // Five notes have the plain fifth, which a chord with a changed one doesn't.
+    const plain = has("5P") || !(has("5d") || has("5A") || has("6m"));
+    if ($("pentatonic").checked && plain) {
       if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))
         name = "major pentatonic";
       else if (["dorian", "aeolian", "melodic minor"].includes(name))

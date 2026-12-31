@@ -63,7 +63,10 @@ import {
   type Tool,
   type ToolDirection,
 } from "@practice-lab/protocol";
-import { keepDataOnDevice, tellSaveFailed } from "../services/account/keep-data";
+import {
+  keepDataOnDevice,
+  tellSaveFailed,
+} from "../services/account/keep-data";
 import {
   isProgressStoreError,
   type ProgressRepository,
@@ -373,6 +376,8 @@ export function didNotStartReason(
 }
 /** A phone-sized window: only there do tools put their settings in the Settings panel (the SDK's ui/panel.ts). */
 const PANEL_PHONE = "(max-width: 520px)";
+/** A tool stops waiting for what it saved after 10 seconds (apps/sandbox/src/request-timeouts.ts): answered before. */
+const LOAD_WITHIN_MS = 8_000;
 /** The number of the request that keeps what a tool saved before the app was there (head-start.ts). */
 const SAVED_EARLY_ID = Number.MAX_SAFE_INTEGER;
 const MAX_REQUESTS_PER_SECOND = 10;
@@ -1960,7 +1965,12 @@ export class SandboxController {
         return respond(true, carried);
       }
       if (method === "storage.load") {
-        respond(true, await this.#options.progress.load(storageKey));
+        respond(
+          true,
+          await this.#options.progress.load(storageKey, {
+            within: LOAD_WITHIN_MS,
+          }),
+        );
       } else {
         if (jsonByteLength(params) > LIMITS.stateBytes) {
           respond(

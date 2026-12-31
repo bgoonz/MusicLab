@@ -24,7 +24,7 @@ export const LINT_RULES = [
   {
     id: "dialogs",
     pattern:
-      /(?:^|[^.\w]|\b(?:window|self|globalThis)\s*\.\s*)(alert|confirm|prompt)\s*\(/,
+      /(?:^|[^.\w]|\b(?:window|globalThis)\s*\??\.\s*)(alert|confirm|prompt)\s*\(/,
     message:
       "alert/confirm/prompt are blocked: show messages in the page instead.",
   },

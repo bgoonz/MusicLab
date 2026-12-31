@@ -169,25 +169,7 @@ export function shelf(deps: { memory: Memory }) {
       this.#error = "";
       if (this.#editing && !this.#item(this.#editing)) this.#editing = null;
       if (this.#asking && !this.#item(this.#asking)) this.#asking = null;
-      // A name being typed survives the list being read again.
-      const typing = this.querySelector<HTMLInputElement>("input[name=name]");
-      const typed = typing
-        ? {
-            value: typing.value,
-            focused: document.activeElement === typing,
-            start: typing.selectionStart,
-            end: typing.selectionEnd,
-          }
-        : null;
       this.#render();
-      const input = this.querySelector<HTMLInputElement>("input[name=name]");
-      if (input && typed) {
-        input.value = typed.value;
-        if (typed.focused) {
-          input.focus();
-          input.setSelectionRange(typed.start, typed.end);
-        }
-      }
       emit(this, "change", { items: this.items });
     }
 
@@ -368,8 +350,27 @@ export function shelf(deps: { memory: Memory }) {
         | undefined;
       const on = focused && this.contains(focused) ? focused : null;
       const act = on?.dataset.act;
-      const id = on?.closest<HTMLElement>("[data-id]")?.dataset.id;
+      const rowOf = (el: Element | null) =>
+        el?.closest<HTMLElement>("[data-id]")?.dataset.id;
+      const id = rowOf(on);
+      // A name being typed survives the list being drawn again.
+      const typing = this.querySelector<HTMLInputElement>("input[name=name]");
+      const typed = typing && {
+        id: rowOf(typing),
+        value: typing.value,
+        focused: focused === typing,
+        start: typing.selectionStart,
+        end: typing.selectionEnd,
+      };
       this.#draw();
+      const input = this.querySelector<HTMLInputElement>("input[name=name]");
+      if (input && typed && rowOf(input) === typed.id) {
+        input.value = typed.value;
+        if (typed.focused) {
+          input.focus();
+          input.setSelectionRange(typed.start, typed.end);
+        }
+      }
       if (!act) return;
       const row = id
         ? [...this.querySelectorAll<HTMLElement>("[data-id]")].find(

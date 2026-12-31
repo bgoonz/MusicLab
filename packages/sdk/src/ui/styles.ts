@@ -520,13 +520,14 @@ lab-sheet[full-page] .lab-sheet-view { flex: 1 1 auto; min-height: 0; overflow: 
 
 /* lab-score */
 lab-score { display: block; width: 100%; position: relative; }
+/* The bars chosen, darker than the note playing among them. */
+lab-score .lab-score-in-selection, lab-score .lab-score-in-selection * { fill: color-mix(in srgb, var(--lab-key-lit) 55%, var(--lab-ink)); }
 lab-score .lab-score-active, lab-score .lab-score-active * { fill: var(--lab-key-lit); }
 lab-score .lab-score-good, lab-score .lab-score-good * { fill: var(--lab-good); }
 lab-score .lab-score-ok, lab-score .lab-score-ok * { fill: var(--lab-warn); }
 lab-score .lab-score-bad, lab-score .lab-score-bad * { fill: var(--lab-bad); }
 lab-score .lab-score-hint, lab-score .lab-score-hint * { fill: var(--lab-muted); }
 lab-score[selectable] svg { cursor: pointer; }
-lab-score .lab-score-in-selection, lab-score .lab-score-in-selection * { fill: var(--lab-key-lit); opacity: 0.75; }
 lab-score .lab-score-hidden { visibility: hidden; }
 lab-score[layout="line"] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 lab-score[layout="line"] > div { width: max-content; }

@@ -519,6 +519,20 @@ describe("practice progress offline", () => {
       expect(account.data.get("t")).toEqual({ ...joined, bpm: 65 });
     });
 
+    it("an answer that comes once the tool has stopped waiting isn't taken for what the tool has", async () => {
+      const { account, repo, at } = later({ data: { best: 20 }, at: HOUR });
+      at(24 * HOUR);
+      const there = account.data.get("t");
+      let answer: (data: never) => void = () => {};
+      account.load = () => new Promise((resolve) => (answer = resolve));
+      expect(await repo.load("t", { within: 5 })).toBeNull();
+      answer(there as never);
+      await Promise.resolve();
+      await repo.save("t", { bpm: 60, best: 3 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ bpm: 60, best: 20 });
+    });
+
     it("a Reset pressed there still clears it", async () => {
       const { account, repo, at } = later({ data: { best: 9 }, at: HOUR });
       account.online = false;

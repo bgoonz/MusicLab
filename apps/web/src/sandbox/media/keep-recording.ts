@@ -10,7 +10,7 @@ import {
 } from "../../services/recordings/tool-takes";
 
 /**
- * A recording made in the media player that the musician left while it ran (a link, a routine's next drill):
+ * A recording made in the media player, stopped there or left while it ran (a link, a routine's next drill):
  * kept on this device with the takes, as a tool's own take is, so Saved recordings has it. The message says
  * so, with Delete for one nobody wanted.
  */

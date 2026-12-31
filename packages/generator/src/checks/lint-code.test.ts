@@ -33,6 +33,7 @@ describe("words, comments and a tool's own functions aren't refused (10-11)", ()
     "const prompt = (text) => show(text); prompt('Next')",
     "class Card { prompt() { return 1 } }\nnew Card().prompt()",
     "lab.dialog.prompt('x')",
+    "const self = this; self.confirm('x')",
   ])("script: %s", (code) => {
     expect(script(code)).toEqual([]);
   });
@@ -44,6 +45,7 @@ describe("a tool that really uses them is still refused", () => {
     ["network", "window.fetch(url)"],
     ["dialogs", 'if (window.confirm("Clear all?")) clear()'],
     ["dialogs", "globalThis.alert(1)"],
+    ["dialogs", "window?.alert(1)"],
     ["network", 'window["fetch"](url)'],
     ["network", "const x = new XMLHttpRequest()"],
     ["network", "new WebSocket(url)"],

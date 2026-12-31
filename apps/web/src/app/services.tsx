@@ -37,6 +37,7 @@ import { AccountCacheAuth } from "../services/account/account-cache";
 import { forgetAccountProgress } from "../services/tools/offline-progress";
 import { afterStartup } from "../services/after-startup";
 import { setFailureSink } from "../services/analytics/failures";
+import { setAppToken } from "../services/sign-in/app-token";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { IS_NATIVE } from "../platform";
 import type { createAccountStorage } from "../services/firestore";
@@ -242,6 +243,7 @@ export function createPlatform(): Platform {
   // Only the built site counts usage; local development and tests don't.
   const analytics = live ? new FirestoreAnalytics(rest) : new NoAnalytics();
   setFailureSink((failure) => analytics.count(failure));
+  setAppToken(() => auth.idToken());
   let accountStorage: AccountStorage | null = null;
   let loadingAccount: Promise<AccountStorage> | undefined;
   return {

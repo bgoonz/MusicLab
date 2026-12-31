@@ -70,6 +70,9 @@ function startWorker() {
   return started;
 }
 
+/** Whether a whole song is being heard, whoever asked for it. */
+export const hearingSong = () => song !== null && waiting.has(song);
+
 /**
  * Stop hearing a whole song: its request fails at once, and the next one doesn't wait behind it. The
  * worker is only ended when nothing else is waiting on it; otherwise the song's answer is dropped.

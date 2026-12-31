@@ -26,6 +26,8 @@ describe("Chord Play-Along: the scale over a chord", () => {
     ["G7#5b9", "altered"],
     ["G7b5b9", "altered"],
     ["Gm7#5", "aeolian"],
+    ["G13b5#9", "half-whole diminished"],
+    ["G7b9#11", "half-whole diminished"],
     ["Bm7b5", "locrian"],
   ])
     it(`${symbol}: ${name}`, () => {
@@ -41,6 +43,8 @@ describe("Chord Play-Along: the scale over a chord", () => {
   it("the five-note scale never plays a chord's altered note plain", () => {
     expect(scaleOver("C7#11", true).name).toBe("major pentatonic");
     expect(scaleOver("C7b9", true).name).toBe("phrygian dominant");
+    expect(scaleOver("C7b5", true).name).toBe("lydian dominant");
+    expect(scaleOver("Cm7#5", true).name).toBe("aeolian");
   });
 
   it("spells every key as it is written, E♯ and C♭ included", () => {

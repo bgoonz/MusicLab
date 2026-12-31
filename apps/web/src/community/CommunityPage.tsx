@@ -412,8 +412,9 @@ export function CommunityPage() {
     }, t("Couldn't add it to your library."));
   }
 
-  const mine = (published ?? tools ?? []).filter(
-    (tool) => tool.ownerId === user.id,
+  const mine = useMemo(
+    () => (published ?? tools ?? []).filter((tool) => tool.ownerId === user.id),
+    [published, tools, user.id],
   );
   const filtered = Boolean(search || category || instrument || level);
 

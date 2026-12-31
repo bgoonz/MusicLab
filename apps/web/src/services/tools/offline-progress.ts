@@ -203,7 +203,10 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     return [...ids];
   }
 
-  async load(toolId: string): Promise<unknown | null> {
+  async load(
+    toolId: string,
+    { within }: { within?: number } = {},
+  ): Promise<unknown | null> {
     let local = this.#read(toolId);
     // One that waited goes first, so the tool opens on what comes of it and another device's progress.
     if (local?.pending && this.#waited(local) && !offline()) {
@@ -238,18 +241,24 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
       return opened(data);
     };
     // With no copy on the device there's nothing to fall back to, so wait for the account however long
-    // it takes (Firestore answers from its own cache when offline).
+    // it takes (Firestore answers from its own cache when offline), or as long as a tool waits.
     if (!local) {
-      // The tool gives up waiting before this page does and starts afresh: a save made meanwhile hasn't seen the account.
+      // Saved while the account was asked: what the tool has is that, and its save is joined with what the account has.
+      const savedMeanwhile = () =>
+        this.#read(toolId) !== null && this.#view.has(toolId);
       this.#unsure.add(toolId);
       try {
-        const answer = await remote;
-        const saved = this.#read(toolId);
-        // Saved while the account was asked: what the tool has is that, not this answer, which its save is joined with.
-        if (saved && this.#view.has(toolId)) return this.#view.get(toolId);
+        const answer = await (within ? withTimeout(remote, within) : remote);
+        if (savedMeanwhile()) return this.#view.get(toolId);
         return answered(answer);
       } catch (error) {
-        if (isSetup(toolId) || !outOfReach(error)) throw error;
+        remote.catch(() => {});
+        if (
+          isSetup(toolId) ||
+          !(error instanceof TimedOut || outOfReach(error))
+        )
+          throw error;
+        if (savedMeanwhile()) return this.#view.get(toolId);
         // The tool starts afresh, and what it saves is joined with what the account turns out to have.
         keep(null, null);
         return opened(null);
@@ -496,9 +505,11 @@ function rebased(
   return bestOfBoth(other, mine, toolId, true, base);
 }
 
+class TimedOut extends Error {}
+
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("timed out")), ms);
+    const timer = setTimeout(() => reject(new TimedOut()), ms);
     promise.then(
       (value) => {
         clearTimeout(timer);
