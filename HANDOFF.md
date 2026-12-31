@@ -42,7 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Bryan's yes of 31 December: name, date, size and Delete (with Undo) for each, the total, and a warning from 500 MB, there and in Song Studio before another song is separated.
 Nothing is deleted by itself. [How it works, and why 500 MB](docs/features/song-studio.md). Built on `claude/song-studio-score-staves`. Parts **sandbox,app** (and **worker** for the list of SDK names).
-Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. The iPhone and Android apps offer neither separating nor notes (`SENDS_SONGS` in `sandbox/media/stems.ts`): the Worker would refuse them there. **Next:** the browser tests, then land.
+Fast runs on guitar and keys are written as runs, no longer as pairs struck together (`ring.ts`). Clear this device deletes them too (not one whose result waits); Delete account leaves them, and its question says so. The iPhone and Android apps offer neither separating nor notes (`SENDS_SONGS` in `sandbox/media/stems.ts`): the Worker would refuse them there. The public guides of Song Studio and the Score Player say all this. All its browser tests passed. **Next:** land it after `tool-guides`.
 
 ## Latest — Scores: every instrument its own staff with its name; a clef shows one staff, a press on a bar goes there (`claude/song-studio-score-staves`, 31 December)
 
@@ -50,7 +50,7 @@ Bryan's wish of 31 December. Every chosen instrument has a staff, named on every
 (`with`). A clef shows its staff alone and again shows all; a press anywhere else on a score moves the playing to that bar, or sets where Play starts. This replaces "tap a staff to see it alone" in
 Song Studio, the Score Player (Pick start bar is gone), lesson scores and every tool with `<lab-sheet>`. [How it works](docs/features/song-studio.md).
 Built on `claude/song-studio-finishes-away`, so it lands with or after it. Parts **sandbox,app**.
-**If** names crowd a score or a press goes to the wrong bar, look at `nameStaves` and `drawClefs` in `packages/sdk/src/score/sheet.ts`. **Next:** the browser tests, then land.
+**If** names crowd a score or a press goes to the wrong bar, look at `nameStaves` and `drawClefs` in `packages/sdk/src/score/sheet.ts`. **Next:** lands with `claude/song-studio-stored-songs`.
 
 ## Latest — Song Studio finishes a song after its page is left (`claude/song-studio-finishes-away`, 31 December)
 
@@ -59,14 +59,14 @@ Open in Song Studio, and Song Studio opens the song by itself on the next visit.
 Built on `claude/dettato-notes` (the Auto mix, behind a switch of its own), so it lands with or after it. Parts **sandbox,app**
 (and **worker** only for the list of SDK names the AI builder is checked against). No new server storage, limit or charge.
 **If** a song is written twice or Song Studio opens an old song, look at `apps/web/src/sandbox/media/song-work/song-work.ts`. A separation is lost if Practice Lab is closed
-meanwhile (the notice says so); keeping it would need the service to hold results, which is Bryan's decision. **Next:** land it, then Bryan tries it with a real song.
+meanwhile (the notice says so); keeping it would need the service to hold results, which is Bryan's decision. **Next:** lands with `claude/song-studio-stored-songs`, then Bryan tries it with a real song.
 
 ## Latest — What the site says about a song sent to our service is true again (`claude/song-studio-privacy-wording`, 31 December)
 
 The privacy page, the guide on your data, the FAQ, the search text and Song Studio's own offers said that a song sent to be separated or written down is deleted straight after. Our copy is; Modal, whose
 computers the service runs on, can hold what went in and came back for up to 7 days ([its security page](https://modal.com/docs/guide/security)). Bryan approved the privacy page's sentence word for word (31 December); the short
 texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
-**Next:** land it with `song-studio-notes-kept` (both are on `claude/song-studio-wording-and-notes`), minutes from that service's deploy. App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
+On `main` with `song-studio-notes-kept` (merge `497294927`). App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
 
 ## Latest — A guide for every tool (`claude/dreamy-keller-wr4rmc`, cloud, 31 December)
 
@@ -83,6 +83,7 @@ Bryan, by voice: a guide for every template, the tool at the top and again below
 - **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
 
 ## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
+
 ## Latest — Community rules (`private/community-rules`, 31 December)
 
 `firestore.rules` for posts and comments, with their tests (`npm run test:rules`, 62 pass). Part **rules** only: the app already says why a write was refused (`services/community/public-write.ts`).
