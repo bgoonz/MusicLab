@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FreeOffer } from "@practice-lab/protocol";
-import {
-  FREE_API,
-  fetchPool,
-  type PoolStatus,
-} from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/generation";
+import type { PoolStatus } from "../../services/ai/build-pool";
 import type { AuthService } from "../../services/sign-in/auth";
 
 const CLOSED: PoolStatus = { open: false, fixes: false };
@@ -39,7 +36,9 @@ export function useBuildPool(options: {
     let live = true;
     void auth
       .idToken()
-      .then(fetchPool)
+      .then(async (token) =>
+        (await import("../../services/ai/build-pool")).fetchPool(token),
+      )
       .catch(() => CLOSED)
       .then((status) => live && setPool({ of: userId, status }));
     return () => {

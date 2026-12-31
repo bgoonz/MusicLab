@@ -46,9 +46,9 @@ import {
   fetchServerStatus,
   freeGenerator,
   serverGenerator,
-  type PoolStatus,
   type ToolGenerator,
 } from "../../services/ai/generation";
+import type { PoolStatus } from "../../services/ai/build-pool";
 import { lazyChunk } from "../chunk-recovery";
 import { ChunkBoundary } from "../PageErrorBoundary";
 

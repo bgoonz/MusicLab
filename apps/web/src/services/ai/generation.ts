@@ -6,7 +6,6 @@ import {
   type GenerateResult,
 } from "@practice-lab/generator";
 import { apiFetch, isTemporaryError } from "@practice-lab/protocol";
-import { workerFetch } from "../worker-request";
 import type {
   DigestLessonEvent,
   DigestLessonRequest,
@@ -325,29 +324,6 @@ export async function fetchFreeOffer(): Promise<FreeOffer | null> {
   }
 }
 
-/** Whether the monthly pool would pay for this person's next build, and for fixing one it made them. */
-export interface PoolStatus {
-  open: boolean;
-  fixes: boolean;
-}
-
-/** This browser's random id: signed out, the pool's builds are counted by it and by the network. */
-const thisDevice = () =>
-  import("../../sandbox/media/stems").then((stems) => stems.stemsDevice());
-
-export async function fetchPool(token: string | null): Promise<PoolStatus> {
-  const response = await workerFetch("/free/pool", {
-    idToken: token,
-    appCheck: true,
-    body: token ? {} : { device: await thisDevice() },
-    retry: "read",
-  });
-  const answer = response.ok
-    ? ((await response.json()) as Partial<PoolStatus>)
-    : {};
-  return { open: answer.open === true, fixes: answer.fixes === true };
-}
-
 /** Uses the free AI API: tool builds, lesson notes and the planner, each on the model the API picks. */
 export function freeGenerator(
   idToken: () => Promise<string | null>,
@@ -392,7 +368,10 @@ export function freeGenerator(
         `${FREE_API}/free/generate`,
         {
           ...body(request, options?.runId),
-          ...(visitor ? { device: await thisDevice() } : {}),
+          // Signed out, the pool's builds are counted by it and by the network.
+          ...(visitor
+            ? { device: (await import("./build-pool")).stemsDevice() }
+            : {}),
         },
         signal,
         onEvent,

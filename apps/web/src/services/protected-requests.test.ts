@@ -99,7 +99,8 @@ describe("requests the Worker checks with App Check", () => {
   });
 
   it("the month's free builds for anyone, signed out: App Check and this browser's id, no account", async () => {
-    const { fetchPool, freeGenerator } = await import("./ai/generation");
+    const { freeGenerator } = await import("./ai/generation");
+    const { fetchPool } = await import("./ai/build-pool");
     reply = () => Response.json({ open: true, fixes: false });
     expect(await fetchPool(null)).toEqual({ open: true, fixes: false });
     const visitor = freeGenerator(async () => null, true);

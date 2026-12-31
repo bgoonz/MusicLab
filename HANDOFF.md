@@ -139,6 +139,7 @@ builder spends those first, for anyone, and is as today once they are gone.
 - **Migration number:** `claude/brave-hypatia-pncnoy` (background builds) has a 0027 too. Whichever lands second takes the next free number:
   [how](docs/plans/monthly-build-pool.md#if-0027-is-taken).
 - **Later on 31 December:** bug hunt rounds 5 to 9 merged in; only round 5's translation files overlapped.
+  The pool's own requests load when first needed (`services/ai/build-pool.ts`): Chord Play-Along's first visit in Safari is 396 bytes under its 620 KiB.
 
 **Next step:** **ask Bryan** and land `sandbox,worker,app` with the words of that answer in `--bryan-ok`. The cloud session noted a yes on
 30 December to migration 0027 (two new, empty tables) and to switching on, but no later session could confirm it, so don't use that one. The migration hasn't run.
