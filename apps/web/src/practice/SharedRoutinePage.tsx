@@ -3,7 +3,7 @@ import {
   verifyCode,
 } from "../services/practice/completion-codes";
 import { FREE_API } from "../services/ai/generation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
 import { usePageMeta } from "../app/page-meta";
@@ -116,13 +116,18 @@ export function SharedRoutinePage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const pastedNow = useRef(pasted);
+  pastedNow.current = pasted;
+
   async function checkPasted() {
     const result = await verifyCode(
       FREE_API,
       await auth.idToken().catch(() => null),
       pasted,
     );
-    setPastedResult(describeCode(result, shareId));
+    // Another code in the box by now: this answer isn't about it.
+    if (pastedNow.current === pasted)
+      setPastedResult(describeCode(result, shareId));
   }
 
   const mine = Boolean(shared && shared.ownerId === user.id);

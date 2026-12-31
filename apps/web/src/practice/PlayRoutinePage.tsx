@@ -66,13 +66,8 @@ import {
 import { rememberOpened } from "../services/tools/recent";
 import { FREE_API } from "../services/ai/generation";
 import { feel } from "../services/sound/haptics";
-import {
-  NotFoundPage,
-  PageLoadFailed,
-  PageLoading,
-  pageRead,
-  useSlow,
-} from "../app/load";
+import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
+import { MissingItem, deviceRoutine } from "../app/account/MissingItem";
 import { ActionError, useAction, useSignIn } from "../app/interaction/action";
 import { CopyButton } from "../app/interaction/CopyButton";
 import { explainActionError } from "../app/load-state";
@@ -258,8 +253,9 @@ export function PlayRoutinePage() {
     let live = true;
     // Nothing is kept until this routine's own copy has been read.
     keeping.current = false;
-    // Another routine shows the sketch; a re-read of this one keeps it on screen.
-    if (shownRoutine.current !== routineId) {
+    // Another routine, or one not found before signing in, shows the sketch; a re-read of this one keeps it on
+    // screen.
+    if (shownRoutine.current !== routineId || routine === null) {
       setRoutine(undefined);
       setDrillTools([]);
     }
@@ -595,8 +591,11 @@ export function PlayRoutinePage() {
   if (routine === undefined) return <PageLoading slow={slow} onRetry={retry} />;
   if (routine === null)
     return (
-      <NotFoundPage
+      <MissingItem
+        id={routineId}
+        find={deviceRoutine}
         detail={t("This routine may have been deleted.")}
+        onMoved={retry}
         back={back}
       />
     );

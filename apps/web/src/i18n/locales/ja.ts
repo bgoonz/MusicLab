@@ -2002,7 +2002,7 @@ const catalog: Catalog = {
   // services/sound/mic-access.ts
   "Settings › Practice Lab › Microphone": "設定 › Practice Lab › マイク",
   "Practice Lab doesn't have permission to use the microphone. Turn it on in {setting}, then try again.": "Practice Labにマイクの使用が許可されていません。{setting}でオンにしてから、もう一度お試しください。",
-  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。",
+  "Microphone access was blocked. To turn it back on, open the site settings (the icon left of the address) and allow the microphone, then try again. If it's already allowed there, allow this browser to use the microphone in your device's own settings too.": "マイクへのアクセスがブロックされました。再びオンにするには、サイトの設定（アドレスの左にあるアイコン）を開いてマイクを許可し、もう一度お試しください。そこで許可済みの場合は、お使いのデバイスの設定でも、このブラウザにマイクを許可してください。",
 
   // services/sound/output-device.ts
   "this device's speaker": "この端末のスピーカー",
@@ -2563,6 +2563,9 @@ const catalog: Catalog = {
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
   "This routine isn't shared any more. Your own copy stays in your routines.": "このルーティンの共有は終了しました。あなたのコピーはルーティンに残っています。",
   "Your recording is kept on this device. It's in Saved recordings.": "録音はこの端末に保存されました。「保存した録音」にあります。",
+  "This device is out of space for Practice Lab. Free some space, then try again.": "このデバイスには Practice Lab 用の空き容量がありません。空き容量を増やしてから、もう一度お試しください。",
+  "This isn't on this device. If you saved it in your account, sign in to open it.": "このデバイスにはありません。アカウントに保存した場合は、ログインすると開けます。",
+  "This answer couldn't be saved.": "この回答を保存できませんでした。",
 };
 
 export default catalog;

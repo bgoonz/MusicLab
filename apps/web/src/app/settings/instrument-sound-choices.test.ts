@@ -1,6 +1,19 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { previewNotes, soundChoices } from "./instrument-sound-choices";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const fetched = vi.hoisted(() => ({
+  answer: async (_url: string): Promise<unknown> => null,
+}));
+vi.mock("@practice-lab/protocol", async (original) => ({
+  ...(await original<typeof import("@practice-lab/protocol")>()),
+  apiFetch: (_kind: string, url: string) => fetched.answer(url),
+}));
+
+import {
+  createSoundPreview,
+  previewNotes,
+  soundChoices,
+} from "./instrument-sound-choices";
 
 const manifest = JSON.parse(
   readFileSync(
@@ -62,5 +75,61 @@ describe("Settings › Instrument sounds", () => {
     const guitar = choices.find((choice) => choice.id === "electric-guitar")!;
     for (const note of previewNotes(guitar, "recorded-soft"))
       expect(note.path).toMatch(/^electric-guitar\/soft\/\d+-1\.mp3$/);
+  });
+});
+
+describe("hearing a sound", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("a second sound pressed while the first still loads plays alone", async () => {
+    const started: unknown[] = [];
+    const node = () => ({
+      gain: {
+        cancelScheduledValues() {},
+        setValueAtTime() {},
+        linearRampToValueAtTime() {},
+      },
+      playbackRate: { setValueAtTime() {} },
+      connect: (next: unknown) => next,
+      disconnect() {},
+    });
+    vi.stubGlobal("window", globalThis);
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        state = "running";
+        currentTime = 0;
+        resume = async () => {};
+        close = async () => {};
+        createGain = node;
+        createBufferSource = () => {
+          const source = {
+            ...node(),
+            buffer: null as unknown,
+            start: () => started.push(source.buffer),
+            stop() {},
+          };
+          return source;
+        };
+        decodeAudioData = async (bytes: unknown) => bytes;
+      },
+    );
+    let arrive = () => {};
+    const waiting = new Promise<void>((done) => (arrive = done));
+    fetched.answer = async (url) => {
+      if (url.includes("violin")) await waiting;
+      return { ok: true, arrayBuffer: async () => url };
+    };
+    const [violin, organ] = ["violin", "organ"].map(
+      (id) => soundChoices(manifest).find((choice) => choice.id === id)!,
+    );
+    const preview = createSoundPreview();
+    const first = preview.play(violin!, violin!.defaultSet);
+    await preview.play(organ!, organ!.defaultSet);
+    arrive();
+    await first;
+    expect(started).toHaveLength(5);
+    expect(started.every((url) => String(url).includes("organ"))).toBe(true);
+    preview.close();
   });
 });

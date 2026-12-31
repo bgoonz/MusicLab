@@ -261,6 +261,11 @@ test("a recording is never thrown away: no Close while it runs, and one left for
   const row = page.getByTestId("saved-recording");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("My recording");
+  // No tool lists it, so it is deleted here, with Undo.
+  await page.getByTestId("saved-delete").press("Enter");
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).press("Enter");
+  await expect(row).toHaveCount(1);
   await row.click();
   await expect(again.locator("#file")).toContainText("My recording");
 });

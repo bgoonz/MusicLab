@@ -4,13 +4,15 @@ import { useLocation, useNavigate } from "react-router";
 import { PageHeader } from "../../ui";
 import { lostScene } from "../../art/scenes";
 import { MoveButton } from "./move-to-account";
+import { SignInButton } from "./SignInButton";
 import { NotFoundPage, PageLoading } from "../load";
 import { useServices, type Services } from "../services";
 
 /**
  * Nothing under this address in the account. Signed in, it may be something made on this device before
  * signing in and not moved yet (signing in from its own page used to say it "may have been deleted"): then
- * say where it is and offer to move it here. Anything else is not found.
+ * say where it is and offer to move it here. Signed out, it may be in the account: say so, and offer to sign in
+ * (the page reads again once the account is here). Anything else is not found.
  */
 export function MissingItem({
   id,
@@ -29,7 +31,7 @@ export function MissingItem({
 }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { user, device } = useServices();
+  const { user, device, auth } = useServices();
   const looks = Boolean(id) && !user.isGuest;
   const [here, setHere] = useState<boolean | null>(null);
   useEffect(() => {
@@ -45,6 +47,17 @@ export function MissingItem({
     };
   }, [looks, id, find, device]);
 
+  if (id && user.isGuest && auth.canSignIn)
+    return (
+      <NotFoundPage
+        detail={t(
+          "This isn't on this device. If you saved it in your account, sign in to open it.",
+        )}
+        back={back}
+      >
+        <SignInButton />
+      </NotFoundPage>
+    );
   if (looks && here === null) return <PageLoading />;
   if (!looks || !here) return <NotFoundPage detail={detail} back={back} />;
   return (
