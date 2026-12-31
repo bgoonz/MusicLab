@@ -157,6 +157,7 @@ export function createMemory(request: Request): Memory {
     const ask = (params: Record<string, unknown>) =>
       askWithRetry(() => request("memory", { shelf: name, ...params }));
     const list = () => ask({ action: "list" }) as Promise<MemoryItem[]>;
+    let putting: Promise<unknown> = Promise.resolve();
     const changed = async () => {
       const waiting = listeners.get(name);
       if (!waiting?.size) return;
@@ -220,20 +221,26 @@ export function createMemory(request: Request): Memory {
         void changed();
         return updated;
       },
-      async put(itemName, data, file) {
-        const existing = (await list()).find(
-          (item) => item.name === itemName.trim(),
-        );
-        return existing
-          ? shelf.update(existing, {
-              data,
-              ...(file === undefined ? {} : { file }),
-            })
-          : shelf.add({
-              name: itemName,
-              data,
-              ...(file === undefined ? {} : { file }),
-            });
+      put(itemName, data, file) {
+        const putNow = async () => {
+          const existing = (await list()).find(
+            (item) => item.name === itemName.trim(),
+          );
+          return existing
+            ? shelf.update(existing, {
+                data,
+                ...(file === undefined ? {} : { file }),
+              })
+            : shelf.add({
+                name: itemName,
+                data,
+                ...(file === undefined ? {} : { file }),
+              });
+        };
+        // One after another: two at once would both find the name missing, and add it twice.
+        const result = putting.then(putNow);
+        putting = result.catch(() => undefined);
+        return result;
       },
       async remove(item) {
         const removed = (await ask({

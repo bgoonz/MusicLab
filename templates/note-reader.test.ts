@@ -44,6 +44,23 @@ describe("Staff Reader, Notes", () => {
     });
   });
 
+  it("brings back only missed notes the range on screen has", () => {
+    const due = (pool: string[]) =>
+      runScript(
+        `${cutScript(FILE, "const reviewFor =")} return reviewFor("treble");`,
+        {
+          lab: {
+            review: ["C6 treble clef", "G4 treble clef", "G2 bass clef"],
+            theory,
+          },
+          $: () => ({ checked: false }),
+          pool,
+        },
+      );
+    expect(due(["E4", "F4", "G4"])).toEqual(["G4"]);
+    expect(due(["G4", "C6"])).toEqual(["C6", "G4"]);
+  });
+
   it("asks for the note to be played when the microphone is listening", () => {
     const feedback = { textContent: "\n  Find this note on the keyboard.\n" };
     const options = (mic: boolean) => {

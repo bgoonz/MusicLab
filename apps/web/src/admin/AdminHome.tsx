@@ -124,7 +124,7 @@ export function AdminHome({ db }: { db: Firestore }) {
     failed7: null,
   });
   const [sandboxOk, setSandboxOk] = useState<boolean | null>(null);
-  const [log, setLog] = useState<AdminLogEntry[] | null>(null);
+  const [log, setLog] = useState<AdminLogEntry[] | null | "failed">(null);
 
   useEffect(() => {
     const users = collection(db, "users");
@@ -171,7 +171,7 @@ export function AdminHome({ db }: { db: Firestore }) {
       .catch(() => setSandboxOk(false));
     recentAdminLog(db, 10)
       .then(setLog)
-      .catch(() => setLog([]));
+      .catch(() => setLog("failed"));
   }, [db, attempt]);
 
   const now = Date.now();
@@ -231,7 +231,7 @@ export function HomeView({
   onRetry?: () => void;
   overview: OverviewRead;
   numbers: HomeNumbers;
-  log: AdminLogEntry[] | null;
+  log: AdminLogEntry[] | null | "failed";
   now: number;
 }) {
   const reports = typeof overview === "object" ? overview?.reports : null;
@@ -305,7 +305,7 @@ export function HomeView({
           />
           {reports && (
             <Tile
-              label="Sales, 30 days"
+              label="Sales before refunds, 30 days"
               value={`$${(reports.purchases30d.cents / 100).toFixed(2)}`}
               note={`${reports.purchases30d.count} purchases`}
             />
@@ -380,7 +380,17 @@ function Tile({
   );
 }
 
-export function AdminLogList({ log }: { log: AdminLogEntry[] | null }) {
+export function AdminLogList({
+  log,
+}: {
+  log: AdminLogEntry[] | null | "failed";
+}) {
+  if (log === "failed")
+    return (
+      <p className={c("error small")}>
+        Couldn't read the actions. Reload the page to try again.
+      </p>
+    );
   if (log === null) return <LoadingStatus>Loading…</LoadingStatus>;
   if (log.length === 0)
     return (
@@ -511,7 +521,13 @@ export function LimitsCard({
             {upstream.keyUsd == null
               ? ""
               : `${usdN(upstream.keyUsd)} of ${usdN(paidKey.limitUsd)} left · `}
-            {days > 0 ? `expires in ${days} days` : "expired"}
+            {days > 1
+              ? `expires in ${days} days`
+              : days === 1
+                ? "expires tomorrow"
+                : days === 0
+                  ? "expires today"
+                  : "expired"}
           </strong>
           <span className={c("muted small")} data-testid="paid-key-note">
             {usdN(paidKey.limitUsd)} total limit, expires {paidKey.expiresOn}.
@@ -539,7 +555,9 @@ export function LimitsCard({
           </strong>
           <span className={c("muted small")}>
             {upstream.accountUsd == null
-              ? "The account's balance needs the OPENROUTER_MANAGEMENT_KEY secret."
+              ? upstream.accountProblem === "read_failed"
+                ? "OpenRouter didn't answer about the account's balance just now."
+                : "The account's balance needs the OPENROUTER_MANAGEMENT_KEY secret."
               : `Warns under ${usdN(upstream.lowUsd)}; paid AI pauses at ${usdN(upstream.stopUsd)}.`}
           </span>
         </div>

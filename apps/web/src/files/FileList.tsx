@@ -10,7 +10,7 @@ import { Icon, type IconName } from "../app/icons";
 import { Modal } from "../app/Modal";
 import { showUndo } from "../app/undo";
 import { useServices } from "../app/services";
-import { t, tn } from "../i18n";
+import { t, tn, intlLocale } from "../i18n";
 import { askImport, importToolFile, timeAgo } from "../library/files";
 import { templatePath } from "../library/practice-routes";
 import { TEMPLATE_IDS } from "../library/templates";
@@ -88,7 +88,12 @@ export function sizeText(bytes: number) {
   if (bytes < 1_000) return tn(bytes, "{count} byte", "{count} bytes");
   if (bytes < 1_000_000)
     return t("{count} KB", { count: Math.max(1, Math.round(bytes / 1_000)) });
-  return t("{count} MB", { count: (bytes / 1_000_000).toFixed(1) });
+  return t("{count} MB", {
+    count: (bytes / 1_000_000).toLocaleString(intlLocale(), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }),
+  });
 }
 
 interface ListProps {
@@ -578,6 +583,7 @@ function FileDetails({
         <MoveDialog
           file={file}
           files={files}
+          store={store}
           onClose={() => setMode("actions")}
           onMove={(to) =>
             void run(async () => {
@@ -644,8 +650,29 @@ function RenameForm({
   );
 }
 
-/** The folders a file can move to: every top folder, and every folder that already holds files. */
-function destinations(files: readonly FileEntry[]): string[][] {
+/** The musician's own folders that hold nothing yet, which `files` can't name. The app's own come from TOP_FOLDERS. */
+export async function emptyFolders(
+  store: FileStore,
+  path: readonly string[] = [],
+): Promise<string[][]> {
+  const entries = await store.list(path);
+  const inside = entries.filter((entry) => entry.kind === "folder");
+  const found = await Promise.all(
+    inside.map(async ({ name }) => {
+      const at = [...path, name];
+      // Deep enough for anyone's folders, and never lost in a linked one.
+      const below = at.length < 6 ? await emptyFolders(store, at) : [];
+      return isKnownFolder(name) && path.length === 0 ? below : [at, ...below];
+    }),
+  );
+  return found.flat();
+}
+
+/** The folders a file can move to: every top folder, every folder that already holds files, and the `empty` ones. */
+function destinations(
+  files: readonly FileEntry[],
+  empty: readonly string[][],
+): string[][] {
   const seen = new Map<string, string[]>();
   const add = (path: string[]) => {
     const key = path.join("/").toLowerCase();
@@ -655,6 +682,7 @@ function destinations(files: readonly FileEntry[]): string[][] {
   for (const file of files)
     for (let depth = 1; depth <= file.path.length; depth++)
       add(file.path.slice(0, depth));
+  for (const path of empty) add(path);
   const order = (path: string[]) => {
     const top = TOP_FOLDERS.findIndex(
       (id) => FOLDERS[id].name.toLowerCase() === path[0]?.toLowerCase(),
@@ -669,15 +697,27 @@ function destinations(files: readonly FileEntry[]): string[][] {
 function MoveDialog({
   file,
   files,
+  store,
   onClose,
   onMove,
 }: {
   file: FileEntry;
   files: readonly FileEntry[];
+  store: FileStore;
   onClose: () => void;
   onMove: (to: string[]) => void;
 }) {
-  const places = destinations(files).filter(
+  const [empty, setEmpty] = useState<string[][]>([]);
+  useEffect(() => {
+    let live = true;
+    // Unread, the list is still the folders with files.
+    emptyFolders(store).then(
+      (found) => live && setEmpty(found),
+      () => {},
+    );
+    return () => void (live = false);
+  }, [store]);
+  const places = destinations(files, empty).filter(
     (path) => !samePath(path, file.path),
   );
   return (

@@ -83,7 +83,9 @@ export function describeTool(tool: ToolHelpInfo): string[] {
   if (manifest.permissions.length)
     lines.push(`It uses: ${manifest.permissions.join(", ")}.`);
   if (manifest.settings?.length) {
-    lines.push("Its settings (shown in the tool's own panel):");
+    lines.push(
+      "Its settings (shown in the tool's own panel), as they were when it opened; what they are now isn't known:",
+    );
     for (const field of manifest.settings)
       lines.push(`- ${describeSetting(field, tool.presets?.[field.key])}`);
   }
@@ -104,7 +106,7 @@ function describeSetting(field: SettingField, preset: unknown): string {
       ? ` (options: ${field.options.slice(0, 12).map(optionLabel).join(", ")})`
       : "";
   const unit = field.type === "number" && field.unit ? ` ${field.unit}` : "";
-  return `${line(field.label)}: ${String(value)}${unit}${preset !== undefined ? " (preset by the routine)" : ""}${options}`;
+  return `${line(field.label)}: starts at ${String(value)}${unit}${preset !== undefined ? " (set when it was opened)" : ""}${options}`;
 }
 
 /** Reads the page into an outline. */

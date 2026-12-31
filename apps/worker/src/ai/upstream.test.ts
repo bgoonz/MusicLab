@@ -135,4 +135,30 @@ describe("OpenRouter credit watch", () => {
       accountProblem: "read_failed",
     });
   });
+
+  it("tells a refused key from one that couldn't be read", async () => {
+    const read = async (status: number) => {
+      resetUpstreamCache();
+      return upstreamCredit({
+        apiKey: "k",
+        managementKey: "m",
+        lowUsd: 20,
+        stopUsd: 5,
+        now: 1,
+        fetch: (async (url: string) =>
+          url.endsWith("/credits")
+            ? Response.json({ data: { total_credits: 100, total_usage: 10 } })
+            : new Response("{}", { status })) as unknown as typeof fetch,
+      });
+    };
+    expect(await read(401)).toMatchObject({
+      level: "ok",
+      keyProblem: "refused",
+    });
+    expect(await read(500)).toMatchObject({
+      level: "ok",
+      keyProblem: "read_failed",
+    });
+    expect(await read(200)).not.toHaveProperty("keyProblem");
+  });
 });

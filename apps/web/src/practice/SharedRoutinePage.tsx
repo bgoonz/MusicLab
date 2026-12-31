@@ -8,7 +8,7 @@ import { NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/action";
 import { showNotice } from "../app/undo";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { TEMPLATES } from "../library/templates";
 import {
   getShared,
@@ -216,7 +216,7 @@ export function SharedRoutinePage() {
                   <strong>{recap.name}</strong>{" "}
                   <span className={c("muted small")}>
                     ·{" "}
-                    {new Date(recap.endedAt).toLocaleString(undefined, {
+                    {new Date(recap.endedAt).toLocaleString(intlLocale(), {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}{" "}

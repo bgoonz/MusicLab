@@ -1,4 +1,6 @@
+import { intlLocale } from "../i18n";
 import {
+  PLANNER_CONTEXT_MAX_CHARS,
   resolveSettings,
   type PlannerAction,
   type UserSettings,
@@ -23,6 +25,7 @@ import {
   type CalendarWeek,
 } from "./calendar";
 import type { LessonRecord } from "./lessons";
+import { sentOrQueued } from "./queued-write";
 import type { EditableRecords, RecordRepository } from "./records";
 import {
   drillSettings,
@@ -161,7 +164,36 @@ export function buildPlannerContext(data: PlannerData): string {
       .slice(0, 40)
       .map((t) => ({ id: t.id, title: t.title, category: t.category })),
   };
-  return JSON.stringify(context);
+  return withinLimit(context);
+}
+
+/**
+ * As text the Worker takes (PLANNER_CONTEXT_MAX_CHARS). Someone who practices long routines every day has more than
+ * that: the oldest sessions go first, then the drill settings of the routines, then the oldest lessons.
+ */
+function withinLimit(context: {
+  recentSessions: unknown[];
+  routines: { drills: { settings?: unknown }[] }[];
+  lessons: unknown[];
+}): string {
+  let text = JSON.stringify(context);
+  const tooLong = () => text.length > PLANNER_CONTEXT_MAX_CHARS;
+  const shorten = (change: () => void) => {
+    change();
+    text = JSON.stringify(context);
+  };
+  while (tooLong() && context.recentSessions.length > 5)
+    shorten(() => context.recentSessions.pop());
+  for (const routine of [...context.routines].reverse())
+    if (tooLong())
+      shorten(() => routine.drills.forEach((d) => delete d.settings));
+  while (tooLong() && context.lessons.length)
+    shorten(() => context.lessons.pop());
+  while (tooLong() && context.recentSessions.length)
+    shorten(() => context.recentSessions.pop());
+  while (tooLong() && context.routines.length)
+    shorten(() => context.routines.pop());
+  return text;
 }
 
 const sourceLabel = (source: DrillSource) =>
@@ -182,7 +214,7 @@ export function mondayOfWeekId(id: string): string | null {
 // ---------- describing proposals ----------
 
 const dayName = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString(undefined, {
+  new Date(`${date}T12:00:00`).toLocaleDateString(intlLocale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
@@ -368,9 +400,8 @@ export async function applyPlannerAction(
           ),
         );
       }
-      const routine = await stores.routines.save(
-        newRoutine(stores.ownerId, action.title, drills),
-      );
+      const routine = newRoutine(stores.ownerId, action.title, drills);
+      await sentOrQueued(stores.routines.save(routine));
       const dates = action.dates.filter(notPast);
       for (const date of dates)
         await changeDay(stores, date, (day) => addSlot(day, routine.id));

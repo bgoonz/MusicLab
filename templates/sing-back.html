@@ -469,8 +469,10 @@
 
   // ---- Takes: the app records each answer, so the singer can hear themselves -----------------------
   let lastTake = null,
-    recordingTake = false;
+    recordingTake = false,
+    starting = 0; // the take being started: Stop or the next question can come while the microphone opens
   async function endTake(results) {
+    starting += 1;
     if (!recordingTake) return;
     recordingTake = false;
     try {
@@ -486,18 +488,28 @@
     }
     $("hear-me").hidden = $("compare").hidden = !lastTake;
   }
+  let opening = Promise.resolve(); // the last start, until the microphone has answered
   async function startTake(at) {
     if (!$("record").checked) return;
     await endTake(null);
+    const mine = ++starting;
+    await opening;
+    if (mine !== starting) return;
+    opening = openTake(at, mine);
+    await opening;
+  }
+  async function openTake(at, mine) {
     try {
       await lab.takes.record({
         at,
         name: current.label.replace(/^./, (c) => c.toUpperCase()).slice(0, 60),
         maxSeconds: 30,
       });
-      recordingTake = true;
+      if (mine === starting) recordingTake = true;
+      else await lab.takes.stop();
     } catch (error) {
-      $("verdict").textContent = `Not recording: ${error.message}`;
+      if (mine === starting)
+        $("verdict").textContent = `Not recording: ${error.message}`;
     }
   }
   $("record").addEventListener("change", () => lab.save(preferences()));
@@ -904,7 +916,7 @@
     asked += 1;
     listening = false;
     segment = [];
-    if (recordingTake) await endTake(null);
+    await endTake(null);
     skippedText = `Skipped: it was ${askedNames().map(pretty).join(" ")}.`;
     lab.announce(skippedText);
     next();
@@ -1123,7 +1135,7 @@
     asked += 1;
     listening = false;
     segment = [];
-    if (recordingTake) await endTake(null);
+    await endTake(null);
     current = null;
     buttons("idle");
     $("prompt").textContent = "Press Start to hear the next one.";

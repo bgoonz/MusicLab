@@ -95,7 +95,13 @@ const recorder = () => {
     useRecorder({ local, remote, title: "Scales", roomId: "r1" }),
   );
 };
-const folder = { getDirectoryHandle: async () => ({ name: "Scales" }) };
+const folder = {
+  getDirectoryHandle: async (_: string, o?: { create?: boolean }) => {
+    if (!o?.create)
+      throw Object.assign(new Error("none"), { name: "NotFoundError" });
+    return { name: "Scales" };
+  },
+};
 
 it("records the person who joined while the folder was being chosen, and starts once", async () => {
   const page = recorder();

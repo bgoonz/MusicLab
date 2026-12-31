@@ -15,6 +15,8 @@ export interface RecordingInfo {
   /** Set once the recording stopped normally. Unfinished ones can still be recovered. */
   finishedAt: number | null;
   bytes: number;
+  /** When its newest piece was written (recordings from before 30 December 2026 have none). */
+  savedAt?: number;
 }
 
 interface Schema extends DBSchema {
@@ -62,7 +64,7 @@ export async function addChunk(recordingId: string, index: number, blob: Blob) {
   if (info)
     await tx
       .objectStore("recordings")
-      .put({ ...info, bytes: info.bytes + blob.size });
+      .put({ ...info, bytes: info.bytes + blob.size, savedAt: Date.now() });
   await tx.done;
 }
 
@@ -100,10 +102,22 @@ export async function recordingsForRoom(
     .sort((a, b) => b.startedAt - a.startedAt);
 }
 
-/** Every lesson recording on this device that stopped normally (Settings → Your data). */
-export async function finishedRecordings(): Promise<RecordingInfo[]> {
+/** Two minutes without a new piece (one comes every few seconds): it isn't being recorded any more. */
+const CUT_OFF_MS = 2 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+/**
+ * Every lesson recording on this device that has stopped (Settings → Your data), also one a crash or a closed tab
+ * cut off: its room may be gone, and nowhere else shows it.
+ */
+export async function finishedRecordings(
+  now = Date.now(),
+): Promise<RecordingInfo[]> {
+  const stopped = (r: RecordingInfo) =>
+    r.finishedAt !== null ||
+    (r.savedAt ?? r.startedAt + DAY_MS) + CUT_OFF_MS < now;
   return (await (await db()).getAll("recordings"))
-    .filter((r) => r.finishedAt !== null && r.bytes > 0)
+    .filter((r) => stopped(r) && r.bytes > 0)
     .sort((a, b) => a.startedAt - b.startedAt);
 }
 
@@ -124,12 +138,13 @@ export function extensionFor(mimeType: string) {
 }
 
 /** A name that's safe as a file or folder name on Windows, macOS and Linux. */
-export function safeFileName(text: string) {
+export function safeFileName(text: string, max = 80) {
   return (
     text
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 80) || "Lesson"
+      .slice(0, max)
+      .trim() || "Lesson"
   );
 }

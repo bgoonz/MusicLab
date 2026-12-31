@@ -1,3 +1,4 @@
+import { sizeText } from "../files/FileList";
 import { t } from "../i18n";
 import { showNotice } from "./undo";
 import {
@@ -50,7 +51,8 @@ import {
 } from "../services/public-profiles";
 import { deleteAccountInOrder } from "../services/delete-account";
 import { noteAccountDeleted } from "./account-deleted";
-import { explainError } from "./load-state";
+import { toDateKey } from "../services/calendar";
+import { explainError, plainMessage } from "./load-state";
 import { useUserSettings } from "./settings";
 import { ModelPicker } from "../workshop/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "./ai-progress";
@@ -88,6 +90,14 @@ type Status =
   | { kind: "busy"; message: string }
   | { kind: "done"; message: string }
   | { kind: "error"; message: string };
+
+let languageChosenAt = 0;
+/** A new language draws the page again, with a new list in place of the one in use: the keyboard stays on it. */
+const languageSelect = (select: HTMLSelectElement | null) => {
+  if (!select || Date.now() - languageChosenAt > 10_000) return;
+  languageChosenAt = 0;
+  select.focus({ preventScroll: true });
+};
 
 /** The musician's preferences and data: account, practice defaults, AI, appearance, export and delete. */
 export function SettingsPage() {
@@ -176,7 +186,7 @@ export function SettingsPage() {
     try {
       setStatus({ kind: "done", message: await task() });
     } catch (error) {
-      setStatus({ kind: "error", message: (error as Error).message });
+      setStatus({ kind: "error", message: plainMessage(error) });
     }
   }
 
@@ -572,10 +582,12 @@ export function SettingsPage() {
                   <Field label={T.appearance.language}>
                     <select
                       value={settings.language}
+                      ref={languageSelect}
                       data-testid="pref-language"
-                      onChange={(event) =>
-                        set("language")(event.target.value as LanguageChoice)
-                      }
+                      onChange={(event) => {
+                        languageChosenAt = Date.now();
+                        set("language")(event.target.value as LanguageChoice);
+                      }}
                     >
                       <option value="auto">
                         {T.appearance.languageAuto(
@@ -748,6 +760,7 @@ export function SettingsPage() {
                             savedKey={ai.key.saved}
                             server={ai.key.server}
                             onSave={ai.key.save}
+                            payer={settings.aiPayer ?? null}
                             onRemove={ai.key.remove}
                           />
                           <div className="field">
@@ -860,12 +873,7 @@ export function SettingsPage() {
                     <div>
                       <strong>{T.data.filesTitle}</strong>
                       <p className={c("muted small")}>
-                        {T.data.filesBody(
-                          files.count,
-                          files.bytes < 1_000_000
-                            ? `${Math.max(1, Math.round(files.bytes / 1_000))} KB`
-                            : `${Math.round(files.bytes / 100_000) / 10} MB`,
-                        )}
+                        {T.data.filesBody(files.count, sizeText(files.bytes))}
                       </p>
                       <Button
                         data-testid="download-files"
@@ -875,7 +883,7 @@ export function SettingsPage() {
                               await deviceFiles(services),
                             );
                             downloadBlob(
-                              `Practice Lab files ${new Date().toISOString().slice(0, 10)}.zip`,
+                              `Practice Lab files ${toDateKey(new Date())}.zip`,
                               zip,
                             );
                             return savesToMyFiles()

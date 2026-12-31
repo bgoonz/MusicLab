@@ -478,6 +478,8 @@
       <div class="lab-feedback" id="feedback" role="status">
         What note is this?
       </div>
+      <!-- Where the marked note is, for someone who can't see the neck. -->
+      <div class="lab-sr-only" id="marked" role="status"></div>
       <button type="button" id="reveal" hidden>Show me</button>
       <button class="lab-primary" id="next" hidden>Next</button>
     </div>
@@ -840,13 +842,18 @@
       return lab.settings.preset ? { ...kept, ...now } : now;
     }
     let saveTimer = 0;
+    const saveNow = () => {
+      clearTimeout(saveTimer);
+      saveTimer = 0;
+      lab.save(preferences()).catch(() => {});
+    };
     const persist = () => {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(
-        () => lab.save(preferences()).catch(() => {}),
-        400,
-      );
+      saveTimer = setTimeout(saveNow, 400);
     };
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => saveTimer && saveNow());
 
     function report() {
       lab.result({
@@ -1880,29 +1887,33 @@
     // Saved a moment after the last change, so quick answering (Show me, Next, Show me…) is one save, not many.
     let saveTimer = 0;
     let kept = null; // what the musician had saved: a routine's settings never replace it
+    const saveNow = () => {
+      clearTimeout(saveTimer);
+      saveTimer = 0;
+      lab
+        .save({
+          ...(lab.settings.preset
+            ? kept
+            : {
+                mode,
+                instrument: instrumentId,
+                maxFret: $("maxFret").value,
+                play: $("play").checked,
+              }),
+          best,
+          strings: chosen,
+          weighted: $("weighted").checked,
+          tally: tally.toJSON(),
+        })
+        .catch(() => {});
+    };
     const persist = () => {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(
-        () =>
-          lab
-            .save({
-              ...(lab.settings.preset
-                ? kept
-                : {
-                    mode,
-                    instrument: instrumentId,
-                    maxFret: $("maxFret").value,
-                    play: $("play").checked,
-                  }),
-              best,
-              strings: chosen,
-              weighted: $("weighted").checked,
-              tally: tally.toJSON(),
-            })
-            .catch(() => {}),
-        400,
-      );
+      saveTimer = setTimeout(saveNow, 400);
     };
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => saveTimer && saveNow());
 
     /** A new neck for the instrument (its tuning is read when the element is built). */
     function buildNeck() {
@@ -2023,12 +2034,15 @@
       if (mode === "name") {
         neck.mark(position, "active");
         $("feedback").textContent = "What note is this?";
+        $("marked").textContent =
+          `Marked: the ${stringName(position.string)}, fret ${position.fret}.`;
         $("reveal").hidden = true;
         if ($("play").checked)
           lab.sound.note(current.midi, "4n", undefined, {
             instrument: instrument.sound,
           });
       } else {
+        $("marked").textContent = "";
         $("feedback").textContent =
           `Find ${NAMES[current.midi % 12]} on the ${stringName(current.string)}${lab.mic.active ? ": play it" : ""}.`;
         $("reveal").hidden = false;

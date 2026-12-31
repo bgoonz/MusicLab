@@ -1,6 +1,12 @@
 import type { ExcerptFret, ExcerptMeter } from "@practice-lab/protocol";
 import type { ParsedMeasure, ParsedScore } from "./musicxml";
-import { EPSILON, groupChords, round, type TimedPitch } from "./score-events";
+import {
+  asWritten,
+  EPSILON,
+  groupChords,
+  round,
+  type TimedPitch,
+} from "./score-events";
 
 /**
  * Plain text (ASCII) tab → timed notes: the tab people paste from Ultimate Guitar and forums.
@@ -535,6 +541,7 @@ export function parseTextTab(
     }
   }
   if (!pitches.length) throw new Error("This tab has no notes in it.");
+  const { notes, transpose } = asWritten(groupChords(pitches), tuning);
   const skipped = [
     ...(repeats ? ["repeats (bars play once, in order)"] : []),
     ...[...left].map(([what, count]) =>
@@ -549,7 +556,8 @@ export function parseTextTab(
         id: "tab",
         name: "Text tab",
         measures,
-        notes: groupChords(pitches),
+        notes,
+        ...(transpose ? { transpose } : {}),
         tempoMarks:
           bpm !== null && bpm >= 10 && bpm <= 500 ? [{ start: 0, bpm }] : [],
         tuning,

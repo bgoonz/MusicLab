@@ -107,6 +107,20 @@ The full entries behind these lines, and older lines, are in the archive: [to 30
 
 ## Latest
 
+### 30 December 2026 — Bug hunt, round 2 (`claude/bug-hunt-round-2`, Claude Opus)
+
+Round 1 is live (`68edb964`), and so are the private and Dropbox fixes; all of main is merged in here. About 180 findings, nearly all fixed; what was
+wrong, why round 1 missed it and what is left on purpose: [the hunt's Round 2](docs/plans/bug-hunt-2026-12-30.md#round-2).
+
+- **To know:** "free" with an own key uses free AI, then the key, never credits (the app sends `ownKey`; either part can go first). Offline, a tool's saves go on
+  after 4 seconds and public ones are refused. Guitar and bass from Guitar Pro and text tab are written an octave up, as they are read. A migration on its own now needs part worker.
+  Progress saved on two devices is told apart by what each device last read or sent (`seen` in `offline-progress.ts`), not by the time.
+- **Reviewed** by three fresh readers of the whole diff: 15 faults in the fixes, all fixed.
+- **Checked:** unit tests only. Not run: `npm run checks`, the browser tests, anything by ear or on a phone. By reading, no browser test expects wording that went. The iPhone
+  and Android file changes aren't compiled; they go out with the next app build.
+- **Landing log:** docs that land beside a train, and a release finished by landing again, are logged with the commit main ends in, so the push check takes them.
+- **Next:** land parts **sandbox,worker,app**. Then round 3, a full broad pass.
+
 ### 31 December 2026 — The push check no longer takes main's own lines for private ones, corrected (Claude Opus, cloud session)
 
 Branch `claude/focused-goldberg-ju54dn`, built on `5526863d`, part `none`. A push of `main` was stopped because a `private/` branch repeated
@@ -114,6 +128,7 @@ a few lines `main` already had. The first fix let private lines copied into `mai
 Now each private commit is judged by what `main` had when that commit was made, and a line stays held while any private commit still holds it. A
 file without lines that a merge on a `private/` branch wrote itself is now held too. [What it still can't see](docs/push-check.md#what-it-cant-see).
 Reviewed twice on the Mac; Bryan approved it knowing the two cases it can't tell apart. **Left:** nothing.
+
 ### 30 December 2026 — Lesson notes from a picture, researched and planned (Claude Opus, cloud session, then a side session)
 
 Branch `claude/lesson-notes-from-a-picture-c1d507`, docs only, lands with `none`. Bryan asked for a report on turning a photo or screenshot of lesson
@@ -129,6 +144,7 @@ notes into a clean lesson. **Nothing is built or live**, and no AI was called.
 - **Not checked:** Google's Gemini API terms, Mistral's training terms and Apple's rule, seen only as search extracts.
 
 **Next step:** wait for Bryan's word to build, then step 1 of [the build plan](docs/investigations/lesson-notes-from-a-picture.md#build-plan). It uses no AI.
+
 ### 30 December 2026 — Moving My files between Google Drive and Dropbox, planned (`claude/moving-plan-answers`, Claude Opus)
 
 Part `none`: docs only. Bryan asked by voice for moving everything from Drive to Dropbox, and for splitting files between the two. A cloud chat wrote
@@ -141,6 +157,7 @@ Part `none`: docs only. Bryan asked by voice for moving everything from Drive to
 - **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages; the plan lists what only a try can show.
 
 **Next step:** nothing to build until Bryan says so, after Dropbox is open to everyone. Then step 1 of the plan.
+
 ### 30 December 2026 — Accounts, Live lessons, page help and daily limits are stricter (Claude Opus)
 
 Parts **rules, worker, app**, in that order; no migration, no new secret or setting, nothing in the sandbox.
@@ -170,6 +187,7 @@ Firestore rules, no migration.
 - **Left:** the "Waiting for Bryan" list in the doc.
 
 **Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
+
 ### 30 December 2026 — My files: what vanishes from Dropbox stays (`claude/dropbox-vanished-files`, Claude Opus)
 
 The first part of round 2 of the bug hunt; round 1 is live (`68edb964`). Part **app** only; no Worker, rules or migration.
@@ -209,6 +227,7 @@ mobile versions too, above all because of Google Drive and Dropbox. **Not landed
 - **Not tested:** a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read the five translations.
 
 **Next step:** land with part `app`, then a new TestFlight build for the tab.
+
 ### 30 December 2026 — The best note model for each instrument, researched (Claude Opus, cloud session)
 
 [The report](docs/investigations/instrument-transcription-models.md) extends the [bench](tests/bench/specialists/README.md): one table (best to use, best to try
@@ -226,6 +245,7 @@ No model was downloaded or run.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
+
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
 Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
@@ -250,6 +270,7 @@ Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739
 
 - **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
   don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
+
 ### 30 December 2026 — Song Studio: the bar playing stays on the screen (`claude/song-studio-follow-bar`, Claude Opus, Bryan's ask)
 
 The app makes the tool as tall as its content, so in a short window the chords' lower lines sat under the window's edge and the playing bar
@@ -346,6 +367,7 @@ Branch `claude/offer-to-remove-leftovers`, part app. Bryan's choice for My files
 - **Nothing changes for anyone who never connected Drive.**
 
 **Next step:** land it (part app). The Dropbox branch changes the same files and merges this one.
+
 ### 30 December 2026 — Offline, a page says it needs a connection instead of going blank (`claude/offline-no-reload`, Claude Opus, side session)
 
 **What was wrong:** with no network, opening a page whose code wasn't loaded yet made the app reload itself, as it does
@@ -425,6 +447,7 @@ Branch `claude/teacher-links`, part app, not landed. Two repairs of TE1 ([plan](
   ([where](docs/code-architecture/06-web-app.md#routines)).
 
 **Next step:** on the Mac, `npm run test:e2e:live -- teacher-links --project chromium`, then land.
+
 ### 30 December 2026 — The tuner follows a wide vibrato (Claude Opus, cloud session)
 
 Branch `claude/tuner-vibrato`, LI1 of [better listening](docs/proposals/better-listening.md#the-vibrato-fault-li1). Not landed.

@@ -52,6 +52,7 @@ const hidden = (name: string) =>
 
 /** What a Mac's Finder leaves in every folder it shows. */
 const DESK = ".DS_Store";
+const litter = (name: string) => name === DESK || name.endsWith(".crswap");
 
 const isMissing = (error: unknown) =>
   (error as { name?: string } | null)?.name === "NotFoundError";
@@ -286,7 +287,15 @@ export class DirectoryStore implements FileStore {
       await from.removeEntry(file.name);
       // From the spare: `blob` read the file just deleted, and Chrome won't read it now.
       const copy = await (await to.getFileHandle(spare)).getFile();
-      const done = await this.#write(to, toPath, name, copy);
+      let done: FileEntry;
+      try {
+        done = await this.#write(to, toPath, name, copy);
+      } catch (error) {
+        // Back under its old name: the spare is hidden, and it is the only copy.
+        await this.#write(from, file.path, file.name, copy);
+        await to.removeEntry(spare);
+        throw error;
+      }
       await to.removeEntry(spare);
       return done;
     }
@@ -329,7 +338,8 @@ export class DirectoryStore implements FileStore {
   async #prune(path: readonly string[]) {
     if (path.length < 2) return;
     const dir = await this.#dir(path);
-    if (!dir || (await namesIn(dir)).some((name) => !hidden(name))) return;
+    // Only what the computer itself leaves there may go with it: other hidden files are somebody's.
+    if (!dir || (await namesIn(dir)).some((name) => !litter(name))) return;
     const parent = await this.#dir(path.slice(0, -1));
     await parent
       ?.removeEntry(path[path.length - 1]!, { recursive: true })

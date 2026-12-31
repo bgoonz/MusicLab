@@ -1,3 +1,4 @@
+import { SessionResultSchema } from "@practice-lab/protocol";
 import { TEMPLATE_DETAILS } from "../library/template-details";
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
@@ -19,6 +20,7 @@ import {
   newDrill,
   routineFromLesson,
   starterRoutine,
+  joinResults,
   suggestPickUp,
   totalMinutes,
   withDrillSettings,
@@ -532,6 +534,43 @@ describe("a drill whose template was removed", () => {
     ).toBe("This drill's tool couldn't be found. Skip it, or fix the routine.");
     expect(missingDrillMessage({ kind: "tool", id: "gone" })).toBe(
       "This drill's tool couldn't be found. Skip it, or fix the routine.",
+    );
+  });
+});
+
+describe("a drill whose tool started again", () => {
+  it("adds what it says now to what was there", () => {
+    const before = {
+      summary: "30 of 40",
+      attempts: 40,
+      correct: 30,
+      measurements: { "top BPM": 100, streak: 9 },
+      missed: ["minor 6th"],
+      correctItems: ["octave"],
+    };
+    expect(
+      joinResults(before, {
+        summary: "1 of 1",
+        attempts: 1,
+        correct: 1,
+        measurements: { "top BPM": 112 },
+        correctItems: ["octave", "fifth"],
+      }),
+    ).toEqual({
+      summary: "30 of 40; 1 of 1",
+      attempts: 41,
+      correct: 31,
+      measurements: { "top BPM": 112, streak: 9 },
+      missed: ["minor 6th"],
+      correctItems: ["octave", "fifth"],
+    });
+  });
+
+  it("is the tool's own result the first time, and stays a result that can be saved", () => {
+    const now = { summary: "x".repeat(150), reps: 3 };
+    expect(joinResults(undefined, now)).toBe(now);
+    expect(SessionResultSchema.safeParse(joinResults(now, now)).success).toBe(
+      true,
     );
   });
 });

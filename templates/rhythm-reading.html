@@ -777,13 +777,39 @@
     });
   }
 
+  /** The passage's own bar at a beat of the clock, which counts whole bars from the first note: a pickup is short. */
+  function excerptBar(barIndex, beat) {
+    const { measures, meter } = lab.excerpt;
+    const at = ((barIndex * meter.beats + beat) * 4) / meter.unit;
+    const starts = measures.map((m) => m.start - measures[0].start);
+    const bar = Math.max(
+      0,
+      starts.findLastIndex((start) => start <= at + 1e-3),
+    );
+    const length = measures[0].length;
+    const short = length < (meter.beats * 4) / meter.unit - 1e-6;
+    // After a pickup shorter than a beat no bar begins on one: the beat after it counts as its first.
+    const unit = 4 / meter.unit;
+    const late =
+      bar > 0 && short ? Math.ceil(length / unit - 1e-6) * unit - length : 0;
+    return {
+      bar,
+      first: Math.abs(at - starts[bar] - late) < 1e-3,
+      pickup: bar === 0 && short && measures.length > 1,
+    };
+  }
+
   lab.clock.onBeat(({ time, bar: barIndex, beat, bpm, countingIn, ui }) => {
     if (countingIn) {
       ui(() => ($("phase").textContent = `Count-in ${beat + 1}…`));
       return;
     }
     secondsPerBeat = 60 / bpm;
-    lab.sound.click(time, { ...CLICK, accent: beat === 0 });
+    const music = oneTake() && lab.excerpt ? excerptBar(barIndex, beat) : null;
+    lab.sound.click(time, {
+      ...CLICK,
+      accent: music ? music.first && !music.pickup : beat === 0,
+    });
     if (oneTake() && lab.excerpt) {
       // A passage of real music: what to play comes from the excerpt, timed from its first downbeat.
       if (barIndex === 0 && beat === 0) {
@@ -795,11 +821,11 @@
       const at = ((barIndex * beats + beat) * 4) / unit;
       timeNotes(expected, excerptAt, at, time, bpm);
       excerptEnd = time + ((lab.excerpt.length - at) * 60) / bpm;
-      if (beat === 0 && time < excerptEnd - 1e-3)
+      if (music.first && time < excerptEnd - 1e-3)
         ui(
           () =>
             ($("phase").textContent =
-              `Bar ${barIndex + 1} of ${lab.excerpt.bars}: keep going`),
+              `Bar ${music.bar + 1} of ${lab.excerpt.bars}: keep going`),
         );
       if (time >= excerptEnd - 1e-3) ui(finish);
       return;
@@ -1117,7 +1143,11 @@
       event.altKey ||
       event.target.closest?.(
         "input:not([type=range], [type=checkbox], [type=radio]), select, textarea, [contenteditable]",
-      )
+      ) ||
+      // Nothing to tap to yet: Space presses the button it is on, as everywhere.
+      (!lab.clock.running &&
+        event.code === "Space" &&
+        event.target.closest?.("button, summary, input"))
     )
       return;
     event.preventDefault();
@@ -1326,10 +1356,16 @@
   let tempoSave = 0;
   document.querySelector("lab-tempo").addEventListener("change", () => {
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => {
-      persist();
-    }, 400);
+    tempoSave = window.setTimeout(saveTempo, 400);
   });
+  function saveTempo() {
+    window.clearTimeout(tempoSave);
+    tempoSave = 0;
+    persist();
+  }
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
   $("level").addEventListener("change", () => {
     persist();
     if (lab.clock.running && !oneTake()) {

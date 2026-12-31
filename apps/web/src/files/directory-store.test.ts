@@ -98,6 +98,29 @@ describe.each([
     expect(await (await store.read(cased)).text()).toBe("1");
   });
 
+  it("keeps a folder with somebody's hidden files when its last visible file goes", async () => {
+    const { root, store } = setUp();
+    const score = await store.save(["Sheet music", "Bach"], "A.xml", text("1"));
+    const bach = await (
+      await root.getDirectoryHandle("Sheet music")
+    ).getDirectoryHandle("Bach");
+    await bach.getFileHandle(".backup", { create: true });
+    await store.remove(score);
+    expect(root.tree()).toEqual(["Sheet music/Bach/.backup"]);
+    // What the Finder leaves goes with the folder.
+    const other = await store.save(
+      ["Sheet music", "Satie"],
+      "B.xml",
+      text("2"),
+    );
+    const satie = await (
+      await root.getDirectoryHandle("Sheet music")
+    ).getDirectoryHandle("Satie");
+    await satie.getFileHandle(".DS_Store", { create: true });
+    await store.remove(other);
+    expect(root.tree()).toEqual(["Sheet music/Bach/.backup"]);
+  });
+
   it("never overwrites a file whose accents are written the other way", async () => {
     const { root, store } = setUp();
     // As a Mac program writes it: e and an accent.

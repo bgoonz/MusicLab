@@ -53,6 +53,30 @@ describe("lab.excerpt", () => {
     );
   });
 
+  it("cuts a note held into a triplet at the beat, and brackets quintuplets", () => {
+    const abc = (lengths: number[]) => {
+      let start = 0;
+      return excerptToAbc({
+        ...excerpt,
+        tempoMarks: [],
+        measures: [{ ...excerpt.measures[0]!, key: "C" }],
+        notes: lengths.map((length) => {
+          const note = { start, length, measure: 0, pitches: [60] };
+          start += length;
+          return note;
+        }),
+      }).split("\n")[4];
+    };
+    const third = 1 / 3;
+    expect(abc([2 + third, third, third, 1])).toBe("C8- (3:2:3 C2 C2 C2 C4 |]");
+    expect(abc([third, third, 1 + third, 2])).toBe("(3:2:3 C2 C2 C8 C8 |]");
+    expect(abc([0.2, 0.2, 0.2, 0.2, 0.2, 3])).toBe("(5:4:5 C C C C C C12 |]");
+    // The app's readers round to millionths.
+    expect(abc([2.333333, 0.333333, 0.333334, 1])).toBe(
+      "C8- (3:2:3 C2 C2 C2 C4 |]",
+    );
+  });
+
   it("writes triplets as tuplets, so the bar adds up (bug hunt S)", () => {
     const third = 1 / 3;
     const triplets: Excerpt = {

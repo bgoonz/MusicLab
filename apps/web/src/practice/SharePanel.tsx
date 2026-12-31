@@ -18,6 +18,7 @@ import { classes } from "../app/classes";
 import { hasVideoResources } from "../services/youtube-library";
 import { siteUrl } from "../platform";
 import { ActionError, useSignIn } from "../app/action";
+import { CopyButton } from "../app/CopyButton";
 import { Button, Card, Field } from "../ui";
 
 const c = classes();
@@ -233,12 +234,7 @@ export function SharePanel({
             data-testid="share-link"
             onFocus={(event) => event.currentTarget.select()}
           />
-          <button
-            type="button"
-            onClick={() => void navigator.clipboard.writeText(link)}
-          >
-            Copy
-          </button>
+          <CopyButton text={link} />
           <Link to={shared ? `/shared/${shared.id}` : "/"}>
             Recaps from students
           </Link>

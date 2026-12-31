@@ -1,5 +1,5 @@
 import { t } from "../i18n";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
@@ -98,7 +98,8 @@ export function TemplatesPage() {
   const { user } = useServices();
   const { settings } = useUserSettings();
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(() => params.get("q") ?? "");
+  // From the address, so a press on Templates in the menu shows them all again.
+  const query = params.get("q") ?? "";
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
   const practiced = useLastPracticed();
   const cardsClass = settings.compactLibrary ? "cards compact" : "cards";
@@ -137,7 +138,6 @@ export function TemplatesPage() {
   const recent = recentTemplates(opened, listed);
 
   function search(text: string) {
-    setQuery(text);
     setParams(text ? { q: text } : {}, { replace: true });
   }
 

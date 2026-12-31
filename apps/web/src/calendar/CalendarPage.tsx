@@ -1,3 +1,4 @@
+import { scrollBehavior } from "../app/motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings";
@@ -8,12 +9,15 @@ import {
   addSlot,
   changeWeek,
   emptyWeek,
+  plannedLeft,
   practicedDays,
   removeSlot,
   sessionsByDate,
+  wasPracticed,
   toDateKey,
   weekDates,
   weekId,
+  readWeek,
   weekStart,
   weekdayOf,
   withDay,
@@ -36,7 +40,7 @@ import { TodayStart } from "./TodayStart";
 import { RoutineTray } from "./RoutineTray";
 import { DayCard } from "./DayCard";
 import { showUndo } from "../app/undo";
-import { t } from "../i18n";
+import { t, intlLocale } from "../i18n";
 import { MonthView } from "./MonthView";
 import { AgendaView } from "./AgendaView";
 import { calendarScene } from "../art/pages";
@@ -111,11 +115,35 @@ export function CalendarPage() {
     return () => window.clearTimeout(timer);
   }, [notice]);
   const reload = useCallback(() => setRefresh((n) => n + 1), []);
+  // Left open overnight, or practiced on another device meanwhile: coming back reads it again, at most once a
+  // minute, and a page showing this week moves on to the new one.
+  const readAt = useRef({ at: Date.now(), today });
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible") return;
+      const { at, today: before } = readAt.current;
+      const now = toDateKey(new Date());
+      if (now === before && Date.now() - at < 60_000) return;
+      readAt.current = { at: Date.now(), today: now };
+      setStart((shown) =>
+        shown === weekStart(before) ? weekStart(now) : shown,
+      );
+      void saveQueue.current.then(reload);
+    };
+    // A week that couldn't be read offline shows as empty until the connection is back.
+    const online = () => void saveQueue.current.then(reload);
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("online", online);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("online", online);
+    };
+  }, [reload]);
 
   useEffect(() => {
     let live = true;
     setError("");
-    Promise.all([calendar.get(id), routines.list(), sessions.list()])
+    Promise.all([readWeek(calendar, id), routines.list(), sessions.list()])
       .then(([found, allRoutines, allSessions]) => {
         if (!live) return;
         setWeek(found ?? emptyWeek(id, user.id));
@@ -123,7 +151,7 @@ export function CalendarPage() {
           allRoutines.sort((a, b) => a.title.localeCompare(b.title)),
         );
         // Free play (practice outside a routine) belongs to the log (task 3.3), not to a routine's day.
-        setSessionList(routineSessions(allSessions));
+        setSessionList(routineSessions(allSessions).filter(wasPracticed));
         setLoaded(true);
       })
       .catch((e: unknown) => live && setError((e as Error).message));
@@ -144,7 +172,7 @@ export function CalendarPage() {
       d = addDays(d, 7)
     )
       ids.add(weekId(d));
-    void Promise.all([...ids].map((wid) => calendar.get(wid)))
+    void Promise.all([...ids].map((wid) => readWeek(calendar, wid)))
       .then(
         (weeks) =>
           live &&
@@ -180,8 +208,9 @@ export function CalendarPage() {
 
   function updateWeek(change: (week: CalendarWeek) => CalendarWeek) {
     const current = weekRef.current;
-    // Not while the week on screen is still loading after moving to another week.
-    if (!current || current.id !== id) return;
+    // The week on screen is still loading, after moving to another week.
+    // It goes on top of what is stored, and the week is read again.
+    if (!current || current.id !== id) return changeOther(id, change);
     const next = change(current);
     weekRef.current = next;
     setWeek(next);
@@ -207,19 +236,16 @@ export function CalendarPage() {
     });
   }
 
-  const saveDay = (date: string, change: (day: CalendarDay) => CalendarDay) =>
-    updateWeek((w) => withDay(w, date, change));
-  /** Plan a routine on any day: the week on screen, or (from the month view) any other week. */
-  const planOn = (date: string, routineId: string) => {
-    const wid = weekId(date);
-    if (wid === id) return saveDay(date, (day) => addSlot(day, routineId));
+  /** Change a week that isn't loaded here, then read again. */
+  function changeOther(
+    wid: string,
+    change: (week: CalendarWeek) => CalendarWeek,
+  ) {
     setSaveState("saving");
     setSaveError("");
     saveQueue.current = saveQueue.current.then(async () => {
       try {
-        await changeWeek(calendar, wid, user.id, (w) =>
-          withDay(w, date, (day) => addSlot(day, routineId)),
-        );
+        await changeWeek(calendar, wid, user.id, change);
         setSaveState("saved");
         reload();
       } catch (e) {
@@ -227,6 +253,15 @@ export function CalendarPage() {
         setSaveState("idle");
       }
     });
+  }
+
+  const saveDay = (date: string, change: (day: CalendarDay) => CalendarDay) =>
+    updateWeek((w) => withDay(w, date, change));
+  /** Plan a routine on any day: the week on screen, or (from the month view) any other week. */
+  const planOn = (date: string, routineId: string) => {
+    const wid = weekId(date);
+    if (wid === id) return saveDay(date, (day) => addSlot(day, routineId));
+    changeOther(wid, (w) => withDay(w, date, (day) => addSlot(day, routineId)));
   };
   const move = (routineId: string, from: string, to: string) => {
     if (from !== to)
@@ -280,27 +315,13 @@ export function CalendarPage() {
     addDays(today, i - 6),
   ).map((date) => ({ date, practiced: (byDate.get(date)?.length ?? 0) > 0 }));
   // Planned routines still to do this week (today or later, not yet practiced).
-  const thisWeekDates = weekDates(weekStart(today));
-  const plannedLeft =
-    thisWeek === null
-      ? 0
-      : thisWeekDates
-          .filter((d) => d >= today)
-          .reduce((sum, d) => {
-            const done = new Set((byDate.get(d) ?? []).map((s) => s.routineId));
-            return (
-              sum +
-              (thisWeek.days[weekdayOf(d)]?.slots.filter(
-                (slot) => !done.has(slot.routineId),
-              ).length ?? 0)
-            );
-          }, 0);
+  const left = plannedLeft(thisWeek, today, byDate, routineById);
   const anchor = monthFocus(start);
   const monthName = new Date(
     anchor.getFullYear(),
     anchor.getMonth(),
     1,
-  ).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  ).toLocaleDateString(intlLocale(), { month: "long", year: "numeric" });
   const range = `${label(dates[0]!, { month: "short", day: "numeric" })} – ${label(dates[6]!, { month: "short", day: "numeric", year: "numeric" })}`;
 
   return (
@@ -448,8 +469,8 @@ export function CalendarPage() {
             ))}
           </span>
           Practiced {last7} of the last 7 days
-          {plannedLeft
-            ? ` · ${plannedLeft} planned ${plannedLeft === 1 ? "routine" : "routines"} left this week`
+          {left
+            ? ` · ${left} planned ${left === 1 ? "routine" : "routines"} left this week`
             : ""}
         </p>
       ) : null}
@@ -583,9 +604,10 @@ export function CalendarPage() {
                 // After the week renders, bring today into view.
                 setTimeout(
                   () =>
-                    document
-                      .getElementById(`agenda-${today}`)
-                      ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+                    document.getElementById(`agenda-${today}`)?.scrollIntoView({
+                      block: "start",
+                      behavior: scrollBehavior(),
+                    }),
                   50,
                 );
               }}
@@ -680,8 +702,7 @@ export async function saveWeekChange(
   next: CalendarWeek,
   change: (week: CalendarWeek) => CalendarWeek,
 ): Promise<CalendarWeek> {
-  if (!(await calendar.get(next.id))) return calendar.save(next);
-  return calendar.update(next.id, change);
+  return changeWeek(calendar, next.id, next.ownerId, change, next);
 }
 
 /** The month's weeks with the week on screen in place of its older copy (MonthView reads the first match). */

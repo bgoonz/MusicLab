@@ -29,7 +29,10 @@ export function SetupStatus({ db }: { db: Firestore }) {
         ref,
         (snapshot) =>
           setChecks((snapshot.data()?.checks as Checks | undefined) ?? {}),
-        () => setChecks({}),
+        () =>
+          setError(
+            "Couldn't read what was checked. Reload the page to try again.",
+          ),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ref is rebuilt each render but names the same document
     [db],

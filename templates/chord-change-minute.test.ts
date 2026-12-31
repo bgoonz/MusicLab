@@ -158,7 +158,7 @@ describe("Chord-Change Minute: a best for each instrument", () => {
 
 describe("Chord-Change Minute: Check my chord", () => {
   /** What it says once the notes have rung for two readings. */
-  const check = (target: string, notes: string[]) => {
+  const check = (target: string, notes: string[], instrument = "guitar") => {
     let hear = (_midi: number[]) => {};
     let said = "";
     runScript(
@@ -172,6 +172,7 @@ describe("Chord-Change Minute: Check my chord", () => {
             noteName: (midi: number) => Note.fromMidi(midi),
           },
         },
+        select: { instrument: { value: instrument } },
         checking: "a",
         recent: [],
         shapes: { a: notes },
@@ -193,5 +194,9 @@ describe("Chord-Change Minute: Check my chord", () => {
   it("still asks for the bass a slash chord names", () => {
     expect(check("C/E", ["E3", "G3", "C4"])).toMatch(/^That's C\/E\./);
     expect(check("C/E", ["C3", "E3", "G3"])).toContain("Try E in the bass.");
+  });
+  it("takes a ukulele's shape for one, which has no bass to choose", () => {
+    const shape = ["C4", "E4", "G4", "C5"];
+    expect(check("C/G", shape, "ukulele")).toMatch(/^That's C\/G\./);
   });
 });

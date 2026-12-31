@@ -217,7 +217,7 @@ export function ContactForm({
             {state.delivery.issue && !state.delivery.issue.ok && (
               <p data-testid="feedback-issue-error">
                 {t(
-                  "The public issue wasn't filed: {error} The email still went through.",
+                  "The public issue wasn't filed: {error} Your message was still delivered.",
                   { error: state.delivery.issue.error },
                 )}
               </p>

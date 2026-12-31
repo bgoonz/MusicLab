@@ -94,6 +94,17 @@ describe("transcriptText", () => {
     );
   });
 
+  it("keeps two people with the same name apart, the first without a number", () => {
+    const ana = segment("a", "Musician", "play it slower", 1000);
+    const sam = {
+      ...segment("b", "Musician", "like this?", 2000),
+      speakerId: "s",
+    };
+    expect(transcriptText([ana, sam])).toBe(
+      "Musician: play it slower\nMusician 2: like this?",
+    );
+  });
+
   it("skips empty phrases and cuts to the limit with a note", () => {
     const text = transcriptText(
       [segment("a", "Ana", "   ", 1), segment("b", "Ana", "x".repeat(200), 2)],

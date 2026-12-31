@@ -444,6 +444,9 @@ export function MediaPanel({
         return;
       }
       recorder.current = started;
+      started.onEnded = () => {
+        if (recorder.current === started) void stopRecording();
+      };
       setRecordedSeconds(0);
       setRecordingSince(Date.now());
     } catch (error) {
@@ -1500,10 +1503,19 @@ export function MediaPanel({
               onKeyDown={(event) => {
                 const el = media.current;
                 if (!el) return;
-                if (event.key === "ArrowRight")
-                  el.currentTime = Math.min(duration, el.currentTime + 5);
-                if (event.key === "ArrowLeft")
-                  el.currentTime = Math.max(0, el.currentTime - 5);
+                const to = {
+                  ArrowRight: el.currentTime + 5,
+                  ArrowUp: el.currentTime + 5,
+                  ArrowLeft: el.currentTime - 5,
+                  ArrowDown: el.currentTime - 5,
+                  PageUp: el.currentTime + 30,
+                  PageDown: el.currentTime - 30,
+                  Home: 0,
+                  End: duration,
+                }[event.key];
+                if (to === undefined) return;
+                event.preventDefault();
+                el.currentTime = Math.max(0, Math.min(duration, to));
               }}
             >
               <svg

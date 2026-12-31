@@ -3,6 +3,7 @@ import { blobToBase64, CHUNK_BYTES, MAX_BYTES } from "../native/save-file";
 import { t } from "../i18n";
 import {
   checkName,
+  ownName,
   checkPath,
   samePath,
   type Entry,
@@ -130,7 +131,7 @@ export class NativeStore implements FileStore {
   async #src(file: FileEntry) {
     const { url } = await this.plugin.url({
       path: checkPath(file.path),
-      name: checkName(file.name),
+      name: ownName(file.name),
     });
     return this.fileSrc(url);
   }
@@ -148,7 +149,7 @@ export class NativeStore implements FileStore {
   async rename(file: FileEntry, name: string): Promise<FileEntry> {
     const written = await this.plugin.rename({
       path: checkPath(file.path),
-      name: checkName(file.name),
+      name: ownName(file.name),
       to: checkName(name),
     });
     return entry(file.path, written);
@@ -159,7 +160,7 @@ export class NativeStore implements FileStore {
     const where = checkPath(to);
     const written = await this.plugin.move({
       path: checkPath(file.path),
-      name: checkName(file.name),
+      name: ownName(file.name),
       to: where,
     });
     return entry(where, written);
@@ -168,14 +169,14 @@ export class NativeStore implements FileStore {
   async remove(item: Entry): Promise<void> {
     await this.plugin.remove({
       path: checkPath(item.path),
-      name: checkName(item.name),
+      name: ownName(item.name),
     });
   }
 
   async share(file: FileEntry): Promise<boolean> {
     const { completed } = await this.plugin.share({
       path: checkPath(file.path),
-      name: checkName(file.name),
+      name: ownName(file.name),
     });
     return completed;
   }

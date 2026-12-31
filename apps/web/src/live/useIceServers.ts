@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useServices } from "../app/services";
 import { FREE_API } from "../services/generation";
 import { ServerError } from "../services/paid-limit";
@@ -95,7 +95,13 @@ export async function buyRelayHour(
   };
 }
 
-export function useIceServers(roomId: string) {
+/** `beforeReload` finishes what a reload would cut off (a recording). */
+export function useIceServers(
+  roomId: string,
+  beforeReload: () => Promise<void>,
+) {
+  const finish = useRef(beforeReload);
+  finish.current = beforeReload;
   const { auth } = useServices();
   const [relay] = useState(() => bought(roomId));
   const [offer, setOffer] = useState<RelayOffer | null>(null);
@@ -137,6 +143,8 @@ export function useIceServers(roomId: string) {
         JSON.stringify(hour satisfies Bought),
       );
       sessionStorage.removeItem(requestKey(roomId));
+      // It's paid for: a recording that can't be finished doesn't stop the call from using it.
+      await finish.current().catch(() => {});
       location.reload();
     } catch (error) {
       // That purchase went through and its hour is over: the next press buys a new one.

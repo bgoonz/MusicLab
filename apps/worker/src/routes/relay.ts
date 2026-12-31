@@ -95,7 +95,7 @@ async function relayCredential(
 }
 
 export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
-  const { deps, config, now, newId, appChecked } = ctx;
+  const { deps, config, now, newId, appChecked, keepAlive } = ctx;
 
   // What the TURN relay costs, so the live lesson page can say so before anyone pays.
   app.get("/free/turn", (c) => {
@@ -186,6 +186,8 @@ export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
 
     // A retry of a request that already paid: a new credential for the rest of the same hour, free.
     if (requestId) {
+      // One that was cut off long ago isn't "still being set up".
+      await ledger.expireStale(at);
       const earlier = await ledger.relayRequest(uid, requestId);
       if (earlier && earlier.outcome === null) return busy();
       if (earlier?.outcome?.startsWith("ok")) {
@@ -217,83 +219,88 @@ export function relayRoutes(app: Hono<Env>, ctx: AppContext) {
       }
     }
 
-    const holdId = `${RELAY_PREFIX}${newId()}`;
-    const price = toMicro(config.billing.turnHourUsd);
-    const held = await ledger.holdRelay({
-      id: holdId,
-      uid,
-      amountMicro: price,
-      now: at,
-      ...(requestId ? { requestKey: requestId } : {}),
-      accountLimit: config.billing.turnDailyHours,
-      serviceLimit: config.billing.turnServiceDailyHours,
-    });
-    if (!held.ok) {
-      switch (held.reason) {
-        case "duplicate":
-          return busy();
-        case "account_limit":
-          return c.json(
-            {
-              error: `You've used the relay for ${config.billing.turnDailyHours} hours in the last day. It opens again tomorrow.`,
-              code: "turn_daily_limit",
-            },
-            429,
-          );
-        case "service_limit":
-          console.error(
-            "TURN relay: the service-wide daily limit is reached",
-            config.billing.turnServiceDailyHours,
-          );
-          return c.json(
-            {
-              error:
-                "The relay has reached its limit for today. Direct calls still work; the relay opens again tomorrow.",
-              code: "turn_service_limit",
-            },
-            503,
-          );
-        default:
-          return c.json(
-            {
-              error:
-                "The relay costs credit, and you don't have enough. Buy credits in Settings.",
-              code: "no_credits",
-            },
-            402,
-          );
+    // Finished even if the browser goes away meanwhile: a hold left open would answer "still being set up" to
+    // every retry. The retry then gets the hour that was paid for.
+    const buy = async () => {
+      const holdId = `${RELAY_PREFIX}${newId()}`;
+      const price = toMicro(config.billing.turnHourUsd);
+      const held = await ledger.holdRelay({
+        id: holdId,
+        uid,
+        amountMicro: price,
+        now: at,
+        ...(requestId ? { requestKey: requestId } : {}),
+        accountLimit: config.billing.turnDailyHours,
+        serviceLimit: config.billing.turnServiceDailyHours,
+      });
+      if (!held.ok) {
+        switch (held.reason) {
+          case "duplicate":
+            return busy();
+          case "account_limit":
+            return c.json(
+              {
+                error: `You've used the relay for ${config.billing.turnDailyHours} hours in the last day. It opens again tomorrow.`,
+                code: "turn_daily_limit",
+              },
+              429,
+            );
+          case "service_limit":
+            console.error(
+              "TURN relay: the service-wide daily limit is reached",
+              config.billing.turnServiceDailyHours,
+            );
+            return c.json(
+              {
+                error:
+                  "The relay has reached its limit for today. Direct calls still work; the relay opens again tomorrow.",
+                code: "turn_service_limit",
+              },
+              503,
+            );
+          default:
+            return c.json(
+              {
+                error:
+                  "The relay costs credit, and you don't have enough. Buy credits in Settings.",
+                code: "no_credits",
+              },
+              402,
+            );
+        }
       }
-    }
-    const credential = await relayCredential(turn, RELAY_HOUR_MS / 1000);
-    if (!credential.ok) {
-      await ledger.settle({ id: holdId, costMicro: 0, ok: false, now: at });
-      return c.json(
-        {
-          error: `The relay service didn't answer${credential.status ? ` (${credential.status})` : ""}. You weren't charged.`,
-        },
-        502,
-      );
-    }
-    const settled = await ledger.settle({
-      id: holdId,
-      costMicro: price,
-      ok: true,
-      now: at,
-    });
-    // Only if the hold timed out meanwhile (15 minutes): it was released without a charge, so the
-    // credential isn't handed over.
-    if (!settled)
-      return c.json(
-        {
-          error:
-            "The relay took too long to set up. You weren't charged; try again.",
-        },
-        502,
-      );
-    return c.json({
-      iceServers: credential.iceServers,
-      expiresAt: at + RELAY_HOUR_MS,
-      chargedMicro: settled.chargedMicro,
-    });
+      const credential = await relayCredential(turn, RELAY_HOUR_MS / 1000);
+      if (!credential.ok) {
+        await ledger.settle({ id: holdId, costMicro: 0, ok: false, now: at });
+        return c.json(
+          {
+            error: `The relay service didn't answer${credential.status ? ` (${credential.status})` : ""}. You weren't charged.`,
+          },
+          502,
+        );
+      }
+      const settled = await ledger.settle({
+        id: holdId,
+        costMicro: price,
+        ok: true,
+        now: at,
+      });
+      // Only if the hold timed out meanwhile (15 minutes): it was released without a charge, so the
+      // credential isn't handed over.
+      if (!settled)
+        return c.json(
+          {
+            error:
+              "The relay took too long to set up. You weren't charged; try again.",
+          },
+          502,
+        );
+      return c.json({
+        iceServers: credential.iceServers,
+        expiresAt: at + RELAY_HOUR_MS,
+        chargedMicro: settled.chargedMicro,
+      });
+    };
+    return keepAlive(buy());
   });
 }
