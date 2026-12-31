@@ -192,6 +192,7 @@ export function createFreeApp(deps: FreeAppDeps) {
       (c.req.path === "/free/stems/ticket" ||
         c.req.path === "/free/stems/status" ||
         c.req.path === "/free/notes/ticket" ||
+        c.req.path === "/free/notes/again" ||
         c.req.path === "/free/notes/status" ||
         // The monthly pool builds for anyone while it lasts (Bryan, 30 December 2026). A build it doesn't take
         // gets the refusal below from its route.

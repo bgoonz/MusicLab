@@ -80,8 +80,10 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
   whole song and from its separated parts: both came, by MuScriptor alone, as they should while the switch is off. Main is merged in up to `d21a0785` and `npm run checks` passes.
 - **Next step:** the full release check; land `claude/dettato-notes` (sandbox, worker, app), then `claude/dettato-notes-on` (worker), one line more; then Bryan tries a song. The released mix was billed 8.1
   cents for 5 minutes, so each song counts as 11 (`NOTES_PARTS_COST`): 181 a month and 18 a day, not 200 and 20.
-- **Found on the way, on the old service too:** MuScriptor can get stuck on a nearly silent part ("did not emit EOS within 2000 tokens") and run into its 10-minute limit: no notes, about 12 cents.
-  Seen once, 31 December, 11:58 EST, on a separated 5-minute song. Not fixed.
+- **Next service, on `song-studio-notes-kept`, not deployed** (needs Bryan's yes, and a true privacy sentence live first or with it: Modal itself keeps what goes in and out of its Functions up to 7 days, the recording too, here and in the separation service; Bryan chooses the words, or both services are rebuilt): finished notes stay 10 minutes and can be fetched again by whoever
+  asked (`POST /free/notes/again`, then `GET /transcribe/again`; Song Studio's side is Song-lab's); a song that gave no notes no longer counts against the person; and MuScriptor no longer loops.
+- **The loop:** on the live service MuScriptor can repeat one note until the 10-minute limit: no notes, about 12 cents. Seen on 31 December, 11:58 EST. The cause is float16 on Modal's T4 together with the notes
+  carried over from one five seconds to the next. Fixed by its own precision, with a stop for any other loop ([how it was found](services/transcription/README.md#cost-and-speed-measured-20-december-2026-the-2-minute-neo-soul-backing-track)).
 
 
 - 31 Dec — Bug hunt, round 9, seven small faults, live (`ebdd64c6`): a routine keeps every mode's score. Next: a full broad pass; the hunt ends when one finds nothing new. [Plan](docs/plans/bug-hunt-2026-12-30.md#round-9-the-light-pass).

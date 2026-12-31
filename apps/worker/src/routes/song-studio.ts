@@ -12,6 +12,7 @@ import {
 import {
   notesHash,
   notesReportOk,
+  notesAgainToken,
   notesToken,
   type NotesWho,
 } from "../song-studio/notes";
@@ -272,9 +273,55 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
           { error: notesWords(limits.perDay, took), code: took },
           429,
         );
-      return c.json({ url, ...(await notesToken(secret, at, nonce)) });
+      // `song`: what the app names to fetch the same notes again.
+      return c.json({
+        url,
+        song: nonce,
+        ...(await notesToken(secret, at, nonce)),
+      });
     },
   );
+
+  // The notes of a song already asked for, again: for an app whose connection dropped before they arrived. The service
+  // keeps them about 10 minutes. Only for the account or browser that asked; no song is counted and none is written.
+  app.post("/free/notes/again", bodyLimit({ maxSize: 4 * 1024 }), async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!deps.notes)
+      return c.json(
+        { error: notesWords(0, "unavailable"), code: "unavailable" },
+        404,
+      );
+    if (!(await appChecked(c)))
+      return c.json({ error: APP_CHECK_FAILED, code: "app_check" }, 403);
+    const { url, secret, uses } = deps.notes;
+    const input = (await c.req.json().catch(() => null)) as {
+      device?: unknown;
+      song?: unknown;
+    } | null;
+    const who = await notesWho(c, secret, input);
+    if (!who)
+      return c.json(
+        { error: "Reload the page and try again.", code: "notes_device" },
+        400,
+      );
+    const at = now().getTime();
+    if (
+      typeof input?.song !== "string" ||
+      !(await uses.asked(input.song, who, at))
+    )
+      return c.json(
+        {
+          error:
+            "Those notes aren't there any more: they are kept for about 10 minutes.",
+          code: "notes_gone",
+        },
+        404,
+      );
+    return c.json({
+      url,
+      ...(await notesAgainToken(secret, at, input.song)),
+    });
+  });
 
   // The transcription service's report on one ticket (services/transcription/app.py), signed with the notes key.
   // Not under /free: no account, no browser. Kept for the record; every ticket counts against the budget.
