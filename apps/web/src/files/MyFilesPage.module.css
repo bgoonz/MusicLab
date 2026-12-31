@@ -373,7 +373,7 @@
 }
 /* Files can't be dropped from another app on a phone; on an iPad they can. */
 @media (pointer: coarse) and (max-width: 720px),
-  (pointer: coarse) and (max-height: 500px) {
+  (pointer: coarse) and (max-width: 1020px) and (max-height: 500px) {
   .add-hint {
     display: none;
   }
