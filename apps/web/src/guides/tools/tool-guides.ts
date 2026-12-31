@@ -64,7 +64,7 @@ export const TOOL_GUIDES: readonly ToolGuideEntry[] = [
     title: "How to trade fours",
     searchTitle: "How to Trade Fours: Echo and Answer",
     summary:
-      "Hear a phrase, then play it back or answer with your own. How to choose the length, level and sound, what your score means, and how the bandmate listens.",
+      "Hear a phrase, then play it back or answer with your own. How to choose the length, difficulty and band, what your score means, and how your playing is heard.",
     published: "2026-12-31",
     updated: "2026-12-31",
   },
@@ -89,7 +89,7 @@ export const TOOL_GUIDES: readonly ToolGuideEntry[] = [
   {
     file: "key-signature-reader",
     title: "How to learn key signatures",
-    searchTitle: "How to Learn Key Signatures Fast",
+    searchTitle: "How to Learn and Read Key Signatures",
     summary:
       "Name any major or minor key from its sharps or flats, then write the signature yourself. The rules that help, every setting, and how missed keys come back.",
     published: "2026-12-31",

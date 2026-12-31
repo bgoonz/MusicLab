@@ -4,7 +4,7 @@ export default {
   intro:
     "This metronome clicks at any tempo from 20 to 400 BPM. It can also do what a plain metronome can't: fall silent for whole bars, so you find out whether you keep time without it, and speed up on its own while you repeat a passage. Here is how to set it, what each control does, and how it keeps its time.",
   start: {
-    title: "How to use the metronome",
+    title: "First steps with the metronome",
     steps: [
       "Set the tempo. Press **−** or **+**, drag the slider, type a number, or press **Tap tempo** in time with the music in your head.",
       "Choose the **Time signature** your piece is written in. One dot appears for each beat you count.",

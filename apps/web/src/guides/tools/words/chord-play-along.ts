@@ -4,7 +4,7 @@ export default {
   intro:
     "Chord Play-Along plays any chord progression you give it with drums, bass and a chord instrument. You can improvise over it, sing to it, or take a part yourself and let the band play the rest. This guide shows how to enter chords, what each setting changes, and how the band decides what to play.",
   start: {
-    title: "How to make a backing track",
+    title: "Your first backing track, step by step",
     steps: [
       "Choose a progression under **Ready-made**, or press **Clear** and build your own.",
       "Press a note, such as **C**. It is added as the next chord. Then choose its kind, an extension such as 7 or maj7, and another bass note if you want one.",

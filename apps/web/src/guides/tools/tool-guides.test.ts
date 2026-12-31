@@ -96,6 +96,8 @@ describe("tool guides", () => {
       ).toBeLessThanOrEqual(62);
       expect(summary.length, `${file} summary`).toBeLessThanOrEqual(160);
       expect(summary.length, `${file} summary`).toBeGreaterThan(90);
+      // The first heading in the text says something the page's heading above it doesn't.
+      expect(wordsOf(file)?.start.title).not.toBe(title);
     }
   });
 
