@@ -9,6 +9,7 @@ a plan no longer here means the file of the same name in [archive/plans](../arch
 
 ## Start here
 
+- [Picking up on another account, 30 December, evening](pickup-2026-12-30.md): every open piece of work, its branch and the order. **Start here.**
 - [Picking up on the Mac, 28 December](pickup-2026-12-28.md): the batch of branches being landed now.
 - [Small follow-ups from finished work](follow-ups.md): a menu for a short session.
 
