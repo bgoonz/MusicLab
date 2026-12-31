@@ -30,8 +30,12 @@ question when a song opens and in Settings.
   (`GET /transcribe/<job>`) and takes the notes once. The GPU tells the Worker how each song ended
   (`POST /notes/settle`). The tickets come from the Worker's `apps/worker/src/notes.ts`, signed with a key made
   from the separation service's secret (the Modal secret `stems`), so no new secret was needed and neither
-  service takes the other's tickets. Nothing is kept: the audio lives in memory for the job, and its notes wait in
-  a Modal Dict until the app takes them.
+  service takes the other's tickets. Its code never keeps the recording: it lives in memory for the job.
+- **Modal's own copies:** Modal keeps what goes in and out of any Function, a web one too, up to 7 days, encrypted ([its data retention table](https://modal.com/docs/guide/security)). That is the recording, the parts and the notes, here and in the separation service.
+- **Finished notes stay 10 minutes** (Bryan, 31 December 2026), so that a dropped connection doesn't lose a song: in a
+  Modal Queue that clears them by itself. The app asks the Worker (`POST /free/notes/again`, with the `song` its ticket
+  named), which gives a second ticket only to the account or browser that asked for the song, and then
+  `GET /transcribe/again` as often as it needs. That counts no song and runs no model. No notes or ids are logged by the service; Modal's own request log, which only Bryan sees, has the one-use job address.
 - **Weights**: on the Modal volume `practice-lab-notes-weights`, laid out as a Hugging Face cache (`/hub/...`),
   loaded offline, so Modal needs no Hugging Face login. Put there from Bryan's Mac on 20 December 2026: the
   `models--MuScriptor--muscriptor-medium` and `models--MuScriptor--assets` folders, with `refs/main` and the
@@ -41,24 +45,27 @@ question when a song opens and in Settings.
 
 ### Cost and speed (measured 20 December 2026, the 2-minute neo soul backing track)
 
-| GPU | Weights   | Work  | With a cold start |
-| --- | --------- | ----- | ----------------- |
-| T4  | float16   | 36 s  | 50 s              |
-| L4  | float16   | 42 s  | 55 s              |
-| L4  | MuScriptor's CUDA default | 43 s | 58 s |
+| GPU | Weights                   | Work | With a cold start |
+| --- | ------------------------- | ---- | ----------------- |
+| T4  | float16                   | 36 s | 50 s              |
+| L4  | float16                   | 42 s | 55 s              |
+| L4  | MuScriptor's CUDA default | 43 s | 58 s              |
 
-The T4 in float16 is both the fastest and the cheapest: about a cent a song (a T4 is about $0.59 an hour). The beat
+The T4 is the cheapest: about a cent a song (a T4 is about $0.59 an hour). It ran in float16 until 31 December 2026, and
+no longer does: with the notes carried over from each five seconds to the next, MuScriptor then wrote other notes than on
+a Mac, and on 5-minute songs could fall into a loop that ran to the 10-minute limit (once on the live service, once in a test). In its own precision the same song
+came out as on the Mac, about 15 % slower. `notes.py` (`hear`) also stops a loop and hears the sound again without the carried notes. The beat
 tracker runs on the GPU there; on the CPU it added 13 s. A 6.5-minute song is about 2 minutes of work, which is
 why it is a job the app asks after, not one long request (Modal's web limit is 150 s).
 
 ### The budget and the brakes (the Worker's `config.ts`, vars in `apps/worker/wrangler.toml`)
 
-| Var                   | Default | What                                                         |
-| --------------------- | ------- | ------------------------------------------------------------ |
-| `NOTES_MONTHLY_MAX`   | 2000    | Songs for everyone in 30 days: the budget. 0 turns it off.  |
-| `NOTES_DAILY_MAX`     | 200     | Songs for everyone in 24 hours.                             |
-| `NOTES_PER_DAY`       | 15      | Songs per account or per signed-out browser in 24 hours.     |
-| `NOTES_NETWORK_DAILY` | 30      | Songs per network signed out in 24 hours.                    |
+| Var                   | Default | What                                                       |
+| --------------------- | ------- | ---------------------------------------------------------- |
+| `NOTES_MONTHLY_MAX`   | 2000    | Songs for everyone in 30 days: the budget. 0 turns it off. |
+| `NOTES_DAILY_MAX`     | 200     | Songs for everyone in 24 hours.                            |
+| `NOTES_PER_DAY`       | 15      | Songs per account or per signed-out browser in 24 hours.   |
+| `NOTES_NETWORK_DAILY` | 30      | Songs per network signed out in 24 hours.                  |
 
 Every ticket counts, failed songs too (the GPU's time costs the same).
 
@@ -68,11 +75,11 @@ When the musician has separated the song and named a band with a bass and someth
 as **takes**: one WAV with a channel per part, and `takes=electric_bass|acoustic_piano,organ|drums` saying which
 instruments each holds (`apps/web/src/sandbox/transcription/media-transcribe.ts`, `separatedTakes`):
 
-| Channel | Separated parts | Instruments |
-|---|---|---|
-| 1 | bass | the basses named |
-| 2 | vocals and other | every other instrument named but the drums |
-| 3 | drums | `drums`, or `-` (heard for the beat only) when the drums weren't named |
+| Channel | Separated parts  | Instruments                                                            |
+| ------- | ---------------- | ---------------------------------------------------------------------- |
+| 1       | bass             | the basses named                                                       |
+| 2       | vocals and other | every other instrument named but the drums                             |
+| 3       | drums            | `drums`, or `-` (heard for the beat only) when the drums weren't named |
 
 `notes.py` writes each channel on its own, finds the beats in the three together, and leaves out a separated part's
 stray notes (under 30 ms, and bass notes above G4). On the eight test songs the keys went from note F1 0.63 to 0.80
@@ -101,9 +108,9 @@ Tests: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) 
   `/transcribe`) in `apps/worker/wrangler.toml` and in the app's Content Security Policy (`firebase.json`).
 - **The models for each part off, or the version before them back**: [rollback](../../docs/rollback.md#notes-models).
 - **Measure on Modal**: `cd services/transcription && ~/.local/bin/modal run app.py::bench --path song.wav
-  --instruments electric_bass,drums --gpu T4 --dtype float16` (no ticket, no front door).
+--instruments electric_bass,drums --gpu T4` (no ticket, no front door).
 - **A test copy with its own secret**: `NOTES_SECRET_NAME=<a Modal secret with STEMS_SECRET, STEMS_ORIGINS and
-  NOTES_REPORT_URL> modal serve app.py`, then make a ticket with that secret's notes key (`notes_key` in `app.py`).
+NOTES_REPORT_URL> modal serve app.py`, then make a ticket with that secret's notes key (`notes_key` in `app.py`).
 - **Off for everyone**: set `NOTES_MONTHLY_MAX = "0"` in `apps/worker/wrangler.toml` (or remove `NOTES_URL`) and
   deploy the Worker: its offer no longer has `notes`, the app no longer asks which instruments play, and songs are
   written the usual way. `~/.local/bin/modal app stop practice-lab-notes` stops the service itself.
@@ -145,14 +152,14 @@ separation's ([services/stems](../stems/README.md)); nothing is downloaded. One 
 services/transcription/trial.sh
 ```
 
-| Part | Auto | May be chosen instead |
-| --- | --- | --- |
-| Piano and keys | Tsumugi (0.53 on real songs, Dettato 0.55) | Dettato, Transkun, MuScriptor |
-| Guitar | Dettato | Guitar-FL, Tsumugi, MuScriptor |
-| Tune and other instruments | Tsumugi (0.59, Dettato 0.60) | Dettato, MuScriptor |
-| Bass | Tsumugi (Bryan, 30 December, by ear; 0.83 on real songs, MuScriptor 0.78) | MuScriptor |
-| Voice | MuScriptor on the whole song (0.69), and Dettato (0.54) when it hears no singer, as on the Hozier song | MuScriptor on the parts, Dettato, Tsumugi |
-| Drums | Tsumugi (0.79, MuScriptor 0.76; it can shift the bar lines) | MuScriptor, ADTOF |
+| Part                       | Auto                                                                                                   | May be chosen instead                     |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| Piano and keys             | Tsumugi (0.53 on real songs, Dettato 0.55)                                                             | Dettato, Transkun, MuScriptor             |
+| Guitar                     | Dettato                                                                                                | Guitar-FL, Tsumugi, MuScriptor            |
+| Tune and other instruments | Tsumugi (0.59, Dettato 0.60)                                                                           | Dettato, MuScriptor                       |
+| Bass                       | Tsumugi (Bryan, 30 December, by ear; 0.83 on real songs, MuScriptor 0.78)                              | MuScriptor                                |
+| Voice                      | MuScriptor on the whole song (0.69), and Dettato (0.54) when it hears no singer, as on the Hozier song | MuScriptor on the parts, Dettato, Tsumugi |
+| Drums                      | Tsumugi (0.79, MuScriptor 0.76; it can shift the bar lines)                                            | MuScriptor, ADTOF                         |
 
 - **A new measurement changes one line:** `AUTO` in `part_models.py` (and that model goes first in `CHOICES`, which
   `test_part_models.py` checks). `model_workers.py` loads a model the first time it is asked for. The beat is always MuScriptor's.

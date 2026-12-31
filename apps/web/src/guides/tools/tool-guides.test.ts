@@ -27,7 +27,7 @@ const WORDS: Record<string, string> = {
   "rhythm-reading": "3bda1a5f",
   "sight-reading-listen": "81d323e9",
   "score-player": "2b86ce27",
-  "song-studio": "077ef4e6",
+  "song-studio": "855122ea",
   "tab-riff-trainer": "304fc2da",
   "staff-paper": "8fa5f0f3",
   "theory-calculator": "95f35727",
