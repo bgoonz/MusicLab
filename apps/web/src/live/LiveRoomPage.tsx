@@ -469,7 +469,7 @@ function Room({
   const recorder = useRecorder({
     local: call.local,
     remote: call.remote,
-    title: room?.title ?? "Lesson",
+    title: room ? savedTitle(room, user.id) : "Lesson",
     roomId,
   });
   stopRecording.current = async () => {
@@ -841,7 +841,7 @@ function Room({
         {dialog}
         <FloatingCall
           roomId={roomId}
-          title={room.title}
+          title={lessonTitle}
           other={otherName}
           role={role}
           call={{ ...call, status }}
@@ -968,7 +968,7 @@ function Room({
               <p className={c("crumbs")}>
                 <Link to="/live">Live lessons</Link>
               </p>
-              <h1 data-help-private>{room.title}</h1>
+              <h1 data-help-private>{lessonTitle}</h1>
             </div>
             {/* The host can close a lesson before it starts (one made by mistake, or no longer needed). */}
             {role === "host" && (
@@ -1027,7 +1027,7 @@ function Room({
             <p className={c("crumbs")}>
               <Link to="/live">Live lessons</Link>
             </p>
-            <h1 data-help-private>{room.title}</h1>
+            <h1 data-help-private>{lessonTitle}</h1>
             <p className={c("muted small")} data-help-private>
               {other ? (
                 `With ${other}`
