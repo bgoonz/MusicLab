@@ -38,6 +38,14 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — iOS 1.0.2 (45) in TestFlight (`claude/ios-build-45-c600b2`, 30 December)
+
+Uploaded 01:54 UTC on 31 December from `8182f004` (main `68edb964` plus the build number); not submitted for App Review.
+The first build with the My files tab and the 30 December bug hunt; iPhone sync is in it but stays off (`CLOUD_SYNC` is `web` only).
+Not opened on a phone or in the Simulator. [Log](docs/log/2026-12-30-ios-build-45.md).
+
+**Next step:** Bryan tries it on his phone, the My files tab first ([C22](docs/test-later.md#c22)).
+
 ## Recent
 
 - 30 Dec — The home page is lighter: Firebase's core loads only when something needs it (`claude/firebase-core-later`), live (`64c9531d`). 217.3 KiB of JavaScript, against 224.6. Known, on old code too: `tests/live` `template-admin` and `tool-memory` fail in Chromium. Next: Bryan signs in for real on a computer and an iPhone and reloads; undo this if signing in fails.
@@ -133,6 +141,35 @@ Part `none`: docs only. Bryan asked by voice for moving everything from Drive to
 - **Not checked:** nothing was tried with a real account. The API facts were read on Google's and Dropbox's own pages; the plan lists what only a try can show.
 
 **Next step:** nothing to build until Bryan says so, after Dropbox is open to everyone. Then step 1 of the plan.
+### 30 December 2026 — Accounts, Live lessons, page help and daily limits are stricter (Claude Opus)
+
+Parts **rules, worker, app**, in that order; no migration, no new secret or setting, nothing in the sandbox.
+
+- **What someone may notice:** opening a sign-in link for another account clears the first account from the browser, as signing out does; Song Studio says so when there
+  were too many tries at separating a song in a day; page help reads less of what is private on a page. Admins sign in again with Google as before.
+- **Feedback's daily limits** start over once, at the deploy.
+- **Older open pages and app builds** keep working: what they write was compared with the new rules.
+- **Going back:** each part can go back alone, the app first, then the Worker, then the rules. No data to undo.
+
+**Next step:** none once it is live. Next is round 2 of the bug hunt, on `claude/bug-hunt-round-2`.
+
+### 30 December 2026 — Bug hunt, round 1 (`claude/bug-hunt-2026-12-30-2ad61c`, Claude Opus, two sessions)
+
+Every area of the website, its tools, the Worker and the iPhone app's web code read afresh, the beta features most deeply. 409 findings listed, 20 of
+them High; 382 fixed with tests ([the list, and what waits for Bryan](docs/plans/bug-hunt-2026-12-30.md)). Parts **sandbox,worker,app**; no
+Firestore rules, no migration.
+
+- **What hurt most:** a lesson, a post or a practice lost on the way to signing in; credits refused though bought; no camera in Live lessons from the
+  app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
+- **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
+- **Late fixes:** the last quick change in a tool is kept when the page is reloaded at once; signing in from your own tool, routine or lesson says it is
+  still on this device, not that it may have been deleted; the Song Studio tapping test, which failed at random, taps on the beat.
+- **Not tried:** a phone, by ear, a real call, real payments.
+- **Decided (Bryan, 30 December):** when free AI is used up, paused or over budget, anyone with credits goes on with them, also someone who picked "free"
+  ("it should automatically switch to paid credits"). The line at the AI box says so; an own key still comes first (`ai-payer.ts`, `run-engine.ts`).
+- **Left:** the "Waiting for Bryan" list in the doc.
+
+**Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
 
 ### 30 December 2026 — My files in the navigation on phones (Claude Opus, cloud session)
 
@@ -155,7 +192,6 @@ mobile versions too, above all because of Google Drive and Dropbox. **Not landed
 - **Not tested:** a real iPhone or Android phone, a real Google sign-in from the new button. Nobody has read the five translations.
 
 **Next step:** land with part `app`, then a new TestFlight build for the tab.
-### 30 December 2026 — Bug hunt, round 1 (`claude/bug-hunt-2026-12-30-2ad61c`, Claude Opus, two sessions)
 ### 30 December 2026 — The best note model for each instrument, researched (Claude Opus, cloud session)
 
 [The report](docs/investigations/instrument-transcription-models.md) extends the [bench](tests/bench/specialists/README.md): one table (best to use, best to try
@@ -173,24 +209,6 @@ No model was downloaded or run.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
-### 30 December 2026 — My files: Dropbox, and the iPhone app, switched off (Claude Opus, side session)
-
-Every area of the website, its tools, the Worker and the iPhone app's web code read afresh, the beta features most deeply. 409 findings listed, 20 of
-them High; 382 fixed with tests ([the list, and what waits for Bryan](docs/plans/bug-hunt-2026-12-30.md)). Parts **sandbox,worker,app**; no
-Firestore rules, no migration.
-
-- **What hurt most:** a lesson, a post or a practice lost on the way to signing in; credits refused though bought; no camera in Live lessons from the
-  app's own menu; routines replacing a tool's saved settings; right answers marked wrong; a blank site when storage is blocked.
-- **Checked:** the browser tests the changes reach, and a second reading of the whole change by three reviewers.
-- **Late fixes:** the last quick change in a tool is kept when the page is reloaded at once; signing in from your own tool, routine or lesson says it is
-  still on this device, not that it may have been deleted; the Song Studio tapping test, which failed at random, taps on the beat.
-- **Not tried:** a phone, by ear, a real call, real payments.
-- **Decided (Bryan, 30 December):** when free AI is used up, paused or over budget, anyone with credits goes on with them, also someone who picked "free"
-  ("it should automatically switch to paid credits"). The line at the AI box says so; an own key still comes first (`ai-payer.ts`, `run-engine.ts`).
-- **Left:** the "Waiting for Bryan" list in the doc.
-
-**Next step:** land it, then round 2 of the hunt (it repeats until a full pass finds nothing new).
-
 ### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
 
 Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).

@@ -178,9 +178,12 @@ describe("admin docs (staff only)", () => {
   it("bundles every Markdown file, picture and PDF in docs/, titled by its first heading", () => {
     const list = docsLibrary.list();
     const paths = new Set(list.map((d) => d.path));
-    for (const file of readdirSync(new URL("../../../../docs", import.meta.url), {
-      recursive: true,
-    }) as string[]) {
+    for (const file of readdirSync(
+      new URL("../../../../docs", import.meta.url),
+      {
+        recursive: true,
+      },
+    ) as string[]) {
       if (/\.(md|png|jpe?g|gif|webp|svg|pdf)$/.test(file))
         // Windows lists them with "\\".
         expect(paths, file).toContain(`docs/${file.replaceAll("\\", "/")}`);
@@ -259,6 +262,20 @@ describe("admin overview and money (staff only, read only)", () => {
     expect(await old.json()).toMatchObject({ code: "sign_in_again" });
     // Fresh: past the check, there is just no such request here.
     expect((await minutes(9)).status).toBe(409);
+  });
+
+  it("never takes a session from a sign-in link as signed in again", async () => {
+    const as = (signInProvider: string) =>
+      setup({ staff: ["boss"], adminReports: true, signInProvider }).request(
+        "/free/admin/refunds/done",
+        { user: "boss", body: { id: "r1" } },
+      );
+    for (const provider of ["custom", ""]) {
+      const refused = await as(provider);
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toMatchObject({ code: "sign_in_again" });
+    }
+    expect((await as("google.com")).status).toBe(409);
   });
 
   it("lets staff mark a refund done once, read one account, and tell search engines", async () => {

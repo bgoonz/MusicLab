@@ -242,7 +242,7 @@ export function PickFileDialog({
             />
           )}
           {problem && (
-            <p className={c("error")} role="alert">
+            <p className={c("error")} role="alert" data-help-private>
               {problem}
             </p>
           )}
@@ -264,9 +264,15 @@ export function PickFileDialog({
                       disabled={busy !== null}
                       onClick={() => void choose(file)}
                     >
-                      <strong className={c("pick-name")}>{file.name}</strong>
+                      <strong className={c("pick-name")} data-help-private>
+                        {file.name}
+                      </strong>
                       <span className={c("muted", "pick-meta")}>
-                        {file.path.length > 0 && `${placeText(file.path)} · `}
+                        {file.path.length > 0 && (
+                          <span data-help-private>
+                            {placeText(file.path)} ·{" "}
+                          </span>
+                        )}
                         {sizeText(file.size)} · {timeAgo(file.modified)}
                       </span>
                     </button>
