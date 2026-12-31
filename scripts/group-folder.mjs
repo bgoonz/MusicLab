@@ -186,12 +186,18 @@ export function patterns(folder, moves, file, text) {
 
 /** The newer main's HANDOFF.md, with the entries only this branch has (not in the main it already holds) first under Latest. */
 export function handoffWith(own, was, now) {
-  const entries = (text) => text.split(/^(?=#{2,3} )/m).filter((part) => part.startsWith("### "));
+  const entries = (text) => text.split(/^(?=#{2,3} )/m).filter((part) => /^(### |## Latest — )/.test(part));
   const title = (entry) => entry.split("\n")[0];
   const known = new Set([...entries(was), ...entries(now)].map(title));
   const mine = entries(own).filter((entry) => !known.has(title(entry)));
-  if (!/^## Latest$/m.test(now)) throw new Error("HANDOFF.md has no line that is just ## Latest");
-  return now.replace(/^## Latest\n+/m, (heading) => heading + mine.map((entry) => `${entry.trimEnd()}\n\n`).join(""));
+  // Newer entries are headings of their own ("## Latest — …"); older ones are ### under "## Latest".
+  const put = (text, kind, at) => {
+    const own = mine.filter((entry) => entry.startsWith(kind)).map((entry) => `${entry.trimEnd()}\n\n`).join("");
+    if (!own) return text;
+    if (!at.test(text)) throw new Error(`HANDOFF.md has no place for its "${kind}" entries`);
+    return text.replace(at, (heading) => (kind === "### " ? heading + own : own + heading));
+  };
+  return put(put(now, "### ", /^## Latest\n+/m), "## Latest — ", /^## Latest\b/m);
 }
 
 /** Says whether changing `file` would ship a part that this branch's commits don't already ship. */

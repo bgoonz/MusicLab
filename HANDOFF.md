@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — No long flat folders left, code or docs (`claude/eager-mccarthy-46fq25`, cloud, 31 December)
+
+About 700 files moved into folders named for a subject; only paths changed. What went where and what stays flat: [the plan](docs/plans/code/folder-grouping.md#the-second-round).
+Parts **sandbox,worker,app**. Unfinished branches come over with `sh scripts/group-folder-redo.sh branch <old branch>`. **Next:** land it. If main moved first, run `sh scripts/group-folder-redo.sh` on the branch, never a plain merge.
+
 ## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
 
 Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
@@ -280,7 +285,7 @@ service included: 31 December, about noon; his "Go on" to about 7 cents a full s
 - 29 Dec — My files: Google Drive on the website, switched off.
 - 29 Dec — The first key plays the real piano sooner; speed after the first load measured.
 - 29 Dec — The Worker's app.ts and its tests split by area.
-- 30 Dec — Files grouped into folders: the staff pages.
+- 30 Dec — Files grouped into folders: the staff pages, then every crowded folder (`claude/group-services`), live 31 Dec.
 - 29 Dec — Pages don't jump when the site's font arrives.
 
 The full entries behind these lines, and older lines, are in the archive: [to 30 December](docs/archive/records/handoff-entries-2026-12-30.md),
@@ -391,20 +396,6 @@ order: an older sandbox drops the message. Tests: "late" in `song-studio.spec.ts
 In a separated song each note's loudness is measured in its own part and the score plays by it ([how](docs/features/tools/song-studio.md)); checked on the
 live site on 31 December. **Next step:** Bryan listens; a song written before it plays evenly until its notes are written again. Not built: a song that
 isn't separated, and the lead sheet's chords, still play evenly.
-
-### 30 December 2026 — Every crowded folder is grouped by subject (`claude/group-services`, Claude Opus, two sessions)
-
-Bryan asked for all the folders, not only `services`. Moves, the paths that follow them, comments and docs; no code changed. Parts
-**sandbox,worker,app** (the protocol's paths reach all three).
-
-- **What:** `services`, `library`, `files`, `app` and `sandbox` in `apps/web/src`, `packages/protocol/src`, `scripts` and `tests/e2e`.
-  Commands people type stay where they were (`scripts/land.mjs`, `checks.mjs`, `heavy.sh`). Where a file went, and the proof: [the plan](docs/plans/code/folder-grouping.md).
-- **Unfinished branches:** don't merge `main` into them. A new branch from `main`, then
-  `sh scripts/group-folder-redo.sh branch <old branch>` ([how](docs/plans/code/folder-grouping.md#a-branch-from-before)). Tried with bug hunt rounds 3 and 4.
-- **Checked before landing:** compared file by file, only paths differ; the same tests are found. `land` runs the full browser suite.
-
-**Next step:** bug hunt round 3, free builds and the other unfinished branches come over as above. Once none has files in the old places, delete the
-three `scripts/group-folder*` files.
 
 ### 30 December 2026 — Page polish, second batch (`claude/page-polish-batch-2`, Claude Opus, side session)
 
