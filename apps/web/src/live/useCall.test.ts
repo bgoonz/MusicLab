@@ -335,3 +335,24 @@ it("opens what was chosen while the call was still opening its devices", async (
   await call.settle();
   expect(ids(call)).toEqual(["interface", "webcam"]);
 });
+
+it("says it is starting while it joins or rejoins, and Ended once it ended or was left", async () => {
+  active = false;
+  const call = join();
+  await call.settle();
+  expect(call.result.status).toBe("ended");
+  active = true;
+  call.render();
+  await call.settle();
+  expect(call.result.status).toBe("starting");
+  // Leave hangs up first; the page says so a moment later.
+  call.result.hangUp();
+  await call.settle();
+  expect(call.result.status).toBe("ended");
+  active = false;
+  call.render();
+  expect(call.result.status).toBe("ended");
+  active = true;
+  call.render();
+  expect(call.result.status).toBe("starting");
+});

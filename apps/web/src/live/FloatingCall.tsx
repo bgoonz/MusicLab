@@ -102,6 +102,7 @@ export function FloatingCall({
   ended,
   volume,
   recording,
+  recordingError,
   otherRecording,
   metronome,
   echo,
@@ -119,6 +120,8 @@ export function FloatingCall({
   ended: "ended" | "left" | "elsewhere" | null;
   volume: number;
   recording: boolean;
+  /** What went wrong with this side's recording, or "". */
+  recordingError: string;
   otherRecording: string | null;
   metronome: { bpm: number; stop: () => void } | null;
   /** Set while this side's speakers leak into the call. */
@@ -319,6 +322,12 @@ export function FloatingCall({
               onRetry={call.retryMedia}
             />
           )}
+        </p>
+      )}
+      {/* After the end too: that is when the file is put together. */}
+      {recordingError && (
+        <p className={c("small float-note")} role="alert">
+          {recordingError}
         </p>
       )}
       {otherRecording && !ended && (

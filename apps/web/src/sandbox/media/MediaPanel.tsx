@@ -520,8 +520,10 @@ export function MediaPanel({
       setError(t("This tool plays audio files. Try an MP3, M4A, WAV or OGG."));
       return;
     }
-    // The last song's gap: it would start this one by itself.
+    // The last song's gap: it would start this one by itself. Its player goes while it plays, so its own
+    // pause is never heard, and the button would still say Pause.
     passGap.current.cancel();
+    pauseSong();
     onFile?.(chosen);
     opened.current = chosen;
     setStems(null);

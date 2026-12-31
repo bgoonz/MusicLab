@@ -72,6 +72,7 @@ function panel(
     link?: boolean;
     separator?: boolean;
     record?: boolean;
+    mode?: "media" | "audio";
     onLeftRecording?: (file: File, seconds: number) => void;
   } = {},
 ) {
@@ -100,7 +101,7 @@ function panel(
         : {}),
       ...(options.record ? { ask: { id: 1, pressed: true } } : {}),
       onLeftRecording: options.onLeftRecording,
-      mode: "media",
+      mode: options.mode ?? "media",
       commands,
       onState: (state: MediaState) => states.push(state),
       ...(options.separator ? { separator: vi.fn() } : {}),
@@ -313,6 +314,26 @@ it("says Play again when Pause is pressed while a new mix loads", async () => {
   await t.press("Pause");
   await t.press("Play");
   expect(t.el.paused).toBe(false);
+});
+
+it("waits at Play when another song is opened over one that plays, which a refused video leaves playing", async () => {
+  const t = panel();
+  await t.open("a.mp3", "audio/mpeg", 60);
+  await t.play();
+  expect(t.states.at(-1)).toMatchObject({ playing: true });
+  // The browser says nothing for a player taken off the page: no onPause here either.
+  t.drop(new File(["x"], "b.mp3", { type: "audio/mpeg" }));
+  await t.page.settle();
+  expect(t.el.paused).toBe(true);
+  expect(t.states.at(-1)).toMatchObject({ name: "b.mp3", playing: false });
+
+  const audio = panel({ mode: "audio" });
+  await audio.open("a.mp3", "audio/mpeg", 60);
+  await audio.play();
+  audio.drop(new File(["x"], "b.mp4", { type: "video/mp4" }));
+  await audio.page.settle();
+  expect(audio.el.paused).toBe(false);
+  expect(audio.states.at(-1)).toMatchObject({ name: "a.mp3", playing: true });
 });
 
 describe("Record yourself, while it runs", () => {

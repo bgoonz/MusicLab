@@ -331,11 +331,13 @@ export function usePickFile(title?: string) {
     const state = filesState();
     const store = storeOf(state);
     if (store) {
+      // The cloud's first list still on its way: nothing here yet isn't nothing there, so the chooser waits for it.
+      const waiting = store.waiting ?? false;
       const all = await store.all().catch(() => null);
       const fresh = (
         navigator as Navigator & { userActivation?: { isActive: boolean } }
       ).userActivation?.isActive;
-      if (all && eligibleFiles(all, accept).length === 0 && fresh) {
+      if (all && !waiting && eligibleFiles(all, accept).length === 0 && fresh) {
         const file = await chooseFromDevice(accept);
         return file ? { file, from: "device" } : null;
       }
@@ -399,7 +401,7 @@ export function FromMyFiles({
   const [open, setOpen] = useState(false);
   const any = files ? eligibleFiles(files, accept).length > 0 : false;
   if (!canPickFromMyFiles(state)) return null;
-  if (state.status === "ready" && !any) return null;
+  if (state.status !== "locked" && !any) return null;
   return (
     <>
       {plainClassName ? (
