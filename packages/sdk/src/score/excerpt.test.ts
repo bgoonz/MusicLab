@@ -323,4 +323,68 @@ describe("lab.excerpt", () => {
     expect(createExcerpt(excerpt)).toMatchObject({ hasTab: false });
     expect(createExcerpt(excerpt)!.toTab()).toBeNull();
   });
+  it("holds a tied note into the next bars of the tab, in any meter", () => {
+    const tabOf = (
+      [beats, unit]: [number, 4 | 8],
+      bars: number,
+      notes: [start: number, length: number, fret: number][],
+      range = {},
+    ) => {
+      const length = (beats * 4) / unit;
+      const made: Excerpt = {
+        ...excerpt,
+        measures: Array.from({ length: bars }, (_, i) => ({
+          ...excerpt.measures[0]!,
+          start: i * length,
+          length,
+          meter: { beats, unit },
+        })),
+        notes: notes.map(([start, long, fret]) => ({
+          start,
+          length: long,
+          measure: Math.floor(start / length),
+          pitches: [40 + fret],
+          frets: [{ string: 6, fret }],
+        })),
+      };
+      return excerptToTab(made, range)!;
+    };
+    // To the next note, a rest after it, and a bar held through.
+    expect(
+      tabOf([4, 4], 2, [
+        [0, 6, 3],
+        [6, 2, 5],
+      ]),
+    ).toMatchObject({
+      notes: "3@6:4 | -:2 5@6:2",
+      indexes: [0, 2],
+    });
+    expect(tabOf([3, 4], 4, [[2, 6, 3]])).toMatchObject({
+      notes: "z:2 3@6 | -:3 | -:2 z | z:3",
+      indexes: [1],
+    });
+    expect(tabOf([6, 8], 2, [[1.5, 3, 3]]).notes).toBe(
+      "z:3/2 3@6:3/2 | -:3/2 z:3/2",
+    );
+    // A note that stops at the bar line leaves a rest; one cut short by the next isn't held past it.
+    expect(tabOf([4, 4], 2, [[0, 4, 3]]).notes).toBe("3@6:4 | z:4");
+    expect(
+      tabOf([4, 4], 2, [
+        [0, 8, 3],
+        [2, 1, 5],
+      ]).notes,
+    ).toBe("3@6:2 5@6 z | z:4");
+    // From the second bar on, what it is held from isn't there to see.
+    expect(
+      tabOf(
+        [4, 4],
+        2,
+        [
+          [0, 6, 3],
+          [6, 2, 5],
+        ],
+        { from: 1 },
+      ).notes,
+    ).toBe("z:2 5@6:2");
+  });
 });

@@ -1002,18 +1002,20 @@ C G Am F</textarea
   // Transposing instruments: the chart, the chord and the shapes' names as written for a B♭, E♭ or F
   // instrument (concert C reads D on a B♭ instrument). The band and what's typed stay at concert pitch.
   const WRITTEN_FOR = ["0", "2", "9", "7"];
-  const asWritten = (symbol) => {
+  // `shown` is the chart the chord is in, whose key says how the moved one is spelled.
+  const asWritten = (symbol, shown = chart && chartFor(shift)) => {
     const up = Number($("writtenFor").value);
     return up && symbol && symbol !== "N.C."
-      ? lab.patterns.transposeChord(symbol, up)
+      ? lab.patterns.transposeChord(symbol, up, shown && keyOf(shown))
       : symbol;
   };
 
   // Number view: the chart's key, from its chords. Each major and minor key scores a point for every
   // chord that belongs to it (its triads; minor also has the major V) and one more when the first or
-  // the last chord is its tonic. The best key must fit most of the chart and beat every other key.
+  // the last chord is its tonic. The best key must fit most of the chart and beat every other key (with
+  // `tied`, the first of several that fit equally will do).
   const KEY_TONICS = "C Db D Eb E F F# G Ab A Bb B".split(" ");
-  function chartKey(symbols) {
+  function chartKey(symbols, tied = false) {
     const triad = (symbol) => {
       const chord = lab.theory.Chord.get(symbol);
       return chord.empty || !chord.tonic
@@ -1041,13 +1043,12 @@ C G Am F</textarea
         else if (score === top) tie = true;
       }
     }
-    return tie || top < heard.length * 0.6 ? null : best;
+    return (tie && !tied) || top < heard.length * 0.6 ? null : best;
   }
-  /** A function naming each chord as a Roman numeral in the chart's key, or null when there is no key. */
-  function numeralsFor(symbols) {
-    const key = chartKey(symbols);
+  /** chartKey, its tonic spelled as the chart spells it (C♯ or D♭). */
+  function spelledKey(symbols, tied) {
+    const key = chartKey(symbols, tied);
     if (!key) return null;
-    // The tonic spelled as the chart spells it (C♯ or D♭), so the numerals come out plain.
     const root = key.replace(/m$/, "");
     const tonic =
       symbols
@@ -1056,6 +1057,25 @@ C G Am F</textarea
           (t) =>
             t && lab.theory.Note.chroma(t) === lab.theory.Note.chroma(root),
         ) ?? root;
+    return `${tonic}${key.slice(root.length)}`;
+  }
+  const symbolsOf = (shown) =>
+    shown.bars
+      .flatMap((bar) => bar.chords.map((chord) => chord.symbol))
+      .filter(Boolean);
+  /** The key a chart's chords are spelled in when they move, worked out once a chart; null when none fits. */
+  const chartKeys = new WeakMap();
+  function keyOf(shown) {
+    if (!chartKeys.has(shown))
+      chartKeys.set(shown, spelledKey(symbolsOf(shown), true));
+    return chartKeys.get(shown);
+  }
+  /** A function naming each chord as a Roman numeral in the chart's key, or null when there is no key. */
+  function numeralsFor(symbols) {
+    const key = spelledKey(symbols);
+    if (!key) return null;
+    // Spelled as the chart spells it, so the numerals come out plain.
+    const tonic = key.replace(/m$/, "");
     return (symbol) =>
       lab.theory.Progression.toRomanNumerals(tonic, [symbol])[0]
         .replace(/b(?=[IV\d])/g, "♭")
@@ -1070,23 +1090,24 @@ C G Am F</textarea
   let chart = null; // lab.charts.parse of it
   let charts = new Map(); // the chart played, by version ("progression:semitones up")
 
-  // Through the keys: the chart moved up by `shift` semitones (section names and marks stay).
-  const transposeText = (text, shift) =>
+  // Through the keys: the chart, written in `key`, moved up by `shift` semitones (section names and marks stay).
+  const transposeText = (text, shift, key) =>
     !shift
       ? text
       : text.replace(/\[[^\]]*\]|[^\s|:[\]]+/g, (token) =>
           token.startsWith("[")
             ? token
-            : lab.patterns.transposeChord(token, shift),
+            : lab.patterns.transposeChord(plain(token), shift, key),
         );
   /** The chart a version plays: "2:5" is the third progression of the run, up 5 semitones; a number is a key of the written one. */
   function chartFor(version) {
     const key = typeof version === "number" ? `0:${version}` : version;
     if (!charts.has(key)) {
       const [run, up] = key.split(":").map(Number);
+      const from = up ? keyOf(chartFor(`${run}:0`)) : null;
       charts.set(
         key,
-        lab.charts.parse(transposeText(progressionText(run), up), {
+        lab.charts.parse(transposeText(progressionText(run), up, from), {
           beatsPerBar: playingBeats,
         }),
       );
@@ -1170,9 +1191,7 @@ C G Am F</textarea
   function progressionText(run) {
     if (!run || !chart) return baseText;
     if (!runProgressions.length) {
-      const symbols = chart.bars
-        .flatMap((bar) => bar.chords.map((chord) => chord.symbol))
-        .filter(Boolean);
+      const symbols = symbolsOf(chart);
       runProgressions = [
         { key: progressionKey(symbols), symbols, text: baseText },
       ];
@@ -1343,7 +1362,8 @@ C G Am F</textarea
   // (pentatonic) scale keeps the major or minor sound; diminished, whole-tone and altered chords keep
   // their own.
   function scaleFor(symbol) {
-    const chord = lab.theory.Chord.get(symbol);
+    // Without its bass note, which the intervals would be counted from (Am7/G has no minor third then).
+    const chord = lab.theory.Chord.get(symbol.replace(/\/[A-G][#b]*$/, ""));
     if (chord.empty || !chord.tonic) return null;
     const has = (interval) => chord.intervals.includes(interval);
     let name;
@@ -1401,11 +1421,11 @@ C G Am F</textarea
   }
   const SHOW = (name) => name.replace(/b/g, "♭").replace(/#/g, "♯");
   /** Show the scale that fits `symbol` (the chord being played, or the first one). */
-  function showScale(symbol) {
+  function showScale(symbol, shown) {
     followShape(symbol);
     if (scaleKind() === "none") return;
     // Named, and marked, as the chart is: a transposing instrument's written notes.
-    const scale = symbol ? scaleFor(asWritten(symbol)) : null;
+    const scale = symbol ? scaleFor(asWritten(symbol, shown)) : null;
     const id = scale ? `${scale.root} ${scale.name}` : "";
     if (id === shownScale) return;
     shownScale = id;
@@ -1541,7 +1561,7 @@ C G Am F</textarea
     });
     const missing = shapeChords.filter((_, i) => !shapeOptions[i].length);
     $("shape-missing").textContent = missing.length
-      ? `No ${kind} shape found for ${missing.map(asWritten).join(", ")}`
+      ? `No ${kind} shape found for ${missing.map((symbol) => asWritten(symbol, shown)).join(", ")}`
       : "";
     // The chord being picked is the one to see; while the band plays, the shape follows the band.
     const want = (!lab.clock.running && chose && chosenChord()) || previous;
@@ -1558,7 +1578,10 @@ C G Am F</textarea
         card.dataset.index = i;
         const voicing = shapeOf(i);
         card.innerHTML = `<strong></strong><span class="shape"></span><span class="notes"></span>`;
-        card.querySelector("strong").textContent = asWritten(symbol);
+        card.querySelector("strong").textContent = asWritten(
+          symbol,
+          shapeShown,
+        );
         card.querySelector(".shape").textContent = voicing
           ? shapeText(voicing)
           : "–";
@@ -1616,7 +1639,7 @@ C G Am F</textarea
   // The chord tones and the shape in words, so they can be read as well as seen. The chord is named as the
   // chart names it; the keys and strings are the ones pictured, so for a transposing instrument they say so.
   function spellShape(symbol, voicing) {
-    const name = asWritten(symbol);
+    const name = asWritten(symbol, shapeShown);
     const pitch = name === symbol ? "" : ", at concert pitch";
     const chord = lab.theory.Chord.get(name.replace(/\/[A-G][#b]*$/, ""));
     const tones = chord.notes
@@ -1651,7 +1674,7 @@ C G Am F</textarea
     const voicing = shapeOf(shapeSelected);
     const symbol = shapeChords[shapeSelected];
     $("shape-spelled").textContent = symbol ? spellShape(symbol, voicing) : "";
-    $("shape-name").textContent = symbol ? asWritten(symbol) : "–";
+    $("shape-name").textContent = symbol ? asWritten(symbol, shapeShown) : "–";
     $("shape-which").textContent = shapeOptions[shapeSelected]?.length
       ? `${shapeChosen[shapeSelected] + 1} of ${shapeOptions[shapeSelected].length}`
       : "";
@@ -1795,13 +1818,7 @@ C G Am F</textarea
   }
 
   function renderGrid(shown) {
-    const numeral = $("numbers").checked
-      ? numeralsFor(
-          shown.bars.flatMap((bar) =>
-            bar.chords.map((chord) => chord.symbol).filter(Boolean),
-          ),
-        )
-      : null;
+    const numeral = $("numbers").checked ? numeralsFor(symbolsOf(shown)) : null;
     let count = 0;
     const cells = shown.bars.map((bar, i) => {
       const cell = document.createElement("button");
@@ -1828,7 +1845,7 @@ C G Am F</textarea
           ? "N.C."
           : numeral
             ? numeral(chord.symbol)
-            : asWritten(chord.symbol);
+            : asWritten(chord.symbol, shown);
         if (chord.symbol) name.dataset.chord = String(count++);
         cell.append(name);
       }
@@ -2488,7 +2505,8 @@ C G Am F</textarea
       const end = looping ? start + range.bars - 1 : Infinity;
       // The next different chord, looking ahead up to two bars (bars can change meter, so step each bar's own beats).
       let upcoming = "",
-        upcomingBar = -1;
+        upcomingBar = -1,
+        upcomingIn = shown;
       for (let b = bar, at = beat; b <= bar + 2 && !upcoming; b++, at = 0) {
         const wraps = b > end;
         const playBar = wraps ? start + (b - end - 1) : b;
@@ -2498,6 +2516,7 @@ C G Am F</textarea
           if (symbol !== now) {
             upcoming = symbol || "N.C.";
             upcomingBar = playBar % length;
+            upcomingIn = ahead;
           }
         }
       }
@@ -2509,7 +2528,7 @@ C G Am F</textarea
           : "";
       const keyText =
         $("keys").value !== "off" || $("switch").checked
-          ? ` · in ${asWritten(firstChord(shown))}`
+          ? ` · in ${asWritten(firstChord(shown), shown)}`
           : "";
       ui(() => {
         if (shownShift !== here) {
@@ -2525,10 +2544,12 @@ C G Am F</textarea
         });
         keepInView($("grid").children[index], true);
         $("current").classList.remove("count");
-        $("current").textContent = asWritten(now) || "N.C.";
+        $("current").textContent = asWritten(now, shown) || "N.C.";
         sounding = now || "";
-        showScale(sounding);
-        $("next").textContent = upcoming ? `Next: ${asWritten(upcoming)}` : " ";
+        showScale(sounding, shown);
+        $("next").textContent = upcoming
+          ? `Next: ${asWritten(upcoming, upcomingIn)}`
+          : " ";
         $("bar").textContent =
           `${section ? `${section.name} · ` : ""}Bar ${index + 1} of ${length} · beat ${beat + 1}${passText}${keyText}`;
       });

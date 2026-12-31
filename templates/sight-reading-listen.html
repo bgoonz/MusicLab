@@ -390,6 +390,38 @@
 </template>
 
 <script>
+  /* name-math:start */
+  /**
+   * A MIDI note named as the staff prints it in `key` ("Bb", "F#m", null for none), by lab.excerpt.toAbc's
+   * rules: the name nearest the key on the line of fifths (C♭ in G♭ major; in C: C♯ E♭ F♯ A♭ B♭), and a
+   * minor key's leading note a letter under its tonic (C♯ in D minor).
+   */
+  function writtenName(midi, key) {
+    const LINE = "FCGDAEB";
+    const signs = (name) => name.split("#").length - name.split("b").length;
+    const minor = /m$/.test(key ?? "");
+    const tonic = LINE.indexOf(key?.[0] ?? "C") - 1 + 7 * signs(key ?? "C");
+    const centre = tonic - (minor ? 3 : 0) + 2;
+    const alterOf = (fifth) => Math.floor((fifth + 1) / 7);
+    const pitchClass = ((midi % 12) + 12) % 12;
+    let best = null;
+    for (let fifth = -20; fifth <= 20; fifth++) {
+      if ((((7 * fifth) % 12) + 12) % 12 !== pitchClass) continue;
+      // As far either way: the plainer name, then the flat (in minor, the sharp).
+      const off =
+        Math.abs(fifth - centre) * 100 +
+        Math.abs(alterOf(fifth)) * 10 +
+        (minor === fifth > centre ? 0 : 1);
+      if (!best || off < best.off) best = { fifth, off };
+      if (minor && fifth === tonic + 5) best = { fifth, off: -1 };
+    }
+    const alter = alterOf(best.fifth);
+    const letter = LINE[(((best.fifth + 1) % 7) + 7) % 7];
+    const sign = { "-2": "𝄫", "-1": "♭", 0: "", 1: "♯", 2: "𝄪" }[alter];
+    return `${letter}${sign}${Math.floor((midi - alter) / 12) - 1}`;
+  }
+  /* name-math:end */
+
   function tunesMode(
     lab,
     __mode,
@@ -1361,22 +1393,15 @@
 
     // ---- Scoring -----------------------------------------------------------------------------
 
-    const NAMES = [
-      "C",
-      "C♯",
-      "D",
-      "E♭",
-      "E",
-      "F",
-      "F♯",
-      "G",
-      "A♭",
-      "A",
-      "B♭",
-      "B",
-    ];
-    const named = (midi) =>
-      `${NAMES[((Math.round(midi) % 12) + 12) % 12]}${Math.floor(Math.round(midi) / 12) - 1}`;
+    /** What was heard for a result's note, or the note itself, as its bar's key signature writes them. */
+    function namesOf(r) {
+      const { pitch, index } = written[r.index];
+      const { key } = passage.measures[passage.notes[index].measure];
+      return {
+        heard: r.heard && writtenName(Math.round(r.heard.pitch), key),
+        want: writtenName(pitch, key),
+      };
+    }
 
     function finish() {
       if (!listening) return;
@@ -1524,19 +1549,19 @@
     /* drill-math:end */
     /** A slip in a few words: "F4 for F♯4, a half step flat: check the key signature". */
     function slipText(r) {
-      const want = written[r.index].pitch;
-      const why = slipReason(r.verdict, r.heard.pitch, want);
+      const { heard, want } = namesOf(r);
+      const why = slipReason(r.verdict, r.heard.pitch, written[r.index].pitch);
       return r.verdict === "wrong"
-        ? `${named(r.heard.pitch)} for ${named(want)}${why ? `, ${why}` : ""}`
-        : `${named(want)}, ${why}`;
+        ? `${heard} for ${want}${why ? `, ${why}` : ""}`
+        : `${want}, ${why}`;
     }
     const tip = (r) =>
       r.verdict === "missed"
         ? "Missed"
         : r.verdict === "wrong"
-          ? `Played ${named(r.heard.pitch)}`
+          ? `Played ${namesOf(r).heard}`
           : r.verdict === "octave"
-            ? `Another octave (${named(r.heard.pitch)})`
+            ? `Another octave (${namesOf(r).heard})`
             : r.verdict === "early" || r.verdict === "late"
               ? `${Math.abs(r.offset)} beat ${r.verdict}`
               : "Right";
@@ -1747,8 +1772,14 @@
       hints: $("hints"),
       midiSound: $("midiSound"),
     };
-    const pretty = (midi) =>
-      lab.theory.Note.fromMidiSharps(midi).replace("#", "♯");
+    /** The key signature over a step (the one to play now): an imported passage can change key. */
+    function keyAt(step = steps[index]) {
+      if (select.passage.value !== "excerpt")
+        return PASSAGES[select.passage.value].key;
+      const { measures, notes } = lab.excerpt;
+      return measures[notes[step?.refs[0].index]?.measure ?? 0].key;
+    }
+    const pretty = (midi) => writtenName(midi, keyAt());
     const chordName = (pitches) => pitches.map(pretty).join(" + ");
 
     for (const [value, passage] of Object.entries(PASSAGES))
@@ -2090,25 +2121,32 @@
       }
     });
 
+    // A transposing part (a B♭ clarinet's) sounds this many semitones above what it reads.
+    const partShift = () =>
+      select.passage.value === "excerpt" ? (lab.excerpt.transpose ?? 0) : 0;
     function heard(note) {
       sounding = prune(sounding, note.time);
+      // Judged as the player reads it; what the tool itself plays is told apart by its sound.
+      const shift = partShift();
+      const read = note.pitch - shift;
+      const heardFor = (pitches) => pitches.map((pitch) => pitch + shift);
       if (running) {
         const step = steps[index];
         // In wait mode the other hand starts right after your note: its attack is never yours.
-        if (isBleed(note, sounding, step.pitches, 0.12)) return;
+        if (isBleed(note, sounding, heardFor(step.pitches), 0.12)) return;
         // Another octave counts: a voice or a guitar sounds where it sounds.
-        if (judgeHeard(note.pitch, step.pitches) !== "wrong") {
+        if (judgeHeard(read, step.pitches) !== "wrong") {
           for (const pitch of step.pitches) got.add(pitch);
           return advance();
         }
-        return wrongNote(Math.round(note.pitch));
+        return wrongNote(Math.round(read));
       }
       if (listening) {
         const at = nearestStep(note.time, stepTimes, missMs() / 1000 + 0.1);
         const pitches = at === null ? [] : steps[at].pitches;
-        if (isBleed(note, sounding, pitches, 0)) return;
+        if (isBleed(note, sounding, heardFor(pitches), 0)) return;
         press(
-          at === null ? Math.round(note.pitch) : heardAs(note.pitch, pitches),
+          at === null ? Math.round(read) : heardAs(read, pitches),
           note.time,
         );
       }
@@ -2233,10 +2271,14 @@
         const note = result.results.find(
           (r) => r.played?.index === played.length - 1,
         );
+        const name = writtenName(
+          midi,
+          keyAt(steps[nearestStep(time, stepTimes, Infinity)]),
+        );
         $("last").textContent = !note
-          ? `${pretty(midi)}: not in the music here`
+          ? `${name}: not in the music here`
           : note.pitchOk === false
-            ? `Wrong note (${pretty(midi)})${Math.abs(note.offsetMs) <= goodMs ? "" : `, ${lab.score.words(note.offsetMs)}`}`
+            ? `Wrong note (${name})${Math.abs(note.offsetMs) <= goodMs ? "" : `, ${lab.score.words(note.offsetMs)}`}`
             : lab.score.words(note.offsetMs);
       }
     }
@@ -2611,8 +2653,7 @@
       const start = lab.clock.now() + 0.1;
       let end = start;
       // Guitar and bass, and some other parts, are written higher or lower than they sound.
-      const shift =
-        select.passage.value === "excerpt" ? (lab.excerpt.transpose ?? 0) : 0;
+      const shift = partShift();
       const sounding = (pitch) => pitch + shift;
       for (const score of select.passage.value === "excerpt" ? [rh] : [rh, lh])
         for (const note of score.notes) {

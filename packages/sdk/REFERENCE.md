@@ -702,7 +702,7 @@ and score. Events are `{ beat, duration?, velocity?, pitch?, drum?, chord? }` (b
 | `styles["medium swing"]` … `"jazz waltz"`, `bossa`, `samba`, `"cha-cha"`, `"afro 6/8"`, `gospel`, `"slow blues"`, `shuffle`, `rock`, `pop`, `ballad`, `funk`, `"hip-hop"`, `motown`, `disco`, `reggae`, `country`, `train`, `waltz`, `fusion`, `blues` | `{ groove, comping, bass, beats }` that go together, for `lab.band({ style })`. |
 | `readStyle("medium swing, comping=pulse")` | A style as text, as in a chart's `[B: …]`: a style name, then `groove=`, `comping=`, `bass=` (`roots`, `walking`, `two-beat`, `off`) changes. Returns `{ style?, groove?, comping?, bass? }`; throws for unknown names. |
 | `rhythms.tresillo` … `quarters`, `eighths`, `"son clave"`, `"rumba clave"`, `backbeat`, `offbeats` | Rhythm cells. |
-| `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). |
+| `transposeChord("Dm7", 2)` | `"Em7"` (keeps quality and slash bass). For a whole chart add the key it is in now, and the names follow the key it moves to: `transposeChord("Cm7", 1, "Bb")` is `"C#m7"` (B major), not `"Dbm7"`. |
 
 A pattern has `events`, `beats`, and returns new patterns from `transpose(semitones)`,
 `stretch(factor)` (2 = half speed), `shift(beats)`, `then(other)`, `repeat(n)`,
@@ -2086,8 +2086,9 @@ as players number them: 1 is the highest. Each word of `notes` is one of:
 - `3@6`: fret 3 on string 6.
 - `G3@4`: G3 on string 4 (here fret 5).
 - `G3`: G3 on the highest string that can play it, as `<lab-staff tab>` places notes.
-- `+` joins a chord (`3@5+2@4+0@3`), `z` is a rest, `|` a bar line, and `:2` after any of them
-  makes it two beats long. Lengths only space the numbers out, unless `rhythm` draws them.
+- `+` joins a chord (`3@5+2@4+0@3`), `z` is a rest, `-` holds the note before it (tied over a bar line:
+  `3@6:4 | -:2`), `|` a bar line, and `:2` after any of them makes it two beats long. Lengths only
+  space the numbers out, unless `rhythm` draws them.
 
 Letters after the string mark how a note is played (the same names as `lab.excerpt`'s `frets`):
 
@@ -2107,7 +2108,8 @@ string, so `G3h` is left out (write `G3@4h`).
 Pitches are in sounding pitch, as `<lab-fretboard>` takes them (guitar's open low E is `E2`); add
 `written` to give them as guitar music is written, an octave higher, as `<lab-staff tab>` takes them.
 `tab="bass"` gives four bass strings; `tuning="D2 A2 D3 G3 B3 E4"` any tuning, lowest string first.
-Frets count from `capo`. A word that can't be played on these strings is left out. Screen readers
+Frets count from `capo`. A word that can't be played on these strings is left out
+(a chord of pitches keeps the notes that fit). Screen readers
 hear each note as "string 6 fret 3", with its technique: "string 2 fret 7, bent up a whole step",
 "string 3 fret 5, hammer-on to fret 7", "string 3 fret 7, slide down to fret 5".
 

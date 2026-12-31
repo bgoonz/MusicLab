@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseTab } from "../packages/sdk/src/ui/tab-model";
+import {
+  parseTab,
+  writeTab,
+  type TabNote,
+} from "../packages/sdk/src/ui/tab-model";
 import { cutScript, runScript } from "./cut-script";
 
 const FILE = "tab-riff-trainer.html";
@@ -67,7 +71,7 @@ describe("Tab & Riff Trainer: a passage without tab of its own", () => {
       notes: [note(0, 4), note(1, 1, 60), note(3, 3, 62), note(9, 1)],
     });
     expect(bars(tab)).toEqual([4, 4, 4]);
-    expect(tab).toBe("n64:1 n60:1 z:1 n62:1 | z:4 | z:1 n64:1 z:2");
+    expect(tab).toBe("n64:1 n60:1 z:1 n62:1 | -:2 z:2 | z:1 n64:1 z:2");
   });
   it("writes triplets that add up", () => {
     const third = 1 / 3;
@@ -79,6 +83,93 @@ describe("Tab & Riff Trainer: a passage without tab of its own", () => {
     expect(tab.split(" ").filter((word) => word.startsWith("z"))).toEqual([
       "z:3",
     ]);
+  });
+});
+
+describe("Tab & Riff Trainer: a copy of a score keeps its bars", () => {
+  const setup = [
+    "function perBar(",
+    "function barOf(",
+    "const clockBar =",
+    "function pickup(",
+  ]
+    .map((head) => cutScript(FILE, head))
+    .join("\n");
+  /** What "Make my copy" saves for a score in `beats`/`unit`, and the meter its clock counts. */
+  function copy(beats: number, unit: number, first?: number) {
+    const whole = (beats * 4) / unit;
+    const lengths = [first ?? whole, whole, whole];
+    let start = 0;
+    const measures = lengths.map((length) => {
+      const measure = { start, length, meter: { beats, unit } };
+      start += length;
+      return measure;
+    });
+    const saved: Record<string, any>[] = [];
+    let press = () => {};
+    const { bar, clock } = runScript(
+      `${setup} ${cutScript(FILE, '$("copy").addEventListener(')}
+       press();
+       return { bar: perBar(), clock: clockBar(perBar()) ?? 4 };`,
+      {
+        $: () => ({
+          value: "score",
+          addEventListener: (_: string, copyIt: () => void) => (press = copyIt),
+        }),
+        press: () => press(),
+        setMode: () => {},
+        passage: { title: "Jig", measures },
+        // The copy, once saved, is the riff on screen.
+        current: () =>
+          saved[0] ?? { name: "", tab: "", meter: { beats, unit } },
+        own: () => saved[0],
+        addTab: (made: Record<string, any>) => saved.push({ ...made }),
+        tab: {
+          // One note to a bar, each as long as its bar.
+          notes: lengths.map((length) => ({
+            positions: [{ string: 1, fret: 0 }],
+            beats: length,
+          })),
+          text: (notes: TabNote[], options: { bar: number }) =>
+            writeTab(notes, options.bar),
+        },
+      },
+    ) as { bar: number; clock: number };
+    return { bar, clock, tab: saved[0]!.tab as string };
+  }
+
+  it.each([
+    // beats, unit, a bar in quarter notes, what the clock counts
+    [2, 4, 2, 2],
+    [3, 4, 3, 3],
+    [4, 4, 4, 4],
+    [5, 4, 5, 5],
+    [6, 8, 3, 3],
+    [3, 8, 1.5, 3],
+    [9, 8, 4.5, 9],
+    [12, 8, 6, 6],
+    [7, 8, 3.5, 7],
+    [2, 2, 4, 4],
+    [3, 2, 6, 6],
+  ])("%i/%i", (beats, unit, bar, clock) => {
+    const made = copy(beats, unit);
+    expect(made).toMatchObject({ bar, clock });
+    // A bar line after each of the three bars, and none inside them.
+    const word = parseTab(made.tab).filter((t) => t.kind !== "bar");
+    expect(word.map((t) => t.beats)).toEqual([bar, bar, bar]);
+    expect(made.tab.match(/[|]/g)).toHaveLength(3);
+    // A short first bar gets the rest that fills it.
+    const [rest, first] = parseTab(copy(beats, unit, 0.5).tab);
+    expect(rest).toEqual({ kind: "rest", beats: bar - 0.5 });
+    expect(first).toMatchObject({ kind: "note", beats: 0.5 });
+  });
+
+  it("opens a copy saved before that as it always did", () => {
+    const perBar = (riff: object) =>
+      runScript(`${setup} return perBar();`, { current: () => riff });
+    expect(perBar({ meter: { beats: 6, unit: 8 } })).toBe(4);
+    expect(perBar({ meter: { beats: 3, unit: 4 } })).toBe(3);
+    expect(perBar({})).toBe(4);
   });
 });
 

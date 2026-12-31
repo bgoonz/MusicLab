@@ -403,18 +403,23 @@
       while (pitch > high) pitch -= 12;
       return lab.theory.noteName(pitch);
     };
-    // Bar by bar, as toTab() writes one: a note lasts until the next (voices overlap) or the end of its bar,
-    // and every bar is filled, an empty one with a rest.
+    // Bar by bar, as toTab() writes one: a note lasts until the next (voices overlap), "-" going on with it
+    // over a bar line, and every bar is filled, an empty one with a rest.
     const words = [];
     const write = (what, from, to) => {
       if (to - from > 0.001)
         words.push(`${what}:${Math.round((to - from) * 1e6) / 1e6}`);
     };
+    let ringing = 0; // where the last note ends
     for (const [bar, { start, length }] of passage.measures.entries()) {
       if (bar) words.push("|");
       const inBar = passage.notes.filter((n) => n.measure === bar);
       const end = start + length;
-      let beat = start;
+      let beat = Math.max(
+        start,
+        Math.min(ringing, inBar[0]?.start ?? end, end),
+      );
+      write("-", start, beat);
       inBar.forEach((note, i) => {
         write("z", beat, note.start);
         const until = Math.min(
@@ -425,6 +430,7 @@
         const names = new Set(note.pitches.map((p) => onNeck(sounding(p))));
         write([...names].join("+"), note.start, until);
         beat = until;
+        ringing = note.start + note.length;
       });
       write("z", beat, end);
     }
@@ -442,7 +448,7 @@
   // Which score passage the saved tempo belongs to: a new one starts at its own marked tempo.
   let scoreKey = null;
 
-  // The musician's own tabs, saved with the tool as they're written: { id, name, tab, tuning, capo?, bass?, meter? }.
+  // The musician's own tabs, saved with the tool as they're written: { id, name, tab, tuning, capo?, bass?, meter?, bar? }.
   let mine = [];
   const ownTab = (value) => mine.find((r) => `mine:${r.id}` === value) ?? null;
   const riffOf = (value) => ownTab(value) ?? RIFFS[value];
@@ -453,11 +459,23 @@
   const isBass = (riff) => riff.tuning === "bass" || riff.bass;
   const strings = () => tuningOf(current()).split(" ").length;
   const capo = () => current().capo ?? 0;
-  /** Beats in a bar: a score keeps its time signature (quarter-note meters; others count in 4). */
+  /**
+   * Beats in a bar: a score keeps its time signature (quarter-note meters; others count in 4). A copy of one
+   * is saved with its own bar's length (`bar`); a copy from before that opens as it always did.
+   */
   function perBar() {
-    const { meter } = current();
+    const { meter, bar } = current();
+    if (bar) return bar;
     return meter?.unit === 4 && meter.beats <= 12 ? meter.beats : 4;
   }
+  /** Quarter notes in a bar of a meter (6/8 has 3, 7/8 3½); undefined when the clock can't count it. */
+  function barOf({ beats, unit }) {
+    const bar = (beats * 4) / unit;
+    return clockBar(bar) ? bar : undefined;
+  }
+  /** Beats the clock counts to a bar: as many of the tab's bars as make whole beats (3/8 two, 7/8 two). */
+  const clockBar = (bar) =>
+    [1, 2, 4].map((n) => bar * n).find((b) => Number.isInteger(b) && b <= 12);
 
   /** How much of its bar a score's short first bar has (in quarter notes); null when it begins with a whole bar. */
   function pickup() {
@@ -668,7 +686,7 @@
   }
   $("new").addEventListener("click", newTab);
   $("copy").addEventListener("click", () => {
-    const { name, tab: text, tuning, capo, bass, meter } = current();
+    const { name, tab: text, tuning, capo, bass, meter, bar } = current();
     const title = $("riff").value === "score" ? passage.title : name;
     addTab({
       name: `${title} (my copy)`,
@@ -676,13 +694,14 @@
       capo,
       bass,
       meter,
+      bar: bar ?? ($("riff").value === "score" ? barOf(meter) : undefined),
       tab: text,
     });
     // Bars are counted from the first note: a score's short first bar gets a rest in front, so the rest line up.
     const first = $("riff").value === "score" ? pickup() : null;
     // Only where the tab's bars are as long as the score's.
     const short =
-      first !== null && passage.measures[0].meter.unit === 4
+      first !== null && (own().bar || passage.measures[0].meter.unit === 4)
         ? perBar() - first
         : 0;
     const notes = tab.notes;
@@ -1305,7 +1324,7 @@
     showStart(true);
     tab.cursor(null);
     const { from, to } = span();
-    const meter = perBar();
+    const meter = clockBar(perBar()) ?? 4;
     lab.clock.setMeter(meter, 4);
     lab.clock.setRange({
       from: { bar: Math.floor(from / meter), beat: from % meter },

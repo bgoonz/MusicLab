@@ -538,7 +538,8 @@ export function tab() {
           parts.push(
             `<g class="lab-tab-note lab-tab-rest" data-index="${index}" data-bar="${this.#barOf[index]}"></g>`,
           );
-          spoken.push(rhythm ? `${speakLength(token.beats)} rest` : "rest");
+          const what = token.held ? "held" : "rest";
+          spoken.push(rhythm ? `${speakLength(token.beats)} ${what}` : what);
         }
         index++;
       });
@@ -726,12 +727,17 @@ function drawRhythm(
       const x = column.x;
       const inBeat = Math.floor(beat + 1e-6);
       beat += token.beats;
-      if (token.kind === "rest") {
+      if (token.kind === "rest" && !token.held) {
         flush();
         parts.push(drawRest(x, middle, value));
         if (dotted) parts.push(dot(x + 7, middle - 2));
         continue;
       }
+      // A note held over from the one before: a tie into its stem.
+      if (token.kind === "rest")
+        parts.push(
+          `<path class="lab-tab-tie" d="M${at(x - 12)} ${bottom + 3} q6 4 12 0"/>`,
+        );
       if (value < 4)
         parts.push(
           `<line x1="${at(x)}" x2="${at(x)}" y1="${top}" y2="${value === 2 ? top + 6 : end}"/>`,
