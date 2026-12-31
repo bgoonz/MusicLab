@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { formatElapsed, noticeIsMine, recordingName } from "./recording";
+import {
+  formatElapsed,
+  noticeIsMine,
+  recordingFolder,
+  recordingName,
+} from "./recording";
 
 it("names a recording by the musician's own day, late in the evening too", () => {
   const late = new Date(2026, 11, 30, 23, 30).getTime();
@@ -24,4 +29,25 @@ it("clears only a notice this person left behind", () => {
   expect(noticeIsMine({ ...room, guestName: "Ana" }, "host", "Ana")).toBe(
     false,
   );
+});
+
+it("gives every recording a folder of its own, also with a long title in the same minute", async () => {
+  const made = new Set<string>();
+  const parent = {
+    getDirectoryHandle: async (name: string, o?: { create?: boolean }) => {
+      if (!o?.create && !made.has(name))
+        throw Object.assign(new Error("none"), { name: "NotFoundError" });
+      made.add(name);
+      return { name };
+    },
+  } as unknown as Parameters<typeof recordingFolder>[0];
+  const at = new Date(2026, 11, 30, 17, 5).getTime();
+  const title = "A very long lesson title ".repeat(5);
+  const first = await recordingFolder(parent, title, at);
+  const second = await recordingFolder(parent, title, at);
+  const later = await recordingFolder(parent, title, at + 60_000);
+  expect(first.name).toMatch(/^2026-12-30 A very .* 17-05$/);
+  expect(first.name.length).toBeLessThanOrEqual(80);
+  expect(second.name).toBe(`${first.name} (2)`);
+  expect(later.name).toMatch(/ 17-06$/);
 });

@@ -1,10 +1,34 @@
 import type { LiveRoom, Role } from "../services/live";
 import { toDateKey } from "../services/calendar";
+import type { DirectoryHandle } from "./useRecorder";
 import { safeFileName } from "../services/recordings";
 
 /** A recording's name, without the ending: the musician's own day, as the transcript's files have it. */
 export const recordingName = (title: string, at = Date.now()) =>
   safeFileName(`${toDateKey(new Date(at))} ${title}`);
+
+/** A new folder for a recording in `parent`. Never one that is there already: its video would be replaced. */
+export async function recordingFolder(
+  parent: DirectoryHandle,
+  title: string,
+  at = Date.now(),
+): Promise<DirectoryHandle> {
+  const time = new Date(at).toTimeString().slice(0, 5).replace(":", "-");
+  // The title is cut before the time goes on, so a long one doesn't push it off the end.
+  const name = `${safeFileName(recordingName(title, at), 74)} ${time}`;
+  for (let n = 1; ; n++) {
+    const free = n === 1 ? name : `${name} (${n})`;
+    try {
+      await parent.getDirectoryHandle(free);
+    } catch (error) {
+      const why = (error as Error).name;
+      if (why === "NotFoundError")
+        return parent.getDirectoryHandle(free, { create: true });
+      // A file has that name.
+      if (why !== "TypeMismatchError") throw error;
+    }
+  }
+}
 
 /** Minutes and seconds; never below zero (the clock on screen ticks once a second, so it can be behind). */
 export function formatElapsed(ms: number) {

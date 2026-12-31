@@ -124,12 +124,13 @@ export function extensionFor(mimeType: string) {
 }
 
 /** A name that's safe as a file or folder name on Windows, macOS and Linux. */
-export function safeFileName(text: string) {
+export function safeFileName(text: string, max = 80) {
   return (
     text
       .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .slice(0, 80) || "Lesson"
+      .slice(0, max)
+      .trim() || "Lesson"
   );
 }

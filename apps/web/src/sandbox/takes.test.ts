@@ -258,6 +258,23 @@ describe("the app's take recorder", () => {
     expect(vi.mocked(keepDataOnDevice)).toHaveBeenCalled();
   });
 
+  it("keeps a take before reading its waveform, so closing the page meanwhile doesn't lose it", async () => {
+    const { host, env, advance, recorders, store } = setup();
+    let read: (peaks: number[]) => void = () => {};
+    env.peaks = () => new Promise((resolve) => (read = resolve));
+    const { id } = (await host.handle({ action: "record" }, true)) as {
+      id: string;
+    };
+    recorders[0]!.chunk(500);
+    advance(3_000);
+    const stopped = host.stop();
+    await vi.waitFor(async () => expect(await store.get(id)).toBeTruthy());
+    expect((await store.get(id))!.peaks).toEqual([]);
+    read([0.5, 0.5]);
+    await stopped;
+    expect((await store.get(id))!.peaks.length).toBeGreaterThan(0);
+  });
+
   it("plays a quiet take louder, as one gain to -6 dBFS, and keeps its file as recorded", async () => {
     const { host, env, advance, recorders, audios, store } = setup();
     // A faint microphone: the loudest moment is -28 dBFS.

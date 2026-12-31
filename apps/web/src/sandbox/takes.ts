@@ -574,13 +574,7 @@ export class TakeHost {
       (recording.startAt - recording.recordedFrom) / 1000 +
         env.latencyMs() / 1000,
     );
-    let peaks: number[] = [];
-    try {
-      peaks = await env.peaks(blob);
-    } catch {
-      peaks = [];
-    }
-    const take: StoredTake = {
+    const unread: StoredTake = {
       id: recording.id,
       owner: this.#o.owner,
       tool: this.#o.toolTitle,
@@ -596,13 +590,13 @@ export class TakeHost {
       mime,
       bytes: blob.size,
       blob,
-      peaks: trimPeaks(peaks, offset, duration),
-      // Stored peaks are rounded to 0.001, so allow half of that.
-      gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
+      peaks: [],
+      gain: makeupGain(0, 0.0005),
       data: null,
     };
+    // Kept before its waveform is read: that decodes all of it, and a page closed meanwhile lost the take.
     try {
-      await this.#o.store.put(take);
+      await this.#o.store.put(unread);
     } catch {
       recording.finish(null);
       this.#emit({
@@ -610,6 +604,20 @@ export class TakeHost {
           "This browser couldn't keep the take (storage is full or blocked).",
       });
       return;
+    }
+    let take = unread;
+    try {
+      const peaks = await env.peaks(blob);
+      const read: StoredTake = {
+        ...unread,
+        peaks: trimPeaks(peaks, offset, duration),
+        // Stored peaks are rounded to 0.001, so allow half of that.
+        gain: makeupGain(peaks.length ? Math.max(...peaks) : 0, 0.0005),
+      };
+      await this.#o.store.put(read);
+      take = read;
+    } catch {
+      // It is kept, and plays, without a waveform.
     }
     // Ask the browser to keep takes (D-5): Safari clears them after seven days without a visit.
     void keepDataOnDevice();

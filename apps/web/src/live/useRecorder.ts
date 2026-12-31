@@ -4,13 +4,12 @@ import {
   extensionFor,
   finishRecording,
   recordingBlob,
-  safeFileName,
   startRecording,
 } from "../services/recordings";
 import { downloadBlob } from "../services/download";
 import { LESSONS } from "../files/layout";
 import { liveAudio, resumeLiveAudio } from "./audio";
-import { recordingName } from "./recording";
+import { recordingFolder, recordingName } from "./recording";
 
 /**
  * Records the lesson as it happens: both people's video side by side in one frame (the other
@@ -39,7 +38,7 @@ const MIME_TYPES = [
 
 export type RecordingTarget = "folder" | "browser";
 
-interface DirectoryHandle {
+export interface DirectoryHandle {
   name: string;
   getDirectoryHandle(
     name: string,
@@ -251,12 +250,7 @@ export function useRecorder({
             mode: "readwrite",
             id: "practice-lab-recordings",
           });
-          folder = await parent.getDirectoryHandle(
-            safeFileName(
-              `${baseName} ${new Date().toTimeString().slice(0, 5).replace(":", "-")}`,
-            ),
-            { create: true },
-          );
+          folder = await recordingFolder(parent, title);
         } catch (e) {
           if ((e as Error).name !== "AbortError")
             setError(`Couldn't open that folder: ${(e as Error).message}`);
