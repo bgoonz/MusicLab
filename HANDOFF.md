@@ -38,6 +38,18 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Bug hunt, round 10 (`claude/bug-hunt-round-10`, 31 December)
+
+The full broad pass, twelve readers: about 28 faults, one serious (a routine made offline lost its steps; that fix went live ahead of the rest). Beside it: a routine's percentage with a tool of two modes, scrolling over the
+writing staff on a phone, tap pads without a mouse, held notes over the bar line, guitar tab an octave low, live lesson words that came back, lessons changed offline, and AI builds that make their own sound engine are sent back (new builds and changes only).
+Parts **sandbox, worker, app**; not live until `land` writes its rollback row. Go back all together, the app first, to the row before it. No migration, rule, limit or stored data changes.
+If a lesson's or routine's change made offline goes missing, look at `services/kept-edits.ts`; if a setting won't stay, at `app/settings/settings-sync.ts`.
+What was found, why it was missed and what waits for the builds branch: [the plan](docs/plans/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
+**With it: three corrections to the privacy policy** (`claude/privacy-corrections`, approved by Bryan): how long our server keeps an AI result, that video players set cookies, and what stays of feedback sent for credits. That last one is new behaviour: deleting an
+account takes the ID, name and email addresses off those messages (`forgetSender` in `apps/worker/src/feedback/reward-feedback.ts`; [how](docs/features/credits.md#feedback-rewards-6-december-2026)). The policy promises what the Worker does, so if the Worker goes back, so must the app.
+Messages left by accounts deleted earlier still have their ID: live data, so it waits for Bryan.
+**Next:** the browser tests and the full release check, land, then another broad pass, as this one found something.
+
 ## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
 
 When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works with the Worker and
@@ -104,6 +116,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — A routine made offline keeps its steps (`services/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
 - 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
 - 29 Dec — Google Drive in My files, built and first landed switched off, migration `0026` (`claude/drive-key-at-google`); live for everyone since. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.

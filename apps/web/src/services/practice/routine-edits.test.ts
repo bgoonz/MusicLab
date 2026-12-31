@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IndexedDbRecords } from "../records";
 import { RoutinesWithEdits } from "./routine-edits";
-import { routineEditsKey } from "./routine-edits-key";
+import { routineEditsKey } from "../kept-edits-key";
 import {
   editRoutine,
   newDrill,

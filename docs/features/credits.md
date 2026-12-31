@@ -192,8 +192,12 @@ admins write it from Admin → Feedback rewards) sits under the announcement on 
 `/feedback?reward`. Since 16 December it is **off by default** (Bryan: the "brutal feedback" banner looked
 unprofessional); an admin can show a new one from the same editor, and `/feedback?reward` still works. That form needs sign-in and sends `POST /free/reward-feedback { topic, message, page }`
 to the Worker, which keeps it in D1 `reward_feedback` (migration `0013`; 5 per account per day; never a
-public issue). A Formspree email tells the owner it came in. The sender sees their messages and whether
+public issue). A Formspree email tells the owner it came in, without whose it is. The sender sees their messages and whether
 each was used under the form.
+
+When an account is deleted, its messages keep their words and lose what leads to the person (`forgetSender`, Bryan 31 December 2026):
+the account ID, its name and any email address, the page, the time of day, and the row's own id, which the credit history has beside
+the account's. They can still be read and marked **Not used**, not awarded. If it fails, the account isn't deleted and the app asks again.
 
 Staff (`STAFF_UIDS`) see every message in Admin → Feedback rewards (`GET /free/admin/reward-feedback`),
 open one to read it, and press **Award** (500 credits by default, 1–2500;

@@ -5,6 +5,7 @@ import { useEffect, useId, useState } from "react";
 import { classes } from "../app/interaction/classes";
 import { useConfirm } from "../app/interaction/ConfirmDialog";
 import { usePageMeta } from "../app/page-meta";
+import { MoveBanner } from "../app/account/move-to-account";
 import { useServices } from "../app/services";
 import { changeLesson } from "../services/lessons/lessons";
 import {
@@ -58,6 +59,8 @@ function YouTubeLibrary() {
   const [items, setItems] = useState<SavedVideo[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  // Bumped when what was on this device moved into the account: the videos and playlists are read again.
+  const [moved, setMoved] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -81,7 +84,7 @@ function YouTubeLibrary() {
     return () => {
       active = false;
     };
-  }, [videos, attempt]);
+  }, [videos, attempt, moved]);
 
   const categories = [
     ...new Map(
@@ -187,6 +190,8 @@ function YouTubeLibrary() {
         crumbs={[{ label: t("Library"), to: "/" }]}
         title={t("YouTube library")}
       />
+
+      <MoveBanner onMoved={() => setMoved((n) => n + 1)} />
 
       {loadError ? (
         <RetryNotice
@@ -350,7 +355,11 @@ function YouTubeLibrary() {
         </>
       )}
 
-      <PlaylistLibrary savedVideos={items ?? []} onPlay={setQueue} />
+      <PlaylistLibrary
+        savedVideos={items ?? []}
+        onPlay={setQueue}
+        moved={moved}
+      />
     </main>
   );
 }

@@ -1031,6 +1031,8 @@ function boostedAudio(gain: number): AudioLike {
   const audio = new Audio();
   let node: GainNode | null = null;
   let volume = 1;
+  /** Counts each play and pause: a play still waiting for the context starts only if nothing came after it. */
+  let asked = 0;
   return {
     get src() {
       return audio.src;
@@ -1062,6 +1064,7 @@ function boostedAudio(gain: number): AudioLike {
       audio.onended = fn;
     },
     async play() {
+      const mine = ++asked;
       try {
         // The boost goes through Web Audio: out of "auto" (ambient, muted by the silent switch).
         preferPlayback();
@@ -1083,9 +1086,12 @@ function boostedAudio(gain: number): AudioLike {
       } catch {
         /* plays at its recorded level */
       }
+      // Stopped while the context woke: pausing an element that hasn't started does nothing.
+      if (mine !== asked) return;
       return audio.play();
     },
     pause() {
+      asked++;
       audio.pause();
     },
   };

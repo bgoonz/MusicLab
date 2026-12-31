@@ -2,6 +2,7 @@ import { intlLocale } from "../i18n";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { MoveBanner } from "../app/account/move-to-account";
 import { useServices } from "../app/services";
 import type { LessonRecord } from "../services/lessons/lessons";
 import { explainError } from "../app/load-state";
@@ -81,6 +82,9 @@ export function LessonsPage() {
           </>
         }
       />
+
+      {/* Saved before signing in: the account doesn't have them yet. */}
+      <MoveBanner onMoved={() => setAttempt((n) => n + 1)} />
 
       {error && (
         <Notice tone="bad" role="alert">

@@ -6,7 +6,13 @@ import {
 } from "@practice-lab/protocol";
 import { fileText as decodeText } from "@practice-lab/sdk/text";
 import { child, children, parseXml, textOf, type XmlElement } from "./xml";
-import { EPSILON, groupChords, keyName, round } from "./score-events";
+import {
+  asWritten,
+  EPSILON,
+  groupChords,
+  keyName,
+  round,
+} from "./score-events";
 
 /**
  * MusicXML → timed notes. Reads partwise MusicXML (what notation programs export), one line per
@@ -414,8 +420,8 @@ export function parseMusicXml(
     ];
     const staffCount = Math.max(staves, ...raw.map((n) => n.staff), 1);
     for (let staff = 1; staff <= staffCount; staff++) {
-      const notes = joinNotes(raw.filter((n) => n.staff === staff));
-      if (!notes.length && staffCount > 1) continue;
+      const inFile = joinNotes(raw.filter((n) => n.staff === staff));
+      if (!inFile.length && staffCount > 1) continue;
       const handName =
         staffCount !== 2
           ? `staff ${staff}`
@@ -427,7 +433,7 @@ export function parseMusicXml(
               ? "right hand"
               : "left hand";
       const tab = strings.get(staff);
-      const transpose = Math.max(
+      const given = Math.max(
         -48,
         Math.min(
           48,
@@ -435,6 +441,11 @@ export function parseMusicXml(
             12 * (clefOctaves.get(staff) ?? 0),
         ),
       );
+      // A TAB clef has no small 8: a guitar's tab says how it sounds, and is read an octave up like its notation.
+      const { notes, transpose = given } =
+        tabStaves.has(staff) && !given
+          ? asWritten(inFile, tab?.tuning ?? [])
+          : { notes: inFile };
       parts.push({
         id: staffCount > 1 ? `${id}-s${staff}` : id,
         name: staffCount > 1 ? `${name} (${handName})` : name,
