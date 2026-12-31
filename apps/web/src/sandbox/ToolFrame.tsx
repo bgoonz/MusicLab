@@ -1364,6 +1364,18 @@ function RunningFrame({
     !["empty", "stopped"].includes(looperState.status) ||
     takesState.status !== "idle";
   useEffect(() => watchTool(() => busy.current()), []);
+  // A take or a loop keeps the screen on too, also with the clock stopped: a phone that locks ends both. A
+  // holder of its own, as setPlaying also counts practice.
+  const recordingOrLooping =
+    takesState.status === "waiting" ||
+    takesState.status === "recording" ||
+    !["empty", "stopped"].includes(looperState.status);
+  useEffect(() => {
+    if (!recordingOrLooping) return;
+    const screen = createScreenAwake();
+    screen.set(true);
+    return () => screen.dispose();
+  }, [recordingOrLooping]);
   /**
    * The app left the screen (locked, or another app in front; the iPhone app since M12, where tools play on
    * in the background): a tool that listens while it plays, or a take on its way, would go on with a
