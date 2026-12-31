@@ -588,7 +588,10 @@ test("a separated song's notes play as loud as each part was, at each moment", a
   const all = await played();
   const loud = (on: string) => all.filter((n) => n.on === on).map((n) => n.loud!);
   const mean = (list: number[]) => list.reduce((sum, v) => sum + v, 0) / list.length;
-  for (const on of ["piano", "electric-bass", "drums"]) expect(loud(on).every((v) => v >= 0.1 && v <= 1)).toBe(true);
+  // Every note says how loud it is, the softest a tenth (written to a tenth of a percent, so a hair under).
+  const odd = all.filter(({ loud }) => !(loud !== undefined && loud >= 0.099 && loud <= 1));
+  expect(odd).toEqual([]);
+  for (const on of ["piano", "electric-bass", "drums"]) expect(loud(on).length).toBeGreaterThan(0);
   const piano = loud("piano");
   // A tenth in the recording is about a fifth as played (balance() in song/score.ts), and the bass doesn't follow.
   expect(mean(piano.slice(-9)) / mean(piano.slice(0, 9))).toBeLessThan(0.45);
