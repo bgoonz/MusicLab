@@ -114,6 +114,11 @@ export function mount<T>(run: () => T) {
       return result;
     },
     render,
+    /** Closes it: every effect cleans up. */
+    unmount() {
+      for (const kept of slots as (EffectSlot | null)[])
+        if (typeof kept?.cleanup === "function") kept.cleanup();
+    },
     async settle() {
       do {
         if (dirty) render();

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -1959,6 +1959,9 @@
       $("start").hidden = next.loaded;
       // Recording in the app's player (open "record"): its time here too, with a Stop.
       $("recording-now").hidden = !next.recording;
+      // Online video closes the app's player, and what it records with it: Stop first.
+      document.querySelector('#source-switch [data-switch="video"]').disabled =
+        Boolean(next.recording);
       if (!next.recording) $("stop-failed").textContent = "";
       if (next.recording)
         $("recording-time").textContent =

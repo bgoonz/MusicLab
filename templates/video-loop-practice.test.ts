@@ -427,6 +427,16 @@ describe("Loop a Passage: another recording, or none", () => {
     return { scope, items, send: (next: object) => changed({ ...next }) };
   }
 
+  it("Online video, which closes the player, waits while it records", () => {
+    const { scope, send } = page();
+    const video = button();
+    scope.document = { querySelector: () => video };
+    send({ loaded: false, recording: { seconds: 3 } });
+    expect(video.disabled).toBe(true);
+    send({ loaded: false, recording: null });
+    expect(video.disabled).toBe(false);
+  });
+
   it("closing the player stops, and puts the guess away", () => {
     const { scope, items, send } = page();
     send({ loaded: false, playing: false });

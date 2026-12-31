@@ -4,7 +4,7 @@ import {
   type SettingValues,
   type Tool,
 } from "@practice-lab/protocol";
-import { mount } from "../testing/mini-react";
+import { find, mount } from "../testing/mini-react";
 
 const page = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
@@ -12,6 +12,7 @@ const page = vi.hoisted(() => ({
   made: [] as {
     defaults: () => SettingValues;
     startAfter: () => Promise<void> | null;
+    onEvent: (event: Record<string, unknown>) => void;
   }[],
   closed: 0,
   container: false,
@@ -52,8 +53,24 @@ vi.mock("./controller", () => ({
     }
     setTheme() {}
     sendMyFiles() {}
+    sendMediaState() {}
+    sendMediaParts() {}
     onLevel() {}
   },
+}));
+const Panel = vi.hoisted(() => () => null);
+vi.mock("./media/media-kit", () => ({
+  MediaPanel: Panel,
+  localStemsOrigin: () => null,
+  localPartsOrigin: () => null,
+  notesAreOffered: async () => false,
+  createHostedParts: () => null,
+  createMediaTranscriber: () => null,
+  createMediaAnalyser: () => null,
+  decodeOnce: () => null,
+  SAMPLE_RATE: 22050,
+  analyseSamples: null,
+  cancelChordAnalysis: null,
 }));
 vi.mock("./tool-view/full-page", () => ({
   useFullPage: () => ({ on: false, leave() {}, request: () => false }),
@@ -67,7 +84,7 @@ vi.mock("./tool-view/wake-lock", () => ({
   createScreenAwake: () => ({ set() {}, dispose() {} }),
 }));
 
-import { ToolFrame } from "./ToolFrame";
+import { preloadFrame, ToolFrame } from "./ToolFrame";
 
 it("goes on with the tool being played when the account's settings come late", () => {
   vi.stubGlobal("window", globalThis);
@@ -98,4 +115,47 @@ it("goes on with the tool being played when the account's settings come late", (
   // Its next start has them, and waits for nothing.
   expect(page.made[0]!.defaults()).toMatchObject({ bpm: 72 });
   expect(page.made[0]!.startAfter()).toBeNull();
+});
+
+it("asks before the tab closes while the media player records", async () => {
+  const asks = new Set<unknown>();
+  vi.stubGlobal("window", {
+    setTimeout,
+    clearTimeout,
+    addEventListener: (type: string, listener: unknown) =>
+      type === "beforeunload" && asks.add(listener),
+    removeEventListener: (_: string, listener: unknown) =>
+      asks.delete(listener),
+  });
+  page.container = false;
+  const tool = {
+    manifest: { id: "t", title: "T", permissions: ["media"] },
+    html: "",
+  } as unknown as Tool;
+  await preloadFrame(tool);
+  const props = { tool, theme: "light" as const, progress: {} as never };
+  const running = mount(() =>
+    (ToolFrame as (p: typeof props) => { type: (p: typeof props) => unknown })(
+      props,
+    ),
+  ).result.type;
+  const frame = mount(() => running(props));
+  page.made.at(-1)!.onEvent({
+    kind: "media-offer",
+    mode: "media",
+    pressed: true,
+    offer: { open: "record", record: true },
+  });
+  await frame.settle();
+  const player = () =>
+    find(frame.result, ({ type }) => (type as unknown) === Panel)!.props as {
+      onState: (state: object) => void;
+      onClose: () => void;
+    };
+  player().onState({ recording: { seconds: 1 } });
+  await frame.settle();
+  expect(asks.size).toBe(1);
+  player().onState({ recording: null });
+  await frame.settle();
+  expect(asks.size).toBe(0);
 });

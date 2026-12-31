@@ -626,16 +626,20 @@ function RunningFrame({
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
   // Closing or reloading the tab loses the take being recorded (leaving inside the app keeps it), so the browser asks.
+  // A recording in the media player is lost the same way.
   const takeRunning = takesState.status === "recording" && !!takesState.take;
+  const [mediaRecording, setMediaRecording] = useState(false);
+  const panelRecording = Boolean(mediaOffer) && !failure && mediaRecording;
+  const losesRecording = takeRunning || panelRecording;
   useEffect(() => {
-    if (!takeRunning) return;
+    if (!losesRecording) return;
     const ask = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", ask);
     return () => window.removeEventListener("beforeunload", ask);
-  }, [takeRunning]);
+  }, [losesRecording]);
   const mediaState = useRef<MediaState | null>(null);
   const videoState = useRef<VideoState | null>(null);
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
@@ -1605,7 +1609,14 @@ function RunningFrame({
           onOwnPause={() => {
             mediaOwnPauseAt.current = performance.now();
           }}
+          onLeftRecording={(file, seconds) =>
+            void mediaKit!.keepRecording(file, seconds, {
+              id: storageKey ?? tool.manifest.id,
+              title: tool.manifest.title,
+            })
+          }
           onState={(state) => {
+            setMediaRecording(Boolean(state.recording));
             const was = mediaState.current?.playing ?? false;
             mediaState.current = state;
             if (was && !state.playing) {
