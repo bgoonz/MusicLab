@@ -12,7 +12,9 @@ import {
   connectFirestoreEmulator,
   deleteDoc,
   deleteField,
+  disableNetwork,
   doc,
+  enableNetwork,
   getDoc,
   getDocs,
   increment,
@@ -21,11 +23,12 @@ import {
   setDoc,
   terminate,
   updateDoc,
+  waitForPendingWrites,
   where,
   writeBatch,
   type Firestore,
 } from "firebase/firestore";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
 import { COUNTERS } from "./analytics/analytics";
 import { addToCounters, readDocs } from "./public-docs";
@@ -49,6 +52,8 @@ import { emptyWeek } from "./practice/calendar";
 import { deleteEverything } from "./data";
 import { deleteAccountInOrder } from "./account/delete-account";
 import { freePlayRecord } from "./practice/free-play";
+import { RoutinesWithEdits } from "./practice/routine-edits";
+import { newDrill, newRoutine } from "./practice/routines";
 import {
   addComment,
   anonymizeComments,
@@ -1826,4 +1831,43 @@ describe.skipIf(!HOST)("firestore.rules (emulator)", () => {
       );
     });
   });
+});
+
+describe.skipIf(!HOST)("a routine made with no connection (R10-5-1)", () => {
+  it("keeps the steps added to it before the connection came back", async () => {
+    const uid = "offline-routine";
+    const db = as(uid);
+    const kept = new Map<string, string>();
+    const here = new RoutinesWithEdits(
+      createAccountStorage(db).repositories(uid).routines,
+      uid,
+      {
+        getItem: (key) => kept.get(key) ?? null,
+        setItem: (key, value) => void kept.set(key, value),
+        removeItem: (key) => void kept.delete(key),
+      },
+      undefined,
+      () => waitForPendingWrites(db).then(() => true),
+    );
+    const routine = newRoutine(uid, "Morning", []);
+    vi.stubGlobal("navigator", { onLine: false });
+    await disableNetwork(db);
+    const made = here.save(routine);
+    const step = newDrill({ kind: "template", file: "interval-ear" }, "Ear");
+    await here.edit(routine.id, routine, { ...routine, drills: [step] });
+
+    vi.unstubAllGlobals();
+    const online = enableNetwork(db);
+    await here.flush();
+    await Promise.all([online, made]);
+    const other = createAccountStorage(as(uid)).repositories(uid).routines;
+    await vi.waitFor(
+      async () => {
+        const there = await other.get(routine.id);
+        expect(there?.drills.map((d) => d.id)).toEqual([step.id]);
+      },
+      { timeout: 4_000, interval: 100 },
+    );
+    expect(kept.size).toBe(0);
+  }, 20_000);
 });
