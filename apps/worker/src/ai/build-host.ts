@@ -33,7 +33,12 @@ export interface HeldPaid {
   id: string;
   uid: string;
 }
-export type HostedRun = (HeldFree | HeldPaid) & { runId: string };
+/** What a build from the monthly pool holds: nothing to release. Unsettled, it goes on counting in full (build-pool/store.ts). */
+export interface HeldPool {
+  pool: true;
+  uid: string;
+}
+export type HostedRun = (HeldFree | HeldPaid | HeldPool) & { runId: string };
 
 /** What the run engine uses of the Durable Object it runs in. */
 export interface RunHost {
@@ -180,9 +185,14 @@ export class BuildHost {
     const { store, ledger } = this.parts;
     const now = this.#now();
     console.error(
-      JSON.stringify({ event: "build_interrupted", paid: run.paid }),
+      JSON.stringify({
+        event: "build_interrupted",
+        payer: "pool" in run ? "pool" : run.paid ? "credits" : "free",
+      }),
     );
-    if (run.paid)
+    if ("pool" in run) {
+      // Nothing to let go of: only the person hears.
+    } else if (run.paid)
       await ledger.settle({
         id: run.id,
         costMicro: 0,
@@ -221,7 +231,10 @@ export function handOverTo(
   const host = (uid: string, runId: string) =>
     namespace.get(namespace.idFromName(`${uid}:${runId}`));
   return {
-    on: (uid) => who === "everyone" || (who === "staff" && staff.includes(uid)),
+    // Never for somebody without an account.
+    on: (uid) =>
+      uid !== "" &&
+      (who === "everyone" || (who === "staff" && staff.includes(uid))),
     build: async (uid, runId, request) => {
       try {
         return await host(uid, runId).fetch(request);

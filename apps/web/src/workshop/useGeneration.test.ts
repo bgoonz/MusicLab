@@ -30,6 +30,7 @@ vi.mock("react", () => ({
 
 const fake = vi.hoisted(() => ({
   ai: {} as Record<string, unknown>,
+  isGuest: false,
   collectable: [] as unknown[],
   finished: [] as unknown[],
   reopened: [] as string[],
@@ -39,7 +40,7 @@ vi.mock("../app/ai/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../app/services", () => ({
   useServices: () => ({
     analytics: { count: () => {} },
-    user: { id: "u1", isGuest: false },
+    user: { id: "u1", isGuest: fake.isGuest },
     auth: { idToken: async () => "t" },
   }),
 }));
@@ -152,6 +153,7 @@ beforeEach(() => {
   fake.finished = [];
   fake.reopened = [];
   fake.started = 0;
+  fake.isGuest = false;
   vi.stubGlobal("localStorage", {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
@@ -503,6 +505,41 @@ it("sends a fix on the fix's own purse", () => {
   generation.create("a drone");
   expect(toolGenerator.mock.calls).toEqual([["fix"], ["build"]]);
 });
+
+it.each([
+  [true, "signed_out", /can't be fixed for free right now.*Sign in/],
+  [false, "used_up", /can't be fixed for free right now.*Buy credits/],
+])(
+  "a free fix the month's pool has no room for gets a plain word, not an error or a card (signed out: %s)",
+  async (isGuest, code, words) => {
+    fake.isGuest = isGuest;
+    const { generation, generator } = setup();
+    const askForAi = vi.fn();
+    Object.assign(fake.ai, { askForAi, freeOffer: { pool: { perDay: 2 } } });
+    generation.fix(["Boom"], { base: tool });
+    await flush();
+    calls[0]!.reject(new ServerError("Buy credits.", code));
+    await flush();
+    const told = {
+      busy: false,
+      notice: expect.stringMatching(words) as string,
+    };
+    expect(state()).toEqual(told);
+
+    // The same when the app already knows: nothing is sent.
+    if (isGuest) {
+      Object.assign(fake.ai, { toolGenerator: () => null });
+      generation.fix(["Boom"], { base: tool });
+      expect(state()).toEqual(told);
+      expect(generator.generate).toHaveBeenCalledTimes(1);
+    }
+    expect(askForAi).not.toHaveBeenCalled();
+
+    // A new build is still asked about as before.
+    generation.create("a drone");
+    if (isGuest) expect(askForAi).toHaveBeenCalledTimes(1);
+  },
+);
 
 it.each([
   ["", "/new", 1],

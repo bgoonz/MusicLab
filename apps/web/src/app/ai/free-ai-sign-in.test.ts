@@ -7,6 +7,7 @@ vi.mock("react", async (original) => ({
 }));
 vi.mock("./ai", () => ({
   useAi: () => ({ ready: true, toolSource: "none", free: null }),
+  useBuildPoolStatus: () => null,
   useFreeOffer: () => ({
     tiers: [{ model: "m", builds: 2 }],
     assists: { model: "m", builds: 10 },

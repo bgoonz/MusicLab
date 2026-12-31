@@ -1,4 +1,5 @@
 import type { PictureLimits } from "./pictures/picture";
+import type { PoolLimits } from "./build-pool/store";
 import type { NotesLimits } from "./song-studio/notes";
 import type { StemsLimits } from "./song-studio/stems";
 import { EFFORTS, type Effort, type FreeTier } from "@practice-lab/protocol";
@@ -26,6 +27,14 @@ export interface FreeConfig {
    * Claude Sonnet 5.5 when unset, "none" to turn it off).
    */
   buildFallbackModel?: string;
+  /** The monthly pool of free builds on Anthropic's own API (build-pool/). Off without a renewal day. */
+  pool: {
+    live: boolean;
+    /** The day of the month the credits come back, 1 to 31; 0 when not set. */
+    renewsDay: number;
+    limits: PoolLimits;
+    tier: FreeTier;
+  };
   /** The low-cost model for the publish-time check, as model:effort (MODERATION_MODEL). */
   moderation: { model: string; effort: FreeTier["effort"] };
   /** Publish-time checks one account may ask for in 24 hours (MODERATIONS_PER_DAY). */
@@ -79,6 +88,8 @@ export interface FreeConfig {
   stems: StemsLimits;
   /** Song Studio notes: the monthly budget in songs and the brakes (notes.ts). */
   notes: NotesLimits;
+  /** The notes service takes a separated song's six parts, a model for each (NOTES_PARTS). */
+  notesParts: boolean;
   /** Drawn pictures of the tools people build: the model, the monthly cap and the brakes (picture.ts). */
   pictures: PictureLimits;
   help: {
@@ -115,6 +126,12 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       throw new Error(`${name} must be a number`);
     return value;
   };
+  // The budget for Song Studio's notes is counted in songs of about 1.5 cents. With a model for each part a song costs more, so
+  // the same money is fewer songs, every song counted as the dear kind.
+  const notesParts = String(env.NOTES_PARTS ?? "").trim() === "1";
+  const notesCost = notesParts
+    ? Math.max(1, number("NOTES_PARTS_COST", 11))
+    : 1;
   const tiers = parseTiers(
     String(
       env.FREE_TIERS ??
@@ -149,6 +166,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     buildFallbackModel: buildFallback(String(env.BUILD_FALLBACK_MODEL ?? "")),
+    pool: poolConfig(env, number, number("FREE_REPAIRS_PER_BUILD", 2)),
     moderation: moderationModel(
       String(env.MODERATION_MODEL ?? ""),
       assists[0]!.model,
@@ -200,11 +218,14 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     // Song Studio notes: MuScriptor on a T4 at Modal, about a cent a song (20 December 2026: a 2-minute song
     // 36 s of GPU work, 50 s from a cold start). Free for everyone up to the month's budget (Bryan, 20 December).
     notes: {
-      monthly: number("NOTES_MONTHLY_MAX", 2000),
-      daily: number("NOTES_DAILY_MAX", 200),
+      monthly: Math.floor(number("NOTES_MONTHLY_MAX", 2000) / notesCost),
+      daily: Math.floor(number("NOTES_DAILY_MAX", 200) / notesCost),
       perDay: number("NOTES_PER_DAY", 15),
       networkDaily: number("NOTES_NETWORK_DAILY", 30),
     },
+    // Whether the notes service takes a separated song as its six parts, a model for each (31 December 2026). Off until
+    // the service that does is deployed; the app then sends them.
+    notesParts,
     pictures: {
       model:
         String(env.PICTURES_MODEL ?? "").trim() ||
@@ -232,6 +253,44 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       maxTokens: number("ADMIN_CHAT_MAX_TOKENS", 4000),
       monthlyCapUsd: number("ADMIN_CHAT_MONTHLY_USD", 10),
     },
+  };
+}
+
+/** POOL_* (settings.ts, wrangler.toml). "2:6" is a day's number, then the month's. */
+function poolConfig(
+  env: Record<string, unknown>,
+  number: (name: string, fallback: number) => number,
+  repairsPerBuild: number,
+): FreeConfig["pool"] {
+  const pair = (name: string, fallback: string) => {
+    const text = String(env[name] ?? fallback);
+    const [day, month, more] = text.split(":").map(Number);
+    if (more !== undefined || !(day! >= 0) || !(month! >= 0))
+      throw new Error(`${name} must be two numbers, like ${fallback}`);
+    return [day!, month!] as const;
+  };
+  const renewsDay = number("POOL_RENEWS_DAY", 0);
+  if (!Number.isInteger(renewsDay) || renewsDay > 31)
+    throw new Error("POOL_RENEWS_DAY is a day of the month");
+  const [personDaily, personMonthly] = pair("POOL_PERSON", "2:6");
+  const [networkDaily, networkMonthly] = pair("POOL_NETWORK", "4:15");
+  return {
+    live: String(env.POOL_LIVE ?? "") === "true",
+    renewsDay,
+    limits: {
+      capUsd: number("POOL_CAP_USD", 95),
+      dailyUsd: number("POOL_DAILY_USD", 8),
+      reserveUsd: number("POOL_RESERVE_USD", 2),
+      personDaily,
+      personMonthly,
+      networkDaily,
+      networkMonthly,
+      networkUsd: number("POOL_NETWORK_USD", 10),
+      repairsPerBuild,
+    },
+    tier: parseTiers(
+      `${String(env.POOL_MODEL ?? "anthropic/claude-opus-5.5:medium")}:1`,
+    )[0]!,
   };
 }
 

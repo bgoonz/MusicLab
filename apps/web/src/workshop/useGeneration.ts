@@ -185,6 +185,14 @@ export function useGeneration(deps: GenerationDeps) {
     carryOn?: PausedBuild;
   } | null>(null);
 
+  /** The month's shared pool, or this network's part of it, has no room for a fix: what they can do instead. */
+  const noFreeFix = (reason?: string) =>
+    `This tool can't be fixed for free right now. It stays as it is. ${
+      ai.freeMessage ??
+      reason ??
+      "Sign in to get free AI tool builds of your own, or use your own OpenRouter key."
+    }`;
+
   async function generate(
     request: GenerateRequest,
     label: string,
@@ -203,6 +211,10 @@ export function useGeneration(deps: GenerationDeps) {
     const startedOn = location.pathname;
     const generator = ai.toolGenerator(kindOf(request.mode));
     const payer = ai.payers[kindOf(request.mode)];
+    if (!generator && request.mode === "repair" && ai.freeOffer?.pool) {
+      setState({ busy: false, notice: noFreeFix() });
+      return;
+    }
     if (!generator) {
       ai.askForAi();
       return;
@@ -336,8 +348,8 @@ export function useGeneration(deps: GenerationDeps) {
                 ...choices,
                 effort: ai.effort,
                 ...(ai.about ? { about: ai.about } : {}),
-                // How to save it, for whichever device it reaches.
-                ...(generator.kind === "free"
+                // How to save it, for whichever of their devices it reaches. Without an account it stays with this page.
+                ...(generator.kind === "free" && !user.isGuest
                   ? {
                       keep: {
                         label: label.slice(0, 500),
@@ -456,6 +468,29 @@ export function useGeneration(deps: GenerationDeps) {
         !isNetworkFailure(error)
       )
         await generator.buildSeen?.(runId);
+      // A free fix nothing pays for any more: a plain word about it, with the tool as it was.
+      if (
+        !replaced &&
+        !stopped &&
+        request.mode === "repair" &&
+        ai.freeOffer?.pool &&
+        error instanceof ServerError &&
+        (error.code === "signed_out" || error.code === "used_up")
+      ) {
+        setState({
+          busy: false,
+          notice: noFreeFix(user.isGuest ? undefined : message),
+        });
+        return;
+      }
+      // The month's free builds for anyone ran out just now: from here it's as it is without them.
+      if (
+        !replaced &&
+        user.isGuest &&
+        error instanceof ServerError &&
+        error.code === "signed_out"
+      )
+        ai.askForAi();
       const replaceable =
         !controller.signal.aborted &&
         error instanceof ServerError &&

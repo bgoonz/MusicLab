@@ -179,7 +179,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 - [x] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **done 30 December**). [The plan](plans/my-files-sync.md#dropbox-second).
   - **Done, as the main chat passed on:** the App folder app `Practice Lab` in Bryan's Dropbox account, with the three permissions and the redirect address below; its app key
-    is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **Still to do:** [the try](#a35-try), once Dropbox for staff is live.
+    is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **The try is done** (31 December, by voice: "I've already tested it. It works"), and so is the yes for everyone on the website.
   1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in with the Dropbox account you will also try it with (only
      that account can connect until **Enable additional users**, below), and press **Create app**.
   2. Choose **Scoped access**, then **App folder**, and name it `Practice Lab`. The name can't change once Dropbox has approved the app.
@@ -194,11 +194,12 @@ first is one minute. The items about it below only point there. The Google Ads c
      ```
 
   6. Tell the session: "A35 is done", and the **App key** (it isn't secret). It then tries it with your account only.
-  - **Later, before other people get it:** on the Settings tab press **Enable additional users**, and add the icon on the Branding tab.
-  - **At 50 people:** press **Apply for production** the same day. From then there are two weeks to be approved, or nobody new
+  - <a id="a35-everyone"></a>**Enable additional users: done 31 December,** by a session with Bryan signed in ([your Dropbox apps](https://www.dropbox.com/developers/apps) › `Practice Lab` ›
+    Settings). It showed 1 of 500 users then. Still open, and it can wait: the icon on the Branding tab.
+  - **At 50 people:** press **Apply for production** the same day. Admin › Home shows how many are connected and warns from 35 on; the app's page at Dropbox has the exact number. From then there are two weeks to be approved, or nobody new
     can connect. Asking before 50 isn't possible without a special reason.
 
-  <a id="a35-try"></a>**Your own try of the real Dropbox** (25 min; sessions: only once Dropbox for staff is live, and give Bryan one step at a time).
+  <a id="a35-try"></a>**Your own try of the real Dropbox, done 31 December** (25 min; kept for trying it again; sessions: only once Dropbox for staff is live, and give Bryan one step at a time).
   Use Chrome on your Mac with a **new Chrome profile** (your picture at the top right › Add Chrome profile). Changes made in Dropbox can take up to five
   minutes to show in My files; reloading My files shows them sooner.
 
@@ -237,11 +238,11 @@ first is one minute. The items about it below only point there. The Google Ads c
   17. Press **Disconnect**. On Dropbox's [connected apps page](https://www.dropbox.com/account/connected_apps) Practice Lab should be gone.
   18. Want Google Drive back? Press **Connect Google Drive**.
 
-  Tell the session "it worked", or the number of the step that went differently and what you saw. Other people get Dropbox only after a separate yes from you.
+  Tell the session "it worked", or the number of the step that went differently and what you saw. The yes for everyone came on 31 December.
 
-<a id="a36"></a>
+<a id="a37"></a>
 
-- [ ] **A36. Builds that finish after the page is closed: say yes to four things, then try it** (~20 min; added 31 December). [What it is](plans/builds-outlive-the-page.md). It goes
+- [ ] **A37. Builds that finish after the page is closed: say yes to four things, then try it** (~20 min; added 31 December). [What it is](plans/builds-outlive-the-page.md). It goes
   live switched off, so nothing changes until step 3.
   - **31 December, Bryan: "OK to land switched off"**, knowing the Worker can't go back past that deploy. That covers steps 1 and 2, which come with the landing. Still his: steps 3 and 4.
   - **31 December, about 12:30, by voice on the Mac, as the Main Chat session passed it on:** "Yes, it can actually go live switched on." That answers steps 1 to 3, with no staff-only trial first. Then, about 12:33, asked whether the sentence in step 4 may go into the privacy policy: "Yes, it should." Later, by voice, the same way, yes to its new opening ("When you're signed in and build with our AI, …"). That covers the wording below and no other; it goes in with the switch-on commit.
@@ -250,12 +251,12 @@ first is one minute. The items about it below only point there. The Google Ads c
   2. **Cost:** $0 a month on today's Cloudflare free plan, with room for about 430 builds a day. Over that, builds run as they do today. The catch: after this deploy the Worker can't be
      [rolled back](rollback.md#background-builds) to a version from before it; switching the feature off always works. **Suggested answer: yes.**
   3. **Switch it on for staff, then for everyone.** Say "turn background builds on for staff". A session sets `BACKGROUND_BUILDS = "staff"` in `apps/worker/wrangler.toml` and lands part worker.
-     Do [the try](#a36-try), publish the sentence in step 4, then say "turn background builds on for everyone" (`"everyone"`).
+     Do [the try](#a37-try), publish the sentence in step 4, then say "turn background builds on for everyone" (`"everyone"`).
   4. **A sentence in the privacy policy**, under "What Practice Lab stores", before it is on for everyone: "**Tools built by our AI service:** When you're signed in and build with our AI, you can close the page while a tool is being built. The finished
      tool then waits on our server, under your account, until you next open Practice Lab, which saves it to your tools. Our copy is then deleted within two days; one you never come back for is deleted after
      30 days. Deleting your account deletes them all." **Suggested answer: yes, as it is.**
 
-  <a id="a36-try"></a>**The try** (15 min, on staff; each build is a real one and uses a free build or credits):
+  <a id="a37-try"></a>**The try** (15 min, on staff; each build is a real one and uses a free build or credits):
   1. On your phone, signed in, ask for a new tool and press Build. When "You can close this page" shows, close the tab at once and lock the phone.
   2. After about five minutes open practicelabmusic.com **on your computer**, on any page. "Your tool … is ready" shows, and the tool is in Your tools, once.
   3. Open it on the phone too: still one tool, and the balance or the number of free builds went down once (Settings › Plan & billing).
@@ -274,6 +275,18 @@ first is one minute. The items about it below only point there. The Google Ads c
   4. Tell a session "turn sign-in links on": it sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker.
   5. On TestFlight 38 or later, signed in with Apple: Library › Build your own on the website. The sheet opens signed in. Then, in the sheet, sign in as another Google account and tap the link again: it asks before switching.
 
+
+<a id="a36"></a>
+
+- [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~5 min left; added 30 December). Built, and on
+  from the moment it lands. What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
+  - Done 30 December: the credits are claimed, in an organization with no payment method, so it can't be charged; the key from that organization's API keys
+    page is stored as the Worker secret `CLAUDE_API_KEY`. Keep auto-reload off and buy no credits there.
+  - **Your yes, 31 December,** by voice, passed on by the main chat, to going live with migration 0027 (two empty tables) and on for everyone: "Yes, it should,
+    but it shouldn't be 30 from any one network. It should be like 10 from any one network." So one network gets at most $10 a month. The
+    [privacy words](plans/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
+  1. **After it lands:** build one tool signed out on practicelabmusic.com. Admin › Money › "Free builds for anyone" and the Console's usage should show the same cost.
+  2. **On 6 January:** look in the Console that new credits came. If they come on another day, tell a session: it changes `POOL_RENEWS_DAY`.
 
 <a id="a31"></a>
 
@@ -475,7 +488,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   1. **Decided 20 December: dropped.** MuScriptor, live for band songs since 20 December, already scores note F1 0.94 on the bass part (band bench), above this model's 74 %, so Bryan dropped it. (Earlier the same day he had chosen a localhost experiment, before hearing that.) **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
   2. **Decided 20 December: a localhost experiment.** Used only when the musician answers "What's playing in this song?" with one guitar alone (today that goes the usual way, Basic Pitch: `templates/song-studio.html`, the band check); bands and MuScriptor untouched. Its own branch, apart from the ongoing Song Studio work; measured on the GuitarSet bench against Basic Pitch; Bryan tests it on localhost and it ships only if it works, and only after the authors answer about the licence. Not started yet. Licence email sent from Bryan's Gmail on 20 December to the two addresses on the GAPS paper (j.x.riley and s.e.dixon at qmul.ac.uk), saying the feature would be free (not behind the paywall); waiting for their reply. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
   3. ~~**A guitar part in Instruments.**~~ **Done 21 December: guitar and piano parts are live, from BS-RoFormer-SW in place of Demucs** (Bryan, after a side-by-side listen; [README](../services/stems/README.md)). Earlier: **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts). **Decided 20 December: skip that measurement.** Bryan: what's live works really well and he doubts the four-part model beats it.
-  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. (a) Leave it. (b) A localhost version you can listen to with your own songs, free (recommended). (c) Build it for release. **Heard 30 December: Bryan chose (b), listened on his Mac and says Dettato sounds better than today's notes.** Not released: the licence question and a timed Modal run, with his OK to the amount, come first. **Dettato's author said yes** (by LinkedIn, as Bryan told a session on 30 December): for free features only, with a credit and a link on the site. So notes from Dettato must stay free: no paywall, paid plan or credits without asking again. The author did not answer the questions about training music, so the stage that names instruments (trained partly on MUSDB18 and IRMAS, non-commercial) is still an open point: measure Dettato without it before a release. **Tsumugi, decided 30 December:** Bryan accepts the risk that its maker doesn't say what music it learned from, and uses it under its MIT licence, on the code and on the model page, without asking first. Ship its copyright and licence notice, and keep MuScriptor ready to take its parts back. **Timed on Modal, 30 December** (Bryan's OK, up to $2; a T4, a temporary app, now stopped; his mix by ear: Dettato for guitar and voice, Tsumugi for keys, tune, bass and drums): a 5-minute song with every part took 190 s of model work, 149 s of it Dettato's two parts and 42 s Tsumugi's four; a 2-minute song with keys, bass and drums took 14 to 20 s. So about 3 to 4 cents and half a cent. The keys and voice note counts matched the Mac's. Not timed: MuScriptor's beat. The live service can't run this mix yet: `services/transcription/app.py` knows only MuScriptor. Other models worth a private try, 30 December: [report](investigations/instrument-transcription-models.md#what-the-mac-should-measure-next).
+  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. **Decided 30 December: (b), a localhost version**, built on `claude/dettato-notes` ([how to open it](../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)). **Your later choice the same day:** Auto uses the best model for each part, and Song Studio's settings may choose another; built on the same branch, on your Mac only. **Your ear, 30 December, on the neo-soul track:** best so far is Dettato for the keys with Tsumugi for the bass and the drums (one song; the page plays notes, so it can't show Tsumugi's shifted bar lines). **Decided the same day:** Tsumugi is Auto's bass on your Mac; before a release its makers must say what music it learned from. **Found 31 December:** [its author has](https://github.com/anime-song/tsumugi/issues/1), and some of it is non-commercial. **Dettato's author said yes** (by LinkedIn, as Bryan told a session on 30 December): for free features only, with a credit and a link on the site. So notes from Dettato must stay free: no paywall, paid plan or credits without asking again. The author did not answer the questions about training music, so the stage that names instruments (trained partly on MUSDB18 and IRMAS, non-commercial) isn't used in the release (measured: nothing lost on a guitar or a voice). **Tsumugi, decided 30 December:** Bryan accepts the risk that its maker doesn't say what music it learned from, and uses it under its MIT licence, on the code and on the model page, without asking first. Ship its copyright and licence notice, and keep MuScriptor ready to take its parts back. **31 December: you said to prepare it for release.** Left for you, in the [release plan](plans/song-studio-transcription.md#release-a-model-for-each-part): (1) ~~with or without Tsumugi~~ **decided: with**, the full Auto mix, built and switched off; (2) ~~the timed run on Modal~~ **done**: a 5-minute song with every part was billed 7.2 cents, a 2-minute one 2.2, so about 200 songs a month in today's budget. **31 December: you said "Go on" at that cost.** (3) ~~whose drums~~ **MuScriptor's, by our tests** (it can be switched back); (4) ~~your yes~~ **your go-ahead, 31 December about noon**, the paid service included. Left for you: try it once it is live. No messages to the makers are needed. Other models worth a private try, 30 December: [report](investigations/instrument-transcription-models.md#what-the-mac-should-measure-next).
 
 <a id="e27"></a>
 

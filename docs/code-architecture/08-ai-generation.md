@@ -83,6 +83,12 @@ The shared pool Practice Lab pays for is capped (`LAUNCH_CAP_USD`, then `MONTHLY
 
 `GET /free/offer` is public and describes the allowance and the packs, for the pricing page. `GET /free/status` is signed-in and reports what this account has left.
 
+### The monthly pool
+
+While `POOL_LIVE` is "true", a build is offered first to a monthly pool paid with Anthropic credits, for anyone with a valid App Check token
+(`apps/worker/src/build-pool/`, tables `pool_runs` and `pool_stop`). When it can't pay, the same request goes on by the rules above.
+[How it works](../plans/monthly-build-pool.md).
+
 ### Run recovery
 
 The Worker stores the run (`free_runs`, and `run_results` for a short time). The page can disconnect. Coming back calls `GET /free/run/:id` and continues the stream. Cancel is explicit. Closing the laptop is not cancel.

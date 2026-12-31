@@ -54,6 +54,8 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 - **A refund that couldn't be delivered** (`refund.failed`) opens a request too; the credit stays off. Only **Mark
   refunded** closes it, once the money has been sent another way. A dispute
   takes back what the refunds before it left, and a won dispute also clears the shortfall it recorded.
+  Refunding a payment while a bank's inquiry is open (which often settles it) books the credit as refunded, so the inquiry's
+  closing gives back only what wasn't.
 - **Paid credit is spent first (decided 7 December, bug hunt A).** When an account has both purchased and
   granted credit (staff awards, feedback rewards), spending uses the purchased credit first, and only
   purchased credit is refunded. A refund is capped at what was bought, less what was already refunded, less
@@ -271,6 +273,10 @@ and cost and make a decision."
   Options.
 
 ## Free AI is accounts only (8 December 2026)
+
+_One exception, built 30 December, on once it lands: the [monthly pool](../plans/monthly-build-pool.md) pays for a few tool builds a day for
+anyone. The page-help facts, the About FAQ and the build guide no longer say that every free build needs an account; Pricing and
+"How free AI works" change only while it is on._
 
 Bryan: "you need to log in to get the two free uses." The signed-out visitor trial build is removed
 (Worker: no `visitor:` uids, no `VISITOR_TIER` / `VISITOR_DAILY_BUILDS`; app: no "one free build to

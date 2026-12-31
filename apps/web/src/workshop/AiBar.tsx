@@ -35,6 +35,8 @@ export interface GenerationState extends AiProgressState {
   /** The Worker can stop the free run that's already going and start this one. */
   replaceable?: boolean;
   summary?: string;
+  /** Nothing went wrong, but it can't go on for free (a fix the month's pool can't pay for). */
+  notice?: string;
   usage?: GenerateUsage;
   /** What the finished build cost (hosted builds, from the Worker after settling). */
   cost?: RunCost;
@@ -334,6 +336,9 @@ export function AiBar(props: AiBarProps) {
             onContinue={props.onContinue}
             onDiscard={props.onDiscardPaused}
           />
+        )}
+        {!state.busy && state.notice && (
+          <Notice data-testid="ai-notice">{state.notice}</Notice>
         )}
         {!state.busy && !state.error && state.summary && (
           <Notice tone="good">{state.summary}</Notice>

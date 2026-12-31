@@ -89,6 +89,7 @@ async function hosted(
     t.request("/free/generate", {
       user: "ann",
       replace,
+      appCheck: true,
       body: {
         mode: "create",
         prompt: "a drone",
@@ -328,6 +329,179 @@ describe("a build whose page may close", () => {
   }, 15_000);
 });
 
+describe("a build the monthly pool pays for", () => {
+  const poolRows = async (t: Awaited<ReturnType<typeof hosted>>) =>
+    (
+      await t.db
+        .prepare("SELECT cost_micro AS cost, ok, error FROM pool_runs")
+        .bind()
+        .all<{ cost: number | null; ok: number | null; error: string | null }>()
+    ).results;
+  const nothingElsePaid = async (t: Awaited<ReturnType<typeof hosted>>) => {
+    expect(await t.balance()).toBe(FIVE_DOLLARS);
+    expect((await t.ledger.balance("ann")).reservedMicro).toBe(0);
+    expect((await t.store.usage("ann")).builds).toBe(0);
+  };
+
+  it("closed early, it finishes later, waits for any device, and only the pool pays, once", async () => {
+    const pool = heldChat(0.5);
+    const t = await hosted({ pool: { chat: pool.chat } });
+    const response = await t.press();
+    expect(response.status).toBe(200);
+    await pool.asked();
+    await response.body!.cancel();
+    expect(await t.waiting()).toEqual([
+      expect.objectContaining({ runId, status: "running", mode: "create" }),
+    ]);
+    expect((await t.press()).status).toBe(409);
+    await pool.answer();
+    await t.hosts.settled();
+    expect(await t.waiting()).toEqual([
+      expect.objectContaining({ ...KEEP, runId, status: "done", paid: false }),
+    ]);
+    expect(await t.run()).toMatchObject({
+      status: "done",
+      charged: false,
+      event: { type: "tool", cost: { paid: false } },
+    });
+    expect(pool.calls).toHaveLength(1);
+    expect(t.model.calls).toHaveLength(0);
+    expect(await poolRows(t)).toEqual([{ cost: 500_000, ok: 1, error: null }]);
+    await nothingElsePaid(t);
+    expect(t.hosts.storage(t.name)!.get("run")).toBe("ended");
+  });
+
+  it("an open page is told it may close, and gets its tool", async () => {
+    const pool = heldChat();
+    const t = await hosted({ pool: { chat: pool.chat } });
+    const [response] = await Promise.all([t.press(), pool.answer()]);
+    const events = await eventsOf(response);
+    expect(events[0]).toEqual({ type: "hosted" });
+    expect(events.at(-1)).toMatchObject({ type: "tool" });
+  });
+
+  it("cancelled after the page closed, it stops at once", async () => {
+    const pool = heldChat();
+    const t = await hosted({ pool: { chat: pool.chat } });
+    const response = await t.press();
+    await pool.asked();
+    await response.body!.cancel();
+    const started = Date.now();
+    await t.post(`/free/run/${runId}/cancel`);
+    await t.hosts.settled();
+    expect(Date.now() - started).toBeLessThan(3_000);
+    expect(await t.run()).toMatchObject({
+      status: "failed",
+      code: "cancelled",
+    });
+    expect(await t.waiting()).toEqual([]);
+    expect(t.model.calls).toHaveLength(0);
+    await nothingElsePaid(t);
+  });
+
+  it.each(["free", "credits"] as const)(
+    "when the pool fails after the page closed, the account's own rules finish it, paid for once (%s)",
+    async (payer) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      let fail = () => {};
+      const asked: CompletionRequest[] = [];
+      const chat: ChatModel = {
+        complete: (request) =>
+          new Promise((_resolve, reject) => {
+            asked.push(request);
+            fail = () => reject(new Error("fetch failed"));
+          }),
+      };
+      const t = await hosted({ pool: { chat } });
+      // The pool only takes a build on credits that asks for no more than it gives.
+      const response = await t.press(
+        payer === "credits" ? { payWith: "credits", autoModel: true } : {},
+      );
+      await vi.waitFor(() => expect(asked).toHaveLength(1));
+      await response.body!.cancel();
+      const failing = setInterval(() => fail(), 5);
+      await t.model.answer();
+      clearInterval(failing);
+      const more = setInterval(() => void t.model.answer(), 5);
+      await t.hosts.settled();
+      clearInterval(more);
+      expect(await t.run()).toMatchObject({
+        status: "done",
+        event: { type: "tool" },
+      });
+      expect(await t.waiting()).toEqual([
+        expect.objectContaining({ ...KEEP, runId, status: "done" }),
+      ]);
+      expect(await poolRows(t)).toEqual([expect.objectContaining({ ok: 0 })]);
+      expect((await t.ledger.balance("ann")).reservedMicro).toBe(0);
+      const spent = FIVE_DOLLARS - (await t.balance());
+      expect(spent).toBe(
+        payer === "credits" ? 100_000 * t.model.calls.length : 0,
+      );
+      expect((await t.store.usage("ann")).builds).toBe(
+        payer === "free" ? 1 : 0,
+      );
+      expect(t.hosts.storage(t.name)!.get("run")).toBe("ended");
+      log.mockRestore();
+    },
+  );
+
+  it("dying half-way says so, never builds again, and goes on counting in full in the pool", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const pool = heldChat();
+    const t = await hosted({ pool: { chat: pool.chat } });
+    const response = await t.press();
+    await pool.asked();
+    await response.body!.cancel();
+    t.hosts.restart(t.name);
+    t.setClock(new Date(t.now() + HOST_CHECK_MS));
+    await t.hosts.ring(t.name);
+    expect(await t.run()).toMatchObject({
+      status: "failed",
+      code: "interrupted",
+      charged: false,
+    });
+    expect(await poolRows(t)).toEqual([{ cost: null, ok: null, error: null }]);
+    expect(pool.calls).toHaveLength(1);
+    expect((await t.press()).status).toBe(409);
+    await nothingElsePaid(t);
+    log.mockRestore();
+  });
+
+  it("without an account it runs as it did: not handed over, not listed, and never told it may close", async () => {
+    const pool = heldChat();
+    const t = await hosted({ pool: { chat: pool.chat } });
+    const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const ask = (path: string, body?: object) =>
+      t.request(path, { appCheck: true, ...(body ? { body } : {}) });
+    const [response] = await Promise.all([
+      ask("/free/generate", {
+        mode: "create",
+        prompt: "a drone",
+        device: "browser-0000000001",
+        runId: id,
+        keep: KEEP,
+      }),
+      pool.answer(),
+    ]);
+    const events = await eventsOf(response);
+    expect(events.map((e) => e.type)).not.toContain("hosted");
+    expect(events.at(-1)).toMatchObject({ type: "tool" });
+    expect(t.hosts.alarms.size).toBe(0);
+    const { results } = await t.db
+      .prepare("SELECT uid, keep FROM run_results")
+      .bind()
+      .all();
+    expect(results).toEqual([{ uid: "visitor", keep: null }]);
+    expect((await ask("/free/builds")).status).toBe(401);
+    // Nobody can mark or hide it either.
+    await ask(`/free/run/${id}/seen`, {});
+    const kept = (await (await ask(`/free/run/${id}`)).json()) as RunStatus;
+    expect(kept).toMatchObject({ status: "done" });
+    expect(kept).not.toHaveProperty("saved");
+  });
+});
+
 describe("the setting and what is left behind", () => {
   it("off, or for staff only, builds run as they did", async () => {
     const namespace = {
@@ -343,6 +517,8 @@ describe("the setting and what is left behind", () => {
     ]);
     expect([on("staff", "bry"), on("staff", "ann")]).toEqual([true, false]);
     expect(on("everyone", "ann")).toBe(true);
+    // Nobody could find a build again that was made without an account.
+    expect(on("everyone", "")).toBe(false);
 
     const t = await hosted({ background: false });
     const [response] = await Promise.all([t.press(), t.model.answer()]);

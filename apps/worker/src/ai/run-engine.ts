@@ -110,7 +110,7 @@ const OUR_PROBLEM =
 const SLOT_CHECK_MS = 1_000;
 
 /** A page that has read nothing for this long (a phone asleep) no longer holds up its own run. */
-const STALLED_PAGE_MS = 10_000;
+export const STALLED_PAGE_MS = 10_000;
 
 /** Sent to the request that lost its slot because a newer one started. */
 const REPLACED_MESSAGE = "Stopped because a newer request started.";
@@ -224,6 +224,17 @@ function metered(chat: ChatModel, limits?: RunLimits) {
   };
   return { model, totals };
 }
+
+/** The answer to a request that needs an account. */
+export const SIGNED_OUT = {
+  error: REFUSALS.signed_out.message({
+    kind: "build",
+    limit: 0,
+    model: "",
+    resetsAt: "",
+  }),
+  code: "signed_out",
+};
 
 export function createRunEngine({
   deps,

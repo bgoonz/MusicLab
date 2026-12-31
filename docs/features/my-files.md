@@ -78,11 +78,11 @@ The toast after a save says where the file went, with **Show** (opens My files a
 - `myFilesHere()` (`files/flags.ts`) decides whether the entries show. It answers at once, from the plugins the native side lists
   before the page's code runs, so no entry comes late and moves the others.
 - `FOR_EVERY_ACCOUNT` (`files/connect/cloud-name.ts`) is what a visitor is told an account can connect. `cloud-name.test.ts` fails when it
-  differs from the `..._EVERYONE` settings in `apps/worker/wrangler.toml`: when Dropbox goes to everyone, add it there too.
+  differs from the `..._EVERYONE` settings in `apps/worker/wrangler.toml`: change both together.
 - The tab bar measures its labels and shrinks them all alike when a language or text size needs it (`useLabelFit`, `app/frame/TabBar.tsx`).
 - `files/store.ts` is the interface. It has two backings: `directory-store.ts` (a File System Access handle)
   and `native-store.ts` (`FileLibraryPlugin.swift`). Both check every name, so a path can't leave My files.
-- Opening: `files/opening/pick.tsx` (`PickFileDialog`, `usePickFile` for tools, `FromMyFiles` for pages) and
+- Opening: `files/opening/pick.tsx` (`usePickFile` for tools, `FromMyFiles` for pages; the dialog itself, `pick-dialog.tsx`, loads once the page is quiet) and
   `files/opening/eligible.ts`; matching is `acceptsFile` in `packages/protocol/src/storage/file-pick.ts`. Pass the same
   `accept` constant to your `<input type="file">` and to `FromMyFiles`; never a separate list. Tools: the
   SDK's `lab.files` (`packages/sdk/src/saving/files.ts`) and the `file.pick` request (`sandbox/controller.ts`).
@@ -116,8 +116,8 @@ The toast after a save says where the file went, with **Show** (opens My files a
   We ask for it on connecting. Where it wasn't given and files have waited 10 seconds to go up, My files says to keep the page open
   (`useMayBeCleared` in `files/connect/DriveBar.tsx`).
 - Sync with the musician's Google Drive or Dropbox, one at a time: `files/sync/`, for every account on the website and in the iPhone app, not on
-  Android (`driveHere` in `files/flags.ts`). The Worker decides what is offered: Drive is on for the website (`CLOUD_SYNC`), Dropbox
-  (`CLOUD_SYNC_DROPBOX`) there for staff only, once its key and secret are set, and the iPhone app ("ios" in either) is still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the
+  Android (`driveHere` in `files/flags.ts`). The Worker decides what is offered: Drive (`CLOUD_SYNC`) and Dropbox
+  (`CLOUD_SYNC_DROPBOX`) are on for every account on the website, and the iPhone app ("ios" in either) is still off. For the app, `native/cloud-sync.ts` and `CloudSyncPlugin.swift` do the
   sign-in window and mobile data.
   `FilesSync.tsx` starts `sync/drive-files.ts`, which follows the signed-in account and hands `location.ts` a synced
   store. Without a picked folder that is the browser's private folder (state "cloud"). A copy there is only removed

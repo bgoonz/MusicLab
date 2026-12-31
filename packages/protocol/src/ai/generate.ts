@@ -17,6 +17,9 @@ export type PayWith = (typeof PAY_WITH)[number];
  */
 export const RunIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 
+/** This browser's random id, sent signed out: the monthly pool counts builds by it (POST /free/pool, /free/generate). */
+export const DeviceIdSchema = z.string().regex(/^[\w-]{16,64}$/);
+
 /** What GET /free/run/:id answers. `event` is the request's final event (the tool, notes or plan). */
 export interface RunStatus {
   status: "running" | "done" | "failed" | "unknown";
@@ -178,6 +181,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
     keep,
+    device: DeviceIdSchema.optional(),
     /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
     resume: RunIdSchema.optional(),
   }),
@@ -198,6 +202,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
     keep,
+    device: DeviceIdSchema.optional(),
     /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
     resume: RunIdSchema.optional(),
   }),
@@ -220,6 +225,7 @@ export const GenerateRequestSchema = z.discriminatedUnion("mode", [
     autoModel: z.boolean().optional(),
     runId: RunIdSchema.optional(),
     keep,
+    device: DeviceIdSchema.optional(),
     /** Carry on from a paid request of yours that ran out of credits partway (its run id). */
     resume: RunIdSchema.optional(),
   }),
@@ -344,9 +350,15 @@ export interface FreeOffer {
   };
   /**
    * Song Studio can have MuScriptor write each instrument the musician names (20 December 2026): free for
-   * everyone up to a monthly budget, `perDay` songs a day each. Absent: songs are written the usual way.
+   * everyone up to a monthly budget, `perDay` songs a day each. Absent: songs are written the usual way. `parts`: the
+   * service takes a separated song as its six parts, a model for each.
    */
-  notes?: { perDay: number };
+  notes?: { perDay: number; parts?: boolean };
+  /**
+   * The monthly pool of free builds is switched on: anyone may build, signed in or not, up to `perDay` a day while
+   * it lasts. The same whether or not it has money now, which POST /free/pool says.
+   */
+  pool?: { perDay: number };
 }
 
 /** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */

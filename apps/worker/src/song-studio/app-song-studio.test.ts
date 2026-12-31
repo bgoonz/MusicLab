@@ -78,6 +78,41 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
     return { ...t, call, ticket, status, report };
   }
 
+  it("says the service takes a separated song's six parts only when it is switched on", async () => {
+    const offer = async (options: Parameters<typeof setup>[0]) =>
+      (
+        (await (
+          await setup(options).app.request("/free/offer")
+        ).json()) as FreeOffer
+      ).notes;
+    expect(await offer({ notes: {} })).toEqual({ perDay: 3 });
+    expect(await offer({ notes: {}, notesParts: true })).toEqual({
+      perDay: 3,
+      parts: true,
+    });
+    const on = (value?: string) =>
+      readConfig({ FIREBASE_PROJECT_ID: "p", NOTES_PARTS: value }).notesParts;
+    expect([on(), on("0"), on("1")]).toEqual([false, false, true]);
+  });
+
+  it("counts fewer songs in the same budget once each part has its own model", () => {
+    const songs = (parts?: string, cost?: string) => {
+      const { notes } = readConfig({
+        FIREBASE_PROJECT_ID: "p",
+        NOTES_MONTHLY_MAX: "2000",
+        NOTES_DAILY_MAX: "200",
+        NOTES_PARTS: parts,
+        NOTES_PARTS_COST: cost,
+      });
+      return [notes.monthly, notes.daily, notes.perDay];
+    };
+    expect(songs()).toEqual([2000, 200, 15]);
+    expect(songs("1")).toEqual([181, 18, 15]);
+    expect(songs("1", "3")).toEqual([666, 66, 15]);
+    // It can only make the budget smaller.
+    expect(songs("1", "0.5")).toEqual([2000, 200, 15]);
+  });
+
   it("is not offered until the service is set up, and says so in the public offer once it is", async () => {
     const off = setup();
     expect(

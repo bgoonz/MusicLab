@@ -371,7 +371,11 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
 - **Who gets it:** everyone, signed in or not, free up to a monthly budget (`NOTES_MONTHLY_MAX` songs, the Worker's
   `notes.ts`), with brakes: songs a day for everyone together, per account or browser, and per network. When the
   Worker says no, the song is written the usual way and the status says why. A development build can use MuScriptor
-  on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`).
+  on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`), and there Settings has **Who writes each
+  part**: Auto, or another model ([how](../../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
+- **A model for each part of a separated song** (31 December 2026, only while the Worker has `NOTES_PARTS = "1"`): Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor
+  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as eleven: 181 a month, 18 a day.
+  [Why these, the licences and the cost](../plans/song-studio-transcription.md#release-a-model-for-each-part); [off again](../rollback.md#notes-models).
 - **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
   (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 15 per account or signed-out browser
   (`NOTES_PER_DAY`) and 30 per network signed out (`NOTES_NETWORK_DAILY`). Each ticket is a row in D1 `notes_uses`

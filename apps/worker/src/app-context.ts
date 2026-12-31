@@ -1,5 +1,6 @@
 import type { ReportAlertDeps } from "./community/report-alert";
 import type { StemsLimits, StemsUses } from "./song-studio/stems";
+import type { PoolStore } from "./build-pool/store";
 import type { NotesLimits, NotesUses } from "./song-studio/notes";
 import type { DrawOutcome, PictureUses } from "./pictures/picture";
 import type { DocsLibrary } from "./admin/docs-library";
@@ -12,8 +13,15 @@ import {
 import type { BuildCallStore } from "./ai/build-calls";
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { VerifiedUser, VerifyAppCheck, VerifyToken } from "./accounts/auth";
-import type { WelcomeConfig, WelcomeEmailStore } from "./accounts/welcome-email";
+import type {
+  VerifiedUser,
+  VerifyAppCheck,
+  VerifyToken,
+} from "./accounts/auth";
+import type {
+  WelcomeConfig,
+  WelcomeEmailStore,
+} from "./accounts/welcome-email";
 import type { ModerationUses } from "./community/moderation-uses";
 import type { FreeConfig } from "./config";
 import type { FreeStore } from "./ai/store";
@@ -75,7 +83,14 @@ export interface FreeAppDeps {
     secret: string;
     uses: NotesUses;
     limits: NotesLimits;
+    /** The service takes a separated song's six parts (NOTES_PARTS). */
+    parts?: boolean;
   };
+  /**
+   * The monthly pool of free builds (build-pool/): Anthropic with CLAUDE_API_KEY, its books, and what people and
+   * networks are hashed with. Absent unless it's switched on with a key and a renewal day.
+   */
+  pool?: { chat: ChatModel; store: PoolStore; hashKey: string };
   /** Drawn pictures of the tools people build (picture.ts); absent, or a monthly cap of 0, turns them off. */
   pictures?: {
     uses: PictureUses;
@@ -146,7 +161,11 @@ export interface FreeAppDeps {
   reportAlert?: ReportAlertDeps;
 }
 
-export type Env = { Variables: { uid: string; user: VerifiedUser } };
+export type Env = {
+  /** Set only by the Worker itself, on a request the monthly pool passed on (routes/ai.ts), so it doesn't come back. */
+  Bindings: { withoutPool?: true };
+  Variables: { uid: string; user: VerifiedUser };
+};
 
 export const APP_CHECK_FAILED =
   "This request couldn't be confirmed as coming from the Practice Lab app. Reload the page and try again.";

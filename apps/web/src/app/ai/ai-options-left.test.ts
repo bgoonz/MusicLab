@@ -28,6 +28,9 @@ vi.mock("./ai", () => ({
   },
   useModels: () => [],
 }));
+vi.mock("../services", () => ({
+  useServices: () => ({ user: { isGuest: false } }),
+}));
 vi.mock("../settings/settings", () => ({
   useUserSettings: () => ({ settings: {}, update: () => {} }),
 }));
