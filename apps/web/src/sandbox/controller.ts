@@ -36,6 +36,7 @@ import {
   type TakesState,
   type MediaControl,
   type MediaOffer,
+  type MediaPartModels,
   type MediaState,
   type Video,
   type VideoControl,
@@ -300,6 +301,10 @@ export interface SandboxOptions {
    * the tool's page loads still counts.
    */
   partsMedia?: boolean | (() => boolean);
+  /** With partsMedia: the models offered for a separated song's parts, asked when the tool starts (local-parts.ts). */
+  mediaModels?: () => readonly MediaPartModels[];
+  /** With partsMedia: who writes the notes, when it isn't MuScriptor alone (hosted-parts.ts, NOTES_BY). */
+  mediaNotesBy?: () => string | null;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -592,7 +597,17 @@ export class SandboxController {
       mediaOpen: true,
       ...(this.#options.mediaLink ? { mediaLink: true } : {}),
       ...(this.#options.transcribeMedia ? { mediaLines: true } : {}),
-      ...(this.#hearsParts() ? { mediaParts: true } : {}),
+      ...(this.#hearsParts()
+        ? {
+            mediaParts: true,
+            ...(this.#options.mediaModels?.().length
+              ? { mediaModels: [...this.#options.mediaModels()] }
+              : {}),
+            ...(this.#options.mediaNotesBy?.()
+              ? { mediaNotesBy: this.#options.mediaNotesBy()! }
+              : {}),
+          }
+        : {}),
       ...(this.#options.openPassage ? { pickPassage: true } : {}),
       ...(this.#options.pickFile?.available() ? { myFiles: true } : {}),
       // Headset and lock-screen Play and Stop through the browser (pass 3 H2); the phone app has its own.
@@ -756,7 +771,11 @@ export class SandboxController {
     if (this.#partsTold || !this.#ready || !this.#hearsParts()) return;
     if (this.#status !== "running" && this.#status !== "booting") return;
     this.#partsTold = true;
-    this.#post({ type: "input", event: { kind: "media-parts" } });
+    const notesBy = this.#options.mediaNotesBy?.();
+    this.#post({
+      type: "input",
+      event: { kind: "media-parts", ...(notesBy ? { notesBy } : {}) },
+    });
   }
 
   /**
