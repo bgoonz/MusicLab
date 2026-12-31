@@ -849,7 +849,9 @@ export class SyncEngine {
   async #push(): Promise<boolean> {
     const now = this.#now();
     const ready = (await this.#options.index.all())
-      .filter((record) => isWaiting(record) && record.retryAt <= now)
+      .filter(isWaiting)
+      // Later than any wait is a time from a clock that was wrong.
+      .filter(({ retryAt }) => retryAt <= now || retryAt > now + RETRY_MOST_MS)
       .sort((a, b) => (a.local?.size ?? 0) - (b.local?.size ?? 0));
     let surprised = false;
     const attempt = async (
