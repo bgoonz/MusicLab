@@ -370,6 +370,28 @@ describe("key signatures", () => {
       if (count(r) !== count(p)) expect(text).toContain(sig(count(p)));
     }
   });
+  it("speaks in the note names chosen, as the answer above it does", () => {
+    const names = "german" as const;
+    expect(hint.key("Bb", "B", { names })).toBe(
+      "B major has 2 flats; H major has 5 sharps.",
+    );
+    expect(hint.key("Eb", "C minor", { names })).toBe(
+      "Es major and C minor share 3 flats: Es major is the relative major.",
+    );
+    expect(
+      hint.chord(
+        { root: "Bb", quality: "" },
+        { root: "B", quality: "" },
+        { names },
+      ),
+    ).toBe("The root is B, not H.");
+    expect(hint.chord("G/B", "G", { names })).toBe(
+      "The 3rd (H) is in the bass: 1st inversion, not root position.",
+    );
+    expect(hint.scale("F# major", "C major", { names: "solfege" })).toBe(
+      "The tonic, the note it starts and ends on, is Fa♯, not Do.",
+    );
+  });
   it("every pair of signatures, 7 flats to 7 sharps (key signature writer, cards)", () => {
     const counts = Array.from({ length: 15 }, (_, i) => i - 7);
     for (const [r, p] of pairs(counts)) {

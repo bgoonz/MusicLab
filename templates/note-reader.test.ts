@@ -290,3 +290,35 @@ describe("Staff Reader: a challenge's best", () => {
     },
   );
 });
+
+it("Staff Reader, Notes: the microphone is heard at the pitch the instrument reads", () => {
+  /** What is marked when `sounding` is held on an instrument that reads in `reads`. */
+  const heard = (reads: string, sounding: string) => {
+    let onPitch = (_: object) => {};
+    const answer = vi.fn();
+    runScript(
+      `${cutScript(FILE, "const READS_UP =")} ${cutScript(FILE, "lab.mic.onPitch(")}`,
+      {
+        lab: { mic: { onPitch: (hear: typeof onPitch) => (onPitch = hear) } },
+        usesMic: () => true,
+        select: { reads: { value: reads } },
+        lastReading: 0,
+        steady: 0,
+        heard: null,
+        held: null,
+        acceptAfter: 0,
+        answer,
+      },
+    );
+    for (let i = 0; i < 6; i++) onPitch({ midi: theory.Note.midi(sounding) });
+    expect(answer).toHaveBeenCalledTimes(1);
+    return theory.Note.fromMidi(answer.mock.lastCall![0]);
+  };
+  // Each player fingers the C5 on the staff.
+  expect(heard("C", "C5")).toBe("C5");
+  expect(heard("Bb", "Bb4")).toBe("C5");
+  expect(heard("Bb-tenor", "Bb3")).toBe("C5");
+  expect(heard("Eb", "Eb4")).toBe("C5");
+  expect(heard("Eb-baritone", "Eb3")).toBe("C5");
+  expect(heard("F", "F4")).toBe("C5");
+});

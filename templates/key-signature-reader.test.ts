@@ -112,3 +112,23 @@ it("Key Signatures: a challenge with nothing right is no best", () => {
   expect(ended(0)).toEqual([false, undefined]);
   expect(ended(1)).toEqual([true, { right: 1 }]);
 });
+
+it("the line under a wrong answer names keys as the answer does", () => {
+  const key = vi.fn(() => "");
+  runScript(
+    `${cutScript(FILE, "function check() {", "function readMode(")} check();`,
+    {
+      current: { signature: { major: "Bb", minor: "G" }, way: "major" },
+      asks: () => ["major"],
+      picks: { major: "B" },
+      rowButtons: () => [],
+      $: (id: string) => standIn(id === "names" ? { value: "german" } : {}),
+      matchMedia: () => ({ matches: false }),
+      showPairHint: (make: () => string) => make(),
+      lab: { theory: { hint: { key } } },
+      attempts: 0,
+      streak: 0,
+    },
+  );
+  expect(key).toHaveBeenCalledWith("Bb", "B", { names: "german" });
+});
