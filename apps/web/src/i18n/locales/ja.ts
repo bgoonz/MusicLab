@@ -1356,15 +1356,12 @@ const catalog: Catalog = {
   "So you don't have to connect again each time, our server keeps an encrypted key for the connection. With it we keep your account ID, scrambled codes that stand for the connection and your Google account, when you connected, and when and how often it was last used, but not your Google email address or your files' names. A note of each time you press Connect is deleted within two days.": "毎回接続し直さなくて済むように、私たちのサーバーは接続用の鍵を暗号化して保管します。あわせて、アカウント ID、接続と Google アカウントを表す判読できないコード、接続した日時、接続が最近いつ、どのくらいの頻度で使われたかを保管しますが、Google のメールアドレスやファイル名は保管しません。「接続」を押すたびに残る記録は、2日以内に削除されます。",
   "If you haven't picked a folder on your computer, your browser keeps a copy of the files too; signing out removes the ones that are safely in your Drive. You can disconnect at any time in My files: we delete the key and ask Google to cancel it, and your files stay where they are. Deleting your account also deletes the key and leaves the files in your Drive. A key nobody has used for six months is deleted too.": "パソコンのフォルダーを選んでいない場合は、ブラウザにもファイルのコピーが残ります。サインアウトすると、ドライブに確実に保存されているものはブラウザから削除されます。接続はマイファイルでいつでも解除できます。解除すると、私たちは鍵を削除し、Google に無効化を依頼します。ファイルは今ある場所にそのまま残ります。Practice Lab のアカウントを削除すると鍵も削除されますが、ファイルはドライブに残ります。6か月間使われなかった鍵も削除されます。",
   "Sent to an AI provider": "AI プロバイダーに送られるもの",
-  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。",
   "Sent from Song Studio": "Song Studio から送られるもの",
   "A song you open in [Song Studio](/practice/song-chords-tempo-key-score) is played and analysed on your device. If you ask it to separate the instruments, or to write each instrument apart, that recording is sent to our processing service (Modal) for that one job. The service keeps no copy: the recording is deleted when the job is done.": "[Song Studio](/practice/song-chords-tempo-key-score) で開いた曲は、お使いのデバイスで再生・解析されます。楽器の分離や、楽器ごとの採譜を頼むと、その録音はその作業のためだけに処理サービス（Modal）へ送られます。サービスにコピーは残りません。録音は作業が終わると削除されます。",
   "Public": "公開されるもの",
-  "Only what you publish to the community, and ratings and reviews you write, are public.": "公開されるのは、コミュニティに公開したものと、自分が書いた評価とレビューだけです。",
   "Inside tools": "ツールの中",
   "Tools run in a locked-down sandbox on a separate site. They can't reach the network, your account, your key or your other tools. A tool that listens gets pitch, timing and level from the app, never raw audio; MIDI notes stay on this device.": "ツールは別サイトの閉じたサンドボックスで動きます。ネットワーク、アカウント、キー、ほかのツールにはアクセスできません。音を聞くツールがアプリから受け取るのは音の高さ、タイミング、音量だけで、生の音声は渡りません。MIDI の音はこの端末にとどまります。",
   "Removing it": "削除するには",
-  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community stay up, without your name. The [privacy policy](/privacy) has the details.": "[設定 → あなたのデータ](/settings)では、すべてのエクスポート、ツール・レッスン・ルーティンの一括削除、ログイン前にこのブラウザが保存していたデータの消去、すべてを含めたアカウントの削除ができます。コミュニティに公開したツールは名前を外して残ります。詳しくは[プライバシーポリシー](/privacy)をご覧ください。",
   "Developer guide": "開発者ガイド",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "アプリ、サンドボックス、SDK、ストレージ、Firebase、OpenRouter のつながり。",
 
@@ -1429,7 +1426,6 @@ const catalog: Catalog = {
   // library/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "「{title}」を復元できませんでした。",
   "Delete \"{title}\" for good?": "「{title}」を完全に削除しますか？",
-  "It and what it saved are deleted now, not in {count} days. This can't be undone.": "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。",
   "Delete for good": "完全に削除",
   "Recently deleted didn't load.": "最近削除したものを読み込めませんでした。",
   "Recently deleted": "最近削除したもの",
@@ -2540,6 +2536,20 @@ const catalog: Catalog = {
   // templates/vocal-warm-ups.html
   "For singers: sirens, five-note scales and lip trills played in your own comfortable range, moving up a half step at a time to the top and back down.": "歌う人のために：サイレン、5音のスケール、リップロールを、自分の楽な音域で、半音ずつ上がって頂点まで行き、また下りてきます。",
   "Choose your voice, or press Find my range and sing an easy low note, then an easy high one. Pick an exercise and press Start: you hear the key and the pattern, then sing it back, or sing along with the piano. The key moves up a half step each time to the top of your range, then back down. The arrows beside the key take you lower or higher. Never push: if a key feels strained, go lower or stop.": "声の種類を選ぶか、「Find my range」を押して、楽に出る低い音、次に楽に出る高い音を歌います。練習を選んで「Start」を押すと、キーとパターンが流れます。そのあとに歌うか、ピアノと一緒に歌います。キーは毎回半音ずつ上がり、音域の一番上まで行くと下がっていきます。キーの横の矢印で低いキーや高いキーに移れます。無理は禁物です。きつく感じたら、キーを下げるか休みましょう。",
+  "When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.": "ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。また、接続が切れてもブラウザが受け取れるよう、できあがった結果を最長 2 日間保管します。",
+  "Only what you publish to the community, your public profile, posts and comments if you make them, and ratings and reviews you write, are public.": "公開されるのは、コミュニティに公開したもの、公開プロフィール、投稿やコメント（書いた場合）、自分が書いた評価とレビューだけです。",
+  "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[設定 → あなたのデータ](/settings)では、すべてのエクスポート、ツール・レッスン・ルーティンの一括削除、ログイン前にこのブラウザが保存していたデータの消去、すべてを含めたアカウントの削除ができます。コミュニティに公開したツールと、ほかの人の投稿へのコメントは、名前を外して残ります。詳しくは[プライバシーポリシー](/privacy)をご覧ください。",
+  "It and what it saved are deleted now, not in {count} days. This can't be undone.": { other: "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。" },
+  "This device's clock is wrong. Set its date and time to automatic, then try again.": "この端末の時計がずれています。日付と時刻を自動設定にして、もう一度お試しください。",
+  "It wasn't accepted. Check that this device's date and time are right, then try again.": "受け付けられませんでした。この端末の日付と時刻が正しいか確認して、もう一度お試しください。",
+  "This post was deleted, so nothing was saved.": "この投稿は削除されたため、何も保存されませんでした。",
+  "This post was changed in another tab or on another device since you opened it. Copy what you wrote here, then reload the page.": "この投稿は、開いた後に別のタブまたは別の端末で変更されました。ここに書いた内容をコピーしてから、ページを再読み込みしてください。",
+  "Your profile was deleted in another tab or on another device, so nothing was saved. Reload the page to make a new one.": "プロフィールが別のタブまたは別の端末で削除されたため、何も保存されませんでした。新しく作るには、ページを再読み込みしてください。",
+  "This link has expired. Start a new lesson.": "このリンクは期限切れです。新しいレッスンを始めてください。",
+  "This video was removed from your library.": "この動画はライブラリから削除されました。",
+  "This passage was deleted, so nothing was saved.": "このパッセージは削除されたため、何も保存されませんでした。",
+  "Your student gets version {published} of {title}; yours is version {current}. [Publish it again](/t/{id}) to send yours.": "生徒に届くのは {title} のバージョン {published} で、あなたのものはバージョン {current} です。自分のものを送るには、[もう一度公開](/t/{id})してください。",
+  "Changed on {date}": "{date} に変更",
 };
 
 export default catalog;

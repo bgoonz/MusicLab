@@ -1,7 +1,7 @@
 import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { explainError, plainMessage } from "../app/load-state";
-import { sentOrQueued } from "../services/queued-write";
+import { sentOrQueued, stillThere } from "../services/queued-write";
 import { t } from "../i18n";
 import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
@@ -305,6 +305,12 @@ export function ExcerptPicker({
   /** Save the passage, choose it for the tool and close the form. */
   async function keep(passage: Editing) {
     const { from, to } = passage;
+    const stored =
+      passage.mode === "new"
+        ? null
+        : await stillThere(excerpts, passage.record);
+    if (passage.mode !== "new" && !stored)
+      throw new Error(t("This passage was deleted, so nothing was saved."));
     const record =
       passage.mode === "new"
         ? newExcerptRecord("", {
@@ -316,7 +322,7 @@ export function ExcerptPicker({
             to,
           })
         : {
-            ...passage.record,
+            ...(stored ?? passage.record),
             title:
               passage.title.trim().slice(0, 120) || passage.record.pieceTitle,
             from,

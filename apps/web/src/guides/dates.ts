@@ -32,6 +32,6 @@ export const GUIDE_DATES: Record<
   },
   "save-and-share": { published: "2026-12-01", updated: "2026-12-30" },
   "lessons-to-routines": { published: "2026-12-01", updated: "2026-12-30" },
-  "your-data": { published: "2026-12-01", updated: "2026-12-30" },
+  "your-data": { published: "2026-12-01", updated: "2026-12-31" },
   developers: { published: "2026-12-01", updated: "2026-12-30" },
 };
