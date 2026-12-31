@@ -118,16 +118,19 @@ have, got = write({"voice": "muscriptor-song"}, sung=())
 assert not any(i == "voice" for _, i in have) and got["models"]["voice"] == "MuScriptor, whole song"
 assert write()[1]["models"]["voice"] == "MuScriptor, whole song"
 
-# The service (app.py): Dettato and MuScriptor alone, whatever fails, and nothing of the song kept.
-assert set(d.RELEASE.values()) <= {"dettato", "muscriptor", "muscriptor-song"} and set(d.RELEASE) == set(d.AUTO)
+# The service (app.py): nothing of the song kept, and Dettato names no instruments, so the leftover sound isn't filed by them.
 before = list(d.Song.kept)
-have, got = write(auto=d.RELEASE, keep=False)
-assert have == {(40, "electric_bass"), (71, "voice")} | KEYS | GUITAR | TUNE, have
-assert got["drums"] == [{"drum": "snare", "time": 1}] and Notes.asked[-1] == [["electric_bass"], [], ["drums"]]
-assert (72, "voice") in write(auto=d.RELEASE, keep=False, sung=())[0]
-have, got = write(auto=d.RELEASE, keep=False, broken=("dettato",))
+have, got = write(keep=False, names=False)
+assert have == {(41, "electric_bass"), (71, "voice"), (62, "electric_piano"), (56, "clean_electric_guitar")}, have
+have, got = write(keep=False, names=False, broken=("dettato", "tsumugi"))
 assert have == {(40, "electric_bass"), (71, "voice"), (61, "electric_piano"), (55, "clean_electric_guitar"), (90, "flutes")}, have
 assert list(d.Song.kept) == before
+# What it asks for at once, and what MuScriptor writes meanwhile: `write` then asks MuScriptor for nothing more.
+s = d.Song(Notes(), None, "medium", lambda m, p, x, r: FOUND[m, p], np.ones((22050, 6), np.float32), 22050, BAND, keep=False, names=False)
+s.whole_song_voice = lambda delay: [note("voice", 71)]
+assert {(m, p) for m, p, _ in s.others()} == {("dettato", "keys"), ("dettato", "guitar"), ("dettato", "lead"), ("tsumugi", "bass"), ("dettato", "voice")}
+s.meanwhile(); asked = len(Notes.asked); s.write()
+assert len(Notes.asked) == asked
 
 # The same song again: only the model newly chosen runs.
 ran = []

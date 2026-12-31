@@ -1456,6 +1456,7 @@
     "cello",
   ];
   const canName = !!lab.media.canHearParts;
+  const notesBy = lab.media.notesBy || "MuScriptor (Kyutai, Mirelo)";
   let namedTimer = 0;
   /** The instruments ticked, in the list's order. */
   const named = () =>
@@ -1517,7 +1518,7 @@
     set.innerHTML =
       '<h3 id="set-heard-title">Instruments in the song</h3>' +
       '<p class="lab-muted">Each instrument you tick is written on its own staff. Tick none for the usual way. ' +
-      "Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+      `Notes by ${notesBy}.</p>` +
       '<p class="lab-muted" id="heard-sends">With two or more ticked, each change here sends the song to ' +
       "Practice Lab's notes service, which writes the notes and deletes the song straight after.</p>" +
       '<div class="checks" id="heard-instruments"></div>';
@@ -1628,7 +1629,7 @@
       dialog.innerHTML =
         '<h2 id="ask-instruments-title">What\'s playing in this song?</h2>' +
         '<p class="lab-muted">Tick every instrument you hear. Each is written on its own staff, and ' +
-        "knowing them makes the notes much more accurate. Notes by MuScriptor (Kyutai, Mirelo).</p>" +
+        `knowing them makes the notes much more accurate. Notes by ${notesBy}.</p>` +
         '<div class="checks" id="ask-list"></div>' +
         '<p class="lab-muted" id="ask-sends">With two or more ticked, Write it down sends the song to Practice ' +
         "Lab's notes service, which writes the notes and deletes the song straight after. The usual way keeps " +

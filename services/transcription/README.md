@@ -87,10 +87,12 @@ The numbers were measured with BS-RoFormer's parts (services/stems), not Demucs'
 
 ### Its six parts, a model for each (built 31 December 2026, switched off)
 
-`POST /transcribe?instruments=…&parts=bass|vocals|guitar|piano|rest|drums` with a WAV of six channels: Dettato writes the keys, the guitar and
-the tune, MuScriptor the rest (`RELEASE` in `part_models.py`), and MuScriptor any part Dettato fails on. The app sends this only when the Worker's offer says so (`NOTES_PARTS = "1"`),
-so deploy the service first. Before that, Dettato's weights must be on the volume (its `models--kobimusic--…` folders, copied as MuScriptor's were). What is left: [the plan](../../docs/plans/song-studio-transcription.md#release-a-model-for-each-part).
-Test: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) and `test_ticket.py`.
+`POST /transcribe?instruments=…&parts=bass|vocals|guitar|piano|rest|drums` with a WAV of six channels, for `AUTO` in `part_models.py`: `Notes` starts `Tsumugi` (keys, tune, bass,
+drums) and `Dettato` (the guitar; the voice, on a second machine) at once, each on a T4 of its own, writes the voice and the beat itself meanwhile, and joins the parts. Dettato's voice is stopped
+once MuScriptor hears a singer. A model that fails or takes over 4 minutes is replaced by MuScriptor. Dettato runs without its instrument-naming stage (`load_dettato_notes`).
+The app sends six parts only when the Worker's offer says so (`NOTES_PARTS = "1"`), so deploy the service first. The two models' weights are in their images; nothing goes on the volume.
+**These notes stay free:** Dettato's author allows it for free features. What is left: [the plan](../../docs/plans/song-studio-transcription.md#release-a-model-for-each-part).
+Tests: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) and `test_ticket.py`.
 
 ## Changing it, turning it off
 

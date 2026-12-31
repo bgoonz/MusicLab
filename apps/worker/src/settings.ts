@@ -20,6 +20,11 @@ export const FIXED_SETTINGS = {
   // reads this line.
   INDEXNOW_KEY: "fa1fd02abd93888cd65b992868737663",
 
+  // How many ordinary songs one costs with a model for each part (NOTES_PARTS), so how far NOTES_MONTHLY_MAX and
+  // NOTES_DAILY_MAX shrink. 4 is an estimate, 6 cents against 1.5: set it again from the timed run
+  // (docs/plans/song-studio-transcription.md).
+  NOTES_PARTS_COST: "4",
+
   // Held from the free budget while a build runs; the real cost is charged when it ends. A first Opus build
   // measured $0.66 on 2026-11-30, so this holds a little more than that.
   RESERVE_USD: "1",

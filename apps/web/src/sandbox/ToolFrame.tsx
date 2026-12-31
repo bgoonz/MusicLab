@@ -897,6 +897,9 @@ function RunningFrame({
             // service. Any other tool is told there are no parts, and its notes are written on the device.
             const mayHearParts = () =>
               local !== null || onePress() || latest.current.ownTemplate;
+            // Only where a model writes each part: a local server's --trial, or the service once it is offered.
+            const sixParts = () =>
+              local ? kit.localModels().length > 0 : kit.notesTakeSix();
             return {
               transcribeMedia: kit.createMediaTranscriber(
                 () => mediaFile.current,
@@ -907,14 +910,13 @@ function RunningFrame({
                     kit.transcribeSamples(samples, range),
                   parts: hearParts,
                   mayHearParts,
-                  // Only where a model writes each part: a local server's --trial, or the service once it is offered.
-                  sixParts: () =>
-                    local ? kit.localModels().length > 0 : kit.notesTakeSix(),
+                  sixParts,
                   rate: kit.SAMPLE_RATE,
                 },
                 () => mediaStems.current,
               ),
               mediaModels: () => (local ? kit.localModels() : []),
+              mediaNotesBy: () => (sixParts() ? kit.NOTES_BY : null),
               partsMedia: () =>
                 mayHearParts() &&
                 (local !== null || kit.notesOfferedNow() === true),

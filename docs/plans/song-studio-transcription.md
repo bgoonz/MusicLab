@@ -315,60 +315,50 @@ range is sliced. Selecting 20 seconds alone does not bound the decode cost.
 
 ## Release: a model for each part
 
-**31 December 2026. Bryan: "Yes, prepare it", and then to go without Tsumugi.** Built on `claude/dettato-notes` and switched off. Nothing here is live, bought or
-sent. Each step marked Bryan needs his yes.
+**31 December 2026.** Bryan first prepared this without Tsumugi, then decided on the full Auto mix, Tsumugi included (typed to another chat, about 00:56): built on
+`claude/dettato-notes`, switched off for everyone until he has tried it. **He is asked before the Modal service is deployed and before it is turned on.** Not run on Modal yet.
 
-### Which models
+### Which models, and why each may be used
 
-| Model | What its maker allows | What it learned from | For a release |
-| --- | --- | --- | --- |
-| MuScriptor | CC BY-NC 4.0, and Kyutai's permission of 20 December | not the question: permission given | Yes, live now |
-| Dettato | Apache-2.0; its page says ["commercial use is fine"](https://github.com/kobimusic/dettato) | Notes: synthetic sound and Creative Commons recordings. Naming the instruments (its grouper): also MUSDB18 and IRMAS, which are non-commercial | Yes on its maker's word. Ask about the grouper |
-| Tsumugi | MIT | [Its author](https://github.com/anime-song/tsumugi/issues/1): RWC, MAESTRO, PianoVAM, GAPS, FiloBass and more, some non-commercial, and real bass, guitar and vocal recordings | **No, until its author answers.** Someone [asked about a paid app](https://github.com/anime-song/tsumugi/issues/46) on 12 November and has no answer |
+Auto as Bryan chose it by ear (`AUTO` in `services/transcription/part_models.py`): Tsumugi for keys, tune, bass and drums, Dettato for the guitar, MuScriptor on the whole song for the
+voice, with Dettato's voice when MuScriptor hears no singer. If a model fails, is late (4 minutes) or doesn't start, MuScriptor writes its parts.
 
-This is what the makers say, not legal advice: whether a training set's terms reach the model isn't settled.
+| Model | Terms | Conditions we keep |
+| --- | --- | --- |
+| MuScriptor | CC BY-NC 4.0, and Kyutai's permission of 20 December | The credit beside the notes |
+| Dettato | Apache-2.0; its author said yes to free features (Bryan, 31 December) | **These notes stay free.** A credit and a link on the site. Its instrument-naming stage, trained partly on non-commercial sets, isn't used |
+| Tsumugi | MIT; Bryan accepts it without asking its maker, who names [some non-commercial sets](https://github.com/anime-song/tsumugi/issues/1) among what it learned from | Its copyright and licence notice, in `apps/web/public/licences.txt` |
 
-**The release: Dettato for keys, guitar and tune; MuScriptor for voice, bass and drums; Dettato for the voice when MuScriptor hears
-no singer.** Bryan's Auto by ear has Tsumugi for keys, tune, bass and drums, so this is a different sound, which he hasn't heard yet. Mean note F1 of the parts, from the kept answers:
+The credits (About, Sound credits, and beside "Notes by") show once the Worker says `NOTES_PARTS`.
 
-| Songs | Bryan's Auto | The release | The release, with Tsumugi's bass |
-| --- | --- | --- | --- |
-| Real (11; Tsumugi learned from this collection) | 0.666 | 0.654 | 0.662 |
-| Rendered and scores (12) | 0.764 | 0.760 | 0.771 |
-| GuitarSet (24) | 0.893 | 0.925 | 0.930 |
+### What was checked first
 
-It also keeps the drums that set the bar lines today. To hear it on the listening page, **Change one part yourself**: it isn't among either song's ten.
+1. **Tsumugi's drums on a written page: worse than today's.** On the four short band scores, notes written exactly right are 60 % with MuScriptor's drums and 44 % with Tsumugi's, and right bar
+   lines 99 % and 73 %. On 11 real songs the real drum hits sit on the page's grid at 0.87 and 0.81. As hits alone they are about equal or better (real songs 0.79 against 0.77, the four
+   scores 0.69 against 0.84). Bryan chose Tsumugi's by ear before he had these numbers together: **his call before it goes live** (one line of `AUTO`).
+2. **Dettato without its naming stage: nothing lost on a guitar or a voice** by the saved answers: the stage only names the notes, and drops one written twice (47 of 22,252). Without it, notes
+   can't be filed from the leftover sound, which Auto does only for a song with no "other instruments" ticked. On songs that do have a tune, those notes took the keys from
+   0.53 to 0.61 (7 real) and 0.48 to 0.65 (5 rendered, one song's doing); no bench song shows the real case. The service leaves them out. `load_dettato_notes` itself hasn't run yet.
+3. **The time of MuScriptor's beat: not measured.** It needs the Modal run.
 
-### Cost
+### Cost and wait
 
-- **One timed run: at most $2** (Bryan). Both songs on the page, today's way and the proposed way, on a T4 and an L4, twice each: about 40 minutes
-  of each at most. At [Modal's prices](https://modal.com/pricing) on 31 December (T4 $0.54 an hour, L4 $0.74, memory about $0.06) that is about $1. Stop at $2.
-- **A song afterwards: about 2 to 3 cents, against 1 to 2 today.** An estimate from the Mac, where all of Auto takes 1.9 to 2.7 times today's time; the run replaces it.
-- **The monthly budget:** `NOTES_MONTHLY_MAX` is 2000 songs. At 3 cents that is $60, above the $20 limit on the account, so the number of songs is set again after the run.
+- **Estimate for a 5-minute song with every part: 6 to 7 cents, above the 3 to 4 Bryan approved.** That figure was Dettato's and Tsumugi's 190 s alone. MuScriptor's voice and beat add about
+  100 s, and each machine about 25 s to start; MuScriptor's then waits 30 s for the next song, as today. A 2-minute song: about 3 cents. The run replaces these.
+  **If the measured song is above 4 cents, stop and tell Bryan the number first.**
+- All machines start together, so the wait is the longest of them, about 2 minutes instead of 5. Bryan asked for Dettato's voice to run beside its guitar; it is stopped as soon as MuScriptor hears a
+  singer, which saves up to a cent. Starting it only when no singer is heard would save it always and make those songs about 90 s slower.
+- **The monthly budget isn't raised:** with `NOTES_PARTS` on, `NOTES_MONTHLY_MAX` and `NOTES_DAILY_MAX` count each song as `NOTES_PARTS_COST` (4, in `apps/worker/src/settings.ts`): 500 songs a month
+  and 50 a day. Set it again from the run. The $20 limit at Modal stays.
+- **Tests on Modal: about $1.75 left** of Bryan's $2 (about 25 cents used on 30 December, by estimate). Temporary `modal run` only.
+- Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
 
 ### Steps
 
-1. ~~Which models.~~ **Decided 31 December (Bryan): without Tsumugi.** He can still hear it on both songs before it goes live.
-2. Bryan sends the two messages below, or says to send them. Dettato's needn't hold the release; Tsumugi's decides only whether it may join later.
-3. ~~Build.~~ **Built 31 December, switched off.** The service takes the six parts (`parts=`, `RELEASE` in `part_models.py`); the app sends them only when the Worker's
-   offer says `parts`, which is `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`, not set. Tested with a stand-in for Modal (`test_door.py`), not on Modal: Dettato there (torch 2.6,
-   Python 3.12) is untried. Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz, which is what the models read, would take off a quarter.
-4. Bryan's yes, then copy Dettato's weights (113 MB) to the Modal volume and make the timed run (`bench --six`), without deploying; then the bench again on the graphics card's own answers.
-5. Browser tests, credit for Dettato beside MuScriptor's, a rollback row. Then Bryan's yes to going live, in this order: the service, the app, and last the Worker with
-   `NOTES_PARTS = "1"`. Taking that line out again turns it off.
-
-### Messages, not sent
-
-**To Dettato's author** (an issue on their repository):
-
-> Hello, and thank you for Dettato. We'd like to use it in Practice Lab, a commercial music practice app, to write down the guitar, keys and melody of a
-> song a musician opens. That step is free for them, and we'd credit you. Your README says commercial use is fine, and that some of the grouper's training sets carry
-> non-commercial terms. Are you happy for us to use the grouper this way too, or would you rather we ran the pipeline without it?
-
-**To Tsumugi's author** (an issue on their repository):
-
-> Hello, and thank you for Tsumugi. We'd like to use bass_v2, other_v1_5 and drums_v1_5 in Practice Lab, a commercial music practice app, to write down a song
-> a musician opens. That step is free for them, and we'd credit you. Does the MIT licence on the weights cover this, given the training sets you listed in issue #1? If you'd rather we didn't, we won't.
+1. ~~Build.~~ Done, with a stand-in for Modal (`test_door.py`). The two models' public weights are fetched into their images at a fixed version; Tsumugi's are checked by their sums.
+2. The timed run: `bench --six` on the 5-minute song and the 2-minute one, no deploy. Then the drums question and the cost to Bryan.
+3. `load_dettato_notes` against the saved answers on short clips; `npm run checks`; the Song Studio browser tests; a rollback row.
+4. Bryan's yes, then the service, the app, and last the Worker with `NOTES_PARTS = "1"` in `apps/worker/wrangler.toml`. Taking that line out again turns it off.
 
 ## Money and privacy
 

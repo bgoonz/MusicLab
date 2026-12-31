@@ -79,6 +79,8 @@ export function createMedia(
   hearsParts = false,
   /** The models a musician may choose for a separated song's parts (its init's mediaModels). */
   partModels: readonly MediaPartModels[] = [],
+  /** Who writes the notes (its init's mediaNotesBy). */
+  notesBy = "MuScriptor (Kyutai, Mirelo)",
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -352,6 +354,10 @@ export function createMedia(
      */
     get partModels(): readonly MediaPartModels[] {
       return allowed && hearsParts ? partModels : [];
+    },
+    /** Who writes each instrument's notes, to show as their credit; empty where canHearParts is false. */
+    get notesBy(): string {
+      return allowed && hearsParts ? notesBy : "";
     },
     /**
      * What a chord chart needs from the open file, heard by the app: `{ beats, tempo, tuning, chroma,

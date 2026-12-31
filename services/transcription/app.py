@@ -6,8 +6,9 @@ named, with a ticket the Worker signed (apps/worker/src/notes.ts). A separated s
 part with the instruments each holds (`takes=electric_bass|electric_piano,organ|drums`, notes.py): still one song
 and one ticket, about a quarter more GPU time than the whole song. A service from before takes mixes the channels
 back into the song and writes the instruments named, as for any song. It can also come as its six parts
-(`parts=bass|vocals|guitar|piano|rest|drums`), for a model for each part (part_models.py, RELEASE: Dettato beside MuScriptor);
-the app sends those only once the Worker says so (NOTES_PARTS). Two parts, as the separation service has
+(`parts=bass|vocals|guitar|piano|rest|drums`), for a model for each part (part_models.py, AUTO: Dettato and Tsumugi beside
+MuScriptor, each on a GPU of its own, `Dettato` and `Tsumugi` below); the app sends those only once the Worker says so
+(NOTES_PARTS). Two parts, as the separation service has
 (services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
 
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
@@ -51,6 +52,7 @@ import wave
 import modal
 
 import notes
+import model_workers
 import part_models
 
 MAX_SECONDS = notes.MAX_SECONDS
@@ -65,6 +67,9 @@ JOB_SECONDS = 600
 GPU = "T4"
 DTYPE = "float16"
 HUB = "/weights/hub"
+# Dettato and Tsumugi start with the song, while MuScriptor hears it: one not back by then is given up, and MuScriptor writes its part.
+# Measured 30 December 2026 on a 5-minute song: Dettato 81 s a part, Tsumugi 42 s for its four, about 25 s to start.
+OTHERS_SECONDS = 240
 INSTRUMENT = re.compile(r"^[a-z_]{2,32}$")
 
 weights = modal.Volume.from_name("practice-lab-notes-weights")
@@ -78,15 +83,50 @@ gpu_image = (
     .pip_install("torch==2.6.0", "numpy<3", "soundfile>=0.12")
     # The MuScriptor code (MIT) at the commit measured on the Mac (README.md).
     .pip_install("git+https://github.com/muscriptor/muscriptor@2d8f3289cd65b743fb2aee9ce78131214a744ca4")
-    # Dettato (Apache-2.0), the version measured; its weights are on the volume beside MuScriptor's.
-    .pip_install("dettato==2.0.1")
     .env({"HF_HUB_CACHE": HUB, "HF_HUB_OFFLINE": "1"})
+    .add_local_python_source("notes", "part_models", "model_workers")
+)
+
+
+def with_weights(image, repo: str, revision: str, *files: str):
+    """The image with a model's public weights in it, at the revision measured on the Mac."""
+    return image.run_commands(f"hf download {repo} {' '.join(files)} --revision {revision} --cache-dir /models/hub")
+
+
+# The two models beside MuScriptor, as timed on 30 December 2026. Their licences: apps/web/public/licences.txt.
+others_image = modal.Image.debian_slim(python_version="3.12").apt_install("git", "libsndfile1")
+# Dettato (Apache-2.0) without the weights of its instrument-naming and drum stages (model_workers.load_dettato_notes).
+dettato_image = others_image.pip_install("torch==2.8.0", "dettato==2.0.1", "soxr==1.2.0", "soundfile", "numpy<3", "huggingface_hub[cli]")
+for repo, revision in (("kobimusic/dettato", "a0d1e354d282c4ed458b83b287065587979b053e"),
+                       ("kobimusic/dettato-evidence", "5633f28ee330a48bc31bdd3f9f98bb1a71206141")):
+    dettato_image = with_weights(dettato_image, repo, revision, "config.json", "model.safetensors")
+dettato_image = (
+    # Asked for by name, not by revision, so the cache is told which one "main" is.
+    dettato_image.run_commands(
+        "for m in /models/hub/models--*; do mkdir -p $m/refs && ls $m/snapshots | tr -d '\\n' > $m/refs/main; done")
+    .env({"HF_HUB_CACHE": "/models/hub", "HF_HUB_OFFLINE": "1"})
+    .add_local_python_source("notes", "part_models", "model_workers")
+)
+# Tsumugi (MIT): its code at the commit measured, with its licence file, and the three checkpoints Auto uses, checked by their sums.
+TSUMUGI = {"bass_v2": "807eedb409c77a710357d57c9e47d17821c4518db3b09c78d8dabd205a2b604a",
+           "other_v1_5": "e836d5b30a29ad2301726aedb9ae348db927fbb4813359cdfb2e304ba3084501",
+           "drums_v1_5": "65138ad1dd919f33fb0ce56e54c0c23c87deaad6511132d69137cf4901ee9319"}
+tsumugi_image = (
+    others_image.pip_install("torch==2.8.0", "torchaudio==2.8.0", "librosa==0.11.0", "einops==0.8.2", "pretty-midi==0.2.11.post0",
+                             "mido==1.3.3", "soxr==1.2.0", "soundfile", "scipy", "numpy<3", "huggingface_hub[cli]")
+    .run_commands(
+        "git clone https://github.com/anime-song/tsumugi /split/dl/tsumugi-code",
+        "cd /split/dl/tsumugi-code && git checkout f97690a37ee22d6bad0074bd0723cf6587758002",
+        *(f"hf download anime-song/instrument_agnostic_amt best_model_{name}.pth --revision c6ee8a22626cd7185031ee71ce7cea27ec862781 "
+          f"--local-dir /split/dl/tsumugi-weights && echo '{total}  /split/dl/tsumugi-weights/best_model_{name}.pth' | sha256sum -c"
+          for name, total in TSUMUGI.items()))
+    .env({"SPECIALISTS": "/split"})
     .add_local_python_source("notes", "part_models", "model_workers")
 )
 door_image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install("fastapi[standard]")
-    .add_local_python_source("notes", "part_models")
+    .add_local_python_source("notes", "part_models", "model_workers")
 )
 app = modal.App("practice-lab-notes")
 
@@ -168,6 +208,88 @@ PENDING = "pending"
 answers = modal.Dict.from_name("practice-lab-notes-answers", create_if_missing=True)
 
 
+# A machine for each of the two: gone as soon as nothing waits for it, since its idle time is paid too.
+OTHERS = dict(gpu=GPU, memory=8192, timeout=OTHERS_SECONDS, startup_timeout=180, scaledown_window=2, retries=0)
+
+
+def written(run, jobs: list, rate: int) -> dict:
+    """{part: its notes, or {"error"}} for `jobs`, [(part, 16-bit samples)]: a part that fails doesn't take the others with it."""
+    import numpy as np
+
+    out = {}
+    for part, data in jobs:
+        try:
+            out[part] = run(np.frombuffer(data, "<i2").astype("float32") / 32767, rate, part)
+        except Exception as e:  # noqa: BLE001
+            out[part] = {"error": repr(e)}
+    return out
+
+
+@app.cls(image=dettato_image, max_containers=6, **OTHERS)
+class Dettato:
+    """A part of a song to notes. Its guitar and its voice are two calls, so two of these run at once."""
+
+    model = None
+
+    @modal.method()
+    def write(self, jobs: list, rate: int) -> dict:
+        self.model = self.model or model_workers.load_dettato_notes("cuda")  # here, so that failing to load is an answer at once
+        return written(self.model, jobs, rate)
+
+
+@app.cls(image=tsumugi_image, max_containers=3, **OTHERS)
+class Tsumugi:
+    """A song's keys, tune, bass and drums to notes, one after another."""
+
+    model = None
+
+    @modal.method()
+    def write(self, jobs: list, rate: int) -> dict:
+        self.model = self.model or model_workers.load_tsumugi("cuda")
+        return written(self.model, jobs, rate)
+
+
+class Others:
+    """The parts Dettato and Tsumugi write, asked for as soon as the song is here (part_models.Song's `run` is `hear`)."""
+
+    def __init__(self, asked: list, rate: int):
+        import numpy as np
+
+        self.until = time.time() + OTHERS_SECONDS
+        self.calls, together = {}, {}
+        for model, part, samples in asked:
+            data = (np.clip(samples, -1, 1) * 32767).round().astype("<i2").tobytes()
+            # Tsumugi is quick: its parts go together. Each of Dettato's takes a machine of its own.
+            together.setdefault((model, "" if model == "tsumugi" else part), []).append((part, data))
+        for (model, _), jobs in together.items():
+            try:
+                call = (Tsumugi if model == "tsumugi" else Dettato)().write.spawn(jobs, rate)
+            except Exception as e:  # noqa: BLE001
+                call = e
+            for part, _ in jobs:
+                self.calls[model, part] = call
+
+    def hear(self, model: str, part: str, samples, rate: int) -> list:
+        """The part's notes. Raises when they failed or are late: MuScriptor writes the part then."""
+        call = self.calls[model, part]
+        if isinstance(call, Exception):
+            raise call
+        got = call.get(timeout=max(1, self.until - time.time()))[part]
+        if isinstance(got, dict):
+            raise RuntimeError(got["error"])
+        return got
+
+    def stop(self, *which) -> None:
+        """No more paid work on these parts, or on any."""
+        for one in which or list(self.calls):
+            call = self.calls.get(one)
+            if call is not None and not isinstance(call, Exception):
+                try:
+                    call.cancel()
+                except Exception as e:  # noqa: BLE001
+                    print(f"notes: {one} not stopped: {e!r}")
+
+
 @app.cls(
     image=gpu_image,
     gpu=GPU,
@@ -188,27 +310,22 @@ class Notes:
     def load(self):
         self.model = notes.load(notes.SIZE, "cuda", self.dtype or None)
         self.known = set(notes.group_names())
-        self.dettato = None
-
-    def hear(self, model: str, part: str, samples, rate: int) -> list:
-        """Dettato on one part (part_models.Song's `run`), loaded when a song first needs it. Failing, MuScriptor writes the part."""
-        import numpy as np
-
-        if model != "dettato":
-            raise ValueError(f"{model} isn't in this service")
-        if self.dettato is None:
-            import model_workers
-
-            self.dettato = model_workers.load_dettato("cuda")
-        return self.dettato(np.ascontiguousarray(samples, dtype="float32").clip(-1, 1), rate, part)
 
     def write_parts(self, data: bytes, instruments: list) -> dict:
-        """A separated song sent as its six parts: a model for each (part_models.RELEASE)."""
+        """A separated song sent as its six parts: a model for each (part_models.AUTO)."""
         sound, rate = notes.read_audio(data)
         if sound.shape[1] != len(part_models.STEMS):
             raise ValueError("The separated parts didn't arrive as they were sent.")
-        return part_models.Song(notes, self.model, notes.SIZE, self.hear, sound, rate, instruments,
-                                auto=part_models.RELEASE, keep=False).write()
+        song = part_models.Song(notes, self.model, notes.SIZE, None, sound, rate, instruments, keep=False, names=False)
+        others = Others(song.others(), rate)
+        song.run = others.hear
+        # Dettato's voice is wanted only when MuScriptor hears no singer: once it does, that machine stops.
+        song.on_voice = lambda: others.stop((part_models.SILENT["voice"], "voice"))
+        try:
+            song.meanwhile()
+            return song.write()
+        finally:
+            others.stop()
 
     @modal.method()
     def run(self, data: bytes, instruments: list, takes: list | None = None, parts: bool = False):

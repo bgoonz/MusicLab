@@ -310,6 +310,8 @@ export const InitMessage = z.object({
   mediaParts: z.boolean().optional(),
   /** With mediaParts: the models a musician may choose for a separated song's parts (transcribe.ts). */
   mediaModels: MediaModelsSchema.optional(),
+  /** With mediaParts: who writes the notes, to credit beside them. Left out: MuScriptor alone. */
+  mediaNotesBy: z.string().max(200).optional(),
   /**
    * The page has a passage picker that takes a file from the tool (lab.reading.pickPassage). Hosts from before
    * it, and pages without a picker, leave it out.

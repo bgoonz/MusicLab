@@ -95,6 +95,24 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
     expect([on(), on("0"), on("1")]).toEqual([false, false, true]);
   });
 
+  it("counts fewer songs in the same budget once each part has its own model", () => {
+    const songs = (parts?: string, cost?: string) => {
+      const { notes } = readConfig({
+        FIREBASE_PROJECT_ID: "p",
+        NOTES_MONTHLY_MAX: "2000",
+        NOTES_DAILY_MAX: "200",
+        NOTES_PARTS: parts,
+        NOTES_PARTS_COST: cost,
+      });
+      return [notes.monthly, notes.daily, notes.perDay];
+    };
+    expect(songs()).toEqual([2000, 200, 15]);
+    expect(songs("1")).toEqual([500, 50, 15]);
+    expect(songs("1", "3")).toEqual([666, 66, 15]);
+    // It can only make the budget smaller.
+    expect(songs("1", "0.5")).toEqual([2000, 200, 15]);
+  });
+
   it("is not offered until the service is set up, and says so in the public offer once it is", async () => {
     const off = setup();
     expect(

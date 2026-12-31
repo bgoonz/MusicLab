@@ -19,7 +19,8 @@ import threading
 import time
 
 NOTE_MODELS = os.path.expanduser("~/.cache/practice-lab-note-models")
-SPLIT = os.path.expanduser("~/Developer/Music Tool/scratch/split-specialists")
+# Tsumugi, Transkun and ADTOF: their code and weights, in dl/ here (the service, app.py, has Tsumugi's in its image).
+SPLIT = os.environ.get("SPECIALISTS") or os.path.expanduser("~/Developer/Music Tool/scratch/split-specialists")
 PYTHON = {"dettato": f"{NOTE_MODELS}/envs/dettato/bin/python", "specialists": f"{SPLIT}/env/bin/python"}
 
 
@@ -83,6 +84,39 @@ def load_dettato(device):
         # At 16 kHz it skips its drum model, which these parts don't need (as measured).
         found = net.transcribe(soxr.resample(x, rate, 16000), 16000)
         return [note(pitch, on, off, t.name) for t in found.tracks if not t.is_drum for on, off, pitch, _ in t.notes]
+
+    return run
+
+
+def load_dettato_notes(device):
+    """Dettato's notes without its last stage, which names their instruments: that one learned partly from sets with non-commercial
+    terms (MUSDB18, IRMAS). The service uses this: a separated guitar or voice needs no name. The same steps as
+    Dettato.pitched up to there, and the grouper's own rule for a note written twice (the same key within 30 ms)."""
+    import numpy as np
+    import soxr
+    import torch
+    from dettato.evidence import EvidenceRepairer
+    from dettato.grouper import retune  # the tuning, no model
+    from dettato.pipeline import HOST_BUF_AFTER_S, MIN_END_S
+    from dettato.transcriber import Transcriber
+
+    transcriber, repairer = Transcriber.from_pretrained(device), EvidenceRepairer.from_pretrained(device)
+
+    def run(x, rate, part):
+        y = np.asarray(soxr.resample(x, rate, 16000), np.float32)
+        _, _, shift, r = retune.ratio(y)
+        y = retune.resample(y, r) if shift else y
+        host = len(y) > HOST_BUF_AFTER_S * 16000 and str(device).startswith("cuda")
+        with torch.no_grad():
+            maps, kept = transcriber.run(y, hop_frac=0.25, batch=2, taps=("hidden",), buf_device="cpu" if host else None)
+            found = repairer.from_run(transcriber, maps, kept.pop("hidden"))[0]
+        notes, last = [], {}
+        for on, off, pitch in sorted(zip(found["onset"], found["offset"], found["pitch"])):
+            if pitch in last and (on - last[pitch]) * r <= 0.03:
+                continue
+            last[pitch] = on
+            notes.append(note(pitch, on * r, max(off, on + MIN_END_S) * r))
+        return notes
 
     return run
 

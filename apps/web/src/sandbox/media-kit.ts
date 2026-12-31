@@ -22,6 +22,7 @@ export {
 } from "./local-parts";
 export { createLocalSeparator, localStemsOrigin } from "./local-stems";
 export {
+  NOTES_BY,
   createHostedParts,
   notesAreOffered,
   notesOfferedNow,

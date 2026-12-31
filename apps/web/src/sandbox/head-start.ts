@@ -129,6 +129,7 @@ const MAY_DIFFER = {
   phone: undefined,
   mediaParts: undefined,
   mediaModels: undefined,
+  mediaNotesBy: undefined,
 };
 
 /** Take over the frame started early, when it was started as `init` says; null to start the tool as usual. */

@@ -298,6 +298,8 @@ export interface SandboxOptions {
   partsMedia?: boolean | (() => boolean);
   /** With partsMedia: the models offered for a separated song's parts, asked when the tool starts (local-parts.ts). */
   mediaModels?: () => readonly MediaPartModels[];
+  /** With partsMedia: who writes the notes, when it isn't MuScriptor alone (hosted-parts.ts, NOTES_BY). */
+  mediaNotesBy?: () => string | null;
   /**
    * The beat analysis of the file open in the media player (lab.media.analyze): the loop when neither
    * end is given, with progress; `cancel` stops it. Without it, tools are told this app can't.
@@ -587,6 +589,9 @@ export class SandboxController {
             mediaParts: true,
             ...(this.#options.mediaModels?.().length
               ? { mediaModels: [...this.#options.mediaModels()] }
+              : {}),
+            ...(this.#options.mediaNotesBy?.()
+              ? { mediaNotesBy: this.#options.mediaNotesBy()! }
               : {}),
           }
         : {}),

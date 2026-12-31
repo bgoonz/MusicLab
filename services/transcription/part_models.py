@@ -1,5 +1,5 @@
-"""Which model writes each part of a separated song: on this computer (local_server.py --trial) and, with RELEASE, in the service
-(app.py), where it is built and not switched on (31 December 2026).
+"""Which model writes each part of a separated song: on this computer (local_server.py --trial) and in the service (app.py),
+where it is built and not switched on (31 December 2026).
 
 Bryan, 30 December 2026: Auto uses one model for each part, chosen by ear beside our benchmarks, and Song Studio's settings
 let a musician choose another. AUTO below is that choice: a new one changes one line of it. The numbers are in
@@ -27,12 +27,10 @@ AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voic
     "keys": "tsumugi",  # 0.53, Dettato 0.55
     "guitar": "dettato",  # 0.50, Tsumugi 0.52
     "lead": "tsumugi",  # 0.59, Dettato 0.60; with it, Dettato's keyboard notes in the leftover sound aren't used
-    "bass": "tsumugi",  # 0.83, MuScriptor 0.78; what Tsumugi learned from isn't stated
+    "bass": "tsumugi",  # 0.83, MuScriptor 0.78
     "voice": WHOLE,  # 0.69, Dettato 0.54, which writes it when MuScriptor hears no singer, as on the Hozier song (SILENT)
     "drums": "tsumugi",  # 0.79, MuScriptor 0.76; it can shift the bar lines
 }
-# What the service at Modal uses (Bryan, 31 December 2026: without Tsumugi, whose author hasn't said a commercial app may use it).
-RELEASE = {"keys": "dettato", "guitar": "dettato", "lead": "dettato", "bass": MUSCRIPTOR, "voice": WHOLE, "drums": MUSCRIPTOR}
 SILENT = {"voice": "dettato"}  # who writes a part that Auto's model left empty
 NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
          "tsumugi": "Tsumugi", "guitar-fl": "Guitar-FL", "adtof": "ADTOF"}
@@ -246,12 +244,13 @@ class Song:
 
     kept: dict = {}  # {the song: {what was asked: its answer}}, the last two songs
 
-    def __init__(self, notes, model, size: str, run, data, rate: int, instruments: list, auto: dict | None = None, keep: bool = True):
+    def __init__(self, notes, model, size: str, run, data, rate: int, instruments: list, keep: bool = True, names: bool = True):
         self.notes, self.model, self.size, self.run = notes, model, size, run
         self.data, self.rate, self.instruments = data, rate, instruments
         self.by = parts_of(instruments)
-        self.auto = auto or AUTO
+        self.names = names  # Dettato says which instrument plays; without that its notes in the leftover sound can't be filed
         self.all_takes = False
+        self.on_voice = lambda: None  # called once MuScriptor has heard a singer in the whole song
         self.answers = {}
         if not keep:  # the service keeps nothing of a song once it is answered
             return
@@ -300,24 +299,48 @@ class Song:
 
         def work():
             mono = torch.from_numpy(np.ascontiguousarray(self.sound(list(STEMS)), dtype="float32"))
-            events = list(self.model.transcribe((mono, self.rate), instruments=self.instruments))
-            starts = {e.index: e for e in events if isinstance(e, NoteStartEvent)}
-            pairs = [(starts[e.start_event_index], e.end_time) for e in events if isinstance(e, NoteEndEvent)]
-            return [(int(s.pitch), s.start_time, end) for s, end in pairs if s.instrument == "voice"]
+            starts, sung = {}, []
+            for e in self.model.transcribe((mono, self.rate), instruments=self.instruments):
+                if isinstance(e, NoteStartEvent):
+                    starts[e.index] = e
+                elif isinstance(e, NoteEndEvent) and starts[e.start_event_index].instrument == "voice":
+                    s = starts[e.start_event_index]
+                    sung.append((int(s.pitch), s.start_time, e.end_time))
+                    if len(sung) == 1:
+                        self.on_voice()
+            return sung
 
         return [{"midi": midi, "time": round(max(0.0, start - delay), 4), "duration": round(max(0.0, end - start), 4),
                  "instrument": "voice"} for midi, start, end in self.once((WHOLE, "voice", *self.instruments), work)]
 
+    def others(self) -> list:
+        """[(model, part, its sound)] that Auto asks of the models beside MuScriptor, with the one that writes a voice MuScriptor
+        may not hear: what the service (app.py) starts at once, each on a machine of its own."""
+        asked = {part: AUTO[part] for part in self.by if AUTO[part] not in (MUSCRIPTOR, WHOLE)}
+        if AUTO["voice"] == WHOLE and "voice" in self.by:
+            asked["voice"] = SILENT["voice"]
+        return [(model, part, self.sound(stems_of(part, self.by))) for part, model in asked.items()]
+
+    def meanwhile(self) -> None:
+        """What MuScriptor writes for Auto whatever the others answer, so it works while they do; `write` then has it. What fails
+        here is tried again there, where its fallback is."""
+        try:
+            if "voice" in self.by and AUTO["voice"] == WHOLE:
+                self.whole_song_voice(0)
+            self.muscriptor(muscriptor_takes(self.by, {part: AUTO[part] for part in self.by}))
+        except Exception as e:  # noqa: BLE001
+            print(f"MuScriptor failed at first: {e!r}", flush=True)
+
     def write(self, chosen: dict | None = None) -> dict:
         """The song with Auto's model for each part, or the one chosen."""
         t0 = time.time()
-        models = {part: (chosen or {}).get(part, self.auto[part]) for part in self.by}
+        models = {part: (chosen or {}).get(part, AUTO[part]) for part in self.by}
         heard, fell = {}, []
 
         def fall(part, why):
             print(f"{models[part]} failed on {part}: {why!r}", flush=True)
             fell.append({"part": part, "wanted": NAMES[models[part]]})
-            models[part] = self.auto[part] if models[part] != self.auto[part] else MUSCRIPTOR
+            models[part] = AUTO[part] if models[part] != AUTO[part] else MUSCRIPTOR
 
         def others():
             for part in models:
@@ -333,7 +356,7 @@ class Song:
         # have written that keyboard's notes as the tune already.
         ours = [p for p, m in models.items() if m == "dettato"]
         pitched = [models[p] for p in ("guitar", "keys", "lead") if p in models]
-        left = any(m != MUSCRIPTOR for m in pitched) and models.get("lead") in (None, "dettato", MUSCRIPTOR)
+        left = self.names and any(m != MUSCRIPTOR for m in pitched) and models.get("lead") in (None, "dettato", MUSCRIPTOR)
         try:
             found = {p: self.hear("dettato", p) for p in ours if p != "lead"}
             if left:

@@ -117,31 +117,98 @@ assert post(f"{BAND}&{SIX}", song(6), 104 * MB) == 202 and post(f"{BAND}&{SIX}",
 assert post(BAND, song(1), 104 * MB) == 413
 assert len(started) == count + 1
 
-# On the GPU: the six parts go to a model each with the release's choice; without Dettato, MuScriptor writes them all.
-gpu = RealNotes()
-gpu.model, gpu.known, gpu.dettato = None, {"electric_bass", "electric_piano", "drums"}, None
-names = ["electric_bass", "electric_piano", "drums"]
-one = lambda midi, instrument: {"midi": midi, "time": 1.0, "duration": 0.5, "instrument": instrument}
+# On the GPU: the six parts go to a model each, all started before MuScriptor begins; what fails or is late, MuScriptor writes.
+from muscriptor.events import NoteEndEvent, NoteStartEvent  # noqa: E402
+
+one = lambda midi, instrument=None: {"midi": midi, "time": 1.0, "duration": 0.5, "instrument": instrument}
+MIDI = {"electric_bass": 40, "electric_piano": 61, "voice": 70, "clean_electric_guitar": 55}
+WRITES = {("Dettato", "guitar"): [one(56)], ("Dettato", "voice"): [one(72)], ("Tsumugi", "keys"): [one(62)],
+          ("Tsumugi", "bass"): [one(41)], ("Tsumugi", "drums"): [one(36)]}
+log, broken = [], {}
+
+
+class Call:
+    """A modal FunctionCall: answers when asked, unless it was stopped."""
+
+    def __init__(self, model, jobs):
+        self.model, self.jobs, self.stopped = model, jobs, False
+
+    def get(self, timeout):
+        assert 0 < timeout <= app.OTHERS_SECONDS
+        if self.stopped or broken.get(self.model) == "late":
+            raise TimeoutError("late")
+
+        def run(samples, rate, part):
+            assert rate == 22050 and len(samples) == 22050 and abs(samples).max() <= 1
+            if broken.get(self.model) == part:
+                raise RuntimeError("no weights")
+            return WRITES[self.model, part]
+
+        return app.written(run, self.jobs, 22050)
+
+    def cancel(self):
+        self.stopped = True
+        log.append(("stop", self.model, *(part for part, _ in self.jobs)))
+
+
+def machine(name):
+    def start(jobs, rate):
+        if broken.get(name) == "gone":
+            raise ConnectionError("no such app")
+        log.append(("start", name, *(part for part, _ in jobs)))
+        return Call(name, jobs)
+
+    return lambda: types.SimpleNamespace(write=types.SimpleNamespace(spawn=start))
+
+
+class Hears:
+    """MuScriptor on the whole song: a singer, or none."""
+
+    def __init__(self, sings):
+        self.sings = sings
+
+    def transcribe(self, audio, instruments):
+        log.append(("whole song",))
+        if self.sings:
+            start = NoteStartEvent(pitch=70, start_time=1.0, index=0, instrument="voice")
+            yield start
+            yield NoteEndEvent(end_time=1.5, start_event=start)
 
 
 def muscriptor(model, wav, instruments, size=None, takes=None):
-    return {"notes": [one(40 if g == "electric_bass" else 61, g) for t in takes for g in t if g != "drums"], "onsetDelay": 0,
-            "drums": [], "beats": []}
+    log.append(("MuScriptor", *(g for t in takes for g in t)))
+    return {"notes": [one(MIDI[g], g) for t in takes for g in t if g != "drums"], "onsetDelay": 0,
+            "drums": [{"drum": "snare", "time": 1}] if takes[2] else [], "beats": []}
 
 
-app.notes.transcribe = muscriptor
-gpu.dettato = lambda samples, rate, part: [one(62, "piano")] if part == "keys" else []
-status, got = gpu.run(song(6), names, None, True)
-assert status == 200 and {(n["midi"], n["instrument"]) for n in got["notes"]} == {(40, "electric_bass"), (62, "electric_piano")}, got
-assert got["models"] == {"bass": "MuScriptor", "keys": "Dettato", "drums": "MuScriptor"} and not part_models.Song.kept
+app.notes.transcribe, app.Dettato, app.Tsumugi = muscriptor, machine("Dettato"), machine("Tsumugi")
 
 
-def broken(samples, rate, part):
-    raise RuntimeError("no weights")
+def write(sings=True, **failing):
+    log.clear(), broken.clear(), broken.update(failing)
+    gpu = RealNotes()
+    gpu.model, gpu.known = Hears(sings), {*MIDI, "drums"}
+    status, got = gpu.run(song(6), [*MIDI, "drums"], None, True)
+    assert status == 200 and not part_models.Song.kept, got
+    return {n["midi"] for n in got["notes"]}, got
 
 
-gpu.dettato = broken
-status, got = gpu.run(song(6), names, None, True)
-assert status == 200 and {n["midi"] for n in got["notes"]} == {40, 61} and got["fellBack"] == [{"part": "keys", "wanted": "Dettato"}]
-assert gpu.run(song(3), names, None, True)[0] == 415
+have, got = write()
+assert have == {41, 62, 70, 56} and got["drums"][0]["drum"] == "kick" and got["fellBack"] == [], got
+assert got["models"] == {"bass": "Tsumugi", "keys": "Tsumugi", "voice": "MuScriptor, whole song", "guitar": "Dettato", "drums": "Tsumugi"}
+# Tsumugi's parts on one machine and Dettato's on one each, before MuScriptor; a singer heard stops Dettato's voice at once.
+assert {tuple(x) for x in log[:3]} == {("start", "Tsumugi", "bass", "keys", "drums"), ("start", "Dettato", "voice"), ("start", "Dettato", "guitar")}, log
+assert log[3:6] == [("whole song",), ("stop", "Dettato", "voice"), ("MuScriptor",)], log
+# No singer: Dettato's voice, which is ready by then.
+have, got = write(sings=False)
+assert have == {41, 62, 72, 56} and got["models"]["voice"] == "Dettato" and got["fellBack"] == [], got
+# One part failing leaves the others; a machine that is late, or doesn't start, leaves all its parts to MuScriptor.
+have, got = write(Tsumugi="keys")
+assert have == {41, 61, 70, 56} and got["fellBack"] == [{"part": "keys", "wanted": "Tsumugi"}], got
+for how in ("late", "gone"):
+    have, got = write(Tsumugi=how, Dettato=how)
+    assert have == {40, 61, 70, 55} and got["drums"][0]["drum"] == "snare" and len(got["fellBack"]) == 4, got
+    assert how == "gone" or log[-1][0] == "stop"
+gpu = RealNotes(); gpu.model, gpu.known = Hears(True), {*MIDI, "drums"}
+assert gpu.run(song(3), [*MIDI], None, True)[0] == 415
 print("door ok")
