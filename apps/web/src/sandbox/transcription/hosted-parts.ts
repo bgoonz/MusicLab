@@ -61,6 +61,9 @@ const LOST =
 
 const TOO_LONG = "MuScriptor took too long with this song.";
 
+/** How often a pass is asked for again when the Worker couldn't tell that it's this app asking. */
+const UNCONFIRMED_TRIES = 5;
+
 export interface NotesEnv {
   idToken(): Promise<string | null>;
   fetch?: typeof fetch;
@@ -108,8 +111,11 @@ export function createHostedParts(env: NotesEnv) {
   const wait = env.wait ?? pause;
   const now = env.now ?? (() => Date.now());
   /** The Worker, asked as whoever is here: the same account or browser gets its own song again. */
-  async function askWorker(path: string, body: { song?: string }) {
-    const idToken = await env.idToken().catch(() => null);
+  async function askWorker(
+    path: string,
+    body: { song?: string },
+    idToken: string | null,
+  ) {
     const ask = env.ticket ?? workerFetch;
     const answer = await ask(path, {
       idToken,
@@ -133,7 +139,11 @@ export function createHostedParts(env: NotesEnv) {
     query: string,
     keep: (sent: Sent) => void,
   ): Promise<Sent> {
-    const { answer, said: ticket } = await askWorker("/free/notes/ticket", {});
+    const { answer, said: ticket } = await askWorker(
+      "/free/notes/ticket",
+      {},
+      await env.idToken().catch(() => null),
+    );
     if (
       !answer?.ok ||
       typeof ticket?.url !== "string" ||
@@ -171,9 +181,16 @@ export function createHostedParts(env: NotesEnv) {
         : "MuScriptor couldn't take the song. Try again in a minute.",
     );
   }
-  /** A pass to a song's notes; null when asking went wrong in passing. */
-  async function passTo(song: string) {
-    const { answer, said } = await askWorker("/free/notes/again", { song });
+  /** A pass to a song's notes; null when asking went wrong in passing. `unconfirmed`: how often it was, so far. */
+  async function passTo(song: string, unconfirmed: { times: number }) {
+    // Signed in, but with no fresh token just now: asked as a visitor, the song would be somebody else's.
+    const idToken = await env.idToken().catch(() => undefined);
+    if (idToken === undefined) return null;
+    const { answer, said } = await askWorker(
+      "/free/notes/again",
+      { song },
+      idToken,
+    );
     if (
       answer?.ok &&
       typeof said?.url === "string" &&
@@ -181,6 +198,9 @@ export function createHostedParts(env: NotesEnv) {
     )
       return { url: said.url, token: said.token };
     if (!answer || answer.ok || isTemporaryStatus(answer.status)) return null;
+    // Each ask gets an App Check token of its own, and just after a dropped connection there may be none.
+    if (said?.code === "app_check" && ++unconfirmed.times < UNCONFIRMED_TRIES)
+      return null;
     // An older Worker (rolled back) has no such page: its own 404 says nothing about the song.
     const why = answer.status === 404 && said?.code !== "notes_gone";
     throw new Error(
@@ -195,6 +215,7 @@ export function createHostedParts(env: NotesEnv) {
     let again = song !== null && at === null;
     let pass: { url: string; token: string } | null = null;
     let tries = 0;
+    const unconfirmed = { times: 0 };
     for (let times = 0; ; times++) {
       await wait(
         again
@@ -204,7 +225,7 @@ export function createHostedParts(env: NotesEnv) {
             : 4000,
       );
       if (again && song) {
-        pass ??= await passTo(song);
+        pass ??= await passTo(song, unconfirmed);
         if (!pass) {
           if (now() > deadline) throw new Error(TOO_LONG);
           continue;

@@ -32,6 +32,8 @@ describe("createHostedParts", () => {
       /** The Worker's answers for a pass (/free/notes/again); the last one stays. */
       passes?: Response[];
       signedIn?: boolean;
+      /** What the sign-in gives, ask by ask; an Error is a token that couldn't be renewed. */
+      idTokens?: (string | Error)[];
       jobs?: Map<string, string>;
     } = {},
   ) {
@@ -43,7 +45,11 @@ describe("createHostedParts", () => {
     const passes = [...(options.passes ?? [])];
     let clock = 0;
     const hear = createHostedParts({
-      idToken: async () => (options.signedIn ? "id-token" : null),
+      idToken: async () => {
+        const next = options.idTokens?.shift();
+        if (next instanceof Error) throw next;
+        return next ?? (options.signedIn ? "id-token" : null);
+      },
       storage: null,
       ticket: (async (path: string, init: { body: unknown }) => {
         asked.push({ path, body: init.body });
@@ -378,6 +384,31 @@ describe("createHostedParts", () => {
         ["/again", "Bearer p.1"],
         ["/again", "Bearer p.2"],
       ]);
+    });
+
+    it("asks again when the Worker can't confirm the app or the sign-in can't be renewed just then, a few times only", async () => {
+      const unconfirmed = () =>
+        json({ code: "app_check", error: "Reload the page." }, 403);
+      const t = setup({
+        ticket: ticket(),
+        idTokens: ["id-1", new Error("offline"), "id-2", "id-3"],
+        passes: [unconfirmed(), pass()],
+        replies: [cutOff(), json(answer)],
+      });
+      expect((await t.hear(samples, 22_050, range)).meter).toBe(4);
+      expect(t.asked.slice(1)).toEqual([
+        { path: "/free/notes/again", body: { song: "s-1" } },
+        { path: "/free/notes/again", body: { song: "s-1" } },
+      ]);
+      const never = setup({
+        ticket: ticket(),
+        passes: [unconfirmed()],
+        replies: [cutOff()],
+      });
+      await expect(never.hear(samples, 22_050, range)).rejects.toThrow(
+        "Reload the page.",
+      );
+      expect(never.asked).toHaveLength(1 + 5);
     });
 
     it("says why when the notes are gone, and keeps nothing", async () => {

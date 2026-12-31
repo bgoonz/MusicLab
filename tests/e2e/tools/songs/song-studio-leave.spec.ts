@@ -32,7 +32,16 @@ async function standInNotes(page: Page) {
     route.request().method() === "OPTIONS"
       ? route.fulfill({ status: 204, headers: cors })
       : route.fulfill({ status, json, headers: cors });
-  const seen = { tickets: 0, songs: 0, ready: false };
+  const seen = {
+    tickets: 0,
+    songs: 0,
+    ready: false,
+    /** The notes' usual answer never arrives: its connection drops. */
+    drops: false,
+    dropped: 0,
+    passes: [] as unknown[],
+    again: [] as (string | undefined)[],
+  };
   await page.route("**/free/offer*", (route) =>
     answer(route, {
       limit: 2,
@@ -48,6 +57,16 @@ async function standInNotes(page: Page) {
       url: "https://notes.test/transcribe",
       token: "t.k",
       expires: 0,
+      song: "song-1",
+    });
+  });
+  await page.route("**/free/notes/again", (route) => {
+    if (route.request().method() === "POST")
+      seen.passes.push(route.request().postDataJSON().song);
+    return answer(route, {
+      url: "https://notes.test/transcribe",
+      token: "p.1",
+      expires: 0,
     });
   });
   const at = (i: number) => 0.5 + i * 0.5;
@@ -58,6 +77,14 @@ async function standInNotes(page: Page) {
       return answer(route, { job: "job-0123456789abcdefghij" }, 202);
     }
     if (!seen.ready) return answer(route, { pending: true }, 202);
+    if (route.request().method() === "GET") {
+      if (route.request().url().endsWith("/transcribe/again"))
+        seen.again.push(route.request().headers()["authorization"]);
+      else if (seen.drops) {
+        seen.dropped++;
+        return route.abort("connectionreset");
+      }
+    }
     return answer(route, {
       notes: [
         ...each.map((i) => ({
@@ -193,4 +220,25 @@ test("left from Song Studio's guide, the song is finished as well", async ({
   await notice.getByRole("link", { name: "Open in Song Studio" }).click();
   await writtenAgain(page);
   expect(seen).toMatchObject({ tickets: 1, songs: 1 });
+});
+
+test("the connection drops as the notes come in: they are fetched again, and the song isn't sent or counted twice", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const seen = await standInNotes(page);
+  seen.drops = true;
+  await sendAndLeave(page, seen);
+  seen.ready = true;
+  const notice = page.getByTestId("song-notice");
+  await expect(notice).toContainText("Your song is ready", { timeout: 60_000 });
+  await notice.getByRole("link", { name: "Open in Song Studio" }).click();
+  await writtenAgain(page);
+  expect(seen).toMatchObject({
+    tickets: 1,
+    songs: 1,
+    dropped: 1,
+    passes: ["song-1"],
+    again: ["Bearer p.1"],
+  });
 });

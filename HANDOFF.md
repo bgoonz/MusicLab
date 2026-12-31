@@ -40,10 +40,9 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest — Notes lost on the way are fetched again, the app's side (`claude/song-studio-notes-again`, 31 December)
 
-When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works only with the Worker and service of
-`song-studio-notes-kept`; without them nothing changes. Built on `claude/song-studio-stored-songs`. Part **app**. **The privacy page waits for new wording.** Bryan approved a sentence on 31 December, but it must not go in: the
-stems chat found in Modal's documentation that Modal keeps the inputs and outputs of its Functions for up to 7 days, so "keeps no copy" isn't true of it. Main Chat has a draft of a true one; Bryan
-reads it again. It must be live before or together with the service that keeps the notes. **Next:** try it against that Worker's real answers, then land.
+When the connection drops while a song's notes come in, the app fetches them again instead of saying that they were lost (`hosted-parts.ts`). It works with the Worker and
+service of `song-studio-notes-kept`, both live since 31 December (a test there: fetched twice the same, and gone after 10 minutes). No song is sent or counted twice. The privacy page already says that the notes stay about 10
+minutes. Built on `claude/song-studio-stored-songs`, so it lands with or after it. Part **app**. **Next:** land it. Not tried: a real dropped connection on the live site.
 
 ## Latest — Settings lists the separated songs on this device (`claude/song-studio-stored-songs`, 31 December)
 
