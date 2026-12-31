@@ -439,8 +439,8 @@ export class SyncEngine {
   #scan(): Promise<void> {
     const { local, index } = this.#options;
     return this.change(async () => {
-      const files = await local.all();
       const records = await index.all();
+      const files = await this.#apart(await local.all(), records);
       const found = new Map(files.map((file) => [placeKey(file), file]));
       const put = new Map<string, SyncRecord>();
       const drop: string[] = [];
@@ -519,6 +519,51 @@ export class SyncEngine {
       if (put.size || drop.length)
         await index.write({ put: [...put.values()], drop });
     });
+  }
+
+  /**
+   * The cloud has one place for "Takes/a.mid" and "takes/a.mid", and some disks here have two. Taken for one file, the
+   * one would go up over the other, so the one no round has seen gets a free name.
+   */
+  async #apart(files: FileEntry[], records: readonly SyncRecord[]) {
+    const byPlace = new Map<string, FileEntry[]>();
+    for (const file of files) {
+      const key = placeKey(file);
+      byPlace.set(key, [...(byPlace.get(key) ?? []), file]);
+    }
+    if (byPlace.size === files.length) return files;
+    const out: FileEntry[] = [];
+    for (const [key, alike] of byPlace) {
+      const known = records.find(
+        ({ local }) => local && placeKey(local) === key,
+      )?.local;
+      const first =
+        (known && alike.find((file) => atPlace(known, file))) ??
+        (known && alike.find((file) => sameBytes(known, file))) ??
+        alike[0]!;
+      out.push(first);
+      for (const file of alike) {
+        if (file === first) continue;
+        const taken = [...files, ...out]
+          .filter((other) => samePath(other.path, file.path))
+          .map((other) => other.name);
+        for (const record of records) {
+          const place = shownPlace(record);
+          if (place && samePath(place.path, file.path)) taken.push(place.name);
+        }
+        const free = uniqueName(file.name, taken);
+        try {
+          out.push(await this.#options.local.rename(file, free));
+        } catch (error) {
+          // It stays here, not sent, rather than hold up the others.
+          console.warn(
+            "My files couldn't give a file a name of its own",
+            error,
+          );
+        }
+      }
+    }
+    return out;
   }
 
   /** A record whose copy here is now at `to`; the cloud's file still has to follow. */

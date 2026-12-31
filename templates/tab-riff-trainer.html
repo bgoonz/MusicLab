@@ -450,6 +450,15 @@
 
   // The musician's own tabs, saved with the tool as they're written: { id, name, tab, tuning, capo?, bass?, meter?, bar? }.
   let mine = [];
+  // When each was last changed (`editedAt`), so that of a tab on two devices the later one is kept.
+  let written = new Map(); // by id: the tab as it was last saved
+  const wordsOf = ({ editedAt, ...r }) => JSON.stringify(r);
+  function dated(r) {
+    const words = wordsOf(r);
+    if (written.get(r.id) !== words) r.editedAt = Date.now();
+    written.set(r.id, words);
+    return r;
+  }
   const ownTab = (value) => mine.find((r) => `mine:${r.id}` === value) ?? null;
   const riffOf = (value) => ownTab(value) ?? RIFFS[value];
   const current = () => riffOf($("riff").value) ?? RIFFS.pentatonic;
@@ -1146,7 +1155,7 @@
       .save({
         ...(lab.settings.preset ? (kept ?? counted) : { ...now, ...counted }),
         ...(audible() && { tone: now.tone }),
-        mine: mine.filter((r) => r.tab),
+        mine: mine.filter((r) => r.tab).map(dated),
         click: clicks(),
         speedup: $("speedup").value,
         bests,
@@ -1472,6 +1481,7 @@
       (r) => r?.id && typeof r.tab === "string",
     );
     if (!saved?.counted) mine = mine.map(counted).filter((r) => r.tab);
+    written = new Map(mine.map((r) => [r.id, wordsOf(r)]));
     // The unsaved tab of before version 11 becomes one of My tabs.
     if (!saved?.counted && saved?.custom?.trim() && !preset) {
       const old = counted({

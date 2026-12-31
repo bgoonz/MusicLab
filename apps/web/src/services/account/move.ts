@@ -159,11 +159,31 @@ function betterRecord(a: unknown, b: unknown): unknown {
   return b;
 }
 
+/** The answers added to `was` (kept to the last 100, so its start may have gone), or null when `now` doesn't go on from it. */
+function addedSince(was: unknown, now: unknown): string | null {
+  if (typeof was !== "string" || typeof now !== "string") return null;
+  if (now.startsWith(was)) return now.slice(was.length);
+  if (now.length < 100) return null;
+  for (let from = 1; from < was.length; from++)
+    if (now.startsWith(was.slice(from))) return now.slice(was.length - from);
+  return null;
+}
+
 /** `{ item: "1101…" }` (lab.tally): both histories, the account's first, each item kept to 100 answers. */
-function mergeTally(account: Plain, device: Plain, shared: boolean): Plain {
+function mergeTally(
+  account: Plain,
+  device: Plain,
+  shared: boolean,
+  base?: unknown,
+): Plain {
   const out: Plain = { ...account };
   for (const [item, answers] of Object.entries(device)) {
     const before = out[item];
+    const added = isPlain(base) ? addedSince(base[item], answers) : null;
+    if (typeof before === "string" && added !== null) {
+      out[item] = (before + added).slice(-100);
+      continue;
+    }
     out[item] =
       typeof before === "string" &&
       typeof answers === "string" &&
@@ -178,26 +198,82 @@ function mergeTally(account: Plain, device: Plain, shared: boolean): Plain {
 }
 
 /** Several tallies by name (Staff Writer's `{ note: …, interval: … }`): each keeps both histories. */
-function mergeTallies(account: Plain, device: Plain, shared: boolean): Plain {
+function mergeTallies(
+  account: Plain,
+  device: Plain,
+  shared: boolean,
+  base?: unknown,
+): Plain {
   const out: Plain = { ...account, ...device };
   for (const name of Object.keys(out)) {
     const [a, d] = [account[name], device[name]];
-    if (isPlain(a) && isPlain(d)) out[name] = mergeTally(a, d, shared);
+    if (isPlain(a) && isPlain(d))
+      out[name] = mergeTally(a, d, shared, isPlain(base) ? base[name] : null);
   }
   return out;
 }
 
-/** A list of things that each have an id (My tabs in the Tab & Riff Trainer): made work, not a setting. */
-const isKeptList = (value: unknown): value is { id: string }[] =>
-  Array.isArray(value) &&
-  value.every((item) => isPlain(item) && typeof item.id === "string");
-
-/** Everything in both lists, once: the account's in their order, then the device's. The device's copy wins. */
-function mergeKept(account: { id: string }[], device: { id: string }[]) {
-  const byId = new Map(account.map((item) => [item.id, item]));
-  for (const item of device) byId.set(item.id, item);
-  return [...byId.values()];
+/** The same JSON, whatever the order of its keys; a key that is undefined isn't there. */
+export function sameData(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b))
+    return a.length === b.length && a.every((item, i) => sameData(item, b[i]));
+  if (!isPlain(a) || !isPlain(b)) return false;
+  return Object.keys({ ...a, ...b }).every((key) => sameData(a[key], b[key]));
 }
+
+/** Lists of made things without ids (Loop a Passage): never edited, so one is told by what it holds. */
+const MADE_LISTS: ReadonlySet<string> = new Set(["passages"]);
+
+/** A list of things that each have an id (My tabs in the Tab & Riff Trainer): made work, not a setting. */
+const isKeptList = (value: unknown, key: string): value is Plain[] =>
+  Array.isArray(value) &&
+  value.every(
+    (item) =>
+      isPlain(item) && (typeof item.id === "string" || MADE_LISTS.has(key)),
+  );
+
+const byIdentity = (list: Plain[]) =>
+  new Map(
+    list.map((item) => [
+      typeof item.id === "string" ? item.id : JSON.stringify(item),
+      item,
+    ]),
+  );
+
+/**
+ * Everything in both lists, once: the account's in their order, then the device's. With `base`, what both began
+ * from: one taken out on one side and untouched on the other goes, and the side that changed one wins. Changed on
+ * both: the later `editedAt`, else the device's.
+ */
+function mergeKept(account: Plain[], device: Plain[], base: Plain[]) {
+  const was = byIdentity(base);
+  const there = byIdentity(account);
+  const here = byIdentity(device);
+  const untouched = (id: string, item: Plain) =>
+    was.has(id) && sameData(was.get(id), item);
+  const out: Plain[] = [];
+  for (const [id, item] of there) {
+    const mine = here.get(id);
+    if (!mine) {
+      if (!untouched(id, item)) out.push(item);
+    } else if (untouched(id, mine)) out.push(item);
+    else if (untouched(id, item)) out.push(mine);
+    else out.push(editedAt(item) > editedAt(mine) ? item : mine);
+  }
+  for (const [id, item] of here)
+    if (!there.has(id) && !untouched(id, item)) out.push(item);
+  return out;
+}
+
+const editedAt = (item: Plain) => (isNumber(item.editedAt) ? item.editedAt : 0);
+
+/** Something with things in it, which "nothing" on the other side doesn't replace. */
+const isMade = (value: unknown) =>
+  (isPlain(value) && Object.keys(value).length > 0) ||
+  (Array.isArray(value) && value.length > 0 && value.every(isPlain));
+const isNothing = (value: unknown) =>
+  value === null || (Array.isArray(value) && value.length === 0);
 
 /** How many letters two texts begin with in common. */
 function sameStart(a: string, b: string): number {
@@ -215,6 +291,10 @@ function sameStart(a: string, b: string): number {
  * (settings, the last pair or level chosen) is the device's, since that is what was just played, and
  * per-mode slots (`{ slots: { tuner: … } }`) are merged the same way, one level at a time. `toolId` is whose
  * progress it is: in a few tools the lower `best` is the better one.
+ *
+ * With `base`, the copy both sides began from, what only one side changed or took out is as that side has it, and
+ * the device's wins only where both changed something. Without it, nothing (null, an empty list) never replaces
+ * something made.
  */
 export function bestOfBoth(
   account: unknown,
@@ -222,6 +302,7 @@ export function bestOfBoth(
   toolId = "",
   /** Both went on from the same saved progress: the answers they begin with in common count once. */
   shared = false,
+  base?: unknown,
 ): unknown {
   if (account === null || account === undefined) return device;
   if (device === null || device === undefined) return account;
@@ -232,10 +313,19 @@ export function bestOfBoth(
     LOWER_IS_BETTER.has(toolId) ||
     account.bestIs === "lowest" ||
     device.bestIs === "lowest";
+  const was = isPlain(base) ? base : {};
   for (const key of Object.keys(out)) {
     const a = account[key];
     const d = device[key];
-    if (!(key in account) || !(key in device)) continue;
+    const b = was[key];
+    if (a === undefined || d === undefined) {
+      const left = a === undefined ? d : a;
+      // Taken out on one side, and the other never touched it. Results stay.
+      if (b !== undefined && !/^(best|tall)/.test(key) && sameData(left, b))
+        delete out[key];
+      else out[key] = left;
+      continue;
+    }
     // Nothing beaten yet on this device: the account's best stays.
     if (/^best/.test(key) && d === null) out[key] = a;
     else if (/^best/.test(key) && isPlain(a) && isPlain(d)) {
@@ -244,29 +334,35 @@ export function bestOfBoth(
         merged[entry] = betterRecord(a[entry], d[entry]);
       out[key] = merged;
     } else if (key === "tally" && isPlain(a) && isPlain(d))
-      out[key] = mergeTally(a, d, shared);
+      out[key] = mergeTally(a, d, shared, b);
     else if (key === "tallies" && isPlain(a) && isPlain(d))
-      out[key] = mergeTallies(a, d, shared);
+      out[key] = mergeTallies(a, d, shared, b);
     else if (/^best/.test(key) && isNumber(a) && isNumber(d))
       out[key] = lowest ? Math.min(a, d) : Math.max(a, d);
-    else if (isKeptList(a) && isKeptList(d)) out[key] = mergeKept(a, d);
+    else if (b !== undefined && sameData(a, b)) out[key] = d;
+    else if (b !== undefined && sameData(d, b)) out[key] = a;
+    else if (isKeptList(a, key) && isKeptList(d, key))
+      out[key] = mergeKept(a, d, isKeptList(b, key) ? b : []);
     else if (isPlain(a) && isPlain(d))
-      out[key] = bestOfBoth(a, d, toolId, shared);
+      out[key] = bestOfBoth(a, d, toolId, shared, b);
+    else if (isMade(a) && isNothing(d)) out[key] = a;
   }
   return out;
 }
 
 /**
  * Progress that waited on a device while another one saved newer: the best of both (C-1's rule), with the
- * settings of the newer. A saved setup (setup:<id>) is one thing, so the newer replaces it whole.
+ * settings of the newer where both changed them. A saved setup (setup:<id>) is one thing, so the newer replaces
+ * it whole.
  */
 export function withLateSave(
   late: unknown,
   newer: unknown,
   toolId: string,
+  base?: unknown,
 ): unknown {
   if (toolId.startsWith("setup:")) return newer;
-  return bestOfBoth(late, newer, toolId, true);
+  return bestOfBoth(late, newer, toolId, true, base);
 }
 
 /**

@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { scriptBlocks, scriptType } from "./html-scan";
+import { extractToolFile } from "./extract";
+import { manifestSpan, scriptBlocks, scriptType } from "./html-scan";
 import { scanScript, structureProblems } from "./structure";
 
 const TEMPLATES = fileURLToPath(
@@ -103,5 +104,25 @@ describe("structureProblems", () => {
         '<script type="application/lab-manifest">{"a":[</script><script type="application/json">{{{</script><script src="x.js"></script>',
       ),
     ).toEqual([]);
+  });
+});
+
+describe("a tool with a Turkish İ in it, which is longer in small letters", () => {
+  const manifest = `<script type="application/lab-manifest">{"id":"ritim","version":1,"sdkVersion":"0","title":"RİTİM","description":"İİİİ","category":"Rhythm"}</script>`;
+  const html = `<p>İSTANBUL RİTİM</p>${manifest}<p>İİİ</p><script>lab.sound.click();</script>`;
+
+  it("is read where it is", () => {
+    expect(scriptBlocks(html).map((s) => s.body)).toEqual([
+      expect.stringMatching(/^{.*}$/),
+      "lab.sound.click();",
+    ]);
+    const span = manifestSpan(html)!;
+    expect(html.slice(span.start, span.end)).toBe(manifest);
+    expect(scriptType(`data-x="İİ" type="module"`)).toBe("module");
+  });
+
+  it("comes out of an AI answer whole", () => {
+    const file = extractToolFile(`İşte RİTİM:\n\`\`\`html\n${html}\n\`\`\``);
+    expect(JSON.stringify(file)).toContain("lab.sound.click();</script>");
   });
 });

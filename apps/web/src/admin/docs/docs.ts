@@ -1,3 +1,4 @@
+import { lowerTags } from "@practice-lab/protocol";
 import { Marked, type Tokens } from "marked";
 
 /** What GET /free/admin/docs lists (apps/worker/src/admin/docs-library.ts). */
@@ -129,7 +130,7 @@ const DROP_TAGS = new Set([
  * An opening tag with no close is left for the tag walk, which drops the tag and keeps the text.
  */
 function dropDangerous(raw: string): string {
-  const lower = raw.toLowerCase();
+  const lower = lowerTags(raw);
   let out = "";
   let i = 0;
   while (i < raw.length) {

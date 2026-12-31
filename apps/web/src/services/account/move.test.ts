@@ -480,6 +480,73 @@ describe("bestOfBoth (C-1)", () => {
     });
   });
 
+  it("keeps the passages saved on both sides, each once", () => {
+    const passage = (name: string) => ({ name, link: "x", start: 1, end: 2 });
+    const slots = (passages: unknown) => ({ slots: { video: { passages } } });
+    expect(
+      bestOfBoth(
+        slots([passage("a"), passage("b")]),
+        slots([passage("b"), passage("c")]),
+      ),
+    ).toEqual(slots([passage("a"), passage("b"), passage("c")]));
+    expect(bestOfBoth(slots([passage("a")]), slots([]))).toEqual(
+      slots([passage("a")]),
+    );
+  });
+
+  it("nothing never replaces a thing someone made", () => {
+    const custom = { levels: [2, 0, 1, 0] };
+    expect(bestOfBoth({ custom, bpm: 60 }, { custom: null, bpm: 90 })).toEqual({
+      custom,
+      bpm: 90,
+    });
+    expect(bestOfBoth({ custom: null }, { custom })).toEqual({ custom });
+    // A setting switched off is the device's.
+    expect(bestOfBoth({ drone: "C" }, { drone: null })).toEqual({
+      drone: null,
+    });
+  });
+
+  it("keeps the later copy of a tab written on both", () => {
+    const tab = (text: string, editedAt?: number) => ({
+      mine: [{ id: "a", tab: text, ...(editedAt && { editedAt }) }],
+    });
+    expect(bestOfBoth(tab("later", 9), tab("older", 5))).toEqual(
+      tab("later", 9),
+    );
+    expect(bestOfBoth(tab("dated", 9), tab("not"))).toEqual(tab("dated", 9));
+    expect(bestOfBoth(tab("older", 5), tab("later", 9))).toEqual(
+      tab("later", 9),
+    );
+  });
+
+  it("what one side took out stays out, unless the other changed it", () => {
+    const base = { songs: { a: 1, b: { capo: 1 }, c: null } };
+    expect(
+      bestOfBoth(
+        { songs: { a: 1, b: { capo: 2 }, c: null } },
+        { songs: {} },
+        "",
+        true,
+        base,
+      ),
+    ).toEqual({ songs: { b: { capo: 2 } } });
+  });
+
+  it("counts answers once when both went on from the same hundred", () => {
+    const was = "01".repeat(50);
+    const tally = (C: string) => ({ tally: { C } });
+    expect(
+      bestOfBoth(
+        tally((was + "11").slice(-100)),
+        tally((was + "000").slice(-100)),
+        "",
+        true,
+        tally(was),
+      ),
+    ).toEqual(tally((was + "11" + "000").slice(-100)));
+  });
+
   it("takes whichever side has data", () => {
     expect(bestOfBoth(null, { best: 1 })).toEqual({ best: 1 });
     expect(bestOfBoth({ best: 1 }, null)).toEqual({ best: 1 });

@@ -167,6 +167,60 @@ describe("My files sync, one device to the other", () => {
   });
 });
 
+describe("two folders that differ only in capitals, in a browser that tells them apart", () => {
+  const exact = () => new FakeDirectory("Practice Lab", true, true);
+  const contents = async (service: FakeService) =>
+    (await service.tree()).map((line) => line.split("=")[1]).sort();
+
+  it("a file saved in one never replaces a file in the other", async () => {
+    const service = new FakeService();
+    const mac = device(service);
+    const web = device(service, { name: "Web", root: exact() });
+    for (const each of [mac, web]) await each.engine.begin();
+    await mac.store.save(["My takes"], "x.mid", text("x"));
+    await web.store.save(["my takes"], "y.mid", text("first"));
+    for (let i = 0; i < 3; i++)
+      for (const each of [web, mac]) await each.engine.sync();
+    await web.store.save(["My takes"], "y.mid", text("second"));
+    for (let i = 0; i < 3; i++)
+      for (const each of [web, mac]) await each.engine.sync();
+    expect(await contents(service)).toEqual(["first", "second", "x"]);
+    expect((await onDisk(mac)).map((f) => f.split("=")[1]).sort()).toEqual([
+      "first",
+      "second",
+      "x",
+    ]);
+    expect((await onDisk(web)).map((f) => f.split("=")[1]).sort()).toEqual([
+      "first",
+      "second",
+      "x",
+    ]);
+  });
+
+  it("nor where the two folders are there already", async () => {
+    const service = new FakeService();
+    const root = exact();
+    for (const [name, value] of [
+      ["my takes", "first"],
+      ["My takes", "second"],
+    ] as const) {
+      const dir = await root.getDirectoryHandle(name, { create: true });
+      const file = await dir.getFileHandle("y.mid", { create: true });
+      const writable = await file.createWritable();
+      await writable.write(text(value));
+      await writable.close();
+    }
+    const web = device(service, { name: "Web", root });
+    await web.engine.begin();
+    for (let i = 0; i < 3; i++) await web.engine.sync();
+    expect(await contents(service)).toEqual(["first", "second"]);
+    expect((await onDisk(web)).map((f) => f.split("=")[1]).sort()).toEqual([
+      "first",
+      "second",
+    ]);
+  });
+});
+
 describe("conflicts", () => {
   it("keeps both when both sides changed a file, the same way on every device", async () => {
     const { service, mac, pc, both } = await fakePair();

@@ -73,6 +73,11 @@ export interface DataStores {
   memoryFiles?: MemoryFileStore;
   /** Named setups of tools (their state is in progress, under setup:<id>). */
   setups?: RecordRepository<SetupRecord>;
+  /**
+   * An account's repositories that read only from the server and fail without it, where the ones above answer with
+   * what this browser has. Progress has its own way (`list({ whole: true })`).
+   */
+  fromServer?: () => Partial<Omit<DataStores, "progress" | "fromServer">>;
 }
 
 export const EXPORT_FORMAT = "practice-lab-export";
@@ -106,8 +111,12 @@ function withoutThumbnail({ thumbnail: _, ...record }: ToolRecord): ToolRecord {
   return record;
 }
 
-/** Tools in Recently deleted are left out, with what they saved: the export is your library as it is. */
-export async function exportAll(stores: DataStores): Promise<DataExport> {
+/**
+ * Tools in Recently deleted are left out, with what they saved: the export is your library as it is. An account's is
+ * read from the account itself: with no connection it fails, never a file with things missing.
+ */
+export async function exportAll(given: DataStores): Promise<DataExport> {
+  const stores = { ...given, ...given.fromServer?.() };
   const records = await stores.tools.list();
   const [
     tools,

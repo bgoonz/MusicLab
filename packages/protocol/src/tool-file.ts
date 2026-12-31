@@ -85,3 +85,11 @@ export function serializeToolFile(tool: Tool): string {
   );
   return `<script type="application/lab-manifest">\n${manifest}\n</script>\n\n${tool.html.trim()}\n`;
 }
+
+/**
+ * HTML in small letters for finding its tags, each letter where it was. `toLowerCase` makes some longer (the Turkish
+ * İ becomes two), so every place found after one is wrong in the original.
+ */
+export function lowerTags(html: string): string {
+  return html.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+}

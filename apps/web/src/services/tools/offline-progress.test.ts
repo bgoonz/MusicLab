@@ -386,6 +386,7 @@ describe("practice progress offline", () => {
       expect(account.data.get("t")).toEqual({
         bpm: 70,
         best: 20,
+        tally: { C: "110" },
       });
     });
 
@@ -486,6 +487,197 @@ describe("practice progress offline", () => {
       at(24 * HOUR);
       expect(await repo.load("t")).toEqual(old.data);
       expect(repo.pendingCount()).toBe(1);
+    });
+  });
+
+  // Bug hunt, round 5: the real getDoc answers from Firestore's own cache with no connection; it doesn't fail.
+  describe("an account that answers from its cache", () => {
+    const HOUR = 3_600_000;
+    function cached(first: unknown) {
+      const store = new MapStore();
+      const server = { data: first, at: 0 };
+      const cache = { data: first };
+      const net = { online: true, failNext: false };
+      let time = HOUR;
+      const remote: ProgressRepository = {
+        load: async () => {
+          if (net.online) cache.data = server.data;
+          return cache.data;
+        },
+        loadWithSource: async () => {
+          if (net.online) cache.data = server.data;
+          return { data: cache.data, cached: !net.online };
+        },
+        loadDated: async () => {
+          if (!net.online) throw unreachable();
+          return server.data === null ? null : { ...server };
+        },
+        save: async (_id, data) => {
+          if (!net.online) return new Promise<never>(() => {});
+          if (net.failNext) {
+            net.failNext = false;
+            throw unreachable();
+          }
+          Object.assign(server, { data, at: time });
+          cache.data = data;
+        },
+        clear: async () => void Object.assign(server, { data: null }),
+        list: async () => [],
+        clearAll: async () => {},
+      };
+      const open = () =>
+        new OfflineFirstProgressRepository(remote, "uid1", {
+          store,
+          loadTimeoutMs: 20,
+          now: () => time,
+        });
+      const elsewhere = (data: unknown) =>
+        Object.assign(server, { data, at: time });
+      return {
+        server,
+        net,
+        open,
+        elsewhere,
+        store,
+        later: (ms: number) => void (time += ms),
+      };
+    }
+
+    it("a tool opened with no connection doesn't replace another device's newer progress", async () => {
+      const { server, net, open, elsewhere, later } = cached({
+        bpm: 60,
+        best: 5,
+        sound: "click",
+      });
+      await open().load("t");
+      later(24 * HOUR);
+      elsewhere({ bpm: 60, best: 40, sound: "wood", custom: { levels: [1] } });
+      later(24 * HOUR);
+      net.online = false;
+      const repo = open();
+      expect(await repo.load("t")).toMatchObject({ best: 5 });
+      net.online = true;
+      later(1_000);
+      await repo.save("t", { bpm: 70, best: 6, sound: "click" });
+      await repo.flush();
+      expect(server.data).toEqual({
+        bpm: 70,
+        best: 40,
+        sound: "wood",
+        custom: { levels: [1] },
+      });
+    });
+
+    it("nor when the page closed before its save was sent", async () => {
+      const { server, net, open, elsewhere, later } = cached({ best: 5 });
+      await open().load("t");
+      elsewhere({ best: 40 });
+      net.online = false;
+      const repo = open();
+      await repo.load("t");
+      await repo.save("t", { best: 6 });
+      await settle();
+      net.online = true;
+      later(1_000);
+      await open().flush();
+      expect(server.data).toEqual({ best: 40 });
+    });
+
+    const tab = (id: string, notes: string) => ({ id, tab: notes });
+    it("keeps the tab another device wrote on, and a tab deleted here stays deleted", async () => {
+      const { server, open, elsewhere, later } = cached({
+        bpm: 60,
+        mine: [tab("a", "old"), tab("b", "b")],
+      });
+      const repo = open();
+      await repo.load("t");
+      elsewhere({ bpm: 60, mine: [tab("a", "longer"), tab("b", "b")] });
+      later(HOUR);
+      await repo.save("t", { bpm: 90, mine: [tab("a", "old"), tab("b", "b")] });
+      await repo.flush();
+      expect(server.data).toEqual({
+        bpm: 90,
+        mine: [tab("a", "longer"), tab("b", "b")],
+      });
+      await repo.save("t", { bpm: 90, mine: [tab("a", "old")] });
+      await repo.flush();
+      expect(server.data).toEqual({ bpm: 90, mine: [tab("a", "longer")] });
+      // And one deleted elsewhere doesn't come back from the tool still open here.
+      elsewhere({ bpm: 90, mine: [] });
+      later(HOUR);
+      await repo.save("t", { bpm: 95, mine: [tab("a", "old")] });
+      await repo.flush();
+      expect(server.data).toEqual({ bpm: 95, mine: [] });
+    });
+
+    it("keeps passages and a pattern saved elsewhere since", async () => {
+      const passage = (name: string) => ({ name, link: "x", start: 1, end: 2 });
+      const { server, open, elsewhere, later } = cached({
+        rate: 1,
+        passages: [passage("a")],
+        custom: null,
+      });
+      const repo = open();
+      await repo.load("t");
+      elsewhere({
+        rate: 1,
+        passages: [passage("b"), passage("a")],
+        custom: { levels: [2, 0] },
+      });
+      later(HOUR);
+      await repo.save("t", {
+        rate: 0.5,
+        passages: [passage("c"), passage("a")],
+        custom: null,
+      });
+      await repo.flush();
+      expect(server.data).toEqual({
+        rate: 0.5,
+        passages: [passage("b"), passage("a"), passage("c")],
+        custom: { levels: [2, 0] },
+      });
+    });
+
+    it("a save made while the account is being asked keeps what it answers", async () => {
+      const { server, open, elsewhere, later } = cached({ best: 1, songs: {} });
+      const repo = open();
+      await repo.load("t");
+      elsewhere({ best: 1, songs: { x: { capo: 2 } } });
+      later(HOUR);
+      const first = repo.save("t", { best: 2, songs: {} });
+      const second = repo.save("t", { best: 3, songs: {} });
+      await Promise.all([first, second]);
+      await repo.flush();
+      expect(server.data).toEqual({ best: 3, songs: { x: { capo: 2 } } });
+    });
+
+    it("another device's save isn't lost, nor this one's, when sending fails once", async () => {
+      const { server, open, elsewhere, later, net } = cached({ a: 1, b: 1 });
+      const repo = open();
+      await repo.load("t");
+      elsewhere({ a: 1, b: 2 });
+      later(HOUR);
+      net.failNext = true;
+      await repo.save("t", { a: 2, b: 1 });
+      await settle();
+      expect(server.data).toEqual({ a: 1, b: 2 });
+      await repo.flush();
+      expect(server.data).toEqual({ a: 2, b: 2 });
+      later(HOUR);
+      elsewhere({ a: 2, b: 3 });
+      later(HOUR);
+      await repo.save("t", { a: 5, b: 1 });
+      await repo.flush();
+      expect(server.data).toEqual({ a: 5, b: 3 });
+    });
+
+    it("keeps no second copy of what was sent", async () => {
+      const { open, store } = cached({ best: 1 });
+      const repo = open();
+      await repo.load("t");
+      await repo.save("t", { best: 2 });
+      await repo.flush();
+      expect([...store.map.values()].join()).not.toContain('"base"');
     });
   });
 

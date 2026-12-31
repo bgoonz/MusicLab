@@ -13,6 +13,8 @@ const reads = vi.fn();
 let offline = false;
 /** What the server holds where this device's copy is older. */
 let onServer: Map<string, Record<string, unknown>> | null = null;
+const unavailable = () =>
+  Object.assign(new Error("client is offline"), { code: "unavailable" });
 const answered = () => (offline ? new Promise<void>(() => {}) : undefined);
 
 type Ref = { path: string; id: string };
@@ -23,6 +25,7 @@ vi.mock("firebase/firestore", () => {
   const snap = (ref: Ref) => ({
     id: ref.id,
     ref,
+    metadata: { fromCache: offline },
     exists: () => store.has(ref.path),
     data: () => structuredClone(store.get(ref.path)),
   });
@@ -34,6 +37,24 @@ vi.mock("firebase/firestore", () => {
       else next[key] = value;
     }
     store.set(path, next);
+  };
+  const docsOf = (q: Query) => {
+    reads(q.col);
+    const prefix = `${q.col}/`;
+    let docs = [...store.keys()]
+      .filter(
+        (p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"),
+      )
+      .map((path) => snap({ path, id: path.slice(prefix.length) }));
+    if (q.order) {
+      const { field, dir } = q.order;
+      docs = docs.sort(
+        (a, b) =>
+          ((a.data()![field] as number) - (b.data()![field] as number)) *
+          (dir === "desc" ? -1 : 1),
+      );
+    }
+    return { docs };
   };
   return {
     collection: (_db: unknown, ...segments: string[]): Col => ({
@@ -50,29 +71,16 @@ vi.mock("firebase/firestore", () => {
     query: (col: Col, order?: Query["order"]): Query => ({ ...col, order }),
     getDoc: async (ref: Ref) => snap(ref),
     getDocFromServer: async (ref: Ref) => {
-      if (offline) throw new Error("client is offline");
+      if (offline) throw unavailable();
       return onServer?.has(ref.path)
         ? { exists: () => true, data: () => onServer!.get(ref.path) }
         : snap(ref);
     },
-    getDocs: async (q: Query) => {
-      reads(q.col);
-      const prefix = `${q.col}/`;
-      let docs = [...store.keys()]
-        .filter(
-          (p) => p.startsWith(prefix) && !p.slice(prefix.length).includes("/"),
-        )
-        .map((path) => snap({ path, id: path.slice(prefix.length) }));
-      if (q.order) {
-        const { field, dir } = q.order;
-        docs = docs.sort(
-          (a, b) =>
-            ((a.data()![field] as number) - (b.data()![field] as number)) *
-            (dir === "desc" ? -1 : 1),
-        );
-      }
-      return { docs };
+    getDocsFromServer: async (q: Query) => {
+      if (offline) throw unavailable();
+      return docsOf(q);
     },
+    getDocs: async (q: Query) => docsOf(q),
     updateDoc: async (ref: Ref, fields: Record<string, unknown>) => {
       apply(ref.path, fields);
       await answered();
@@ -110,7 +118,12 @@ vi.mock("firebase/firestore", () => {
   };
 });
 
-const { FirestoreToolRepository } = await import("./firestore");
+const {
+  FirestoreProgressRepository,
+  FirestoreToolRepository,
+  createAccountStorage,
+} = await import("./firestore");
+const { exportAll } = await import("./data");
 const { listLibrary, remainingDeleted } = await import("./tools/tools");
 
 const tool = (id: string, title = "Drill") =>
@@ -304,6 +317,60 @@ describe("offline (Firestore)", () => {
       expect(saved).toBe(false);
       await tools.remove("drill-1");
       expect(store.size).toBe(0);
+    } finally {
+      offline = false;
+    }
+  });
+
+  it("an export reads the account itself, and fails rather than leave out what this browser never opened", async () => {
+    store.clear();
+    const stores = createAccountStorage({} as never).repositories("uid-export");
+    await stores.tools.addVersion({
+      tool: tool("drill-e"),
+      label: "v1",
+      kind: "created",
+    });
+    expect((await exportAll(stores)).tools[0]?.versions).toHaveLength(1);
+    offline = true;
+    try {
+      // The pages themselves go on showing what is here.
+      expect(await stores.tools.list()).toHaveLength(1);
+      await expect(exportAll(stores)).rejects.toMatchObject({
+        code: "unavailable",
+      });
+      // Every part of it, not only the first to fail.
+      const { progress: _progress, fromServer, ...parts } = stores;
+      const read = fromServer!();
+      expect(Object.keys(read).sort()).toEqual(Object.keys(parts).sort());
+      for (const part of Object.values(read))
+        await expect(
+          "list" in part ? part.list() : part.load(),
+        ).rejects.toMatchObject({ code: "unavailable" });
+      await expect(stores.progress.list({ whole: true })).rejects.toMatchObject(
+        { code: "unavailable" },
+      );
+      await expect(
+        fromServer!().tools!.versions("drill-e"),
+      ).rejects.toMatchObject({ code: "unavailable" });
+    } finally {
+      offline = false;
+    }
+  });
+
+  it("says when a tool's progress is only this device's copy", async () => {
+    store.clear();
+    const progress = new FirestoreProgressRepository({} as never, "uid-1");
+    await progress.save("t", { best: 1 });
+    expect(await progress.loadWithSource("t")).toEqual({
+      data: { best: 1 },
+      cached: false,
+    });
+    offline = true;
+    try {
+      expect(await progress.loadWithSource("t")).toEqual({
+        data: { best: 1 },
+        cached: true,
+      });
     } finally {
       offline = false;
     }

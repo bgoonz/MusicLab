@@ -10,6 +10,7 @@ import {
   getDoc,
   getDocs,
   getDocFromServer,
+  getDocsFromServer,
   orderBy,
   query,
   runTransaction,
@@ -18,7 +19,9 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type DocumentReference,
   type Firestore,
+  type Query,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import type { AppUser } from "./sign-in/auth";
@@ -49,6 +52,16 @@ import {
 } from "./tools/tools";
 
 /**
+ * How a repository reads: `getDoc(s)` answer from this browser's cache when the account can't be reached, which may be
+ * old or hold only part of it. "server" fails then instead, for a backup: nobody can see what is missing from one.
+ */
+type ReadFrom = "any" | "server";
+const docAt = (ref: DocumentReference, from: ReadFrom) =>
+  from === "server" ? getDocFromServer(ref) : getDoc(ref);
+const docsOf = (q: Query, from: ReadFrom) =>
+  from === "server" ? getDocsFromServer(q) : getDocs(q);
+
+/**
  * The account's tools in Firestore, mirroring IndexedDbToolRepository:
  *   users/{uid}/tools/{toolId}                      ToolRecord
  *   users/{uid}/tools/{toolId}/versions/{versionId} ToolVersionRecord
@@ -61,6 +74,7 @@ export class FirestoreToolRepository implements ToolRepository {
     private readonly db: Firestore,
     private readonly uid: string,
     private readonly wait = WRITE_WAIT_MS,
+    private readonly from: ReadFrom = "any",
   ) {}
 
   untilSaved(): ToolRepository {
@@ -82,8 +96,9 @@ export class FirestoreToolRepository implements ToolRepository {
   }
 
   async #all() {
-    const snapshot = await getDocs(
+    const snapshot = await docsOf(
       query(this.#tools(), orderBy("updatedAt", "desc")),
+      this.from,
     );
     return snapshot.docs.map((d) => d.data() as ToolRecord);
   }
@@ -127,8 +142,9 @@ export class FirestoreToolRepository implements ToolRepository {
   }
 
   async versions(toolId: string) {
-    const snapshot = await getDocs(
+    const snapshot = await docsOf(
       query(this.#versions(toolId), orderBy("number")),
+      this.from,
     );
     return snapshot.docs.map((d) => d.data() as ToolVersionRecord);
   }
@@ -301,12 +317,18 @@ export class FirestoreProgressRepository implements ProgressRepository {
   }
 
   async load(toolId: string) {
+    return (await this.loadWithSource(toolId)).data;
+  }
+
+  async loadWithSource(toolId: string) {
     const snapshot = await getDoc(this.#ref(toolId));
-    if (!snapshot.exists()) return null;
+    const cached = snapshot.metadata.fromCache;
+    if (!snapshot.exists()) return { data: null, cached };
     try {
-      return JSON.parse((snapshot.data() as { json: string }).json) as unknown;
+      const { json } = snapshot.data() as { json: string };
+      return { data: JSON.parse(json) as unknown, cached };
     } catch {
-      return null;
+      return { data: null, cached };
     }
   }
 
@@ -339,9 +361,10 @@ export class FirestoreProgressRepository implements ProgressRepository {
     await deleteDoc(this.#ref(toolId));
   }
 
-  async list() {
-    const snapshot = await getDocs(
+  async list({ whole = false } = {}) {
+    const snapshot = await docsOf(
       collection(this.db, "users", this.uid, "progress"),
+      whole ? "server" : "any",
     );
     return snapshot.docs.flatMap((d) => {
       try {
@@ -377,6 +400,7 @@ export class FirestoreMemoryRepository implements MemoryRepository {
   constructor(
     private readonly db: Firestore,
     private readonly uid: string,
+    private readonly from: ReadFrom = "any",
   ) {}
 
   #collection() {
@@ -390,7 +414,7 @@ export class FirestoreMemoryRepository implements MemoryRepository {
   }
 
   async list() {
-    return (await getDocs(this.#collection())).docs.map(
+    return (await docsOf(this.#collection(), this.from)).docs.map(
       (d) => d.data() as StoredMemoryRecord,
     );
   }
@@ -435,6 +459,7 @@ export class FirestoreRecords<
     private readonly db: Firestore,
     private readonly uid: string,
     private readonly name: string,
+    private readonly from: ReadFrom = "any",
   ) {}
 
   #collection() {
@@ -442,7 +467,9 @@ export class FirestoreRecords<
   }
 
   async list() {
-    return (await getDocs(this.#collection())).docs.map((d) => d.data() as T);
+    return (await docsOf(this.#collection(), this.from)).docs.map(
+      (d) => d.data() as T,
+    );
   }
 
   async get(id: string) {
@@ -538,8 +565,8 @@ export class FirestoreLessonRepository
   extends FirestoreRecords<LessonRecord>
   implements LessonRepository
 {
-  constructor(db: Firestore, uid: string) {
-    super(db, uid, "lessons");
+  constructor(db: Firestore, uid: string, from?: ReadFrom) {
+    super(db, uid, "lessons", from);
   }
 
   override async list() {
@@ -551,6 +578,7 @@ export class FirestoreSettingsRepository implements SettingsRepository {
   constructor(
     private readonly db: Firestore,
     private readonly uid: string,
+    private readonly from: ReadFrom = "any",
   ) {}
 
   #ref() {
@@ -558,7 +586,7 @@ export class FirestoreSettingsRepository implements SettingsRepository {
   }
 
   async load() {
-    const snapshot = await getDoc(this.#ref());
+    const snapshot = await docAt(this.#ref(), this.from);
     return snapshot.exists() ? parseUserSettings(snapshot.data()) : null;
   }
 
@@ -626,27 +654,32 @@ export class FirestoreProfiles implements ProfileRepository {
 }
 
 export function createAccountStorage(db: Firestore) {
+  const parts = (uid: string, from: ReadFrom) => ({
+    tools: new FirestoreToolRepository(db, uid, undefined, from),
+    memory: new FirestoreMemoryRepository(db, uid, from) as MemoryRepository,
+    lessons: new FirestoreLessonRepository(db, uid, from),
+    routines: new FirestoreRecords<RoutineRecord>(db, uid, "routines", from),
+    sessions: new FirestoreRecords<SessionRecord>(db, uid, "sessions", from),
+    calendar: new FirestoreRecords<CalendarWeek>(db, uid, "calendar", from),
+    excerpts: new FirestoreRecords<ExcerptRecord>(db, uid, "excerpts", from),
+    videos: new FirestoreRecords<SavedVideo>(db, uid, "videos", from),
+    playlists: new FirestoreRecords<VideoPlaylist>(db, uid, "playlists", from),
+    setups: new FirestoreRecords<SetupRecord>(db, uid, "setups", from),
+    settings: new FirestoreSettingsRepository(db, uid, from),
+  });
   return {
     db,
     profiles: new FirestoreProfiles(db),
     repositories(uid: string) {
       return {
-        tools: new FirestoreToolRepository(db, uid),
+        ...parts(uid, "any"),
         // Saved on the device first, so practice progress keeps working offline (offline-progress.ts).
         progress: offlineFirstProgress(
           new FirestoreProgressRepository(db, uid),
           uid,
         ),
-        memory: new FirestoreMemoryRepository(db, uid) as MemoryRepository,
-        lessons: new FirestoreLessonRepository(db, uid),
-        routines: new FirestoreRecords<RoutineRecord>(db, uid, "routines"),
-        sessions: new FirestoreRecords<SessionRecord>(db, uid, "sessions"),
-        calendar: new FirestoreRecords<CalendarWeek>(db, uid, "calendar"),
-        excerpts: new FirestoreRecords<ExcerptRecord>(db, uid, "excerpts"),
-        videos: new FirestoreRecords<SavedVideo>(db, uid, "videos"),
-        playlists: new FirestoreRecords<VideoPlaylist>(db, uid, "playlists"),
-        setups: new FirestoreRecords<SetupRecord>(db, uid, "setups"),
-        settings: new FirestoreSettingsRepository(db, uid),
+        /** For a backup: read from the account itself, or not at all (exportAll). */
+        fromServer: () => parts(uid, "server"),
       };
     },
   };

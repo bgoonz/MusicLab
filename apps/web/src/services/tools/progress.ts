@@ -15,6 +15,8 @@ export interface ProgressRepository {
     whole?: boolean;
   }): Promise<{ toolId: string; data: unknown }[]>;
   clearAll(): Promise<void>;
+  /** As `load`, saying whether it is this device's own copy because the account didn't answer (it may be old). */
+  loadWithSource?(toolId: string): Promise<{ data: unknown; cached: boolean }>;
   /** From the server only: what it has and when that was saved (ms), or null when it has nothing. */
   loadDated?(toolId: string): Promise<{ data: unknown; at: number } | null>;
 }
