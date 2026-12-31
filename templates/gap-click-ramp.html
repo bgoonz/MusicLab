@@ -770,10 +770,16 @@
       // Changed while it plays: Stop keeps this one, and a ramp goes on from it.
       if (lab.clock.running) startBpm = reached = event.detail.bpm;
       clearTimeout(tempoSave);
-      tempoSave = setTimeout(() => {
-        if (!lab.clock.running) lab.save(preferences());
-      }, 400);
+      tempoSave = setTimeout(saveTempo, 400);
     });
+    function saveTempo() {
+      clearTimeout(tempoSave);
+      tempoSave = 0;
+      if (!lab.clock.running) lab.save(preferences());
+    }
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => tempoSave && saveTempo());
 
     const idle = () => {
       const bars = Number(countIn.value);

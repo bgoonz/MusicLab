@@ -41,6 +41,7 @@ import {
 } from "../services/paused-build";
 import { reportFunnelOnce } from "../services/funnel";
 import {
+  UNKEPT_TEXT,
   UNSAVED_TEXT,
   clearUnsavedBuild,
   keepUnsavedBuild,
@@ -459,16 +460,18 @@ export function useGeneration(deps: GenerationDeps) {
         page,
         keptAt: Date.now(),
       };
-      keepUnsavedBuild(owner, unsaved.current);
+      const error = keepUnsavedBuild(owner, unsaved.current)
+        ? UNSAVED_TEXT
+        : UNKEPT_TEXT;
       finishBuild(owner, run.historyId, {
         status: "failed",
-        error: UNSAVED_TEXT,
+        error,
         page,
       });
       setState({
         busy: false,
         unsaved: true,
-        error: UNSAVED_TEXT,
+        error,
         ...(run.pick ? { pick: run.pick } : {}),
       });
       return;

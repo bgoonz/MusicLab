@@ -121,6 +121,9 @@ describe("Chord Play-Along: the scale for a transposing instrument", () => {
 
   it.each([
     ["0", "C7", "C mixolydian: C D E F G A B♭"],
+    ["0", "C7b5", "C lydian dominant: C D E F♯ G A B♭"],
+    ["0", "Cmaj7b5", "C lydian: C D E F♯ G A B"],
+    ["0", "C7b13", "C mixolydian b6: C D E F G A♭ B♭"],
     ["2", "C7", "D mixolydian: D E F♯ G A B C"],
     ["9", "C7", "A mixolydian: A B C♯ D E F♯ G"],
     ["7", "C7", "G mixolydian: G A B C D E F"],

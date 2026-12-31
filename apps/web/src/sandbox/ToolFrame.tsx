@@ -614,6 +614,17 @@ function RunningFrame({
   const [recordKit, setRecordKit] = useState<RecordKit | null>(null);
   const [takesState, setTakesState] = useState<TakesState>(TAKES_IDLE);
   const [takesVersion, setTakesVersion] = useState(0);
+  // Closing or reloading the tab loses the take being recorded (leaving inside the app keeps it), so the browser asks.
+  const takeRunning = takesState.status === "recording" && !!takesState.take;
+  useEffect(() => {
+    if (!takeRunning) return;
+    const ask = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [takeRunning]);
   const mediaState = useRef<MediaState | null>(null);
   /** The file open in the media player, for lab.media.transcribe; it stays in the app. */
   const mediaFile = useRef<File | null>(null);

@@ -266,3 +266,54 @@ it("Sing-Back: Skip and Hear it again silence the melody still playing first", (
   });
   expect(calls).toEqual(["silence", "play"]);
 });
+
+describe("Sing-Back: a take asked for while the microphone still opens", () => {
+  const setup = () => {
+    const opened: (() => void)[] = [];
+    const stop = vi.fn(async () => null);
+    const scope: Record<string, any> = {
+      ...{ lastTake: null, recordingTake: false, starting: 0 },
+      current: { label: "a fifth", notes: [60, 67] },
+      $: page(),
+      lab: {
+        takes: {
+          record: () => new Promise<void>((resolve) => opened.push(resolve)),
+          stop,
+        },
+      },
+    };
+    scope.$("record").checked = true;
+    const { startTake, endTake } = runScript(
+      `let opening = Promise.resolve(); ${cut("async function endTake(")} ${cut("async function startTake(")} ${cut("async function openTake(")}
+       return { startTake, endTake };`,
+      scope,
+    );
+    return { opened, stop, scope, startTake, endTake };
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("ends at once when Stop came first", async () => {
+    const { opened, stop, scope, startTake, endTake } = setup();
+    const started = startTake(1);
+    await settle();
+    await endTake(null);
+    opened[0]!();
+    await started;
+    expect(stop).toHaveBeenCalledOnce();
+    expect(scope.recordingTake).toBe(false);
+  });
+  it("gives way to the next question's take", async () => {
+    const { opened, stop, scope, startTake } = setup();
+    void startTake(1);
+    await settle();
+    const second = startTake(2);
+    await settle();
+    expect(opened).toHaveLength(1);
+    opened[0]!();
+    await settle();
+    opened[1]!();
+    await second;
+    expect(stop).toHaveBeenCalledOnce();
+    expect(scope.recordingTake).toBe(true);
+  });
+});

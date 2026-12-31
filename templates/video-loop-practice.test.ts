@@ -73,7 +73,9 @@ describe("Loop a Passage: keys", () => {
     for (const modifier of ["shiftKey", "ctrlKey", "altKey", "metaKey"])
       expect(key("[", { [modifier]: true })).toBeNull();
     expect(key("[", { defaultPrevented: true })).toBeNull();
-    const inField = { closest: (s: string) => (s.includes("input") ? {} : null) };
+    const inField = {
+      closest: (s: string) => (s.includes("input") ? {} : null),
+    };
     expect(key("ArrowLeft", { target: inField })).toBeNull();
   });
 });
@@ -189,9 +191,9 @@ describe("Loop a Passage: a link pasted or typed", () => {
     expect(paste("https://youtu.be/dQw4w9WgXcQ", OLD)).toEqual([0, ""]);
   });
   it("keeps the passage for the same video, however its link is written", () => {
-    expect(
-      paste("https://www.youtube.com/watch?v=M7lc1UVf-VE", OLD),
-    ).toEqual([83, 100]);
+    expect(paste("https://www.youtube.com/watch?v=M7lc1UVf-VE", OLD)).toEqual([
+      83, 100,
+    ]);
   });
   it("keeps times set before the first video", () => {
     expect(paste("https://youtu.be/dQw4w9WgXcQ", null)).toEqual([83, 100]);
@@ -268,12 +270,15 @@ describe("Loop a Passage: the changes' names", () => {
   /** A change as chordTimeline gives it in E major. */
   const change = { root: 1, quality: "m", bass: null, text: "C#m" };
   const name = (transpose: number, key: unknown) =>
-    runScript(`${cutScript(FILE, "function chordName(")} return chordName(item);`, {
-      item: change,
-      state: { transpose },
-      sheet: { key },
-      lab: { theory: { chordSymbol } },
-    });
+    runScript(
+      `${cutScript(FILE, "function chordName(")} return chordName(item);`,
+      {
+        item: change,
+        state: { transpose },
+        sheet: { key },
+        lab: { theory: { chordSymbol } },
+      },
+    );
 
   it("are the chart's: C#m in E, not Dbm", () => {
     expect(name(0, { tonic: 4, mode: "major" })).toBe("C#m");
@@ -376,5 +381,26 @@ describe("Loop a Passage: the player opened again", () => {
       transpose: -3,
       to: 90,
     });
+  });
+});
+
+describe("Loop a Passage: what is kept for each recording", () => {
+  it("tells two recordings of one name apart, the first opened taking what the name had", () => {
+    const scope: Record<string, any> = {
+      files: { Take: { notes: "old", looped: 3 } },
+      current: "Take",
+      openId: "Take|10",
+    };
+    const entry = runScript(
+      `${cutScript(FILE, "const entry = () =>")} ${cutScript(FILE, "function takeOldEntry(")}
+       return () => { takeOldEntry(); return entry(); };`,
+      scope,
+    );
+    expect(entry()).toEqual({ notes: "old", looped: 3 });
+    scope.openId = "Take|25";
+    expect(entry()).toEqual({ notes: "", looped: 0 });
+    scope.openId = "Take|10";
+    expect(entry().notes).toBe("old");
+    expect(Object.keys(scope.files)).toEqual(["Take|10", "Take|25"]);
   });
 });

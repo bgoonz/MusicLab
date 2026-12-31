@@ -435,7 +435,8 @@
     RIFFS.score = {
       name: `From your score: ${passage.title}`,
       ...tabOf(passage),
-      bass: (passage.tuning?.[0] ?? 40) < 36,
+      // By its highest string: a 7-string guitar's lowest is as low as a bass's.
+      bass: (passage.tuning?.at(-1) ?? 64) < 52,
       meter: passage.meter,
     };
   // Which score passage the saved tempo belongs to: a new one starts at its own marked tempo.

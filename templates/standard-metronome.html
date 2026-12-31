@@ -1075,10 +1075,16 @@
       startBpm = reached = bpm;
     }
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => {
-      if (!lab.clock.running) save();
-    }, 400);
+    tempoSave = window.setTimeout(saveTempo, 400);
   }
+  function saveTempo() {
+    window.clearTimeout(tempoSave);
+    tempoSave = 0;
+    if (!lab.clock.running) save();
+  }
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
   tempo.addEventListener("change", ({ detail }) => {
     if (detail) tempoChanged(detail.bpm); // not the number field's own event, inside the control
   });

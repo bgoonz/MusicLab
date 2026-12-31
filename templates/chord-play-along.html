@@ -1356,7 +1356,9 @@ C G Am F</textarea
     else if (has("9A") || (has("9m") && has("13M")))
       name = "half-whole diminished";
     else if (has("9m")) name = "phrygian dominant";
-    else if (has("11A")) name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("11A") || has("5d"))
+      name = has("7m") ? "lydian dominant" : "lydian";
+    else if (has("13m")) name = "mixolydian b6";
     else name = has("7m") ? "mixolydian" : "major";
     if ($("pentatonic").checked) {
       if (["major", "mixolydian", "lydian", "lydian dominant"].includes(name))

@@ -1347,10 +1347,16 @@
   let tempoSave = 0;
   document.querySelector("lab-tempo").addEventListener("change", () => {
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => {
-      persist();
-    }, 400);
+    tempoSave = window.setTimeout(saveTempo, 400);
   });
+  function saveTempo() {
+    window.clearTimeout(tempoSave);
+    tempoSave = 0;
+    persist();
+  }
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
   $("level").addEventListener("change", () => {
     persist();
     if (lab.clock.running && !oneTake()) {

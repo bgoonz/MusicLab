@@ -1069,6 +1069,8 @@
 
     let kept = null; // what the musician had saved
     function saveNow() {
+      clearTimeout(saveTimer);
+      saveTimer = 0;
       const now = {
         link: $("link").value.trim(),
         ...options(null),
@@ -1089,6 +1091,9 @@
       clearTimeout(saveTimer);
       saveTimer = setTimeout(saveNow, 600);
     }
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => saveTimer && saveNow());
 
     // The tool offers the video; the player the app draws under it has the passage, repeat, speed and marker
     // controls. `load`: the musician just pasted or typed the link, so the app loads it with no Load press.
@@ -1558,7 +1563,7 @@
     let state = lab.media.state;
     let current = null; // the file open now (its name), for its notes
     let openId = ""; // and its length too: many recordings are just called Take
-    let files = {}; // saved per file name: { notes, looped, best } (markers live with the recording)
+    let files = {}; // saved per openId (until 30 December 2026, per name): { notes, looped, best } (markers live with the recording)
     let active = null; // the id of the marker being looped
     let passesSeen = 0; // the player's pass count already added to `looped`
     let startRate = 0.75; // where Play starts, and where speeding up starts from
@@ -1587,7 +1592,13 @@
       return `${Math.floor(cents / 6000)}:${((cents % 6000) / 100).toFixed(2).padStart(5, "0")}`;
     };
     const entry = () =>
-      current ? (files[current] ??= { notes: "", looped: 0 }) : null;
+      current ? (files[openId] ??= { notes: "", looped: 0 }) : null;
+    /** Notes saved under the name alone go to the first recording of that name opened. */
+    function takeOldEntry() {
+      if (files[openId] || !files[current]) return;
+      files[openId] = files[current];
+      delete files[current];
+    }
     const showError = (error) => {
       $("status").textContent = error.message;
     };
@@ -1618,10 +1629,10 @@
       if (names.length > 25)
         for (const name of names.slice(0, names.length - 25))
           delete files[name];
-      if (current && files[current]) {
-        const mine = files[current];
-        delete files[current];
-        files[current] = mine;
+      if (current && files[openId]) {
+        const mine = files[openId];
+        delete files[openId];
+        files[openId] = mine;
       }
       const now = {
         files,
@@ -1860,6 +1871,7 @@
       $("file").textContent = next.name;
       if (opened) {
         current = next.name;
+        takeOldEntry();
         active = null;
         passesSeen = next.passes;
         best = entry()?.best ?? 0;
@@ -2379,15 +2391,14 @@
       });
     }
     $("play-along").addEventListener("click", async () => {
-      const bars = chartBars().map((bar) =>
-        bar
-          .map((c) => (c === "N.C." ? "" : c))
-          .filter(Boolean)
-          .join(" "),
-      );
+      // A bar with no chord keeps its place, or every chord after it comes a bar early.
+      const bars = chartBars().map((bar) => {
+        const chords = bar.filter((c) => c && c !== "N.C.");
+        return chords.join(" ") || "N.C.";
+      });
+      if (bars.every((bar) => bar === "N.C.")) return;
       let progression = "";
       for (const bar of bars) {
-        if (!bar) continue;
         const next = progression ? `${progression} | ${bar}` : bar;
         if (next.length > 200) break;
         progression = next;
@@ -2487,6 +2498,7 @@
       const saved = await lab.load();
       kept = saved;
       files = saved?.files ?? {};
+      if (current) takeOldEntry();
       start = lab.settings.preset
         ? lab.settings.values
         : { ...lab.settings.values, ...saved };

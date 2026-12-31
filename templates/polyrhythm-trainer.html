@@ -736,10 +736,16 @@
     if (lab.clock.running) nextBpm = detail.bpm;
     else lab.clock.bpm = detail.bpm;
     window.clearTimeout(tempoSave);
-    tempoSave = window.setTimeout(() => {
-      lab.save(preferences());
-    }, 400);
+    tempoSave = window.setTimeout(saveTempo, 400);
   });
+  function saveTempo() {
+    window.clearTimeout(tempoSave);
+    tempoSave = 0;
+    lab.save(preferences());
+  }
+  // Left before that: saved on the way out.
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, () => tempoSave && saveTempo());
   lab.load().then((saved) => {
     kept = saved;
     best = saved?.best ?? {};

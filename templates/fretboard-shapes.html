@@ -840,13 +840,18 @@
       return lab.settings.preset ? { ...kept, ...now } : now;
     }
     let saveTimer = 0;
+    const saveNow = () => {
+      clearTimeout(saveTimer);
+      saveTimer = 0;
+      lab.save(preferences()).catch(() => {});
+    };
     const persist = () => {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(
-        () => lab.save(preferences()).catch(() => {}),
-        400,
-      );
+      saveTimer = setTimeout(saveNow, 400);
     };
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => saveTimer && saveNow());
 
     function report() {
       lab.result({
@@ -1880,29 +1885,33 @@
     // Saved a moment after the last change, so quick answering (Show me, Next, Show me…) is one save, not many.
     let saveTimer = 0;
     let kept = null; // what the musician had saved: a routine's settings never replace it
+    const saveNow = () => {
+      clearTimeout(saveTimer);
+      saveTimer = 0;
+      lab
+        .save({
+          ...(lab.settings.preset
+            ? kept
+            : {
+                mode,
+                instrument: instrumentId,
+                maxFret: $("maxFret").value,
+                play: $("play").checked,
+              }),
+          best,
+          strings: chosen,
+          weighted: $("weighted").checked,
+          tally: tally.toJSON(),
+        })
+        .catch(() => {});
+    };
     const persist = () => {
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(
-        () =>
-          lab
-            .save({
-              ...(lab.settings.preset
-                ? kept
-                : {
-                    mode,
-                    instrument: instrumentId,
-                    maxFret: $("maxFret").value,
-                    play: $("play").checked,
-                  }),
-              best,
-              strings: chosen,
-              weighted: $("weighted").checked,
-              tally: tally.toJSON(),
-            })
-            .catch(() => {}),
-        400,
-      );
+      saveTimer = setTimeout(saveNow, 400);
     };
+    // Left before that: saved on the way out.
+    for (const leaving of ["beforeunload", "pagehide"])
+      window.addEventListener(leaving, () => saveTimer && saveNow());
 
     /** A new neck for the instrument (its tuning is read when the element is built). */
     function buildNeck() {
