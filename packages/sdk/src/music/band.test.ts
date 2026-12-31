@@ -10,6 +10,8 @@ type Played = {
   kind: string;
   pattern?: Pattern;
   time: number;
+  bpm?: number;
+  seconds?: number;
   chord?: string;
   note?: number | string;
   drum?: string;
@@ -30,7 +32,7 @@ function rig() {
     play: (
       pattern: Pattern,
       time: number,
-      _bpm: number,
+      bpm: number,
       opts: { chord?: string } = {},
     ) =>
       played.push({
@@ -38,10 +40,13 @@ function rig() {
         kind: "play",
         pattern,
         time,
+        bpm,
         chord: opts.chord,
       }),
-    note: (note: number | string, _duration: unknown, time: number) =>
-      played.push({ part: name, kind: "note", note, time }),
+    note: (note: number | string, seconds: number, time: number) =>
+      played.push({ part: name, kind: "note", note, seconds, time }),
+    notes: (_notes: number[], seconds: number, time: number) =>
+      played.push({ part: name, kind: "notes", seconds, time }),
     drum: (drum: string, time: number) =>
       played.push({ part: name, kind: "drum", drum, time }),
     click: (time: number) => played.push({ part: name, kind: "click", time }),
@@ -49,8 +54,9 @@ function rig() {
   const parts = { create: part } as unknown as Parts;
   const sound = { load: async () => {} } as unknown as Sound;
   const band = createBand(clock, parts, sound);
-  /** Play `bars` bars at 60 bpm (a beat a second), in 4/4 unless `beats` says otherwise. */
-  const play = (bars: number, beats = 4) => {
+  /** Play `bars` bars with a beat a second, in 4/4 unless `beats` and `unit` say otherwise. */
+  const play = (bars: number, beats = 4, unit = 4) => {
+    const bpm = (60 * 4) / unit;
     for (let bar = 0, time = 0; bar < bars; bar++) {
       for (let beat = 0; beat < beats; beat++, time++) {
         handle!({
@@ -59,14 +65,14 @@ function rig() {
           beat,
           step: beat,
           tick: 0,
-          bpm: 60,
-          writtenBpm: 60,
+          bpm,
+          writtenBpm: bpm,
           countingIn: false,
           isDownbeat: beat === 0,
           pass: 0,
           passStart: false,
           done: false,
-          meter: { beats, unit: 4 },
+          meter: { beats, unit },
           onBeat: true,
           ui: () => {},
         } as BeatInfo);
@@ -75,6 +81,35 @@ function rig() {
   };
   return { band, played, play };
 }
+
+describe("lab.band in meters whose beat isn't a quarter", () => {
+  it.each([
+    [6, 8],
+    [7, 8],
+    [2, 2],
+  ])("fills a %i/%i bar once, in time with the clock", (beats, unit) => {
+    for (const feel of ["human", "strict"] as const) {
+      const { band, played, play } = rig();
+      band({
+        chart: `| ${beats}/${unit} Am | G | F | E7 |`,
+        groove: "rock",
+        comping: "pulse",
+        bass: "walking",
+        feel,
+        humanize: 0,
+      });
+      play(1, beats, unit);
+      // A beat a second: every note is inside the bar, and the bar is played to its last beat.
+      const starts = played.flatMap(({ pattern, bpm, time }) =>
+        pattern ? pattern.at(time, bpm!).map((e) => e.time) : [time],
+      );
+      expect(Math.max(...starts), feel).toBeLessThan(beats);
+      expect(Math.max(...starts), feel).toBeGreaterThanOrEqual(beats - 1.01);
+      const bass = played.filter((p) => p.part === "bass");
+      expect(Math.max(...bass.map((p) => p.seconds!)), feel).toBeLessThan(1.6);
+    }
+  });
+});
 
 const beatsOf = (pattern: Pattern | undefined) =>
   pattern!.events.map((e) => e.beat);

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createStopGate, disposeLive } from "./sound";
+import { createCancelable } from "../timing/cancelable";
+import { createStopGate, disposeLive, playSynth, releaseSynth } from "./sound";
 
 // The audible side, in a real browser: tests/e2e/sandbox.spec.ts, "keeps sounds that end early".
 describe("disposeLive", () => {
@@ -13,6 +14,53 @@ describe("disposeLive", () => {
     const node = { context: { isOffline: true }, dispose: vi.fn() };
     disposeLive(node);
     expect(node.dispose).not.toHaveBeenCalled();
+  });
+});
+
+describe("a synth's notes and Stop", () => {
+  it("leaves the next run's note of the same pitch to its own end", () => {
+    let now = 0;
+    let nextId = 0;
+    const timers = new Map<number, { at: number; go: () => void }>();
+    const queued = createCancelable({
+      now: () => now,
+      setTimeout: (go, seconds) => {
+        timers.set(++nextId, { at: now + seconds, go });
+        return nextId;
+      },
+      clearTimeout: (id) => void timers.delete(id),
+    });
+    const until = (time: number) => {
+      now = time;
+      for (const [id, timer] of [...timers])
+        if (timer.at <= now && timers.delete(id)) timer.go();
+    };
+    // As Tone's PolySynth: an end goes to the first note of that pitch not marked as ended.
+    const active: { note: number; run: number; released: boolean }[] = [];
+    const ended: [number, number][] = [];
+    let run = 1;
+    const synth = {
+      _activeVoices: active,
+      triggerAttack: (note: number) =>
+        active.push({ note, run, released: false }),
+      triggerRelease: (note: number, at: number) => {
+        const voice = active.find((v) => v.note === note && !v.released);
+        if (!voice) return;
+        voice.released = true;
+        ended.push([voice.run, at]);
+      },
+      releaseAll: () => {},
+    };
+    playSynth(queued, synth as never, 440, 4, 0, 1);
+    until(1);
+    queued.cancel();
+    releaseSynth(synth as never);
+    run = 2;
+    playSynth(queued, synth as never, 440, 4, 1.2, 1);
+    until(4.5);
+    expect(ended).toEqual([]);
+    until(5.3);
+    expect(ended).toEqual([[2, 5.2]]);
   });
 });
 

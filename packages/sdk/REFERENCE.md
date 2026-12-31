@@ -598,6 +598,7 @@ await lab.clock.start({ countIn: 1 });  // the count-in plays once, before the f
   so only call it when the range really changes. It throws a readable error for a bad range.
 - To jump while playing (a bar clicked mid-song), pass `setRange(range, { countIn: 0 })`: play
   moves there at once with no count-in (or that many bars of one), and no `stop`/`start` event fires.
+- A range set while paused plays from its start at the next `start()`.
 
 Scoring a tap against the beat:
 
