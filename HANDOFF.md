@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
+
+The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.
+Now `POST /free/pool` answers `unchecked` instead of open to such a browser, and `/free/generate` refuses with `app_check` (403). The page and the sign-in card say to reload, try another browser or sign in, in every language.
+An account's own free builds don't need the check, as before. Parts **worker,app**; no stored data, limit or protection changes. **Next:** land it. A real person's signed-out build is still to be seen.
+
 ## Latest — Bug hunt, round 10 (`claude/bug-hunt-round-10`, 31 December)
 
 The full broad pass, twelve readers: about 28 faults, one serious (a routine made offline lost its steps; that fix went live ahead of the rest). Beside it: a routine's percentage with a tool of two modes, scrolling over the
