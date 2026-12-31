@@ -35,6 +35,13 @@ export const LISTS = {
         "services\\/funnel\\.ts",
         "services\\/analytics\\/funnel\\.ts",
       ],
+      // Not in the main from before 30 December.
+      [
+        "tests/e2e/my-files-drive.spec.ts|tests/e2e/library/my-files-drive.spec.ts",
+        "services\\/auth\\.ts",
+        "services\\/sign-in\\/auth\\.ts",
+        "may be missing",
+      ],
       [
         "tests/e2e/lesson-echo.spec.ts|tests/e2e/practice/lesson-echo.spec.ts",
         "services\\/live\\.ts",

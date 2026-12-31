@@ -33,10 +33,11 @@ export function stemOf(name) {
   return stem.replace(/-module$/, "");
 }
 
-/** Old path → new path, and what's wrong with the list. */
+/** Old path → new path, what's wrong with the list, and names in it whose file is gone (main deleted it, or an older main lacks it). */
 export function placesFor(folder, list, files) {
   const at = new Map();
   const problems = [];
+  const gone = [];
   for (const [sub, names] of Object.entries(list.groups))
     for (const name of names.trim().split(/\s+/)) {
       if (at.has(name)) problems.push(`${name} is listed twice`);
@@ -54,8 +55,8 @@ export function placesFor(folder, list, files) {
     else if (sub !== "top") moves.set(file, `${folder}/${sub}/${name}`);
   }
   for (const name of at.keys())
-    if (!used.has(name)) problems.push(`${name} is listed, but there is no such file`);
-  return { moves, problems };
+    if (!used.has(name)) gone.push(name);
+  return { moves, problems, gone };
 }
 
 const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", ".js"];
@@ -164,6 +165,25 @@ function lines(text, wanted, change) {
     .join("\n");
 }
 
+/** Old places a regular expression names (`/services\/live\.ts$/`). Nothing rewrites those, and one that stops
+ * matching says nothing: a page.route no longer answers. Each needs a line in the list's `edits`. */
+export function patterns(folder, moves, file, text) {
+  const parts = folder.split("/");
+  const home = parts.slice(parts.at(-1) === "src" ? -2 : -1).join("/");
+  const places = new Map([...moves].map(([from, to]) => [stemOf(from.split("/").pop()), dirname(to).slice(folder.length + 1)]));
+  const re = new RegExp(`(?<![\\w-])${home.replace("/", "\\\\{0,2}/")}\\\\{0,2}/[^\\s"'\`]*`, "g");
+  const found = [];
+  text.split("\n").forEach((line, i) => {
+    for (const [path] of line.matchAll(re)) {
+      if (!path.includes("\\")) continue;
+      const plain = path.replace(/\\+([/.])/g, "$1").slice(home.length + 1);
+      if (plain.split(/[^\w-]+/).some((name) => places.has(name) && !plain.includes(`${places.get(name)}/`)))
+        found.push(`${file}:${i + 1}: a pattern with an old path: ${path}`);
+    }
+  });
+  return found;
+}
+
 /** Says whether changing `file` would ship a part that this branch's commits don't already ship. */
 async function shipsMore() {
   const at = (name, sub) => pathToFileURL(resolve([`scripts/${name}`, `scripts/${sub}/${name}`].find((f) => existsSync(f)))).href;
@@ -212,13 +232,12 @@ async function run(command, folder, extra) {
     console.log(`${changed} files name the new places`);
     return;
   }
-  const { moves, problems: found } = placesFor(folder, list, files);
-  // "old": this is an older main, which can lack files the list has a place for by now.
-  const problems = found.filter((p) => extra !== "old" || !/no such file$/.test(p));
+  const { moves, problems, gone } = placesFor(folder, list, files);
   const counts = {};
   for (const to of moves.values()) counts[dirname(to).slice(folder.length + 1)] = (counts[dirname(to).slice(folder.length + 1)] ?? 0) + 1;
   console.log(folder, moves.size, "to move", JSON.stringify(counts));
   if (problems.length) throw new Error(problems.join("\n"));
+  for (const name of gone) console.log(`look: ${folder}: ${name} is listed, but its file is gone`);
   if (command === "check") return;
   const mention = mentions(folder, moves);
   const look = [];
@@ -230,13 +249,16 @@ async function run(command, folder, extra) {
     if (!MADE_UP.test(file)) out = lines(out, "code", (l) => (TEST_NAME.test(l) ? l : mention(file, l)));
     if (out !== text) next.set(file, out);
   }
-  for (const [where, old, now] of list.edits ?? []) {
+  for (const [where, old, now, missing] of list.edits ?? []) {
     const file = where.split("|").find((f) => existsSync(f));
-    if (!file && extra === "old") continue;
+    if (!file) { look.push(`${where}: has an edit in the list, but the file is gone`); continue; }
     const text = next.get(file) ?? readFileSync(file, "utf8");
+    if (missing && !text.includes(old)) continue;
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
   }
+  for (const file of files)
+    if (!KEEP.test(file) && CODE.test(file) && !MADE_UP.test(file)) look.push(...patterns(folder, moves, moves.get(file) ?? file, next.get(file) ?? readFileSync(file, "utf8")));
   for (const [from, to] of moves) {
     if (existsSync(to)) throw new Error(`${to} is already there`);
     mkdirSync(dirname(to), { recursive: true });

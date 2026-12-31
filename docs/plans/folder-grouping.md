@@ -5,7 +5,10 @@
 order), because Bryan asked for every folder at once. [What was proved](#the-last-eight-done).
 
 **When `main` moves before they land:** `sh scripts/group-folder-redo.sh` on the branch merges it in and groups what is new, in about a minute. If it says a
-file "has no place", add its name to `scripts/group-folder.lists.mjs`, commit, and run it again.
+file "has no place", add its name to `scripts/group-folder.lists.mjs`, commit, and run it again. A listed file that `main` deleted only
+gets a "look:" line: leave its name, because the script also groups the older `main`, which still has the file. "A pattern with an old path" is a
+regular expression nothing rewrites: give it a line in the list's `edits`. The script stages in bulk, which a cloud session's permission check
+refuses: there, run `moves` and `refs` for each folder in a worktree and stage the files by name.
 
 **How a folder is moved:** `node scripts/group-folder.mjs moves <folder>`, look at what it prints, prove it ([below](#how-to-prove-nothing-changed)),
 commit; then `refs <folder>` for comments and docs, and commit. The places are in `scripts/group-folder.lists.mjs`, one list per folder,

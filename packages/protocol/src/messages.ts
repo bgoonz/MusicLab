@@ -314,7 +314,7 @@ export const InitMessage = z.object({
   pickPassage: z.boolean().optional(),
   /**
    * A browser (the website): the SDK takes Play and Stop from headset, remote and lock-screen buttons through
-   * `navigator.mediaSession` (sdk/src/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
+   * `navigator.mediaSession` (sdk/src/timing/remote.ts, pass 3 H2). The phone apps leave it out: they have their own
    * lock-screen controls (lockScreen above), and the 1.0 app knows nothing of it.
    */
   mediaSession: z.boolean().optional(),
@@ -540,7 +540,7 @@ export const PanelMessage = z.object({
 });
 
 /**
- * Sound the tool asked for didn't start (sdk/src/sound-recovery.ts), sent by the SDK. The host only
+ * Sound the tool asked for didn't start (sdk/src/sound/sound-recovery.ts), sent by the SDK. The host only
  * counts it, at most once per run of a tool.
  */
 export const SoundFailedMessage = z.object({
@@ -562,7 +562,7 @@ export const OutputOffsetMessage = z.object({
 });
 
 /**
- * Some instrument samples couldn't be fetched, so a synth plays in their place (sdk/src/samples.ts).
+ * Some instrument samples couldn't be fetched, so a synth plays in their place (sdk/src/sound/samples.ts).
  * Sent once per page; the app says so to the musician once.
  */
 export const SamplesFailedMessage = z.object({

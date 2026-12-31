@@ -102,6 +102,8 @@ and docs; no code changed. Parts **sandbox,worker,app** (the protocol's paths re
 
 - **What:** `services`, `library`, `files`, `app` and `sandbox` in `apps/web/src`, `packages/protocol/src`, `scripts` and `tests/e2e`: two commits a folder.
   Commands people type stay where they were (`scripts/land.mjs`, `checks.mjs`, `heavy.sh`). Where a file went, and the proof: [the plan](docs/plans/folder-grouping.md).
+- **Carried on in `claude/group-services`** (from `d9a185ae`): the script now copes with files `main` deleted, and says which regular expressions
+  still name an old path. Tried on `main` `23e84ac3`; the real redo waits for the newest `main` on GitHub.
 - **`main` moved?** `sh scripts/group-folder-redo.sh` on this branch merges it and groups what is new; then the checks again.
 - **Smaller first step:** commit `d810d0f1` has only the script and `services`, and ships only `app`.
 - **Other unfinished branches:** git follows the renames; new files and import lines are fixed by hand.

@@ -13,7 +13,7 @@ before=$(git merge-base HEAD origin/main)
 work=$(mktemp -d)
 trap 'for t in "$work"/*/; do git worktree remove --force "$t" 2>/dev/null || true; done; rm -rf "$work"' EXIT
 
-# grouped <commit> <name> [old]: writes the tree of that commit, grouped, to $work/<name>.tree. Each step says "|| exit 1"
+# grouped <commit> <name>: writes the tree of that commit, grouped, to $work/<name>.tree. Each step says "|| exit 1"
 # itself: "set -e" does nothing in a function whose failure is handled.
 grouped() {
   git worktree add -q --detach "$work/$2" "$1" || return 1
@@ -22,7 +22,7 @@ grouped() {
     cd "$work/$2" || exit 1
     git add -- scripts/group-folder* || exit 1
     for folder in $FOLDERS; do
-      node scripts/group-folder.mjs moves "$folder" "${3:-}" || exit 1
+      node scripts/group-folder.mjs moves "$folder" || exit 1
       node scripts/group-folder.mjs refs "$folder" all || exit 1
       git diff --name-only -z | xargs -0 git add -- || exit 1
     done
@@ -31,12 +31,12 @@ grouped() {
 }
 
 if [ "${1:-}" = check ]; then
-  grouped "$before" was old
+  grouped "$before" was
   git diff --stat "$(cat "$work/was.tree")" HEAD
   exit 0
 fi
 [ "$before" != "$(git rev-parse origin/main)" ] || { echo "Already has the newest main."; exit 0; }
-grouped "$before" was old & first=$!
+grouped "$before" was & first=$!
 grouped origin/main now || { wait "$first" || true; exit 1; }
 wait "$first"
 grep "^look:" "$work/now.log" | grep -v "finds its own folder\|no such file" || true
