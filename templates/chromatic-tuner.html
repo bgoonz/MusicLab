@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -1454,6 +1454,8 @@
     }
 
     function retune() {
+      // The note being held ends here: the rest of it sounds against another drone, and counts as its own.
+      if (tone) finish(true);
       label();
       applyTuning();
       persist();
@@ -1492,7 +1494,7 @@
     // ---------- Measuring: held tones over the drone, mapped note by note ----------
     // A held tone is the same note without a break longer than 0.3 s. The first 0.3 s (the attack) is left out.
     const trace = lab.analysis.pitchTrace({ seconds: 40 });
-    let tone = null; // { midi, start, last }
+    let tone = null; // { midi, start, last, tuning, over }: with the drone and tuning it is held against
     const tones = []; // { midi, offset, wobble, seconds }
 
     lab.mic.onPitch((reading) => {
@@ -1500,7 +1502,13 @@
       const { midi } = lab.score.pitch(reading.hz, tuning());
       if (tone && (midi !== tone.midi || reading.time - tone.last > 0.3))
         finish();
-      if (!tone) tone = { midi, start: reading.time, last: reading.time };
+      tone ??= {
+        midi,
+        start: reading.time,
+        last: reading.time,
+        tuning: tuning(),
+        over: `${$("name").textContent} (${$("tuning").value})`,
+      };
       tone.last = reading.time;
     });
     // The page's own Stop (the listening pill) stops the drone too.
@@ -1511,7 +1519,8 @@
       }
     });
 
-    function finish() {
+    /** The held note is over; `moved`: because the drone (or its tuning) changed under it. */
+    function finish(moved = false) {
       const ended = tone;
       tone = null;
       if (!ended) return;
@@ -1519,8 +1528,9 @@
       if (length < $("hold").value) {
         // Too short to count: say so, unless it was only a note in passing.
         if (length >= 1)
-          $("last").textContent =
-            `Held ${length.toFixed(1)} s. Hold it for ${$("hold").value} s to measure it.`;
+          $("last").textContent = moved
+            ? `The drone changed after ${length.toFixed(1)} s. Hold a note for ${$("hold").value} s to measure it.`
+            : `Held ${length.toFixed(1)} s. Hold it for ${$("hold").value} s to measure it.`;
         return;
       }
       const points = trace
@@ -1532,16 +1542,16 @@
       // measure the average against the drone's tuning instead.
       const hz =
         (lab.tuning.current?.reference ?? 440) * 2 ** ((held.mean - 69) / 12);
-      const offset = Math.round(lab.score.cents(hz, ended.midi, tuning()));
+      const offset = Math.round(lab.score.cents(hz, ended.midi, ended.tuning));
       const entry = {
         midi: ended.midi,
         offset,
         wobble: held.deviationCents,
         seconds: length,
-        over: `${$("name").textContent} (${$("tuning").value})`, // the drone it was held against
+        over: ended.over,
       };
       tones.push(entry);
-      const name = lab.tuning.name(ended.midi, tuning());
+      const name = lab.tuning.name(ended.midi, ended.tuning);
       const where =
         Math.abs(offset) <= 5
           ? "in tune"

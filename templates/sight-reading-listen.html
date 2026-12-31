@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 21,
+    "version": 22,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -1477,7 +1477,9 @@
         result.extra && `${result.extra} extra`,
       ].filter(Boolean);
       const slip = result.results.find((r) => r.heard && r.verdict !== "right");
-      const hint = slip ? ` First slip: ${slipText(slip)}.` : "";
+      const hint =
+        octaveHint(result.results, (r) => written[r.index].pitch) ||
+        (slip ? ` First slip: ${slipText(slip)}.` : "");
       const tuning =
         Math.abs(result.tuningCents) >= 15
           ? ` (Your tuning was ${Math.abs(result.tuningCents)} cents ${result.tuningCents > 0 ? "sharp" : "flat"}; allowed for.)`
@@ -1532,6 +1534,16 @@
       if (verdict === "wrong" && Math.abs(off) === 1)
         return `a half step ${off > 0 ? "sharp" : "flat"}: check the key signature`;
       return "";
+    }
+    /** Nearly every note right, but the same octave away: an instrument (or voice) that sounds there. */
+    function octaveHint(results, pitchOf) {
+      const away = results
+        .filter((r) => r.verdict === "octave")
+        .map((r) => Math.round((r.heard.pitch - pitchOf(r)) / 12));
+      const same = away.filter((octaves) => octaves === away[0]).length;
+      if (!same || same < results.length * 0.8) return "";
+      const how = `${Math.abs(away[0]) > 1 ? `${Math.abs(away[0])} octaves` : "an octave"} ${away[0] > 0 ? "high" : "low"}`;
+      return ` Nearly every note was ${how}. If you sound there (a guitar does), turn on Any octave counts in Settings.`;
     }
     /* slip-math:end */
 

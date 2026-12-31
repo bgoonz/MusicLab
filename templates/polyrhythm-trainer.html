@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "polyrhythm-trainer",
-    "version": 17,
+    "version": 18,
     "sdkVersion": "0",
     "title": "Polyrhythm Trainer",
     "description": "Two voices play a polyrhythm such as 3 against 2 or 4 against 3. Mute one and play it yourself, or play both with two hands, tapping or clapping into the microphone, and every note is scored early or late.",
@@ -1168,8 +1168,10 @@
       !record ||
       score > record.score ||
       (score === record.score && bpm > record.bpm)
-    )
+    ) {
       best[cycleRatio] = { score, bpm };
+      lab.save(preferences()); // now, not at Stop: a routine can move on without one
+    }
     summarise(bpm);
     forget(pass - 2);
   }

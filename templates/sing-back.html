@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sing-back",
-    "version": 9,
+    "version": 10,
     "sdkVersion": "0",
     "title": "Sing-Back Intervals and Melodies",
     "description": "Hear one note, an interval or a short melody, then sing or play it back. The microphone checks every note within the tolerance you choose, shows how many cents off each one was, and the level moves up or down with you.",
@@ -1020,11 +1020,23 @@
 
   // ---- Scoring -----------------------------------------------------------------------------------
 
-  /** Each sung note against its target, in the octave of the first note sung (so any octave counts). */
+  /**
+   * Each sung note against its target, in one octave for all of them (so any octave counts): the one most of
+   * them are right in, so a wrong first note stays the only wrong one. As near the first note as any other.
+   */
   function judge(targets, notes, tolerance) {
-    const octave = notes.length
-      ? Math.round((notes[0] - targets[0]) / 12) * 12
-      : 0;
+    const near = notes
+      .slice(0, targets.length)
+      .map((note, i) => Math.round((note - targets[i]) / 12) * 12);
+    const right = (octave) =>
+      targets.filter(
+        (target, i) =>
+          Math.abs(Math.round((notes[i] - octave - target) * 100)) <= tolerance,
+      ).length;
+    const [octave] = [...near].sort(
+      (a, b) =>
+        right(b) - right(a) || Math.abs(a - near[0]) - Math.abs(b - near[0]),
+    );
     return targets.map((target, i) => {
       if (notes[i] === undefined)
         return { target, sung: null, cents: null, ok: false };

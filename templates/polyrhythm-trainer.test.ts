@@ -223,7 +223,7 @@ function simulate(run: Run) {
 describe("Polyrhythm Trainer manifest", () => {
   it("offers the microphone for clapping, with its permission", () => {
     const { manifest } = parseToolFile(source);
-    expect(manifest.version).toBe(17);
+    expect(manifest.version).toBe(18);
     expect(manifest.permissions).toContain("microphone");
     const input = manifest.settings!.find((s) => s.key === "input")!;
     expect(
@@ -513,6 +513,7 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
     let voices = before;
     const line = { textContent: "" };
     const scores: number[] = [];
+    const saves: object[] = [];
     const expected = { a: [], b: [] } as Record<Voice, unknown[]>;
     const scope: Record<string, any> = {
       a: 3,
@@ -537,7 +538,9 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
       signed: String,
       summarise: () => {},
       $: (id: string) => (id === "cycle" ? line : standIn()),
+      preferences: () => structuredClone(scope.best),
       lab: standIn({
+        save: (best: object) => saves.push(best),
         clock: standIn({
           bpm: 60,
           speed: 1,
@@ -561,7 +564,7 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
     voices = after;
     beat(1, 0);
     beat(1, 1);
-    return { line: line.textContent, scores };
+    return { line: line.textContent, scores, saves };
   }
 
   it("scores the cycle before with the voice played in it", () => {
@@ -571,6 +574,11 @@ describe("Polyrhythm Trainer: changing You play while it plays", () => {
   });
   it("doesn't score a cycle that was only listened to", () => {
     expect(scored([], ["a"]).scores).toEqual([]);
+  });
+  it("saves a new best at once: a routine moves on without a Stop", () => {
+    const { scores, saves } = scored(["a"], ["a"]);
+    expect(saves).toEqual([{ "3:2": { score: scores[0], bpm: 60 } }]);
+    expect(scored([], ["a"]).saves).toEqual([]);
   });
 });
 
