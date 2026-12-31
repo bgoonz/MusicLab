@@ -43,6 +43,22 @@ export const practiceFile = (slug: string) =>
 const byFile = new Map<string, string>(routes);
 export const practiceSlug = (file: string) => byFile.get(file);
 
+/**
+ * A listed tool's guide is at /guides/{its practice slug}-guide. Worked out from the tool alone, so a practice page can
+ * link to it, and the app can tell whose guide an address is, without loading the guides (guides/tools).
+ */
+const GUIDE = "-guide";
+export const toolGuideSlug = (file: string) => {
+  const slug = UNLISTED_TEMPLATES.has(file) ? undefined : practiceSlug(file);
+  return slug && slug + GUIDE;
+};
+export const toolGuideFile = (slug: string) => {
+  const file = slug.endsWith(GUIDE)
+    ? practiceFile(slug.slice(0, -GUIDE.length))
+    : undefined;
+  return file && !UNLISTED_TEMPLATES.has(file) ? file : undefined;
+};
+
 /** How many tools have a practice page and are on the templates list. */
 export const listedPracticeCount = () =>
   routes.filter(([file]) => !UNLISTED_TEMPLATES.has(file)).length;

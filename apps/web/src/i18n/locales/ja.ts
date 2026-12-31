@@ -1186,7 +1186,7 @@ const catalog: Catalog = {
   "Your audio": "マイオーディオ",
   "“{name}” can't be used as a name.": "「{name}」は名前に使えません。",
 
-  // files/opening/pick.tsx
+  // files/opening/pick-dialog.tsx
   "audio files": "音声ファイル",
   "video files": "動画ファイル",
   "image files": "画像ファイル",
@@ -1273,6 +1273,7 @@ const catalog: Catalog = {
   "How Practice Lab fits together": "Practice Lab のしくみ",
   "Tools, then routines, then practice.": "ツール、ルーティン、そして練習へ。",
   "How do I use the practice tools?": "練習ツールはどう使うの？",
+  "Every tool, explained": "すべてのツールの解説",
   "Words we use": "用語集",
   "For developers": "開発者向け",
   "More guides": "ほかのガイド",
@@ -1402,6 +1403,17 @@ const catalog: Catalog = {
   "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[設定 → あなたのデータ](/settings)では、すべてのエクスポート、ツール・レッスン・ルーティンの一括削除、ログイン前にこのブラウザが保存していたデータの消去、すべてを含めたアカウントの削除ができます。コミュニティに公開したツールと、ほかの人の投稿へのコメントは、名前を外して残ります。詳しくは[プライバシーポリシー](/privacy)をご覧ください。",
   "Developer guide": "開発者ガイド",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "アプリ、サンドボックス、SDK、ストレージ、Firebase、OpenRouter のつながり。",
+
+  // guides/tools/ToolGuidePage.tsx
+  "That guide doesn't exist.": "そのガイドはありません。",
+  "The tool didn't load.": "ツールを読み込めませんでした。",
+  "Open {tool} on its own page": "{tool}を専用ページで開く",
+  "This guide is in English.": "このガイドは英語です。",
+  "The guide didn't load.": "ガイドを読み込めませんでした。",
+  "Try it again": "もう一度試す",
+  "The tool is at the top of the page.": "ツールはページの上にあります。",
+  "Go to the tool": "ツールへ移動",
+  "How {tool} works": "{tool}の仕組み",
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "ツール {title} ができました。",
@@ -1625,7 +1637,7 @@ const catalog: Catalog = {
   "Customize on the website": "ウェブサイトでカスタマイズ",
   "What it trains": "鍛えられること",
   "Related practice": "関連する練習",
-  "The tool didn't load.": "ツールを読み込めませんでした。",
+  "Guide: every setting, and how it works": "ガイド：すべての設定と仕組み",
 
   // library/practice-pages/RelatedPractice.tsx
   "Free tools for the same practice": "同じ練習に使える無料ツール",

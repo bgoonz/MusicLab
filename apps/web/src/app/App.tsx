@@ -19,12 +19,16 @@ import {
   Route,
   Routes,
   matchPath,
+  useParams,
   useLocation,
   useNavigationType,
 } from "react-router";
 import { ToolRoute } from "../tool/ToolRoute";
 import { TemplateGate } from "../library/templates/TemplateGate";
-import { practiceFile } from "../library/practice-pages/practice-routes";
+import {
+  practiceFile,
+  toolGuideFile,
+} from "../library/practice-pages/practice-routes";
 import { LEGACY_LINKS, legacyLink } from "./legacy-links";
 import { loadTemplate } from "../library/templates/templates";
 import type { Tool } from "@practice-lab/protocol";
@@ -228,6 +232,15 @@ const GuidePage = lazyRoute(
   () => import("../guides/GuidesPage"),
   (m) => m.GuidePage,
 );
+const ToolGuidePage = lazyRoute(
+  () => import("../guides/tools/ToolGuidePage"),
+  (m) => m.ToolGuidePage,
+);
+/** A tool's own guide runs the tool, so it has a page of its own; every other guide is words. */
+function AnyGuide() {
+  const { slug = "" } = useParams();
+  return toolGuideFile(slug) ? <ToolGuidePage key={slug} /> : <GuidePage />;
+}
 const TermsPage = lazyRoute(
   () => import("../legal/LegalPages"),
   (m) => m.TermsPage,
@@ -320,10 +333,16 @@ const LAZY_PAGES: [string, LazyRoute][] = [
   ["/templates/:file/edit", WorkshopPage],
 ];
 
+/** The tool a tool's guide is about, if the page is one. */
+const guideFileOf = (pathname: string) =>
+  toolGuideFile(matchPath("/guides/:slug", pathname)?.params.slug ?? "");
+
 /** The template a page runs, if it runs one, so its HTML can load with the page. */
 function templateOf(pathname: string): string | null {
   const practice = matchPath("/practice/:slug", pathname);
   if (practice) return practiceFile(practice.params.slug ?? "") ?? null;
+  const guide = guideFileOf(pathname);
+  if (guide) return guide;
   const template =
     matchPath("/templates/:file", pathname) ??
     matchPath("/templates/:file/edit", pathname);
@@ -351,8 +370,13 @@ export function preloadPage(pathname: string): Promise<void> {
   // "/lessons/new" before "/lessons/:lessonId": the first exact match wins.
   const found = LAZY_PAGES.find(([pattern]) => matchPath(pattern, pathname));
   const file = templateOf(pathname);
+  const guide = guideFileOf(pathname);
   return Promise.all([
-    found?.[1].preload(),
+    guide
+      ? import("../guides/tools/ToolGuidePage").then(({ loadToolGuide }) =>
+          Promise.all([ToolGuidePage.preload(), loadToolGuide(guide)]),
+        )
+      : found?.[1].preload(),
     file ? loadTemplate(file).then(preloadToolParts) : null,
   ]).then(() => {});
 }
@@ -371,7 +395,9 @@ const DevAdminPage = import.meta.env.DEV
 // The app's Sign in with Apple or Google choice (sign-in-method.ts); the website signs in with Google.
 const SignInChooser = IS_NATIVE
   ? lazy(() =>
-      import("./account/SignInChooser").then((m) => ({ default: m.SignInChooser })),
+      import("./account/SignInChooser").then((m) => ({
+        default: m.SignInChooser,
+      })),
     )
   : null;
 
@@ -733,7 +759,7 @@ export function App({ platform }: { platform: Platform }) {
                                   />
                                   <Route
                                     path="/guides/:slug"
-                                    element={<GuidePage />}
+                                    element={<AnyGuide />}
                                   />
                                   <Route
                                     path="/terms"

@@ -32,6 +32,9 @@ const PAGES = [
   "/about",
   "/guides",
   "/guides/build-a-tool",
+  // A tool's guide: the text waits under a tool whose height it can't know.
+  "/guides/online-metronome-guide",
+  "/guides/chord-progression-play-along-guide",
   "/feedback",
   "/privacy",
   "/this-page-does-not-exist",

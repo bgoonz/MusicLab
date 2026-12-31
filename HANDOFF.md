@@ -68,6 +68,21 @@ computers the service runs on, can hold what went in and came back for up to 7 d
 texts say no more than it does. Its "written notes about 10 minutes after they are finished" becomes exact with the service of `song-studio-notes-kept`. Parts **sandbox,app**.
 **Next:** land it with `song-studio-notes-kept` (both are on `claude/song-studio-wording-and-notes`), minutes from that service's deploy. App Store: audio is "not collected" only while the iPhone app sends no song; it offers to, and should be refused ([listing](docs/plans/app-store-listing.md)).
 
+## Latest — A guide for every tool (`claude/dreamy-keller-wr4rmc`, cloud, 31 December)
+
+Bryan, by voice: a guide for every template, the tool at the top and again below the guide, how it works after that, findable on Google. **Nothing is live.** Part **app** only.
+
+- **19 guides** at `/guides/{practice page}-guide`, for every tool the site lists. Left out, because the site leaves them off its lists and out of search (`UNLISTED_TEMPLATES`): chord-change-minute, gap-click-ramp,
+  keyboard-shapes, practice-randomizer, sing-back, staff-writer, video-loop-practice.
+- **One running tool that changes places** (`guides/tools/two-places.ts`, `use-two-places.ts`): only its row in the page's grid changes, so the frame never reloads and it plays on. It moves only while out of view.
+- **Search:** how a tool's page and its guide stay out of each other's way is in [search and indexing](docs/features/search-and-indexing.md#a-tools-page-and-its-guide).
+- **Changed a tool's controls? Change its guide too:** `tool-guides.test.ts` fails for a listed tool with no guide, a setting nobody explains, and a name in bold the tool doesn't show.
+- **The privacy branch** (`claude/brave-hypatia-pncnoy`): Song Studio's guide says a song is sent only on a press and links to the privacy policy for what is kept, so new wording there needs no change here.
+- **Tool texts found not quite true, not changed:** Interval Ear's description says every mode brings misses back (Progressions doesn't); Key Signature Reader says missed keys return (when writing, only in a routine). Staff
+  Paper: K presses Save PDF. Groove Pads: after a click on a pad, Space changes that pad and doesn't stop the beat. Rhythm Reading by microphone, on speakers: the click may count as notes. All read in the code, not tried.
+- **Next step:** review and land it (`app`). WebKit couldn't run in the cloud: the release checks cover it. Bryan: [E37](docs/human-tasks.md#e37), translating the guides.
+
+## Latest — Room on the practice pages, and a refund during a bank's inquiry (`claude/practice-page-lighter`, 31 December)
 ## Latest — Community rules (`private/community-rules`, 31 December)
 
 `firestore.rules` for posts and comments, with their tests (`npm run test:rules`, 62 pass). Part **rules** only: the app already says why a write was refused (`services/community/public-write.ts`).
@@ -82,6 +97,8 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
+- 29 Dec — Google Drive in My files, built and first landed switched off, migration `0026` (`claude/drive-key-at-google`); live for everyone since. [Plan](docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick).
 - 31 Dec — Practice pages start lighter, and a payment refunded during a bank's inquiry no longer comes back as credit too (`claude/practice-page-lighter`), live. The My files chooser is in `files/opening/pick-dialog.tsx`, loaded once the page is quiet; no limit was raised.
 
 ## Latest — Dropbox in My files for everyone on the website (`claude/dropbox-for-everyone`, 31 December)
@@ -497,31 +514,6 @@ No model was downloaded or run.
 - **Not confirmed:** listed at the end of the report (URMP's terms, GAME's weights, MIREX).
 
 **Next step:** on the Mac, item 1 of [what to measure](docs/investigations/instrument-transcription-models.md#what-the-mac-should-measure-next): DeFormer-M's piano and keys parts, then Dettato.
-
-### 30 December 2026 — Dropbox in My files for staff accounts, prepared (Claude, cloud session)
-
-Branch `claude/eloquent-mayer-3zinw7`, parts **worker,app**. **Live** (`5869e739`).
-
-- **Switched on for staff, on the website only:** `CLOUD_SYNC_DROPBOX = "web"`, `CLOUD_SYNC_DROPBOX_EVERYONE = "false"`, and Dropbox's two hosts in
-  `connect-src` in `firebase.json`. The iPhone app stays off.
-- **The privacy page** has Dropbox's paragraph and the three changed sentences, word for word from [the plan](docs/plans/my-files-sync.md#privacy-dropbox).
-  Everybody sees this. Each sentence was compared with the code and is true. An older one wasn't, with Drive either: "Recordings you make stay on your device" under Live lessons.
-  Bryan had it corrected on 30 December; it now ends "unless you connect Google Drive or Dropbox".
-- **Bryan's yes to the paragraph:** shown in full as on `85e9f690`, Bryan typed "Yes, publish it" in the main chat on 30 December (passed on by that chat). Any change to it needs
-  a new yes. It covers Dropbox for staff only.
-- **Who sees Dropbox:** a test reads the real `wrangler.toml` and `settings.ts`: staff on the website are offered it, others and the iPhone app aren't, and without the key
-  or the secret staff get only Drive, as today. The code people load is the same; only the policy header and the privacy page change for everyone.
-- **The Dropbox app exists** (30 December, [A35](docs/human-tasks.md#a35)): its key is in `settings.ts`, and Bryan stored the secret, so landing this shows Dropbox to staff at once.
-- **Not tested:** the real Dropbox, with this key or otherwise, and anything on the live site.
-
-**Next step, in this order:**
-
-1. **Privacy page's date:** set to 30 December 2026, the day it lands. Landing on another day? Change it in `legal/messages.ts` and twice in `legal/messages.test.ts`.
-2. Merge `main` again (a branch with many fixes in `files/` lands first), then `npm run land -- worker,app "Dropbox in My files, for staff accounts only"`.
-3. [Bryan's try](docs/human-tasks.md#a35-try), one step at a time. Everyone else only after a separate yes.
-
-- **Rollback row** when it lands: "To undo, set `CLOUD_SYNC_DROPBOX = ""` and take Dropbox's two hosts out of `connect-src`, then land worker and app. Keep the secret `DROPBOX_APP_SECRET`, and
-  don't go back to a Worker from before `22971268` ([why](docs/rollback.md#dropbox-off))."
 
 ### 30 December 2026 — Song Studio: the notes play as loud as they were (`claude/stem-loudness`, Claude Opus, Bryan's ask)
 

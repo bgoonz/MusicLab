@@ -1186,7 +1186,7 @@ const catalog: Catalog = {
   "Your audio": "Seu áudio",
   "“{name}” can't be used as a name.": "“{name}” não pode ser usado como nome.",
 
-  // files/opening/pick.tsx
+  // files/opening/pick-dialog.tsx
   "audio files": "arquivos de áudio",
   "video files": "arquivos de vídeo",
   "image files": "arquivos de imagem",
@@ -1273,6 +1273,7 @@ const catalog: Catalog = {
   "How Practice Lab fits together": "Como o Practice Lab se encaixa",
   "Tools, then routines, then practice.": "Ferramentas, depois rotinas, depois prática.",
   "How do I use the practice tools?": "Como uso as ferramentas de prática?",
+  "Every tool, explained": "Cada ferramenta, explicada",
   "Words we use": "Palavras que usamos",
   "For developers": "Para desenvolvedores",
   "More guides": "Mais guias",
@@ -1402,6 +1403,17 @@ const catalog: Catalog = {
   "[Settings → Your data](/settings) exports everything, deletes tools, lessons or routines in bulk, clears what this browser kept from before you signed in, and deletes your account with everything in it; tools you published to the Community, and comments on other people's posts, stay up without your name. The [privacy policy](/privacy) has the details.": "[Configurações → Seus dados](/settings) exporta tudo, apaga ferramentas, aulas ou rotinas em massa, limpa o que este navegador guardou de antes de você entrar e exclui sua conta com tudo o que há nela; as ferramentas que você publicou na comunidade e os comentários em publicações de outras pessoas continuam no ar, sem o seu nome. A [política de privacidade](/privacy) traz os detalhes.",
   "Developer guide": "Guia para desenvolvedores",
   "How the app, the sandbox, the SDK, storage, Firebase and OpenRouter fit together.": "Como o app, o sandbox, o SDK, o armazenamento, o Firebase e a OpenRouter se encaixam.",
+
+  // guides/tools/ToolGuidePage.tsx
+  "That guide doesn't exist.": "Esse guia não existe.",
+  "The tool didn't load.": "A ferramenta não carregou.",
+  "Open {tool} on its own page": "Abrir {tool} em sua própria página",
+  "This guide is in English.": "Este guia está em inglês.",
+  "The guide didn't load.": "O guia não carregou.",
+  "Try it again": "Experimente de novo",
+  "The tool is at the top of the page.": "A ferramenta está no início da página.",
+  "Go to the tool": "Ir para a ferramenta",
+  "How {tool} works": "Como funciona: {tool}",
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Sua ferramenta {title} está pronta.",
@@ -1625,7 +1637,7 @@ const catalog: Catalog = {
   "Customize on the website": "Personalizar no site",
   "What it trains": "O que treina",
   "Related practice": "Prática relacionada",
-  "The tool didn't load.": "A ferramenta não carregou.",
+  "Guide: every setting, and how it works": "Guia: todas as configurações e como funciona",
 
   // library/practice-pages/RelatedPractice.tsx
   "Free tools for the same practice": "Ferramentas grátis para a mesma prática",

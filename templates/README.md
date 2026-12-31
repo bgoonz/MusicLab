@@ -118,6 +118,8 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
 3. `npm test` checks the manifest and the sandbox rules; `npm run test:e2e` checks it loads
    with no errors or warnings. Add an interaction test to `tests/e2e/library/templates.spec.ts` if
    it has behaviour worth protecting.
+4. Write its guide: an entry in `apps/web/src/guides/tools/tool-guides.ts` and its words in `words/<id>.ts` beside it. `npm test` fails
+   without one ([what goes where](../docs/features/search-and-indexing.md#a-tools-page-and-its-guide)).
 
 ## Retiring a template
 
@@ -127,6 +129,9 @@ and add a row there, in the same commit as the `git rm`. Nothing is thrown away
 [the template reduction archive](../docs/archive/plans/template-reduction-tasks-1-12.md#the-checklist-for-taking-one-template-out).
 
 ## Improving a template
+
+Added, renamed or removed a control, or changed what one does? Change the tool's guide in the same commit
+(`apps/web/src/guides/tools/words/<id>.ts`).
 
 Raise the manifest's `"version"` when a change is worth offering to people who saved a copy (a fix,
 a feature, a better layout; not formatting). A saved copy remembers the version it was made from, and
