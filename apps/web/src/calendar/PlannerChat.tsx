@@ -22,6 +22,7 @@ import {
   startProgress,
   type AiProgressState,
 } from "../app/ai/ai-progress";
+import { focusIfLost } from "../app/interaction/motion";
 import { Icon } from "../app/frame/icons";
 import {
   DEFAULT_PLANNER_EFFORT,
@@ -485,6 +486,14 @@ export function PlannerChat({
       setError(explainActionError(t("Couldn't save the conversation."), e));
     }
     setBusy(null);
+    // Accept and Skip have gone: the message's next suggestion, else the conversation.
+    focusIfLost(
+      () =>
+        list.current?.querySelector<HTMLElement>(
+          `[data-message="${messageAt}"] button`,
+        ) ?? list.current,
+      { preventScroll: true },
+    );
     if (accept) onDataChange();
     if (goTo) navigate(goTo.path, { state: goTo.state });
   }
@@ -504,7 +513,12 @@ export function PlannerChat({
         </h2>
         <AiOptions kind="assist" model="planner" />
       </div>
-      <ol className={c("planner-messages")} ref={list} aria-live="polite">
+      <ol
+        className={c("planner-messages")}
+        ref={list}
+        tabIndex={-1}
+        aria-live="polite"
+      >
         {chat.length === 0 && (
           <li className={c("muted small")}>
             Ask me to plan your week, work toward a recital, or fit practice
@@ -512,7 +526,11 @@ export function PlannerChat({
           </li>
         )}
         {chat.map((message) => (
-          <li key={message.at} className={c(`planner-message ${message.role}`)}>
+          <li
+            key={message.at}
+            className={c(`planner-message ${message.role}`)}
+            data-message={message.at}
+          >
             <p>{message.text}</p>
             {message.actions && (
               <div className={c("proposals")}>

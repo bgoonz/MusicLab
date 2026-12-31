@@ -26,7 +26,9 @@ const services = {
 };
 vi.mock("../app/services", () => ({ useServices: () => services }));
 vi.mock("../app/settings/settings", () => ({ useAiOff: () => false }));
-vi.mock("../app/account/useWarmAppCheck", () => ({ useWarmAppCheck: () => {} }));
+vi.mock("../app/account/useWarmAppCheck", () => ({
+  useWarmAppCheck: () => {},
+}));
 vi.mock("../app/interaction/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
@@ -40,6 +42,9 @@ vi.mock("../services/community/publish-check", () => ({
 vi.mock("../services/tools/drawings", () => ({ drawTool: mocks.drawTool }));
 
 import { PublishPanel } from "./PublishPanel";
+
+// Where the keyboard is, which the panel looks at after a press.
+vi.stubGlobal("document", { activeElement: null });
 
 const manifest = {
   id: "t1",
