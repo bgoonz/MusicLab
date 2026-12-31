@@ -38,6 +38,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — iOS build 45, being prepared (`claude/ios-build-45-c600b2`, 30 December)
+
+Bryan said yes to a TestFlight build and its upload only. 45 is free (44 is the highest on any branch). Nothing is built or uploaded yet.
+**Next step, in this order:**
+
+1. Wait for the main chat's commit, after the landing of 30 December's bug hunt. Bryan copies `apps/web/.env.local` into this worktree himself
+   (Claude's guard refused it).
+2. `git merge main`, `pnpm install --frozen-lockfile --offline`, `CURRENT_PROJECT_VERSION` 45 twice in `project.pbxproj`, commit "iOS build 45",
+   `npm run land -- none "iOS build 45"` (if `land` says other parts, use those only for what the diff holds).
+3. At that commit, clean: `scripts/heavy.sh pnpm --filter @practice-lab/mobile run build`; `pnpm exec cap sync ios` in `apps/mobile`; then the archive and
+   the upload as in [phones.md](docs/gotchas/phones.md) ("Uploading a TestFlight build"). Archive and `ExportOptions.plist`: the main checkout's
+   `scratch/ios-build-45/`.
+4. Before uploading, look in the archive: 1.0.2 (45), the commit in `app-build.json`, the My files tab, the bug hunt's fixes, `CloudSyncPlugin`. Sync stays
+   off because the live Worker's `CLOUD_SYNC` and `CLOUD_SYNC_DROPBOX` have no `ios` (`apps/worker/wrangler.toml`), not because of anything in the app.
+5. `docs/log/2026-12-30-ios-build-45.md` with what to try, the My files tab first ([C22](docs/test-later.md#c22)); land with `none`.
+
 ## Recent
 
 - 30 Dec — My files: Dropbox, and the iPhone app's syncing, live switched off (`22971268`), tried with pretend services only. App Review has to be told ([plan](docs/plans/my-files-sync.md#privacy-and-store-rules)). Next: Dropbox for staff (Latest); for the iPhone a TestFlight build and [iphone-sync](docs/test-later.md#iphone-sync).
