@@ -533,6 +533,45 @@ describe("Song Studio: a loop when another song opens", () => {
   });
 });
 
+describe("Song Studio: the speed and key when another song opens", () => {
+  function open(songs: Record<string, unknown>[]) {
+    let changed = (_: Record<string, unknown>) => {};
+    const set = vi.fn(async () => {});
+    runScript(
+      `${cut("function playAsRecorded(")} ${cut("lab.media.onChange((next) =>")}`,
+      {
+        state: { loaded: false },
+        current: "",
+        quiet: () => {},
+        // Read at once: only the player's Transpose moves the page.
+        analysis: null,
+        lab: {
+          media: { set, onChange: (then: typeof changed) => (changed = then) },
+        },
+      },
+    );
+    for (const song of songs)
+      changed({ loaded: true, duration: 60, loop: false, ...song });
+    return set;
+  }
+  const slow = { rate: 0.6, transpose: 2, focus: "low", gap: 1 };
+  it("are the recording's again, not the last song's", () => {
+    const set = open([{ name: "A.mp3" }, { name: "A.mp3", ...slow }]);
+    expect(set).not.toHaveBeenCalled();
+    const next = open([
+      { name: "A.mp3", ...slow },
+      { name: "B.mp3", ...slow },
+    ]);
+    expect(next).toHaveBeenLastCalledWith({
+      rate: 1,
+      transpose: 0,
+      focus: "full",
+      gap: 0,
+    });
+    expect(next).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("Song Studio: Play on a page with no chords", () => {
   const written = (view: string, chords: { heard: string }[]) =>
     runScript(

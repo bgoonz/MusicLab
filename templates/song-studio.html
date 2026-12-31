@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "song-studio",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Song Studio",
     "description": "Open a song you have, or record one, and get it written down: its chords bar by bar, a lead sheet and a full score, with its key, tempo and sections. Separate the instruments to hear any part alone. Slow it down, loop any bars, change the key, and save as PDF, MusicXML or MIDI.",
@@ -3686,6 +3686,18 @@
     mark();
     if (next.loop) lab.media.setLoop(false).catch(quiet);
   }
+  /** A new song is heard, and written, as it was recorded: the player keeps the last one's speed, key and range. */
+  function playAsRecorded(next) {
+    if (
+      (next.rate || 1) !== 1 ||
+      next.transpose ||
+      (next.focus && next.focus !== "full") ||
+      next.gap
+    )
+      lab.media
+        .set({ rate: 1, transpose: 0, focus: "full", gap: 0 })
+        .catch(quiet);
+  }
   $("loop").addEventListener("change", (event) => {
     const size = event.target.value;
     readAhead(false);
@@ -4512,6 +4524,7 @@
       quickTaps = [];
       $("choose-meter").value = "";
       dropLoop(next);
+      playAsRecorded(next);
       soloed.clear();
       off.clear();
       pageAsNew();
