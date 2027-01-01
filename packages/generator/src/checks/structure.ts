@@ -37,7 +37,7 @@ const REGEX_AFTER = new Set([
   "^",
 ]);
 const REGEX_AFTER_WORD =
-  /(?:^|[^\w$.])(?:return|typeof|case|do|else|in|of|new|delete|void|throw|instanceof|yield|await)$/;
+  /^(?:return|typeof|case|do|else|in|of|new|delete|void|throw|instanceof|yield|await)$/;
 
 export interface ScriptScan {
   /** Brackets still open at the end, innermost last, with the line each opened on. */
@@ -61,6 +61,7 @@ export function scanScript(source: string): ScriptScan {
   let i = 0;
   let last = ""; // the last significant character outside strings and comments
   let word = ""; // the identifier just read, for `return /re/`
+  let property = false; // that identifier came after a dot: `fade.in / 2` divides
   let gap = false; // whitespace or a comment since the last character: a new word starts
   const n = source.length;
 
@@ -147,7 +148,10 @@ export function scanScript(source: string): ScriptScan {
       word = "";
       continue;
     }
-    if (c === "/" && (REGEX_AFTER.has(last) || REGEX_AFTER_WORD.test(word))) {
+    if (
+      c === "/" &&
+      (REGEX_AFTER.has(last) || (!property && REGEX_AFTER_WORD.test(word)))
+    ) {
       // A regular expression literal: skip to its closing slash (classes may hold a slash).
       i++;
       let inClass = false;
@@ -179,7 +183,8 @@ export function scanScript(source: string): ScriptScan {
       stack.push({
         char: c,
         line,
-        condition: c === "(" && /^(?:if|while|for|with)$/.test(word),
+        condition:
+          c === "(" && !property && /^(?:if|while|for|with)$/.test(word),
       });
     } else if (CLOSERS[c]) {
       const top = stack.at(-1);
@@ -189,7 +194,11 @@ export function scanScript(source: string): ScriptScan {
       stack.pop();
     }
     if (/[\w$]/.test(c)) {
-      word = !gap && /[\w$]/.test(last) ? word + c : c;
+      if (!gap && /[\w$]/.test(last)) word += c;
+      else {
+        word = c;
+        property = last === "." || last === "#";
+      }
     } else {
       word = "";
     }
