@@ -176,6 +176,19 @@ describe("when an attack was heard", () => {
     }
   });
 
+  it("keeps a fast run of notes in order, also when one came while the clock was held up", async () => {
+    const { context, audio, run, dated } = await listening();
+    run(600);
+    for (let n = 0; n < 12; n++) {
+      const time = audio() + 0.001;
+      // Every third note's message is handled before the clock has caught up.
+      vi.advanceTimersByTime(40);
+      if (n % 3) context.currentTime = audio();
+      expect(dated(time), `note ${n}`).toBe(0);
+      context.currentTime = audio();
+    }
+  });
+
   it("is right from the first, and again soon after the audio clock stopped for good", async () => {
     const { context, audio, run, dated } = await listening();
     context.currentTime = audio();
@@ -184,10 +197,16 @@ describe("when an attack was heard", () => {
     // A little sound lost, and the clock with it: followed within half a second.
     run(400, 80);
     expect(dated(audio() - 0.08, 0.08)).toBe(0);
-    // A call or a sleep: at once.
+    // Paused for less than a second, and the context says so: at once.
+    context.set("suspended");
+    vi.advanceTimersByTime(600);
+    context.set("running");
+    run(20, 680);
+    expect(dated(audio() - 0.68, 0.68)).toBe(0);
+    // A sleep nobody told us about: at once too.
     vi.advanceTimersByTime(30_000);
-    run(20, 30_080);
-    expect(dated(audio() - 30.08, 30.08)).toBe(0);
+    run(20, 30_680);
+    expect(dated(audio() - 30.68, 30.68)).toBe(0);
   });
 });
 

@@ -114,8 +114,10 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   up its clock stands still, then catches up, and in between the two are apart by all of it. Attacks were found at the
   right moment but dated 50 to 60 ms late that way (`clockOffset` in `sandbox/input.ts` takes the middle of half a second of
   readings; `getOutputTimestamp()` gives both clocks at once and was right with the tool's own audio held up). And a busy
-  device loses sound: Chromium puts exact zeros there, which `OnsetDetector` steps over, or joins the ends without any. That
-  join is a click it can't tell from a clap, so an attack too many is still possible.
+  device loses sound: Chromium puts exact zeros where a 10 ms microphone buffer was, or two. `OnsetDetector` steps over zeros of just
+  that length and no other: a gated microphone and an instrument plugged in have exact zeros between real notes, and the
+  first try (anything up to 0.1 s) lost three in four tongued sixteenths at 200. Sometimes the ends are joined with no zeros: a click it
+  can't tell from a clap, so an attack too many is still possible. Try any change on notes with exact silence between them too.
 - **The app checks the microphone and the speakers by itself** (19 December, Bryan: never rely on a person
   tapping). The first `lab.mic.start()` of a tool with `lab.mic.onOnset` or `lab.score.match` plays chirps,
   finds them in what the microphone hears (`apps/web/src/sandbox/sound-check/probe.ts`, `sound-check.ts`) and keeps the delay

@@ -38,8 +38,12 @@ const STOPPED_MS = 1_000;
  * clock stands still and then catches up, and a note dated from one reading taken then came out late by all
  * of it (50 to 60 ms in Chromium). So it's the middle of the last half second of readings, one per message.
  */
-function clockOffset(context: Pick<AudioContext, "currentTime">) {
+function clockOffset(
+  context: Pick<AudioContext, "currentTime" | "addEventListener">,
+) {
   const readings: number[] = [];
+  // Stopped for a moment (a call, the app in the background): the audio clock stood still, for good.
+  context.addEventListener("statechange", () => (readings.length = 0));
   return () => {
     const reading = wallClock() - context.currentTime * 1000;
     if (readings.length && Math.abs(reading - median(readings)) > STOPPED_MS)

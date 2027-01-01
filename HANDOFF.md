@@ -42,7 +42,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Found behind two tests that stumbled on GitHub. An attack the microphone heard while the audio was held up reached the tool 50 to 60 ms late (`sandbox/input.ts`), and a note whose sound broke off for a
 moment counted twice (`OnsetDetector`). Both fixed, each with a test that fails on the old code; the microphone and lesson echo tests now wait out broken sound. Parts **sandbox,app**; no migration, rule or limit.
-Not tried on a real phone. **Next:** land it. [What to know](docs/gotchas/app-sdk-tools.md), "Never date a sound".
+A hole is zeros of 10 or 20 ms, no other length: the first version (`90a0c315f`) lost fast notes on a gated microphone and must not land alone.
+Not tried on a real phone ([the check](docs/test-later.md#clap-on-a-busy-phone)). **Next:** land it. [What to know](docs/gotchas/app-sdk-tools.md), "Never date a sound".
 
 ## Latest — The last small faults that needed nobody (`claude/last-small-faults`, 1 January), not landed
 

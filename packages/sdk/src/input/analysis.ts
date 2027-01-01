@@ -81,10 +81,14 @@ export interface Onset {
  * from the whole-signal average. Both bands also need to clear a noise floor that follows the
  * quietest recent level, so a noisy room doesn't trigger by itself; each fires once as it rises and
  * re-arms only well under its threshold, on an envelope that rises at once and falls over 10 ms, so
- * the ragged tail of a clap doesn't fire again. When a busy device drops some of the sound, the browser
- * fills in exact zeros, which no microphone gives: a short hole in a sounding note is stepped over, or its
- * return would count as an attack nobody played. Self-contained so it can be copied into an AudioWorklet
- * as source text.
+ * the ragged tail of a clap doesn't fire again.
+ *
+ * A busy device loses some of the sound: Chromium then puts exact zeros where one or two of the microphone's
+ * 10 ms buffers were, and the note coming back counted as an attack nobody played. Zeros of that length are
+ * a hole, and the detector goes on as it was before it. Of any other length they are silence: a gated
+ * microphone and an instrument plugged straight in have exact zeros between real notes.
+ *
+ * Self-contained so it can be copied into an AudioWorklet as source text.
  */
 export class OnsetDetector {
   sampleRate: number;
@@ -118,11 +122,9 @@ export class OnsetDetector {
     peakHigh: number;
     hops: number;
   } | null = null;
-  /** Exact zeros up to now: in samples, and in seconds of a note that was sounding (a hole). */
+  /** Exact zeros in a row up to now, and the state as they began. */
   zeros = 0;
-  hole = 0;
-  /** The hole last stepped over: when it ended, and the level before it. */
-  back = { time: -Infinity, level: 0 };
+  before = [0, 0, 0, 0, 0, 0, 0, 0];
   /** When the first block arrived: the averages need about 100 ms of the room before they mean anything. */
   began: number | null = null;
 
@@ -148,6 +150,50 @@ export class OnsetDetector {
     this.highRatio = options.highRatio ?? 2;
   }
 
+  /** One or two lost buffers of 10 ms, to two samples: a gap between real notes is hardly ever that exact. */
+  isHole(zeros: number) {
+    const buffer = this.sampleRate / 100;
+    return Math.abs(zeros - buffer) <= 2 || Math.abs(zeros - 2 * buffer) <= 2;
+  }
+
+  /** Note the state as zeros begin (into the same array: this runs on the audio thread). */
+  remember() {
+    const { before } = this;
+    before[0] = this.slow;
+    before[1] = this.slowHigh;
+    before[2] = this.floor;
+    before[3] = this.floorHigh;
+    before[4] = this.envelope;
+    before[5] = this.envelopeHigh;
+    before[6] = Number(this.armed);
+    before[7] = Number(this.armedHigh);
+  }
+
+  /** Go on as if the zeros hadn't been. */
+  goBack() {
+    const { before } = this;
+    this.slow = before[0]!;
+    this.slowHigh = before[1]!;
+    this.floor = before[2]!;
+    this.floorHigh = before[3]!;
+    this.envelope = before[4]!;
+    this.envelopeHigh = before[5]!;
+    this.armed = before[6] === 1;
+    this.armedHigh = before[7] === 1;
+  }
+
+  /** The top band: two one-pole high-pass stages. */
+  high(sample: number, a: number) {
+    const state = this.highPass;
+    const first = a * (state[1]! + sample - state[0]!);
+    const second = a * (state[3]! + first - state[2]!);
+    state[0] = sample;
+    state[1] = first;
+    state[2] = first;
+    state[3] = second;
+    return second;
+  }
+
   /** Feed one block of samples starting at `startTime`; returns any attacks in it. */
   process(block: Float32Array, startTime: number): Onset[] {
     const onsets: Onset[] = [];
@@ -159,38 +205,22 @@ export class OnsetDetector {
       let sum = 0;
       let sumHigh = 0;
       const end = Math.min(block.length, offset + hop);
-      // Cut off while it sounded, for up to 0.1 s: a hole. Longer, or once the sound had faded, it's silence.
-      let silent = offset;
-      while (silent < end && block[silent] === 0) silent++;
-      if (silent === end && this.envelope > this.minLevel) {
-        this.hole += (end - offset) / this.sampleRate;
-        if (this.hole <= 0.1) {
-          this.zeros += end - offset;
-          continue;
-        }
-      } else if (this.hole > 0) {
-        if (this.hole <= 0.1)
-          this.back = {
-            time: startTime + offset / this.sampleRate,
-            level: this.envelope,
-          };
-        this.hole = 0;
-      }
       for (let i = offset; i < end; i++) {
         const sample = block[i]!;
-        // Into a hole and out of it the sound jumps: a click the top band would take for an attack.
         if (sample === 0) {
-          this.zeros++;
+          if (this.zeros++ === 0) this.remember();
           continue;
         }
-        if (this.zeros > 1) state[0] = sample;
+        if (this.zeros === 1) this.high(0, a);
+        else if (this.zeros > 1) {
+          if (this.isHole(this.zeros)) {
+            this.goBack();
+            // The sound jumps here: a click the top band would take for an attack.
+            state[0] = sample;
+          } else state.fill(0);
+        }
         this.zeros = 0;
-        const first = a * (state[1]! + sample - state[0]!);
-        const second = a * (state[3]! + first - state[2]!);
-        state[0] = sample;
-        state[1] = first;
-        state[2] = first;
-        state[3] = second;
+        const second = this.high(sample, a);
         sum += sample * sample;
         sumHigh += second * second;
       }
@@ -261,12 +291,8 @@ export class OnsetDetector {
         this.envelopeHigh > thresholdHigh &&
         this.lastPeakHigh < this.lastPeak * 0.27 &&
         (this.envelopeHigh > this.lastPeakHigh * 3 || freshTreble);
-      // The same note going on after a hole: the seam is a click of its own.
-      const seam =
-        time - this.back.time < 0.01 && level < this.back.level * 1.5;
       if (
         ((rose && since > this.refractory) || jump) &&
-        !seam &&
         !this.pending &&
         time - this.began >= 0.1
       ) {

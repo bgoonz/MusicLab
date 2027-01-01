@@ -259,7 +259,7 @@ describe("onsets", () => {
     "a hole in a note, where a busy device dropped some sound, is no attack (%s Hz)",
     (hz) => {
       for (const from of [0.03, 0.045, 0.06, 0.08])
-        for (const long of [0.005, 0.01, 0.03, 0.06, 0.09]) {
+        for (const long of [0.01, 0.02]) {
           const found = notes((signal) => {
             for (let n = 0; n < 8; n += 2)
               signal.fill(
@@ -276,13 +276,54 @@ describe("onsets", () => {
     },
   );
 
+  it.each([
+    ["sixteenths at 200, short", 0.075, 0.5],
+    ["sixteenths at 200, long", 0.075, 0.75],
+    ["sixteenths at 160, short", 0.094, 0.5],
+    ["eighths at 200, long", 0.15, 0.85],
+  ])(
+    "picked notes with exact silence between them all count, as from a gated microphone: %s",
+    (_, apart, part) => {
+      const signal = new Float32Array(
+        Math.round((0.3 + 24 * apart + 0.1) * RATE),
+      );
+      for (let n = 0; n < 24; n++) {
+        const start = Math.round((0.3 + n * apart) * RATE);
+        const long = apart * part;
+        for (let i = 0; i < (long + 0.004) * RATE; i++) {
+          const t = i / RATE;
+          // Up in 1 ms, dying away, and let go over 4 ms.
+          const level =
+            Math.min(1, t / 0.001) *
+            Math.exp(-t / 0.12) *
+            Math.min(1, (long + 0.004 - t) / 0.004);
+          for (let k = 1; k <= 6; k++)
+            signal[start + i]! +=
+              (0.25 * level * Math.sin(2 * Math.PI * 330 * k * t)) / k;
+        }
+      }
+      const detector = new OnsetDetector({ sampleRate: RATE });
+      const found: number[] = [];
+      for (let i = 0; i < signal.length; i += 128)
+        for (const { time } of detector.process(
+          signal.subarray(i, i + 128),
+          i / RATE,
+        ))
+          found.push(time);
+      expect(found).toHaveLength(24);
+      found.forEach((time, n) =>
+        expect(Math.abs(time - 0.3 - n * apart)).toBeLessThan(0.005),
+      );
+    },
+  );
+
   it("a note that starts as a hole ends, or after exact silence, is still heard", () => {
     // The sound drops out just before every other note and comes back with it.
     const late = notes((signal) => {
       for (let n = 2; n < 8; n += 2)
         signal.fill(
           0,
-          Math.round((0.2 + n * 0.5 - 0.04) * RATE),
+          Math.round((0.2 + n * 0.5 - 0.01) * RATE),
           Math.round((0.2 + n * 0.5) * RATE),
         );
     });
