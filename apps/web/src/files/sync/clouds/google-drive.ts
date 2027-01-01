@@ -1,4 +1,4 @@
-import { apiFetch } from "@practice-lab/protocol";
+import { apiFetch, retryAfterMs } from "@practice-lab/protocol";
 import {
   CloudError,
   type ChangePage,
@@ -99,8 +99,9 @@ class DriveError extends CloudError {
   constructor(
     reason: CloudReason,
     readonly status: number,
+    retryAfter?: number,
   ) {
-    super(reason, `Drive ${status}`);
+    super(reason, `Drive ${status}`, retryAfter);
   }
 }
 const statusOf = (error: unknown) =>
@@ -182,7 +183,11 @@ export class GoogleDrive implements CloudService {
         if (attempt === 0) continue;
       }
       const body: unknown = await response.json().catch(() => null);
-      throw new DriveError(reasonFor(response.status, body), response.status);
+      throw new DriveError(
+        reasonFor(response.status, body),
+        response.status,
+        retryAfterMs(response.headers),
+      );
     }
   }
 
@@ -776,6 +781,18 @@ export class GoogleDrive implements CloudService {
     // New bytes arrived in that moment: the change wins.
     await this.#setTrashed(id, false, signal);
     throw new CloudError("changed");
+  }
+
+  async settle(id: string, rev: string, signal: AbortSignal): Promise<void> {
+    const file = await this.#getOr404(id, signal);
+    if (!file?.explicitlyTrashed || file.headRevisionId === rev) return;
+    await this.#setTrashed(id, false, signal);
+    throw new CloudError("changed");
+  }
+
+  /** As for a token's file: Drive's token is the file's id. */
+  look(id: string, signal: AbortSignal): Promise<CloudFile | null> {
+    return this.created(id, signal);
   }
 
   async read(file: CloudFile, signal: AbortSignal): Promise<Blob> {

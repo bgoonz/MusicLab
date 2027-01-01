@@ -40,6 +40,8 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "community/PublishPanel.tsx", title: 't("Take this tool out', why: "publishing" },
   { file: "excerpts/ExcerptPicker.tsx", title: '`Delete "${record.title}"?`', why: "can't be brought back" },
   { file: "files/FileList.tsx", title: 't("Delete {name}?"', why: "can't be brought back" },
+  // Every original at once, and gone for good after 30 days in the service's trash.
+  { file: "files/connect/MoveFiles.tsx", title: "tn(", why: "can't be brought back" },
   // Replaces the musician's own edits to the notes.
   { file: "lessons/LessonPage.tsx", title: "lesson.cleaned", why: "can't be brought back" },
   { file: "lessons/LessonPage.tsx", title: 't("Replace what was written meanwhile?")', why: "can't be brought back" },

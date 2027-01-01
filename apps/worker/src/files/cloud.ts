@@ -19,17 +19,19 @@ import {
  * (docs/plans/product/my-files-sync.md#signing-in-and-the-key-we-keep). `service` is "google-drive" when left out, but for
  * disconnecting.
  *
- *   GET  /cloud/connections → what this account may connect here, and what it has connected
+ *   GET  /cloud/connections → what this account may connect here, what it has connected, and which of those is in use
  *   POST /cloud/start       { service? } → { url } the service's Allow screen, for the signed-in account
  *   POST /cloud/finish      { state, code } → the connection; only the account that started it
  *   POST /cloud/token       { service? } → { accessToken } good for an hour or more, for one device's memory
+ *   POST /cloud/use         { service } → from now on My files uses this one, on every device of the account
  *   POST /cloud/disconnect  { service? } → the key is deleted here and cancelled at the service; every key when no
  *                                          service is named, as when the account is deleted
  *
  * The files never pass through here: only the key does. It is stored encrypted, reaches only files Practice Lab made
  * (drive.file) or Practice Lab's own Dropbox folder, and never leaves the Worker. Nothing here logs a code, a state or
  * a token. Off unless CLOUD_SYNC, or for Dropbox CLOUD_SYNC_DROPBOX, names the platform; disconnecting, account
- * deletion and the sweep work whatever it says.
+ * deletion and the sweep work whatever it says. CLOUD_MOVE (settings.ts) only offers the move between the two
+ * (docs/plans/product/move-between-clouds.md): off never stops a moved copy from being used.
  */
 
 export const DRIVE = "google-drive";
@@ -163,12 +165,32 @@ export interface ConnectionRow {
   connection_id: string;
   account_tag: string;
   token: string | null;
+  /** When this service was first connected; connecting it again keeps it. */
   created_at: number;
+  /** When the musician said to use this one; null if they never did. */
+  chosen_at: number | null;
 }
 
-const COLUMNS = "uid, service, connection_id, account_tag, token, created_at";
+const COLUMNS =
+  "uid, service, connection_id, account_tag, token, created_at, chosen_at";
 
-/** The cloud_starts and cloud_connections tables (migration 0026). */
+/**
+ * The one My files uses: the one chosen last, else the one connected longest, so a second one connected on another
+ * device never takes over by itself.
+ */
+export function inUse(rows: readonly ConnectionRow[]): ConnectionRow | null {
+  const chosen = (row: ConnectionRow) => row.chosen_at ?? 0;
+  return (
+    [...rows].sort(
+      (a, b) =>
+        chosen(b) - chosen(a) ||
+        a.created_at - b.created_at ||
+        (a.service < b.service ? -1 : 1),
+    )[0] ?? null
+  );
+}
+
+/** The cloud_starts and cloud_connections tables (migrations 0026 and 0029). */
 export class CloudConnections {
   constructor(private readonly db: D1Database) {}
 
@@ -230,22 +252,33 @@ export class CloudConnections {
     return used.meta.changes === 1 ? row : null;
   }
 
+  /** Always in the same order. */
   async of(uid: string): Promise<ConnectionRow[]> {
     const { results } = await this.db
-      .prepare(`SELECT ${COLUMNS} FROM cloud_connections WHERE uid = ?`)
+      .prepare(
+        `SELECT ${COLUMNS} FROM cloud_connections WHERE uid = ? ORDER BY created_at, service`,
+      )
       .bind(uid)
       .all<ConnectionRow>();
     return results;
   }
 
-  async put(row: Omit<ConnectionRow, "created_at">, now: number) {
+  /**
+   * Connected, or connected again: that keeps its place, so another device doesn't change over because of it. Another
+   * account of the same service was never chosen, unless that would put the other service in use.
+   */
+  async put(row: Omit<ConnectionRow, "created_at" | "chosen_at">, now: number) {
     await this.db
       .prepare(
         `INSERT INTO cloud_connections (uid, service, connection_id, account_tag, token, key_version, created_at, used_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT (uid, service) DO UPDATE SET connection_id = excluded.connection_id,
            account_tag = excluded.account_tag, token = excluded.token, key_version = excluded.key_version,
-           created_at = excluded.created_at, used_at = excluded.used_at`,
+           used_at = excluded.used_at,
+           chosen_at = CASE WHEN cloud_connections.connection_id = excluded.connection_id
+             OR EXISTS (SELECT 1 FROM cloud_connections AS other
+                        WHERE other.uid = excluded.uid AND other.service <> excluded.service)
+             THEN cloud_connections.chosen_at END`,
       )
       .bind(
         row.uid,
@@ -257,6 +290,19 @@ export class CloudConnections {
         now,
         now,
       )
+      .run();
+  }
+
+  /** My files uses this one from now on. Pressed twice, or sent again after no answer, it stays the first time. */
+  async choose(uid: string, service: string, now: number): Promise<void> {
+    await this.db
+      .prepare(
+        `UPDATE cloud_connections SET chosen_at = MAX(?, 1 + COALESCE(
+           (SELECT MAX(chosen_at) FROM cloud_connections WHERE uid = ?), 0))
+         WHERE uid = ? AND service = ? AND (chosen_at IS NULL OR chosen_at <
+           (SELECT MAX(chosen_at) FROM cloud_connections WHERE uid = ?))`,
+      )
+      .bind(now, uid, uid, service, uid)
       .run();
   }
 
@@ -507,6 +553,8 @@ export interface CloudDeps extends ServiceSettings {
   /** CLOUD_SYNC_DROPBOX, CLOUD_SYNC_DROPBOX_EVERYONE and its client. Left out: no Dropbox. */
   dropbox?: ServiceSettings;
   staff: readonly string[];
+  /** CLOUD_MOVE: who is offered to move their files between the two services. Left out: nobody. */
+  move?: "staff" | "everyone";
   vault: () => Promise<Vault | null>;
   fetch?: Fetch;
   now?: () => number;
@@ -638,19 +686,34 @@ export function createCloudApp(deps: CloudDeps) {
     return isService(service) ? service : null;
   };
 
+  /** Moving files needs both services, and a page that stays open: only the website so far. */
+  const mayMove = (
+    c: Parameters<typeof open>[0],
+    available: readonly Service[],
+  ) =>
+    c.get("platform") === "web" &&
+    available.length === SERVICES.length &&
+    (deps.move === "everyone" ||
+      (deps.move === "staff" && deps.staff.includes(c.get("user").uid)));
+
   app.get("/cloud/connections", async (c) => {
     const { uid, googleId } = c.get("user");
     const rows = await deps.store.of(uid);
+    const available = await openServices(c);
+    const used = inUse(rows);
     return c.json({
       // Google needs only its Allow screen then, so the website may offer it by itself.
       googleAccount: Boolean(googleId),
-      available: await openServices(c),
+      available,
+      canMove: mayMove(c, available),
       connections: rows.map((row) => ({
         service: row.service,
         id: row.connection_id,
         connectedAt: row.created_at,
         // The service ended the key: Connect again.
         ended: row.token === null,
+        inUse: row === used,
+        chosenAt: row.chosen_at,
       })),
     });
   });
@@ -768,6 +831,20 @@ export function createCloudApp(deps: CloudDeps) {
     }
   });
 
+  app.post("/cloud/use", async (c) => {
+    const { service } = await bodyOf(c);
+    if (!isService(service)) return c.json({ status: "invalid" }, 400);
+    if (!(await open(c, service))) return c.json(OFF, 503);
+    const { uid } = c.get("user");
+    const row = (await deps.store.of(uid)).find(
+      (item) => item.service === service,
+    );
+    if (!row) return c.json({ status: "not_connected" }, 404);
+    if (row.token === null) return c.json({ status: "ended" }, 409);
+    await deps.store.choose(uid, service, now());
+    return c.json({ status: "ok" });
+  });
+
   app.post("/cloud/disconnect", async (c) => {
     const { service } = await bodyOf(c);
     if (service !== undefined && !isService(service))
@@ -834,6 +911,10 @@ export function cloudDeps(
     verify,
     origins,
     staff: listOf(env.STAFF_UIDS),
+    move:
+      env.CLOUD_MOVE === "everyone" || env.CLOUD_MOVE === "staff"
+        ? env.CLOUD_MOVE
+        : undefined,
     ...settings(
       env.CLOUD_SYNC,
       env.CLOUD_SYNC_EVERYONE,

@@ -192,9 +192,6 @@ const catalog: Catalog = {
   "Auto couldn't choose this time, so {model} is used.": "O Auto não conseguiu escolher desta vez, então {model} será usado.",
   "Auto chose {model}: {reason}": "O Auto escolheu {model}: {reason}",
 
-  // app/ai/build-pool.ts
-  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Não foi possível verificar seu navegador, então ele não pode ter uma criação grátis sem conta. Recarregue a página, tente outro navegador ou entre para ter suas próprias criações grátis.",
-
   // app/ai/ai.tsx
   "Your free AI allowance couldn't be checked. {reason}": "Não foi possível verificar sua IA gratuita. {reason}",
   "Free AI is paused for your account because several of your free requests ended without a result. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep going. If something's wrong, send feedback.": "A IA grátis está pausada na sua conta porque vários dos seus pedidos grátis terminaram sem resultado. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter para continuar. Se algo estiver errado, envie feedback.",
@@ -210,6 +207,9 @@ const catalog: Catalog = {
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Buy credits in Settings › Plan & billing, or add your own OpenRouter key to keep using them.": "Você já usou seus {count} pedidos grátis de IA para anotações de aula e o planejador. Eles valem uma vez por conta e não voltam. Compre créditos em Configurações › Plano e cobrança, ou adicione sua própria chave do OpenRouter para continuar usando.",
   "You've used your {count} free AI requests for lesson notes and the planner. They're once per account and don't come back. Add your own OpenRouter key to keep using them.": "Você já usou seus {count} pedidos grátis de IA para anotações de aula e o planejador. Eles valem uma vez por conta e não voltam. Adicione sua própria chave do OpenRouter para continuar usando.",
   "Free AI needs an account. Sign in to get {count} free AI requests for lesson notes and the planner, or add your own OpenRouter key (no sign-in needed).": "A IA grátis precisa de uma conta. Entre para ganhar {count} pedidos grátis de IA para anotações de aula e o planejador, ou adicione sua própria chave do OpenRouter (sem precisar entrar).",
+
+  // app/ai/build-pool.ts
+  "Your browser couldn't be checked, so it can't get a free build without an account. Reload the page, try another browser, or sign in for free builds of your own.": "Não foi possível verificar seu navegador, então ele não pode ter uma criação grátis sem conta. Recarregue a página, tente outro navegador ou entre para ter suas próprias criações grátis.",
 
   // app/ai/free-ai.tsx
   "the first {count} on {model}": "as primeiras {count} com {model}",
@@ -1176,6 +1176,70 @@ const catalog: Catalog = {
   "{count} files on this device go to {cloud}.": { one: "{count} arquivo deste dispositivo vai para o {cloud}.", other: "{count} arquivos deste dispositivo vão para o {cloud}." },
   "{count} files in this folder go to {cloud}.": { one: "{count} arquivo desta pasta vai para o {cloud}.", other: "{count} arquivos desta pasta vão para o {cloud}." },
 
+  // files/connect/MoveFiles.tsx
+  "{count} GB": "{count} GB",
+  "Move to {cloud}": "Mover para o {cloud}",
+  "Moving My files": "Mudança de Meus arquivos",
+  "My files uses {cloud} now. This device follows as soon as {cloud} can be reached.": "Meus arquivos agora usa o {cloud}. Este dispositivo passa a usá-lo assim que for possível acessar o {cloud}.",
+  "{cloud} is disconnected. Your files stay there.": "O {cloud} foi desconectado. Seus arquivos continuam lá.",
+  "Disconnect {cloud}": "Desconectar o {cloud}",
+  "{cloud} is connected too. My files uses {other}.": "O {cloud} também está conectado. Meus arquivos usa o {other}.",
+  "Move My files to {cloud}": "Mover Meus arquivos para o {cloud}",
+  "{count} files, {size}, are copied from {from} to your {to}, and each copy is checked. Nothing is removed from {from}.": { one: "{count} arquivo, {size}, é copiado do {from} para o seu {to}, e a cópia é conferida. Nada é removido do {from}.", other: "{count} arquivos, {size}, são copiados do {from} para o seu {to}, e cada cópia é conferida. Nada é removido do {from}." },
+  "There are no files in {cloud} to copy.": "Não há arquivos para copiar no {cloud}.",
+  "Counting your files…": "Contando seus arquivos…",
+  "{cloud} couldn't be reached, so the files aren't counted.": "Não foi possível acessar o {cloud}, então os arquivos não foram contados.",
+  "The files go through this device, so keep this page open. 1 GB takes about 15 minutes on ordinary home internet. You can stop and continue later.": "Os arquivos passam por este dispositivo, então deixe esta página aberta. 1 GB leva cerca de 15 minutos em uma internet doméstica comum. Você pode parar e continuar depois.",
+  "This is easier on a computer: a phone stops copying when you leave the page.": "É mais fácil em um computador: o celular para de copiar quando você sai da página.",
+  "A free Dropbox account holds 2 GB in all. Check that yours has {size} free.": "Uma conta gratuita do Dropbox tem 2 GB no total. Veja se a sua tem {size} livres.",
+  "A free Google account holds 15 GB in all, with Gmail and Photos. Check that yours has {size} free.": "Uma conta gratuita do Google tem 15 GB no total, contando Gmail e Fotos. Veja se a sua tem {size} livres.",
+  "Files you put in Google Drive's Practice Lab folder yourself aren't included: Practice Lab can't see them.": "Os arquivos que você mesmo colocou na pasta Practice Lab do Google Drive não entram: o Practice Lab não consegue vê-los.",
+  "Start copying": "Começar a copiar",
+  "{done} of {files} files, {doneSize} of {size}": "{done} de {files} arquivos, {doneSize} de {size}",
+  "Stopped. What is copied stays in {cloud}.": "Parado. O que foi copiado fica no {cloud}.",
+  "Stop": "Parar",
+  "Copying in another tab": "Copiando em outra aba",
+  "Pause": "Pausar",
+  "Offline. It goes on by itself.": "Sem conexão. Continua sozinho.",
+  "Copying to {cloud}": "Copiando para o {cloud}",
+  "Keep this page open.": "Deixe esta página aberta.",
+  "{cloud} isn't connected any more.": "O {cloud} não está mais conectado.",
+  "{to} is full. {done} of {files} files are there. The other {count} are still in {from}.": { one: "O {to} está cheio. {done} de {files} arquivos estão lá. O outro continua no {from}.", other: "O {to} está cheio. {done} de {files} arquivos estão lá. Os outros {count} continuam no {from}." },
+  "Continue": "Continuar",
+  "Copying to {cloud} stopped at {done} of {files} files. What is copied stays there.": "A cópia para o {cloud} parou em {done} de {files} arquivos. O que foi copiado fica lá.",
+  "My files uses {cloud} now, on all your devices.": "Meus arquivos agora usa o {cloud}, em todos os seus dispositivos.",
+  "Use {cloud} anyway": "Usar o {cloud} mesmo assim",
+  "Use {cloud}": "Usar o {cloud}",
+  "My files stays with {from}. The copies stay in {to}.": "Meus arquivos continua com o {from}. As cópias ficam no {to}.",
+  "Keep {cloud}": "Continuar com o {cloud}",
+  "{done} of {files} files are in {cloud}. {count} couldn't be copied.": { one: "{done} de {files} arquivos estão no {cloud}. {count} não pôde ser copiado.", other: "{done} de {files} arquivos estão no {cloud}. {count} não puderam ser copiados." },
+  "All {count} files are in {cloud}, and every copy was checked.": { one: "O arquivo está no {cloud}, e a cópia foi conferida.", other: "Todos os {count} arquivos estão no {cloud}, e cada cópia foi conferida." },
+  "There was nothing to copy.": "Não havia nada para copiar.",
+  "Use {to} for My files from now on? New files then go there, on all your devices. The files in {from} stay too.": "Usar o {to} para Meus arquivos de agora em diante? Os arquivos novos vão para lá, em todos os seus dispositivos. Os arquivos do {from} também ficam.",
+  "My files stops showing the {count} that couldn't be copied. They stay in {cloud}.": { one: "Meus arquivos deixa de mostrar o que não pôde ser copiado. Ele fica no {cloud}.", other: "Meus arquivos deixa de mostrar os {count} que não puderam ser copiados. Eles ficam no {cloud}." },
+  "Too big to copy in a browser ({size})": "Grande demais para copiar em um navegador ({size})",
+  "The copy couldn't be checked": "Não foi possível conferir a cópia",
+  "One of the two services refused it": "Um dos dois serviços recusou o arquivo",
+  "Show them": "Mostrar",
+  "Moving the originals to {cloud}'s trash": "Movendo os originais para a lixeira do {cloud}",
+  "{done} of {files} files": "{done} de {files} arquivos",
+  "{count} stayed because they changed.": { one: "{count} ficou porque tinha mudado.", other: "{count} ficaram porque tinham mudado." },
+  "{count} files went to {cloud}'s trash.": { one: "{count} arquivo foi para a lixeira do {cloud}.", other: "{count} arquivos foram para a lixeira do {cloud}." },
+  "Remove {count} files from {cloud}?": { one: "Remover {count} arquivo do {cloud}?", other: "Remover {count} arquivos do {cloud}?" },
+  "Each one is first checked in {cloud} again.": "Antes, cada um é conferido de novo no {cloud}.",
+  "They go to Google Drive's trash, where you can get them back for 30 days. They take up room there until you empty it. People you shared them with can open them until they are gone for good.": "Eles vão para a lixeira do Google Drive, de onde você pode recuperá-los por 30 dias. Eles ocupam espaço lá até você esvaziá-la. As pessoas com quem você os compartilhou podem abri-los até que sejam excluídos de vez.",
+  "They go to Dropbox's deleted files, where you can get them back for at least 30 days. They don't take up room there.": "Eles vão para os arquivos excluídos do Dropbox, de onde você pode recuperá-los por pelo menos 30 dias. Lá eles não ocupam espaço.",
+  "Move to {cloud}'s trash": "Mover para a lixeira do {cloud}",
+  "Remove them from {cloud}": { one: "Remover do {cloud}", other: "Remover do {cloud}" },
+  "Keep them": { one: "Manter", other: "Manter" },
+  "Not all of them could be removed.": "Não foi possível remover todos.",
+  "The {count} originals are still in {cloud}.": { one: "{count} original ainda está no {cloud}.", other: "Os {count} originais ainda estão no {cloud}." },
+  "{count} files were copied to {cloud}.": { one: "{count} arquivo foi copiado para o {cloud}.", other: "{count} arquivos foram copiados para o {cloud}." },
+  "Copy them to {cloud}": { one: "Copiar para o {cloud}", other: "Copiar para o {cloud}" },
+  "{count} files came into {cloud} since you moved.": { one: "{count} arquivo chegou ao {cloud} depois da mudança.", other: "{count} arquivos chegaram ao {cloud} depois da mudança." },
+  "{cloud} is full.": "O {cloud} está cheio.",
+  "{count} files couldn't be copied to {to}. They stay in {from}.": { one: "{count} arquivo não pôde ser copiado para o {to}. Ele fica no {from}.", other: "{count} arquivos não puderam ser copiados para o {to}. Eles ficam no {from}." },
+
   // files/connect/account-files.ts
   "Your account wasn't deleted: we couldn't check for files that are only in this browser. Reload the page and try again.": "Sua conta não foi excluída: não conseguimos verificar se há arquivos que estão só neste navegador. Recarregue a página e tente de novo.",
   "{count} files are only in this browser, not in your cloud storage. Download or delete them in My files first, then delete your account.": { one: "{count} arquivo está só neste navegador, não no seu armazenamento na nuvem. Baixe ou exclua esse arquivo em Meus arquivos primeiro e depois exclua sua conta.", other: "{count} arquivos estão só neste navegador, não no seu armazenamento na nuvem. Baixe ou exclua esses arquivos em Meus arquivos primeiro e depois exclua sua conta." },
@@ -1259,6 +1323,7 @@ const catalog: Catalog = {
 
   // files/sync/drive-files.ts
   "{cloud} is connected. What you save now goes there too, on every device you sign in on.": "O {cloud} está conectado. O que você salvar agora também vai para lá, em todos os dispositivos em que você entrar.",
+  "{cloud} is connected too. My files goes on with {other}, and what you save still goes there.": "O {cloud} também está conectado. Meus arquivos continua com o {other}, e o que você salvar ainda vai para lá.",
   "{cloud} wasn't connected. Nothing changed.": "O {cloud} não foi conectado. Nada mudou.",
   "{cloud} didn't get your OK for Practice Lab's files, so nothing was connected. Try again, and press Allow or Continue there.": "O {cloud} não recebeu sua permissão para os arquivos do Practice Lab, então nada foi conectado. Tente de novo e toque em Permitir ou Continuar lá.",
   "That took too long, or it was started with another account. Try again.": "Demorou demais ou foi iniciado com outra conta. Tente de novo.",
@@ -1424,10 +1489,6 @@ const catalog: Catalog = {
 
   // history/BuildHistory.tsx
   "Your tool {title} is ready.": "Sua ferramenta {title} está pronta.",
-  "Your build finished, but its result couldn't be read.": "A criação terminou, mas não foi possível ler o resultado.",
-  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Os créditos acabaram. Adicione créditos e continue no aparelho em que você começou.",
-  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Deixe esta página aberta até terminar. Com sua própria chave, a ferramenta é criada aqui, então fechar a página interrompe a criação.",
-  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Você pode fechar esta página. A criação continua, e sua ferramenta estará em Suas ferramentas na próxima vez que você abrir o Practice Lab, em qualquer aparelho em que tenha entrado na sua conta.",
   "Your tool is ready.": "Sua ferramenta está pronta.",
   "Open": "Abrir",
   "A build failed: {error}": "Uma criação falhou: {error}",
@@ -1612,7 +1673,6 @@ const catalog: Catalog = {
   "Recently deleted ({count}): restore a tool": "Apagadas recentemente ({count}): restaure uma ferramenta",
 
   // library/home/HomeSections.tsx
-  "Continue": "Continuar",
   "All tools": "Todas as ferramentas",
   "Couldn't save the routine. Try again.": "Não foi possível salvar a rotina. Tente de novo.",
   "Your routines": "Suas rotinas",
@@ -1801,7 +1861,6 @@ const catalog: Catalog = {
 
   // sandbox/looper/LooperPanel.tsx
   "Looper checking the input": "Looper verificando a entrada",
-  "Stop": "Parar",
   "Looper records in a moment": "O looper grava em instantes",
   "Looper recording": "Looper gravando",
   "Looper overdubbing layer {layer}": "Looper sobrepondo a camada {layer}",
@@ -2081,6 +2140,11 @@ const catalog: Catalog = {
   // tool/practice/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Entre para guardar sua pontuação.** Sem login, ela fica só neste navegador.",
 
+  // tool/settings/MissingSetup.tsx
+  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Você salvou essa configuração antes de entrar, então ela ainda não está na sua conta. Nada foi perdido: pressione Mover para minha conta.",
+  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "Essa configuração não está neste dispositivo, então a ferramenta abriu como você a deixou. Se você a salvou na sua conta, entre para abri-la.",
+  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Essa configuração não está mais na sua biblioteca, então a ferramenta abriu como você a deixou.",
+
   // tool/PermissionBadges.tsx
   "Uses the microphone": "Usa o microfone",
   "Uses MIDI keyboards": "Usa teclados MIDI",
@@ -2103,9 +2167,6 @@ const catalog: Catalog = {
   "Couldn't save the setup: {why}": "Não foi possível salvar a configuração: {why}",
   "Save setup": "Salvar configuração",
   "Open the tool without it": "Abrir a ferramenta sem ela",
-  "That setup isn't in your Library any more, so the tool opened as you last left it.": "Essa configuração não está mais na sua biblioteca, então a ferramenta abriu como você a deixou.",
-  "You saved that setup before you signed in, so it isn't in your account yet. Nothing is lost: press Move to my account.": "Você salvou essa configuração antes de entrar, então ela ainda não está na sua conta. Nada foi perdido: pressione Mover para minha conta.",
-  "That setup isn't on this device, so the tool opened as you last left it. If you saved it in your account, sign in to open it.": "Essa configuração não está neste dispositivo, então a ferramenta abriu como você a deixou. Se você a salvou na sua conta, entre para abri-la.",
   "Couldn't rename the setup: {why}": "Não foi possível renomear a configuração: {why}",
   "Setup": "Configuração",
   "Setup name": "Nome da configuração",
@@ -2276,6 +2337,8 @@ const catalog: Catalog = {
   "Watch on YouTube": "Assistir no YouTube",
 
   // workshop/request/AiBar.tsx
+  "You can close this page. The build carries on, and your tool will be in Your tools the next time you open Practice Lab, on any device you're signed in on.": "Você pode fechar esta página. A criação continua, e sua ferramenta estará em Suas ferramentas na próxima vez que você abrir o Practice Lab, em qualquer aparelho em que tenha entrado na sua conta.",
+  "Keep this page open until it's done. With your own key the build runs here, so closing the page stops it.": "Deixe esta página aberta até terminar. Com sua própria chave, a ferramenta é criada aqui, então fechar a página interrompe a criação.",
   "Request and plan": "Pedido e plano",
 
   // workshop/models/ModelPicker.tsx
@@ -2293,6 +2356,10 @@ const catalog: Catalog = {
 
   // workshop/WorkshopPage.tsx
   "Describe a change": "Descreva uma mudança",
+
+  // workshop/build/collect-builds.ts
+  "It ran short of credits. Add credits, then continue it on the device you started it on.": "Os créditos acabaram. Adicione créditos e continue no aparelho em que você começou.",
+  "Your build finished, but its result couldn't be read.": "A criação terminou, mas não foi possível ler o resultado.",
 
   // workshop/models/model-choices.ts
   "Auto: picks a model for each request": "Auto: escolhe um modelo para cada pedido",

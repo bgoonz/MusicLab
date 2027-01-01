@@ -1,4 +1,4 @@
-import { apiFetch } from "@practice-lab/protocol";
+import { apiFetch, retryAfterMs } from "@practice-lab/protocol";
 import {
   CloudError,
   reasonOf,
@@ -97,8 +97,9 @@ class DropboxError extends CloudError {
     readonly summary: string,
     readonly detail: { correct_offset?: number } | undefined,
     status: number,
+    retryAfter?: number,
   ) {
-    super(reason, `Dropbox ${status} ${summary}`);
+    super(reason, `Dropbox ${status} ${summary}`, retryAfter);
   }
 }
 const summaryOf = (error: unknown) =>
@@ -236,6 +237,7 @@ export class Dropbox implements CloudService {
         summary,
         body?.error,
         response.status,
+        retryAfterMs(response.headers),
       );
     }
   }
@@ -771,6 +773,11 @@ export class Dropbox implements CloudService {
       );
       throw new CloudError("changed");
     }
+  }
+
+  async look(id: string, signal: AbortSignal): Promise<CloudFile | null> {
+    const now = await this.#get(id, signal);
+    return now && this.#describe(now);
   }
 
   async read(file: CloudFile, signal: AbortSignal): Promise<Blob> {

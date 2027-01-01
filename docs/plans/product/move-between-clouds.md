@@ -1,6 +1,6 @@
 # My files: move from Google Drive to Dropbox, and split between the two
 
-**Status, 30 December 2026: planned, nothing built.** Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
+**Status, 31 December 2026: steps 1 to 5 are built, switched off** ([as built](#as-built)). Step 6, going live, waits for Bryan ([A38](../../human-tasks.md#a38)). Bryan asked for both by voice on 30 December and [answered the four questions](#bryans-answers) the same day. Builds on
 [My files sync](my-files-sync.md). Written from GitHub's `main` (`23e84ac3`); the sync fixes landing that night are taken into account where they matter.
 
 ## Recommendation
@@ -264,7 +264,7 @@ Read on 31 December 2026 on Google's and Dropbox's own pages, linked here. Where
 ## Privacy and safety
 
 - **No file passes through our servers,** in the move or the split.
-- **The privacy page stays true** in "The files go directly between your device and Google" and the same for Dropbox. It needs one new paragraph, which Bryan sees once more in full before it's published ([answer 4](#bryans-answers)):
+- **The privacy page stays true** in "The files go directly between your device and Google" and the same for Dropbox. It needs one new paragraph. Bryan read it in full and approved it on 31 December ([answer 4](#bryans-answers)); that covers this wording and no other. It goes on the page with step 6, not before:
 
 > **Moving files between Google Drive and Dropbox (only if you ask for it):** your device downloads the files from one and uploads them to the other. They don't pass through our servers. Your browser keeps a list of what is copied
 > until you delete your account or clear its data; after you sign out, without the files' names. Our server remembers which of the two you use. Originals are removed only when you say so, and go to that service's trash.
@@ -279,7 +279,7 @@ Sizes: S is under 200 lines, M 200 to 500, L more, tests not counted. Each step 
 | Step                                    | What                                                                                                                                       | Size            | Tests                                                                                                                                                                                                     |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. The server knows which one is in use | Migration, `inUse`, `POST /cloud/use`, a fixed order, `CLOUD_MOVE`. `drive-files.ts` follows `inUse`. Fixes the new-device fault by itself | S               | Worker: not connected, someone else's, off, old page. Browser: a new device opens the one in use                                                                                                          |
-| 2. The copier                           | `sync/cloud-move.ts` and its records, over any two `CloudService`s                                                                         | L               | With the pretend Drive and Dropbox, both directions: every row of the names and failure tables. Random runs that stop anywhere, change files at both ends and go on: no file may ever be in neither place |
+| 2. The copier                           | `sync/moving/cloud-move.ts` and its records, over any two `CloudService`s                                                                         | L               | With the pretend Drive and Dropbox, both directions: every row of the names and failure tables. Random runs that stop anywhere, change files at both ends and go on: no file may ever be in neither place |
 | 3. The change-over                      | After **Use Dropbox**, on this device and the others: copies here are linked, not asked about; waiting files go along; picked folder too   | M, the riskiest | Two devices, one offline; unsent and edited files; picked folder; an old page still saving to Drive; sign-out during it                                                                                   |
 | 4. Screens 1 to 4 and 6                 | Bar, dialogs, progress, five translations                                                                                                  | M               | One browser test each way with a close half way, one with Dropbox full; keyboard and screen reader; phone width                                                                                           |
 | 5. Removing the originals               | The second check, the trash, screen 5                                                                                                      | S               | Changed original, changed or missing copy, stop half way, late files stay. **No request that deletes for good, ever**                                                                                     |
@@ -296,6 +296,80 @@ Sizes: S is under 200 lines, M 200 to 500, L more, tests not counted. Each step 
 
 **The simplest thing worth having first is steps 1 to 5.** Leaving out step 5 is possible, but then nobody gets room back, which is half of why they'd move.
 
+## As built
+
+Where it differs from the plan above, or settles what the plan left open.
+
+**The switch.** One setting, `CLOUD_MOVE`, in `apps/worker/src/settings.ts`: `""` for nobody (as now), `"staff"` or `"everyone"`. The plan had two in `wrangler.toml`, but
+the Worker has 59 of the 60 settings we allow ourselves, and the fixed ones in that file don't count. Switching it needs a Worker deploy, or in a hurry a variable of the same name in Cloudflare's dashboard.
+
+**Step 1, the server knows which one is in use.**
+
+- Migration `0029_cloud_in_use.sql` adds `chosen_at` to `cloud_connections`, null for every row.
+- `chosen_at` is set by nothing but `POST /cloud/use`, so a device can tell a move from "disconnected, then connected the other". The one chosen last is in use. If none was, it's the one connected longest, and
+  connecting a service again no longer changes that date.
+- `GET /cloud/connections` answers in a fixed order, with `inUse` and `chosenAt` for each connection, and `canMove` (only on the website, with both services on).
+- A device opens the one that was chosen, else the one it already knows, else the one in use. So a new device opens the same as the others, and nobody's My files changes when this goes live. If the one in use has ended,
+  a new device asks to connect it again instead of opening the other.
+- **Disconnect** always names its service. Only deleting the account ends every key.
+- If another device connected a service first, connecting the second says: "Dropbox is connected too. My files goes on with Google Drive, and what you save still goes there."
+- **Going back:** the app and the Worker can go back separately, in any order. The column stays and does no harm: the Worker before it names its columns.
+
+**Step 2, the copier** (`sync/moving/cloud-move.ts`, its records in `sync/moving/move-records.ts`). Nothing opens it yet.
+
+- It goes round: ask the first service what changed, list the second, copy what is missing, until a round finds nothing to do. Each file is looked at once more just before it is read.
+- `CloudService` has one new question, `look(id)`: the file as it is now, or null when it is in the trash or out of reach.
+- **"Untouched"** means a copy this move made, that still has the checksum it was made with. New bytes and deletes go only to those; renames and deletes only while it is also where the move put it.
+- Renames and deletes are followed while it is copying, and not once **Copied** has been said. A delete is followed only when the first service says "in the trash". Three or more at once, if also over half
+  of what is copied, aren't followed, as in the sync.
+- A bad copy goes to the trash only if this move just made it. A service that gives no checksum is asked again after 1, 3 and 10 seconds; a file without one is never counted as copied, and is listed.
+- A free name is found among files and folders. A file that was given " (2)" is found again by its bytes when everything starts afresh, so there are no doubles.
+- A file that fails is tried once more in the next round, then listed. Offline and "too many requests" are waited out, as long as the service says (at most 15 minutes at a time). Full, a lost permission and
+  three unexpected errors in a row stop it, with everything noted.
+- After **Use Dropbox** only late files are copied. One with the same place, size and time as a file in Dropbox isn't offered.
+- After signing out the names go, and with them how far the first list was read and any upload cut off half way: that file is sent again from its beginning.
+
+**Step 3, the change-over** (`sync/moving/change-over.ts`, opened by `drive-files.ts`). It starts by itself on a device whose files are with one service while the other one was chosen (`chosenAt`). Nobody can choose yet,
+so it never runs today.
+
+- **No file on the device is moved or written.** Only what is known of each changes: which file at the new service it is. The browser's own folder stays where it is and becomes the new connection's; the two
+  connections swap folder names (`folders` in what the browser remembers). So a picked folder, the app's and the browser's go the same way, and an old page in another tab still saves to a folder that is synced.
+- **What starts it is the mark in the folder** (`.practice-lab-sync`, which connection it belongs to). That is rewritten last, so one that was cut off is done again. A folder picked before the move goes along when it's picked again.
+- Until the new service's list has been read, My files stays open with the old one, and tries again at the next look. The rounds of the old one stop first, in other tabs too.
+- **What becomes of a file here:** the same bytes there, under any name: linked, nothing sent. Newer there: the newer one comes. Never went up: goes up. Edited, renamed or deleted here and not sent yet: that is sent, if the file
+  there is surely the version it was done to; else both stay. Not there at all: it stays here and isn't sent unasked ("kept"), except when it was saved after the move: then it goes up.
+- "Surely the version" is a matter of bytes. The device that copied knows from its records. Others download the file to compare, up to 20 MB; above that both stay.
+- **A limit:** an edit that reached the old service only after the copying was done, from a device that then changes over, may give way on that device to a newer version at the new service. The edit is still in the old
+  service, as a late file, and "Remove" never touches it.
+- Another account of the same service is never a move: My files asks, as today.
+- **Going back** to an app from before this step: it looks for the browser's files in a folder of the new connection's own name, finds none, and downloads what it needs again. What had not gone up yet waits as "files of
+  another account" with **Add them here**.
+
+**Step 4, the screens** (`connect/MoveFiles.tsx`; what the presses do is `sync/moving/mover.ts`). Loaded only when our server says `canMove`, so for nobody else does the page or its code change.
+
+- The words are those of [the screens](#the-screens), with "Dropbox" and "Google Drive" changing places. For the way to Google Drive the note about room is "A free Google account holds 15 GB in all, with Gmail and Photos", above 15 GB.
+- **Copying only starts from a press,** also after the page was closed: it says where it stopped, with **Continue**. Going to another page of the app doesn't stop it. The screen stays on where the browser allows that.
+- **Use Dropbox** first copies what was saved since the copying ended. If one more file couldn't be copied then, it shows that instead of going on.
+- **Use Dropbox anyway** is one press, as everywhere in the app where nothing is lost: what becomes of the files that couldn't be copied stands beside it.
+- If the answer to **Use Dropbox** is lost, our server is asked what is in use, and the page goes by that.
+- **Late files** are looked for once each time the page is opened, only in the browser that made the copies.
+- **While both are connected** and nothing is going on, a line says so, with **Disconnect** for the one not in use.
+- **Signing out** stops the copying and takes the names out of its records; if the page was closed too soon for that, the next page does it. Deleting the account deletes the records.
+- Moving back clears the records of the first move, so its originals can't be removed any more after that.
+- Not in the phone apps. The switch going off stops what is being copied; **Continue** is there when it is on again.
+- Browser tests: `tests/e2e/library/move-clouds.spec.ts`, both ways.
+
+**Step 5, removing the originals** (`remove` in `sync/moving/cloud-move.ts`; the note and its question are in `connect/MoveFiles.tsx`). Offered once the second service is in use, never before.
+
+- Our server is asked which service is in use at the start and about each minute. No answer: it waits. The other one: it stops, and nothing more goes.
+- An original goes only while it is the version that was copied and the copy still has the checksum noted then, both asked just before. A copy that was replaced by a file of the same name and bytes will do. Everything else stays, and is counted.
+- **Late files never go,** nor does an original that changed after the change-over.
+- Drive can't refuse to trash a file that changed in that very moment. As in the sync, a file that comes back with newer bytes is taken out of the trash again. New here: that also holds when Drive's answer was lost (`settle` in `google-drive.ts`).
+- One they take out of the trash themselves stays out, also if the removing goes on after.
+- **Stop**, or closing the page, leaves the rest where it is, and the note comes back with the number left. **Keep them** ends it for good.
+- For Dropbox the question says "deleted files, at least 30 days, no room taken", and leaves out who can still open a shared file, until step 6 has tried it.
+- Tests: 25 made-up histories each way are kept, with edits, deletes, lost answers and stops at random; 2,400 each way ran and passed on 31 December.
+
 ## Bryan's answers
 
 By voice, 30 December 2026. **Building any of it still needs Bryan's word,** and Dropbox open to everyone.
@@ -304,4 +378,4 @@ By voice, 30 December 2026. **Building any of it still needs Bryan's word,** and
 2. **Dropbox's limit of 50 people.** Asked whether it's fine that "Move to Dropbox" brings us there sooner, with two weeks to be approved. "Yes, that's fine." The icon and the approval
    text are ready beforehand.
 3. **Free space in Dropbox.** The suggestion was no extra permission. "Yeah, do your recommendation." So the page says how much room the move needs, and stops cleanly when Dropbox is full.
-4. **The [privacy paragraph](#privacy-and-safety).** "Yeah, that's okay", after hearing only its start. Show Bryan all of it once more before it's published, which is in step 6.
+4. **The [privacy paragraph](#privacy-and-safety).** "Yeah, that's okay", after hearing only its start. Shown all of it on 31 December, he approved it ("Privacy text approved"). It is published in step 6.

@@ -30,6 +30,8 @@ class Cloud {
   connected = false;
   /** The connection: another Google account is another id. */
   id = "ana-drive";
+  /** Another service's, which isn't the one in use. */
+  beside: { service: Service; id: string } | null = null;
 
   constructor(
     readonly service: Service = "google-drive",
@@ -78,7 +80,12 @@ class Cloud {
               available: this.available,
               googleAccount: true,
               connections: this.connected
-                ? [{ service: this.service, id, ended: false }]
+                ? [
+                    ...(this.beside
+                      ? [{ ...this.beside, ended: false, inUse: false }]
+                      : []),
+                    { service: this.service, id, ended: false, inUse: true },
+                  ]
                 : [],
             },
           });
@@ -152,6 +159,24 @@ const add = (page: Page, name: string, text: string) =>
     mimeType: "text/plain",
     buffer: Buffer.from(text),
   });
+
+test("a new device opens the one in use when both are connected", async ({
+  page,
+}) => {
+  const cloud = new Cloud("dropbox", ["google-drive", "dropbox"]);
+  cloud.connected = true;
+  // First in the answer, which used to decide.
+  cloud.beside = { service: "google-drive", id: "ana-google" };
+  await cloud.serve(page);
+  await cloud.open(page, "/files");
+  const bar = page.getByTestId("drive-bar");
+  await expect(bar).toContainText("Dropbox › Practice Lab");
+  await expect(bar).toContainText("Up to date");
+  await add(page, "Set list.txt", "Blue in Green");
+  await expect
+    .poll(() => cloud.drive.tree())
+    .toEqual(["Notes & data/Set list.txt=Blue in Green"]);
+});
 
 for (const [service, { name, button }] of Object.entries(SERVICES))
   test(`one press connects ${name}, and every device has the files with no folder to pick`, async ({

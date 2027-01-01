@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Moving My files between Google Drive and Dropbox (`claude/intelligent-edison-93p3bp`, cloud, 31 December)
+
+Steps 1 to 5 of [the plan](docs/plans/product/move-between-clouds.md#as-built) are built and switched off (`CLOUD_MOVE`): copying, changing over, the screens, removing the originals. Nobody sees a change, but a new device
+no longer opens the wrong service. Parts **worker,app**, migration `0029`. Tried only with a pretend Drive and Dropbox, not in Safari. **Next:** land it; then step 6 with Bryan ([A38](docs/human-tasks.md#a38)).
+
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 
 No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,

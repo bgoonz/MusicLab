@@ -5,11 +5,11 @@ import type { Locks } from "./sync-locks";
 import {
   CloudError,
   atPlace,
+  everyChange,
   placeFor,
   placeKey,
   reasonOf,
   safePlace,
-  type CloudChange,
   type CloudFile,
   type CloudReason,
   type CloudService,
@@ -115,7 +115,8 @@ export interface EngineOptions {
   now?: () => number;
 }
 
-const RUN = "practice-lab-files-sync:run";
+/** The lock for a round. */
+export const RUN = "practice-lab-files-sync:run";
 /** The lock for changing the folder or its records. */
 export const CHANGE = "practice-lab-files-sync:change";
 
@@ -626,39 +627,14 @@ export class SyncEngine {
     return there?.kind === "file" && sameBytes(copy, there);
   }
 
-  async #changes() {
-    const { service, index } = this.#options;
-    const signal = this.#stop.signal;
-    const latest = new Map<string, CloudChange>();
-    const read = async (from: string | null) => {
-      latest.clear();
-      for (let cursor = from; ; ) {
-        const page = await service.changes(cursor, signal);
-        for (const change of page.changes)
-          latest.set(
-            change.type === "file" ? change.file.id : change.id,
-            change,
-          );
-        if (!page.more) return page.cursor;
-        cursor = page.cursor;
-      }
-    };
-    let cursor = await index.cursor();
-    let whole = cursor === null;
-    try {
-      cursor = await read(cursor);
-    } catch (error) {
-      if (whole || reasonOf(error) !== "reset") throw error;
-      whole = true;
-      cursor = await read(null);
-    }
-    return { latest, cursor, whole };
-  }
-
   /** What the cloud says, settled with what is waiting here. */
   async #pull(): Promise<void> {
     const { index } = this.#options;
-    const { latest, cursor, whole } = await this.#changes();
+    const { latest, cursor, whole } = await everyChange(
+      this.#options.service,
+      await index.cursor(),
+      this.#stop.signal,
+    );
     const news = await this.change(async () => {
       const records = new Map(
         (await index.all()).map((record) => [record.key, record]),

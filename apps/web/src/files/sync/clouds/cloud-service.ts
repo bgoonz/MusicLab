@@ -84,6 +84,13 @@ export interface CloudService {
   relocate(id: string, to: Place, signal: AbortSignal): Promise<CloudFile>;
   /** Puts a file still at `rev` in the service's trash; throws `changed` when it isn't. */
   trash(id: string, rev: string, signal: AbortSignal): Promise<void>;
+  /**
+   * After a `trash` whose answer was lost, for a service that can't refuse one for newer bytes: a file in the trash that
+   * isn't at `rev` any more comes back out, and it throws `changed`.
+   */
+  settle?(id: string, rev: string, signal: AbortSignal): Promise<void>;
+  /** The file as it is now; null when it is in the trash, moved out of our folder or gone. */
+  look(id: string, signal: AbortSignal): Promise<CloudFile | null>;
   read(file: CloudFile, signal: AbortSignal): Promise<Blob>;
   /** The checksum the service would give these bytes. */
   hash(blob: Blob): Promise<string>;
@@ -112,6 +119,8 @@ export class CloudError extends Error {
   constructor(
     readonly reason: CloudReason,
     message: string = reason,
+    /** How long the service asked to wait ("busy"), in milliseconds. */
+    readonly retryAfterMs?: number,
   ) {
     super(message);
     this.name = "CloudError";
@@ -120,6 +129,31 @@ export class CloudError extends Error {
 
 export function reasonOf(error: unknown): CloudReason {
   return error instanceof CloudError ? error.reason : "failed";
+}
+
+/** What changed since `cursor`, each file once, as it is now. `whole`: everything there, because of no or an old cursor. */
+export async function everyChange(
+  service: CloudService,
+  cursor: string | null,
+  signal: AbortSignal,
+) {
+  const latest = new Map<string, CloudChange>();
+  const read = async (from: string | null) => {
+    latest.clear();
+    for (let at = from; ; ) {
+      const page = await service.changes(at, signal);
+      for (const change of page.changes)
+        latest.set(change.type === "file" ? change.file.id : change.id, change);
+      if (!page.more) return page.cursor;
+      at = page.cursor;
+    }
+  };
+  try {
+    return { latest, cursor: await read(cursor), whole: cursor === null };
+  } catch (error) {
+    if (cursor === null || reasonOf(error) !== "reset") throw error;
+    return { latest, cursor: await read(null), whole: true };
+  }
 }
 
 /**
