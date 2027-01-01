@@ -763,6 +763,24 @@ describe("what people and staff can see", () => {
       stop: null,
     });
   });
+
+  it("the admin page hears whether builds go on from it: not with its day used up, nor without a pool", async () => {
+    const state = async (limits: Partial<PoolLimits>) => {
+      const { build, request } = pooled({ staff: ["boss"], limits });
+      await build();
+      const answer = await request("/free/admin/overview", { user: "boss" });
+      return ((await answer.json()) as { buildPool: unknown }).buildPool;
+    };
+    expect(await state({})).toEqual({ open: true, stop: null });
+    // Half a dollar is spent, and a build sets two aside.
+    expect(await state({ dailyUsd: 2.4 })).toEqual({ open: false, stop: null });
+    expect(await state({ capUsd: 2.4 })).toEqual({ open: false, stop: null });
+    const without = setup({ staff: ["boss"] });
+    const answer = await without.request("/free/admin/overview", {
+      user: "boss",
+    });
+    expect(await answer.json()).toMatchObject({ buildPool: null });
+  });
 });
 
 describe("the credit's month", () => {

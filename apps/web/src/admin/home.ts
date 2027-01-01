@@ -31,6 +31,11 @@ export interface AdminOverview {
     /** What a build sets aside: with less than this left, builds are refused. Absent on an older Worker. */
     buildMicro?: number;
   };
+  /** Free builds on the Anthropic credit: null when switched off or not read; absent on an older Worker. */
+  buildPool?: {
+    open: boolean;
+    stop: { reason: string; until: number } | null;
+  } | null;
   /** OpenRouter turns the free AI's key away. Absent when it isn't checked. */
   freeKeyRefused?: boolean;
   adminChat: { spentMicro: number; capUsd: number };
@@ -211,6 +216,14 @@ export const usd = (micro: number) =>
 export const cardUsd = (micro: number, creditsPerUsd: number) =>
   usd((micro * creditsPerUsd) / 100);
 
+/** Why Anthropic shut the pool of free builds. */
+export const poolStopWhy = (reason: string): string =>
+  ({
+    no_credit: "Anthropic says the credit is used up",
+    limit: "the Anthropic spending limit is reached",
+    key: "Anthropic refused the key",
+  })[reason] ?? reason;
+
 /** What Home couldn't read, so it never says "All clear" over it; null when everything was read. */
 export function unreadText(unread: {
   overview: boolean;
@@ -290,18 +303,28 @@ export function attentionItems({
     const { spentMicro, reservedMicro, capMicro, buildMicro } =
       overview.freeBudget;
     const used = capMicro ? (spentMicro + reservedMicro) / capMicro : 0;
+    const { stop, open: poolOpen } = overview.buildPool ?? {};
+    if (stop)
+      add(
+        "pool",
+        "warning",
+        `Free builds on the Anthropic credit are stopped: ${poolStopWhy(stop.reason)}. They are tried again after ${new Date(stop.until).toLocaleString()}.`,
+        "/admin/money#pool",
+      );
     if (used >= 1)
       add(
         "free",
-        "danger",
-        `Free AI is used up for ${overview.freeBudget.period}: new people are refused until it resets.`,
+        poolOpen ? "warning" : "danger",
+        poolOpen
+          ? `OpenRouter's free AI is used up for ${overview.freeBudget.period}: free builds go on from the Anthropic credit, and other free AI is refused to new people until it resets.`
+          : `Free AI is used up for ${overview.freeBudget.period}: new people are refused until it resets.`,
         "/admin/money#limits",
       );
     else if (buildMicro && spentMicro + reservedMicro + buildMicro > capMicro)
       add(
         "free",
-        "danger",
-        `Free AI has too little left for a build (${usd(spentMicro + reservedMicro)} of ${usd(capMicro)} used): new builds are refused until it resets.`,
+        poolOpen ? "warning" : "danger",
+        `${poolOpen ? "OpenRouter's free AI" : "Free AI"} has too little left for a build (${usd(spentMicro + reservedMicro)} of ${usd(capMicro)} used): ${poolOpen ? "free builds go on from the Anthropic credit." : "new builds are refused until it resets."}`,
         "/admin/money#limits",
       );
     else if (used >= 0.8)

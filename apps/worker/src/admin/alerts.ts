@@ -27,6 +27,8 @@ export interface AlertInput {
     /** What a build sets aside: with less than this left, builds are refused. */
     buildMicro: number;
   } | null;
+  /** Whether free builds go on from the Anthropic credit (build-pool/) when that budget is used up. */
+  poolOpen?: boolean;
   upstream: UpstreamCredit | null;
   /** OpenRouter turns the free AI's key away. */
   freeKeyRefused?: boolean;
@@ -47,6 +49,7 @@ export function daysUntil(isoDay: string, now: number): number {
 export function alertLines({
   reports,
   budget,
+  poolOpen,
   upstream,
   freeKeyRefused,
   now,
@@ -78,7 +81,9 @@ export function alertLines({
     : 0;
   if (budget && used >= 1)
     lines.push(
-      `Free AI is used up for ${budget.period}: new people are refused until it resets.`,
+      poolOpen
+        ? `OpenRouter's free AI is used up for ${budget.period}: free builds go on from the Anthropic credit, and other free AI is refused to new people until it resets.`
+        : `Free AI is used up for ${budget.period}: new people are refused until it resets.`,
     );
   else if (
     budget &&
@@ -86,7 +91,7 @@ export function alertLines({
       budget.capMicro
   )
     lines.push(
-      `Free AI has too little left for a build (${usd(budget.spentMicro + budget.reservedMicro)} of ${usd(budget.capMicro)} used): new builds are refused until it resets.`,
+      `${poolOpen ? "OpenRouter's free AI" : "Free AI"} has too little left for a build (${usd(budget.spentMicro + budget.reservedMicro)} of ${usd(budget.capMicro)} used): ${poolOpen ? "free builds go on from the Anthropic credit." : "new builds are refused until it resets."}`,
     );
   else if (budget && used >= 0.8)
     lines.push(
@@ -249,6 +254,7 @@ export async function sendAlert(
 export interface DailyAlertDeps {
   overview(now: number): Promise<AdminOverview>;
   budget(now: Date): Promise<NonNullable<AlertInput["budget"]>>;
+  poolOpen?: () => Promise<boolean>;
   upstream?: () => Promise<UpstreamCredit>;
   freeKeyRefused?: () => Promise<boolean>;
   adminUrl: string;
@@ -267,15 +273,18 @@ export async function runDailyAlert(
     log(`daily alert: couldn't read ${what}: ${String(error)}`);
     return null;
   };
-  const [reports, budget, upstream, freeKeyRefused] = await Promise.all([
-    deps.overview(now.getTime()).catch(failed("payments")),
-    deps.budget(now).catch(failed("the free AI budget")),
-    deps.upstream ? deps.upstream().catch(() => null) : null,
-    deps.freeKeyRefused ? deps.freeKeyRefused().catch(() => false) : false,
-  ]);
+  const [reports, budget, poolOpen, upstream, freeKeyRefused] =
+    await Promise.all([
+      deps.overview(now.getTime()).catch(failed("payments")),
+      deps.budget(now).catch(failed("the free AI budget")),
+      deps.poolOpen ? deps.poolOpen().catch(() => false) : false,
+      deps.upstream ? deps.upstream().catch(() => null) : null,
+      deps.freeKeyRefused ? deps.freeKeyRefused().catch(() => false) : false,
+    ]);
   const lines = alertLines({
     reports,
     budget,
+    poolOpen,
     upstream,
     freeKeyRefused,
     now: now.getTime(),

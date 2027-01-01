@@ -220,6 +220,45 @@ describe("admin Home", () => {
     expect(items({ freeKeyRefused: false })).toEqual([]);
   });
 
+  it("says that builds go on while the Anthropic credit pays for them, and when Anthropic stopped that", () => {
+    const { freeBudget } = overview();
+    const items = (spentMicro: number, buildPool: AdminOverview["buildPool"]) =>
+      attentionItems({
+        overview: overview({
+          freeBudget: { ...freeBudget, spentMicro, buildMicro: 1_000_000 },
+          buildPool,
+        }),
+        openReports: 0,
+        sandboxOk: true,
+        adsCheckedAt: NOW,
+        now: NOW,
+      });
+    const open = { open: true, stop: null };
+    expect(items(1_000_000, open)).toEqual([]);
+    for (const spent of [14_000_001, 15_000_000])
+      expect(items(spent, open)).toEqual([
+        expect.objectContaining({
+          id: "free",
+          tone: "warning",
+          text: expect.stringContaining(
+            "builds go on from the Anthropic credit",
+          ) as string,
+        }),
+      ]);
+    // Its own day or month is used up: nothing builds then.
+    expect(items(15_000_000, { open: false, stop: null })[0]?.text).toContain(
+      "new people are refused",
+    );
+    const stopped = { open: false, stop: { reason: "key", until: NOW } };
+    expect(items(1_000_000, stopped)).toEqual([
+      expect.objectContaining({
+        id: "pool",
+        text: expect.stringContaining("Anthropic refused the key") as string,
+        href: "/admin/money#pool",
+      }),
+    ]);
+  });
+
   it("warns as the paid key's expiry nears, and when it has passed", () => {
     const near = (now: number) =>
       attentionItems({
