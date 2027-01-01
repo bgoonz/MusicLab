@@ -1,7 +1,11 @@
 import { withRetry } from "@practice-lab/protocol";
 import type { GenerateResult } from "@practice-lab/generator";
 import type { GenerateRequest, MadeWith } from "@practice-lab/protocol";
-import type { DeliveryPath, DeliveryStep } from "../../../workshop/build/delivery";
+import type { LessonLink } from "../../lessons/lesson-link";
+import type {
+  DeliveryPath,
+  DeliveryStep,
+} from "../../../workshop/build/delivery";
 
 /**
  * E-2 (Bryan, 16 December 2026): a finished build whose save fails is kept, not thrown away; it was
@@ -28,6 +32,8 @@ export interface UnsavedBuild {
     startedOn?: string;
     /** The Worker's id for a hosted build. */
     runId?: string;
+    /** The step of a lesson's plan a new tool is for. */
+    lessonLink?: LessonLink;
   };
   /** The Workshop page that offers it. */
   page: string;

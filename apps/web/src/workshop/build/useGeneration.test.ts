@@ -127,7 +127,7 @@ function setup() {
     watch: vi.fn((onSettled: (typeof watchers)[number]) => {
       watchers.push(onSettled);
     }),
-    linkCreated: vi.fn(async () => false),
+    linkCreated: vi.fn(async (_toolId: string, _link: object) => false),
     picturesUsed: vi.fn(),
   };
   const generator = {
@@ -267,6 +267,8 @@ it("delivering a build keeps a paused build that belongs to another page", async
   expect(loadPausedBuild("u1", "/new")).toBeNull();
 });
 
+const forStep = { lessonId: "l1", itemId: "i1", lessonTitle: "Tuesday" };
+
 /** A build that ran short of credits partway, kept on the page the test is on. */
 const ranShort = {
   request: { mode: "create", prompt: "a drone" },
@@ -302,6 +304,20 @@ it("a Continue that fails keeps the paused build, its draft included", async () 
   expect(loadPausedBuild("u1", "/new")).toBeNull();
 });
 
+it("a build for a lesson's plan keeps its step when it stops for credits, and is linked once continued", async () => {
+  const { generation, deps } = setup();
+  generation.create("a drone", "My notes", undefined, forStep);
+  calls[0]!.reject(new ServerError("Out of credits.", "credits_short"));
+  await flush();
+  expect(deps.linkCreated).not.toHaveBeenCalled();
+  // Back from paying: another page of the same address, which knows nothing of the lesson.
+  const back = setup();
+  back.generation.continuePaused();
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(back.deps.linkCreated.mock.calls).toEqual([["t1", forStep]]);
+});
+
 it("replacing the build that was in the way of a Continue still carries on from the draft", async () => {
   savePausedBuild("u1", ranShort);
   const { generation, generator } = setup();
@@ -321,7 +337,7 @@ it("replacing the build that was in the way of a Continue still carries on from 
 });
 
 /** Opens the Workshop with this run left from before a reload, and what the Worker says became of it. */
-async function reopenWith(status: object) {
+async function reopenWith(status: object, run: object = {}) {
   const { deps, generator } = setup();
   Object.assign(generator, { kind: "free", runStatus: async () => status });
   Object.assign(fake.ai, { ready: true, runLookup: () => generator });
@@ -330,7 +346,7 @@ async function reopenWith(status: object) {
       id: "h1",
       mode: "create",
       startedAt: Date.now(),
-      run: { id: "run-2", attempt: 0 },
+      run: { id: "run-2", attempt: 0, ...run },
     },
   ];
   fake.picked = 0;
@@ -340,6 +356,7 @@ async function reopenWith(status: object) {
   for (const effect of react.effects) effect();
   await flush();
   await flush();
+  return deps;
 }
 const continued = {
   ...ranShort,
@@ -355,6 +372,21 @@ const interrupted = {
   error: "It was interrupted.",
   code: "interrupted",
 };
+
+it.each([{}, { saved: true }])(
+  "a build for a lesson's plan is linked when it is collected after a reload (%o), another one isn't",
+  async (saved) => {
+    const status = {
+      status: "done",
+      event: { type: "tool", tool, summary: "" },
+      ...saved,
+    };
+    const deps = await reopenWith(status, { lessonLink: forStep });
+    expect(deps.linkCreated.mock.calls).toEqual([["t1", forStep]]);
+    const other = await reopenWith(status);
+    expect(other.linkCreated).not.toHaveBeenCalled();
+  },
+);
 
 it("a Continue remembers what it carries on, for when its page closes", async () => {
   savePausedBuild("u1", ranShort);

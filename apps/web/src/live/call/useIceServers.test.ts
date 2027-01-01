@@ -5,7 +5,7 @@ vi.mock("../../services/worker-request", () => ({
   workerFetch: async () => Response.json(answer.body),
 }));
 
-import { buyRelayHour } from "./useIceServers";
+import { buyRelayHour, canKeep } from "./useIceServers";
 
 it("counts the bought hour from now, whatever this device's clock says", async () => {
   const iceServers = [{ urls: ["turn:turn.example"] }];
@@ -17,4 +17,23 @@ it("counts the bought hour from now, whatever this device's clock says", async (
   // A Worker from before doesn't say what is left.
   answer.body = { iceServers, expiresAt };
   expect((await buyRelayHour("token")).expiresAt).toBe(expiresAt);
+});
+
+it("knows before paying that this tab can't keep the hour", () => {
+  const kept = new Map<string, string>();
+  const storage = {
+    setItem: (k: string, v: string) => void kept.set(k, v),
+    removeItem: (k: string) => void kept.delete(k),
+  };
+  vi.stubGlobal("sessionStorage", storage);
+  expect(canKeep("room")).toBe(true);
+  expect(kept.size).toBe(0);
+  vi.stubGlobal("sessionStorage", {
+    ...storage,
+    setItem: () => {
+      throw new DOMException("no", "SecurityError");
+    },
+  });
+  expect(canKeep("room")).toBe(false);
+  vi.unstubAllGlobals();
 });

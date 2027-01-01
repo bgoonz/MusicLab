@@ -4,7 +4,8 @@ import {
   type LessonDigest,
 } from "@practice-lab/protocol";
 import { toDateKey } from "../practice/calendar/calendar";
-import { inOneStep, sentOrQueued } from "../firestore/queued-write";
+import { sentOrQueued } from "../firestore/queued-write";
+import { changeRecord } from "../kept-edits/change-record";
 import {
   IndexedDbRecords,
   type EditableRecords,
@@ -73,30 +74,16 @@ export async function changeLesson(
   known: LessonRecord,
   change: (lesson: LessonRecord) => LessonRecord,
 ): Promise<LessonRecord> {
-  // What the step made of the lesson, should no answer come to it: it can have arrived all the same.
-  let made: { from: LessonRecord; to: LessonRecord } | undefined;
-  const step = (apply: (lesson: LessonRecord) => LessonRecord) =>
-    lessons.update(known.id, apply);
+  const { edit } = lessons;
+  if (edit) return changeRecord(lessons, known, change, edit.bind(lessons));
   if (globalThis.navigator?.onLine !== false)
     try {
-      // Only where the change can be kept on this device instead.
-      if (!lessons.edit) return await step(change);
-      return await inOneStep(step, (lesson) => {
-        made = { from: lesson, to: change(lesson) };
-        return made.to;
-      });
+      return await lessons.update(known.id, change);
     } catch (error) {
-      const code = (error as { code?: unknown } | null)?.code;
-      // One made offline can still be on its way to the account, which then doesn't know it.
-      const onItsWay =
-        code === undefined &&
-        lessons.edit &&
-        (await lessons.get(known.id).catch(() => null));
-      if (code !== "unavailable" && !onItsWay) throw error;
+      if ((error as { code?: unknown } | null)?.code !== "unavailable")
+        throw error;
     }
-  if (made && lessons.edit) return lessons.edit(made.from, made.to);
   const next = change(known);
-  if (lessons.edit) return lessons.edit(known, next);
   const fields = Object.fromEntries(
     Object.entries(next).filter(
       ([key, value]) => !same(value, known[key as keyof LessonRecord]),

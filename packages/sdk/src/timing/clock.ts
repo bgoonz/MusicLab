@@ -3,6 +3,7 @@ import {
   meterAt,
   meterSpans,
   normalizeTempoMap,
+  passTempo,
   positionAt,
   resolveRange,
   tempoAt,
@@ -120,6 +121,8 @@ export function createClock(
   /** Calls off the stop at the range's end, once it is due. */
   let cancelEnd: (() => void) | null = null;
   let tempoBeforeRange: number | null = null;
+  /** A tempo set by hand while a range's `step` plan plays, and the pass it was set in: the climb goes on from it. */
+  let byHand: { bpm: number; pass: number } | null = null;
   // Practice speed (0.25–2) multiplies every written tempo; the tempo map holds written tempos.
   let speed = 1;
   let tempoMap: TempoMark[] | null = null;
@@ -268,14 +271,24 @@ export function createClock(
       ? resolveRange(rangeOptions, transport.PPQ, meter, spans)
       : null;
     tempoBeforeRange = null;
+    byHand = null;
     const offset = countInBars * ticksPerBar(transport.PPQ, spans[0]!.meter);
     const base = transport.bpm.value / speed;
-    const tempoFor = (position: Position) =>
-      writtenTempo(position, {
-        plan: range?.length ? rangeOptions?.tempo : undefined,
-        map: tempoMap,
-        base,
-      });
+    const tempoFor = (position: Position) => {
+      const plan = range?.length ? rangeOptions?.tempo : undefined;
+      if (byHand && plan && "step" in plan) {
+        const { bpm, pass } = byHand;
+        // Already past where the plan ends: it stays there.
+        const end = plan.step >= 0 ? Math.max : Math.min;
+        const to = plan.to === undefined ? undefined : end(plan.to, bpm);
+        return passTempo(
+          Math.max(0, position.pass - pass),
+          { start: bpm, step: plan.step, ...(to === undefined ? {} : { to }) },
+          bpm,
+        );
+      }
+      return writtenTempo(position, { plan, map: tempoMap, base });
+    };
     const at = (ticks: number) =>
       positionAt(ticks, {
         ppq: transport.PPQ,
@@ -450,8 +463,14 @@ export function createClock(
     },
     set bpm(value: number) {
       if (!Number.isFinite(value)) return;
+      const bpm = clampBpm(value);
+      const plan = range?.length ? rangeOptions?.tempo : undefined;
+      if (running && tempoBeforeRange !== null && plan && "step" in plan) {
+        byHand = { bpm, pass: Math.max(0, clock.position().pass) };
+        tempoBeforeRange = bpm; // what Stop goes back to
+      }
       transport.bpm.cancelScheduledValues(Tone.now());
-      transport.bpm.value = clampBpm(value) * speed;
+      transport.bpm.value = bpm * speed;
       emit("tempo");
     },
 

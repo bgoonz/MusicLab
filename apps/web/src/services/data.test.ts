@@ -1,7 +1,12 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseToolFile } from "@practice-lab/protocol";
-import { addSlot, emptyWeek, withDay, type CalendarWeek } from "./practice/calendar/calendar";
+import {
+  addSlot,
+  emptyWeek,
+  withDay,
+  type CalendarWeek,
+} from "./practice/calendar/calendar";
 import type { CommunityRepository } from "./community/community";
 import type { ExcerptRecord } from "./lessons/excerpts";
 import {
@@ -22,6 +27,7 @@ import type { ScoreRecord } from "./lessons/scores";
 import { IndexedDbLessonRepository, newLesson } from "./lessons/lessons";
 import type { ProgressRepository } from "./tools/progress";
 import { IndexedDbRecords } from "./records";
+import { unfinishedImport } from "./account/unfinished-import";
 import {
   starterRoutine,
   type RoutineRecord,
@@ -171,6 +177,59 @@ describe("export and import", () => {
     await importAll(target, data);
     const copy = (await target.tools.list()).find((t) => t.id !== "drill")!;
     expect((await target.tools.current(copy.id))?.tool.html).toContain("v1");
+  });
+
+  it("the same file again after an import that stopped goes on from there, without a second copy", async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => void kept.set(k, v),
+      removeItem: (k: string) => void kept.delete(k),
+    });
+    try {
+      await source.tools.addVersion({
+        tool: tool("second", "s1"),
+        label: "Built",
+        kind: "created",
+      });
+      const text = JSON.stringify(await exportAll(source));
+      const data = parseExport(text);
+      // One tool there already (it comes in as a copy), the other new.
+      const target = stores("b");
+      await target.tools.addVersion({
+        tool: tool("second", "other"),
+        label: "Built",
+        kind: "created",
+      });
+      const add = target.tools.addVersion.bind(target.tools);
+      for (const stopAfter of [1, 1]) {
+        let left = stopAfter;
+        target.tools.addVersion = async (given) => {
+          if (left-- <= 0) throw new Error("offline");
+          return add(given);
+        };
+        await expect(
+          importAll(target, data, undefined, unfinishedImport("b", text)),
+        ).rejects.toThrow("offline");
+      }
+      target.tools.addVersion = add;
+      const last = unfinishedImport("b", text);
+      expect(await importAll(target, data, undefined, last)).toMatchObject({
+        tools: 2,
+      });
+      last.end();
+      expect(await target.tools.list()).toHaveLength(3);
+      expect(
+        (await target.tools.versions("drill")).map((v) => v.label),
+      ).toEqual(["Built", "Changed"]);
+      // Ended: importing it once more on purpose makes copies, as it always did.
+      const again = unfinishedImport("b", text);
+      expect(again.ids.size).toBe(0);
+      await importAll(target, data, undefined, again);
+      expect(await target.tools.list()).toHaveLength(5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("keeps the library's order, and leaves out the card pictures an import wouldn't read", async () => {

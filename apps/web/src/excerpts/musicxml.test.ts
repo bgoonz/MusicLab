@@ -59,7 +59,7 @@ describe("MusicXML", () => {
       <score-part id="P1"><part-name>Guitar</part-name></score-part></part-list><part id="P1">
       <measure number="1"><attributes><divisions>1</divisions><staves>2</staves>
       <clef number="1"><sign>G</sign><line>2</line>${extra ? "" : "<clef-octave-change>-1</clef-octave-change>"}</clef><clef number="2"><sign>TAB</sign><line>5</line></clef>
-      <staff-details number="2"><staff-lines>${strings.length}</staff-lines>${strings
+      <staff-details number="2">${strings.length ? `<staff-lines>${strings.length}</staff-lines>` : ""}${strings
         .map(
           ([step, octave], i) =>
             `<staff-tuning line="${i + 1}"><tuning-step>${step}</tuning-step><tuning-octave>${octave}</tuning-octave></staff-tuning>`,
@@ -90,6 +90,18 @@ describe("MusicXML", () => {
       [52, -12],
       [52, -12],
     ]);
+    // A tab that doesn't name its strings is a guitar's, or a bass's by its low notes; four higher ones are as they sound.
+    expect(partsWith([])[1]).toEqual([64, -12]);
+    const unnamed = (lines: number, octave: number) =>
+      parseMusicXml(`<score-partwise><part-list>
+      <score-part id="P1"><part-name>Tab</part-name></score-part></part-list><part id="P1">
+      <measure number="1"><attributes><divisions>1</divisions><clef><sign>TAB</sign><line>5</line></clef>
+      <staff-details><staff-lines>${lines}</staff-lines></staff-details></attributes>
+      <note><pitch><step>E</step><octave>${octave}</octave></pitch><duration>4</duration></note></measure></part></score-partwise>`)
+        .parts[0]!;
+    expect(unnamed(6, 4)).toMatchObject({ transpose: -12 });
+    expect(unnamed(4, 1)).toMatchObject({ transpose: -12 });
+    expect(unnamed(4, 4).notes[0]!.pitches).toEqual([64]);
     const ukulele: [string, number][] = [
       ["G", 4],
       ["C", 4],

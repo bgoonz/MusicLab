@@ -17,7 +17,7 @@ import { useBuildPoolStatus, useAi, useModels } from "../app/ai/ai";
 import { useAiOff } from "../app/settings/settings";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
-import type { LessonLink } from "../lessons/LessonPage";
+import type { LessonLink } from "../services/lessons/lesson-link";
 import { downloadTool } from "../library/export/files";
 import type { LessonRecord } from "../services/lessons/lessons";
 import { ToolFrame } from "../sandbox/ToolFrame";
@@ -162,6 +162,15 @@ function Workshop() {
   const { dialog: leaveDialog } = useLeaveWarning(source !== cleanSource);
   const editor = useRef({ source, cleanSource });
   editor.current = { source, cleanSource };
+  /**
+   * Code typed on while the tool it came from was saved as a copy still names the original: `from`. It is the
+   * copy's, `to`, so running it changes that one and doesn't make another.
+   */
+  const typedFor = useRef<{ from: string; to: string } | null>(null);
+  const typedOnFor = (from: string | undefined, to: string) => {
+    if (from && from !== to && typedFor.current?.to !== to)
+      typedFor.current = { from, to };
+  };
   /** An AI result arrived while the editor held typed code: the typed code stayed. */
   const [typedKept, setTypedKept] = useState(false);
   const [parseError, setParseError] = useState("");
@@ -199,7 +208,14 @@ function Workshop() {
   const imagesNow = useRef(pictures.images);
   imagesNow.current = pictures.images;
   /** Building for a lesson's plan item: the first tool built is linked to it. */
-  const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
+  const {
+    building: lessonLink,
+    failure: linkFailure,
+    link: linkToLesson,
+    next: lessonForNext,
+  } = useLessonLink(handoff?.lessonLink ?? before.paid?.lessonLink ?? null);
+  const lessonNow = useRef(lessonForNext);
+  lessonNow.current = lessonForNext;
   const keyAsked = useRef(false);
   // Signing in swaps this page for a moment (the tool may have to move into the account first): what was
   // typed comes back with it, on the same address.
@@ -208,7 +224,14 @@ function Workshop() {
   at.current = location;
   const onTyped = useCallback((prompt: string, lesson: string) => {
     const { key: entry, pathname: path } = at.current;
-    typed.current = { entry, path, prompt, lesson };
+    const lessonLink = lessonNow.current();
+    typed.current = {
+      entry,
+      path,
+      prompt,
+      lesson,
+      ...(lessonLink ? { lessonLink } : {}),
+    };
     keepTyped(typed.current);
     // A request still waiting for AI is the one in the box now.
     pendingPrompt.current = stillWaiting(pendingPrompt.current, prompt);
@@ -228,6 +251,8 @@ function Workshop() {
   const run = useToolRun();
   const { tool, running, runKey, statusLabel, logs, errorLines, onEvent } = run;
   const { start: startTool, clear: clearTool } = run;
+  const shownId = useRef<string | undefined>(undefined);
+  shownId.current = tool?.manifest.id;
   const previewing = tool && running;
 
   const startRun = useCallback(
@@ -242,6 +267,7 @@ function Workshop() {
   const show = useCallback(
     (next: Tool | null) => {
       setTypedKept(false);
+      typedFor.current = null;
       if (!next) {
         setSource("");
         setCleanSource("");
@@ -262,6 +288,7 @@ function Workshop() {
       const { source, cleanSource } = editor.current;
       if (!hasTypedCode(source, cleanSource)) return show(next);
       setCleanSource(serializeToolFile(next));
+      typedOnFor(shownId.current, next.manifest.id);
       setTypedKept(true);
       startRun(next);
     },
@@ -292,8 +319,6 @@ function Workshop() {
       setDeciding(false);
     }
   }
-  const { failure: linkFailure, link: linkToLesson } =
-    useLessonLink(lessonLink);
   const generation = useGeneration({
     save,
     show: showResult,
@@ -341,9 +366,22 @@ function Workshop() {
   const [oneRun] = useState(() => oneAtATime<Tool | null>());
   /**
    * Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be.
-   * Pressed twice, it is one run: a second save of a template's code would be a second tool.
+   * Pressed twice, it is one run: a second save of a template's code would be a second tool. Pressed again with
+   * more typed since, that runs once the first is saved.
    */
-  const runSource = () => oneRun(() => runTyped(source));
+  const underWay = useRef<string | null>(null);
+  const newestRun = useRef(runTyped);
+  newestRun.current = runTyped;
+  async function runSource(): Promise<Tool | null> {
+    const pressed = source;
+    const run = () =>
+      oneRun(() => {
+        underWay.current = pressed;
+        return newestRun.current(pressed);
+      });
+    const saved = await run();
+    return underWay.current === pressed ? saved : run();
+  }
 
   async function runTyped(text: string): Promise<Tool | null> {
     let parsed: Tool;
@@ -355,6 +393,16 @@ function Workshop() {
       );
       return null;
     }
+    const written = parsed.manifest.id;
+    if (
+      subject.kind === "saved" &&
+      typedFor.current?.from === written &&
+      typedFor.current.to === subject.record.id
+    )
+      parsed = {
+        ...parsed,
+        manifest: { ...parsed.manifest, id: subject.record.id },
+      };
     const unchanged =
       tool !== null && serializeToolFile(tool) === serializeToolFile(parsed);
     if (unchanged) {
@@ -366,12 +414,14 @@ function Workshop() {
     try {
       const saved = await saveEdited(parsed);
       startRun(saved);
-      if (saved.manifest.id === parsed.manifest.id) setCleanSource(text);
+      if (saved.manifest.id === written) setCleanSource(text);
       else {
         // Saved as a new tool (it was a template's code): the editor has that one now, so the next Run changes it.
         const own = serializeToolFile(saved);
         setCleanSource(own);
         setSource((now) => (now === text ? own : now));
+        if (editor.current.source === text) typedFor.current = null;
+        else typedOnFor(written, saved.manifest.id);
       }
       setTypedKept(false);
       return saved;
@@ -430,7 +480,12 @@ function Workshop() {
     const lesson = pendingLesson.current ?? undefined;
     const images = imagesNow.current;
     navigate(".", { replace: true, state: null });
-    generation.create(prompt, lesson, images.length ? images : undefined);
+    generation.create(
+      prompt,
+      lesson,
+      images.length ? images : undefined,
+      lessonForNext(),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, poolKnown, subject.kind]);
 
@@ -474,7 +529,7 @@ function Workshop() {
                 variant="link"
                 data-testid="retry-link"
                 onClick={() =>
-                  void linkToLesson(linkFailure.toolId).then(
+                  void linkToLesson(linkFailure.toolId, linkFailure.link).then(
                     (ok) =>
                       ok &&
                       setGen((g) => ({
@@ -745,7 +800,12 @@ function Workshop() {
           pictures={pictures}
           onCreate={(prompt, lesson, images) =>
             void askAi(() =>
-              generation.create(prompt, lesson.trim() || undefined, images),
+              generation.create(
+                prompt,
+                lesson.trim() || undefined,
+                images,
+                lessonForNext(),
+              ),
             )
           }
           onRefine={(prompt, images) =>

@@ -524,7 +524,7 @@ export function LimitsCard({
           value={freeUsed}
           max={freeBudget.capMicro}
           text={`${usd(freeUsed)} of ${usd(freeBudget.capMicro)}`}
-          note={`Resets ${new Date(freeBudget.resetsAt).toLocaleDateString(undefined, { timeZone: "UTC" })}. New people are refused when it's gone.`}
+          note={`Resets ${new Date(freeBudget.resetsAt).toLocaleDateString(undefined, { timeZone: "UTC" })}. ${overview.buildPool?.open ? "When it's gone, free builds go on from the Anthropic credit." : "New people are refused when it's gone."}`}
         />
         <Meter
           label="Admin chat this month"

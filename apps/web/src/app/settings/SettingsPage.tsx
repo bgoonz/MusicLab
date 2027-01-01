@@ -57,6 +57,7 @@ import {
   deletePublicProfile,
 } from "../../services/community/public-profiles";
 import { deleteAccountInOrder } from "../../services/account/delete-account";
+import { unfinishedImport } from "../../services/account/unfinished-import";
 import { noteAccountDeleted } from "../account/account-deleted";
 import { toDateKey } from "../../services/practice/calendar/calendar";
 import { explainError, plainMessage } from "../load-state";
@@ -370,10 +371,16 @@ export function SettingsPage() {
     if (!file) return;
     if (importInput.current) importInput.current.value = "";
     await run(T.data.reading, async () => {
-      const data = parseExport(await file.text());
-      const counts = await importAll(stores, data, (message) =>
-        setStatus({ kind: "busy", message }),
+      const text = await file.text();
+      const data = parseExport(text);
+      const unfinished = unfinishedImport(user.id, text);
+      const counts = await importAll(
+        stores,
+        data,
+        (message) => setStatus({ kind: "busy", message }),
+        unfinished,
       );
+      unfinished.end();
       return T.data.imported(counts);
     });
   }

@@ -26,7 +26,7 @@ import {
   type CalendarWeek,
 } from "../practice/calendar/calendar";
 import type { LessonRecord } from "../lessons/lessons";
-import { inOneStep, sentOrQueued } from "../firestore/queued-write";
+import { sentOrQueued } from "../firestore/queued-write";
 import type { EditableRecords } from "../records";
 import {
   drillSettings,
@@ -38,6 +38,7 @@ import {
   type Drill,
   type DrillSource,
   type RoutineEdits,
+  changeRoutine,
   type RoutineRecord,
   type SessionRecord,
 } from "../practice/routines/routines";
@@ -338,22 +339,20 @@ async function adjustDrill(
       drills: routine.drills.map((d) => (d.id === drillId ? adjusted(d) : d)),
     };
   };
+  // Kept on this device until it can go on top of what another device changed meanwhile.
+  if (routines.change) {
+    await changeRoutine(routines, known, change);
+    return found;
+  }
   if (globalThis.navigator?.onLine !== false)
     try {
-      const step = (apply: typeof change) => routines.update(known.id, apply);
-      await (routines.edit ? inOneStep(step, change) : step(change));
+      await routines.update(known.id, change);
       return found;
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
         throw error;
     }
-  const changed = change(known);
-  // Kept on this device until it can go on top of what another device changed meanwhile.
-  if (routines.edit) {
-    if (found) await routines.edit(known.id, known, changed);
-    return found;
-  }
-  const { drills } = changed;
+  const { drills } = change(known);
   await sentOrQueued(routines.patch(known.id, { drills }));
   return found;
 }

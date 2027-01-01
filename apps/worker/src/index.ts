@@ -1,6 +1,6 @@
 import { BuildCallStore } from "./ai/build-calls";
 import { createAnthropicModel } from "./build-pool/anthropic";
-import { PoolStore } from "./build-pool/store";
+import { PoolStore, poolPeriod } from "./build-pool/store";
 import { ModerationUses } from "./community/moderation-uses";
 import { NotesUses } from "./song-studio/notes";
 import { StemsUses } from "./song-studio/stems";
@@ -428,6 +428,18 @@ const worker = {
               ...(await store.budget(period)),
             };
           },
+          ...(config.pool.live && config.pool.renewsDay && env.CLAUDE_API_KEY
+            ? {
+                poolOpen: async () => {
+                  const at = new Date();
+                  const { period } = poolPeriod(config.pool.renewsDay, at);
+                  const pool = new PoolStore(env.DB);
+                  return (
+                    await pool.state(period, at.getTime(), config.pool.limits)
+                  ).open;
+                },
+              }
+            : {}),
           ...(apiKey
             ? {
                 upstream: () =>

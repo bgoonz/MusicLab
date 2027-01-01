@@ -11,7 +11,7 @@ import { useTemplateStatus } from "./useTemplateStatus";
  * Around a built-in template's own pages (/practice/:slug, /templates/:file and its /edit): a deleted
  * template sends the visitor to /templates (the run-time version of firebase.json's 301s, so it needs
  * no deploy), and an admin gets Hide and Delete above the page. Routines, saved copies and links to a
- * routine load the template on their own, so they keep working.
+ * routine load the template on their own, so they keep working. At an address without a template it does nothing.
  */
 export function TemplateGate({
   by,
@@ -23,7 +23,7 @@ export function TemplateGate({
   const params = useParams();
   const named = by === "slug" ? practiceFile(params.slug ?? "") : params.file;
   const file = named ? currentTemplate(named) : undefined;
-  const status = useTemplateStatus(true);
+  const status = useTemplateStatus(file !== undefined);
   const isAdmin = useIsAdmin() === true;
   if (file && templateState(status, file) === "deleted")
     return <Navigate to="/templates" replace />;

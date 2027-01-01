@@ -42,7 +42,10 @@ vi.mock("react-router", async (original) => ({
   useNavigate: () => () => {},
 }));
 
-import { emptyWeek, type CalendarWeek } from "../services/practice/calendar/calendar";
+import {
+  emptyWeek,
+  type CalendarWeek,
+} from "../services/practice/calendar/calendar";
 import { openRequest } from "../services/ai/open-request";
 import { PlannerChat } from "./PlannerChat";
 
@@ -79,7 +82,8 @@ it("offline, says so and keeps the question in the box, unsent", async () => {
   ).not.toBeNull();
 });
 
-it("an answer that couldn't be saved stays on screen, and Try again only saves it", async () => {
+/** The planner beside a week, on a device that is full or not. */
+function planner() {
   vi.stubGlobal("navigator", { onLine: true });
   vi.stubGlobal("document", {
     visibilityState: "visible",
@@ -93,25 +97,26 @@ it("an answer that couldn't be saved stays on screen, and Try again only saves i
     removeItem: (key: string) => void kept.delete(key),
   });
   fake.runStatus = async () => ({ status: "unknown" });
-  fake.plan.mockResolvedValue({
-    plan: { reply: "Scales on Monday.", actions: [] },
-  });
-  let week = emptyWeek("2026-W48", "u1");
-  let full = false;
+  fake.plan.mockReset();
+  const weeks = new Map(
+    ["2026-W48", "2026-W49"].map((id) => [id, emptyWeek(id, "u1")]),
+  );
+  const on = { full: false, fillsUp: true, week: "2026-W48" };
   fake.save.mockImplementation(
-    async (_id: string, change: (week: CalendarWeek) => CalendarWeek) => {
-      if (full) throw new DOMException("full", "QuotaExceededError");
-      return change(week);
+    async (id: string, change: (week: CalendarWeek) => CalendarWeek) => {
+      if (on.full) throw new DOMException("full", "QuotaExceededError");
+      const next = change(weeks.get(id)!);
+      weeks.set(id, next);
+      return next;
     },
   );
   const chat = mount(() =>
     PlannerChat({
       today: "2026-11-24",
-      week,
-      onWeekChange: (next) => {
-        week = next;
-        // The question is in; then the device fills up.
-        full = true;
+      week: weeks.get(on.week)!,
+      // The question is in; then the device fills up.
+      onWeekChange: () => {
+        if (on.fillsUp) on.full = true;
       },
       onDataChange: () => {},
       routines: [],
@@ -125,40 +130,69 @@ it("an answer that couldn't be saved stays on screen, and Try again only saves i
       chat.render();
     }
   };
-  (at("planner-input")!.props.onChange as (event: unknown) => void)({
-    target: { value: "Plan my week" },
-  });
-  chat.render();
-  const form = find(chat.result, (e) => e.type === "form")!;
-  (form.props.onSubmit as (event: unknown) => void)({
-    preventDefault: () => {},
-  });
-  await vi.waitFor(async () => {
-    await settle();
-    expect(at("planner-unsaved")).not.toBeNull();
-  });
-  expect(
-    find(
-      at("planner-unsaved"),
-      (e) => e.props.children === "Scales on Monday.",
-    ),
-  ).not.toBeNull();
+  return {
+    on,
+    at,
+    settle,
+    said: (week: string) => weeks.get(week)!.chat?.map((m) => m.text),
+    again: async () => {
+      (at("planner-save-again")!.props.onRetry as () => void)();
+      await settle();
+    },
+    /** Ask, and wait for an answer that can't be saved. */
+    ask: async (question: string, reply: string) => {
+      on.full = false;
+      fake.plan.mockResolvedValueOnce({ plan: { reply, actions: [] } });
+      (at("planner-input")!.props.onChange as (event: unknown) => void)({
+        target: { value: question },
+      });
+      chat.render();
+      const form = find(chat.result, (e) => e.type === "form")!;
+      (form.props.onSubmit as (event: unknown) => void)({
+        preventDefault: () => {},
+      });
+      await vi.waitFor(async () => {
+        await settle();
+        expect(
+          find(at("planner-unsaved"), (e) => e.props.children === reply),
+        ).not.toBeNull();
+      });
+    },
+  };
+}
+
+it("an answer that couldn't be saved stays on screen, and Try again only saves it", async () => {
+  const { on, at, again, ask, said } = planner();
+  await ask("Plan my week", "Scales on Monday.");
   // Still to be collected if the page is reloaded now.
   const open = () => openRequest("u1", "plan", "u1:2026-W48");
   expect(open()).not.toBeNull();
 
-  const again = () => (at("planner-save-again")!.props.onRetry as () => void)();
-  again();
-  await settle();
+  await again();
   expect(at("planner-unsaved")).not.toBeNull();
-  full = false;
-  again();
-  await settle();
+  on.full = false;
+  await again();
   expect(at("planner-unsaved")).toBeNull();
-  expect(week.chat?.map((m) => m.text)).toEqual([
-    "Plan my week",
-    "Scales on Monday.",
-  ]);
+  expect(said("2026-W48")).toEqual(["Plan my week", "Scales on Monday."]);
   expect(fake.plan).toHaveBeenCalledOnce();
   expect(open()).toBeNull();
+});
+
+it("one that waits in another week is still there after the next couldn't be saved either", async () => {
+  const { on, at, again, ask, said, settle } = planner();
+  await ask("Plan my week", "Scales on Monday.");
+  on.week = "2026-W49";
+  await settle();
+  expect(at("planner-unsaved")).toBeNull();
+  await ask("And the week after?", "Arpeggios.");
+  on.full = false;
+  on.fillsUp = false;
+  await again();
+  expect(said("2026-W49")).toEqual(["And the week after?", "Arpeggios."]);
+  on.week = "2026-W48";
+  await settle();
+  expect(at("planner-unsaved")).not.toBeNull();
+  await again();
+  expect(said("2026-W48")).toEqual(["Plan my week", "Scales on Monday."]);
+  expect(at("planner-unsaved")).toBeNull();
 });

@@ -285,6 +285,7 @@
   let upSteps = 0;
   let index = 0;
   let running = false;
+  let finished = false; // sung to the end: the next Start begins at the bottom
   let timers = [];
   let slide = null; // the drone that sings a siren
   let replanning = false; // the exercise or range changed while it runs: plan again at the next key
@@ -495,6 +496,7 @@
       return;
     }
     stop();
+    finished = true;
     const done = `Done: up to ${keyName(keys[upSteps - 1])} and back down. Nice warm-up.`;
     setPhase(done);
     lab.announce(done);
@@ -506,7 +508,8 @@
       $("start").playing = false;
       return;
     }
-    if (index === keys.length - 1) index = 0; // finished last time: start again at the bottom
+    if (finished) index = 0;
+    finished = false;
     running = true;
     playStep();
   }
@@ -515,8 +518,10 @@
     $("start").playing = false;
     cancel();
     if (replanning) {
+      // The key stopped in, or the nearest the new range has.
+      const tonic = keys[index];
       replan();
-      index = Math.max(0, index);
+      index = tonic > keys[upSteps - 1] ? upSteps - 1 : Math.max(0, index);
     }
     setPhase("Press Start to carry on from this key.");
     render(); // says so when the pattern doesn't fit
@@ -537,8 +542,8 @@
       Math.min(keys[upSteps - 1], keys[Math.max(0, index)] + by),
     );
     const up = tonic - keys[0];
-    const finished = index === keys.length - 1;
     index = index < upSteps || finished ? up : keys.length - 1 - up;
+    finished = false;
     if (running) playStep();
     else render();
   }
@@ -574,6 +579,7 @@
       return;
     }
     index = 0;
+    finished = false;
     plan();
     setPhase("Press Start and sing what you hear.");
     render(); // says so when the pattern doesn't fit

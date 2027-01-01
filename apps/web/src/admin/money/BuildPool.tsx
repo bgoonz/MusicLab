@@ -5,7 +5,7 @@ import { FREE_API } from "../../services/ai/builds/generation";
 import { workerFetch } from "../../services/worker-request";
 import { Card, Notice } from "../../ui";
 import { Meter } from "../AdminHome";
-import { usd } from "../home";
+import { poolStopWhy, usd } from "../home";
 import styles from "../AdminPage.module.css";
 
 const c = classes(styles);
@@ -26,11 +26,6 @@ export interface PoolFigures {
   stop: { reason: string; until: number } | null;
 }
 
-const WHY: Record<string, string> = {
-  no_credit: "Anthropic says the credit is used up",
-  limit: "the Anthropic spending limit is reached",
-  key: "Anthropic refused the key",
-};
 /** Days start at midnight UTC in the Worker, whatever this computer's time zone. */
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, {
@@ -109,8 +104,8 @@ export function BuildPoolView({
           {used.stop && (
             <Notice tone="warn">
               Closed until {new Date(used.stop.until).toLocaleString()}:{" "}
-              {WHY[used.stop.reason] ?? used.stop.reason}. Builds follow the
-              usual rules meanwhile.
+              {poolStopWhy(used.stop.reason)}. Builds follow the usual rules
+              meanwhile.
             </Notice>
           )}
           <div className={c("limits")}>

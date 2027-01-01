@@ -51,6 +51,12 @@ export interface PoolSummary {
   stop: { reason: string; until: number } | null;
 }
 
+/** Whether the pool itself has room for another build now, whoever asks, and why it is shut when Anthropic shut it. */
+export interface PoolState {
+  open: boolean;
+  stop: PoolSummary["stop"];
+}
+
 const micro = (usd: number) => Math.round(usd * 1_000_000);
 
 /**
@@ -242,5 +248,25 @@ export class PoolStore {
         .first<{ reason: string; until: number }>(),
     ]);
     return { ...sums!, stop };
+  }
+
+  /** The state, by the same sums that let a build start (`take`), leaving out the limits of one person or network. */
+  async state(
+    period: string,
+    now: number,
+    limits: PoolLimits,
+  ): Promise<PoolState> {
+    const { spentMicro, heldMicro, todayMicro, stop } = await this.summary(
+      period,
+      now,
+    );
+    const reserve = micro(limits.reserveUsd);
+    return {
+      open:
+        !stop &&
+        spentMicro + heldMicro + reserve <= micro(limits.capUsd) &&
+        todayMicro + reserve <= micro(limits.dailyUsd),
+      stop,
+    };
   }
 }
