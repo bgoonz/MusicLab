@@ -2,8 +2,10 @@ import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IndexedDbRecords } from "../../records";
 import { RoutinesWithEdits } from "./routine-edits";
+import { appendVideo } from "../../tools/youtube-library";
 import { routineEditsKey } from "../../kept-edits/kept-edits-key";
 import {
+  changeRoutine,
   editRoutine,
   newDrill,
   newRoutine,
@@ -204,5 +206,87 @@ describe("a routine edited with no connection (R5-1-7)", () => {
     const patch = vi.spyOn(account, "patch");
     await full.edit(opened.id, opened, { ...opened, title: "Evening" });
     expect(patch).toHaveBeenCalledWith(opened.id, { title: "Evening" });
+  });
+});
+
+describe("a video added to a routine, and other changes off its page", () => {
+  const video = (videoId: string) => ({ videoId, title: videoId });
+  const add = (id: string) => (r: RoutineRecord) => ({
+    ...r,
+    videos: appendVideo(r.videos ?? [], video(id), 20),
+  });
+  const ids = (r: RoutineRecord | null) => r?.videos?.map((v) => v.videoId);
+
+  it("waits offline beside an edit of the steps, and joins what another device added", async () => {
+    const { account, opened, kept, here, goals } = await setup();
+    offline();
+    await here.edit(opened.id, opened, {
+      ...opened,
+      drills: [drill("a", "slowly"), drill("b")],
+    });
+    const shown = await changeRoutine(here, opened, add("mine"));
+    expect(ids(shown)).toEqual(["mine"]);
+    expect(ids(await here.get(opened.id))).toEqual(["mine"]);
+    expect(ids(await account.get(opened.id))).toBeUndefined();
+    await account.patch(opened.id, { videos: [video("theirs")] });
+
+    vi.unstubAllGlobals();
+    await here.flush();
+    expect(ids(await account.get(opened.id))).toEqual(["theirs", "mine"]);
+    expect(await goals()).toEqual([
+      ["a", "slowly"],
+      ["b", ""],
+    ]);
+    expect(kept.size).toBe(0);
+  });
+
+  it("is kept for a routine made offline that is still on its way to the account", async () => {
+    const { account, opened, kept, store } = await setup();
+    let arrive = (_: boolean) => {};
+    const here = new RoutinesWithEdits(
+      account,
+      "u",
+      store,
+      20,
+      () => new Promise<boolean>((resolve) => (arrive = resolve)),
+    );
+    const gone = new Error("This item is no longer available.");
+    vi.spyOn(account, "update")
+      .mockRejectedValueOnce(gone)
+      .mockRejectedValueOnce(gone);
+    expect(ids(await changeRoutine(here, opened, add("mine")))).toEqual([
+      "mine",
+    ]);
+    arrive(true);
+    await vi.waitFor(() => expect(kept.size).toBe(0));
+    expect(ids(await account.get(opened.id))).toEqual(["mine"]);
+  });
+
+  it("is refused when the routine has it already, or is gone", async () => {
+    const { account, opened, kept, here } = await setup();
+    await changeRoutine(here, opened, add("mine"));
+    // `opened` was read before the first one went in.
+    await expect(changeRoutine(here, opened, add("mine"))).rejects.toThrow(
+      "already here",
+    );
+    await account.remove(opened.id);
+    await expect(changeRoutine(here, opened, add("more"))).rejects.toThrow(
+      "no longer available",
+    );
+    expect(kept.size).toBe(0);
+  });
+
+  it("an Undo offline takes back a removal that hasn't gone out yet", async () => {
+    const { opened, here, goals } = await setup();
+    offline();
+    await here.edit(opened.id, opened, { ...opened, drills: [drill("b")] });
+    const now = (await here.get(opened.id))!;
+    await changeRoutine(here, now, (r) => ({
+      ...r,
+      drills: [drill("a"), ...r.drills],
+    }));
+    vi.unstubAllGlobals();
+    await here.flush();
+    expect((await goals()).map(([id]) => id)).toEqual(["a", "b"]);
   });
 });
