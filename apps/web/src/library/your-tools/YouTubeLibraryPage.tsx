@@ -1,3 +1,4 @@
+import { matchesQuery } from "../search";
 import { RetryNotice } from "../../app/interaction/undo-and-retry/RetryNotice";
 import { LoadingStatus } from "../../ui/LoadingStatus";
 import { useLeaveWarning } from "../../app/frame/leave-warning";
@@ -17,7 +18,10 @@ import {
   type SavedVideo,
   type VideoResources,
 } from "../../services/tools/youtube-library";
-import { sentOrQueued, stillThere } from "../../services/firestore/queued-write";
+import {
+  sentOrQueued,
+  stillThere,
+} from "../../services/firestore/queued-write";
 import { PlaylistLibrary } from "../../videos/PlaylistLibrary";
 import {
   explainVideoError,
@@ -93,13 +97,12 @@ function YouTubeLibrary() {
         .map((v) => [v.category.toLowerCase(), v.category]),
     ).values(),
   ].sort((a, b) => a.localeCompare(b));
-  const search = query.trim().toLowerCase();
   const shown = (items ?? []).filter(
     (video) =>
       // The one being edited stays, or what was typed in it would go with it.
       video.id === editing ||
       ((!categoryFilter || video.category.toLowerCase() === categoryFilter) &&
-        `${video.title} ${video.category}`.toLowerCase().includes(search)),
+        matchesQuery(query, video.title, video.category)),
   );
 
   async function save(
@@ -135,11 +138,7 @@ function YouTubeLibrary() {
     );
     if (!existing || (categoryFilter && label.toLowerCase() !== categoryFilter))
       setCategoryFilter("");
-    if (
-      !existing ||
-      (search && !`${title} ${label}`.toLowerCase().includes(search))
-    )
-      setQuery("");
+    if (!existing || !matchesQuery(query, title, label)) setQuery("");
     if (existing) setEditing((current) => (current === id ? null : current));
   }
 
@@ -279,7 +278,7 @@ function YouTubeLibrary() {
                 {shown.length === 0 ? (
                   <EmptyState>{t("No saved videos match.")}</EmptyState>
                 ) : (
-                  (search || categoryFilter) &&
+                  (query.trim() || categoryFilter) &&
                   tn(shown.length, "{count} video", "{count} videos")
                 )}
               </div>

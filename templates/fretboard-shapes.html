@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "fretboard-shapes",
-    "version": 11,
+    "version": 12,
     "sdkVersion": "0",
     "title": "Fretboard Shapes",
     "description": "Learn the guitar, bass, ukulele or banjo neck: name the note, interval or chord the marked frets make, or find a named note string by string by tapping it or playing it on your instrument.",
@@ -2642,8 +2642,11 @@
   const choose = (name) =>
     loaded.then(() => {
       if (!MODES[name] || name === stage.dataset.tool) return;
-      store.tool = name;
-      writeStore();
+      // On a routine the mode they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.tool = name;
+        writeStore();
+      }
       start(name);
     });
   for (const button of switchButtons)

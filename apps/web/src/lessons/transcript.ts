@@ -72,3 +72,19 @@ export function tidyTranscript(text: string): string {
   }
   return out.join("\n");
 }
+
+/**
+ * The words in a file someone chose, or null when it isn't text, such as a PDF or a Word document. Windows
+ * programs save some text files as UTF-16, which begins with a mark of its own.
+ */
+export function fileText(bytes: Uint8Array): string | null {
+  const [a, b] = bytes;
+  const wide =
+    a === 0xff && b === 0xfe
+      ? "utf-16le"
+      : a === 0xfe && b === 0xff
+        ? "utf-16be"
+        : null;
+  const text = new TextDecoder(wide ?? "utf-8").decode(bytes);
+  return text.startsWith("%PDF-") || text.includes("\0") ? null : text;
+}

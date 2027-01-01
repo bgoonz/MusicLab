@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Small faults people can notice (`claude/noticed-small-faults`, 31 December), not landed
+
+The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): climbed tempos, the keyboard's place in My files, a deleted take, a routine's mode, a PDF in a new lesson, and five searches that forgive accents and plurals. It holds `claude/small-faults-left`, which lands first.
+Parts **sandbox,app**; no migration, rule or limit. **Next:** land it; then the guides' and tips' words in the app.
+
 ## Latest — The small faults left by the bug hunt (`claude/small-faults-left`, 31 December), not landed
 
 About a dozen fixed, a few lines each, and [the rest as one list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december), quickest and most noticeable first. It holds `claude/golden-path-swapped-frame` too.

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { tn } from "../i18n";
 import { routineMinutes } from "../services/practice/calendar/calendar";
 import { type RoutineRecord } from "../services/practice/routines/routines";
+import { matchesQuery } from "../library/search";
 import { MenuItem } from "./Menu";
 import { classes } from "../app/interaction/classes";
 import styles from "./CalendarPage.module.css";
@@ -20,10 +21,7 @@ export function RoutinePicker({
   onPick: (routineId: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = routines.filter((r) =>
-    words.every((w) => r.title.toLowerCase().includes(w)),
-  );
+  const matches = routines.filter((r) => matchesQuery(query, r.title));
   return (
     <>
       {routines.length > 3 && (
@@ -60,7 +58,7 @@ export function RoutinePicker({
       >
         {!matches.length
           ? `No routine called “${query}”.`
-          : words.length > 0 &&
+          : query.trim() !== "" &&
             tn(matches.length, "{count} routine", "{count} routines")}
       </p>
     </>

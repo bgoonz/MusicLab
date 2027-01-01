@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "video-loop-practice",
-    "version": 19,
+    "version": 20,
     "sdkVersion": "0",
     "title": "Loop a Passage",
     "description": "Play it, get the chords: record yourself or open a song and get a chord chart with the key and tempo. Or loop a passage of a YouTube, TikTok or Facebook video or your own recording, count clean reps, speed up each pass and mark the phrases.",
@@ -3111,8 +3111,11 @@
   const choose = (name) =>
     loaded.then(() => {
       if (!MODES[name] || name === stage.dataset.source) return;
-      store.source = name;
-      writeStore();
+      // On a routine the mode they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.source = name;
+        writeStore();
+      }
       start(name);
     });
   for (const button of switchButtons)

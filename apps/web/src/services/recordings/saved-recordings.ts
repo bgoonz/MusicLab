@@ -1,3 +1,5 @@
+import { matchesQuery } from "../../library/search";
+import { takesChanged } from "./tool-takes";
 import { cutName } from "../files/cut-name";
 import { encodeWav, type PcmSource } from "@practice-lab/sdk/wav";
 import type { FileEntry, FileStore } from "../../files/store";
@@ -128,7 +130,8 @@ function toolTake(
       ? {
           async remove() {
             await store.delete(take.id);
-            return () => store.put(take);
+            takesChanged();
+            return () => store.put(take).then(takesChanged);
           },
         }
       : {}),
@@ -229,17 +232,12 @@ export async function listSavedRecordings(
   return { recordings, files: files.status, unread };
 }
 
-/** The rows a search keeps: every word in the name or where it came from, ignoring case. */
+/** The rows a search keeps: every word in the name or where it came from. */
 export function searchRecordings(
   list: readonly SavedRecording[],
   query: string,
 ): SavedRecording[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [...list];
-  return list.filter((item) => {
-    const text = `${item.name} ${item.from}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  });
+  return list.filter((item) => matchesQuery(query, item.name, item.from));
 }
 
 /** The device's own places: IndexedDB takes and My files (loaded only when the list is opened). */

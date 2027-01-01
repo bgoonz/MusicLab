@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 21,
+    "version": 22,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -4409,8 +4409,11 @@
   const choose = (read) =>
     loaded.then(() => {
       if (read === stage.dataset.read) return;
-      store.read = read;
-      writeStore();
+      // On a routine the mode they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.read = read;
+        writeStore();
+      }
       start(read);
     });
   for (const button of switchButtons)

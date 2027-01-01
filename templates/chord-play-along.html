@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chord-play-along",
-    "version": 25,
+    "version": 26,
     "sdkVersion": "0",
     "title": "Chord Play-Along",
     "description": "Build a chord progression by pressing notes: root, kind and extension. A band plays it with you. Loop the hard bars, take it through the keys, see each chord's shape on guitar, ukulele or keyboard, or see the scale to improvise with.",
@@ -2825,7 +2825,12 @@ C G Am F</textarea
       bass: $("bass").value,
       chords: $("chords").checked,
       click: $("click").checked,
-      bpm: Math.round(lab.clock.bpm),
+      // The tempo chosen, not the one a loop has climbed to.
+      bpm: Math.round(
+        lab.clock.running && lab.clock.range?.tempo
+          ? startTempo
+          : lab.clock.bpm,
+      ),
       loop: $("loop").checked,
       loopFrom: loopAt.from,
       loopTo: loopAt.to,

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cutScript, runScript, standIn } from "./cut-script";
 import { transposeChord } from "../packages/sdk/src/music/patterns";
 import { fullTheory } from "../packages/sdk/src/theory/theory-full";
@@ -574,6 +574,32 @@ describe.each([
     expect(lowered.set).toMatchObject({ tempo: { step: 5, to: 95 } });
     expect(lowered.line).toContain("+5 BPM");
   });
+});
+
+it("Chord Play-Along: keeps the tempo chosen, not the one a loop has climbed to", () => {
+  const kept = (running: boolean, tempo?: object) => {
+    const save = vi.fn();
+    runScript(
+      `${cutScript("chord-play-along.html", "function persist() {")} persist();`,
+      {
+        $: () => ({ value: "" }),
+        kept: null,
+        loopAt: {},
+        startTempo: 70,
+        scaleKind: () => "none",
+        shapeKind: () => "none",
+        lab: {
+          save,
+          settings: { preset: false },
+          clock: { bpm: 85, running, range: { bars: 2, tempo } },
+        },
+      },
+    );
+    return save.mock.lastCall![0].bpm;
+  };
+  expect(kept(true, { step: 5, to: 95 })).toBe(70);
+  expect(kept(true)).toBe(85);
+  expect(kept(false, { step: 5, to: 95 })).toBe(85);
 });
 
 describe("Chord Play-Along: Undo", () => {
