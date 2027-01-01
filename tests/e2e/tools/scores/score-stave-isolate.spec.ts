@@ -329,3 +329,75 @@ test("a lesson's score page: press a clef to show its stave alone, Show all stav
   await pressBar(body, 1, 2);
   await expect(score.locator("#from")).toHaveValue("2");
 });
+
+// While a score plays, the page glides to each new line: a press then goes down on one clef and comes up over another
+// (GitHub, 31 December 2026; a finger is down for about a tenth of a second, and the glide is 260 pixels).
+test("a press on a lesson's score counts for what was under the finger as it went down, when the page moves meanwhile", async ({
+  page,
+}) => {
+  await page.goto("/lessons/new");
+  await page.getByTestId("lesson-title").fill("Quartet lesson");
+  await page.getByTestId("lesson-transcript").fill("First violin alone.");
+  await page.getByTestId("lesson-save-raw").click();
+  await page
+    .getByTestId("score-file")
+    .setInputFiles(library("mozart-eine-kleine-nachtmusik-quartet.musicxml"));
+  await expect(page.getByTestId("score-frame")).toHaveAttribute(
+    "data-state",
+    "shown",
+    { timeout: 20_000 },
+  );
+  const score = page.frameLocator('[data-testid="score-frame"]');
+  const body = score.locator("body");
+  const clef = (index: number) =>
+    score.locator(".lab-sheet-clefs button:not([aria-hidden])").nth(index);
+  /** Press the middle of `box`, and move the page by `by` before letting go. */
+  const press = async (
+    box: { x: number; y: number; width: number; height: number },
+    by: number,
+  ) => {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    // Moved, and drawn where it is now: a finger never comes up within the same frame.
+    const moved = await page.evaluate(async (top) => {
+      const from = scrollY;
+      scrollBy({ top, behavior: "instant" });
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      return scrollY - from;
+    }, by);
+    expect(moved).toBe(by);
+    await page.mouse.up();
+  };
+  // First the frame: what is off the screen in one stands still in Chrome.
+  const shown = page.getByTestId("score-frame");
+  await shown.evaluate((frame) => frame.scrollIntoView({ block: "start" }));
+  const [viola, violin] = [await clef(2).boundingBox(), await clef(1).boundingBox()];
+  const apart = Math.round(viola!.y - violin!.y);
+
+  // Down on the second violin's clef, up over the one beside it.
+  await press(violin!, apart);
+  await expect(body).toHaveAttribute("data-isolated", "1");
+  await expect(body).toHaveAttribute("data-staves", "1");
+  await score.locator("#show-all").click();
+  await expect(body).toHaveAttribute("data-staves", "4");
+
+  // Down on bar 2, up over another line: Play starts from bar 2.
+  const bar = () =>
+    score.locator("svg").first().evaluate((element) => {
+      const staves = [...element.querySelectorAll("g.vf-stave")].map((g) =>
+        g.getBoundingClientRect(),
+      );
+      const { left, top, width, height } = staves
+        .filter((one) => Math.abs(one.top - staves[0]!.top) < 2)
+        .sort((a, b) => a.left - b.left)[1]!;
+      return { x: left, y: top, width, height };
+    });
+  await shown.evaluate((frame) => frame.scrollIntoView({ block: "start" }));
+  const inFrame = await bar();
+  const frame = (await shown.boundingBox())!;
+  await press(
+    { ...inFrame, x: inFrame.x + frame.x + 1, y: inFrame.y + frame.y + 1 },
+    2 * apart,
+  );
+  await expect(score.locator("#from")).toHaveValue("2");
+});
