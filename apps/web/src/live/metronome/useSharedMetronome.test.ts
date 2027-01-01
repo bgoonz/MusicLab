@@ -166,8 +166,12 @@ describe("the shared click", () => {
     const page = mount(() => useSharedMetronome(channel, "host"));
     page.result.start(60, 4);
     expect(sent.at(-1)).not.toHaveProperty("place");
+    // Another tempo before the first click has fallen: still beat one.
+    vi.advanceTimersByTime(100);
+    page.result.start(60, 4);
+    expect(sent.at(-1)).not.toHaveProperty("place");
     // Just before the third beat: 800 ms of lead, two seconds and a bit.
-    vi.advanceTimersByTime(800 + 1700);
+    vi.advanceTimersByTime(700 + 1700);
     page.result.start(120, 4);
     expect(sent.at(-1)).toMatchObject({ bpm: 120, place: 2 });
     // Three beats of the new tempo on, the bar has come round.
