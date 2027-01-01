@@ -47,6 +47,12 @@ stacked under anything else.
     them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
     player (`<lab-sheet>`, `packages/sdk/src/score/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
     only the MusicXML, which says "Swing" in words, and would need a swing flag of its own in the SDK.
+  - **A band's page plays as the band played it** (31 December): each instrument's notes start when they were heard and last as long as they did
+    (`bandPlayed`, `lab.notation.songPerformance(score)`), when the song was separated and each instrument written by itself. Settings, **Playing the score**, has one
+    steady tempo instead. A page draws a short note up to the next one, so as printed it plays too long. Notes that last between two thirds
+    and one and a half times their true length: 69 to 73 % on the 11 band recordings the rule was found on, better on all 11; 67 to 70 % on other passages of
+    the same recordings (+0.1 to +6.1 points, better on 8, worse on 3). A note whose end was heard wrong plays wrong too. Off: `BAND_AS_PLAYED` in `templates/song-studio.html`
+    ([rollback](../rollback.md#band-as-played)).
   - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
     in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
     One line, One instrument and Piano are written from the whole recording, and a separation (now, later or

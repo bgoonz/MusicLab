@@ -166,6 +166,7 @@ export function optionalParts(loaded: LoadedModules) {
           ...loaded.notation.notation,
           toMidi: song("toMidi"),
           songScore: song("songScore"),
+          songPerformance: song("songPerformance"),
           beatsFromTaps: song("beatsFromTaps"),
           songChart: song("songChart"),
           toMusicXML: song("toMusicXML"),

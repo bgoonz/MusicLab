@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   noteSeconds,
+  performed,
   stepAt,
   stepRange,
   swingOf,
@@ -436,5 +437,91 @@ describe("swung sixteenths", () => {
         ? expect(step.time).toBeGreaterThan(straight[i]!.time + 0.04)
         : expect(step.time).toBeCloseTo(straight[i]!.time, 9),
     );
+  });
+});
+
+// Bryan, 31 December 2026, of a piano's page: "the problem was the length of the notes". Played as it was, not as printed.
+describe("performed", () => {
+  const note = (midi: number, length = 0.25) => ({ midi, length, part: 0 });
+  const steps = [0, 0.25, 0.5, 0.75].map((at, i) => ({
+    at,
+    bpm: 120,
+    measure: 0,
+    notes: i === 1 ? [note(64), note(48)] : [note(60 + i)],
+  }));
+  const performance = {
+    // The second beat is held back, and the last two hurry.
+    times: [
+      [0, 1],
+      [0.25, 1.5],
+      [0.5, 2.5],
+      [1, 3.3],
+    ] as [number, number][],
+    notes: [
+      { at: 0.25, midi: 64, time: 1.56, seconds: 1.9, loudness: 0.3 },
+      { at: 0.25, midi: 48, time: 1.44, seconds: 0.2 },
+    ],
+  };
+  const played = performed(steps, performance);
+
+  it("puts each step at its own second, between the times known", () => {
+    expect(played.map((s) => +s.time.toFixed(3))).toEqual([1, 1.5, 2.5, 2.9]);
+    expect(played[1]!.bpm).toBeCloseTo(60);
+  });
+  it("gives each note its own moment, length and loudness, and the first of them room", () => {
+    const [high, low] = played[1]!.notes;
+    expect(high!.late).toBeCloseTo(0.06);
+    expect(low!.late).toBeCloseTo(-0.06);
+    expect(played[1]!.early).toBeCloseTo(0.06);
+    expect(noteSeconds(played[1]!, high!)).toBe(1.9);
+    expect(high!.loudness).toBe(0.3);
+  });
+  it("plays a note it knows nothing of as written, at the tempo there", () => {
+    expect(played[0]!.early).toBe(0);
+    expect(noteSeconds(played[0]!, played[0]!.notes[0]!)).toBeCloseTo(0.5);
+  });
+  it("lets the last notes ring out, and leaves the written steps alone", () => {
+    const range = stepRange(played, 0, 0, () => 1)!;
+    expect(range.startTime).toBe(1);
+    expect(range.endTime).toBeCloseTo(3.3);
+    expect(range.rings).toBeCloseTo(3.46);
+    expect(steps[1]!.notes[0]).toEqual(note(64));
+  });
+  it("gives each part its own note at the same place and pitch, and a drum kit its moment", () => {
+    const both = performed(
+      [
+        {
+          at: 0,
+          bpm: 120,
+          measure: 0,
+          notes: [
+            { midi: 60, length: 0.25, part: 0 },
+            { midi: 60, length: 0.25, part: 1 },
+            { midi: 65, length: 0.25, part: 2 },
+            { midi: 79, length: 0.25, part: 2 },
+          ],
+        },
+      ],
+      {
+        times: [
+          [0, 1],
+          [1, 3],
+        ],
+        notes: [
+          { part: 0, at: 0, midi: 60, time: 1.01, seconds: 2 },
+          { part: 1, at: 0, midi: 60, time: 1.04, seconds: 0.2 },
+          { part: 2, at: 0, time: 0.98 },
+        ],
+      },
+    )[0]!;
+    expect(both.notes.map((n) => +n.late!.toFixed(3))).toEqual([
+      0.01, 0.04, -0.02, -0.02,
+    ]);
+    expect(both.notes.map((n) => n.seconds)).toEqual([
+      2,
+      0.2,
+      undefined,
+      undefined,
+    ]);
   });
 });

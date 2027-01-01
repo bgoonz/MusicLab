@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
+
+No service, limit or stored data changes. [What, and the numbers](docs/features/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,
+so this can go first. **Next:** land **sandbox,worker,app** (the worker carries the SDK reference).
+
 ## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
 
 Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
@@ -84,13 +89,6 @@ any page. Built in a cloud session; **the last commit switches it on for everyon
 
 **Next step:** it goes out with Auto's Opus 5.6 and the lesson-picture plan on `claude/ai-builds-31-december`, switched on. Then [the try](docs/human-tasks.md#a37-try), and the bug hunt fixes that
 [wait for this](docs/plans/bug-hunt-2026-12-30.md#round-5) (rounds 5 to 8). Off again: [each part's switch](docs/rollback.md#background-builds).
-## Latest — Bar lines and key of a song's page (`claude/song-bars-and-key`, 31 December)
-
-Song Studio's page now uses the beats and bar lines the note service already sent: where its beats are the page's, it says which beat starts a bar, and three to the bar;
-where they disagree the page is as before. The key gives way to one that suits the notes clearly better. [What was measured and what isn't solved](docs/features/song-studio.md).
-A song whose bars were moved by hand before keeps them. Parts **sandbox,app** (and **worker** if it carries the SDK reference); no stored data, limit or service changes. `key.ts` holds the piano branch's
-`keyByAccidentals` too, the same text, so they merge. **Next:** land it. Then the band's playback lengths, after the piano's shared code is committed, and the guitar's extra notes.
-
 ## Latest — A browser Google's check turns away hears why (`claude/free-build-check-words-2`, 31 December)
 
 The first signed-out build on the live site, from an automated browser, was refused by App Check ("App attestation failed") as it should be, but the page said there was no free build and still offered one underneath.
@@ -170,6 +168,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — Bar lines and key of a song's page (`claude/song-bars-and-key`), live: bars from the notes service where it agrees with ours, the key with the fewest accidentals ([how](docs/features/song-studio.md)).
 - 31 Dec — Bug hunt, round 10, live: about 28 faults, and the three privacy corrections (deleting an account takes the sender off feedback sent for credits; if the Worker goes back, so must the app). [The plan](docs/plans/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
 - 31 Dec — A routine made offline keeps its steps (`services/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
 - 30 Dec — Dropbox in My files for staff on the website, live (`5869e739`), then for everyone (below). [How to undo](docs/rollback.md#dropbox-off): keep its secret, and no Worker from before `22971268`.
