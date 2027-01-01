@@ -10,7 +10,12 @@
  * signed with a key of their own made from its secret (`notesKey`), so neither service takes the other's.
  */
 
-import { reportSignatureOk, stemsHash, stemsToken } from "./stems";
+import {
+  TICKET_SECONDS,
+  reportSignatureOk,
+  stemsHash,
+  stemsToken,
+} from "./stems";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MONTH_MS = 30 * DAY_MS;
@@ -24,7 +29,30 @@ export interface NotesLimits {
   perDay: number;
   /** Songs one network may start signed out in 24 hours (a browser cleared starts no new count). */
   networkDaily: number;
+  /**
+   * How much of a song a piano playing alone takes of `monthly` and `daily`: one model writes it, not three. For a
+   * person's and a network's day it is a song like any other. Always from the settings, also with pianos switched off:
+   * those written in the last month still count, and as whole songs they could use up everyone's month.
+   */
+  piano?: number;
+  /** Whether the service takes a piano playing alone (NOTES_PIANO). */
+  takesPiano?: boolean;
 }
+
+/** What a song is: any, or a piano playing alone, which the service writes on a ticket of its own. */
+export type NotesSong = "song" | "piano";
+/** How a piano's row is told from a song's: its ticket's id. A Worker from before pianos counts it as a whole song. */
+const PIANO_ID = "piano-";
+/** A new ticket's id for this song, from a random one. */
+export const notesId = (song: NotesSong, id: string) =>
+  song === "piano" ? `${PIANO_ID}${id}` : id;
+/** The songs together, a piano as its share of one (`share`, a bound value). */
+const together = (share: string) =>
+  `COALESCE(SUM(CASE WHEN id LIKE '${PIANO_ID}%' THEN ${share} ELSE 1.0 END), 0)`;
+/** Shares of a song add up a hair over or under. */
+const HAIR = 1e-6;
+const takes = (song: NotesSong, limits: NotesLimits) =>
+  song === "piano" ? (limits.piano ?? 1) : 1;
 
 /** Why a song can't be written by the service now. */
 export type NotesRefusal =
@@ -70,18 +98,21 @@ export class NotesUses {
     who: NotesWho,
     now: number,
     limits: NotesLimits,
+    song: NotesSong = "song",
   ): Promise<NotesRefusal | null> {
-    const count = async (where: string, ...values: unknown[]) =>
-      (
+    const full = async (since: number, most: number) =>
+      ((
         await this.db
-          .prepare(`SELECT COUNT(*) AS n FROM notes_uses WHERE ${where}`)
-          .bind(...values)
+          .prepare(
+            `SELECT ${together("?1")} AS n FROM notes_uses WHERE created_at > ?2`,
+          )
+          .bind(limits.piano ?? 1, since)
           .first<{ n: number }>()
-      )?.n ?? 0;
-    if ((await count("created_at > ?", now - MONTH_MS)) >= limits.monthly)
-      return "notes_monthly";
-    if ((await count("created_at > ?", now - DAY_MS)) >= limits.daily)
-      return "notes_daily_all";
+      )?.n ?? 0) +
+        takes(song, limits) >
+      most + HAIR;
+    if (await full(now - MONTH_MS, limits.monthly)) return "notes_monthly";
+    if (await full(now - DAY_MS, limits.daily)) return "notes_daily_all";
     const spent = async (where: string, value: string, max: number) =>
       ((
         await this.db
@@ -122,12 +153,13 @@ export class NotesUses {
     );
   }
 
-  /** One song, if every limit allows it, in one statement so two requests can't both pass. Else why not. */
+  /** One song (`nonce` from notesId), if every limit allows it, in one statement so two requests can't both pass. Else why not. */
   async take(
     nonce: string,
     who: NotesWho,
     now: number,
     limits: NotesLimits,
+    song: NotesSong = "song",
   ): Promise<"ok" | NotesRefusal> {
     const uid = "uid" in who ? who.uid : null;
     const device = "uid" in who ? null : who.device;
@@ -136,8 +168,8 @@ export class NotesUses {
       .prepare(
         `INSERT INTO notes_uses (id, uid, device, network, created_at)
          SELECT ?1, ?2, ?3, ?4, ?5
-         WHERE (SELECT COUNT(*) FROM notes_uses WHERE created_at > ?6) < ?7
-           AND (SELECT COUNT(*) FROM notes_uses WHERE created_at > ?8) < ?9
+         WHERE (SELECT ${together("?12")} FROM notes_uses WHERE created_at > ?6) + ?13 <= ?7
+           AND (SELECT ${together("?12")} FROM notes_uses WHERE created_at > ?8) + ?13 <= ?9
            AND (?2 IS NULL OR (SELECT ${counted("?10")} FROM notes_uses WHERE uid = ?2 AND created_at > ?8) < ?10)
            AND (?3 IS NULL OR (SELECT ${counted("?10")} FROM notes_uses WHERE device = ?3 AND created_at > ?8) < ?10)
            AND (?4 IS NULL OR (SELECT ${counted("?11")} FROM notes_uses WHERE network = ?4 AND uid IS NULL AND created_at > ?8) < ?11)`,
@@ -149,15 +181,17 @@ export class NotesUses {
         network,
         now,
         now - MONTH_MS,
-        limits.monthly,
+        limits.monthly + HAIR,
         now - DAY_MS,
-        limits.daily,
+        limits.daily + HAIR,
         limits.perDay,
         limits.networkDaily,
+        limits.piano ?? 1,
+        takes(song, limits),
       )
       .run();
     if (took.meta.changes === 1) return "ok";
-    return (await this.refusal(who, now, limits)) ?? "notes_daily_all"; // a race: try again
+    return (await this.refusal(who, now, limits, song)) ?? "notes_daily_all"; // a race: try again
   }
 
   /** The service's word on one ticket: the first report is kept. False for an unknown ticket. */
@@ -196,9 +230,22 @@ export async function notesKey(secret: string): Promise<string> {
   return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** A ticket for one song: `{ token, expires }`, as stemsToken makes them, under the notes key. */
-export async function notesToken(secret: string, now: number, nonce: string) {
-  return stemsToken(await notesKey(secret), now, nonce);
+/**
+ * A ticket for one song: `{ token, expires }`, as stemsToken makes them, under the notes key. A piano's says so, and the
+ * service starts nothing else with it: it was counted as less than a song.
+ */
+export async function notesToken(
+  secret: string,
+  now: number,
+  nonce: string,
+  song: NotesSong = "song",
+) {
+  return song === "piano"
+    ? stemsToken(await notesKey(secret), now, nonce, {
+        seconds: TICKET_SECONDS,
+        use: "piano",
+      })
+    : stemsToken(await notesKey(secret), now, nonce);
 }
 
 /** A ticket to the same song's finished notes. It says what it is for, so it can't start a song. */

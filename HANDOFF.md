@@ -38,6 +38,14 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — The guitar's notes checked by a second model (`claude/guitar-check`; for the app `claude/piano-and-guitar-grouped`, 31 December), not live
+
+Bryan's yes, 31 December: 166 songs a month, not 181. On top of `claude/song-studio-piano`, for one notes service version 5 with it. [How](services/transcription/README.md), [off](docs/rollback.md#guitar-check). **Next,** on his yes: the trial on Modal, the service, then **worker**.
+
+## Latest — A piano alone, written by the notes service after a press (`claude/song-studio-piano`, 31 December), not live
+
+[How, and the numbers](docs/features/tools/song-studio.md). **Next**, on Bryan's yes: deploy the notes service, time it, land **sandbox,worker,app** with `NOTES_PIANO = "1"`.
+
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 
 No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,

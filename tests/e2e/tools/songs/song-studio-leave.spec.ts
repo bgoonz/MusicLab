@@ -35,6 +35,8 @@ async function standInNotes(page: Page) {
   const seen = {
     tickets: 0,
     songs: 0,
+    /** Where each song was sent. */
+    urls: [] as string[],
     ready: false,
     /** The notes' usual answer never arrives: its connection drops. */
     drops: false,
@@ -48,7 +50,7 @@ async function standInNotes(page: Page) {
       tiers: [],
       assists: { model: "x", effort: "medium", builds: 0 },
       packs: [],
-      notes: { perDay: 15 },
+      notes: { perDay: 15, piano: true },
     }),
   );
   await page.route("**/free/notes/ticket", (route) => {
@@ -74,6 +76,7 @@ async function standInNotes(page: Page) {
   await page.route("https://notes.test/**", (route) => {
     if (route.request().method() === "POST") {
       seen.songs++;
+      seen.urls.push(route.request().url());
       return answer(route, { job: "job-0123456789abcdefghij" }, 202);
     }
     if (!seen.ready) return answer(route, { pending: true }, 202);
@@ -220,6 +223,49 @@ test("left from Song Studio's guide, the song is finished as well", async ({
   await notice.getByRole("link", { name: "Open in Song Studio" }).click();
   await writtenAgain(page);
   expect(seen).toMatchObject({ tickets: 1, songs: 1 });
+});
+
+// A piano alone (Bryan, 31 December 2026): what is asked after the page is left is what the page itself asked for.
+test("a piano sent from its page is written after the page is left, and is there on the next visit, sent once", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  const seen = await standInNotes(page);
+  const offered = page
+    .waitForRequest("**/free/offer*", { timeout: 30_000 })
+    .catch(() => null);
+  await page.goto("/templates/song-studio");
+  test.skip(!(await offered), NO_WORKER);
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(mp3());
+  await frame
+    .getByRole("button", { name: "Not sure: the usual way" })
+    .press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down", {
+    timeout: 120_000,
+  });
+  await frame.locator("#layout").selectOption("piano");
+  await frame
+    .getByRole("button", { name: "Write it more accurately" })
+    .press("Enter");
+  await expect.poll(() => seen.songs, { timeout: 60_000 }).toBe(1);
+  await page.getByRole("link", { name: "Community" }).first().click();
+  await expect(page).toHaveURL(/community/);
+  seen.ready = true;
+  const notice = page.getByTestId("song-notice");
+  await expect(notice).toContainText("Your song is ready", { timeout: 60_000 });
+  await notice.getByRole("link", { name: "Open in Song Studio" }).click();
+  await expect(frame.locator("#piano-offer")).toContainText(
+    "Notes by Dettato (kobimusic).",
+    { timeout: 60_000 },
+  );
+  await expect(frame.locator("#layout")).toHaveValue("piano");
+  await expect(frame.getByRole("dialog")).toHaveCount(0);
+  expect(seen).toMatchObject({ tickets: 1, songs: 1 });
+  expect(seen.urls).toEqual([
+    "https://notes.test/transcribe?instruments=acoustic_piano&piano=1",
+  ]);
 });
 
 test("the connection drops as the notes come in: they are fetched again, and the song isn't sent or counted twice", async ({

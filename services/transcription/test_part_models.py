@@ -118,19 +118,155 @@ have, got = write({"voice": "muscriptor-song"}, sung=())
 assert not any(i == "voice" for _, i in have) and got["models"]["voice"] == "MuScriptor, whole song"
 assert write()[1]["models"]["voice"] == "MuScriptor, whole song"
 
-# The service (app.py): nothing of the song kept, and Dettato names no instruments, so the leftover sound isn't filed by them.
+# The service (app.py): nothing of the song kept, and Dettato names no instruments, so the leftover sound isn't filed by them: it is all the tune.
 before = list(d.Song.kept)
+FOUND["dettato", "lead"] = [note(None, 77)]
 have, got = write(keep=False, names=False)
-assert have == {(41, "electric_bass"), (71, "voice"), (62, "electric_piano"), (56, "clean_electric_guitar")}, have
+assert have == {(41, "electric_bass"), (71, "voice"), (62, "electric_piano"), (56, "clean_electric_guitar"), (77, "flutes")}, have
 have, got = write(keep=False, names=False, broken=("dettato", "tsumugi"))
 assert have == {(40, "electric_bass"), (71, "voice"), (61, "electric_piano"), (55, "clean_electric_guitar"), (90, "flutes")}, have
 assert list(d.Song.kept) == before
 # What it asks for at once, and what MuScriptor writes meanwhile: `write` then asks MuScriptor for nothing more.
 s = d.Song(Notes(), None, "medium", lambda m, p, x, r: FOUND[m, p], np.ones((22050, 6), np.float32), 22050, BAND, keep=False, names=False)
 s.whole_song_voice = lambda delay: [note("voice", 71)]
-assert {(m, p) for m, p, _ in s.others()} == {("dettato", "keys"), ("dettato", "guitar"), ("dettato", "lead"), ("tsumugi", "bass"), ("dettato", "voice")}
+assert {(m, p) for m, p, _ in s.others()} == {("dettato", "keys"), ("dettato", "guitar"), ("dettato", "lead"), ("tsumugi", "bass"), ("dettato", "voice"),
+                                              ("tsumugi", "guitar")}
 s.meanwhile(); asked = len(Notes.asked); s.began -= 60; got = s.write()
 assert len(Notes.asked) == asked and got["secs"] >= 60  # the time it says has that work in it
+
+# ---------- The guitar checked by a second model ----------
+g = lambda midi, time, duration=0.5: note(None, midi, time, duration)
+# Within 50 ms at the same pitch, in either; what stays is untouched and in its order.
+found = [g(50, 1.0), g(52, 2.0, 0.7), g(50, 3.0), g(55, 4.0), g(57, 5.0)]
+assert d.checked(found, [(50, 1.049), (52, 2.06), (55, 4.0)], [(50, 2.96), (58, 5.0)]) == [found[0], found[2], found[3]]
+assert d.checked(found) == d.checked([], [(50, 1.0)]) == []
+
+
+class Start:
+    def __init__(self, instrument, pitch, start, index):
+        self.instrument, self.pitch, self.start_time, self.index = instrument, pitch, start, index
+
+
+class End:
+    def __init__(self, start, end):
+        self.start_event_index, self.end_time = start, end
+
+
+import sys, types  # noqa: E402
+
+REAL_EVENTS = {name: sys.modules.get(name) for name in ("muscriptor", "muscriptor.events")}
+sys.modules["muscriptor.events"] = types.SimpleNamespace(NoteStartEvent=Start, NoteEndEvent=End)
+sys.modules["muscriptor"] = types.SimpleNamespace(events=sys.modules["muscriptor.events"])
+
+
+class Whole(Notes):
+    """Its notes sit 0.03 s late, and its hearing of the whole song has a guitar, a drum at the guitar's pitch, and a singer or none."""
+
+    def __init__(self, sings=True, fails=False, silent=False):
+        self.sings, self.fails, self.silent = sings, fails, silent
+
+    def transcribe(self, *a, **how):
+        return {**super().transcribe(*a, **how), "onsetDelay": 0.03}
+
+    def hear(self, model, sound, rate, instruments, heard):
+        if self.fails:
+            raise RuntimeError("no whole song")
+        events = [] if self.silent else [Start("clean_electric_guitar", 52, 2.07, 0), Start("drums", 57, 5.03, 1)]
+        if self.sings:
+            events += [Start("voice", 71, 1.03, 2), End(2, 1.53)]
+        for e in events:
+            heard(e)
+        return events
+
+
+GUITARS = [g(50, 1.0), g(52, 2.0), g(55, 4.0), g(57, 5.0)]
+SECOND = [g(50, 1.02), g(55, 4.04), g(60, 4.0)]
+
+
+def guitar(band=BAND, chosen=None, second=SECOND, first=GUITARS, broken=(), **whole):
+    """(the guitar's notes as (pitch, start), the answer, what was asked of the models)."""
+    ran = []
+
+    def run(model, part, samples, rate):
+        ran.append((model, part))
+        if (model, part) in broken:
+            raise RuntimeError("late")
+        return {("dettato", "guitar"): first, ("tsumugi", "guitar"): second}.get((model, part)) or FOUND.get((model, part), [])
+
+    s = d.Song(Whole(**whole), None, "medium", run, np.ones((22050, 6), np.float32), 22050, band, keep=False, names=False)
+    s.meanwhile()
+    got = s.write(chosen)
+    return [(n["midi"], n["time"]) for n in got["notes"] if "guitar" in n["instrument"]], got, ran
+
+
+every_one = [(n["midi"], n["time"]) for n in GUITARS]
+stood, got, ran = guitar()
+# 50 and 55 by Tsumugi, 52 by the whole song once its 0.03 s are off; 57 was only a drum there, and Tsumugi's own 60 isn't added.
+assert stood == [(50, 1.0), (52, 2.0), (55, 4.0)] and got["fellBack"] == [] and got["models"]["guitar"] == "Dettato", stood
+assert ran.count(("tsumugi", "guitar")) == 1 and [n for n in got["notes"] if n["instrument"] == "voice"] == [note("voice", 71)], got
+checks, d.CHECKS = d.CHECKS, {}
+unchecked = guitar()
+assert unchecked[0] == every_one and ("tsumugi", "guitar") not in unchecked[2]
+d.CHECKS = checks
+# Nothing but the guitar is another than without the check.
+rest = lambda a: ([n for n in a["notes"] if "guitar" not in n["instrument"]], a["drums"], a["beats"], a["models"], a["fellBack"])
+assert rest(got) == rest(unchecked[1])
+# A note that a false one cut short lasts as long as Dettato heard it, once the false one is out.
+again = [g(50, 1.0, 2.0), g(50, 1.5)]
+lasts = lambda answer: [n["duration"] for n in answer["notes"] if n["midi"] == 50]
+assert lasts(guitar(first=again)[1]) == [2.0]
+d.CHECKS = {}
+assert lasts(guitar(first=again)[1]) == [0.5, 0.5]
+d.CHECKS = checks
+# A singer named and none heard: the whole song was heard all the same, so the check is made, and Dettato writes the voice.
+stood, got, _ = guitar(sings=False)
+assert stood == [(50, 1.0), (52, 2.0), (55, 4.0)] and got["models"]["voice"] == "Dettato", stood
+# Every note stays, and nothing is said to have fallen back: the second model fails, or has no notes, or the whole song does, or too few stand.
+for how in (dict(broken={("tsumugi", "guitar")}), dict(second=[g(99, 1.0)], first=[g(m, 1.0) for m in (40, 41, 42)]), dict(silent=True, sings=False)):
+    stood, got, _ = guitar(**how)
+    assert stood == [(n["midi"], n["time"]) for n in how.get("first", GUITARS)] and got["fellBack"] == [], (how, stood)
+FOUND["tsumugi", "guitar"] = []
+assert guitar(second=[])[0] == every_one
+del FOUND["tsumugi", "guitar"]
+stood, got, _ = guitar(fails=True)
+assert stood == every_one and [f["part"] for f in got["fellBack"]] == ["voice"], got
+# No singer named, or a guitar alone: not checked, and the second model isn't asked.
+for band in (["electric_piano", "electric_bass", "clean_electric_guitar", "drums"], ["clean_electric_guitar"]):
+    stood, got, ran = guitar(band)
+    assert stood == every_one and ("tsumugi", "guitar") not in ran, ran
+# A guitar that fell back to MuScriptor, or whose model the musician chose, is left as that model wrote it.
+stood, got, ran = guitar(broken={("dettato", "guitar")})
+assert stood == [(55, 1.0)] and got["models"]["guitar"] == "MuScriptor" and ("tsumugi", "guitar") not in ran, stood
+assert guitar(chosen={"guitar": "dettato"})[0] == every_one
+
+# ---------- Tsumugi taken out by its one switch ----------
+import pathlib  # noqa: E402
+
+source = pathlib.Path(d.__file__).read_text()
+assert source.count("\nTSUMUGI_USED = True\n") == 1
+out = types.ModuleType("part_models_without_tsumugi")
+exec(compile(source.replace("\nTSUMUGI_USED = True\n", "\nTSUMUGI_USED = False\n"), "part_models.py", "exec"), out.__dict__)
+assert "tsumugi" not in [*out.AUTO.values(), *out.CHECKS.values(), *(m for o in out.CHOICES.values() for m, _ in o)]
+assert {part: options[0][0] for part, options in out.CHOICES.items()} == out.AUTO
+ran = []
+
+
+def dettato_only(model, part, samples, rate):
+    ran.append((model, part))
+    assert model == "dettato", model
+    return {"guitar": GUITARS, "keys": [g(61, 1.0)], "lead": [g(77, 1.0)]}.get(part, [])
+
+
+s = out.Song(Whole(), None, "medium", dettato_only, np.ones((22050, 6), np.float32), 22050, BAND, keep=False, names=False)
+asked = {(model, part) for model, part, _ in s.others()}
+s.meanwhile()
+got = s.write()
+assert asked == {("dettato", p) for p in ("keys", "guitar", "lead", "voice")} and set(ran) <= asked, (asked, ran)
+assert got["fellBack"] == [] and got["models"] == {"keys": "Dettato", "guitar": "Dettato", "lead": "Dettato", "bass": "MuScriptor",
+                                                   "voice": "MuScriptor, whole song", "drums": "MuScriptor"}, got["models"]
+assert {61, 77, 71, *(n["midi"] for n in GUITARS)} <= {n["midi"] for n in got["notes"]}, got["notes"]
+for name, real in REAL_EVENTS.items():
+    sys.modules.pop(name) if real is None else sys.modules.__setitem__(name, real)
 
 # The same song again: only the model newly chosen runs.
 ran = []

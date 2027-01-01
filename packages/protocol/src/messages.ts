@@ -225,6 +225,8 @@ export const InputEventSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("media-parts"),
     notesBy: z.string().max(200).optional(),
+    /** init's `mediaPiano`. */
+    piano: z.boolean().optional(),
   }),
   /**
    * The musician chose other instrument sounds under Settings (init's `sounds`): instruments change over
@@ -322,6 +324,8 @@ export const InitMessage = z.object({
   mediaModels: MediaModelsSchema.optional(),
   /** With mediaParts: who writes the notes, to credit beside them. Left out: MuScriptor alone. */
   mediaNotesBy: z.string().max(200).optional(),
+  /** With mediaParts: `instruments: ["acoustic_piano"]` alone is a piano playing alone, written better than on the device. */
+  mediaPiano: z.boolean().optional(),
   /**
    * The app takes `media.carry-on`: a song still being separated or written down is finished after the musician has
    * gone to another page, and they are told there. Song Studio on its own page only; other hosts leave it out.

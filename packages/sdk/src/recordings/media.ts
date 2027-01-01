@@ -85,6 +85,8 @@ export function createMedia(
   notesBy = "MuScriptor (Kyutai, Mirelo)",
   /** The host finishes a song after the musician has left (its init's mediaCarryOn). */
   carriesOn = false,
+  /** The host writes a piano playing alone (its init's mediaPiano, or a "media-parts" input's `piano`). */
+  hearsPiano = false,
 ) {
   let state: MediaState = EMPTY;
   /** The progress listener of the analysis running now. */
@@ -108,6 +110,7 @@ export function createMedia(
       if (event.kind === "media-parts") {
         hearsParts = true;
         notesBy = event.notesBy ?? notesBy;
+        hearsPiano = event.piano ?? hearsPiano;
         tell(listeners, state);
         return;
       }
@@ -365,6 +368,13 @@ export function createMedia(
      */
     get partModels(): readonly MediaPartModels[] {
       return allowed && hearsParts ? partModels : [];
+    },
+    /**
+     * Whether transcribe with `instruments: ["acoustic_piano"]` and nothing else writes a piano playing alone better than
+     * the device does. It sends the recording, so only after a press that says so. As canHearParts, it can turn true later.
+     */
+    get canHearPiano(): boolean {
+      return allowed && hearsParts && hearsPiano;
     },
     /** Who writes each instrument's notes, to show as their credit; empty where canHearParts is false. */
     get notesBy(): string {

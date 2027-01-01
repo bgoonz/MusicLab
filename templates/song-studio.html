@@ -721,7 +721,8 @@
     .offer-text {
       font-size: var(--lab-text-xs);
     }
-    #parts-ask {
+    #parts-ask,
+    #piano-send {
       order: -1;
       width: 100%;
     }
@@ -948,6 +949,15 @@
         </div>
 
         <!-- One press from a full score: above the score and in Stems, until the song is separated. -->
+        <div class="offer" id="piano-offer" hidden>
+          <div class="offer-text">
+            <strong id="piano-title">More accurate piano notes</strong>
+            <span class="lab-muted" id="piano-help"></span>
+          </div>
+          <button type="button" class="lab-primary" id="piano-send">
+            Write it more accurately
+          </button>
+        </div>
         <div class="offer" id="offer" hidden>
           <div class="offer-text">
             <strong>Every instrument on its own</strong>
@@ -1443,6 +1453,10 @@
   let lines = null; // the same sound as single lines { solo, melody, bass, struck? }, from apps that have them
   let stemLines = null; // from a separated song: { melody, other, bass, drums }, each from its own stem
   let whole = null; // the whole recording's notes { notes, lines }, once heard: what one instrument is written from
+  const PIANO = "acoustic_piano";
+  let piano = null; // a piano alone as the app's service wrote it, for the Piano page, once they had it sent
+  let pianoBeats = { beats: [], downbeats: [] }; // the beats and bar lines the service heard with it
+  let pianoAsked = false; // they pressed for that since this song was opened: only a press sends a recording
   let single = false; // a separated song with no drums and no voice: one instrument, written whole
   let partLevels = {}; // a separated song's parts, how loud each is against the whole (0–1), as far as known
   let namedFailed = ""; // the instruments MuScriptor couldn't write this time, not sent again by themselves
@@ -1754,7 +1768,12 @@
       screen ||
       settings.open ||
       document.activeElement?.matches("input, select, textarea");
-    if (takeKept() || !working || asking || busyElsewhere || !mustAsk()) return;
+    if (takeKept()) {
+      // Written on the device meanwhile: what the app kept takes its place.
+      if (!working && hearAgain()) listen(true);
+      return;
+    }
+    if (!working || asking || busyElsewhere || !mustAsk()) return;
     asking = askInstruments().finally(() => (asking = null));
     if (hearingNotes)
       asking.then(() => {
@@ -1974,6 +1993,11 @@
   /** The musician chose one instrument's page: nothing guessed (no separated part) adds a staff to it. */
   const chosenOne = () =>
     ["line", "chords", "piano"].includes($("layout").value);
+  const pianoPage = () => $("layout").value === "piano";
+  /** The page is written from the piano's notes the service sent. */
+  const pianoWritten = () => pianoPage() && !!piano && notes === piano;
+  /** Whether the app's service can write this song as a piano alone. A recording from a link never leaves the device. */
+  const canPiano = () => !!lab.media.canHearPiano && state.source !== "link";
   /** How the page is laid out: the musician's choice, or one instrument playing chords when a separation found one. */
   const laidOut = () =>
     single && $("layout").value === "auto" ? "chords" : $("layout").value;
@@ -1984,6 +2008,10 @@
    */
   const hearAgain = () => {
     const band = namedBand();
+    // The piano they had sent: heard once, also when they asked for it before the app could say that it can.
+    if (pianoPage() && (piano || pianoAsked)) return !piano;
+    // Another page isn't written from the piano's notes: whichever was asked first, it has its own.
+    if (piano && notes === piano && !whole && !stemLines) return true;
     if (lab.media.stems.status === "ready")
       return chosenOne()
         ? !whole
@@ -2251,6 +2279,7 @@
   /** Nothing is written yet. `place`: and the musician is back at the start, on the chords. */
   function reset(place = true) {
     analysis = map = notes = lines = stemLines = whole = score = shown = null;
+    piano = null;
     single = false;
     namedHeard = namedFailed = "";
     partLevels = {};
@@ -2297,6 +2326,7 @@
       title: title().slice(0, 200),
       // Not while the question is open: only an answer may send the song to be written.
       write: !asking && !askOpen && !(band && !maySend),
+      ...(pianoPage() && pianoAsked ? { instruments: [PIANO] } : {}),
       written: pitched(),
       ...(band && maySend ? { instruments: band } : {}),
       ...(MODELS.length ? { models: chosenModels() } : {}),
@@ -2333,6 +2363,12 @@
    */
   function takeKept() {
     if (!canName || !state.kept) return false;
+    if (state.kept.instruments.join() === PIANO) {
+      // The piano they had sent: its page, as they left it.
+      if (!canPiano() || !pianoPage()) return false;
+      askedSongs.add(current);
+      return (pianoAsked = true);
+    }
     for (const [id] of INSTRUMENTS)
       $(`heard-${id}`).checked = state.kept.instruments.includes(id);
     askedSongs.add(current);
@@ -2535,11 +2571,45 @@
     return true;
   }
 
+  /** The Piano page from the service, once they pressed for it: true when it is, false to go the usual way. */
+  async function hearPiano(to, late, at, troubles) {
+    progress(at(0), `Writing down the piano (Dettato)…${mayLeave()}`);
+    try {
+      const heard = await lab.media.transcribe({
+        from: 0,
+        to,
+        instruments: [PIANO],
+      });
+      if (late()) return true;
+      if (!heard.notes.length)
+        throw new Error("No piano was heard in this recording.");
+      piano = heard.notes;
+      pianoBeats = heard.grid || { beats: [], downbeats: [] };
+      notes = piano;
+      lines = null;
+      return true;
+    } catch (error) {
+      if (late()) return true;
+      // Asked again only by another press.
+      pianoAsked = false;
+      partsTrouble = `${message(error, "The notes service couldn't write it.")} The piano is written the usual way instead.`;
+      troubles.push(partsTrouble);
+      return false;
+    }
+  }
+
   /** The notes: the whole song in one go, or each separated part on its own. `base`: how far the bar is. */
   async function hearNotes(to, late, base, troubles = []) {
     const at = (fraction) => base + (1 - base) * fraction;
     const step = (from, share, text) => (f) =>
       late() || progress(at(from + share * f), text);
+    if (
+      pianoPage() &&
+      pianoAsked &&
+      (piano || (await hearPiano(to, late, at, troubles)))
+    )
+      return;
+    if (late()) return;
     // The instruments named: MuScriptor writes the band apart, separated or not (no separation needed).
     let band = chosenOne() ? null : namedBand();
     if (band && !maySend) {
@@ -2712,9 +2782,14 @@
       },
     });
   }
-  $("again").addEventListener("click", () => listen());
+  $("again").addEventListener("click", () => {
+    // Sent again only from the page it is for.
+    pianoAsked &&= pianoPage();
+    listen();
+  });
   $("cancel").addEventListener("click", () => {
     stopListening();
+    pianoAsked &&= !!piano;
     stopped = true;
     $("wait").hidden = true;
     settle(
@@ -2754,6 +2829,9 @@
     if (stemmed) {
       notes = [...stemLines.melody, ...stemLines.bass];
       lines = null;
+    } else if (pianoPage() && piano) {
+      notes = piano;
+      lines = null;
     } else if (whole) {
       notes = whole.notes;
       lines = whole.lines;
@@ -2790,6 +2868,15 @@
           : {}),
       ...(beats ? { meter: { beats, beatType } } : {}),
       ...(fix.shift ? { shift: fix.shift } : {}),
+      // A pianist pushes and pulls the beat: it is read from the notes and what the service heard.
+      ...(pianoWritten()
+        ? {
+            piano: {
+              beats: pianoBeats.beats,
+              downbeats: pianoBeats.downbeats,
+            },
+          }
+        : {}),
       // `struck`: the notes whose attacks are sure, for writing each strum (apps from before it send none).
       ...(lines
         ? {
@@ -2835,7 +2922,7 @@
     // The two staves, by the names they have on the page: as written (an older SDK says nothing: as asked).
     const as = (written && written.layout) || laid;
     $("strums-choice").hidden = as !== "chords";
-    $("set-piano").hidden = !bandHeard();
+    $("set-piano").hidden = !pianoWritten() && !bandHeard();
     $("melody-name").textContent =
       as === "chords"
         ? "Upper staff"
@@ -3371,12 +3458,24 @@
     const performance = lab.notation.songPerformance(score);
     return performance ? { performance } : {};
   }
+  /**
+   * Play as the pianist played it, each note at its own moment and as long as it was held, not rounded to the page at one tempo.
+   * Settings has one steady tempo instead, for practising to the page.
+   */
+  function pianoPlayed() {
+    if (!pianoWritten() || !score || $("piano-play").value === "steady")
+      return {};
+    // The model hears a held note's end early: never shorter than the page has it.
+    const performance = lab.notation.songPerformance(score, { held: true });
+    return performance ? { performance } : {};
+  }
   /** The full score as written: the loop's bars round and round, or on from measure `from`. */
   function playScore(from = 1, countIn) {
     const loop = pageLoop();
     return $("sheet").play({
       rate: state.rate || 1,
       ...bandPlayed(),
+      ...pianoPlayed(),
       ...(loop
         ? { from: measureOf(loop[0]), to: measureOf(loop[1] - 1), loop: true }
         : from > 1
@@ -4552,6 +4651,39 @@
     typeof lab.media.saveStem === "function" &&
     Array.isArray(lab.media.stems.parts);
 
+  /**
+   * On the Piano page, in the place of the offer to separate: the recording written by the service, which hears a piano
+   * alone far better than the device does (tests/bench/specialists/README.md). True where it shows.
+   */
+  function drawPianoOffer() {
+    const here = !screen && view === "score" && pianoPage() && canPiano();
+    $("piano-offer").hidden = !here;
+    if (!here) return false;
+    const sending = pianoAsked && !piano && working;
+    $("piano-send").hidden = !!piano;
+    $("piano-send").disabled = sending;
+    $("piano-title").textContent = piano
+      ? "Written by the notes service"
+      : "More accurate piano notes";
+    $("piano-help").textContent = piano
+      ? "Notes by Dettato (kobimusic)." +
+        // About one page in five that seems sure is wrong too, and nothing measured tells which: so every page says to check.
+        (!pianoWritten() || !score
+          ? ""
+          : score.unsure
+            ? " The beat wasn't clear in this recording, so the time signature and bar lines may be wrong: Fix timing corrects them."
+            : " Check the time signature and bar lines by ear: Fix timing corrects them.")
+      : "For a piano playing alone. The recording is sent to Practice Lab's notes service, which deletes it when the job is done. " +
+        "Modal, the company whose computers it runs on, can hold a copy of the recording and the result for up to 7 days." +
+        mayLeave();
+    return true;
+  }
+  $("piano-send").addEventListener("click", () => {
+    if (!current || !canPiano() || piano) return;
+    pianoAsked = true;
+    listen(true);
+  });
+
   /** The offer to separate, above the full score and in Stems, until the song is separated. */
   function drawOffer() {
     const stems = lab.media.stems;
@@ -4559,9 +4691,11 @@
     const inStems = screen === "parts";
     const here = inStems || (!screen && view === "score");
     const canAsk = status === "ready-to-ask" || status === "asking";
+    const forPiano = drawPianoOffer();
     // In Stems the screen always says what it is and why it can't, when it can't (no service here).
     $("offer").hidden =
       !here ||
+      forPiano ||
       status === "ready" ||
       (status === "off" && !stems.message && !inStems);
     $("parts-ask").hidden = !canAsk;
@@ -4887,7 +5021,7 @@
     if (!next.playing && ahead) readAhead(false);
     if (id !== current && !next.recording) {
       current = id;
-      maySend = false;
+      maySend = pianoAsked = false;
       readAhead(false);
       choosing = false;
       $("title").value = (next.name || "Song")

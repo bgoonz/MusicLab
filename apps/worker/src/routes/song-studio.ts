@@ -11,9 +11,11 @@ import {
 } from "../song-studio/stems";
 import {
   notesHash,
+  notesId,
   notesReportOk,
   notesAgainToken,
   notesToken,
+  type NotesSong,
   type NotesWho,
 } from "../song-studio/notes";
 import type { Context, Hono } from "hono";
@@ -181,18 +183,28 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
 
   // Song Studio notes (notes.ts): whether the service writes the next song, a ticket to it, and its report.
   // Free for everyone, signed in or not, up to the month's budget; a refusal means the usual way, said plainly.
-  const notesWords = (perDay: number, code: string): string => {
+  const notesWords = (
+    perDay: number,
+    code: string,
+    song: NotesSong = "song",
+  ): string => {
+    const what =
+      song === "piano"
+        ? "Writing a piano more accurately"
+        : "Writing each instrument apart";
     switch (code) {
       case "notes_monthly":
-        return "Writing each instrument apart is used up for everyone this month.";
+        return `${what} is used up for everyone this month.`;
       case "notes_daily_all":
-        return "Writing each instrument apart is used up for now. Try again later.";
+        return `${what} is used up for now. Try again later.`;
       case "notes_network":
-        return "Your network has had as many songs written apart as it can in 24 hours. Try again later, or sign in.";
+        return `Your network has had as many songs written ${song === "piano" ? "by the notes service" : "apart"} as it can in 24 hours. Try again later, or sign in.`;
       case "notes_daily":
+        if (song === "piano")
+          return `The notes service writes ${perDay} songs a day for each person. Try again later.`;
         return `Each instrument can be written apart for ${perDay} songs a day. Try again later.`;
       default:
-        return "Writing each instrument apart isn't available right now.";
+        return `${what} isn't available right now.`;
     }
   };
   /** Who asks for notes: the account, or this browser and its network (keyed hashes); null without either. */
@@ -258,7 +270,14 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
       const { url, secret, uses, limits } = deps.notes;
       const input = (await c.req.json().catch(() => null)) as {
         device?: unknown;
+        piano?: unknown;
       } | null;
+      const song: NotesSong = input?.piano === true ? "piano" : "song";
+      if (song === "piano" && !limits.takesPiano)
+        return c.json(
+          { error: notesWords(0, "unavailable", song), code: "unavailable" },
+          404,
+        );
       const who = await notesWho(c, secret, input);
       if (!who)
         return c.json(
@@ -266,18 +285,18 @@ export function songStudioRoutes(app: Hono<Env>, ctx: AppContext) {
           400,
         );
       const at = now().getTime();
-      const nonce = newId();
-      const took = await uses.take(nonce, who, at, limits);
+      const nonce = notesId(song, newId());
+      const took = await uses.take(nonce, who, at, limits, song);
       if (took !== "ok")
         return c.json(
-          { error: notesWords(limits.perDay, took), code: took },
+          { error: notesWords(limits.perDay, took, song), code: took },
           429,
         );
       // `song`: what the app names to fetch the same notes again.
       return c.json({
         url,
         song: nonce,
-        ...(await notesToken(secret, at, nonce)),
+        ...(await notesToken(secret, at, nonce, song)),
       });
     },
   );

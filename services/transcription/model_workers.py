@@ -61,7 +61,7 @@ class Workers:
         self.of = {env: Worker(env, device) for env in PYTHON}
 
     def run(self, model: str, part: str, samples, rate: int) -> list:
-        return self.of["dettato" if model == "dettato" else "specialists"].ask(model, part, samples, rate)
+        return self.of["dettato" if model.startswith("dettato") else "specialists"].ask(model, part, samples, rate)
 
     def stop(self):
         for worker in self.of.values():
@@ -265,7 +265,7 @@ def data_only(torch, work):
         torch.load = load_any
 
 
-LOADERS = {"dettato": load_dettato, "transkun": load_transkun, "tsumugi": load_tsumugi, "guitar-fl": load_guitar_fl,
+LOADERS = {"dettato": load_dettato, "dettato-notes": load_dettato_notes, "transkun": load_transkun, "tsumugi": load_tsumugi, "guitar-fl": load_guitar_fl,
            "adtof": load_adtof}
 
 

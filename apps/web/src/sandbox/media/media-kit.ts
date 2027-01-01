@@ -7,7 +7,7 @@ import { askLocalModels, localPartsOrigin } from "../transcription/local-parts";
 
 export { MediaPanel } from "./MediaPanel";
 export { VideoPanel } from "./video/VideoPanel";
-export { createEars, sixParts } from "./song-work/ears";
+export { createEars, pianoAlone, sixParts } from "./song-work/ears";
 export { createSongFrame, onOpenSong, songToShow } from "./song-work/song-work";
 export { monoSamples } from "../transcription/transcribe";
 export {

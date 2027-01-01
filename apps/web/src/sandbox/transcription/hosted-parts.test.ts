@@ -99,6 +99,36 @@ describe("createHostedParts", () => {
     return { hear, asked, sent };
   }
 
+  it("sends a piano alone on a ticket for one", async () => {
+    const reply = {
+      notes: [
+        { midi: 60, time: 0.5, duration: 0.4, instrument: "acoustic_piano" },
+      ],
+      drums: [],
+      beats: [],
+    };
+    const { hear, asked, sent } = setup({
+      signedIn: true,
+      replies: [json(reply)],
+    });
+    const heard = await hear(samples, 22_050, {
+      from: 0,
+      to: 4,
+      instruments: ["acoustic_piano"],
+      piano: true,
+    });
+    expect(asked).toEqual([
+      { path: "/free/notes/ticket", body: { piano: true } },
+    ]);
+    expect(sent[0]!.url).toBe(
+      "https://notes.test/transcribe?instruments=acoustic_piano&piano=1",
+    );
+    expect(heard.parts).toMatchObject([
+      { instrument: "acoustic_piano", notes: [{ midi: 60, time: 0.5 }] },
+    ]);
+    expect(heard).toMatchObject({ drums: [], beats: [], meter: null });
+  });
+
   it("asks after a job kept from before a reload, with no new ticket and nothing sent", async () => {
     const jobs = new Map<string, string>();
     const never = new Promise<Response>(() => {});

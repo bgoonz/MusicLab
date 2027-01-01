@@ -26,6 +26,7 @@ Only the standard library is imported here at the top; torch and the model load 
 from __future__ import annotations
 
 import io
+import os
 import time
 
 MAX_SECONDS = 390.0
@@ -123,6 +124,29 @@ def beat_grid(model, audio):
         return detect_grid(model._load_wav(tensor, rate), 16000, device=device)
     except BeatDetectionError:
         return None
+
+
+beat_tracker = None
+
+
+def heard_beats(sound, rate: int, device: str = "cpu"):
+    """(beats, bar lines) in seconds, as Beat This! hears them in a piano alone: the app lays the beat by the notes and these. ([], [])
+    when it can't: a page without them is worse, not missing. BEATS_CHECKPOINT: its weights as a file, where there is no download."""
+    global beat_tracker
+    try:
+        if beat_tracker is None:
+            from beat_this.inference import Audio2Beats
+
+            beat_tracker = Audio2Beats(os.environ.get("BEATS_CHECKPOINT", "final0"), device=device, dbn=False)
+        return tuple([round(float(t), 3) for t in times] for times in beat_tracker(sound, rate))
+    except Exception as e:  # noqa: BLE001
+        print(f"notes: no beats for the piano: {e!r}", flush=True)
+        return [], []
+
+
+def piano_line(seconds: float, found: list, beats: list, secs: float, model: str = "dettato") -> str:
+    """What a press gave, for the log: never the recording's name."""
+    return f"notes: a piano of {seconds:.0f} s: {len(found)} notes ({model}), {len(beats)} beats, in {secs:.1f} s"
 
 
 def read_audio(wav_bytes: bytes):

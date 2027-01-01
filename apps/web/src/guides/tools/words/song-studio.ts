@@ -57,7 +57,7 @@ export default {
         },
         {
           name: "Written as",
-          text: "Tells the tool what kind of music it is: **One line: a voice, a tune**, **One instrument playing chords**, **Piano, two hands**, or **A band, or a singer with chords**. **Work it out** lets the tool decide. If a guitar alone comes out as a band, change it here.",
+          text: "Tells the tool what kind of music it is: **One line: a voice, a tune**, **One instrument playing chords**, **Piano, two hands**, or **A band, or a singer with chords**. **Work it out** lets the tool decide. If a guitar alone comes out as a band, change it here. For a piano alone, choose **Piano, two hands**. If the box **More accurate piano notes** is there, **Write it more accurately** sends the recording to a service that hears a piano better than your device can.",
         },
         {
           name: "Chords written",
@@ -220,7 +220,7 @@ export default {
     },
     {
       q: "Is my song uploaded?",
-      a: "Not when you just open it. The usual way works on your device. The song is sent only when you press a button to separate it, or name two or more instruments to have each written apart. What the service keeps, and for how long, is in the [privacy policy](/privacy).",
+      a: "Not when you just open it. The usual way works on your device. The song is sent only when you press a button to separate it, press **Write it more accurately** for a piano, or name two or more instruments to have each written apart. What the service keeps, and for how long, is in the [privacy policy](/privacy).",
     },
     {
       q: "Can I leave the page while it works?",

@@ -8,7 +8,8 @@ and one ticket, about a quarter more GPU time than the whole song. A service fro
 back into the song and writes the instruments named, as for any song. It can also come as its six parts
 (`parts=bass|vocals|guitar|piano|rest|drums`), for a model for each part (part_models.py, AUTO: Dettato and Tsumugi beside
 MuScriptor, each on a GPU of its own, `Dettato` and `Tsumugi` below); the app sends those only once the Worker says so
-(NOTES_PARTS). Two parts, as the separation service has
+(NOTES_PARTS). A piano playing alone (`piano=1`) is written by Dettato alone, on a ticket that says so and counts as less of the
+budget (NOTES_PIANO). Two parts, as the separation service has
 (services/stems/app.py), so nothing reaches the paid GPU that isn't a real, counted song:
 
 - `notes_web`, the front door, on a small CPU: answers the browser's CORS preflight, checks the ticket's signature
@@ -66,6 +67,7 @@ MAX_SECONDS = notes.MAX_SECONDS
 MAX_BYTES = 72 * 1024 * 1024
 PARTS_MAX_BYTES = 110 * 1024 * 1024
 PARTS = "|".join(part_models.STEMS)
+PIANO = "acoustic_piano"
 # The most a job may take on the GPU: a 6.5-minute song is about 2 minutes of work.
 JOB_SECONDS = 600
 # The cheapest of those measured (README.md). The weights stay in MuScriptor's own precision: in float16 on this GPU it wrote
@@ -110,11 +112,16 @@ dettato_image = (
     # Asked for by name, not by revision, so the cache is told which one "main" is.
     dettato_image.run_commands(
         "for m in /models/hub/models--*; do mkdir -p $m/refs && ls $m/snapshots | tr -d '\\n' > $m/refs/main; done")
-    .env({"HF_HUB_CACHE": "/models/hub", "HF_HUB_OFFLINE": "1"})
+    # Beat This! (MIT) for a piano's beats: the checkpoint MuScriptor uses, from the same place.
+    .pip_install("beat_this==1.1.0", "torchaudio==2.8.0")
+    .run_commands("hf download MuScriptor/assets beat_this-final0.ckpt --revision d5a717bd2adc31ff3c552f85f7293e6781bfbdde --local-dir /models/beats")
+    .env({"HF_HUB_CACHE": "/models/hub", "HF_HUB_OFFLINE": "1", "BEATS_CHECKPOINT": "/models/beats/beat_this-final0.ckpt"})
+    .pip_install("httpx")  # a piano's report to the Worker (tell_worker)
     .add_local_python_source("notes", "part_models", "model_workers")
 )
-# Tsumugi (MIT): its code at the commit measured, with its licence file, and its three checkpoints, checked by their sums.
+# Tsumugi (MIT): its code at the commit measured, with its licence file, and its four checkpoints, checked by their sums.
 TSUMUGI = {"bass_v2": "807eedb409c77a710357d57c9e47d17821c4518db3b09c78d8dabd205a2b604a",
+           "guitar_v1_5": "59c8335517d1faf7d735fef29e061181d87b96385f2e9a08332791e2b64affd4",
            "other_v1_5": "e836d5b30a29ad2301726aedb9ae348db927fbb4813359cdfb2e304ba3084501",
            "drums_v1_5": "65138ad1dd919f33fb0ce56e54c0c23c87deaad6511132d69137cf4901ee9319"}
 tsumugi_image = (
@@ -155,7 +162,8 @@ def signed_report(nonce: str, ok: bool, key: str, now: float):
 def ticket_nonce(token: str, key: str, now: float, use: str = None):
     """`<body>.<mac>`: body is base64url JSON { v, exp, nonce }, mac is HMAC-SHA256 of the body text.
     The ticket's nonce when the signature is right and it hasn't expired, else None. A ticket for fetching notes again
-    says so (`use: "again"`): it starts no song, and a song's ticket fetches nothing again."""
+    says so (`use: "again"`): it starts no song, and a song's ticket fetches nothing again. A piano's says "piano": it is
+    counted as less than a song, so it starts nothing else."""
     try:
         body, mac = token.split(".")
         want = hmac.new(key.encode(), body.encode(), hashlib.sha256).digest()
@@ -258,9 +266,28 @@ def written(run, jobs: list, rate: int) -> dict:
     return out
 
 
-@app.cls(image=dettato_image, max_containers=6, **OTHERS)
+async def finished(nonce: str, work) -> None:
+    """A song for the front door: what `work` (a function, on a thread) gives left as its answer, and the Worker told how it ended."""
+    status, body = 500, "The notes couldn't be written down. Try again in a minute."
+    try:
+        status, body = await asyncio.to_thread(work)
+    except Exception as e:  # noqa: BLE001
+        print(f"notes: job failed: {e!r}")
+    finally:
+        try:
+            await keep_answer(nonce, status, body)
+        except Exception as e:  # noqa: BLE001
+            status = 500
+            print(f"notes: an answer couldn't be kept: {type(e).__name__}")
+        key = notes_key(os.environ["STEMS_SECRET"])
+        # A song that came back without a note doesn't count against the person who sent it.
+        wrote = status == 200 and bool(body["notes"] or body["drums"])
+        await tell_worker(nonce, wrote, key, os.environ.get("NOTES_REPORT_URL", REPORT_URL))
+
+
+@app.cls(image=dettato_image, max_containers=6, secrets=[SECRET], **OTHERS)
 class Dettato:
-    """A part of a song to notes. Its guitar and its voice are two calls, so two of these run at once."""
+    """A part of a song to notes. Its guitar and its voice are two calls, so two of these run at once. And a piano alone, whole."""
 
     model = None
 
@@ -269,10 +296,31 @@ class Dettato:
         self.model = self.model or model_workers.load_dettato_notes("cuda")  # here, so that failing to load is an answer at once
         return written(self.model, jobs, rate)
 
+    @modal.method()
+    def piano(self, data: bytes):
+        """(200, the answer) or (status, sentence to show) for a recording of a piano alone, with the beats heard in it."""
+        t0 = time.time()
+        try:
+            sound, rate = notes.read_wav(data)
+        except ValueError as e:
+            return 415, str(e)
+        self.model = self.model or model_workers.load_dettato_notes("cuda")
+        found = [{**n, "instrument": PIANO} for n in self.model(sound, rate, "piano")]
+        beats, downbeats = notes.heard_beats(sound, rate, "cuda")
+        seconds = len(sound) / rate
+        print(notes.piano_line(seconds, found, beats, time.time() - t0))
+        return 200, {"engine": "dettato", "instruments": [PIANO], "notes": found, "drums": [], "beats": beats, "downbeats": downbeats,
+                     "meter": None, "seconds": round(seconds, 2), "secs": round(time.time() - t0, 1)}
+
+    @modal.method()
+    async def piano_job(self, data: bytes, nonce: str):
+        """A piano for the front door."""
+        await finished(nonce, lambda: self.piano.local(data))
+
 
 @app.cls(image=tsumugi_image, max_containers=3, **OTHERS)
 class Tsumugi:
-    """A song's keys, tune and bass to notes, one after another (and its drums, should Auto ask for them again)."""
+    """A song's keys, tune and bass to notes, one after another, and its guitar to check Dettato's (and its drums, should Auto ask for them again)."""
 
     model = None
 
@@ -383,23 +431,8 @@ class Notes:
     @modal.method()
     async def job(self, data: bytes, instruments: list, nonce: str, job: str, takes: list | None = None,
                   parts: bool = False):
-        """A song for the front door: its answer left in `answers`, and the Worker told how it ended."""
-        status, body = 500, "The notes couldn't be written down. Try again in a minute."
-        try:
-            status, body = await asyncio.to_thread(self.run.local, data, instruments, takes, parts)
-        except Exception as e:  # noqa: BLE001
-            print(f"notes: job failed: {e!r}")
-        finally:
-            del data
-            try:
-                await keep_answer(nonce, status, body)
-            except Exception as e:  # noqa: BLE001
-                status = 500
-                print(f"notes: an answer couldn't be kept: {type(e).__name__}")
-            key = notes_key(os.environ["STEMS_SECRET"])
-            # A song that came back without a note doesn't count against the person who sent it.
-            wrote = status == 200 and bool(body["notes"] or body["drums"])
-            await tell_worker(nonce, wrote, key, os.environ.get("NOTES_REPORT_URL", REPORT_URL))
+        """A song for the front door."""
+        await finished(nonce, lambda: self.run.local(data, instruments, takes, parts))
 
 
 @app.function(
@@ -439,13 +472,16 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
     @api.post("/transcribe")
     async def transcribe(request: Request):
         token = request.headers.get("authorization", "").removeprefix("Bearer ")
-        nonce = ticket_nonce(token, key, time.time())
+        piano = request.query_params.get("piano", "") == "1"
+        nonce = ticket_nonce(token, key, time.time(), "piano" if piano else None)
         if nonce is None:
             raise HTTPException(401, "This ticket is not valid any more.")
         instruments = instrument_list(request.query_params.get("instruments", ""))
         takes = notes.parse_takes(request.query_params.get("takes", ""))
         named = request.query_params.get("parts", "")
         if instruments is None or takes is None or (named and (named != PARTS or takes or not instruments)):
+            raise HTTPException(400, "Those aren't instruments this can write.")
+        if piano and (instruments != [PIANO] or takes or named):
             raise HTTPException(400, "Those aren't instruments this can write.")
         try:
             declared = int(request.headers.get("content-length", "0"))
@@ -472,7 +508,10 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
                 raise HTTPException(413, "Songs up to six and a half minutes can be written down this way.")
             job = secrets.token_urlsafe(18)
             await answers.put.aio(job, nonce)
-            await Notes().job.spawn.aio(data, instruments, nonce, job, takes, bool(named))
+            if piano:
+                await Dettato().piano_job.spawn.aio(data, nonce)
+            else:
+                await Notes().job.spawn.aio(data, instruments, nonce, job, takes, bool(named))
             started = True
             del data
         finally:
@@ -523,11 +562,21 @@ def notes_web():  # the name makes the address (…-notes-notes-web…) the Work
 
 @app.local_entrypoint()
 def bench(path: str, instruments: str = "", gpu: str = GPU, dtype: str = "", takes: str = "",
-          six: bool = False, without: str = "", out: str = ""):
+          six: bool = False, without: str = "", out: str = "", piano: bool = False):
     """One recording through the GPU, timed (for the cost per song; no ticket, no front door). `--takes
     electric_bass|electric_piano|drums` with a WAV of a channel per part: a separated song. `--six` with a WAV of the six
     parts (part_models.STEMS): a model for each; `--without tsumugi` leaves that one out, for MuScriptor to write its parts.
-    `--out answer.json` keeps the answer."""
+    `--out answer.json` keeps the answer. `--piano`: a piano alone, by Dettato; `path` can be several recordings with commas between."""
+    if piano:
+        for one in path.split(","):
+            t0 = time.time()
+            status, answer = Dettato().piano.remote(open(one, "rb").read())
+            print(one, status, answer if status != 200 else f"{answer['seconds']:.0f} s of audio, {answer['secs']} s of work, "
+                  f"call {time.time() - t0:.1f} s, {len(answer['notes'])} notes")
+            if out:
+                with open(f"{out}/{os.path.basename(one)}.json", "w") as f:
+                    json.dump(answer, f)
+        return
     data = open(path, "rb").read()
     names = [n for n in instruments.split(",") if n]
     parts = notes.parse_takes(takes)

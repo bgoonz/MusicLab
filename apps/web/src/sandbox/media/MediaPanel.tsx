@@ -1394,7 +1394,7 @@ export function MediaPanel({
         <p className={c("muted small")}>
           {offersStems
             ? t(
-                "The file stays on this device and plays here, unless you ask to separate its instruments or to write each one apart: then it is sent to Practice Lab's service for that. The tool only sees where it's playing.",
+                "The file stays on this device and plays here, unless you ask to separate its instruments, to write each one apart, or to write a piano more accurately: then it is sent to Practice Lab's service for that. The tool only sees where it's playing.",
               )
             : t(
                 "The file stays on this device and plays here; the tool only sees where it's playing.",

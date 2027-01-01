@@ -24,6 +24,9 @@ export const FIXED_SETTINGS = {
   // 12 is 166 a month and 16 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is about
   // 10.7 cents, and the guitar's check adds about 0.3, so 166 of them stay under $20 (docs/plans/songs-and-scores/song-studio-transcription.md).
   NOTES_PARTS_COST: "12",
+  // The same for a piano playing alone (NOTES_PIANO), which Dettato writes by itself. Twelve recordings,
+  // 18 minutes in all, were billed 6.8 cents on 31 December 2026: about 2 cents for 5 minutes, and under 3 for the longest.
+  NOTES_PIANO_COST: "3",
 
   // Held from the free budget while a build runs; the real cost is charged when it ends. A first Opus build
   // measured $0.66 on 2026-11-30, so this holds a little more than that.

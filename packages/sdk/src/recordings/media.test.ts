@@ -70,9 +70,14 @@ describe("lab.media", () => {
     expect(api.notesBy).toBe("MuScriptor (Kyutai, Mirelo)");
     emit({ kind: "media-parts", notesBy: "MuScriptor and Dettato" });
     expect(api.notesBy).toBe("MuScriptor and Dettato");
+    // A piano alone only once the app says that too.
+    expect(api.canHearPiano).toBe(false);
+    emit({ kind: "media-parts", piano: true });
+    expect(api.canHearPiano).toBe(true);
     const barred = setup<ReturnType<typeof createMedia>>(createMedia, false);
-    barred.emit({ kind: "media-parts" });
+    barred.emit({ kind: "media-parts", piano: true });
     expect(barred.api.canHearParts).toBe(false);
+    expect(barred.api.canHearPiano).toBe(false);
   });
 
   it("keeps the player's state and peaks, and tells listeners", () => {

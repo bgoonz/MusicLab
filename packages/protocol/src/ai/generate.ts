@@ -365,9 +365,10 @@ export interface FreeOffer {
   /**
    * Song Studio can have MuScriptor write each instrument the musician names (20 December 2026): free for
    * everyone up to a monthly budget, `perDay` songs a day each. Absent: songs are written the usual way. `parts`: the
-   * service takes a separated song as its six parts, a model for each.
+   * service takes a separated song as its six parts, a model for each. `piano`: it writes a piano playing alone, better than
+   * the device can.
    */
-  notes?: { perDay: number; parts?: boolean };
+  notes?: { perDay: number; parts?: boolean; piano?: boolean };
   /**
    * The monthly pool of free builds is switched on: anyone may build, signed in or not, up to `perDay` a day while
    * it lasts. The same whether or not it has money now, which POST /free/pool says.

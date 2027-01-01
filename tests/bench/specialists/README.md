@@ -71,6 +71,42 @@ another by ear (0.666, 0.764 and 0.893 on the same songs):
 - Comparing the notes with the separated sound (its pitches and attacks) picked worse than Auto on the real songs, so it isn't used.
 - The weights were chosen on these same songs. On the real ones the first of ten is no better than Auto: the gain is in hearing ten.
 
+### A piano alone (31 December 2026)
+
+Bryan's question: use Transkun for acoustic piano? Two tests, note F1 (starts within 50 ms), and starts with ends.
+
+**A piano alone, the whole recording:** 12 of the [Vienna 4x22 Piano Corpus](https://repo.mdw.ac.at/projects/IWK/the_vienna_4x22_piano_corpus/index.html) (W. Goebl, CC BY 4.0): Chopin, Mozart and Schubert on a real Bösendorfer
+that recorded each key; pianists 1, 8 and 15 of each piece, chosen before any result. None of the models names it among its training music. The MIDI's clock was lined up by one shift and one rate a recording (left over: 8 to 10 ms).
+
+| Writes the piano                                        | Starts    | Starts and ends (key lifted) | Notes written that are right |
+| ------------------------------------------------------- | --------- | ---------------------------- | ---------------------------- |
+| The Piano page today: Basic Pitch on the device, joined | 0.63      | 0.14                         | 69 %                         |
+| Tsumugi                                                 | 0.93      | 0.16                         | 89 %                         |
+| **Dettato** (on the service already)                    | **0.985** | 0.40                         | 99 %                         |
+| Transkun                                                | 0.990     | 0.60                         | 99 %                         |
+
+Dettato as the service runs it, without naming instruments, on Modal: 0.986 and 0.40 on the same 12 recordings (31 December).
+Transkun less Dettato: +0.005 (+0.002 to +0.008) for starts, +0.20 (+0.11 to +0.29) with ends. Where the pedal is known (6 recordings) and a note ends when the pedal lets go, ends are 0.56 for Tsumugi, 0.41 Transkun, 0.23 Dettato.
+
+**A piano in a song,** its separated part, the nine bench songs with only an acoustic piano for keys: starts 0.90 Transkun, 0.88 Tsumugi, 0.90 Dettato; with ends 0.46, 0.69, 0.74. The four real ones are RWC, which Tsumugi learned
+from; on the five rendered ones Transkun is 0.03 better than Tsumugi (0.00 to +0.06). So Transkun isn't worth its place in a song.
+
+- **Four classical excerpts, one piano, one room:** not pop, not an upright on a phone. The written page was not compared, nor anything listened to.
+
+### A second model for the guitar (31 December 2026)
+
+Most wrong notes on a band's page are the guitar's: 67 % of them, and the commonest is an octave of a true one. So a note of Dettato's stays only when another model starts the same pitch within 50 ms. The
+rule was found on seconds 60 to 135 of the 11 RWC songs with a singer, written down, and then tried on seconds 135 to 185: other music, the same bands. Per 100 true notes of the whole page:
+
+| Who must agree                                         | Found        | Wrong        | Page F1             | Songs better, worse | Cost a song     |
+| ------------------------------------------------------ | ------------ | ------------ | ------------------- | ------------------- | --------------- |
+| Tsumugi alone                                          | 60.5 to 56.5 | 42.4 to 29.4 | +1.1 (+0.1 to +2.1) | 7, 3                | about 0.2 cents |
+| **Tsumugi, or MuScriptor's hearing of the whole song** | 60.5 to 58.9 | 42.4 to 32.7 | +1.8 (+1.0 to +2.7) | 10, 1               | the same        |
+| Tsumugi, or MuScriptor on the guitar's part            | 60.5 to 59.3 | 42.4 to 33.7 | +1.8 (+1.0 to +2.7) | 10, 0               | about 1.5 more  |
+
+MuScriptor hears the whole song anyway, for the voice, so the second is the one used, only where a singer is named. Ten made tunes: level. A guitar alone (24 GuitarSet takes, Tsumugi only): +1.3, but -1.7 to
++3.7, so it isn't used there. The costs are worked out from the timings below, not billed.
+
 ### What the numbers can't show
 
 - **The recommended setup was put together after seeing the results.** The fair test, where each song's models are chosen on the

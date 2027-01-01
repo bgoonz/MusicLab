@@ -46,7 +46,13 @@ export interface PartsRange {
   six?: readonly Float32Array[];
   /** With `six`: the parts not left on Auto. */
   models?: MediaModelChoice;
+  /** The recording is a piano alone (isPianoAlone), written by the model that writes one best. */
+  piano?: boolean;
 }
+
+/** What a tool names for a piano playing alone: nothing else, in a recording of nothing else. */
+export const isPianoAlone = (instruments: readonly string[]) =>
+  instruments.length === 1 && instruments[0] === "acoustic_piano";
 
 /** The six parts, in the order they are sent (services/transcription/part_models.py, STEMS). */
 export const STEMS_SENT = [
@@ -59,6 +65,7 @@ export const STEMS_SENT = [
 ] as const;
 
 let models: readonly MediaPartModels[] = [];
+let piano = false;
 let asking: Promise<void> | null = null;
 /** The models the server at `origin` offers for each part (its --trial): asked once a page, again if it was down. */
 export function askLocalModels(
@@ -67,7 +74,8 @@ export function askLocalModels(
 ): Promise<void> {
   asking ??= send(`${origin}/health`)
     .then((r) => r.json())
-    .then((health: { choices?: unknown } | null) => {
+    .then((health: { choices?: unknown; piano?: unknown } | null) => {
+      piano = health?.piano === true;
       const offered = MediaModelsSchema.safeParse(health?.choices);
       models = offered.success ? offered.data : [];
     })
@@ -78,6 +86,8 @@ export function askLocalModels(
 }
 /** What it answered: empty until then, and where it offers no choice. */
 export const localModels = () => models;
+/** Whether it writes a piano alone (its --trial): no until it has answered. */
+export const localPiano = () => piano;
 
 /** What the private model answers, in the file's timeline. */
 export interface HeardParts {
@@ -156,11 +166,12 @@ export interface Take {
  */
 export function partsQuery(
   named: readonly MediaPartInstrument[],
-  { six, takes }: Pick<PartsRange, "six" | "takes"> = {},
+  { six, takes, piano }: Pick<PartsRange, "six" | "takes" | "piano"> = {},
 ): string {
   const query = new URLSearchParams();
   if (named.length) query.set("instruments", named.join(","));
-  if (six) query.set("parts", STEMS_SENT.join("|"));
+  if (piano) query.set("piano", "1");
+  else if (six) query.set("parts", STEMS_SENT.join("|"));
   else if (takes?.length)
     query.set(
       "takes",

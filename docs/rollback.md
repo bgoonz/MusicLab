@@ -69,9 +69,20 @@ steady tempo, as before 31 December. One musician can choose that at once: Setti
 <a id="notes-per-person"></a>**Song Studio, songs written apart per person: back to 15 a day, and 30 for a signed-out network.** Set `NOTES_PER_DAY = "15"` and `NOTES_NETWORK_DAILY = "30"` in
 `apps/worker/wrangler.toml` and land part worker; in a hurry, the same two variables in the Cloudflare dashboard, then the same lines soon. Bryan lowered them to 4 and 8 on 31 December, because one person could use up everyone's 18 songs a
 day. The code reads the number for its message, so no text changes. No data to undo.
+<a id="guitar-check"></a>**Song Studio, the guitar checked by a second model: off.** Set `CHECKS = {}` in `services/transcription/part_models.py` and deploy the notes service (Bryan's yes). The guitar is then
+Dettato's, whole, as before. Nothing else changes and there is no data to undo. `NOTES_PARTS_COST` can stay at 12, or go back to 11 after that with part worker.
+
+<a id="no-tsumugi"></a>**Song Studio, Tsumugi taken out altogether.** Set `NOTES_PARTS_COST` to 14 in `apps/worker/src/settings.ts` and land part worker (142 songs a month; an estimate: Dettato then needs two machines more,
+about 3 cents for the longest song, so time one with `bench --six` first). Then set `TSUMUGI_USED = False` in `services/transcription/part_models.py` and deploy the notes service (Bryan's yes). Dettato writes the
+keys and the tune, MuScriptor the bass, and the guitar isn't checked. Its weights stay in an image nothing starts; take the `Tsumugi` class out of `app.py` later. No data to undo.
+
+<a id="notes-piano"></a>**Song Studio, a piano alone written by Dettato: off.** Set `NOTES_PIANO = "0"` in `apps/worker/wrangler.toml` and land part worker; in a hurry, the same in the
+Cloudflare dashboard. The Piano page then shows no press and is written on the device, as before. No data to undo; do this before going back to an older notes service.
+**A Worker from before pianos counts each one of the last 30 days as a whole song** (4 times its share), so many pianos can use up everyone's month: after going back that far, look at the count, and raise `NOTES_MONTHLY_MAX` only as far as the bill allows.
+The service before pianos is **v4** (`7973229e6`, next paragraph): with the switch off it does all the app asks.
 
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
-with the models is v3 (31 December, 17:12 UTC, `e6db4d70`), also the one to go back to from the version that keeps finished notes 10 minutes (the app then can't fetch them again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
+out now is **v4** (31 December, 20:07 UTC, `7973229e6`), which keeps finished notes 10 minutes; go back from it to **v3** (31 December, 17:12 UTC, `e6db4d70`), the first with the models (the app then can't fetch notes again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
 
 ```bash
 git worktree add --detach .claude/worktrees/notes-rollback f171c4d

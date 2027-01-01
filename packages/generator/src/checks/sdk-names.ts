@@ -115,6 +115,7 @@ export const SDK_NAMESPACES: Readonly<Record<string, readonly string[] | "*">> =
       "canAnalyze",
       "canCarryOn",
       "canHearParts",
+      "canHearPiano",
       "canOpen",
       "canOpenLink",
       "cancelAnalysis",

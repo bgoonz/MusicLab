@@ -102,6 +102,8 @@ export interface SongScore {
    * part, else the first treble one.
    */
   lead?: ScoreNote[];
+  /** A piano alone (`ScoreOptions.piano`) whose beat wasn't clear: the time signature and bar lines are a guess. */
+  unsure?: boolean;
   /** Eighths are swung: written straight, with a swing mark. */
   swing?: boolean;
   /** Sixteenths are swung (the second of each pair late): written straight, with a mark that says so. */

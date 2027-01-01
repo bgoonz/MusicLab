@@ -309,6 +309,8 @@ export interface SandboxOptions {
   mediaModels?: () => readonly MediaPartModels[];
   /** With partsMedia: who writes the notes, when it isn't MuScriptor alone (hosted-parts.ts, NOTES_BY). */
   mediaNotesBy?: () => string | null;
+  /** With partsMedia: a piano playing alone is written too, better than on the device (media/song-work/ears.ts). */
+  mediaPiano?: () => boolean;
   /** lab.media.carryOn: what the app finishes with the open song once the page is left (media/song-work). */
   carryOn?: (plan: CarryOn | null) => void;
   /**
@@ -614,6 +616,7 @@ export class SandboxController {
             ...(this.#options.mediaNotesBy?.()
               ? { mediaNotesBy: this.#options.mediaNotesBy()! }
               : {}),
+            ...(this.#options.mediaPiano?.() ? { mediaPiano: true } : {}),
           }
         : {}),
       ...(this.#options.carryOn ? { mediaCarryOn: true } : {}),
@@ -783,7 +786,11 @@ export class SandboxController {
     const notesBy = this.#options.mediaNotesBy?.();
     this.#post({
       type: "input",
-      event: { kind: "media-parts", ...(notesBy ? { notesBy } : {}) },
+      event: {
+        kind: "media-parts",
+        ...(notesBy ? { notesBy } : {}),
+        ...(this.#options.mediaPiano?.() ? { piano: true } : {}),
+      },
     });
   }
 
