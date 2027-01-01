@@ -63,9 +63,12 @@ variable in the Cloudflare dashboard, then the same line soon). Opus 5.5 writes 
 `NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
 
+<a id="guitar-check"></a>**Song Studio, the guitar checked by a second model: off.** Set `CHECKS = {}` in `services/transcription/part_models.py` and deploy the notes service (Bryan's yes). The guitar is then
+Dettato's, whole, as before. Nothing else changes and there is no data to undo. `NOTES_PARTS_COST` can stay at 12, or go back to 11 after that with part worker.
+
 <a id="notes-piano"></a>**Song Studio, a piano alone written by Dettato: off.** Set `NOTES_PIANO = "0"` in `apps/worker/wrangler.toml` and land part worker; in a hurry, the same in the
 Cloudflare dashboard. The Piano page then shows no press and is written on the device, as before. No data to undo; do this before going back to an older notes service.
-**A Worker from before pianos counts each one of the last 30 days as a whole song** (3.7 times its share), so many pianos can use up everyone's month: after going back that far, look at the count, and raise `NOTES_MONTHLY_MAX` only as far as the bill allows.
+**A Worker from before pianos counts each one of the last 30 days as a whole song** (4 times its share), so many pianos can use up everyone's month: after going back that far, look at the count, and raise `NOTES_MONTHLY_MAX` only as far as the bill allows.
 The service before pianos is **v4** (`7973229e6`, next paragraph): with the switch off it does all the app asks.
 
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version

@@ -34,6 +34,10 @@ AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voic
     "drums": MUSCRIPTOR,
 }
 SILENT = {"voice": "dettato"}  # who writes a part that Auto's model left empty
+# Auto's part is checked by a second model (31 December 2026, Bryan's yes): `checked` below. {} turns it off.
+CHECKS = {"guitar": "tsumugi"}
+AGREES = 0.05  # seconds between two models' starts of one note
+LEAST = 0.5  # of a part's notes must stand, or the two heard different things and all of them stay (75 % and more on the bench)
 NAMES = {"dettato": "Dettato", MUSCRIPTOR: "MuScriptor", WHOLE: "MuScriptor, whole song", "transkun": "Transkun",
          "tsumugi": "Tsumugi", "guitar-fl": "Guitar-FL", "adtof": "ADTOF"}
 # What each is good at, as Song Studio's settings say it. The first is Auto's.
@@ -170,6 +174,16 @@ def join(base: dict, models: dict, heard: dict, by: dict) -> dict:
             "drums": heard["drums"] if "drums" in heard else base["drums"] if models.get("drums") == MUSCRIPTOR else []}
 
 
+def checked(notes: list, *others: list) -> list:
+    """A part's notes that another model wrote too: the same pitch, starting within AGREES. `others`: [(midi, start)] from each.
+    On 11 band recordings with a singer, other passages than it was found on: 33 wrong notes on the page for every 100 true ones,
+    not 42, and 1.6 true ones lost (tests/bench/specialists/README.md, A second model for the guitar)."""
+    starts = {}
+    for midi, start in itertools.chain(*others):
+        starts.setdefault(midi, []).append(start)
+    return [n for n in notes if any(abs(start - n["time"]) < AGREES for start in starts.get(n["midi"], ()))]
+
+
 def same(a: list, b: list) -> bool:
     """Two writings nobody can tell apart: the same notes (or drum hits), each within 10 ms. MuScriptor's come a few
     milliseconds earlier or later with what else it writes."""
@@ -254,6 +268,7 @@ class Song:
         self.all_takes = False
         self.began = None  # when `meanwhile` did, so the answer's `secs` has that work too
         self.on_voice = lambda: None  # called once MuScriptor has heard a singer in the whole song
+        self.whole = []  # (pitch, start) of the other instruments in MuScriptor's hearing of the whole song, for `check`
         self.answers = {}
         if not keep:  # the service keeps nothing of a song once it is answered
             return
@@ -305,17 +320,44 @@ class Song:
                     told.append(self.on_voice())
 
             mono = np.ascontiguousarray(self.sound(list(STEMS)), dtype="float32")
-            starts, sung, told = {}, [], []
+            starts, sung, told, played = {}, [], [], []
             for e in self.notes.hear(self.model, mono, self.rate, self.instruments, heard):
                 if isinstance(e, NoteStartEvent):
                     starts[e.index] = e
+                    if e.instrument != "drums":
+                        played.append((int(e.pitch), e.start_time))
                 elif isinstance(e, NoteEndEvent) and starts[e.start_event_index].instrument == "voice":
                     s = starts[e.start_event_index]
                     sung.append((int(s.pitch), s.start_time, e.end_time))
-            return sung
+            return sung, played
 
+        sung, played = self.once((WHOLE, "voice", *self.instruments), work)
+        self.whole = [(midi, max(0.0, start - delay)) for midi, start in played]
         return [{"midi": midi, "time": round(max(0.0, start - delay), 4), "duration": round(max(0.0, end - start), 4),
-                 "instrument": "voice"} for midi, start, end in self.once((WHOLE, "voice", *self.instruments), work)]
+                 "instrument": "voice"} for midi, start, end in sung]
+
+    def checks(self) -> dict:
+        """{part: the model that checks it}: Auto's parts in a song with a singer named, where MuScriptor's hearing of the whole song
+        is there as well. Without one the check isn't measured well enough (the bench's README), so those songs are as before."""
+        if AUTO["voice"] != WHOLE or "voice" not in self.by:
+            return {}
+        return {part: model for part, model in CHECKS.items() if part in self.by and model != AUTO[part]}
+
+    def check(self, part: str, found: list) -> list:
+        """Auto's notes of a part without those nobody else heard; all of them when the check can't be made."""
+        model, why = self.checks()[part], ""
+        try:
+            second = self.hear(model, part)
+            stand = checked(found, [(n["midi"], n["time"]) for n in second], self.whole)
+            if not second or not self.whole:
+                why = f"{NAMES[model] if not second else 'the whole song'} has no notes"
+            elif len(stand) < LEAST * len(found):
+                why = f"only {len(stand)} would stand"
+        except Exception as e:  # noqa: BLE001
+            why = repr(e)
+        print(f"{part}: all {len(found)} notes stay, not checked: {why}" if why else
+              f"{part}: {len(stand)} of {len(found)} notes stand, checked by {NAMES[model]} and the whole song", flush=True)
+        return found if why else stand
 
     def others(self) -> list:
         """[(model, part, its sound)] that Auto asks of the models beside MuScriptor, with the one that writes a voice MuScriptor
@@ -323,7 +365,7 @@ class Song:
         asked = {part: AUTO[part] for part in self.by if AUTO[part] not in (MUSCRIPTOR, WHOLE)}
         if AUTO["voice"] == WHOLE and "voice" in self.by:
             asked["voice"] = SILENT["voice"]
-        return [(model, part, self.sound(stems_of(part, self.by))) for part, model in asked.items()]
+        return [(model, part, self.sound(stems_of(part, self.by))) for part, model in [*asked.items(), *self.checks().items()]]
 
     def meanwhile(self) -> None:
         """What MuScriptor writes for Auto whatever the others answer, so it works while they do; `write` then has it. What fails
@@ -384,6 +426,10 @@ class Song:
                     heard["voice"], models["voice"] = self.hear(other, "voice"), other
                 except Exception as e:  # noqa: BLE001
                     print(f"{other} failed on voice too: {e!r}", flush=True)
+        for part in self.checks():
+            # Only what Auto's own model wrote: not a part that fell back, nor one the musician chose a model for.
+            if part in heard and models[part] == AUTO[part] and part not in (chosen or {}):
+                heard[part] = self.check(part, heard[part])
         if "drums" in heard:
             heard["drums"] = [{"drum": self.notes.DRUMS[n["midi"]], "time": n["time"], "strength": 1.0}
                               for n in sorted(heard["drums"], key=lambda n: n["time"]) if n["midi"] in self.notes.DRUMS]

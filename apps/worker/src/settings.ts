@@ -21,9 +21,9 @@ export const FIXED_SETTINGS = {
   INDEXNOW_KEY: "fa1fd02abd93888cd65b992868737663",
 
   // With a model for each part (NOTES_PARTS), how many of NOTES_MONTHLY_MAX's and NOTES_DAILY_MAX's songs each song counts as:
-  // 11 is 181 a month and 18 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is
-  // about 10.7 cents, so 181 of them stay under $20 (docs/plans/song-studio-transcription.md).
-  NOTES_PARTS_COST: "11",
+  // 12 is 166 a month and 16 a day. From Modal's bills of 31 December 2026 the dearest song (6.5 minutes, every part) is about
+  // 10.7 cents, and the guitar's check adds about 0.3, so 166 of them stay under $20 (docs/plans/song-studio-transcription.md).
+  NOTES_PARTS_COST: "12",
   // The same for a piano playing alone (NOTES_PIANO), which Dettato writes by itself. Twelve recordings,
   // 18 minutes in all, were billed 6.8 cents on 31 December 2026: about 2 cents for 5 minutes, and under 3 for the longest.
   NOTES_PIANO_COST: "3",

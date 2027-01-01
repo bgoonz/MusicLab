@@ -151,8 +151,9 @@ from muscriptor.events import NoteEndEvent, NoteStartEvent  # noqa: E402
 
 one = lambda midi, instrument=None: {"midi": midi, "time": 1.0, "duration": 0.5, "instrument": instrument}
 MIDI = {"electric_bass": 40, "electric_piano": 61, "voice": 70, "clean_electric_guitar": 55}
-WRITES = {("Dettato", "guitar"): [one(56)], ("Dettato", "voice"): [one(72)], ("Tsumugi", "keys"): [one(62)],
-          ("Tsumugi", "bass"): [one(41)], ("Tsumugi", "drums"): [one(36)]}
+WRITES = {("Dettato", "guitar"): [one(56), one(58)], ("Dettato", "voice"): [one(72)], ("Tsumugi", "keys"): [one(62)],
+          ("Tsumugi", "bass"): [one(41)], ("Tsumugi", "drums"): [one(36)],
+          ("Tsumugi", "guitar"): [one(56)]}
 log, broken = [], {}
 
 
@@ -202,6 +203,7 @@ class Hears:
     def transcribe(self, audio, instruments, prelude_forcing, batch_size):
         assert prelude_forcing and batch_size == 1
         log.append(("whole song",))
+        yield NoteStartEvent(pitch=40, start_time=1.0, index=1, instrument="electric_bass")
         if self.sings:
             start = NoteStartEvent(pitch=70, start_time=1.0, index=0, instrument="voice")
             yield start
@@ -231,11 +233,14 @@ have, got = write()
 assert have == {41, 62, 70, 56} and got["drums"][0]["drum"] == "snare" and got["fellBack"] == [], got
 assert got["models"] == {"bass": "Tsumugi", "keys": "Tsumugi", "voice": "MuScriptor, whole song", "guitar": "Dettato", "drums": "MuScriptor"}
 # Tsumugi's parts on one machine and Dettato's on one each, before MuScriptor; a singer heard stops Dettato's voice at once.
-assert {tuple(x) for x in log[:3]} == {("start", "Tsumugi", "bass", "keys"), ("start", "Dettato", "voice"), ("start", "Dettato", "guitar")}, log
+assert {tuple(x) for x in log[:3]} == {("start", "Tsumugi", "bass", "keys", "guitar"), ("start", "Dettato", "voice"), ("start", "Dettato", "guitar")}, log
 assert log[3:6] == [("whole song",), ("stop", "Dettato", "voice"), ("MuScriptor", "drums")], log
 # No singer: Dettato's voice, which is ready by then.
 have, got = write(sings=False)
 assert have == {41, 62, 72, 56} and got["models"]["voice"] == "Dettato" and got["fellBack"] == [], got
+# The guitar was checked above: 58, which only Dettato heard, is out. With no second model for it every note stays, and nothing fell back.
+have, got = write(Tsumugi="guitar")
+assert have == {41, 62, 70, 56, 58} and got["fellBack"] == [] and got["models"]["guitar"] == "Dettato", got
 # One part failing leaves the others; a machine that is late, or doesn't start, leaves all its parts to MuScriptor.
 have, got = write(Tsumugi="keys")
 assert have == {41, 61, 70, 56} and got["fellBack"] == [{"part": "keys", "wanted": "Tsumugi"}], got

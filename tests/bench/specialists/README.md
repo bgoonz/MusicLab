@@ -93,6 +93,20 @@ from; on the five rendered ones Transkun is 0.03 better than Tsumugi (0.00 to +0
 
 - **Four classical excerpts, one piano, one room:** not pop, not an upright on a phone. The written page was not compared, nor anything listened to.
 
+### A second model for the guitar (31 December 2026)
+
+Most wrong notes on a band's page are the guitar's: 67 % of them, and the commonest is an octave of a true one. So a note of Dettato's stays only when another model starts the same pitch within 50 ms. The
+rule was found on seconds 60 to 135 of the 11 RWC songs with a singer, written down, and then tried on seconds 135 to 185: other music, the same bands. Per 100 true notes of the whole page:
+
+| Who must agree                                         | Found        | Wrong        | Page F1             | Songs better, worse | Cost a song     |
+| ------------------------------------------------------ | ------------ | ------------ | ------------------- | ------------------- | --------------- |
+| Tsumugi alone                                          | 60.5 to 56.5 | 42.4 to 29.4 | +1.1 (+0.1 to +2.1) | 7, 3                | about 0.2 cents |
+| **Tsumugi, or MuScriptor's hearing of the whole song** | 60.5 to 58.9 | 42.4 to 32.7 | +1.8 (+1.0 to +2.7) | 10, 1               | the same        |
+| Tsumugi, or MuScriptor on the guitar's part            | 60.5 to 59.3 | 42.4 to 33.7 | +1.8 (+1.0 to +2.7) | 10, 0               | about 1.5 more  |
+
+MuScriptor hears the whole song anyway, for the voice, so the second is the one used, only where a singer is named. Ten made tunes: level. A guitar alone (24 GuitarSet takes, Tsumugi only): +1.3, but -1.7 to
++3.7, so it isn't used there. The costs are worked out from the timings below, not billed.
+
 ### What the numbers can't show
 
 - **The recommended setup was put together after seeing the results.** The fair test, where each song's models are chosen on the

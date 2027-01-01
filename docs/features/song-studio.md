@@ -429,7 +429,9 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`), and there Settings has **Who writes each
   part**: Auto, or another model ([how](../../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
 - **A model for each part of a separated song** (31 December 2026, only while the Worker has `NOTES_PARTS = "1"`): Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor
-  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as eleven: 181 a month, 18 a day.
+  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as twelve: 166 a month, 16 a day.
+  **The guitar is checked** in a song with a singer: a note stays only if Tsumugi, or MuScriptor in the whole song, heard it too. That leaves out about a quarter of the wrong notes
+  on the page and 1 to 2 right ones in 100 ([measured](../../tests/bench/specialists/README.md#a-second-model-for-the-guitar-31-december-2026)). If the check can't be made, every note stays.
   [Why these, the licences and the cost](../plans/song-studio-transcription.md#release-a-model-for-each-part); [off again](../rollback.md#notes-models).
 - **A piano playing alone** (built 31 December 2026, only while the Worker has `NOTES_PIANO = "1"`; off until Bryan has tried it): on **Written as: Piano, two hands**, a box
   says what is sent and what Modal can keep, and **Write it more accurately** sends the recording. Dettato writes it. Without the press nothing is sent and the page is written on the

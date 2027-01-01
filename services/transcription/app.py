@@ -119,8 +119,9 @@ dettato_image = (
     .pip_install("httpx")  # a piano's report to the Worker (tell_worker)
     .add_local_python_source("notes", "part_models", "model_workers")
 )
-# Tsumugi (MIT): its code at the commit measured, with its licence file, and its three checkpoints, checked by their sums.
+# Tsumugi (MIT): its code at the commit measured, with its licence file, and its four checkpoints, checked by their sums.
 TSUMUGI = {"bass_v2": "807eedb409c77a710357d57c9e47d17821c4518db3b09c78d8dabd205a2b604a",
+           "guitar_v1_5": "59c8335517d1faf7d735fef29e061181d87b96385f2e9a08332791e2b64affd4",
            "other_v1_5": "e836d5b30a29ad2301726aedb9ae348db927fbb4813359cdfb2e304ba3084501",
            "drums_v1_5": "65138ad1dd919f33fb0ce56e54c0c23c87deaad6511132d69137cf4901ee9319"}
 tsumugi_image = (
@@ -319,7 +320,7 @@ class Dettato:
 
 @app.cls(image=tsumugi_image, max_containers=3, **OTHERS)
 class Tsumugi:
-    """A song's keys, tune and bass to notes, one after another (and its drums, should Auto ask for them again)."""
+    """A song's keys, tune and bass to notes, one after another, and its guitar to check Dettato's (and its drums, should Auto ask for them again)."""
 
     model = None
 
