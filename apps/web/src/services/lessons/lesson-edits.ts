@@ -1,10 +1,9 @@
-import { RecordsWithEdits, type KeepingOptions } from "../kept-edits/kept-edits";
-import { lessonEditsKey } from "../kept-edits/kept-edits-key";
-import { listOver } from "../kept-edits/list-over";
 import {
-  LINKED_PLAYLIST_MAX,
-  RESOURCE_VIDEO_MAX,
-} from "../tools/youtube-library";
+  RecordsWithEdits,
+  type KeepingOptions,
+} from "../kept-edits/kept-edits";
+import { lessonEditsKey } from "../kept-edits/kept-edits-key";
+import { resourcesOver } from "../kept-edits/resources-over";
 import {
   applyLessonEdit,
   sortLessons,
@@ -38,7 +37,6 @@ export class LessonsWithEdits
       { ...current, ...opened },
       { ...current, ...edited },
     );
-    const { videos, playlistIds } = edited;
     return {
       ...current,
       ...edited,
@@ -46,24 +44,7 @@ export class LessonsWithEdits
       lessonDate,
       notes,
       plan,
-      // As they were when it began: the change's own list, which can be in another order.
-      ...(videos &&
-        !same(current.videos, opened.videos) && {
-          videos: listOver(
-            current.videos ?? [],
-            opened.videos ?? [],
-            videos,
-            (video) => video.videoId,
-          ).slice(0, RESOURCE_VIDEO_MAX),
-        }),
-      ...(playlistIds &&
-        !same(current.playlistIds, opened.playlistIds) && {
-          playlistIds: listOver(
-            current.playlistIds ?? [],
-            opened.playlistIds ?? [],
-            playlistIds,
-          ).slice(0, LINKED_PLAYLIST_MAX),
-        }),
+      ...resourcesOver(current, opened, edited),
     };
   }
 

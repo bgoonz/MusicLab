@@ -641,9 +641,15 @@ export function App({ platform }: { platform: Platform }) {
                                     path="/files"
                                     element={<MyFilesPage />}
                                   />
+                                  {/* The Workshop stands in the same gate at all three addresses: saving a template's copy moves to
+                                      the copy's, and a page built anew there would lose what was typed meanwhile. */}
                                   <Route
                                     path="/new"
-                                    element={<WorkshopPage />}
+                                    element={
+                                      <TemplateGate by="file">
+                                        <WorkshopPage />
+                                      </TemplateGate>
+                                    }
                                   />
                                   <Route
                                     path="/history"
@@ -723,7 +729,11 @@ export function App({ platform }: { platform: Platform }) {
                                   />
                                   <Route
                                     path="/t/:id/edit"
-                                    element={<WorkshopPage />}
+                                    element={
+                                      <TemplateGate by="file">
+                                        <WorkshopPage />
+                                      </TemplateGate>
+                                    }
                                   />
                                   <Route
                                     path="/practice/:slug"

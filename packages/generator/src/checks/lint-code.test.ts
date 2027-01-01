@@ -46,6 +46,8 @@ describe("a tool that really uses them is still refused", () => {
     ["dialogs", 'if (window.confirm("Clear all?")) clear()'],
     ["dialogs", "globalThis.alert(1)"],
     ["dialogs", "window?.alert(1)"],
+    ["dialogs", "const confirm = window.confirm('Sure?')"],
+    ["dialogs", "const prompt = globalThis?.prompt('Name?')"],
     ["network", 'window["fetch"](url)'],
     ["network", "const x = new XMLHttpRequest()"],
     ["network", "new WebSocket(url)"],

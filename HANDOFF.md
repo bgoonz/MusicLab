@@ -38,21 +38,16 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Builds, settings and the app's words (`claude/builds-kept-together`, 1 January), not landed
+## Latest — The last small faults that needed nobody (`claude/last-small-faults`, 1 January), not landed
 
-Three ways a paid build's Continue could be lost, a refund whose answer was lost (it is never called done or failed without proof now; Plan & billing live says "Refunded to your card" too early), settings changed offline that replaced another device's, and guides in the app about website-only things: [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december).
-Settings' lists go to the account in one step now and wait on the device without a connection, as routines and lessons do. It holds `claude/noticed-small-faults`.
-Part **app**; no migration, rule or limit. **Next:** land it. In the iPhone app the new words come with its next build.
+On top of `claude/plans-copies-and-videos`; goes out in the release after it. Parts: sandbox, worker, app. No migration, rule or limit. Vocal Warm-ups carries on from any key, a tab
+without named strings opens in the right octave, a loop's climbing tempo goes on from one set by hand, a saved setup that couldn't be opened isn't replaced, a stopped import goes on without copies, and three rare storage faults.
+What each was and why it was missed: [the plan](docs/plans/code/bug-hunt-2026-12-30.md), "What is left, in order". Next: Main Chat lands it; then only what waits for Bryan, a phone or an ear is left of the hunt.
 
-## Latest — Small faults people can notice (`claude/noticed-small-faults`, 31 December), not landed
+## Latest — Plans, copies and videos (`claude/plans-copies-and-videos`, 1 January), not landed
 
-The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): climbed tempos, the keyboard's place in My files, a deleted take, a routine's mode, a PDF in a new lesson, and five searches that forgive accents and plurals. It holds `claude/small-faults-left`, which lands first.
-Parts **sandbox,app**; no migration, rule or limit. **Next:** land it; then the guides' and tips' words in the app.
-
-## Latest — The small faults left by the bug hunt (`claude/small-faults-left`, 31 December), not landed
-
-About a dozen fixed, a few lines each, and [the rest as one list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december), quickest and most noticeable first. It holds `claude/golden-path-swapped-frame` too.
-Parts **sandbox,app**; no migration, rule or limit. In a live lesson the bar goes on through a new tempo only when both pages are new. **Next:** land it. No round 14 until Bryan answers the stop rule.
+The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): a tool built for a lesson's plan is linked after a reload, typing on makes no second copy of a template, two unsaved planner answers both stay, a video added to a routine offline is sent later, and Admin says who can still build.
+Parts **worker,app**; no migration, rule or limit. **Next:** land it, then [what is left, in order](docs/plans/code/bug-hunt-2026-12-30.md#what-is-left-in-order). Showing that Stripe took a refund is [a design that waits for a yes](docs/plans/ai-and-money/credit-reconciliation.md#showing-that-stripe-took-a-refund).
 
 ## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), on main as `701518d9a`
 
@@ -204,6 +199,8 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 ## Recent
 
 - 1 Jan — Presses lost after the page moved are the tests' (a finger's press: 3 of 333 during a glide, none 4 ms after a jump), so the app is left alone and specs share `press()` in `tests/e2e/helpers.ts`. `claude/lost-presses`, nothing to deploy.
+- 1 Jan — Live: a build's Continue isn't lost by starting another, a refund is only called refunded once it is, settings changed offline join another device's, and the app's guides name only what the app has (`claude/builds-kept-together`). In the iPhone app the words come with its next build.
+- 31 Dec — Live: two lots of small faults (`claude/small-faults-left`, `claude/noticed-small-faults`): about a dozen, then climbed tempos, a routine's mode, a PDF in a new lesson and searches that forgive accents.
 - 31 Dec — The sound check no longer takes a metronome in the room for its own chirps and saves a made-up delay (`sound-check/probe.ts`): in doubt it says nothing was heard. Calculated, not tried on a phone: [sound-check-beside-metronome](docs/test-later.md#sound-check-beside-metronome). Values saved before are untouched. `claude/sound-check-steady-beat`, **app**.
 - 31 Dec — Scores: a press on a clef or a bar while the music plays counts for what was under the finger as it went down; the page glides to each new line, and the press was lost or went to another bar (`packages/sdk/src/score/sheet-press.ts`). `claude/clef-press-while-playing`, **sandbox,app**. Not tried on a phone: [press-while-playing](docs/test-later.md#press-while-playing).
 - 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.

@@ -5,6 +5,7 @@ import { useServices } from "../app/services";
 import {
   MAX_DRILLS,
   applyRoutineEdit,
+  changeRoutine,
   editRoutine,
   drillSettings,
   loadDrillTool,
@@ -243,7 +244,9 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         } else {
           // Left the page: its last save may still be on its way, so wait for it to land first.
           await writes.current;
-          await routines.update(routineId, putBack);
+          const stored = await routines.get(routineId);
+          if (!stored) throw new Error(t("Routine no longer available"));
+          await changeRoutine(routines, stored, putBack);
         }
         if (full)
           showNotice(
@@ -563,7 +566,7 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         resources={routine}
         kind="routine"
         onChange={async (change) => {
-          const saved = await routines.update(routine.id, (current) => ({
+          const saved = await changeRoutine(routines, routine, (current) => ({
             ...current,
             ...change(current),
           }));

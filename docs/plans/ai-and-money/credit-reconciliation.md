@@ -143,3 +143,30 @@ When fulfillment agrees, compare checkout clicks, created sessions and settled p
 Use the [checkout study](../../investigations/06-credit-funnel.md#user-study-and-acceptance) only
 if drop-off remains unexplained and Bryan approves recruitment. Keep any real purchase test
 separate. Feed the aggregate result into the [adoption plan's monthly numbers](../reaching-musicians/adoption-plan.md#reading-the-numbers).
+
+## Showing that Stripe took a refund
+
+**1 January 2027 · A design, not built.** When the answer to "Refund unused credits" is lost, the page can't say that the
+refund was made. The Worker writes the `refund` entry before it asks Stripe (`refundToCards` in
+`apps/worker/src/routes/billing.ts`) and leaves it there when Stripe doesn't answer, so the entry proves nothing. The
+page says that it couldn't be confirmed, which is true.
+
+**What would do it, without a migration or a change to any entry there is:** once `createRefund` has returned, one more
+entry of amount 0, kind `refund`, ref `<the refund's ref>:taken`. Every sum (`refundedFor`, `paidCreditMicro`,
+`setAsideMicro`, the daily reports) stays the same, because it adds nothing. `history` leaves such entries out and puts
+`taken: true` on the refund they belong to; `refundOutcome` then answers "made" when every refund it finds has it.
+
+**Why it waits:** `ledger.credit` refuses an amount of 0 on purpose, and the ledger's first rule is that every entry is a
+balance change. This needs a second way in beside that check, in the money's own book, for a case that is rare and
+already worded truthfully. A column `confirmed_at` would be cleaner, but that is a migration.
+
+**If it is built:**
+
+- Say "Stripe accepted the refund", not that it arrived: a bank can still turn it down later (`refund.failed`), and then a
+  person sends it another way.
+- If writing the mark fails, the refund still counts as made in the answer, and the history stays unconfirmed.
+- When Stripe never answered and `charge.refunded` comes later, the webhook may write the same mark for the
+  refund with that running total. Without it that refund stays unconfirmed, which is still true.
+- Refunds from before it have no mark, so nothing may be read from a missing one except "not known".
+- Tests: every sum and the balance are the same before and after the mark; a lost answer then says it was accepted; a refusal
+  and a silence leave no mark; the webhook sent twice writes one.

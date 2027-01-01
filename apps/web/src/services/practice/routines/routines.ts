@@ -15,6 +15,7 @@ import {
 const TEMPLATE_FILES = new Set(TEMPLATES.map((t) => t.file));
 import { DRILL_PLANNED_MAX_MINUTES } from "../drill-timer";
 import type { LessonRecord } from "../../lessons/lessons";
+import { changeRecord } from "../../kept-edits/change-record";
 import type { EditableRecords, OwnedRecord } from "../../records";
 import type { ToolRepository } from "../../tools/tools";
 import type { VideoResources } from "../../tools/youtube-library";
@@ -230,6 +231,22 @@ export interface RoutineEdits {
     opened: RoutineEdit,
     edited: RoutineEdit,
   ): Promise<RoutineEdit>;
+  /** Any other change, kept in the same way; gives the routine. */
+  change(known: RoutineRecord, next: RoutineRecord): Promise<RoutineRecord>;
+}
+
+/**
+ * Change a saved routine on top of what is stored now, not `known` (the copy this page read). An account's that can't
+ * be reached, or that doesn't have a routine made offline yet, gets it later: it waits on this device.
+ */
+export async function changeRoutine(
+  routines: EditableRecords<RoutineRecord> & Partial<RoutineEdits>,
+  known: RoutineRecord,
+  change: (routine: RoutineRecord) => RoutineRecord,
+): Promise<RoutineRecord> {
+  return routines.change
+    ? changeRecord(routines, known, change, routines.change.bind(routines))
+    : routines.update(known.id, change);
 }
 
 /** Save what an edit changed on top of the routine as it is stored by then; gives what is stored after it. */

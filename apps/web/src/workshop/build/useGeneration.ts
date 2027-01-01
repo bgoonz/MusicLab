@@ -67,6 +67,7 @@ import {
 } from "../../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "../../app/credits/checkout-measurement-deps";
 import { lookUpOrder } from "../../services/credits/billing";
+import type { LessonLink } from "../../services/lessons/lesson-link";
 import {
   FREE_API,
   type ToolGenerator,
@@ -125,8 +126,8 @@ interface GenerationDeps {
   show: (tool: Tool) => void;
   /** Hear how the run just started went (ready, errors, stopped…), once it has had a moment. */
   watch: (onSettled: (outcome: RunOutcome) => void) => void;
-  /** Link a newly built tool to the lesson it's for; true when it was. */
-  linkCreated: (toolId: string) => Promise<boolean>;
+  /** Link a newly built tool to the lesson it was asked for; true when it was. */
+  linkCreated: (toolId: string, link: LessonLink) => Promise<boolean>;
   /** This page's own tool is still loading: a build from before a reload waits for it. */
   loading?: boolean;
   /** The AI has made something from these pictures: they aren't sent again with the next request. */
@@ -194,6 +195,7 @@ export function useGeneration(deps: GenerationDeps) {
     review: boolean;
     step: DeliveryStep;
     carryOn?: PausedBuild;
+    lessonLink?: LessonLink;
   } | null>(null);
 
   /** The month's shared pool, or this network's part of it, has no room for a fix: what they can do instead. */
@@ -214,9 +216,20 @@ export function useGeneration(deps: GenerationDeps) {
     step: DeliveryStep = stepFor(request.mode, false),
     /** The build that ran short of credits this carries on, from its saved draft when there is one. */
     carryOn?: PausedBuild,
+    /** The step of a lesson's plan the new tool is for. */
+    lessonLink?: LessonLink,
   ) {
     const resume = carryOn?.resumeRunId;
-    last.current = { request, label, attempt, basedOn, review, step, carryOn };
+    last.current = {
+      request,
+      label,
+      attempt,
+      basedOn,
+      review,
+      step,
+      carryOn,
+      lessonLink,
+    };
     // Where the build was started. It can end after the musician has gone to another page, and a
     // paused build is offered again only on the page it belongs to.
     const startedOn = location.pathname;
@@ -314,6 +327,7 @@ export function useGeneration(deps: GenerationDeps) {
               sentTo: generator.kind,
               startedOn,
               ...(madeWith ? { madeWith } : {}),
+              ...(lessonLink ? { lessonLink } : {}),
             },
           }
         : {}),
@@ -322,7 +336,7 @@ export function useGeneration(deps: GenerationDeps) {
     if (runId) {
       rememberRunningBuild(owner, {
         ...pausedFrom(
-          { request, label, attempt, basedOn, review, step },
+          { request, label, attempt, basedOn, review, step, lessonLink },
           runId,
           CREDITS_SHORT_CODE,
           startedOn,
@@ -443,6 +457,7 @@ export function useGeneration(deps: GenerationDeps) {
         startedOn,
         startedAt,
         ...(carryOn ? { carriedOn: true } : {}),
+        ...(lessonLink ? { lessonLink } : {}),
         ...(request.payWith === "free" ? { freeFixes: true } : {}),
       });
       // Not waited for: until this returns, the tool it made can't be fixed when it fails to start.
@@ -464,7 +479,7 @@ export function useGeneration(deps: GenerationDeps) {
         error instanceof ServerError &&
         isCreditsStop(error.code)
           ? pausedFrom(
-              { request, label, attempt, basedOn, review, step },
+              { request, label, attempt, basedOn, review, step, lessonLink },
               error.code === CREDITS_SHORT_CODE
                 ? error.resumable
                   ? (runId ?? resume)
@@ -653,15 +668,21 @@ export function useGeneration(deps: GenerationDeps) {
       savedElsewhere?: boolean;
       /** A Continue: what else this page could carry on with stays. */
       carriedOn?: boolean;
-      /** Sent before this page opened, and collected by it. */
-      collected?: boolean;
+      /** The step of a lesson's plan a new tool is for. */
+      lessonLink?: LessonLink;
       /** A free fix of a build our free budget finished: the next one is free too. */
       freeFixes?: boolean;
     },
   ): Promise<boolean> {
     const owner = user.id;
+    const linkTo = async (toolId: string) =>
+      run.mode === "create" && run.lessonLink
+        ? deps.linkCreated(toolId, run.lessonLink)
+        : false;
     if (run.savedElsewhere) {
       const { id, title } = result.tool.manifest;
+      // Only this device knows what it was for.
+      await linkTo(id);
       const away = !mounted.current;
       finishBuild(owner, run.historyId, {
         status: "done",
@@ -744,11 +765,7 @@ export function useGeneration(deps: GenerationDeps) {
     if (unsaved.current.some((kept) => kept.run.historyId === run.historyId))
       forgetUnsaved(run.historyId);
     if (run.runId) rememberBuildRun(saved.manifest.id, run.runId);
-    const linked =
-      run.mode === "create" &&
-      // One sent before this page opened isn't the lesson's that waits here now.
-      !run.collected &&
-      (await deps.linkCreated(saved.manifest.id));
+    const linked = await linkTo(saved.manifest.id);
     // A paused build on the page this one was started from is replaced by it; one paused on another
     // page, or since this one was asked for, can still be carried on.
     if (run.startedOn !== undefined && !run.carriedOn)
@@ -852,7 +869,6 @@ export function useGeneration(deps: GenerationDeps) {
               ? "credits"
               : "free",
         path: "reconnect",
-        collected: true,
         startedAt: entry.startedAt,
         ...(started ? { startedOn: started.path } : {}),
         ...(started?.carriedFrom ? { carriedOn: true } : {}),
@@ -1069,7 +1085,12 @@ export function useGeneration(deps: GenerationDeps) {
   return {
     state,
     setState,
-    create: (prompt: string, lesson?: string, images?: string[]) =>
+    create: (
+      prompt: string,
+      lesson?: string,
+      images?: string[],
+      lessonLink?: LessonLink,
+    ) =>
       void generate(
         {
           mode: "create",
@@ -1079,6 +1100,12 @@ export function useGeneration(deps: GenerationDeps) {
         },
         `Built: ${prompt}`,
         0,
+        undefined,
+        false,
+        false,
+        undefined,
+        undefined,
+        lessonLink,
       ),
     // A change to your own tool waits for Keep or Undo; a change to a template makes a new tool of yours.
     refine: (prompt: string, { base, basedOn }: Editable, images?: string[]) =>
@@ -1123,6 +1150,7 @@ export function useGeneration(deps: GenerationDeps) {
         false,
         paused.step ?? stepFor(paused.request.mode, false),
         paused,
+        paused.lessonLink,
       );
     },
     /** Save the build whose save failed again (E-2). */
@@ -1165,6 +1193,7 @@ export function useGeneration(deps: GenerationDeps) {
           true,
           saved.step,
           saved.carryOn,
+          saved.lessonLink,
         );
     },
   };
@@ -1191,6 +1220,7 @@ function pausedFrom(
     basedOn?: string;
     review: boolean;
     step: DeliveryStep;
+    lessonLink?: LessonLink;
   },
   resumeRunId: string | undefined,
   code: PausedBuild["code"],
@@ -1203,6 +1233,7 @@ function pausedFrom(
     ...(run.basedOn ? { basedOn: run.basedOn } : {}),
     review: run.review,
     step: run.step,
+    ...(run.lessonLink ? { lessonLink: run.lessonLink } : {}),
     path,
     ...(resumeRunId ? { resumeRunId } : {}),
     code,

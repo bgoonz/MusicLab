@@ -44,6 +44,11 @@ interface Entry {
   base?: unknown;
   /** While a save waits: its tool opened on a copy that may be old, so the account is looked at before it goes. */
   unsure?: boolean;
+  /**
+   * While a setup's save waits: its tool opened without ever getting the setup (the account didn't answer). `base` is
+   * then the first thing it saved, its own start, and only what changed after that goes into the setup.
+   */
+  blind?: boolean;
 }
 
 /** The account's copy that a save made over `before` starts from; undefined when that isn't known. */
@@ -54,7 +59,7 @@ function baseOf(before: Entry | null): unknown {
 }
 
 /** A short print of some progress, to tell two copies apart. */
-function printOf(data: unknown): string {
+export function printOf(data: unknown): string {
   const text = JSON.stringify(data) ?? "";
   let a = 5381;
   let b = 52711;
@@ -80,7 +85,7 @@ const WAITED_MS = 10_000;
 /** A tool left open this long since the account was last read or written looks again before it saves. */
 const LOOK_AGAIN_MS = 5 * 60_000;
 
-/** A saved setup is one thing: it is replaced whole, never joined. */
+/** A saved setup is one thing: it is replaced whole, never joined, unless the tool never had it (`blind`). */
 const isSetup = (toolId: string) => toolId.startsWith("setup:");
 
 /** The account can't be reached, rather than refusing. */
@@ -137,6 +142,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
   readonly #unstored = new Map<string, Entry>();
   /** Tools opened here on the device's copy, as the account didn't answer: it may hold more. */
   readonly #unsure = new Set<string>();
+  /** Setups opened here that the account didn't answer for: the tool started without them. */
+  readonly #blind = new Set<string>();
   /** When the account was last read or written for a tool, by this page. */
   readonly #looked = new Map<string, number>();
   /**
@@ -233,6 +240,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
         this.#unsure.add(toolId);
         if (local && local.data !== null) return opened(local.data);
       }
+      if (!cached || data !== null) this.#blind.delete(toolId);
       keep(data, printOf(data));
       if (!cached) {
         this.#unsure.delete(toolId);
@@ -253,6 +261,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
         );
       };
       this.#unsure.add(toolId);
+      if (isSetup(toolId)) this.#blind.add(toolId);
       try {
         const answer = await (within ? withTimeout(remote, within) : remote);
         if (savedMeanwhile()) return this.#view.get(toolId);
@@ -313,8 +322,18 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     // Another tab or device saved since, which this tool never saw: what it changed itself goes over that.
     const data =
       before && before.data !== null && this.#view.has(toolId)
-        ? rebased(this.#view.get(toolId), before.data, given, toolId)
+        ? rebased(
+            this.#view.get(toolId),
+            before.data,
+            given,
+            toolId,
+            this.#blind.has(toolId),
+          )
         : given;
+    const blind =
+      this.#blind.has(toolId) && (!before || before.data === null)
+        ? true
+        : before?.pending === "save" && before.blind;
     this.#view.set(toolId, given);
     this.#write(toolId, {
       data,
@@ -322,7 +341,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
       at: this.#stamp(toolId),
       // No copy here and no answer from the account yet: whatever is there is news.
       seen: before ? before.seen : this.#unsure.has(toolId) ? null : undefined,
-      base: baseOf(before),
+      base: blind && !before?.blind ? data : baseOf(before),
+      ...(blind ? { blind } : {}),
       unsure: this.#unsure.has(toolId) || before?.unsure,
     });
     await this.#deliver(toolId);
@@ -330,6 +350,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
 
   async clear(toolId: string): Promise<void> {
     this.#view.set(toolId, null);
+    this.#blind.delete(toolId);
     this.#write(toolId, {
       data: null,
       pending: "clear",
@@ -458,7 +479,12 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
         (seen === undefined ? later : printOf(there.data) !== seen);
       const newer = later && elsewhere;
       if (entry.pending === "save") {
-        if (newer)
+        if (entry.blind && elsewhere)
+          data =
+            entry.base === undefined
+              ? there.data
+              : bestOfBoth(there.data, data, toolId, true, entry.base);
+        else if (newer)
           data = withLateSave(entry.data, there.data, toolId, entry.base);
         else if (elsewhere && !isSetup(toolId))
           data = bestOfBoth(there.data, data, toolId, true, entry.base);
@@ -475,7 +501,7 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
                 data:
                   now.at === entry.at
                     ? data
-                    : rebased(entry.data, data, now.data, toolId),
+                    : rebased(entry.data, data, now.data, toolId, entry.blind),
                 base: there.data,
               }),
           });
@@ -506,8 +532,10 @@ function rebased(
   other: unknown,
   mine: unknown,
   toolId: string,
+  /** A setup the tool never had is joined too. */
+  blind = false,
 ): unknown {
-  if (isSetup(toolId) || sameData(base, other)) return mine;
+  if ((isSetup(toolId) && !blind) || sameData(base, other)) return mine;
   return bestOfBoth(other, mine, toolId, true, base);
 }
 

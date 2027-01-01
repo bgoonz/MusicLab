@@ -145,6 +145,22 @@ describe("daily alert", () => {
     expect(line(15_000_000)).toContain("used up");
   });
 
+  it("says that builds go on while the Anthropic credit still pays for them", () => {
+    const line = (spentMicro: number) =>
+      alertLines({
+        reports: { ...quiet, rewardFeedback: { new: 0 } },
+        budget: { ...budget, spentMicro },
+        poolOpen: true,
+        upstream: null,
+        now,
+      }).join();
+    expect(line(15_000_000)).toMatch(
+      /used up.*builds go on from the Anthropic credit/,
+    );
+    expect(line(14_000_001)).toContain("go on from the Anthropic credit");
+    expect(line(14_000_001)).not.toContain("refused");
+  });
+
   it("reminds about the paid key only on the reminder days, then daily in its last week and after", () => {
     const day = (iso: string) =>
       alertLines({

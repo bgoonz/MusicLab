@@ -3,6 +3,7 @@ import {
   NO_CREDITS_CODE,
   type GenerateRequest,
 } from "@practice-lab/protocol";
+import type { LessonLink } from "../../lessons/lesson-link";
 import type { DeliveryStep } from "../../../workshop/build/delivery";
 
 /**
@@ -18,6 +19,8 @@ export interface PausedBuild {
   label: string;
   attempt: number;
   basedOn?: string;
+  /** The step of a lesson's plan a new tool is for. */
+  lessonLink?: LessonLink;
   review: boolean;
   /** For the delivery report (workshop/build/delivery.ts). */
   step?: DeliveryStep;

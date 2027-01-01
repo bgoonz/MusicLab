@@ -22,6 +22,7 @@ import {
   sentOrQueued,
   stillThere,
 } from "../../services/firestore/queued-write";
+import { changeRoutine } from "../../services/practice/routines/routines";
 import { PlaylistLibrary } from "../../videos/PlaylistLibrary";
 import {
   explainVideoError,
@@ -413,9 +414,11 @@ function VideoDestination({ video }: { video: SavedVideo }) {
           videos: attach(current),
         }));
       } else {
-        await routines.update(id, (routine) => ({
-          ...routine,
-          videos: attach(routine),
+        const routine = await routines.get(id);
+        if (!routine) throw new Error(t("Routine no longer available"));
+        await changeRoutine(routines, routine, (current) => ({
+          ...current,
+          videos: attach(current),
         }));
       }
       setAdded(true);

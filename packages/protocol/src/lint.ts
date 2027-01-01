@@ -58,7 +58,7 @@ export interface LintProblem {
 
 /**
  * The code without a tool's own function or method called alert, confirm or prompt: writing one is fine,
- * and so is calling a function of that name the tool declares.
+ * and so is calling a function of that name the tool declares. One asked of the window is the browser's all the same.
  */
 function withoutOwnDialogs(code: string): string {
   let left = code;
@@ -68,9 +68,13 @@ function withoutOwnDialogs(code: string): string {
     ).test(left);
     left = left.replace(
       declared
-        ? new RegExp(`\\b${name}\\s*\\(`, "g")
+        ? new RegExp(
+            `(\\b(?:window|globalThis)\\s*\\??\\.\\s*)?\\b${name}\\s*\\(`,
+            "g",
+          )
         : new RegExp(`\\b${name}\\s*\\([^()]*\\)\\s*\\{`, "g"),
-      " (",
+      (call, browsers?: unknown) =>
+        declared && typeof browsers === "string" ? call : " (",
     );
   }
   return left;

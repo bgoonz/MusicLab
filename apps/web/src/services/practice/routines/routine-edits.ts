@@ -1,5 +1,9 @@
-import { RecordsWithEdits, type KeepingOptions } from "../../kept-edits/kept-edits";
+import {
+  RecordsWithEdits,
+  type KeepingOptions,
+} from "../../kept-edits/kept-edits";
 import { routineEditsKey } from "../../kept-edits/kept-edits-key";
+import { resourcesOver } from "../../kept-edits/resources-over";
 import type { EditableRecords } from "../../records";
 import {
   applyRoutineEdit,
@@ -8,6 +12,8 @@ import {
   type RoutineRecord,
 } from "./routines";
 
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const pick = ({ title, drills }: RoutineEdit): RoutineEdit => ({
   title,
   drills,
@@ -33,11 +39,13 @@ export class RoutinesWithEdits
   ): RoutineRecord {
     return {
       ...current,
+      ...edited,
       ...applyRoutineEdit(
         current,
         { ...current, ...opened },
         { ...current, ...edited },
       ),
+      ...resourcesOver(current, opened, edited),
     };
   }
 
@@ -47,5 +55,16 @@ export class RoutinesWithEdits
       "drills",
     ]);
     return pick(sent ?? edited);
+  }
+
+  async change(
+    known: RoutineRecord,
+    next: RoutineRecord,
+  ): Promise<RoutineRecord> {
+    const changed = (Object.keys(next) as (keyof RoutineRecord)[]).filter(
+      (field) => !same(next[field], known[field]),
+    );
+    const sent = await this.keepAndSend(known.id, known, next, changed);
+    return sent ?? { ...next, updatedAt: Date.now() };
   }
 }
