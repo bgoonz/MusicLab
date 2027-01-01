@@ -4,6 +4,7 @@ import { runTool, toolFile, toolFrame } from "../../helpers";
 // Bug hunt, round 13: a loop was gone without a word after leaving the page, a reload or Reset.
 
 async function open(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 2000 });
   await page.goto("/templates/looper");
   const frame = toolFrame(page);
   await expect(frame.locator("#hint")).not.toBeEmpty({ timeout: 15_000 });
@@ -12,7 +13,12 @@ async function open(page: Page) {
 
 async function record(page: Page) {
   const frame = await open(page);
-  await frame.locator('input[name="length"][value="1"]').check({ force: true });
+  // The page is still settling: a press can land where the choice was a moment ago.
+  await expect(() =>
+    frame
+      .locator('input[name="length"][value="1"]')
+      .check({ force: true, timeout: 1_000 }),
+  ).toPass();
   await frame.locator("#bpm").fill("180");
   await frame.locator("#bpm").press("Tab");
   await frame.locator("#pedal").click();
