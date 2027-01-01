@@ -58,8 +58,9 @@ Off: `SHOW_THINKING` in `apps/worker/src/settings.ts`. [Choices and models](docs
 Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
 
 - **The handwritten look and its switch are out.** Notes are plain typed text.
-- **Our own code draws every diagram** from what the AI read, staves of up to about 8 bars and boxes with arrows included. No picture or SVG model ([why](docs/investigations/lesson-notes-from-a-picture.md#why-no-other-model-draws)).
-- **Three notes free per account, once,** diagrams included (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
+- **Our own code draws the diagrams** from what the AI read, staves of up to about 8 bars and boxes with arrows included. An outside model isn't needed ([why](docs/investigations/lesson-notes-from-a-picture.md#why-outside-models-dont-draw-the-music)).
+- **Outside drawings are back as an optional last step 9** (Bryan typed this in the cloud chat after the main chat's word to drop them): free sketches only, up to 10 credits, never free, and [only if a small test](docs/investigations/lesson-notes-from-a-picture.md#an-outside-drawing-last-and-only-if-it-proves-itself) shows they are worth it.
+- **Three notes free per account, once,** up to 12 diagrams each, a limit Bryan left to us (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
 - **The $5 trial** is all for reading handwritten notes.
 
 The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI
