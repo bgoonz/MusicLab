@@ -24,7 +24,7 @@ NOTES_URL = "https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run
 # Its budget (Bryan, 20 December 2026): 2,000 songs a month for everyone, about a cent and a half each (~$30);
 # 200 a day for everyone. 4 per account or browser and 8 per network signed out, whole songs whatever NOTES_PARTS says
 # (Bryan, 31 December; 15 and 30 before: docs/rollback.md; apps/worker/src/song-studio/notes.ts).
-# NOTES_PARTS = "1" gives each part of a separated song its own model, and counts every song as eleven; without it, MuScriptor writes them all (docs/rollback.md).
+# NOTES_PARTS = "1" gives each part of a separated song its own model, and counts every song as twelve; without it, MuScriptor writes them all (docs/rollback.md).
 NOTES_PARTS = "1"
 NOTES_MONTHLY_MAX = "2000"
 NOTES_DAILY_MAX = "200"

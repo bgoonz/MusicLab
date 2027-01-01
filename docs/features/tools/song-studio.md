@@ -47,6 +47,12 @@ stacked under anything else.
     them swung, the offbeat at two thirds of the beat (`writtenSeconds`, 19 December). The full score's own
     player (`<lab-sheet>`, `packages/sdk/src/score/sheet-timing.ts` `timeSteps`) still plays them straight: it reads
     only the MusicXML, which says "Swing" in words, and would need a swing flag of its own in the SDK.
+  - **A band's page plays as the band played it** (31 December): each instrument's notes start when they were heard and last as long as they did
+    (`bandPlayed`, `lab.notation.songPerformance(score)`), when the song was separated and each instrument written by itself. Settings, **Playing the score**, has one
+    steady tempo instead. A page draws a short note up to the next one, so as printed it plays too long. Notes that last between two thirds
+    and one and a half times their true length: 69 to 73 % on the 11 band recordings the rule was found on, better on all 11; 67 to 70 % on other passages of
+    the same recordings (+0.1 to +6.1 points, better on 8, worse on 3). A note whose end was heard wrong plays wrong too. Off: `BAND_AS_PLAYED` in `templates/song-studio.html`
+    ([rollback](../../rollback.md#band-as-played)).
   - **Written as** sits beside it: Work it out, One line, One instrument playing chords, Piano, A band. It was
     in Settings, where nobody found it. **The musician's choice is kept for the song and wins** (19 December):
     One line, One instrument and Piano are written from the whole recording, and a separation (now, later or
@@ -429,7 +435,7 @@ unchanged: it gives the sound of each part (Stems: Solo, Mute, Save, slowed down
   on the developer's own computer instead (`localStorage["practice-lab:local-parts"]`, `local-parts.ts`), and there Settings has **Who writes each
   part**: Auto, or another model ([how](../../../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)).
 - **A model for each part of a separated song** (31 December 2026, only while the Worker has `NOTES_PARTS = "1"`): Tsumugi writes the keys, the tune and the bass, Dettato the guitar, MuScriptor
-  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as eleven: 181 a month, 18 a day.
+  the voice (Dettato where it hears no singer) and the drums. A model that fails is replaced by MuScriptor, and the page says so. Every song then counts as twelve: 166 a month, 16 a day.
   [Why these, the licences and the cost](../../plans/songs-and-scores/song-studio-transcription.md#release-a-model-for-each-part); [off again](../../rollback.md#notes-models).
 - **Limits** (`apps/worker/wrangler.toml`, 0 in the first turns the service off): 2,000 songs in 30 days for everyone
   (`NOTES_MONTHLY_MAX`), 200 in 24 hours for everyone (`NOTES_DAILY_MAX`), 4 per account or signed-out browser

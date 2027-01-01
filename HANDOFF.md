@@ -41,37 +41,32 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), not landed
 
 Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
-[What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time. Built on `claude/group-everything-31-december`, so it lands after that.
+[What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time.
 Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). **Next:** land it. The last round unless Bryan says otherwise.
+
+## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
+
+No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,
+so this can go first. **Next:** land **sandbox,worker,app** (the worker carries the SDK reference).
 
 ## Latest — No long flat folders left, code or docs (`claude/eager-mccarthy-46fq25`, cloud, 31 December)
 
 About 700 files moved into folders named for a subject; only paths changed. What went where and what stays flat: [the plan](docs/plans/code/folder-grouping.md#the-second-round).
 Parts **sandbox,worker,app**. Unfinished branches come over with `sh scripts/group-folder-redo.sh branch <old branch>`. **Next:** land it. If main moved first, run `sh scripts/group-folder-redo.sh` on the branch, never a plain merge.
 
-## Latest — The launch settings are gone (`claude/remove-launch-settings`, 31 December), not landed
-
-`LAUNCH_CAP_USD` and `LAUNCH_ENDS` do nothing from 1 January UTC, so they are out of the Worker, its tests and the docs: two of its settings are free again. Free AI stays $30 each UTC month
-(`MONTHLY_CAP_USD`); the pool's limits never read them. Part **worker**, no migration. **Land it only after 19:00 on 31 December (midnight UTC):** any earlier, December would start a second $30.
-**Left on purpose,** so the next train merges cleanly: the old name in `docs/spend.md` (the free AI row) and one ignored line in `apps/worker/src/test-app.ts`. Take both out afterwards.
 ## Latest — What the AI is thinking, shown while it builds (`claude/upbeat-newton-ufm20x`, 31 December), not landed
 
 Under the build's progress, a sentence at a time of the model's own thinking, filtered in `packages/generator/src/thinking.ts`, kept nowhere. All builds have it. Parts **worker,app**, no migration.
 Off: `SHOW_THINKING` in `apps/worker/src/settings.ts`. [Choices and models](docs/plans/ai-and-money/live-thinking.md). **Next:** land, then watch a real build on Claude, GPT, Kimi and Gemini.
-
-## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
-
-Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
-it counts as a free build. With no room in either, today's rule stays. [The rules, cost and words](docs/plans/ai-and-money/finish-from-free-budget.md). At most $125 a month, as before: no new pot. Parts **worker,app**, no migration.
-Goes out with `claude/ai-builds-31-december`. Bryan's yes to the Terms sentences, 31 December, passed on by the main chat. No paid call was made. [Its switch](docs/rollback.md#finish-free): `FINISH_FREE`. **Next:** land it, `worker,app`; then look at the first finished build in Admin.
 
 ## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
 
 Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
 
 - **The handwritten look and its switch are out.** Notes are plain typed text.
-- **Our own code draws every diagram** from what the AI read, staves of up to about 8 bars and boxes with arrows included. No picture or SVG model ([why](docs/investigations/lesson-notes-from-a-picture.md#why-no-other-model-draws)).
-- **Three notes free per account, once,** diagrams included (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
+- **Our own code draws the diagrams** from what the AI read, staves of up to about 8 bars and boxes with arrows included. An outside model isn't needed ([why](docs/investigations/lesson-notes-from-a-picture.md#why-outside-models-dont-draw-the-music)).
+- **Outside drawings are back as an optional last step 9** (Bryan typed this in the cloud chat after the main chat's word to drop them): free sketches only, up to 10 credits, never free, and [only if a small test](docs/investigations/lesson-notes-from-a-picture.md#an-outside-drawing-last-and-only-if-it-proves-itself) shows they are worth it.
+- **Three notes free per account, once,** up to 12 diagrams each, a limit Bryan left to us (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
 - **The $5 trial** is all for reading handwritten notes.
 
 The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI
@@ -191,6 +186,10 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.
+- 31 Dec — The pool's "last of the money" test failed once on GitHub: only the test, which now holds the first build open; the hold itself is one statement and was never at fault (`claude/pool-test-grouped`, nothing to deploy).
+- 31 Dec — The launch settings (`LAUNCH_CAP_USD`, `LAUNCH_ENDS`) are gone: free AI is $30 each UTC month (`MONTHLY_CAP_USD`), no limit changed.
+- 31 Dec — Our free budget finishes a build whose credits run out, live; at most $125 a month in all, as before. [Rules](docs/plans/ai-and-money/finish-from-free-budget.md), [its switch](docs/rollback.md#finish-free). Left: look at the first one in Admin.
 - **Bug hunt, round 11** (31 December, `claude/bug-hunt-round-11`): what round 10 left, and a check of our own fixes; parts sandbox, app.
 - 31 Dec — Bug hunt, round 10, live: about 28 faults, and the three privacy corrections (deleting an account takes the sender off feedback sent for credits; if the Worker goes back, so must the app). [The plan](docs/plans/code/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
 - 31 Dec — A routine made offline keeps its steps (`services/kept-edits/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
