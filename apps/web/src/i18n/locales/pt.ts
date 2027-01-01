@@ -653,6 +653,8 @@ const catalog: Catalog = {
   "Where should I start?": "Por onde começo?",
   "Sign in to use this: it shares things with other people.": "Entre para usar isto: aqui você compartilha coisas com outras pessoas.",
   "Needs an account.": "Precisa de conta.",
+  "Without an account everything is kept on this device. **Sign in** (in Settings) to keep it in your account and use it on other devices.":
+    "Sem conta, tudo fica salvo neste aparelho. **Entre** (em Configurações) para guardar na sua conta e usar em outros aparelhos.",
   "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sem conta, tudo fica salvo neste navegador. **Entre** (no menu) para guardar na sua conta, usar em outros dispositivos, publicar na comunidade e ter aulas ao vivo.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "As [Configurações](/settings) valem em todo lugar: tempo, som e clave padrão das ferramentas, o timer das rotinas e o tema.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "As [Configurações](/settings) valem em todo lugar: tempo, som e clave padrão das ferramentas, o timer das rotinas, seu instrumento para a IA e o tema.",
@@ -968,6 +970,8 @@ const catalog: Catalog = {
   "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.": "As denúncias vêm de uma conta, para podermos acompanhar e impedir abusos. Entre e o formulário de denúncia abre. Para deixar de ver as ferramentas dessa pessoa agora, use “Bloquear {name}”.",
   "by {name} · version {version} · updated {date}": "de {name} · versão {version} · atualizada em {date}",
   "Rated 13+": "Para maiores de 13",
+  "You published this. You can change it, and choose which version is public, on the website.":
+    "Você publicou esta. No site, você pode mudá-la e escolher qual versão fica pública.",
   "You published this. Edit your original, then choose which version is public from its page.": "Você publicou esta. Edite seu original e depois escolha na página dele qual versão fica pública.",
   "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.": "Você publicou esta, mas o original não está mais na sua biblioteca (foi apagado). “Despublicar” tira a ferramenta da comunidade.",
   "This tool didn't load.": "Esta ferramenta não carregou.",
@@ -1274,6 +1278,22 @@ const catalog: Catalog = {
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Por {site}. Atualizado em {date}.",
+
+  // guides/app-words.ts
+  "Drag routines onto days to plan a week.":
+    "Arraste rotinas para os dias para planejar uma semana.",
+  "Open a recording, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.":
+    "Abra uma gravação, repita os compassos difíceis, desacelere sem mudar o tom e volte aos poucos à velocidade original.",
+  "Keep a practice tool as a file, or send someone a copy that runs in any browser.":
+    "Guarde uma ferramenta de prática como arquivo ou envie a alguém uma cópia que funciona em qualquer navegador.",
+  "**Saved automatically.** Every tool is saved on this device, or in your account when you're signed in, so it's on every device.":
+    "**Salvo automaticamente.** Cada ferramenta é salva neste aparelho, ou na sua conta quando você está conectado, então ela está em todos os seus aparelhos.",
+  "**Export** a tool as one `.html` file to keep or send it. It opens in any browser.":
+    "**Exporte** uma ferramenta como um único arquivo `.html` para guardá-la ou enviá-la. Ele abre em qualquer navegador.",
+  "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored on this device. Microphone timing (measured from the bar above tools that listen) is kept per device.":
+    "Sem conta, suas ferramentas, versões, progresso salvo, aulas, rotinas e configurações ficam guardados neste aparelho. O atraso do microfone (medido pela barra acima das ferramentas que escutam) é guardado por aparelho.",
+  "This is about the website: the app has no AI builder. When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.":
+    "Isto é sobre o site; o app não cria ferramentas com IA. Quando você cria ou muda uma ferramenta, organiza uma aula ou usa o planejador, o que você digitou (e a ferramenta ou aula em questão) vai para a OpenRouter e para o modelo que você escolheu. Com sua própria chave, vai direto do seu navegador; com a IA gratuita hospedada, passa pelo servidor do Practice Lab, que guarda o custo, se funcionou e o título da nova ferramenta, não o que você digitou. Ele também guarda o resultado pronto por até dois dias, para que seu navegador possa buscá-lo se a conexão cair.",
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Aprenda a criar uma ferramenta de prática sob medida, transformar anotações de aula em exercícios cronometrados e organizar sua prática musical com rotinas e o calendário.",

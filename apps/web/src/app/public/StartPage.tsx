@@ -108,6 +108,7 @@ export function HowItFits() {
     signedIn: !user.isGuest,
     hidden,
     beta,
+    app: IS_NATIVE,
   });
   const allOn = OFFERED.every((name) => beta.includes(name));
 
@@ -210,9 +211,13 @@ export function GoodToKnow() {
       <ul>
         <li>
           <Text>
-            {t(
-              "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.",
-            )}
+            {IS_NATIVE
+              ? t(
+                  "Without an account everything is kept on this device. **Sign in** (in Settings) to keep it in your account and use it on other devices.",
+                )
+              : t(
+                  "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.",
+                )}
           </Text>
         </li>
         <li>
@@ -226,17 +231,20 @@ export function GoodToKnow() {
                 )}
           </Text>
         </li>
-        <li>
-          <Text>
-            {aiOff
-              ? t(
-                  "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.",
-                )
-              : t(
-                  "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.",
-                )}
-          </Text>
-        </li>
+        {/* The app has no AI to switch on or off. */}
+        {!IS_NATIVE && (
+          <li>
+            <Text>
+              {aiOff
+                ? t(
+                    "AI is off. Everything here works without it; turn it back on in [Settings](/settings#ai) any time.",
+                  )
+                : t(
+                    "Rather not use AI? Turn on [No AI](/settings#ai) and the site works without any AI features.",
+                  )}
+            </Text>
+          </li>
+        )}
         <li>
           <Text>
             {t(
