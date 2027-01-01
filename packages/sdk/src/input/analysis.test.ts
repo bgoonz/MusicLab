@@ -231,6 +231,74 @@ describe("onsets", () => {
     );
   });
 
+  /** Notes of 0.15 s every half second, each in a little room noise; `spoil` changes what was recorded. */
+  const notes = (spoil: (signal: Float32Array) => void, hz = 440) => {
+    const signal = new Float32Array(Math.round(4.2 * RATE));
+    for (let i = 0; i < signal.length; i++) {
+      const t = i / RATE - 0.2;
+      const since = t < 0 ? Infinity : t % 0.5;
+      signal[i] = 0.0004 * Math.sin(i * 12.9898 * (1 + (i % 7)));
+      if (since < 0.15)
+        signal[i]! +=
+          0.5 * Math.exp(-since / 0.08) * Math.sin(2 * Math.PI * hz * since);
+    }
+    spoil(signal);
+    const detector = new OnsetDetector({ sampleRate: RATE });
+    const found: number[] = [];
+    for (let i = 0; i < signal.length; i += 128)
+      for (const { time } of detector.process(
+        signal.subarray(i, i + 128),
+        i / RATE,
+      ))
+        found.push(Math.round((time - 0.2) * 1000));
+    return found;
+  };
+  const EVERY = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500];
+
+  it.each([110, 440, 1760])(
+    "a hole in a note, where a busy device dropped some sound, is no attack (%s Hz)",
+    (hz) => {
+      for (const from of [0.03, 0.045, 0.06, 0.08])
+        for (const long of [0.005, 0.01, 0.03, 0.06, 0.09]) {
+          const found = notes((signal) => {
+            for (let n = 0; n < 8; n += 2)
+              signal.fill(
+                0,
+                Math.round((0.2 + n * 0.5 + from) * RATE),
+                Math.round((0.2 + n * 0.5 + from + long) * RATE),
+              );
+          }, hz);
+          expect(found, `from ${from} for ${long}`).toHaveLength(8);
+          found.forEach((at, n) =>
+            expect(Math.abs(at - EVERY[n]!)).toBeLessThan(6),
+          );
+        }
+    },
+  );
+
+  it("a note that starts as a hole ends, or after exact silence, is still heard", () => {
+    // The sound drops out just before every other note and comes back with it.
+    const late = notes((signal) => {
+      for (let n = 2; n < 8; n += 2)
+        signal.fill(
+          0,
+          Math.round((0.2 + n * 0.5 - 0.04) * RATE),
+          Math.round((0.2 + n * 0.5) * RATE),
+        );
+    });
+    expect(late).toHaveLength(8);
+    // A digital instrument: nothing at all between its notes, which are cut short.
+    const digital = notes((signal) => {
+      for (let n = 0; n < 9; n++)
+        signal.fill(
+          0,
+          Math.round((n ? 0.2 + (n - 1) * 0.5 + 0.1 : 0) * RATE),
+          Math.round((0.2 + n * 0.5) * RATE),
+        );
+    });
+    expect(digital).toHaveLength(8);
+  });
+
   it("ignores a steady sustained note after its attack", () => {
     const detector = new OnsetDetector({ sampleRate: RATE });
     // After a moment of silence: the detector listens to the room for its first 100 ms.
