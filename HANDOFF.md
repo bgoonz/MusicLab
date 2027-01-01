@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Builds, settings and the app's words (`claude/builds-kept-together`, 1 January), not landed
+
+Three ways a paid build's Continue could be lost, a refund said to have failed though it was sent, settings changed offline that replaced another device's, and guides in the app about website-only things: [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december).
+Settings' lists go to the account in one step now and wait on the device without a connection, as routines and lessons do. It holds `claude/noticed-small-faults`.
+Part **app**; no migration, rule or limit. **Next:** land it. In the iPhone app the new words come with its next build.
+
 ## Latest — Small faults people can notice (`claude/noticed-small-faults`, 31 December), not landed
 
 The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): climbed tempos, the keyboard's place in My files, a deleted take, a routine's mode, a PDF in a new lesson, and five searches that forgive accents and plurals. It holds `claude/small-faults-left`, which lands first.
