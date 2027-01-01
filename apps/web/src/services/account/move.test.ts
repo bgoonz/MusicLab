@@ -431,6 +431,24 @@ describe("moving the rest of a guest's progress and scores", () => {
     ).rejects.toThrow("offline");
     expect(await device.load("gap-click-ramp")).toEqual({ best: 96 });
   });
+  it("counts no answer twice when this browser refuses to change what it keeps", async () => {
+    const device = new MemoryProgress();
+    const account = new MemoryProgress();
+    await device.save("interval-ear", { tally: { P5: "110" } });
+    await account.save("interval-ear", { tally: { P5: "01" } });
+    const { save, clear } = device;
+    device.save = device.clear = async () => {
+      throw new DOMException("no", "SecurityError");
+    };
+    await expect(moveDeviceProgress(device, account)).rejects.toThrow("no");
+    Object.assign(device, { save, clear });
+    await moveDeviceProgress(device, account);
+    const { tally } = (await account.load("interval-ear")) as {
+      tally: { P5: string };
+    };
+    expect(tally.P5).toHaveLength(5);
+    expect(await device.list()).toEqual([]);
+  });
   it("leaves the score on the device when neither its storage nor the account can take the copy", async () => {
     const device = new MemoryProgress();
     const account = new MemoryProgress();

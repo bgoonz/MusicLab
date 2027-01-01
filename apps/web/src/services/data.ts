@@ -18,7 +18,10 @@ import type { MemoryFileStore, MemoryRepository } from "./tools/memory";
 import type { ProgressRepository } from "./tools/progress";
 import { needConnection } from "./firestore/queued-write";
 import type { RecordRepository } from "./records";
-import type { RoutineRecord, SessionRecord } from "./practice/routines/routines";
+import type {
+  RoutineRecord,
+  SessionRecord,
+} from "./practice/routines/routines";
 import type { ScoreRecord } from "./lessons/scores";
 import {
   cleanSetupName,
@@ -34,6 +37,8 @@ import {
   type ToolRepository,
   type ToolVersionRecord,
 } from "./tools/tools";
+import { copiedBefore } from "./account/move";
+import type { UnfinishedImport } from "./account/unfinished-import";
 import type { SettingsRepository } from "./account/user-settings";
 import {
   isPlaylistId,
@@ -492,6 +497,8 @@ export async function importAll(
   stores: DataStores,
   data: DataExport,
   onProgress?: (message: string) => void,
+  /** What an earlier import of this same file had begun when it stopped (unfinished-import.ts). */
+  unfinished?: UnfinishedImport,
 ): Promise<ImportCounts> {
   const counts: ImportCounts = {
     tools: 0,
@@ -516,15 +523,25 @@ export async function importAll(
       counts.skipped += 1;
       continue;
     }
+    const ordered = [...versions].sort((a, b) => a.number - b.number);
+    // Begun by an import of this file that stopped: that one is finished, not copied again.
+    const begun = unfinished?.ids.get(record.id);
+    const there = begun ? await stores.tools.get(begun) : null;
+    const have = there ? await stores.tools.versions(there.id) : [];
+    const resumed = there && copiedBefore(ordered, have) ? there.id : null;
     // A deleted tool waiting in Recently deleted keeps its id, so the import becomes a copy.
-    const taken =
-      (await stores.tools.get(record.id, { includeDeleted: true })) !== null;
-    const id = taken ? newToolId(record.title) : record.id;
+    const taken = resumed
+      ? resumed !== record.id
+      : (await stores.tools.get(record.id, { includeDeleted: true })) !== null;
+    const id = resumed ?? (taken ? newToolId(record.title) : record.id);
     if (taken) renamed.set(record.id, id);
+    unfinished?.begin(record.id, id);
     // Saved versions get new ids: the newest is shown, unless the tool showed another one.
-    let newest: string | undefined;
-    let shown: string | undefined;
-    for (const version of [...versions].sort((a, b) => a.number - b.number)) {
+    const kept = resumed ? have : [];
+    let newest = resumed ? there?.currentVersionId : undefined;
+    let shown =
+      kept[ordered.findIndex((v) => v.id === record.currentVersionId)]?.id;
+    for (const version of ordered.slice(kept.length)) {
       const { version: saved } = await tools.addVersion({
         tool: { ...version.tool, manifest: { ...version.tool.manifest, id } },
         label: version.label,
@@ -545,13 +562,15 @@ export async function importAll(
   }
 
   // A tool that came in as a copy gets its own setups and kept items: the ids it had are the other one's.
-  for (const { id, tool } of data.setups ?? [])
-    if (
-      tool.kind === "saved" &&
-      renamed.has(tool.id) &&
-      (await stores.setups?.get(id))
-    )
-      renamed.set(setupKey(id), setupKey(newSetupId()));
+  for (const { id, tool } of data.setups ?? []) {
+    if (tool.kind !== "saved" || !renamed.has(tool.id)) continue;
+    const key = setupKey(id);
+    const own =
+      unfinished?.ids.get(key) ??
+      ((await stores.setups?.get(id)) ? setupKey(newSetupId()) : key);
+    unfinished?.begin(key, own);
+    if (own !== key) renamed.set(key, own);
+  }
 
   for (const { toolId, data: saved } of data.progress) {
     const id = renamed.get(toolId) ?? toolId;
