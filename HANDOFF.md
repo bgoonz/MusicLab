@@ -41,13 +41,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Latest — Plans, copies and videos (`claude/plans-copies-and-videos`, 1 January), not landed
 
 The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): a tool built for a lesson's plan is linked after a reload, typing on makes no second copy of a template, two unsaved planner answers both stay, a video added to a routine offline is sent later, and Admin says who can still build.
-Parts **worker,app**; no migration, rule or limit. It holds `claude/builds-kept-together`. **Next:** land it. Showing that Stripe took a refund is [a design that waits for a yes](docs/plans/ai-and-money/credit-reconciliation.md#showing-that-stripe-took-a-refund).
-
-## Latest — Builds, settings and the app's words (`claude/builds-kept-together`, 1 January), not landed
-
-Three ways a paid build's Continue could be lost, a refund whose answer was lost (it is never called done or failed without proof now; Plan & billing live says "Refunded to your card" too early), settings changed offline that replaced another device's, and guides in the app about website-only things: [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december).
-Settings' lists go to the account in one step now and wait on the device without a connection, as routines and lessons do. It holds `claude/noticed-small-faults`.
-Part **app**; no migration, rule or limit. **Next:** land it. In the iPhone app the new words come with its next build.
+Parts **worker,app**; no migration, rule or limit. **Next:** land it, then [what is left, in order](docs/plans/code/bug-hunt-2026-12-30.md#what-is-left-in-order). Showing that Stripe took a refund is [a design that waits for a yes](docs/plans/ai-and-money/credit-reconciliation.md#showing-that-stripe-took-a-refund).
 
 ## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), on main as `701518d9a`
 
@@ -198,7 +192,9 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 1 Jan — Live: a build's Continue isn't lost by starting another, a refund is only called refunded once it is, settings changed offline join another device's, and the app's guides name only what the app has (`claude/builds-kept-together`). In the iPhone app the words come with its next build.
 - 31 Dec — Live: two lots of small faults (`claude/small-faults-left`, `claude/noticed-small-faults`): about a dozen, then climbed tempos, a routine's mode, a PDF in a new lesson and searches that forgive accents.
+- 31 Dec — The sound check no longer takes a metronome in the room for its own chirps and saves a made-up delay (`sound-check/probe.ts`): in doubt it says nothing was heard. Calculated, not tried on a phone: [sound-check-beside-metronome](docs/test-later.md#sound-check-beside-metronome). Values saved before are untouched. `claude/sound-check-steady-beat`, **app**.
 - 31 Dec — Scores: a press on a clef or a bar while the music plays counts for what was under the finger as it went down; the page glides to each new line, and the press was lost or went to another bar (`packages/sdk/src/score/sheet-press.ts`). `claude/clef-press-while-playing`, **sandbox,app**. Not tried on a phone: [press-while-playing](docs/test-later.md#press-while-playing).
 - 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.
 - 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.

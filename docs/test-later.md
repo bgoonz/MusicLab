@@ -111,6 +111,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. While it plays, scroll the music ahead with a finger, then press Back to playing. Do the same on Chords in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score).
   4. In Settings, choose a 2-bar count-in, turn on "A little faster each loop", and set "Stop getting faster at" to 80%. Start a loop at 60%: it stops climbing at 80%. Then, with the click on, open "Frühlingslied": the first loud click lands on bar 1, not on the notes before it.
   - Result (C29):
+- [ ] <a id="sound-check-beside-metronome"></a>**sound-check-beside-metronome. The sound check next to a metronome** · live after its landing · 3 min · any phone without headphones, and a metronome on another device at 120: [Rhythm Reading](https://practicelabmusic.com/practice/rhythm-reading-practice), answering by microphone
+  1. Press Start once, so the tool opens the microphone, then stop it. Start the other metronome beside the phone. Press Check again in the line beside the tool about its timing, with the phone's volume up: it says All set.
+  2. Turn the phone's volume all the way down and press Check again: after about half a minute it says the microphone couldn't hear the test sound. It must not say All set.
+  3. Stop the metronome, turn the volume up and press Check again: All set.
+  - Result (sound-check-beside-metronome), and which step was wrong:
 - [ ] <a id="press-while-playing"></a>**press-while-playing. A clef pressed while the score moves** · live after its landing · 2 min · any phone: [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), Try a sample
   1. Open "Eine kleine Nachtmusik" and press Play. Just as the page glides to a new line, press a clef: that instrument shows alone. Press it again for all of them, then press a bar during a glide: the playing goes to that bar.
   - Result (press-while-playing):
