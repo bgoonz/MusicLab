@@ -212,6 +212,27 @@ describe.each([
       expect(to.tree()).toEqual(["Other/A.txt=newer"]);
     });
 
+    it("doesn't put the older copy over an edit that only the old service heard of", async () => {
+      await was.store.save(["Other"], "A.txt", text("a"));
+      await was.engine.sync();
+      await copy();
+      const { id } = await to.file("Other/A.txt");
+      const chosenAt = await choose();
+      // This page hadn't heard of the move.
+      await editOnDisk(was, ["Other"], "A.txt", "edited since");
+      await was.engine.sync();
+      expect(from.tree()).toEqual(["Other/A.txt=edited since"]);
+      const now = await go({ chosenAt });
+      for (let n = 0; n < 3; n++) await now.engine.sync();
+      expect((await onDisk(now)).join()).toContain("=edited since");
+      expect(to.tree().join()).toContain("=edited since");
+      // The device that copied knows that it is the same file.
+      if (mine) {
+        expect(to.tree()).toEqual(["Other/A.txt=edited since"]);
+        expect((await to.file("Other/A.txt")).id).toBe(id);
+      }
+    });
+
     it("sends a new name and a delete that waited", async () => {
       await was.store.save(["Other"], "A.txt", text("a"));
       await was.store.save(["Other"], "B.txt", text("b"));

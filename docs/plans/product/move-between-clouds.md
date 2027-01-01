@@ -340,7 +340,7 @@ so it never runs today.
   there is surely the version it was done to; else both stay. Not there at all: it stays here and isn't sent unasked ("kept"), except when it was saved after the move: then it goes up.
 - "Surely the version" is a matter of bytes. The device that copied knows from its records. Others download the file to compare, up to 20 MB; above that both stay.
 - **A limit:** an edit that reached the old service only after the copying was done, from a device that then changes over, may give way on that device to a newer version at the new service. The edit is still in the old
-  service, as a late file, and "Remove" never touches it.
+  service, as a late file, and "Remove" never touches it. On the device that copied, an edit of a copy nobody touched goes up as its next version instead (1 January: before, the older copy came down over it).
 - Another account of the same service is never a move: My files asks, as today.
 - **Going back** to an app from before this step: it looks for the browser's files in a folder of the new connection's own name, finds none, and downloads what it needs again. What had not gone up yet waits as "files of
   another account" with **Add them here**.
@@ -367,8 +367,9 @@ so it never runs today.
 - Drive can't refuse to trash a file that changed in that very moment. As in the sync, a file that comes back with newer bytes is taken out of the trash again. New here: that also holds when Drive's answer was lost (`settle` in `google-drive.ts`).
 - One they take out of the trash themselves stays out, also if the removing goes on after.
 - **Stop**, or closing the page, leaves the rest where it is, and the note comes back with the number left. **Keep them** ends it for good.
+  Stop lets the original that is just going finish, for 5 seconds at most: cut off half way, one in Dropbox kept the name "… (deleted in My files …)" after **Keep them**. Closing the page at that very moment can still do that; **Remove** finishes it.
 - For Dropbox the question says "deleted files, at least 30 days, no room taken", and leaves out who can still open a shared file, until step 6 has tried it.
-- Tests: 25 made-up histories each way are kept, with edits, deletes, lost answers and stops at random; 2,400 each way ran and passed on 31 December.
+- Tests: 25 made-up histories each way are kept, with edits, deletes, lost answers and stops at random; 2,400 each way ran and passed on 31 December, and 3,000 on 1 January.
 
 ## Bryan's answers
 

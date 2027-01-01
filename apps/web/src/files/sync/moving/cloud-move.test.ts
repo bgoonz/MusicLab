@@ -319,6 +319,29 @@ describe.each([
     expectNoGoodbye(from, to);
   });
 
+  it("leaves what they wrote over a new copy while its checksum was waited for", async () => {
+    await from.put("Other/A.txt", "a");
+    const real = to.service;
+    to.service = () => {
+      const service = real();
+      const create = service.create.bind(service);
+      service.create = async (token, upload) => {
+        const made = await create(token, upload);
+        return { ...made, file: { ...made.file, hash: null } };
+      };
+      return service;
+    };
+    trip.state.waiting = async () => {
+      trip.state.waiting = null;
+      await to.edit("Other/A.txt", "theirs");
+    };
+    expect(await start(trip.again())).toMatchObject({
+      state: "copied",
+      done: 1,
+    });
+    expect(to.tree()).toEqual(["Other/A (2).txt=a", "Other/A.txt=theirs"]);
+  });
+
   it("doesn't count a download that isn't the original's bytes, or has no checksum", async () => {
     await from.put("Other/A.txt", "aaaa");
     const real = from.service;
@@ -455,6 +478,9 @@ describe.each([
         const value = `bytes ${++count}${"x".repeat(pick(5))}`;
         const there = line?.slice(0, line.indexOf("="));
         const action = pick(6);
+        // A file they saved and a copy may get one name in Drive at the same moment: which of the two is meant isn't clear.
+        if (lines.filter((item) => item.startsWith(`${there}=`)).length > 1)
+          return;
         // What goes wrong is for the move, not for the musician.
         const { faults } = cloud.fake;
         cloud.fake.faults = [];

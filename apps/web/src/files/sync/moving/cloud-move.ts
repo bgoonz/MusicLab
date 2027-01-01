@@ -47,13 +47,15 @@ const LOCK_WAIT_MS = 500;
 const TRIES = 2;
 /** New names tried for a file when others there keep taking the one it was to have. */
 const NAMES = 5;
-/** Waits after which Drive is asked again for the checksum of what it was just sent. */
 /** Its trash was asked for, and the answer never came: only `remove` can tell what became of it. */
 const isUnsure = (record: MoveRecord) =>
   record.going === true && !record.removed && !record.stays;
 
 /** How often our server is asked, while removing, whether the second service is still the one in use. */
 const ASK_USE_MS = 60_000;
+/** How long Stop waits for the original that is just going: cut off between its requests, it would be left half removed. */
+const LAST_ONE_MS = 5_000;
+/** Waits after which Drive is asked again for the checksum of what it was just sent. */
 const HASH_WAITS_MS = [1_000, 3_000, 10_000];
 const WAIT_FIRST_MS = 2_000;
 const WAIT_MOST_MS = 60_000;
@@ -381,12 +383,30 @@ export class CloudMove {
     else {
       await this.#change(key, { going: true });
       stays = await kept(
-        this.#ask("from", (from, signal) =>
-          from.trash(key, original.rev, signal),
+        this.#whole((signal) =>
+          this.#ask("from", (from) => from.trash(key, original.rev, signal)),
         ),
       );
     }
     await this.#change(key, stays ? { stays: true } : { removed: true });
+  }
+
+  /** Stop lets this one finish, for a moment: it is more than one request. */
+  async #whole(work: (signal: AbortSignal) => Promise<void>): Promise<void> {
+    const { signal } = this.#stop;
+    signal.throwIfAborted();
+    const late = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => {
+      timer = setTimeout(() => late.abort(), LAST_ONE_MS);
+    };
+    signal.addEventListener("abort", stop);
+    try {
+      await work(late.signal);
+    } finally {
+      signal.removeEventListener("abort", stop);
+      clearTimeout(timer);
+    }
   }
 
   /** The second service has these bytes now: in the copy, or in a file that took its place there. */
@@ -1121,8 +1141,8 @@ export class CloudMove {
       return this.#copied(key, now, file, hash, about);
     // Without a checksum it isn't known to be bad: it stays, and the next try asks for it again.
     if (!file || file.hash === null) throw new Unverified();
-    // Not the bytes we sent. One that was there before is the musician's by now, and stays.
-    if (!existed)
+    // Not the bytes we sent. One that was there before, or changed since, is the musician's by now, and stays.
+    if (!existed && file.rev === sent.rev)
       await this.#leniently(() =>
         this.#ask("to", (to, signal) => to.trash(file.id, file.rev, signal)),
       );

@@ -41,7 +41,8 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 ## Latest — Moving My files between Google Drive and Dropbox (`claude/intelligent-edison-93p3bp`, cloud, 31 December)
 
 Steps 1 to 5 of [the plan](docs/plans/product/move-between-clouds.md#as-built) are built and switched off (`CLOUD_MOVE`): copying, changing over, the screens, removing the originals. Nobody sees a change, but a new device
-no longer opens the wrong service. Parts **worker,app**, migration `0029`. Tried only with a pretend Drive and Dropbox, not in Safari. **Next:** land it; then step 6 with Bryan ([A38](docs/human-tasks.md#a38)).
+no longer opens the wrong service. Parts **worker,app**, migration `0029`. Tried only with a pretend Drive and Dropbox, not in Safari.
+Read again and brought up to main on 1 January (`claude/move-between-clouds-grouped`, **the branch to land**): an edit no longer gives way to its older copy on the device that copied, a file written over a fresh copy isn't taken for a bad one, and Stop leaves no original half removed. **Next:** Bryan's yes, then land it; then step 6 with Bryan ([A38](docs/human-tasks.md#a38)).
 
 ## Latest — Attacks keep their time on a busy device (`claude/note-times`, 1 January), live
 

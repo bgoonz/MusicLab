@@ -236,8 +236,10 @@ class Matching {
           add({ local, cloud: base, edited: true, want });
         else add({ local, cloud: null });
       } else {
-        const newer = this.#newer(record);
-        if (newer) add({ local, cloud: newer, behind: true, want });
+        const older = this.#older(record);
+        const newer = older ? null : this.#newer(record);
+        if (older) add({ local, cloud: older, edited: true, want });
+        else if (newer) add({ local, cloud: newer, behind: true, want });
         // Saved to the old one after the move, on a page that hadn't heard: that one goes along.
         else if (!record.behind && cloud.modified >= this.#options.chosenAt)
           add({ local, cloud: null });
@@ -286,6 +288,19 @@ class Matching {
         fits(this.#byPlace.get(placeKey(safePlace(file))))
       );
     return this.#there.find((one) => fits(one)) ?? null;
+  }
+
+  /** The copy this device made, still as it was made, when the file here was edited since: the edit is its next version. */
+  #older(record: SyncRecord): CloudFile | null {
+    const copy = this.#options.copies.get(record.cloud!.id);
+    const file = copy && this.#byId.get(copy.id);
+    if (!file || record.behind || this.#claimed.has(file.id)) return null;
+    const edited =
+      copy.of !== record.cloud!.rev &&
+      file.hash === copy.hash &&
+      // Dropbox keeps whole seconds.
+      record.cloud!.modified - file.modified >= 1_000;
+    return edited ? file : null;
   }
 
   /** The file there, when it has a newer version than the copy here. */

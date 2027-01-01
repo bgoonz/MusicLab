@@ -327,6 +327,26 @@ describe.each(["google-drive", "dropbox"] as const)("from %s", (first) => {
       expect(to.tree()).toHaveLength(3);
     });
 
+    it.each(Array.from({ length: 12 }, (_, n) => n + 1))(
+      "leaves no original half removed when stopped at question %i and then kept",
+      async (question) => {
+        const mover = await moved();
+        let asked = 0;
+        let stopping: Promise<void> | null = null;
+        from.fake.meanwhile = () => {
+          if (++asked === question) stopping = mover.pause();
+        };
+        await mover.remove();
+        await stopping;
+        from.fake.meanwhile = null;
+        await mover.keepOriginals();
+        expect(["A", "B", "C"].map((name) => `Other/${name}=${name}`)).toEqual(
+          expect.arrayContaining(from.tree()),
+        );
+        expect(from.tree()).toHaveLength(3 - mover.behind!.status.removed);
+      },
+    );
+
     it("keeps everything when the second one isn't in use any more", async () => {
       const mover = await moved();
       serverSays = "no";
