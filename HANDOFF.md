@@ -190,6 +190,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.
 - **Bug hunt, round 11** (31 December, `claude/bug-hunt-round-11`): what round 10 left, and a check of our own fixes; parts sandbox, app.
 - 31 Dec — Bug hunt, round 10, live: about 28 faults, and the three privacy corrections (deleting an account takes the sender off feedback sent for credits; if the Worker goes back, so must the app). [The plan](docs/plans/code/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
 - 31 Dec — A routine made offline keeps its steps (`services/kept-edits/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.

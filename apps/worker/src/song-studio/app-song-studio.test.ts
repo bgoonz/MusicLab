@@ -114,7 +114,7 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
     };
     expect(songs()).toEqual([2000, 200, 4, 8]);
     // A person's and a network's are whole songs either way.
-    expect(songs("1")).toEqual([181, 18, 4, 8]);
+    expect(songs("1")).toEqual([166, 16, 4, 8]);
     expect(songs("1", "3")).toEqual([666, 66, 4, 8]);
     // It can only make the budget smaller.
     expect(songs("1", "0.5")).toEqual([2000, 200, 4, 8]);
