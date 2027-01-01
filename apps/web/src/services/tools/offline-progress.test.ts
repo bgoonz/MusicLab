@@ -498,6 +498,41 @@ describe("practice progress offline", () => {
       });
     });
 
+    it("a save made before the account has answered is joined with what it holds, and so is the next", async () => {
+      const { account, repo, at } = later({
+        data: { bpm: 90, bests: { "C-G": 40, "D-A": 30 } },
+        at: HOUR,
+      });
+      at(24 * HOUR);
+      const there = account.data.get("t");
+      let answer: (data: never) => void = () => {};
+      account.load = () => new Promise((resolve) => (answer = resolve));
+      const loading = repo.load("t");
+      await repo.save("t", { bpm: 60, bests: { "C-G": 35 } });
+      await repo.flush();
+      const joined = { bpm: 60, bests: { "C-G": 40, "D-A": 30 } };
+      expect(account.data.get("t")).toEqual(joined);
+      answer(there as never);
+      await loading;
+      await repo.save("t", { bpm: 65, bests: { "C-G": 36 } });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ ...joined, bpm: 65 });
+    });
+
+    it("an answer that comes once the tool has stopped waiting isn't taken for what the tool has", async () => {
+      const { account, repo, at } = later({ data: { best: 20 }, at: HOUR });
+      at(24 * HOUR);
+      const there = account.data.get("t");
+      let answer: (data: never) => void = () => {};
+      account.load = () => new Promise((resolve) => (answer = resolve));
+      expect(await repo.load("t", { within: 5 })).toBeNull();
+      answer(there as never);
+      await Promise.resolve();
+      await repo.save("t", { bpm: 60, best: 3 });
+      await repo.flush();
+      expect(account.data.get("t")).toEqual({ bpm: 60, best: 20 });
+    });
+
     it("a Reset pressed there still clears it", async () => {
       const { account, repo, at } = later({ data: { best: 9 }, at: HOUR });
       account.online = false;
@@ -812,6 +847,22 @@ describe("practice progress offline", () => {
     ]);
     account.list = async () => Promise.reject(new Error("no answer"));
     await expect(repo.list({ whole: true })).rejects.toThrow("no answer");
+  });
+
+  it("opens a tool on the account's progress the second time, after a first try that gave up", async () => {
+    const { account, repo } = setup();
+    account.data.set("t", { best: 7 });
+    const answers: (() => void)[] = [];
+    const load = account.load.bind(account);
+    account.load = async (id: string) => {
+      await new Promise<void>((done) => answers.push(done));
+      return load(id);
+    };
+    const first = repo.load("t", { within: 20 });
+    const second = repo.load("t", { within: 5_000 });
+    expect(await first).toBeNull();
+    answers.forEach((answer) => answer());
+    expect(await second).toEqual({ best: 7 });
   });
 
   it("keeps each account's progress apart", async () => {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { notesKey, type NotesLimits } from "./notes";
 import { stemsToken, untilNextDay } from "./stems";
 import { describe, expect, it } from "vitest";
@@ -6,6 +7,11 @@ import { readConfig } from "../config";
 import { CreditLedger } from "../credits/ledger";
 import { d1 } from "../test-d1";
 import { APP, setup } from "../test-app";
+
+const toml = readFileSync(
+  new URL("../../wrangler.toml", import.meta.url),
+  "utf8",
+);
 
 describe("Song Studio notes: MuScriptor free for everyone up to the month's budget", () => {
   // Bryan, 20 December 2026: free, signed in or not, until the month's budget is spent; then the usual way.
@@ -104,13 +110,14 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
         NOTES_PARTS: parts,
         NOTES_PARTS_COST: cost,
       });
-      return [notes.monthly, notes.daily, notes.perDay];
+      return [notes.monthly, notes.daily, notes.perDay, notes.networkDaily];
     };
-    expect(songs()).toEqual([2000, 200, 15]);
-    expect(songs("1")).toEqual([181, 18, 15]);
-    expect(songs("1", "3")).toEqual([666, 66, 15]);
+    expect(songs()).toEqual([2000, 200, 4, 8]);
+    // A person's and a network's are whole songs either way.
+    expect(songs("1")).toEqual([181, 18, 4, 8]);
+    expect(songs("1", "3")).toEqual([666, 66, 4, 8]);
     // It can only make the budget smaller.
-    expect(songs("1", "0.5")).toEqual([2000, 200, 15]);
+    expect(songs("1", "0.5")).toEqual([2000, 200, 4, 8]);
   });
 
   it("is not offered until the service is set up, and says so in the public offer once it is", async () => {
@@ -217,6 +224,30 @@ describe("Song Studio notes: MuScriptor free for everyone up to the month's budg
     expect((await day.ticket({ user: "zed" })).json.code).toBe(
       "notes_daily_all",
     );
+  });
+
+  it("lets one person have four songs a day and one signed-out network eight, and says so plainly", async () => {
+    const { NOTES_PER_DAY, NOTES_NETWORK_DAILY } = Object.fromEntries(
+      [...toml.matchAll(/^(NOTES_\w+) = "(\d+)"/gm)].map((m) => [m[1], +m[2]!]),
+    );
+    expect([NOTES_PER_DAY, NOTES_NETWORK_DAILY]).toEqual([4, 8]);
+    const t = notes({
+      perDay: NOTES_PER_DAY!,
+      networkDaily: NOTES_NETWORK_DAILY!,
+    });
+    for (let i = 0; i < 4; i++)
+      expect((await t.ticket({ user: "ann" })).status).toBe(200);
+    expect((await t.ticket({ user: "ann" })).json).toMatchObject({
+      code: "notes_daily",
+      error:
+        "Each instrument can be written apart for 4 songs a day. Try again later.",
+    });
+    const visitor = (n: number) => ({
+      body: { device: `device-${n}${"0".repeat(15)}` },
+    });
+    for (let i = 0; i < 8; i++)
+      expect((await t.ticket(visitor(i % 2))).status).toBe(200);
+    expect((await t.ticket(visitor(2))).json.code).toBe("notes_network");
   });
 
   it("gives a song that brought no notes back to the person, not to the month, and not without end", async () => {

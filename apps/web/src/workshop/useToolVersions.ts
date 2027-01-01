@@ -385,7 +385,12 @@ export function useToolVersions({
     const isTemplateId = TEMPLATES.some(
       (t) => t.tool?.manifest.id === parsed.manifest.id,
     );
-    const own = isTemplateId ? asNewTool(parsed) : parsed;
+    // A tool in Recently deleted stays there untouched, as when its file is imported: this is a new one.
+    const deleted =
+      !isTemplateId &&
+      (await tools.get(parsed.manifest.id, { includeDeleted: true }))
+        ?.deletedAt !== undefined;
+    const own = isTemplateId || deleted ? asNewTool(parsed) : parsed;
     return save(
       own,
       current.kind === "template"

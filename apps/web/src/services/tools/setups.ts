@@ -165,7 +165,7 @@ export function setupProgress(
   const key = setupKey(setup.id);
   let pending = true;
   return {
-    load: (toolId) => progress.load(toolId),
+    load: (toolId, options) => progress.load(toolId, options),
     clear: (toolId) => progress.clear(toolId),
     list: (options) => progress.list(options),
     clearAll: () => progress.clearAll(),

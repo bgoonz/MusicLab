@@ -212,7 +212,10 @@ export function useGeneration(deps: GenerationDeps) {
     // Where the build was started. It can end after the musician has gone to another page, and a
     // paused build is offered again only on the page it belongs to.
     const startedOn = location.pathname;
-    const generator = ai.toolGenerator(kindOf(request.mode));
+    const generator =
+      request.payWith === "free"
+        ? ai.toolGenerator(kindOf(request.mode), true)
+        : ai.toolGenerator(kindOf(request.mode));
     const payer = ai.payers[kindOf(request.mode)];
     if (!generator && request.mode === "repair" && ai.freeOffer?.pool) {
       setState({ busy: false, notice: noFreeFix() });
@@ -620,6 +623,8 @@ export function useGeneration(deps: GenerationDeps) {
       runId?: string;
       /** Another device saved it already, and may have changed it since. */
       savedElsewhere?: boolean;
+      /** Sent before this page opened, and collected by it. */
+      collected?: boolean;
       /** A free fix of a build our free budget finished: the next one is free too. */
       freeFixes?: boolean;
     },
@@ -702,7 +707,10 @@ export function useGeneration(deps: GenerationDeps) {
       forgetUnsaved(run.historyId);
     if (run.runId) rememberBuildRun(saved.manifest.id, run.runId);
     const linked =
-      run.mode === "create" && (await deps.linkCreated(saved.manifest.id));
+      run.mode === "create" &&
+      // One sent before this page opened isn't the lesson's that waits here now.
+      !run.collected &&
+      (await deps.linkCreated(saved.manifest.id));
     // A paused build on the page this one was started from is replaced by it; one paused on another
     // page is still that page's to carry on.
     if (run.startedOn !== undefined) clearPausedBuild(owner, run.startedOn);
@@ -801,6 +809,7 @@ export function useGeneration(deps: GenerationDeps) {
               ? "credits"
               : "free",
         path: "reconnect",
+        collected: true,
         startedAt: entry.startedAt,
         ...(started ? { startedOn: started.path } : {}),
         // Entries saved before the step was recorded: a fix is counted as automatic.

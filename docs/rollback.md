@@ -63,6 +63,10 @@ variable in the Cloudflare dashboard, then the same line soon). Opus 5.5 writes 
 `NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
 
+<a id="notes-per-person"></a>**Song Studio, songs written apart per person: back to 15 a day, and 30 for a signed-out network.** Set `NOTES_PER_DAY = "15"` and `NOTES_NETWORK_DAILY = "30"` in
+`apps/worker/wrangler.toml` and land part worker; in a hurry, the same two variables in the Cloudflare dashboard, then the same lines soon. Bryan lowered them to 4 and 8 on 31 December, because one person could use up everyone's 18 songs a
+day. The code reads the number for its message, so no text changes. No data to undo.
+
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
 with the models is v3 (31 December, 17:12 UTC, `e6db4d70`), also the one to go back to from the version that keeps finished notes 10 minutes (the app then can't fetch them again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
 

@@ -414,6 +414,18 @@ describe("Record yourself, while it runs", () => {
     t.page.unmount();
   });
 
+  it("hands over a finished one too, so the next recording or leaving doesn't lose it", async () => {
+    const left = vi.fn();
+    const { t } = await recording(left);
+    await t.send({ action: "stop-recording" });
+    await t.page.settle();
+    expect(left).toHaveBeenCalledExactlyOnceWith(file, expect.any(Number));
+    expect(t.states.at(-1)!.name).toBe(file.name);
+    t.page.unmount();
+    await Promise.resolve();
+    expect(left).toHaveBeenCalledOnce();
+  });
+
   it("hands over what it has when the page is left, instead of throwing it away", async () => {
     const left = vi.fn();
     const { t, running } = await recording(left);

@@ -146,6 +146,20 @@ describe("a tool another tab or device changes meanwhile", () => {
     return { tools, add, v1, page, showResult, labels };
   }
 
+  it("code run under the id of a deleted tool becomes a new tool, and the deleted one stays as it was", async () => {
+    const { tools } = await opened();
+    await tools.trash("drill");
+    const [show, showResult] = [vi.fn(), vi.fn()];
+    const page = mount(() =>
+      useToolVersions({ id: undefined, show, showResult }),
+    );
+    await page.settle();
+    const saved = await page.result.saveEdited(tool("pasted"));
+    expect(saved.manifest.id).not.toBe("drill");
+    expect(await tools.get(saved.manifest.id)).not.toBeNull();
+    expect((await tools.versions("drill")).length).toBe(1);
+  });
+
   it("an edit here waits beside the AI change made there, instead of deleting it", async () => {
     const { add, v1, page, labels } = await opened();
     const there = await add("AI", v1);

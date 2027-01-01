@@ -221,8 +221,8 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     notes: {
       monthly: Math.floor(number("NOTES_MONTHLY_MAX", 2000) / notesCost),
       daily: Math.floor(number("NOTES_DAILY_MAX", 200) / notesCost),
-      perDay: number("NOTES_PER_DAY", 15),
-      networkDaily: number("NOTES_NETWORK_DAILY", 30),
+      perDay: number("NOTES_PER_DAY", 4),
+      networkDaily: number("NOTES_NETWORK_DAILY", 8),
     },
     // Whether the notes service takes a separated song as its six parts, a model for each (31 December 2026). Off until
     // the service that does is deployed; the app then sends them.

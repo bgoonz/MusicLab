@@ -520,13 +520,14 @@ lab-sheet[full-page] .lab-sheet-view { flex: 1 1 auto; min-height: 0; overflow: 
 
 /* lab-score */
 lab-score { display: block; width: 100%; position: relative; }
-lab-score .lab-score-active, lab-score .lab-score-active * { fill: var(--lab-accent); }
+/* The bars chosen, darker than the note playing among them. */
+lab-score .lab-score-in-selection, lab-score .lab-score-in-selection * { fill: color-mix(in srgb, var(--lab-key-lit) 55%, var(--lab-ink)); }
+lab-score .lab-score-active, lab-score .lab-score-active * { fill: var(--lab-key-lit); }
 lab-score .lab-score-good, lab-score .lab-score-good * { fill: var(--lab-good); }
 lab-score .lab-score-ok, lab-score .lab-score-ok * { fill: var(--lab-warn); }
 lab-score .lab-score-bad, lab-score .lab-score-bad * { fill: var(--lab-bad); }
 lab-score .lab-score-hint, lab-score .lab-score-hint * { fill: var(--lab-muted); }
 lab-score[selectable] svg { cursor: pointer; }
-lab-score .lab-score-in-selection, lab-score .lab-score-in-selection * { fill: var(--lab-accent); opacity: 0.75; }
 lab-score .lab-score-hidden { visibility: hidden; }
 lab-score[layout="line"] { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
 lab-score[layout="line"] > div { width: max-content; }
@@ -569,7 +570,7 @@ lab-staff-input[rhythm] .lab-staff-input-pitched { display: none; }
 lab-staff-input:not([key-signature]) .lab-staff-input-signature { display: none; }
 lab-staff-input[key-signature] .lab-staff-input-tools button:not(.lab-staff-input-signature):not([data-action="delete"]) { display: none; }
 lab-staff-input .lab-staff-input-staff { border: 1px solid var(--lab-line); border-radius: 10px; background: var(--lab-surface); cursor: crosshair; touch-action: manipulation; min-height: 90px; }
-lab-staff-input .lab-staff-input-selected, lab-staff-input .lab-staff-input-selected * { fill: var(--lab-accent); stroke: var(--lab-accent); }
+lab-staff-input .lab-staff-input-selected, lab-staff-input .lab-staff-input-selected * { fill: var(--lab-key-lit); stroke: var(--lab-key-lit); }
 lab-staff-input .lab-staff-input-help { font-size: 0.8rem; color: var(--lab-muted); margin: 4px 0 0; }
 
 /* lab-tab: tab on its own. Each number sits on a patch of the surface colour that breaks its string. */
@@ -579,7 +580,7 @@ lab-tab .lab-tab-strings line, lab-tab .lab-tab-bar { stroke: currentColor; stro
 lab-tab text { fill: currentColor; font: 600 10px var(--lab-font); text-anchor: middle; dominant-baseline: central; }
 lab-tab .lab-tab-sign { font-size: 10px; font-weight: 700; stroke: var(--lab-surface); stroke-width: 4px; paint-order: stroke; }
 lab-tab .lab-tab-note rect { fill: var(--lab-surface); }
-lab-tab .lab-tab-active text { fill: var(--lab-accent); }
+lab-tab .lab-tab-active text { fill: var(--lab-key-lit); }
 lab-tab .lab-tab-good text { fill: var(--lab-good); }
 lab-tab .lab-tab-bad text { fill: var(--lab-bad); }
 lab-tab .lab-tab-bend path, lab-tab .lab-tab-hammer path, lab-tab .lab-tab-pull path, lab-tab .lab-tab-slide line { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
