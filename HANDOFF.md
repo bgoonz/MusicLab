@@ -203,6 +203,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 1 Jan — Presses lost after the page moved are the tests' (a finger's press: 3 of 333 during a glide, none 4 ms after a jump), so the app is left alone and specs share `press()` in `tests/e2e/helpers.ts`. `claude/lost-presses`, nothing to deploy.
 - 31 Dec — The sound check no longer takes a metronome in the room for its own chirps and saves a made-up delay (`sound-check/probe.ts`): in doubt it says nothing was heard. Calculated, not tried on a phone: [sound-check-beside-metronome](docs/test-later.md#sound-check-beside-metronome). Values saved before are untouched. `claude/sound-check-steady-beat`, **app**.
 - 31 Dec — Scores: a press on a clef or a bar while the music plays counts for what was under the finger as it went down; the page glides to each new line, and the press was lost or went to another bar (`packages/sdk/src/score/sheet-press.ts`). `claude/clef-press-while-playing`, **sandbox,app**. Not tried on a phone: [press-while-playing](docs/test-later.md#press-while-playing).
 - 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.
