@@ -1,3 +1,4 @@
+import { matchesQuery } from "../library/search";
 import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import {
   useEffect,
@@ -758,14 +759,10 @@ function Browser({ store, folder }: { store: FileStore; folder?: FolderName }) {
       : list;
   const total = files.reduce((sum, file) => sum + file.size, 0);
   const searching = query.trim().length > 0;
-  const words = partKey(query.trim()).split(/\s+/);
   const matches = searching
-    ? files.filter((file) => {
-        const text = partKey(
-          [...file.path.map(shownName), file.name].join(" "),
-        );
-        return words.every((word) => text.includes(word));
-      })
+    ? files.filter((file) =>
+        matchesQuery(query, ...file.path.map(shownName), file.name),
+      )
     : [];
   const here = files.filter((file) => samePath(file.path, path));
   const folders = foldersIn(files, path, empty);

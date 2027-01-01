@@ -34,6 +34,7 @@ vi.stubGlobal("localStorage", {
 });
 
 const { FirebaseAuthService } = await import("./firebase-auth");
+const { AppleAccountError } = await import("./sign-in-method");
 
 function customToken(uid: string) {
   return `h.${btoa(JSON.stringify({ uid })).replace(/=+$/, "")}.s`;
@@ -96,6 +97,20 @@ describe("a recent sign-in, on a browser a sign-in link signed in", () => {
     await service.signInWithHandoff(customToken("u1"), () => true);
     auth.currentUser = linked("apple.com");
     await service.confirmRecentSignIn();
+    expect(sdk.reauthenticateWithPopup).not.toHaveBeenCalled();
+  });
+
+  it("doesn't ask Google about an account made with Apple", async () => {
+    sdk.reauthenticateWithPopup.mockClear();
+    const service = new FirebaseAuthService({
+      currentUser: {
+        ...linked("apple.com"),
+        metadata: { lastSignInTime: "Mon, 01 Jan 2024 00:00:00 GMT" },
+      },
+    } as never);
+    await expect(service.confirmRecentSignIn()).rejects.toBeInstanceOf(
+      AppleAccountError,
+    );
     expect(sdk.reauthenticateWithPopup).not.toHaveBeenCalled();
   });
 });

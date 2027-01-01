@@ -9,7 +9,7 @@ export default {
       "Set the tempo. Press **−** or **+**, drag the slider, type a number, or press **Tap tempo** in time with the music in your head.",
       "Choose the **Time signature** your piece is written in. One dot appears for each beat you count.",
       "Press **Play**. The dot for each beat lights as its click sounds, and beat 1 is louder.",
-      "Change anything while it runs. A new tempo or time signature waits for the next beat 1, so the bar you are in is never cut short.",
+      "Change anything while it runs. A new tempo is heard from the next beat. A new time signature waits for beat 1, so the bar you are in is never cut short.",
       "Press **Stop** when you are done. The metronome remembers your settings for next time.",
     ],
     after: [
@@ -134,7 +134,7 @@ export default {
     { h2: "Timing: `lab.clock`" },
     "A timer on a web page can run late whenever the browser is busy, so the click doesn't wait for one. The SDK's clock, built on Tone.js, runs a little ahead of what you hear. About a tenth of a second before a beat is due, it calls the tool with that beat's exact time on the audio hardware's own clock. The tool hands the click over with that time attached, and the audio system plays it on that moment. A page that stutters for a few milliseconds doesn't move the click.",
     "The tool listens with `lab.clock.onBeat`, one call per counted beat. Subdivisions, swing and patterns are places inside that beat: a step halfway through is played at the beat's time plus half a beat at the current tempo.",
-    "A new tempo is given to `lab.clock.setBpm` with the time of the next downbeat, and a new time signature goes into the clock's tempo map with `lab.clock.setTempoMap`. That is why both change on beat 1.",
+    "A new tempo is set on the clock at once. The speed trainer gives its own to `lab.clock.setBpm` with the time of the next downbeat, and a new time signature goes into the clock's tempo map with `lab.clock.setTempoMap`. That is why those two change on beat 1.",
     { h2: "Sound: `lab.sound.click`" },
     "The beep and the wood click are made on the spot by a synthesizer. The woodblock, claves and rim click are short recordings. An accent is louder, and on most sounds also higher.",
     { h2: "Lights that match the sound" },

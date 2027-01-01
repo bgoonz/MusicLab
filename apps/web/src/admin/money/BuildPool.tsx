@@ -137,7 +137,7 @@ export function BuildPoolView({
               <strong>{used.builds}</strong>
               <span className={c("muted small")}>
                 {used.visitorBuilds} without an account · {used.fixes} fixes ·{" "}
-                {used.failed} failed
+                {used.failed} didn't finish (cancelled ones too)
               </span>
             </div>
           </div>

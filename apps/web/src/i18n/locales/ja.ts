@@ -2034,6 +2034,7 @@ const catalog: Catalog = {
 
   // services/account/delete-account.ts
   "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "何も削除されていません。アカウントを削除する前に、Google でもう一度ログインする必要があります。もう一度試してログインを完了してください。ログイン画面が開かなかった場合は、このサイトのポップアップを許可してください。",
+  "Nothing was deleted. You sign in with Apple, and only the iPhone app can confirm that. Delete your account there, in Settings.": "何も削除されていません。Appleでログインしているため、確認できるのはiPhoneアプリだけです。アプリの「設定」でアカウントを削除してください。",
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "アカウントはまだ削除されていません。データは削除されましたが、未使用のクレジットを返金できなかったため、アカウントは残っています。もう一度アカウントを削除して完了してください。何度も失敗する場合は、概要ページのお問い合わせフォームをご利用ください。",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "アカウントはまだ削除されていません。時間がかかったため、もう一度ログインする必要があります。もう一度アカウントを削除して完了してください。",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "アカウントはまだ削除されていません。一部のデータを削除できませんでした。接続を確認し、もう一度アカウントを削除して完了してください。",

@@ -33,13 +33,15 @@ export class ClickTrack {
     private readonly start: number,
     bpm: number,
     private readonly beats: number,
+    /** The place in the bar of the first click: a new tempo goes on in the bar it came in. */
+    private readonly place = 0,
   ) {
     this.#beat = 60 / bpm;
     this.#anchor = this.#agreed();
     this.#skipPast();
   }
 
-  /** When beat one falls, on the audio clock. */
+  /** When the first click falls, on the audio clock. */
   get startsAt() {
     return this.#anchor;
   }
@@ -85,7 +87,8 @@ export class ClickTrack {
       if (when < context.currentTime) continue;
       const osc = context.createOscillator();
       const gain = context.createGain();
-      osc.frequency.value = this.#next % this.beats === 0 ? 1600 : 1000;
+      osc.frequency.value =
+        (this.#next + this.place) % this.beats === 0 ? 1600 : 1000;
       gain.gain.setValueAtTime(0.0001, when);
       gain.gain.exponentialRampToValueAtTime(0.8, when + 0.002);
       gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.06);

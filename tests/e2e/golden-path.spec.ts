@@ -87,3 +87,44 @@ test("the after-deploy check fails a metronome that makes no sound", async ({
   expect(result.ok).toBe(false);
   expect(result.detail).toContain("no sound after Play");
 });
+
+test("the after-deploy check follows a tool that the app starts again in another frame", async ({
+  browser,
+  browserName,
+}) => {
+  test.setTimeout(90_000);
+  let swapped = false;
+  const result = await checkPage(
+    browser,
+    DAILY_FIVE.find((p) => p.id === "metronome")!,
+    {
+      targets,
+      browserName: browserName as BrowserName,
+      // The check finds the page's early frame first; the app then takes it away for its own.
+      prepare: async (tab) => {
+        await tab.exposeFunction("earlyFrameGone", () => {
+          swapped = true;
+        });
+        await tab.route(`${SANDBOX_ORIGIN}/run-early`, (route) =>
+          route.fulfill({ contentType: "text/html", body: "<p>Early</p>" }),
+        );
+        await tab.addInitScript(`if (window.top === window) {
+          const early = document.createElement("iframe");
+          early.src = ${JSON.stringify(`${SANDBOX_ORIGIN}/run-early`)};
+          early.onload = () => setTimeout(() => {
+            early.remove();
+            window.earlyFrameGone();
+          }, 500);
+          // As soon as the page has a body, before the app can draw in it.
+          new MutationObserver((_, watching) => {
+            if (!document.body) return;
+            watching.disconnect();
+            document.body.prepend(early);
+          }).observe(document, { childList: true, subtree: true });
+        }`);
+      },
+    },
+  );
+  expect(swapped).toBe(true);
+  expect(result, result.detail).toMatchObject({ ok: true });
+});

@@ -2261,7 +2261,7 @@ describe("the iPhone app", () => {
     await settled();
     expect(said()).toContain("Keep Practice Lab open");
     expect(filesState().sync!.status().held).toBe(0);
-  });
+  }, 25_000); // both waits at their longest, on a busy computer
 
   it("goes on by itself when the app is opened again after an upload was cut off", async () => {
     worker.drives.set("ana", { id: "connection-ana", ended: false });
