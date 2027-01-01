@@ -58,12 +58,30 @@ async function openScore(
   };
 }
 
+/** How long a finger is down, in milliseconds: a scripted press otherwise comes up at once. */
+const PRESS = 80;
+
+/**
+ * The page stands still: the glide to the line being played is over. In the few milliseconds between a frame being
+ * moved and being drawn there, Chrome gives a press to the page around it (seen on GitHub's machines and with the
+ * processor slowed 20 times). A press while the page moves has a test of its own below.
+ */
+async function glideOver(page: Page) {
+  await page.evaluate(async () => {
+    for (let still = 0, at = scrollY; still < 15; ) {
+      await new Promise(requestAnimationFrame);
+      still = scrollY === at ? still + 1 : 0;
+      at = scrollY;
+    }
+  });
+}
+
 /** Press the clef of the `index`th stave (top to bottom) of the score's first line, where it is drawn. */
 async function pressClef(score: Locator, index: number) {
   await score
     .locator(".lab-sheet-clefs button:not([aria-hidden])")
     .nth(index)
-    .click();
+    .click({ delay: PRESS });
 }
 
 /** Press bar `bar` (from 1) of the `index`th stave of the first line, in its middle: never its clef. */
@@ -310,6 +328,8 @@ test("a lesson's score page: press a clef to show its stave alone, Show all stav
   await score.locator("#count").uncheck();
   await score.locator("#play").press("Enter");
   await expect(body).toHaveAttribute("data-playing", "true");
+  await expect(body).toHaveAttribute("data-bar", /./);
+  await glideOver(page);
   await pressClef(score.locator("body"), 2);
   await expect(body).toHaveAttribute("data-isolated", "2");
   await expect(body).toHaveAttribute("data-staves", "1");
@@ -318,6 +338,7 @@ test("a lesson's score page: press a clef to show its stave alone, Show all stav
   await expect(body).toHaveAttribute("data-bar", /^[2-9]/, {
     timeout: 15_000,
   });
+  await glideOver(page);
   await score.locator("#show-all").click();
   await expect(body).toHaveAttribute("data-isolated", "all");
   await expect(body).toHaveAttribute("data-staves", "4");
