@@ -42,7 +42,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 Found behind two tests that stumbled on GitHub: an attack the microphone heard while the audio was held up reached the tool 50 to 60 ms late (`sandbox/input.ts`). Fixed, also after a short pause, with tests that fail on the old code;
 the microphone and lesson echo tests now wait out broken sound. Part **app**; no migration, rule or limit. Left alone: a note whose sound breaks off for a moment can count twice. Stepping over that lost real notes from a gated microphone
-([why](docs/gotchas/app-sdk-tools.md)), so **`claude/attack-times` must not land**. Not tried on a real phone ([the check](docs/test-later.md#clap-on-a-busy-phone)). After it, `claude/beep-test` (nothing to deploy): the microphone test no longer minds an extra attack and logs it, and a second one fails if attacks are dated late. **Next:** the check on a phone.
+([why](docs/gotchas/app-sdk-tools.md)), so **`claude/attack-times` must not land**. Not tried on a real phone ([the check](docs/test-later.md#clap-on-a-busy-phone)). After it, `claude/beep-test` (nothing to deploy): the microphone test no longer minds an extra attack and logs it, and a second one fails if attacks are dated late. Also there: tests that waited for a label shown under a second now record every change (`notation`, `chord-play-along`). **Next:** the check on a phone.
 
 ## Latest — The last small faults that needed nobody (`claude/last-small-faults`, 1 January), not landed
 

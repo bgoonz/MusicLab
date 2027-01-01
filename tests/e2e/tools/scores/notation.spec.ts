@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Frame } from "@playwright/test";
 import { runTool, toolFile, toolFrame } from "../../helpers";
 
 const valueOf = (id: string) =>
@@ -521,6 +521,21 @@ test("notes sound as written against the key signature, on the staff, the score 
     .toBe("3 4");
 });
 
+/** What the falling notes say comes next, from now on. Each shows for half a second or so, and expect looks once a second. */
+const watchNext = (sandbox: Frame) =>
+  sandbox.evaluate(() => {
+    const highway = document.getElementById("hw")!;
+    const seen: string[] = [];
+    new MutationObserver(() =>
+      seen.push(highway.getAttribute("aria-label") ?? ""),
+    ).observe(highway, { attributeFilter: ["aria-label"] });
+    (window as unknown as { nextSeen: string[] }).nextSeen = seen;
+  });
+const nextSeen = (sandbox: Frame) =>
+  sandbox.evaluate(
+    () => (window as unknown as { nextSeen: string[] }).nextSeen,
+  );
+
 test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by results", async ({
   page,
 }) => {
@@ -536,6 +551,7 @@ test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by re
   const frame = toolFrame(page);
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   await expect(frame.locator("lab-keyboard .lab-key").first()).toBeVisible();
+  await watchNext(sandbox);
   await sandbox.evaluate(`(() => {
     lab.clock.start();
     const t = lab.clock.inputTime();
@@ -548,10 +564,6 @@ test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by re
   const notes = frame.locator("lab-note-highway .lab-highway-note");
   // C is still more than two seconds away, so only two are in view.
   await expect(notes).toHaveCount(2);
-  await expect(frame.locator("#hw")).toHaveAttribute(
-    "aria-label",
-    "Falling notes. Next: E4",
-  );
   // Each note sits over its key, the F sharp over the black key.
   const centres = (selector: string) =>
     sandbox.evaluate((sel) => {
@@ -591,12 +603,14 @@ test("<lab-note-highway> drops notes onto the keys of a keyboard, coloured by re
   await expect(frame.locator('.lab-highway-note[data-id="b"]')).toHaveClass(
     /bad/,
   );
-  // Once E has been played and gone, the next one is announced.
-  await expect(frame.locator("#hw")).toHaveAttribute(
-    "aria-label",
-    "Falling notes. Next: F#4",
-    { timeout: 4_000 },
-  );
+  // Each is announced once the one before has been played and gone.
+  await expect
+    .poll(async () => (await nextSeen(sandbox)).slice(0, 3), { timeout: 8_000 })
+    .toEqual([
+      "Falling notes. Next: E4",
+      "Falling notes. Next: F#4",
+      "Falling notes. Next: C4",
+    ]);
   await sandbox.evaluate("lab.clock.stop()");
 });
 
@@ -615,6 +629,7 @@ test("<lab-note-highway> drops notes onto the frets of a fretboard, with the fre
   const frame = toolFrame(page);
   const sandbox = page.frames().find((f) => f.url().includes("/run"))!;
   await expect(frame.locator("lab-fretboard .lab-fret").first()).toBeVisible();
+  await watchNext(sandbox);
   await sandbox.evaluate(`(() => {
     lab.clock.start();
     const t = lab.clock.inputTime();
@@ -637,10 +652,9 @@ test("<lab-note-highway> drops notes onto the frets of a fretboard, with the fre
       ["high", 64, 5, 0],
     ]),
   );
-  await expect(frame.locator("#hw")).toHaveAttribute(
-    "aria-label",
-    "Falling notes. Next: G2, string 6 fret 3",
-  );
+  await expect
+    .poll(async () => (await nextSeen(sandbox))[0])
+    .toBe("Falling notes. Next: G2, string 6 fret 3");
   // Each falls over its fret, showing the fret, coloured by its string (1 is the highest).
   const low = frame.locator('.lab-highway-note[data-id="low"]');
   await expect(low).toHaveText("3");
