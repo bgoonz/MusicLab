@@ -23,7 +23,7 @@ const LISTENER = `
         lab.mic.onOnset((o) => {
           onsets.push(o.time);
           document.getElementById("onsets").textContent = String(onsets.length);
-          if (onsets.length > 1) document.getElementById("onsets").dataset.gap = (onsets.at(-1) - onsets.at(-2)).toFixed(3);
+          document.getElementById("onsets").dataset.gaps = onsets.slice(-4).map((t, i, all) => i ? (t - all[i - 1]).toFixed(3) : "").join(" ").trim();
         });
       } catch (error) {
         document.getElementById("error").textContent = error.message;
@@ -44,14 +44,13 @@ test("a tool with the microphone permission hears pitch and attacks in the sandb
   await expect(frame.locator("#pitch")).toHaveText(/^A4 -?[0-5]$/, {
     timeout: 8_000,
   });
-  await expect
-    .poll(async () => Number(await frame.locator("#onsets").textContent()), {
-      timeout: 8_000,
-    })
-    .toBeGreaterThanOrEqual(3);
-  // Bursts start every 0.5 s.
-  const gap = Number(await frame.locator("#onsets").getAttribute("data-gap"));
-  expect(Math.abs(gap - 0.5)).toBeLessThan(0.03);
+  // Bursts start every 0.5 s. A busy computer drops some of the sound now and then, and a burst with it:
+  // wait for four in a row that arrived whole, each at its time.
+  await expect(frame.locator("#onsets")).toHaveAttribute(
+    "data-gaps",
+    /^0\.(4[7-9]|5[0-2])\d( 0\.(4[7-9]|5[0-2])\d){2}$/,
+    { timeout: 15_000 },
+  );
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
 });

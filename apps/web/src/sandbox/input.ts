@@ -16,6 +16,7 @@ import {
 import { isMicBlocked, micProblem } from "../services/sound/mic-access";
 import { openDefaultInput, phoneMicEnv } from "../services/sound/phone-mic";
 import { midiUnsupportedText } from "./sound-check/midi-support";
+import { median } from "./sound-check/probe";
 import { IS_NATIVE } from "../platform";
 
 /**
@@ -27,6 +28,27 @@ import { IS_NATIVE } from "../platform";
 
 /** Wall-clock milliseconds by this page's own clock; clockShift() makes it a time the sandbox can convert to its own. */
 const wallClock = () => performance.timeOrigin + performance.now();
+
+/** About half a second of frames, and how far apart two readings can be before a sleep or a stop lies between them. */
+const READINGS = 25;
+const STOPPED_MS = 1_000;
+
+/**
+ * What to add to a time on an audio context (ms) for the wall clock. When the audio thread is held up, its
+ * clock stands still and then catches up, and a note dated from one reading taken then came out late by all
+ * of it (50 to 60 ms in Chromium). So it's the middle of the last half second of readings, one per message.
+ */
+function clockOffset(context: Pick<AudioContext, "currentTime">) {
+  const readings: number[] = [];
+  return () => {
+    const reading = wallClock() - context.currentTime * 1000;
+    if (readings.length && Math.abs(reading - median(readings)) > STOPPED_MS)
+      readings.length = 0;
+    readings.push(reading);
+    if (readings.length > READINGS) readings.shift();
+    return median(readings);
+  };
+}
 
 /**
  * Runs on the audio thread: finds attacks with sample-level timing and hands 8192-sample frames
@@ -382,7 +404,9 @@ export class InputBroker {
       0.01;
     /** Wall-clock time of the moment the sound reached the microphone. */
     const toWallClock = (audioTime: number) =>
-      wallClock() - (context.currentTime - audioTime + inputLatency) * 1000;
+      offset + (audioTime - inputLatency) * 1000;
+    const readOffset = clockOffset(context);
+    let offset = 0;
     let silent = true;
 
     node.port.onmessage = (
@@ -395,6 +419,7 @@ export class InputBroker {
       }>,
     ) => {
       const message = event.data;
+      offset = readOffset();
       if (message.type === "onset") {
         this.#send({
           kind: "onset",

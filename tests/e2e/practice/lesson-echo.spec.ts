@@ -7,9 +7,13 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
  * record, which Firestore keeps, is kept in this file, so this needs neither accounts nor the emulator.
  * No sound is made. Chromium only: WebKit doesn't give a call's sound to Web Audio in tests.
  */
-test.setTimeout(300_000);
-/** Two rounds of checks: on a busy computer the sound breaks up, and one round can be lost to that. */
-const NOTICED = 90_000;
+test.setTimeout(600_000);
+/**
+ * Six rounds of checks. On a busy computer the sound breaks up, each break can move the echo's delay by up to 40 ms, and
+ * a round counts only if five of its seven checks agree on it: with the sound held up 400 ms every 6 s, two
+ * rounds in three were lost, and the notice took 65 s instead of 23.
+ */
+const NOTICED = 200_000;
 
 interface Signal {
   key: string;
@@ -38,6 +42,8 @@ interface Lab {
   toSpeakers: string[];
   recorders: number;
   checks: number[];
+  /** What each found: how clear the match was, and how late (ms). */
+  found: string[];
   longTasks: number[];
 }
 declare global {
@@ -104,6 +110,7 @@ function simulatedRoom(seed: number) {
     toSpeakers: [],
     recorders: 0,
     checks: [],
+    found: [],
     longTasks: [],
   };
   window.__lab = lab;
@@ -194,9 +201,14 @@ function simulatedRoom(seed: number) {
         sent = performance.now();
         (postMessage as (...all: unknown[]) => void).apply(this, all);
       };
-      this.addEventListener("message", () =>
-        lab.checks.push(Math.round(performance.now() - sent)),
-      );
+      this.addEventListener("message", ({ data: { check } }) => {
+        lab.checks.push(Math.round(performance.now() - sent));
+        lab.found.push(
+          check.quiet
+            ? "quiet"
+            : `${check.clear.toFixed(0)}x ${(check.delay * 1000).toFixed(1)}${check.theirs ? " theirs" : ""}`,
+        );
+      });
     }
   };
   new PerformanceObserver((list) => {
@@ -364,6 +376,18 @@ async function lesson(browser: Browser) {
 const leak = (page: Page, gain: number) =>
   page.evaluate((g) => window.__lab.leak(g), gain);
 const notice = (page: Page) => page.getByTestId("live-echo");
+/** The notice comes, and if it doesn't, what the checks heard is in the log. */
+async function noticed(page: Page) {
+  await expect(notice(page))
+    .toBeVisible({ timeout: NOTICED })
+    .catch(async (error: unknown) => {
+      console.log(
+        "echo checks found:",
+        await page.evaluate(() => window.__lab.found.join(" | ")),
+      );
+      throw error;
+    });
+}
 
 test("speakers that leak are noticed on their own side, cleared when they stop, and dismissed for good", async ({
   browser,
@@ -395,7 +419,7 @@ test("speakers that leak are noticed on their own side, cleared when they stop, 
   }
 
   await leak(student, 0.3);
-  await expect(notice(student)).toBeVisible({ timeout: NOTICED });
+  await noticed(student);
   await expect(notice(student)).toContainText("hears an echo of themselves");
   await expect(notice(teacher)).toHaveCount(0);
 
@@ -403,7 +427,7 @@ test("speakers that leak are noticed on their own side, cleared when they stop, 
   await expect(notice(student)).toHaveCount(0, { timeout: NOTICED });
 
   await leak(student, 0.3);
-  await expect(notice(student)).toBeVisible({ timeout: NOTICED });
+  await noticed(student);
   console.log(
     "echo checks (ms):",
     await student.evaluate(() => JSON.stringify(window.__lab.checks)),
@@ -435,7 +459,7 @@ test("the notice turns music mode off, and nothing listens while muted or in spe
   await student.waitForTimeout(3000);
   expect(await student.evaluate(() => window.__lab.recorders)).toBe(muted);
   await student.getByTestId("live-mute").click();
-  await expect(notice(student)).toBeVisible({ timeout: NOTICED });
+  await noticed(student);
   // Away from the lesson's page, the small window says it too.
   await student.getByRole("link", { name: "Lessons" }).first().click();
   await expect(notice(student)).toBeVisible();

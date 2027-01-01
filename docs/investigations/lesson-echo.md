@@ -85,6 +85,12 @@ waiting for it. Not measured on a phone.
 **Found only in a real browser:** Chromium buffers a stream afresh for each new Web Audio node, which moved the delay by
 10 ms between checks. So one recorder stays open for a whole round of checks.
 
+**Broken sound delays the notice** (1 January). With both pages' audio held up for 400 ms every 6 s, every check still found
+the echo plainly (60 to 290 times the median), but its delay went back and forth by 40 ms, rounds were dropped, and the
+notice came after 65 s instead of 23 (short pauses, as in the test). Calculated with breaks of 10 ms that add up: one every 10 s
+costs little, one every 5 s or more often mostly hides it. Left alone: accepting a delay that moves is what would
+mistake two people on the same sampled instrument for a leak.
+
 ## Removing it live: why not
 
 Two cancellers on the same simulated lessons: our own linear one (a page could run it in an AudioWorklet) and the browser's
