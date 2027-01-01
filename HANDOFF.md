@@ -43,21 +43,10 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 About 700 files moved into folders named for a subject; only paths changed. What went where and what stays flat: [the plan](docs/plans/code/folder-grouping.md#the-second-round).
 Parts **sandbox,worker,app**. Unfinished branches come over with `sh scripts/group-folder-redo.sh branch <old branch>`. **Next:** land it. If main moved first, run `sh scripts/group-folder-redo.sh` on the branch, never a plain merge.
 
-## Latest — The launch settings are gone (`claude/remove-launch-settings`, 31 December), not landed
-
-`LAUNCH_CAP_USD` and `LAUNCH_ENDS` do nothing from 1 January UTC, so they are out of the Worker, its tests and the docs: two of its settings are free again. Free AI stays $30 each UTC month
-(`MONTHLY_CAP_USD`); the pool's limits never read them. Part **worker**, no migration. **Land it only after 19:00 on 31 December (midnight UTC):** any earlier, December would start a second $30.
-**Left on purpose,** so the next train merges cleanly: the old name in `docs/spend.md` (the free AI row) and one ignored line in `apps/worker/src/test-app.ts`. Take both out afterwards.
 ## Latest — What the AI is thinking, shown while it builds (`claude/upbeat-newton-ufm20x`, 31 December), not landed
 
 Under the build's progress, a sentence at a time of the model's own thinking, filtered in `packages/generator/src/thinking.ts`, kept nowhere. All builds have it. Parts **worker,app**, no migration.
 Off: `SHOW_THINKING` in `apps/worker/src/settings.ts`. [Choices and models](docs/plans/ai-and-money/live-thinking.md). **Next:** land, then watch a real build on Claude, GPT, Kimi and Gemini.
-
-## Latest — Our free budget finishes a build whose credits run out (`claude/finish-build-from-free-budget`, 31 December), not landed
-
-Bryan by voice, 31 December. A build paid with credits that runs short goes on by itself, on the account's own free build or else the month's pool; the person pays only for the part their credits did, and
-it counts as a free build. With no room in either, today's rule stays. [The rules, cost and words](docs/plans/ai-and-money/finish-from-free-budget.md). At most $125 a month, as before: no new pot. Parts **worker,app**, no migration.
-Goes out with `claude/ai-builds-31-december`. Bryan's yes to the Terms sentences, 31 December, passed on by the main chat. No paid call was made. [Its switch](docs/rollback.md#finish-free): `FINISH_FREE`. **Next:** land it, `worker,app`; then look at the first finished build in Admin.
 
 ## Latest — Lesson notes from a picture: plain text, and how to draw diagrams (`claude/affectionate-babbage-5tpkma`, 31 December)
 
@@ -185,6 +174,9 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — The pool's "last of the money" test failed once on GitHub: only the test, which now holds the first build open; the hold itself is one statement and was never at fault (`claude/pool-test-grouped`, nothing to deploy).
+- 31 Dec — The launch settings (`LAUNCH_CAP_USD`, `LAUNCH_ENDS`) are gone: free AI is $30 each UTC month (`MONTHLY_CAP_USD`), no limit changed.
+- 31 Dec — Our free budget finishes a build whose credits run out, live; at most $125 a month in all, as before. [Rules](docs/plans/ai-and-money/finish-from-free-budget.md), [its switch](docs/rollback.md#finish-free). Left: look at the first one in Admin.
 - **Bug hunt, round 11** (31 December, `claude/bug-hunt-round-11`): what round 10 left, and a check of our own fixes; parts sandbox, app.
 - 31 Dec — Bug hunt, round 10, live: about 28 faults, and the three privacy corrections (deleting an account takes the sender off feedback sent for credits; if the Worker goes back, so must the app). [The plan](docs/plans/code/bug-hunt-2026-12-30.md#round-10-the-full-broad-pass).
 - 31 Dec — A routine made offline keeps its steps (`services/kept-edits/kept-edits.ts` since round 10), part app; and the Community rules for posts and comments, part rules. Both live.
