@@ -223,7 +223,15 @@ export function createPlatform(): Platform {
           forgetProgress: (uid, all) => {
             forgetAccountProgress(uid, all);
             // An edit still to be sent stays at sign-out, as progress does; all goes with the account.
-            if (all) forgetKeptEdits(uid);
+            if (!all) return;
+            forgetKeptEdits(uid);
+            return Promise.race([
+              import("../services/recordings/kept-loops").then(
+                ({ forgetLoops }) => forgetLoops(uid),
+                () => {},
+              ),
+              new Promise<void>((done) => setTimeout(done, 2_000)),
+            ]);
           },
           markForClearing: () => markAccountCacheForClearing(),
           files: accountFiles(),

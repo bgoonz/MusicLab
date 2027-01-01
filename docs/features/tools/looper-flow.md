@@ -53,6 +53,12 @@ Tests:
    start of the bar it paused in, so the click and the loop share their downbeats. A loop with no tempo
    carries on exactly where it was. **Stop** goes back to the top.
 
+6. **Coming back:** the loop is kept on the device after every layer (`services/recordings/kept-loops.ts`, one per
+   person), so after leaving, a reload or Reset it is there again, **Stopped** at its top. Clear takes it away for
+   good. Undone layers don't come back. Leaving while a layer records asks first, and so does a loop the device has no
+   room for. Any other tool's loop (a copy of the Looper, an AI-built one) isn't kept: the app asks before it is lost,
+   and Reset puts it among the takes.
+
 ## State × control
 
 | State | Big circle | Play / Pause | Stop | Undo | Mute a layer | Click switch | Leave the app |

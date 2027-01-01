@@ -51,7 +51,9 @@ import { PLACEHOLDER_FADE_MS, stillStarting } from "./tool-view/starting/tool-st
 import { rememberHeight, rememberedHeight } from "./tool-view/frame-height";
 import type { ProgressRepository } from "../services/tools/progress";
 import { memoryBackend } from "../services/tools/memory";
+import { LeaveWarning } from "../app/frame/leave-warning";
 import { useOptionalServices } from "../app/services";
+import { guestUser } from "../services/sign-in/auth";
 import {
   SandboxController,
   type SandboxEvent,
@@ -296,6 +298,8 @@ interface ToolFrameProps {
 export const SNAPSHOT_SIZE = { width: 800, height: 420 } as const;
 /** How long a tool runs before its picture is taken, so it has drawn itself. */
 const SNAPSHOT_DELAY_MS = 2_500;
+/** The app's own Looper (templates/looper.html), whose loop is kept on the device. */
+const LOOPER_ID = "looper";
 
 /** What is making music for the tool right now; any one of them means it's playing. */
 type Playing = Record<
@@ -682,6 +686,8 @@ function RunningFrame({
   // lab.looper: the app's looper for this tool and its state.
   const [looper, setLooper] = useState<LooperHost | null>(null);
   const [looperState, setLooperState] = useState<LooperState>(LOOPER_EMPTY);
+  // A layer being recorded, or a loop that isn't kept on the device: leaving the page asks first.
+  const [loopAtRisk, setLoopAtRisk] = useState(false);
   // The Undo message for a cleared loop; it goes when the loop does anything else (a new layer, a recording).
   const lastCleared = useRef<{ id: number; kept: number } | null>(null);
   useEffect(() => {
@@ -800,6 +806,7 @@ function RunningFrame({
     setTakeHost(null);
     setLooper(null);
     setLooperState(LOOPER_EMPTY);
+    setLoopAtRisk(false);
     setAskingRecord(false);
     // lab.takes and lab.looper: requests that arrive before record-kit.ts has loaded wait for it.
     let takes: TakeHost | null = null;
@@ -867,6 +874,19 @@ function RunningFrame({
         onAsking: (asking) => setAskingRecord(asking),
         outputRoute: kit.currentOutput,
         takes: kit.deviceTakeStore,
+        // Only the app's own Looper is made to start with a loop already there; any other tool's is asked about.
+        ...(services && !storageKey && tool.manifest.id === LOOPER_ID
+          ? {
+              keeper: kit.deviceLoopKeeper(
+                services.user.id,
+                tool.manifest.id,
+                guestUser().id,
+              ),
+            }
+          : {}),
+        onAtRisk: (atRisk) => {
+          if (!disposed) setLoopAtRisk(atRisk);
+        },
         saveFile: saveGate(),
         onState: (state) => {
           setLooperState(state);
@@ -1100,6 +1120,13 @@ function RunningFrame({
         }
         if (event.kind === "status" && FAILURE_TITLES[event.status])
           setFailure({ status: event.status, reason: event.reason });
+        // The loop kept on the device may have come before the tool was there to hear of it.
+        if (
+          event.kind === "status" &&
+          event.status === "running" &&
+          loop?.state.layers.length
+        )
+          instance.sendLooperState(loop.state);
         if (
           event.kind === "status" &&
           event.status === "running" &&
@@ -1337,6 +1364,16 @@ function RunningFrame({
       tone: "danger",
     });
     if (!ok) return;
+    // A loop that only this page has goes to the takes: the words above say that loops stay.
+    if (loopAtRisk && looper) {
+      try {
+        looper.stop();
+        if (looper.state.layers.length) await looper.keep(undefined, true);
+      } catch (error) {
+        showNotice(explainActionError(t("The tool couldn't be reset."), error));
+        return;
+      }
+    }
     await resetTool({
       stop: () => controller.current?.dispose({ lastSave: false }),
       forget: async () => {
@@ -1949,6 +1986,7 @@ function RunningFrame({
           />
         )}
         {saveDialog}
+        <LeaveWarning dirty={loopAtRisk && !failure} />
         {pickDialog}
         {failure && (
           <div className={c("tool-frame-failure")} role="alert">

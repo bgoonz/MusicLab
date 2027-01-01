@@ -191,7 +191,7 @@ export default {
     },
     {
       q: "Is my loop saved?",
-      a: "Not by itself. It is gone when you close the tool, so press **Save as WAV** or **Keep as takes** first.",
+      a: "Yes, on this device. It is there again when you come back, until you clear it or start a new one. For a copy you can use elsewhere, press **Save as WAV** or **Keep as takes**.",
     },
   ],
   tech: [
