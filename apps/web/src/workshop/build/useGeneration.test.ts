@@ -7,6 +7,7 @@ import { GenerateRequestSchema, type Tool } from "@practice-lab/protocol";
 const react = vi.hoisted(() => ({
   state: undefined as unknown,
   effects: [] as (() => void | (() => void))[],
+  deps: [] as (readonly unknown[] | undefined)[],
 }));
 
 vi.mock("react", () => ({
@@ -23,9 +24,22 @@ vi.mock("react", () => ({
       },
     ];
   },
-  useEffect: (effect: () => void | (() => void)) => {
+  useEffect: (
+    effect: () => void | (() => void),
+    deps?: readonly unknown[],
+  ) => {
     react.effects.push(effect);
+    react.deps.push(deps);
   },
+}));
+
+const visit = vi.hoisted(() => ({ key: "first" }));
+vi.mock("react-router", () => ({
+  useLocation: () => ({ pathname: "/new", key: visit.key }),
+}));
+const collected = vi.hoisted(() => [] as string[]);
+vi.mock("./tool-collected", () => ({
+  toolCollected: (id: string) => collected.push(id),
 }));
 
 const fake = vi.hoisted(() => ({
@@ -320,6 +334,45 @@ it("a build that finishes after the Workshop closed is saved but not shown or wa
   expect(deps.save).toHaveBeenCalledTimes(1);
   expect(deps.show).not.toHaveBeenCalled();
   expect(deps.watch).not.toHaveBeenCalled();
+  // Said also while another Workshop is open, which reads the tool again (bug hunt, round 13).
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ status: "done", toolId: "t1", away: true }),
+  ]);
+  expect(collected).toEqual(["t1"]);
+});
+
+it("a build that runs out of credits after the Workshop closed says where its Continue is", async () => {
+  const { generation } = setup();
+  const cleanups = react.effects.map((effect) => effect());
+  generation.create("first");
+  for (const cleanup of cleanups) if (typeof cleanup === "function") cleanup();
+  calls[0]!.reject(
+    new ServerError("Not enough credits.", "credits_short", false),
+  );
+  await flush();
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ status: "failed", page: "/new", away: true }),
+  ]);
+});
+
+it("looks for a paused build at each visit, also to the page already open", () => {
+  const pausedEffect = () => {
+    react.deps = [];
+    setup();
+    const i = react.deps.findIndex((deps) => deps?.includes("/new"));
+    return { deps: react.deps[i], run: react.effects[i]! };
+  };
+  const before = pausedEffect();
+  before.run();
+  expect(state()).not.toHaveProperty("paused");
+  savePausedBuild("u1", ranShort);
+  // "Open" in the notice: the same address, another visit, so React runs the effect again.
+  visit.key = "second";
+  const after = pausedEffect();
+  visit.key = "first";
+  expect(after.deps).not.toEqual(before.deps);
+  after.run();
+  expect(state()).toMatchObject({ busy: false, paused: true });
 });
 
 it("keeps a build whose save failed for the page it was started on (10-10)", async () => {
@@ -757,7 +810,9 @@ it("doesn't save again what another device saved and may have changed", async ()
   await flush();
   await flush();
   expect(deps.save).not.toHaveBeenCalled();
-  expect(fake.finished).toEqual([{ status: "done", toolId: "t1", title: "T" }]);
+  expect(fake.finished).toEqual([
+    { status: "done", toolId: "t1", title: "T", away: false },
+  ]);
 });
 
 it("on your own key, says the page has to stay open", async () => {

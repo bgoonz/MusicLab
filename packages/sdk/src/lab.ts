@@ -257,7 +257,7 @@ export interface LabHost {
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
-  activity?(source: ActivitySource, active: boolean): void;
+  activity?(source: ActivitySource, active: boolean, held?: boolean): void;
   /** Sound the tool asked for didn't start; the app counts it. */
   soundFailed?(): void;
   /** Some instrument samples couldn't be loaded and a synth stands in; the app says so once. */
@@ -375,7 +375,11 @@ function createLab(host: LabHost, loaded: LoadedModules) {
   };
   stopClock = () => clock.stop();
   if (host.activity) {
-    const activity = createActivityReporter(host.activity);
+    const activity = createActivityReporter(
+      host.activity,
+      undefined,
+      () => Tone.getContext().state === "running",
+    );
     clock.on("start", () => activity.clock(true));
     clock.on("stop", () => activity.clock(false));
     const methods = sound as unknown as Record<
@@ -387,9 +391,18 @@ function createLab(host: LabHost, loaded: LoadedModules) {
       if (typeof play !== "function") continue;
       methods[name] = (...args: unknown[]) => {
         activity.sound();
-        return play.apply(sound, args);
+        const made = play.apply(sound, args);
+        return name === "drone"
+          ? untilStopped(made as Drone, activity.hold())
+          : made;
       };
     }
+    const stopAll = methods.stopAll;
+    if (typeof stopAll === "function")
+      methods.stopAll = (...args: unknown[]) => {
+        activity.releaseAll();
+        return stopAll.apply(sound, args);
+      };
   }
   // Headset, remote and lock-screen buttons in a browser (remote.ts); connected once lab.looper and
   // lab.media exist, below. Not in the phone app, whose lock screen is lock-screen.ts's.
@@ -927,6 +940,17 @@ function createLab(host: LabHost, loaded: LoadedModules) {
   return lab;
 }
 
+/** The same drone, telling `ended` when it is stopped. */
+const untilStopped = (drone: Drone, ended: () => void): Drone => ({
+  ...drone,
+  setPitch: drone.setPitch.bind(drone),
+  setVolume: drone.setVolume.bind(drone),
+  stop(fade?: number) {
+    ended();
+    return drone.stop(fade);
+  },
+});
+
 /**
  * Tell the remote when the tool plays: a note (playing for a few seconds), a drone (until it stops),
  * or stopAll. Wraps lab.sound's methods, as the activity reporter does.
@@ -944,16 +968,7 @@ function watchSounds(sound: Sound, remote: () => Remote | null) {
         ? (...args: unknown[]) => {
             const drone = play.apply(sound, args) as Drone;
             const ended = remote()?.droneStarted();
-            if (!ended) return drone;
-            return {
-              ...drone,
-              setPitch: drone.setPitch.bind(drone),
-              setVolume: drone.setVolume.bind(drone),
-              stop(fade?: number) {
-                ended();
-                return drone.stop(fade);
-              },
-            } satisfies Drone;
+            return ended ? untilStopped(drone, ended) : drone;
           }
         : (...args: unknown[]) => {
             remote()?.sounded();

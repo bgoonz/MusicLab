@@ -326,6 +326,72 @@ describe("free play: a sitting has a ceiling", () => {
   });
 });
 
+describe("free play: a drone that goes on", () => {
+  const drone = (t: ReturnType<typeof setup>, seconds: number) => {
+    for (let i = 0; i < seconds / 10; i += 1) {
+      t.pass(10);
+      t.tracker.activity("start", "held");
+    }
+  };
+
+  it("counts three hours of a drone forgotten for eight, in one sitting", () => {
+    const t = setup();
+    t.tracker.activity("start", "sound");
+    drone(t, 8 * 3600);
+    t.tracker.flush();
+    expect(new Set(t.saved.map((s) => s.id))).toEqual(new Set(["session-1"]));
+    expect(t.last()?.seconds).toBe(FREE_PLAY_SITTING_MAX_SECONDS);
+  });
+
+  it("counts ten minutes of it in a hidden tab, and goes on when the tab is shown", () => {
+    const t = setup();
+    t.tracker.activity("start", "sound");
+    drone(t, 120);
+    t.tracker.visibility(false);
+    drone(t, 20 * 60);
+    expect(t.tracker.sitting()?.seconds).toBe(
+      120 + FREE_PLAY_HIDDEN_LIMIT_SECONDS,
+    );
+    t.tracker.visibility(true);
+    // The first report after it starts the count again.
+    drone(t, 70);
+    expect(t.tracker.sitting()).toMatchObject({
+      id: "session-1",
+      seconds: 120 + FREE_PLAY_HIDDEN_LIMIT_SECONDS + 60,
+    });
+    // Away for hours: a new sitting, as with a click.
+    t.tracker.visibility(false);
+    drone(t, 3 * 3600);
+    t.tracker.visibility(true);
+    drone(t, 70);
+    expect(t.tracker.sitting()).toMatchObject({ id: "session-2", seconds: 60 });
+  });
+
+  it("starts a new sitting after a real pause, and after the cap when it is started again", () => {
+    const t = setup();
+    t.tracker.activity("start", "sound");
+    drone(t, 120);
+    t.pass(FREE_PLAY_SITTING_GAP_SECONDS + 60);
+    t.tracker.activity("start", "sound");
+    drone(t, FREE_PLAY_SITTING_MAX_SECONDS + 600);
+    expect(t.tracker.sitting()).toMatchObject({
+      id: "session-2",
+      seconds: FREE_PLAY_SITTING_MAX_SECONDS,
+    });
+    t.tracker.activity("start", "sound");
+    drone(t, 60);
+    expect(t.tracker.sitting()).toMatchObject({ id: "session-3", seconds: 60 });
+  });
+
+  it("isn't added to a click that runs beside it", () => {
+    const t = setup();
+    t.tracker.activity("start", "sustained");
+    drone(t, 600);
+    t.tracker.activity("stop", "sustained");
+    expect(t.last()?.seconds).toBe(600);
+  });
+});
+
 describe("free play: a save that fails", () => {
   function failing() {
     let at = 1_700_000_000_000;

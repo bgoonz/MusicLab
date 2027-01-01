@@ -18,7 +18,7 @@ const c = classes(styles);
 const CHECK_EVERY_MS = 5 * 60_000;
 const DISMISSED = "practice-lab:update-dismissed";
 
-type DeployMeta = { commit?: string; change?: string };
+type DeployMeta = { commit?: string };
 
 async function deployed(): Promise<DeployMeta | null> {
   try {
@@ -36,7 +36,7 @@ async function deployed(): Promise<DeployMeta | null> {
 /**
  * A single-page app keeps running the code it loaded, so a tab opened before a deploy shows the old
  * app until it's reloaded. This notices a newer deploy (on returning to the tab, and every few
- * minutes) and offers to reload, naming the newest change from the same log as the admin page.
+ * minutes) and offers to reload. It names no change: commit titles are notes between us, not news.
  * Only on the live site, which has deploy-meta.json. Dismissing hides that deploy on this device.
  * Once a newer deploy is known, the next page change is a full page load (ReloadOnNavigate), so the old
  * app never asks for page code the deploy removed.
@@ -155,12 +155,7 @@ export function UpdateBanner() {
       role="status"
       data-testid="update-banner"
     >
-      <span>
-        {t("A new version of Practice Lab is available.")}
-        {update.change ? (
-          <strong className={c("change")}>{update.change}</strong>
-        ) : null}
-      </span>
+      <span>{t("A new version of Practice Lab is available.")}</span>
       <Button variant="primary" size="sm" onClick={() => location.reload()}>
         {t("Reload")}
       </Button>

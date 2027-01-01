@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "looper",
-    "version": 20,
+    "version": 21,
     "sdkVersion": "0",
     "title": "Looper Pedal",
     "description": "A looper like a pedal on the floor: loop to a click, or just start playing and it starts with you. Record a microphone, an audio interface, a MIDI keyboard or an audio file, stack overdubs, and save the mix as a WAV.",
@@ -2952,7 +2952,6 @@
       "bpm",
       "beats-per-bar",
       "tap",
-      "countIn",
       "start",
       "bars-other",
       "snap",
@@ -2960,6 +2959,11 @@
       $(id).disabled = locked;
     // The layer being recorded keeps the length it started with.
     $("passes").disabled = Boolean(overdub) || state.status === "overdubbing";
+    // Every layer can count in, so this can be turned on for the next one.
+    $("countIn").disabled =
+      busy ||
+      Boolean(overdub) ||
+      !["empty", "playing", "stopped"].includes(state.status);
     $("modes").hidden = hasLoop;
     // By sound: the tempo it rounds to (and whether it does); a click loop: the tempo and its length.
     $("quick-click").hidden = hasLoop || (o.free && !o.bySound);

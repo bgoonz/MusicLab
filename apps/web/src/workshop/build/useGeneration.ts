@@ -10,6 +10,8 @@ import {
   type Tool,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
+import { toolCollected } from "./tool-collected";
 import { useAi } from "../../app/ai/ai";
 import { uncheckedBrowser } from "../../app/ai/build-pool";
 import { useServices } from "../../app/services";
@@ -429,7 +431,8 @@ export function useGeneration(deps: GenerationDeps) {
         startedAt,
         ...(request.payWith === "free" ? { freeFixes: true } : {}),
       });
-      if (hosted && kept && runId) await generator.buildSeen?.(runId);
+      // Not waited for: until this returns, the tool it made can't be fixed when it fails to start.
+      if (hosted && kept && runId) void generator.buildSeen?.(runId);
     } catch (error) {
       // Replaced by a newer request (a fix, or one the musician started): that one owns the bar now.
       const replaced = abort.current !== controller;
@@ -441,13 +444,6 @@ export function useGeneration(deps: GenerationDeps) {
         });
       }
       const message = friendlyError((error as Error).message);
-      finishBuild(
-        owner,
-        history.id,
-        controller.signal.aborted
-          ? { status: "cancelled" }
-          : { status: "failed", error: message },
-      );
       // Out of credits, partway or before it could start: keep the build so it can carry on.
       const stopped =
         !controller.signal.aborted &&
@@ -467,6 +463,19 @@ export function useGeneration(deps: GenerationDeps) {
             !controller.signal.aborted && carryOn
             ? carryOn
             : null;
+      finishBuild(
+        owner,
+        history.id,
+        controller.signal.aborted
+          ? { status: "cancelled" }
+          : {
+              status: "failed",
+              error: message,
+              away: !mounted.current,
+              // Its Continue is there.
+              ...(stopped ? { page: stopped.path } : {}),
+            },
+      );
       if (stopped) savePausedBuild(owner, stopped);
       // They were told here. Not when only this page lost touch with it: it may finish yet.
       if (
@@ -475,7 +484,7 @@ export function useGeneration(deps: GenerationDeps) {
         !controller.signal.aborted &&
         !isNetworkFailure(error)
       )
-        await generator.buildSeen?.(runId);
+        void generator.buildSeen?.(runId);
       // Google's check turned a visitor's browser away as the build started: no free build, and what to do instead.
       if (
         !replaced &&
@@ -632,7 +641,14 @@ export function useGeneration(deps: GenerationDeps) {
     const owner = user.id;
     if (run.savedElsewhere) {
       const { id, title } = result.tool.manifest;
-      finishBuild(owner, run.historyId, { status: "done", toolId: id, title });
+      const away = !mounted.current;
+      finishBuild(owner, run.historyId, {
+        status: "done",
+        toolId: id,
+        title,
+        away,
+      });
+      if (away) toolCollected(id);
       setState({
         busy: false,
         summary: t("“{title}” is ready. It's in Your tools.", { title }),
@@ -693,6 +709,7 @@ export function useGeneration(deps: GenerationDeps) {
         status: "failed",
         error,
         page,
+        away: !mounted.current,
       });
       setState({
         busy: false,
@@ -733,11 +750,15 @@ export function useGeneration(deps: GenerationDeps) {
         : {}),
       ...(run.pick ? { pick: run.pick } : {}),
     }));
+    const away = !mounted.current;
     finishBuild(owner, run.historyId, {
       status: "done",
       toolId: saved.manifest.id,
       title: saved.manifest.title,
+      away,
     });
+    // The pages open now (its tool's own Workshop again, or a list of tools) show what it saved.
+    if (away) toolCollected(saved.manifest.id);
     // Left the Workshop meanwhile: the build is saved, but there is no preview here to run it, and
     // watching would time out and count as a failed delivery.
     if (!mounted.current || apart) return true;
@@ -815,16 +836,9 @@ export function useGeneration(deps: GenerationDeps) {
         // Entries saved before the step was recorded: a fix is counted as automatic.
         step: entry.run.step ?? stepFor(entry.mode, true),
       });
-      if (hosted && saved) await generator.buildSeen?.(entry.run.id);
+      if (hosted && saved) void generator.buildSeen?.(entry.run.id);
     } catch (error) {
       const message = friendlyError((error as Error).message);
-      finishBuild(
-        user.id,
-        entry.id,
-        controller.signal.aborted
-          ? { status: "cancelled" }
-          : { status: "failed", error: message },
-      );
       // Ran short of credits while the page was away: keep it so it can carry on.
       const kept =
         !controller.signal.aborted &&
@@ -832,6 +846,18 @@ export function useGeneration(deps: GenerationDeps) {
         error.code === CREDITS_SHORT_CODE
           ? runningBuild(user.id, entry.run.id)
           : null;
+      finishBuild(
+        user.id,
+        entry.id,
+        controller.signal.aborted
+          ? { status: "cancelled" }
+          : {
+              status: "failed",
+              error: message,
+              away: !mounted.current,
+              ...(kept ? { page: kept.path } : {}),
+            },
+      );
       if (kept) {
         const { resumeRunId, ...afresh } = kept;
         savePausedBuild(user.id, {
@@ -843,7 +869,7 @@ export function useGeneration(deps: GenerationDeps) {
         });
       }
       if (hosted && !controller.signal.aborted)
-        await generator.buildSeen?.(entry.run.id);
+        void generator.buildSeen?.(entry.run.id);
       // Not when a newer request replaced it: that one owns the bar now.
       if (abort.current === controller)
         setState({
@@ -900,21 +926,25 @@ export function useGeneration(deps: GenerationDeps) {
       setState((s) =>
         s.busy ? s : { busy: false, unsaved: true, error: UNSAVED_TEXT },
       );
-    const paused = loadPausedBuild(user.id, location.pathname);
-    if (paused && !kept)
-      setState((s) =>
-        s.busy
-          ? s
-          : {
-              busy: false,
-              paused: true,
-              error:
-                paused.code === CREDITS_SHORT_CODE && paused.resumeRunId
-                  ? "There weren't enough credits left to finish this build. Add credits, then Continue: it carries on from where it stopped."
-                  : "This build needs more credits than you have. Add credits, then Continue.",
-            },
-      );
   }, [user.id]);
+  // The build paused on this page, each page its own: the Workshop goes from one tool to the next as it is.
+  // Read again at each visit (`key`): "Open" in the notice about one can lead to the page already open.
+  const { pathname: path, key: visit } = useLocation();
+  useEffect(() => {
+    const paused = loadPausedBuild(user.id, path);
+    setState((s) => {
+      if (s.busy || s.unsaved) return s;
+      if (!paused) return s.paused ? { busy: false } : s;
+      return {
+        busy: false,
+        paused: true,
+        error:
+          paused.code === CREDITS_SHORT_CODE && paused.resumeRunId
+            ? "There weren't enough credits left to finish this build. Add credits, then Continue: it carries on from where it stopped."
+            : "This build needs more credits than you have. Add credits, then Continue.",
+      };
+    });
+  }, [user.id, path, visit]);
 
   // Back from Checkout with credits bought: Stripe's word to the Worker can come seconds later, and until
   // the page knows of them Continue would only say there are none.

@@ -4,7 +4,6 @@ import {
   addSeenChanges,
   groupChanges,
   isHandoffNote,
-  latestSiteChange,
   linkFor,
   pageOf,
   parseGitLog,
@@ -204,25 +203,5 @@ describe("change log", () => {
     expect(
       isHandoffNote({ hash: "", date: "", subject: "Handoff: x", body: "" }),
     ).toBe(false);
-  });
-
-  it("picks the newest change the admin log would show", () => {
-    const entries = [
-      {
-        hash: "a",
-        date: "2026-12-06T02:00:00Z",
-        subject: "Handoff: record the deploy",
-        body: "",
-        notesOnly: true,
-      },
-      {
-        hash: "b",
-        date: "2026-12-06T01:00:00Z",
-        subject: "Quiz chord progressions from several genres",
-        body: "",
-      },
-    ];
-    expect(latestSiteChange(entries)?.hash).toBe("b");
-    expect(latestSiteChange([])).toBeNull();
   });
 });

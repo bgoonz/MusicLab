@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { arrangeBar, initialArrangeState } from "./arrange";
-import { bassLine } from "./bass/bass-lines";
+import { bassLine, type BassNote } from "./bass/bass-lines";
 import { FEELS } from "./feel";
 import { COMPING, GROOVES, STYLES, fitBar, pattern } from "./patterns";
 import { walkingLine } from "./players";
-import { seedNumber } from "../theory/random";
+import { mulberry32, seedNumber } from "../theory/random";
 
 const CHORDS = ["Cm7", "F7", "Bbmaj7", "C/E", "G7", "Am"];
 const rounded = (value: unknown) =>
@@ -79,7 +79,7 @@ describe("3/4 and 4/4 bars", () => {
         ),
       );
     expect([print(3), print(4), lines(2), lines(3), lines(4)]).toEqual([
-      2883627336, 205729062, 4085071792, 1672408935, 4117988071,
+      3980119808, 218306194, 2750639912, 1653781001, 4117988071,
     ]);
   });
 });
@@ -144,5 +144,33 @@ describe("5/4, 6/8 and 7/8 bars", () => {
     expect(fitBar(GROOVES.waltz!, 4).events).toEqual(
       GROOVES.waltz!.slice(0, 4).events,
     );
+  });
+});
+
+describe("the bass is one line", () => {
+  it("never rings into its next note or past its chord, however short the chord", () => {
+    const line = (notes: BassNote[], beats: number, what: string) =>
+      notes.forEach((note, i) => {
+        expect(note.duration, what).toBeGreaterThan(0);
+        expect(note.beat + note.duration, what).toBeLessThanOrEqual(
+          (notes[i + 1]?.beat ?? beats) + 1e-3,
+        );
+      });
+    for (const beats of [1.5, 2, 2.5, 3, 3.5, 4, 5, 6]) {
+      for (const feel of Object.values(FEELS))
+        for (let bar = 0; bar < 8; bar++)
+          line(
+            bassLine(feel.bass, "F7", "D7", { beats, bar }),
+            beats,
+            `${feel.bass} ${beats}`,
+          );
+      for (let seed = 0; seed < 40; seed++)
+        for (const twoFeel of [true, false])
+          line(
+            walkingLine("F7", "D7", { beats, twoFeel, next: mulberry32(seed) }),
+            beats,
+            `walking ${beats}`,
+          );
+    }
   });
 });

@@ -4,6 +4,7 @@ import {
   chordParts,
   chordSteps,
   nearestInBass,
+  oneAtATime,
   type BassNote,
 } from "./bass/bass-lines";
 import type { DrumHit } from "./drums/drummer";
@@ -333,7 +334,8 @@ export function kickBass(
           notes.push({
             beat,
             midi:
-              next() < 0.6 || seventhBelow < LOW
+              // Over a slash chord the bass isn't the root, so nothing is a seventh below it.
+              next() < 0.6 || seventhBelow < LOW || chord.bass !== chord.tonic
                 ? root + 12 <= HIGH + 5
                   ? root + 12
                   : root
@@ -376,7 +378,8 @@ export function walkingLine(
   options: WalkOptions,
 ): BassNote[] {
   const { next } = options;
-  const beats = Math.max(1, Math.round(options.beats ?? 4));
+  const length = options.beats ?? 4;
+  const beats = Math.max(1, Math.round(length));
   const energy = options.energy ?? 0.6;
   const approach = (["below", "above", "step", "fifth"] as const)[
     pickWeighted([0.38, 0.24, 0.28, 0.1], next)
@@ -389,7 +392,7 @@ export function walkingLine(
     shape,
   });
   if (!line.length) return [];
-  const length = options.bpm && options.bpm > 180 ? 0.85 : 0.93;
+  const held = options.bpm && options.bpm > 180 ? 0.85 : 0.93;
 
   if (options.twoFeel && beats >= 4) {
     const root = line[0]!;
@@ -412,7 +415,7 @@ export function walkingLine(
         duration: 0.93,
         velocity: 0.66,
       });
-    return notes;
+    return oneAtATime(notes, length);
   }
 
   const midis = [...line];
@@ -430,7 +433,7 @@ export function walkingLine(
   const notes: BassNote[] = midis.map((midi, i) => ({
     beat: i,
     midi,
-    duration: length,
+    duration: held,
     // The line leans on one, and a little on two and four.
     velocity: i === 0 ? 0.8 : i % 2 === 1 ? 0.7 : 0.66,
   }));
@@ -448,5 +451,5 @@ export function walkingLine(
       ...(skip ? { muted: true } : {}),
     });
   }
-  return notes.sort((a, b) => a.beat - b.beat);
+  return oneAtATime(notes, length);
 }

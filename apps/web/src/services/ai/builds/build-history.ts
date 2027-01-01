@@ -206,6 +206,12 @@ export function collectableBuilds(
   );
 }
 
+/** Whether a build is under way, also one that a Workshop left behind on this page still waits for. */
+export const buildUnderWay = (owner: string, now = Date.now()) =>
+  normalize(read(owner), now).some(
+    (entry) => entry.status === "running" && entry.run,
+  );
+
 /** The Worker never has this one after all (the musician's own key makes it): nothing to collect there. */
 export function forgetBuildRun(owner: string, id: string) {
   write(owner, update(read(owner), id, { run: undefined }));
@@ -231,6 +237,8 @@ export function finishBuild(
     title?: string;
     error?: string;
     page?: string;
+    /** The Workshop it was asked for in has been left: say so, also while another one is open. */
+    away?: boolean;
   },
   now = Date.now(),
 ) {
@@ -243,7 +251,7 @@ export function finishBuild(
     ...(result.page ? { page: result.page } : {}),
   });
   write(owner, normalize(entries, now));
-  if (workshopsOpen === 0) {
+  if (workshopsOpen === 0 || result.away) {
     const entry = entries.find((e) => e.id === id);
     if (entry) for (const listener of finishedListeners) listener(entry);
   }

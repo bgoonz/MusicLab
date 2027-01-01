@@ -47,6 +47,28 @@ export function sentOrQueued(
 }
 
 /**
+ * A change in one step on the account (a transaction, which is never queued), given up with "unavailable" when no
+ * answer comes in time. It isn't begun later, then; one already on its way can still arrive, so `change` says what it
+ * made to its caller, who then goes on with that and not with the same change made a second time.
+ */
+export async function inOneStep<T>(
+  update: (change: (record: T) => T) => Promise<T>,
+  change: (record: T) => T,
+  ms = WRITE_WAIT_MS,
+): Promise<T> {
+  let late = false;
+  const noAnswer = () =>
+    Object.assign(new Error("No answer in time."), { code: "unavailable" });
+  const step = update((record) => {
+    if (late) throw noAnswer();
+    return change(record);
+  });
+  if (await sentOrQueued(step, ms)) return step;
+  late = true;
+  throw noAnswer();
+}
+
+/**
  * Several writes that must reach the server in this order (one refused in time stops the rest), waiting only once:
  * after the first that gets no answer in time, the rest are queued on this device straight away.
  */

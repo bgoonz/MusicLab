@@ -46,6 +46,12 @@ Bryan's yes, 31 December: 166 songs a month, not 181. On top of `claude/song-stu
 
 [How, and the numbers](docs/features/tools/song-studio.md). **Next**, on Bryan's yes: deploy the notes service, time it, land **sandbox,worker,app** with `NOTES_PIANO = "1"`.
 
+## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), not landed
+
+Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
+[What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time.
+Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). **Next:** land it. The last round unless Bryan says otherwise.
+
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 
 No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,
@@ -66,8 +72,9 @@ Off: `SHOW_THINKING` in `apps/worker/src/settings.ts`. [Choices and models](docs
 Docs only, on Bryan's word through the main chat; no AI was asked. [The plan](docs/investigations/lesson-notes-from-a-picture.md) changed:
 
 - **The handwritten look and its switch are out.** Notes are plain typed text.
-- **Our own code draws every diagram** from what the AI read, staves of up to about 8 bars and boxes with arrows included. No picture or SVG model ([why](docs/investigations/lesson-notes-from-a-picture.md#why-no-other-model-draws)).
-- **Three notes free per account, once,** diagrams included (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
+- **Our own code draws the diagrams** from what the AI read, staves of up to about 8 bars and boxes with arrows included. An outside model isn't needed ([why](docs/investigations/lesson-notes-from-a-picture.md#why-outside-models-dont-draw-the-music)).
+- **Outside drawings are back as an optional last step 9** (Bryan typed this in the cloud chat after the main chat's word to drop them): free sketches only, up to 10 credits, never free, and [only if a small test](docs/investigations/lesson-notes-from-a-picture.md#an-outside-drawing-last-and-only-if-it-proves-itself) shows they are worth it.
+- **Three notes free per account, once,** up to 12 diagrams each, a limit Bryan left to us (Bryan, 31 December: "Keep those three"). After that each note costs credits or uses the person's own key, at the real cost of the AI call.
 - **The $5 trial** is all for reading handwritten notes.
 
 The same branch holds step 1, built and unused: the format, our checks, 13 made-up pages, the scoring, a trial script that asks no AI

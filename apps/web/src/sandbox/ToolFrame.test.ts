@@ -166,3 +166,39 @@ it("asks before the tab closes, and keeps the screen on, while the media player 
   expect(asks.size).toBe(0);
   expect(page.awake.size).toBe(0);
 });
+
+it("keeps the screen on for a minute after a sound, in a tool with no clock", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  page.container = false;
+  page.awake.clear();
+  const props = {
+    tool: {
+      manifest: { id: "t", title: "T", permissions: [] },
+      html: "",
+    } as unknown as Tool,
+    theme: "light" as const,
+    progress: {} as never,
+  };
+  const running = mount(() =>
+    (ToolFrame as (p: typeof props) => { type: (p: typeof props) => unknown })(
+      props,
+    ),
+  ).result.type;
+  mount(() => running(props));
+  const sound = () =>
+    page.made.at(-1)!.onEvent({
+      kind: "activity",
+      source: "sound",
+      active: true,
+    });
+  sound();
+  expect(page.awake.size).toBe(1);
+  vi.advanceTimersByTime(50_000);
+  sound();
+  vi.advanceTimersByTime(50_000);
+  expect(page.awake.size).toBe(1);
+  vi.advanceTimersByTime(10_000);
+  expect(page.awake.size).toBe(0);
+  vi.useRealTimers();
+});

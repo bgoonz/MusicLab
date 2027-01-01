@@ -723,7 +723,7 @@ function LessonDetail({
             onChange={(e) => setDraft({ ...view, notes: e.target.value })}
           />
         ) : lesson.notes ? (
-          <Notes source={lesson.notes} />
+          <Notes source={lesson.notes} lines={!lesson.cleaned} />
         ) : (
           <p className={c("muted")}>No notes yet.</p>
         )}

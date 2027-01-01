@@ -153,6 +153,14 @@ export function AdminMoneySection() {
             appCheck: false,
             body: { id: refund.id },
           });
+          if (response.status === 409) {
+            // Stripe's own message has closed it meanwhile.
+            setMessage(
+              `The request for ${amount} is already closed: Stripe told us about the refund.`,
+            );
+            setReload((n) => n + 1);
+            return;
+          }
           if (!response.ok)
             return setMessage(
               (

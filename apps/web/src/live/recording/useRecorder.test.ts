@@ -6,7 +6,8 @@ vi.mock("react", async (original) => ({
   ...(await import("../../testing/mini-react")).hooks,
 }));
 
-const { heard, clickBus } = vi.hoisted(() => ({
+const { heard, clickBus, recordedClick } = vi.hoisted(() => ({
+  recordedClick: { value: 0 },
   heard: [] as unknown[],
   clickBus: { connect: (to: unknown) => to, disconnect: vi.fn() },
 }));
@@ -18,11 +19,12 @@ vi.mock("../mic-and-camera/audio", () => {
   });
   return {
     resumeLiveAudio: () => {},
+    outputDelay: () => 0.18,
     liveAudio: () => ({
       clickBus,
       context: {
         createMediaStreamDestination: node,
-        createGain: node,
+        createDelay: () => ({ ...node(), delayTime: recordedClick }),
         createMediaStreamSource: (stream: unknown) => {
           heard.push(stream);
           return node();
@@ -114,6 +116,8 @@ it("records the person who joined while the folder was being chosen, and starts 
   await page.settle();
   expect(started).toBe(1);
   expect(heard).toContain(remote);
+  // The click goes in when it was heard: after the headphones' delay.
+  expect(recordedClick.value).toBe(0.18);
   expect(page.result.recording).toBe(true);
 });
 

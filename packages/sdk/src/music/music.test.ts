@@ -133,6 +133,21 @@ describe("lab.music voicings", () => {
     expect(bottoms).not.toEqual(["C", "F", "G", "C"]);
   });
 
+  it("plays a flat ninth in every full voicing, and not beside its root", () => {
+    for (const symbol of ["G7b9", "G13b9", "G7sus4b9", "G7b9b5"])
+      for (const style of [
+        "rootless",
+        "quartal",
+        "open",
+        "triads",
+        "close",
+      ] as const) {
+        const notes = pcs(voiceFor(symbol, { style }));
+        expect(notes, `${symbol} ${style}`).toContain("Ab");
+        expect(notes, `${symbol} ${style}`).not.toContain("G");
+      }
+  });
+
   it("power chords are root, fifth, octave", () => {
     const v = voiceFor("E", { style: "power", range: [40, 67] });
     expect(v[1]! - v[0]!).toBe(7);

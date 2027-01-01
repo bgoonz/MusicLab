@@ -302,7 +302,7 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await page.waitForTimeout(1_500);
   await expect(timer).toHaveText("2:00");
   await pressStart(frame);
-  await expect(status).toBeHidden();
+  await expect(status).toHaveText("");
   await practiceOverASecond(page);
 
   // Drill 2: a tool can also be timed without playing, with Start drill.
@@ -311,7 +311,7 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await expect(status).toHaveText(/^Ready/);
   await expect(timer).toHaveText("3:00");
   await page.getByTestId("start-drill").click();
-  await expect(status).toBeHidden();
+  await expect(status).toHaveText("");
   await practiceOverASecond(page);
 
   // Drill 3: the play-along's clock starts the timer; stopping it holds the timer until it plays again.
@@ -323,7 +323,7 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await expect(status).toHaveText(/^Ready/);
   const play = frame.locator("lab-play-button button");
   await play.press("Enter");
-  await expect(status).toBeHidden();
+  await expect(status).toHaveText("");
   await practiceOverASecond(page);
   await play.press("Enter");
   await expect(status).toHaveText("Paused while the tool is stopped");
@@ -332,7 +332,7 @@ test("a drill's timer waits for the tool to play, and holds while the tool is st
   await expect(timer).toHaveText(held!);
   // Resume carries on without the tool.
   await page.getByTestId("pause-drill").click();
-  await expect(status).toBeHidden();
+  await expect(status).toHaveText("");
   await practiceOverASecond(page);
 });
 
@@ -350,7 +350,7 @@ test("a drill kept going only by its tool's sounds holds 30 seconds after the la
   });
   // The ear trainer only plays sounds: no clock, microphone or player keeps the drill going.
   await pressStart(frame);
-  await expect(status).toBeHidden();
+  await expect(status).toHaveText("");
   await page.clock.fastForward(45_000);
   await expect(status).toHaveText("Paused until the tool plays again");
   // About thirty seconds counted of the two minutes, not forty-five.
@@ -360,7 +360,7 @@ test("a drill kept going only by its tool's sounds holds 30 seconds after the la
   await expect(timer).toHaveText(held!);
   // The next interval counts again.
   await frame.getByRole("button", { name: "Replay" }).press("Enter");
-  await expect(status).toBeHidden();
+  await expect(status).toHaveText("");
 });
 
 test("skipping the last drill after practicing it names it in the pick-up note", async ({
@@ -501,4 +501,40 @@ test("the routine page adds several steps at once, in the order ticked", async (
     "Chord Play-Along",
   );
   await expect(page.getByTestId("save-state")).toHaveText("Saved");
+});
+
+test("the tool stays where it is while the drill's timer starts, stops and runs out (bug hunt, round 13)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/calendar");
+  await page.getByTestId("starter-routine").click();
+  const status = page.getByTestId("drill-timer-status");
+  await expect(toolFrame(page).locator("#direction")).toHaveValue("up", {
+    timeout: 15_000,
+  });
+  const top = () =>
+    page
+      .getByTestId("tool-frame")
+      .evaluate((frame) => frame.getBoundingClientRect().top + scrollY);
+  await expect(status).toHaveText(/^Ready/);
+  const before = await top();
+  await page.clock.install();
+  await page.getByTestId("start-drill").click();
+  await expect(status).toHaveText("");
+  expect(await top()).toBe(before);
+  await page.clock.runFor(125_000);
+  await expect(status).toHaveText(/^Time's up/);
+  expect(await top()).toBe(before);
+  await page.getByTestId("pause-drill").click();
+  await expect(status).toHaveText("Paused");
+  expect(await top()).toBe(before);
+
+  // And back to a drill after moving on: its time goes on from where it was.
+  const spent = await page.getByTestId("drill-timer").textContent();
+  await expect(page.getByTestId("previous-drill")).toHaveCount(0);
+  await page.getByTestId("next-drill").click();
+  await page.getByTestId("previous-drill").click();
+  await expect(page.getByTestId("drill-timer")).toHaveText(spent!);
+  await expect(status).toHaveText(/^Ready/);
 });

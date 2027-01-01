@@ -73,6 +73,10 @@ import type {
   StoredTake,
   TakeStore,
 } from "../../services/recordings/tool-takes";
+import type {
+  KeptLoop,
+  LoopKeeper,
+} from "../../services/recordings/kept-loops";
 import {
   SAMPLE_RATE as TRANSCRIBE_RATE,
   transcribeSamples,
@@ -235,6 +239,13 @@ export interface LooperHostOptions {
    * more. Missing: nothing is kept.
    */
   onAside?(aside: LooperAside | null): void;
+  /**
+   * Keeps the loop on the device after every change and gives it back, stopped, when the tool opens again.
+   * Missing (any tool but the app's own Looper): the loop lives as long as the page.
+   */
+  keeper?: LoopKeeper;
+  /** Whether leaving now would lose something: a layer being recorded, or a loop that isn't kept or saved anywhere. */
+  onAtRisk?(atRisk: boolean): void;
   /** The browser is asking for the microphone (and it wasn't already allowed). */
   onAsking?(asking: boolean): void;
   /**
@@ -382,6 +393,8 @@ interface Recording {
 /** Minimum time between two recordings starting. */
 const START_GAP_MS = 250;
 const REFUSED_PAUSE_MS = 10_000;
+/** How long (ms) the tool's first command waits for the loop kept on the device. */
+const KEPT_WAIT_MS = 3_000;
 /** A preview of a layer starts this long (s) before its recording ends, so the loop comes round on time. */
 const PREVIEW_AHEAD = 0.35;
 /** Changes land this far (s) after now, so every source starts together. */
@@ -729,6 +742,18 @@ export class LooperHost {
   #headphones: boolean | null = null;
   /** The tool shows the headphones tip itself. */
   #tipShown = false;
+  /** Null without one, or once the device couldn't give the kept loop: writing then could take its place. */
+  #keeper: LoopKeeper | null;
+  /** The kept loop on its way; the tool's commands wait for it. */
+  #restoring: Promise<void> | null = null;
+  /** The loop as it was last handed to the keeper (#shape), and its sounds once they were kept or saved (#sounds). */
+  #keptShape = "";
+  #safeSounds = "";
+  #keeping = false;
+  #atRisk = false;
+  /** Each layer's sound numbered, so that one that was cleaned counts as another. */
+  #revs = new WeakMap<Float32Array, number>();
+  #lastRev = 0;
 
   constructor(options: LooperHostOptions) {
     this.#o = options;
@@ -741,6 +766,138 @@ export class LooperHost {
         else this.#lookUpRoute();
       }) ?? null;
     this.#lookUpRoute();
+    this.#keeper = options.keeper ?? null;
+    if (this.#keeper) this.#restoring = this.#restore(this.#keeper);
+  }
+
+  // ---------- the loop kept on the device ----------
+
+  async #restore(keeper: LoopKeeper) {
+    let waited: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const loop = await Promise.race([
+        keeper.load(),
+        new Promise<never>((_, reject) => {
+          waited = setTimeout(
+            () => reject(new Error("No answer in time.")),
+            KEPT_WAIT_MS,
+          );
+        }),
+      ]);
+      if (loop && !this.#disposed) this.#takeBack(loop);
+    } catch {
+      this.#keeper = null;
+    } finally {
+      clearTimeout(waited);
+      this.#restoring = null;
+    }
+    this.#emit();
+  }
+
+  #takeBack(loop: KeptLoop) {
+    this.#layers = loop.layers
+      .slice(0, LOOPER_LIMITS.maxLayers)
+      .map(({ rev, ...kept }) => {
+        this.#revs.set(kept.data, rev);
+        this.#lastRev = Math.max(this.#lastRev, rev);
+        const peak = kept.data.reduce(
+          (most, sample) => Math.max(most, Math.abs(sample)),
+          0,
+        );
+        return { ...this.#newLayer(0), ...kept, peak };
+      });
+    this.#renumber();
+    this.#setLength(loop.frames, loop.bars, loop.bpm, loop.beatsPerBar);
+    this.#speed = loop.speed;
+    this.#reverse = loop.reverse;
+    this.#volume = loop.volume;
+    this.#keptShape = this.#shape();
+    this.#safeSounds = this.#sounds();
+  }
+
+  #rev({ data }: Layer) {
+    let rev = this.#revs.get(data);
+    if (rev === undefined) this.#revs.set(data, (rev = ++this.#lastRev));
+    return rev;
+  }
+
+  /** Which layers there are, and which sound each has. */
+  #sounds() {
+    return this.#layers
+      .map((layer) => `${layer.id}:${this.#rev(layer)}`)
+      .join();
+  }
+
+  /** All of the loop that is kept: its sounds, and how they are played. */
+  #shape() {
+    if (!this.#layers.length) return "";
+    return [
+      this.#sounds(),
+      ...this.#layers.map(({ muted, volume }) => `${muted}:${volume}`),
+      this.#speed,
+      this.#reverse,
+      this.#volume,
+    ].join("|");
+  }
+
+  #keptLoop(): KeptLoop | null {
+    if (!this.#layers.length) return null;
+    return {
+      frames: this.#frames,
+      bars: this.#bars,
+      bpm: this.#bpm,
+      beatsPerBar: this.#beatsPerBar,
+      speed: this.#speed,
+      reverse: this.#reverse,
+      volume: this.#volume,
+      layers: this.#layers.map((layer) => ({
+        id: layer.id,
+        rev: this.#rev(layer),
+        data: layer.data,
+        rate: layer.rate,
+        muted: layer.muted,
+        volume: layer.volume,
+        ...(layer.inputPeak === undefined
+          ? {}
+          : { inputPeak: layer.inputPeak }),
+      })),
+    };
+  }
+
+  /** After every change: keep the loop if it isn't kept as it is, and say whether leaving would lose anything. */
+  #watchLoop() {
+    if (this.#restoring) return;
+    if (this.#keeper && !this.#keeping && this.#shape() !== this.#keptShape)
+      this.#keepLoop(this.#keeper);
+    const atRisk =
+      this.#recording !== null ||
+      (this.#layers.length > 0 && this.#sounds() !== this.#safeSounds);
+    if (atRisk === this.#atRisk) return;
+    this.#atRisk = atRisk;
+    this.#o.onAtRisk?.(atRisk);
+  }
+
+  /** The loop with these sounds is in a file or among the takes: leaving doesn't lose it. */
+  #nowSafe(sounds: string) {
+    this.#safeSounds = sounds;
+    this.#watchLoop();
+  }
+
+  #keepLoop(keeper: LoopKeeper) {
+    this.#keeping = true;
+    // Also when it fails (no room): tried again at the next change, not twenty times a second.
+    this.#keptShape = this.#shape();
+    const sounds = this.#sounds();
+    void keeper
+      .save(this.#keptLoop())
+      .then(
+        () => void (this.#safeSounds = sounds),
+        () => {},
+      )
+      .then(() => {
+        this.#keeping = false;
+        if (!this.#disposed) this.#watchLoop();
+      });
   }
 
   /** Ask where the sound goes now (headphones may have gone in); a change is sent to the tool. */
@@ -776,6 +933,7 @@ export class LooperHost {
 
   /** Handle a validated request from the tool. `activated`: the musician pressed something in the tool just now. */
   async handle(request: LooperRequest, activated: boolean): Promise<unknown> {
+    if (this.#restoring) await this.#restoring;
     switch (request.action) {
       case "record": {
         // A press opened the microphone just now (monitor) for this recording: it still counts.
@@ -1233,23 +1391,25 @@ export class LooperHost {
   }) {
     if (this.#recording)
       throw new Error("Finish recording before changing the input.");
+    // A microphone not named is the default one.
+    const deviceId =
+      request.source === "microphone"
+        ? (request.deviceId ?? "").slice(0, 200)
+        : "";
     const changed =
       request.source !== this.#source ||
-      (request.deviceId !== undefined && request.deviceId !== this.#deviceId) ||
+      deviceId !== this.#deviceId ||
       (request.channel !== undefined && request.channel !== this.#channel);
     if (changed) this.stopMonitor();
-    if (request.deviceId !== undefined && request.deviceId !== this.#deviceId)
-      this.#channels = 0;
+    if (deviceId !== this.#deviceId) this.#channels = 0;
     if (request.channel !== undefined) this.#channel = request.channel;
     this.#source = request.source;
+    this.#deviceId = deviceId;
     if (request.source === "microphone") {
-      if (request.deviceId !== undefined)
-        this.#deviceId = request.deviceId.slice(0, 200);
       this.#deviceLabel = (
-        request.label?.trim() || (this.#deviceId ? "Audio input" : "Microphone")
+        request.label?.trim() || (deviceId ? "Audio input" : "Microphone")
       ).slice(0, 120);
     } else {
-      this.#deviceId = "";
       this.#deviceLabel = (request.label?.trim() || "MIDI keyboard").slice(
         0,
         120,
@@ -2674,8 +2834,10 @@ export class LooperHost {
     });
     if (!prepared.ok) throw new Error(prepared.error);
     this.#busy = true;
+    const sounds = this.#sounds();
     try {
       const saved = await this.#o.saveFile(prepared.file, pressed);
+      if (saved) this.#nowSafe(sounds);
       return { saved, name: prepared.file.name };
     } finally {
       this.#busy = false;
@@ -2725,6 +2887,7 @@ export class LooperHost {
     if (this.#busy) throw new Error("Already keeping the loop. Wait a moment.");
     if (!this.#layers.length) throw new Error("There's no loop to keep yet.");
     this.#busy = true;
+    const sounds = this.#sounds();
     const ids: string[] = [];
     try {
       const existing = await this.#o.takes.all();
@@ -2786,6 +2949,7 @@ export class LooperHost {
         kept.push(take);
         ids.push(take.id);
       }
+      this.#nowSafe(sounds);
       return { ids };
     } finally {
       // Also when room ran out part way: the takes kept until then are there to see.
@@ -2796,6 +2960,9 @@ export class LooperHost {
 
   dispose() {
     this.#dropAside();
+    // A last change while the one before it was being written.
+    if (!this.#restoring && this.#shape() !== this.#keptShape)
+      void this.#keeper?.save(this.#keptLoop()).catch(() => {});
     this.#disposed = true;
     this.#unwatch?.();
     this.#unwatch = null;
@@ -3085,6 +3252,7 @@ export class LooperHost {
     };
     this.#state = state;
     this.#o.onState?.(state);
+    this.#watchLoop();
   }
 }
 

@@ -546,6 +546,8 @@ export const ActivityMessage = z.object({
   type: z.literal("activity"),
   source: z.enum(ACTIVITY_SOURCES),
   active: z.boolean(),
+  /** A drone that goes on sounding, said again every few seconds: nobody need be playing. */
+  held: z.boolean().optional(),
 });
 
 /** The longest picture a sandbox may send back, as a data: URL. */

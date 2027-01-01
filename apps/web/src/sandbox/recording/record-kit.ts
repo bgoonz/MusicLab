@@ -10,5 +10,6 @@ export { RecordingIndicator, TakesPanel } from "./TakesPanel";
 export { RecordInputPicker, recordsTakes } from "./RecordInputPicker";
 export { LooperPanel, LooperRecordingIndicator } from "../looper/LooperPanel";
 export { deviceTakeStore } from "../../services/recordings/tool-takes";
+export { deviceLoopKeeper } from "../../services/recordings/kept-loops";
 export { waveformPeaks } from "../../services/recordings/takes";
 export { currentOutput, currentOutputRoute } from "../../services/sound/output-route";

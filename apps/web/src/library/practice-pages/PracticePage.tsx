@@ -278,9 +278,9 @@ export function PracticePage() {
               if (event.kind === "result")
                 reportPracticeResult(page.file, event.result, manifest.version);
             }}
-            onActivity={(change, source) => {
+            onActivity={(change, source, held) => {
               keepScore.onActivity();
-              freePlay(change, source);
+              freePlay(change, source, held);
             }}
           />
         ) : toolError ? (
