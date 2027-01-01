@@ -115,7 +115,12 @@ test("the after-deploy check follows a tool that the app starts again in another
             early.remove();
             window.earlyFrameGone();
           }, 500);
-          document.documentElement.prepend(early);
+          // As soon as the page has a body, before the app can draw in it.
+          new MutationObserver((_, watching) => {
+            if (!document.body) return;
+            watching.disconnect();
+            document.body.prepend(early);
+          }).observe(document, { childList: true, subtree: true });
         }`);
       },
     },
