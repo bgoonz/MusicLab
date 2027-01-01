@@ -43,6 +43,19 @@ const inTime = (times: number[], beats: number) =>
     ),
   );
 
+/** How many bursts have an attack 0.5 s after theirs, within 35 ms: step by step, so sound lost on the way can't add up. */
+function evenSteps(times: number[]) {
+  let steps = 0;
+  let last = -1;
+  for (const at of times) {
+    if (at - last < 0.3) continue; // the same burst again
+    if (!times.some((t) => Math.abs(t - at - 0.5) < 0.035)) continue;
+    steps++;
+    last = at;
+  }
+  return steps;
+}
+
 /** When each attack was, from the first (s). */
 const attacks = async (page: Page) =>
   ((await toolFrame(page).locator("#onsets").getAttribute("data-times")) ?? "")
@@ -129,8 +142,8 @@ test("an attack keeps its time when the audio is held up just as it is heard", a
   // The first eight bursts, judged once: later on a limping beat can fall into step by chance.
   const first = (await attacks(page)).filter((t) => t < 3.7);
   logExtra("held up", first);
-  // All eight when nothing is lost; with every other one late it was four or five.
-  expect(inTime(first, 8)).toBeGreaterThanOrEqual(6);
+  // Seven steps when nothing is lost (six on GitHub once); with every other one late it was three at most.
+  expect(evenSteps(first)).toBeGreaterThanOrEqual(5);
 });
 
 test("the app shows when it's listening, and its stop button stops the tool's input", async ({
