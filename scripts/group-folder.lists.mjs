@@ -422,6 +422,7 @@ export const LISTS = {
       "top": "cloud-store open-cloud-store drive-files folder-owner sha256 sync sync-engine sync-harness sync-index sync-locks",
       "clouds": "cloud-service google-drive dropbox drive-account own-names send-with-progress upload-sender",
       "fakes": "fake-drive fake-dropbox fake-service",
+      "moving": "change-over cloud-move move-harness move-records mover",
     },
     edits: [],
   },
