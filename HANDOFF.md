@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
+
+No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,
+so this can go first. **Next:** land **sandbox,worker,app** (the worker carries the SDK reference).
+
 ## Latest — No long flat folders left, code or docs (`claude/eager-mccarthy-46fq25`, cloud, 31 December)
 
 About 700 files moved into folders named for a subject; only paths changed. What went where and what stays flat: [the plan](docs/plans/code/folder-grouping.md#the-second-round).

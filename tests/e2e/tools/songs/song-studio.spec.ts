@@ -350,11 +350,31 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   await frame.locator("#play button").press("Enter");
   await expect.poll(paused).toBe(true);
 
-  // Settings: three named groups, and the two staves by the names they have on the page.
+  // Settings: four named groups, and the two staves by the names they have on the page.
   await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.locator("#advanced h3")).toHaveText(["The page", "Chords", "Staves in the score"]);
+  await expect(frame.locator("#advanced h3")).toHaveText(["Playing the score", "The page", "Chords", "Staves in the score"]);
   await expect(frame.locator("#melody-name")).toHaveText("Upper staff");
   await expect(frame.locator("#bass-name")).toHaveText("Lower staff");
+
+  // The first group changes this page's Play too: with the times each note was heard at, or without them.
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
+  await frame.locator('#source [data-source="written"]').press("Enter");
+  await frame.locator("#sheet").evaluate((sheet) => {
+    const w = window as unknown as { asked: boolean[] };
+    w.asked = [];
+    (sheet as unknown as { play: (how: { performance?: unknown }) => Promise<void> }).play = async (how) => void w.asked.push(!!how.performance);
+  });
+  const asked = () => frame.locator("body").evaluate(() => (window as unknown as { asked: boolean[] }).asked);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(asked).toEqual([true]);
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("#piano-play").selectOption("steady");
+  await expect.poll(async () => {
+    await frame.locator("#play button").press("Enter");
+    return (await asked()).at(-1);
+  }).toBe(false);
 });
 
 test("a lone strummed guitar, worked out: one instrument on two staves, strums tied, and the lead sheet plays only chords", async ({
@@ -639,6 +659,72 @@ test("a separated song's notes play as loud as each part was, at each moment", a
   const bass = loud("electric-bass");
   expect(mean(bass.slice(-3)) / mean(bass.slice(0, 3))).toBeGreaterThan(0.6);
   await frame.locator("#play button").press("Enter");
+});
+
+// Play on a band's page sounds as the band played it (31 December 2026; song/performance.ts).
+test("a band's page plays each note when, and as long as, its own instrument played it", async ({ page }) => {
+  test.setTimeout(300_000);
+  // The bass and the piano on one pitch: the bass short and a little late, the piano long and on the beat.
+  const at = (i: number) => 0.5 + i * 0.5;
+  await standInModel(page, 16, undefined, () => ({
+    notes: Array.from({ length: 16 }, (_, i) => [
+      { midi: 60, time: at(i) + 0.04, duration: 0.12, instrument: "electric_bass" },
+      ...[60, 64, 67].map((midi) => ({ midi, time: at(i), duration: 0.45, instrument: "acoustic_piano" })),
+    ]).flat(),
+  }));
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const ask = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(ask.getByRole("checkbox", { name, exact: true }), true);
+  await ask.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 200_000 });
+  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 60_000 });
+
+  type Played = { on: string; seconds: number; time: number };
+  await frame.locator("body").evaluate(() => {
+    const w = window as unknown as { lab: { sound: { note: (...a: unknown[]) => void } }; played: Played[] };
+    w.played = [];
+    const { note } = w.lab.sound;
+    w.lab.sound.note = (...a) => {
+      w.played.push({ on: (a[3] as { instrument: string }).instrument, seconds: a[1] as number, time: a[2] as number });
+      return note(...a);
+    };
+  });
+  const played = () => frame.locator("body").evaluate(() => (window as unknown as { played: Played[] }).played);
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(async () => (await played()).filter((n) => n.on === "electric-bass").length, { timeout: 60_000 }).toBeGreaterThan(5);
+  const all = await played();
+  await frame.locator("#play button").press("Enter");
+  const bass = all.filter((n) => n.on === "electric-bass");
+  const piano = all.filter((n) => n.on === "piano");
+  for (const n of bass) expect(n.seconds).toBeCloseTo(0.12, 2);
+  for (const n of piano) expect(n.seconds).toBeCloseTo(0.45, 2);
+  /** How long after the piano's nearest chord each bass note comes. */
+  const behind = (notes: Played[]) => {
+    const chords = notes.filter((n) => n.on === "piano").map((n) => n.time);
+    return notes
+      .filter((n) => n.on === "electric-bass")
+      .slice(1, 4)
+      .map(({ time }) => time - chords.reduce((a, b) => (Math.abs(b - time) < Math.abs(a - time) ? b : a)));
+  };
+  for (const late of behind(all)) expect(late).toBeCloseTo(0.04, 2);
+
+  // Settings: at one steady tempo, as the page is written.
+  await frame.locator("#advanced summary").press("Enter");
+  await expect(frame.getByRole("heading", { name: "Playing the score" })).toBeVisible();
+  await frame.locator("#piano-play").selectOption("steady");
+  await frame.locator("#advanced summary").press("Enter");
+  await frame.locator("body").evaluate(() => void ((window as unknown as { played: Played[] }).played = []));
+  await frame.locator("#play button").press("Enter");
+  await expect.poll(async () => (await played()).filter((n) => n.on === "electric-bass").length, { timeout: 60_000 }).toBeGreaterThan(3);
+  const steady = await played();
+  await frame.locator("#play button").press("Enter");
+  // The two together, and the sixteenth the page has for the bass.
+  for (const late of behind(steady)) expect(late).toBeCloseTo(0, 3);
+  for (const n of steady.filter((n) => n.on === "electric-bass")) expect(n.seconds).toBeCloseTo(0.125, 3);
 });
 
 test("MuScriptor and a song separated after it was written: written again, once, from the parts", async ({ page }) => {

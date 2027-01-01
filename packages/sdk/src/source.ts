@@ -41,6 +41,7 @@ export type PartName = (typeof PART_NAMES)[number];
 const WORDS: Record<string, PartName> = {
   toMidi: "song",
   songScore: "song",
+  songPerformance: "song",
   beatsFromTaps: "song",
   songChart: "song",
   toMusicXML: "song",

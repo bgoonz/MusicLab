@@ -4,6 +4,7 @@ import {
   countInBeats,
   startsBar,
   noteSeconds,
+  performed,
   stepAt,
   stepRange,
   swingOf,
@@ -11,6 +12,7 @@ import {
   timeSteps,
   type Step,
   type StepNote,
+  type SheetPerformance,
   type TimedStep,
 } from "./sheet-timing";
 import {
@@ -92,6 +94,11 @@ export interface SheetPlayOptions {
   ramp?: number;
   /** The speed the trainer stops at. Default 1. */
   rampTo?: number;
+  /**
+   * How the score was played, to hear it that way (rate 1 is the player's own time): notes at their own moment, as
+   * long and as loud as they were. Left out, the page is played as written.
+   */
+  performance?: SheetPerformance;
 }
 
 export interface SheetPosition {
@@ -288,6 +295,8 @@ export function createSheet(
   /** What each part is played on, from the score's part list. */
   let sounds: SheetPartSound[] = [];
   let steps: TimedStep[] = [];
+  /** The same as the page has them; `steps` is these, or the performance being played. */
+  let written: TimedStep[] = [];
   let zoom = 1;
   let layout: SheetLayout = "scroll";
   let drawnWidth = 0;
@@ -324,7 +333,7 @@ export function createSheet(
   let frame = 0;
   let cursorIndex = 0;
   let range: NonNullable<ReturnType<typeof stepRange>> | null = null;
-  let current: Required<SheetPlayOptions> | null = null;
+  let current: Required<Omit<SheetPlayOptions, "performance">> | null = null;
   /** A speed chosen while playing, waiting for the next bar line. */
   let pendingRate: number | null = null;
   let next = 0;
@@ -948,7 +957,7 @@ export function createSheet(
       if (next >= range.end) {
         const endsAt = segment.ctx + (range.endTime - segment.p) / rate;
         if (!current.loop) {
-          if (now >= endsAt) stop();
+          if (now >= endsAt + (range.rings - range.endTime) / rate) stop();
           return;
         }
         if (endsAt > horizon) return;
@@ -968,7 +977,7 @@ export function createSheet(
       }
       const step = steps[next]!;
       let at = segment.ctx + (step.time - segment.p) / rate;
-      if (at > horizon) return;
+      if (at - (step.early ?? 0) / rate > horizon) return;
       const barStart = next === range.first || startsBar(steps, next);
       if (barStart && pendingRate !== null) {
         // A new speed starts on this bar line: what's scheduled already keeps the old one.
@@ -993,7 +1002,7 @@ export function createSheet(
         if (hasNote(muted, note)) continue;
         voice.note(
           note.midi,
-          at,
+          note.late === undefined ? at : Math.max(now, at + note.late / rate),
           Math.max(0.05, noteSeconds(step, note) / rate),
           note.part,
           note.loudness,
@@ -1039,6 +1048,10 @@ export function createSheet(
       ramp: Math.min(0.5, Math.max(0, request.ramp ?? 0)),
       rampTo: Math.min(2, Math.max(0.25, request.rampTo ?? 1)),
     };
+    steps =
+      (request.performance?.times.length ?? 0) > 1
+        ? performed(written, request.performance!)
+        : written;
     range = stepRange(steps, from - 1, to - 1, measureLength);
     if (!range) return;
     const mine = run;
@@ -1102,7 +1115,7 @@ export function createSheet(
     } catch (error) {
       if (mine === loads) {
         info = null;
-        steps = [];
+        steps = written = [];
         range = null;
       }
       throw error;
@@ -1144,7 +1157,8 @@ export function createSheet(
     litNotes = [];
     lit = -1;
     const sheet = view.Sheet;
-    steps = timeSteps(collect(view, noteLoudness(xml)), swingOf(xml));
+    written = timeSteps(collect(view, noteLoudness(xml)), swingOf(xml));
+    steps = written;
     const parts = names;
     const firstBpm = steps[0]?.bpm ?? (sheet.DefaultStartTempoInBpm || 100);
     info = {

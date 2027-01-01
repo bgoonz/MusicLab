@@ -13,6 +13,9 @@ export interface StepNote {
   staff?: number;
   /** How loud it plays, 0 to 1, when the score says (sheet-loudness.ts). */
   loudness?: number;
+  /** In a performance (`performed`): seconds after its step (before it: negative), and how long it sounds. */
+  late?: number;
+  seconds?: number;
 }
 
 export interface Step {
@@ -37,6 +40,27 @@ export interface TimedStep extends Step {
   time: number;
   /** Set when the score swings: written whole-note position to played position (see `swingTimes`). */
   warp?: (position: number) => number;
+  /** In a performance: seconds its first note comes before the step (0 or more). */
+  early?: number;
+}
+
+/** How a score was played, for hearing it that way: the page rounds every note to its place and to one tempo. */
+export interface SheetPerformance {
+  /** When written places sound: [whole notes from the score's start, seconds], both rising; at least two. */
+  times: readonly (readonly [at: number, seconds: number])[];
+  /**
+   * Notes as played, each found by its written place (whole notes from the start), its pitch and its part (the score's
+   * parts from 0). Without `part` it is any part's; without `midi`, everything its part has there (a drum kit's hits).
+   */
+  notes: readonly {
+    at: number;
+    midi?: number;
+    part?: number;
+    time: number;
+    /** How long it sounds; left out: as long as written. */
+    seconds?: number;
+    loudness?: number;
+  }[];
 }
 
 const wholeSeconds = (bpm: number) => 240 / (bpm > 0 ? bpm : 100);
@@ -169,6 +193,45 @@ export function timeSteps(
   return timed;
 }
 
+/** The steps as they were played: each at its own second, with its notes as early, late, long and loud as they were. */
+export function performed(
+  steps: readonly Step[],
+  { times, notes }: SheetPerformance,
+): TimedStep[] {
+  const key = (at: number, midi?: number, part?: number) =>
+    `${Math.round(at * 960)}:${midi ?? ""}:${part ?? ""}`;
+  const played = new Map(notes.map((n) => [key(n.at, n.midi, n.part), n]));
+  let k = 0;
+  return steps.map(({ ...step }) => {
+    // A repeat goes back in neither list: positions are unrolled.
+    while (k + 2 < times.length && times[k + 1]![0] <= step.at + EPS) k++;
+    const [from, to] = [times[k]!, times[k + 1]!];
+    const whole = Math.max(0.01, (to[1] - from[1]) / (to[0] - from[0]));
+    const time = from[1] + (step.at - from[0]) * whole;
+    const own = step.notes.map((note) => {
+      const n =
+        played.get(key(step.at, note.midi, note.part)) ??
+        played.get(key(step.at, note.midi)) ??
+        played.get(key(step.at, undefined, note.part));
+      return n
+        ? {
+            ...note,
+            late: n.time - time,
+            ...(n.seconds === undefined ? {} : { seconds: n.seconds }),
+            ...(n.loudness === undefined ? {} : { loudness: n.loudness }),
+          }
+        : note;
+    });
+    return {
+      ...step,
+      bpm: 240 / whole,
+      notes: own,
+      time,
+      early: Math.max(0, ...own.map((n) => -(n.late ?? 0))),
+    };
+  });
+}
+
 /**
  * When `position` (whole notes, in the bar that step `first` begins) comes round, in the steps' own seconds:
  * from the last step at or before it, so a click stays with the music where the tempo changes inside the bar.
@@ -195,6 +258,7 @@ export function noteSeconds(
   step: Step & { warp?: TimedStep["warp"] },
   note: StepNote,
 ) {
+  if (note.seconds !== undefined) return note.seconds;
   const length = step.warp
     ? step.warp(step.at + note.length) - step.warp(step.at)
     : note.length;
@@ -240,7 +304,18 @@ export function stepRange(
     end < steps.length
       ? steps[end]!.time
       : last.time + (warp(endAt) - warp(last.at)) * wholeSeconds(last.bpm);
-  return { first, end, startTime: steps[first]!.time, endTime };
+  // As played, the last notes ring on past the bar line, which a loop doesn't wait for.
+  const rings = Math.max(
+    endTime,
+    ...steps
+      .slice(Math.max(first, end - 8), end)
+      .flatMap((step) =>
+        step.notes.map((n) =>
+          n.seconds === undefined ? 0 : step.time + (n.late ?? 0) + n.seconds,
+        ),
+      ),
+  );
+  return { first, end, startTime: steps[first]!.time, endTime, rings };
 }
 
 /** Where (in whole notes, unrolled) the measure of step `index` ends. */
