@@ -26,6 +26,7 @@ import {
   holdRun,
   reopenBuild,
   startBuild,
+  workshopPicked,
   type BuildEntry,
 } from "../../services/ai/builds/build-history";
 import {
@@ -40,8 +41,10 @@ import type { GenerateResult } from "@practice-lab/generator";
 import {
   clearPausedBuild,
   isCreditsStop,
+  forgetPausedBuild,
   forgetRunningBuild,
   loadPausedBuild,
+  pauseFailedRun,
   rememberRunningBuild,
   runningBuild,
   savePausedBuild,
@@ -64,7 +67,10 @@ import {
 } from "../../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "../../app/credits/checkout-measurement-deps";
 import { lookUpOrder } from "../../services/credits/billing";
-import { FREE_API, type ToolGenerator } from "../../services/ai/builds/generation";
+import {
+  FREE_API,
+  type ToolGenerator,
+} from "../../services/ai/builds/generation";
 import { funnelConnected } from "../../services/analytics/funnel";
 import { CREDITS_SHORT_CODE } from "@practice-lab/protocol";
 import { failureReason, reportFunnel } from "../../services/analytics/funnel";
@@ -260,7 +266,7 @@ export function useGeneration(deps: GenerationDeps) {
       return;
     }
     // It's running again. A failure below puts it back.
-    if (carryOn) clearPausedBuild(user.id, carryOn.path);
+    if (carryOn) forgetPausedBuild(user.id, carryOn);
     abort.current?.abort();
     const previous = running.current;
     if (previous?.cancel) void previous.cancel(previous.runId);
@@ -314,15 +320,23 @@ export function useGeneration(deps: GenerationDeps) {
     });
     const releaseRun = runId ? holdRun(runId) : () => {};
     if (runId) {
-      rememberRunningBuild(
-        owner,
-        pausedFrom(
+      rememberRunningBuild(owner, {
+        ...pausedFrom(
           { request, label, attempt, basedOn, review, step },
           runId,
           CREDITS_SHORT_CODE,
           startedOn,
         ),
-      );
+        ...(carryOn
+          ? {
+              carriedFrom: {
+                ...(resume ? { resumeRunId: resume } : {}),
+                code: carryOn.code,
+                pausedAt: carryOn.pausedAt,
+              },
+            }
+          : {}),
+      });
     }
     running.current = runId
       ? {
@@ -384,8 +398,7 @@ export function useGeneration(deps: GenerationDeps) {
                 ...(ai.freeOffer?.thinking ? { thinking: true } : {}),
                 onOwnKey: () => {
                   forgetBuildRun(owner, history.id);
-                  if (runId && runningBuild(owner, runId))
-                    forgetRunningBuild(owner);
+                  if (runId) forgetRunningBuild(owner, runId);
                   setState((s) => ({ ...s, closing: "loses" }));
                 },
               },
@@ -429,6 +442,7 @@ export function useGeneration(deps: GenerationDeps) {
         step,
         startedOn,
         startedAt,
+        ...(carryOn ? { carriedOn: true } : {}),
         ...(request.payWith === "free" ? { freeFixes: true } : {}),
       });
       // Not waited for: until this returns, the tool it made can't be fixed when it fails to start.
@@ -535,9 +549,8 @@ export function useGeneration(deps: GenerationDeps) {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === runId) running.current = null;
       releaseRun();
-      // Kept only while the run might still be collected after a reload (when this never runs). Not
-      // a newer request's, which replaced this one.
-      if (runId && runningBuild(owner, runId)) forgetRunningBuild(owner);
+      // Kept only while the run might still be collected after a reload (when this never runs).
+      if (runId) forgetRunningBuild(owner, runId);
       if (generator.kind === "free") ai.refreshFree();
     }
   }
@@ -584,10 +597,16 @@ export function useGeneration(deps: GenerationDeps) {
     // The request here ends first: it says "Cancelled." and lets go of the bar.
     await new Promise((resolve) => setTimeout(resolve, 0));
     let reopened = false;
-    for (let tries = 20; (await run.cancel(run.runId)) === null; tries--) {
-      reopened = Boolean(reopenBuild(owner, run.historyId));
-      if (!reopened || tries === 0) return;
-      await backOnline();
+    // Asked about here until the Worker has heard: nothing else on this page collects it meanwhile.
+    const release = holdRun(run.runId);
+    try {
+      for (let tries = 20; (await run.cancel(run.runId)) === null; tries--) {
+        reopened = Boolean(reopenBuild(owner, run.historyId));
+        if (!reopened || tries === 0) return;
+        await backOnline();
+      }
+    } finally {
+      release();
     }
     // It answers "stopped" for one that is just being settled, so look at what became of it.
     for (let again = 4; again > 0; again--) {
@@ -632,6 +651,8 @@ export function useGeneration(deps: GenerationDeps) {
       runId?: string;
       /** Another device saved it already, and may have changed it since. */
       savedElsewhere?: boolean;
+      /** A Continue: what else this page could carry on with stays. */
+      carriedOn?: boolean;
       /** Sent before this page opened, and collected by it. */
       collected?: boolean;
       /** A free fix of a build our free budget finished: the next one is free too. */
@@ -729,8 +750,9 @@ export function useGeneration(deps: GenerationDeps) {
       !run.collected &&
       (await deps.linkCreated(saved.manifest.id));
     // A paused build on the page this one was started from is replaced by it; one paused on another
-    // page is still that page's to carry on.
-    if (run.startedOn !== undefined) clearPausedBuild(owner, run.startedOn);
+    // page, or since this one was asked for, can still be carried on.
+    if (run.startedOn !== undefined && !run.carriedOn)
+      clearPausedBuild(owner, run.startedOn, run.startedAt);
     const apart =
       elsewhere && location.pathname !== `/t/${saved.manifest.id}/edit`;
     setState((s) => ({
@@ -833,19 +855,25 @@ export function useGeneration(deps: GenerationDeps) {
         collected: true,
         startedAt: entry.startedAt,
         ...(started ? { startedOn: started.path } : {}),
+        ...(started?.carriedFrom ? { carriedOn: true } : {}),
         // Entries saved before the step was recorded: a fix is counted as automatic.
         step: entry.run.step ?? stepFor(entry.mode, true),
       });
       if (hosted && saved) void generator.buildSeen?.(entry.run.id);
     } catch (error) {
       const message = friendlyError((error as Error).message);
-      // Ran short of credits while the page was away: keep it so it can carry on.
-      const kept =
-        !controller.signal.aborted &&
-        error instanceof ServerError &&
-        error.code === CREDITS_SHORT_CODE
-          ? runningBuild(user.id, entry.run.id)
-          : null;
+      // Ran short of credits while the page was away, or was a Continue that failed: it can carry on.
+      const kept = controller.signal.aborted
+        ? null
+        : pauseFailedRun(
+            user.id,
+            entry.run.id,
+            error instanceof ServerError
+              ? { code: error.code, resumable: error.resumable }
+              : {},
+          );
+      // Its Continue is on the page it was asked for on, which may not be this one.
+      const elsewhere = kept !== null && kept.path !== location.pathname;
       finishBuild(
         user.id,
         entry.id,
@@ -854,20 +882,10 @@ export function useGeneration(deps: GenerationDeps) {
           : {
               status: "failed",
               error: message,
-              away: !mounted.current,
+              away: !mounted.current || elsewhere,
               ...(kept ? { page: kept.path } : {}),
             },
       );
-      if (kept) {
-        const { resumeRunId, ...afresh } = kept;
-        savePausedBuild(user.id, {
-          ...afresh,
-          ...(resumeRunId && (error as ServerError).resumable
-            ? { resumeRunId }
-            : {}),
-          pausedAt: Date.now(),
-        });
-      }
       if (hosted && !controller.signal.aborted)
         void generator.buildSeen?.(entry.run.id);
       // Not when a newer request replaced it: that one owns the bar now.
@@ -875,13 +893,13 @@ export function useGeneration(deps: GenerationDeps) {
         setState({
           busy: false,
           error: controller.signal.aborted ? "Cancelled." : message,
-          ...(kept ? { paused: true } : {}),
+          ...(kept && !elsewhere ? { paused: true } : {}),
         });
     } finally {
       if (abort.current === controller) abort.current = null;
       if (running.current?.runId === entry.run.id) running.current = null;
       releaseRun();
-      if (runningBuild(user.id, entry.run.id)) forgetRunningBuild(user.id);
+      forgetRunningBuild(user.id, entry.run.id);
       // Its hold is settled now: what can pay may have changed.
       if (generator.kind === "free") ai.refreshFree();
     }
@@ -930,8 +948,8 @@ export function useGeneration(deps: GenerationDeps) {
   // The build paused on this page, each page its own: the Workshop goes from one tool to the next as it is.
   // Read again at each visit (`key`): "Open" in the notice about one can lead to the page already open.
   const { pathname: path, key: visit } = useLocation();
-  useEffect(() => {
-    const paused = loadPausedBuild(user.id, path);
+  const showPaused = () => {
+    const paused = loadPausedBuild(user.id, location.pathname);
     setState((s) => {
       if (s.busy || s.unsaved) return s;
       if (!paused) return s.paused ? { busy: false } : s;
@@ -944,7 +962,8 @@ export function useGeneration(deps: GenerationDeps) {
             : "This build needs more credits than you have. Add credits, then Continue.",
       };
     });
-  }, [user.id, path, visit]);
+  };
+  useEffect(showPaused, [user.id, path, visit]);
 
   // Back from Checkout with credits bought: Stripe's word to the Worker can come seconds later, and until
   // the page knows of them Continue would only say there are none.
@@ -971,6 +990,8 @@ export function useGeneration(deps: GenerationDeps) {
       const [newest] = collectableBuilds(user.id, Date.now(), elsewhere);
       if (newest?.run)
         void latest.current.collect({ ...newest, run: newest.run });
+      // The older ones don't wait for this page to be left (collect-builds.ts).
+      workshopPicked(user.id);
     });
   }, [ai.ready, canLookUp, user.id, deps.loading]);
 
@@ -1124,10 +1145,12 @@ export function useGeneration(deps: GenerationDeps) {
       if (kept) forgetUnsaved(kept.run.historyId);
       setState({ busy: false });
     },
-    /** Forget the paused build. */
+    /** Forget the paused build; another one of this page is offered next. */
     discardPaused: () => {
-      clearPausedBuild(user.id, location.pathname);
+      const paused = loadPausedBuild(user.id, location.pathname);
+      if (paused) forgetPausedBuild(user.id, paused);
       setState({ busy: false });
+      showPaused();
     },
     /** Stop the free run that's already going and start the request that was just refused. */
     replaceRunning: () => {

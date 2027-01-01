@@ -36,7 +36,8 @@ import {
   type LessonRepository,
 } from "../lessons/lessons";
 import type { EditableRecords, MapEntries, OwnedRecord } from "../records";
-import { pickSettings, type SettingsRepository } from "../account/user-settings";
+import { pickSettings } from "../account/user-settings";
+import type { AccountSettings } from "../account/settings-edits";
 import type { ProgressRepository } from "../tools/progress";
 import type { SetupRecord } from "../tools/setups";
 import type { MemoryRepository, StoredMemoryRecord } from "../tools/memory";
@@ -598,7 +599,7 @@ export class FirestoreLessonRepository
   }
 }
 
-export class FirestoreSettingsRepository implements SettingsRepository {
+export class FirestoreSettingsRepository implements AccountSettings {
   constructor(
     private readonly db: Firestore,
     private readonly uid: string,
@@ -624,6 +625,20 @@ export class FirestoreSettingsRepository implements SettingsRepository {
         mergeFields: [...changed],
       });
     else await setDoc(this.#ref(), settings);
+  }
+
+  async change(
+    change: (stored: UserSettings | null) => Partial<UserSettings>,
+  ) {
+    await runTransaction(this.db, async (tx) => {
+      const snapshot = await tx.get(this.#ref());
+      const fields = change(
+        snapshot.exists() ? parseUserSettings(snapshot.data()) : null,
+      );
+      const names = Object.keys(fields);
+      if (names.length)
+        tx.set(this.#ref(), fields, { mergeFields: names });
+    });
   }
 
   async clear() {

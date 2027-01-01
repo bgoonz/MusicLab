@@ -48,6 +48,42 @@ describe("tipFor", () => {
   });
 });
 
+describe("in the phone apps", () => {
+  const app = {
+    aiOff: true,
+    signedIn: true,
+    app: true,
+    hidden: [
+      "/new",
+      "/admin",
+      "/live",
+      "/discover",
+      "/u",
+      "/profile",
+      "/posts",
+    ],
+  };
+  const websiteOnly =
+    /customize|publish(?!ed)|live lesson|transcript|your browser|import|build a new/i;
+
+  it("no tip or path names what only the website has", () => {
+    for (const pattern of TIP_PATTERNS) {
+      if (app.hidden.some((path) => pattern.startsWith(path))) continue;
+      const tip = tipFor(pattern.replace(/:\w+/g, "x"), app);
+      if (!tip) continue;
+      const said = [
+        tip.title,
+        tip.body,
+        ...tip.steps.map((step) => step.text),
+        ...tip.pairs.map((pair) => pair.why),
+      ];
+      for (const text of said) expect(text, pattern).not.toMatch(websiteOnly);
+    }
+    for (const { steps } of workflowsFor(app))
+      for (const { text } of steps) expect(text).not.toMatch(websiteOnly);
+  });
+});
+
 describe("workflowsFor", () => {
   it("drops AI workflows and steps with No AI on", () => {
     const ids = workflowsFor(off).map((w) => w.id);

@@ -46,6 +46,12 @@ Bryan's yes, 31 December: 166 songs a month, not 181. On top of `claude/song-stu
 
 [How, and the numbers](docs/features/tools/song-studio.md). **Next**, on Bryan's yes: deploy the notes service, time it, land **sandbox,worker,app** with `NOTES_PIANO = "1"`.
 
+## Latest — Builds, settings and the app's words (`claude/builds-kept-together`, 1 January), not landed
+
+Three ways a paid build's Continue could be lost, a refund whose answer was lost (it is never called done or failed without proof now; Plan & billing live says "Refunded to your card" too early), settings changed offline that replaced another device's, and guides in the app about website-only things: [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december).
+Settings' lists go to the account in one step now and wait on the device without a connection, as routines and lessons do. It holds `claude/noticed-small-faults`.
+Part **app**; no migration, rule or limit. **Next:** land it. In the iPhone app the new words come with its next build.
+
 ## Latest — Small faults people can notice (`claude/noticed-small-faults`, 31 December), not landed
 
 The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): climbed tempos, the keyboard's place in My files, a deleted take, a routine's mode, a PDF in a new lesson, and five searches that forgive accents and plurals. It holds `claude/small-faults-left`, which lands first.
@@ -205,6 +211,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — The sound check no longer takes a metronome in the room for its own chirps and saves a made-up delay (`sound-check/probe.ts`): in doubt it says nothing was heard. Calculated, not tried on a phone: [sound-check-beside-metronome](docs/test-later.md#sound-check-beside-metronome). Values saved before are untouched. `claude/sound-check-steady-beat`, **app**.
 - 31 Dec — Scores: a press on a clef or a bar while the music plays counts for what was under the finger as it went down; the page glides to each new line, and the press was lost or went to another bar (`packages/sdk/src/score/sheet-press.ts`). `claude/clef-press-while-playing`, **sandbox,app**. Not tried on a phone: [press-while-playing](docs/test-later.md#press-while-playing).
 - 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.
 - 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.

@@ -16,6 +16,8 @@ export interface TipLink {
   ai?: boolean;
   /** Only shown to signed-in musicians. */
   account?: boolean;
+  /** Why, in the phone apps, where it differs; false: not shown there. */
+  app?: string | false;
 }
 
 export interface PageTip {
@@ -26,8 +28,13 @@ export interface PageTip {
   body: string;
   /** Replaces `body` when AI is off, where the body talks about AI. */
   bodyNoAi?: string;
-  /** A few concrete steps. Steps marked ai are left out when AI is off. */
-  steps: { text: string; ai?: boolean }[];
+  /** Replaces both in the phone apps, which have no builder, publishing or live lessons. */
+  bodyApp?: string;
+  /**
+   * A few concrete steps. Steps marked ai are left out when AI is off. `app`: the step in the phone apps, where it
+   * differs; false: left out there.
+   */
+  steps: { text: string; ai?: boolean; app?: string | false }[];
   /** Features that work together with this one. */
   pairs: TipLink[];
   /** Start as a one-line bar even on a first visit (full-screen pages: tools, the workshop, calls). */
@@ -41,6 +48,8 @@ export interface TourContext {
   hidden?: readonly string[];
   /** The beta features that are on (Settings → Beta features); all of them when not given. */
   beta?: readonly BetaFeature[];
+  /** In the phone apps: what only the website has isn't named. */
+  app?: boolean;
 }
 
 const linksHidden = (to: string, hidden: readonly string[] = []) =>
@@ -59,6 +68,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       steps: [
         {
           text: "Open a template to try it, or press Customize on it to make your own copy.",
+          app: "Open a template to try it. Add to your tools, in its menu, keeps a copy.",
         },
         {
           text: "Type what you want to practice in the box at the top to build your own tool. You can paste a picture of one.",
@@ -93,10 +103,13 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "your-tools",
       title: "Your tools: everything you've made",
       body: "What you practiced last, your routines, and every tool you've built, customized or imported. Use a tool's menu to change, publish or export it.",
+      bodyApp:
+        "Every tool you've added, or built on the website. Use a tool's menu to export or delete it.",
       steps: [
         { text: "Search by name when the list is long." },
         {
           text: "Press New routine to play a few tools in a row, with minutes for each.",
+          app: false,
         },
       ],
       pairs: [
@@ -104,6 +117,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           to: "/",
           label: "Library",
           why: "build a new tool or start from a template",
+          app: "start from a template",
         },
         {
           to: "/calendar",
@@ -214,6 +228,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           label: "Community",
           why: "publish it so others can use it",
           account: true,
+          app: false,
         },
         {
           to: "/settings",
@@ -260,10 +275,13 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       collapsed: true,
       title: "Templates: ready-made practice tools",
       body: "Every template, grouped by what it trains. Open one to practice with it as it is, or customize it into a tool of your own.",
+      bodyApp:
+        "Every template, grouped by what it trains. Open one to practice with it as it is, or add it to your tools.",
       steps: [
         { text: "Search by name, skill or category." },
         {
           text: "Open a template, then press Customize to save your own copy to your library.",
+          app: "Open a template, then choose Add to your tools in its menu to keep a copy.",
         },
       ],
       pairs: [
@@ -271,6 +289,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
           to: "/",
           label: "Library",
           why: "your own tools, and building a new one",
+          app: "your own tools and routines",
         },
         {
           to: "/community",
@@ -286,6 +305,8 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "practice-page",
       title: "Try it right here",
       body: "This tool runs in your browser with no account. Save it to your library to keep your settings and add it to a routine.",
+      bodyApp:
+        "This tool works with no account. Add it to your tools to keep your settings and put it in a routine.",
       steps: [
         {
           text: "Other tools like this one are linked at the bottom of the page.",
@@ -404,6 +425,8 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       body: "Paste the transcript of a lesson, or your own notes. AI tidies them into notes and a practice plan, with a tool for each item.",
       bodyNoAi:
         "Write or paste your notes from a lesson and keep them with your practice. Turn on the transcript in a live lesson here and it's saved as a lesson when the call ends.",
+      bodyApp:
+        "Write or paste your notes from a lesson and keep them with your practice.",
       steps: [
         {
           text: "A rough transcript is fine; the cleanup keeps the original too.",
@@ -411,6 +434,7 @@ const TIPS: [pattern: string, tip: PageTip][] = [
         },
         {
           text: "Had the lesson here as a live lesson, with the transcript on? It's already saved in Lessons.",
+          app: false,
         },
       ],
       pairs: [
@@ -465,10 +489,13 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "lessons",
       title: "Lessons: keep what your teacher said, and practice it",
       body: "Each lesson keeps its notes and a practice plan. Add one by pasting a transcript or notes, or have the lesson here as a live lesson with the transcript on, and it's saved for you.",
+      bodyApp:
+        "Each lesson keeps its notes and a practice plan. Add one by writing or pasting your notes.",
       steps: [
         { text: "Add a lesson, then make a routine from its plan." },
         {
           text: "Turn on the transcript in a live lesson and it's saved as a lesson here when the call ends.",
+          app: false,
         },
       ],
       pairs: [
@@ -590,6 +617,8 @@ const TIPS: [pattern: string, tip: PageTip][] = [
       id: "community",
       title: "Community: tools other musicians made",
       body: "Browse and search published tools, try them, and add the ones you like to your library. Publish your own from any tool's page.",
+      bodyApp:
+        "Browse and search published tools, try them, and add the ones you like to your library.",
       steps: [
         { text: "Filter by instrument and level to find tools at your stage." },
       ],
@@ -695,20 +724,27 @@ export function tipFor(pathname: string, context: TourContext): PageTip | null {
 
 function adapt(
   tip: PageTip,
-  { aiOff, signedIn, hidden }: TourContext,
+  { aiOff, signedIn, hidden, app }: TourContext,
 ): PageTip | null {
   // The workshop is AI only; with AI off those pages show their own "AI is off" message.
   if (aiOff && ["workshop", "workshop-edit"].includes(tip.id)) return null;
+  const body = aiOff && tip.bodyNoAi ? tip.bodyNoAi : tip.body;
+  const here = (part: { app?: string | false }) => !(app && part.app === false);
   return {
     ...tip,
-    body: aiOff && tip.bodyNoAi ? tip.bodyNoAi : tip.body,
-    steps: tip.steps.filter((s) => !(aiOff && s.ai)),
-    pairs: tip.pairs.filter(
-      (p) =>
-        !(aiOff && p.ai) &&
-        !(p.account && !signedIn) &&
-        !linksHidden(p.to, hidden),
-    ),
+    body: (app && tip.bodyApp) || body,
+    steps: tip.steps
+      .filter((s) => !(aiOff && s.ai) && here(s))
+      .map((s) => (app && s.app ? { ...s, text: s.app } : s)),
+    pairs: tip.pairs
+      .filter(
+        (p) =>
+          !(aiOff && p.ai) &&
+          !(p.account && !signedIn) &&
+          !linksHidden(p.to, hidden) &&
+          here(p),
+      )
+      .map((p) => (app && p.app ? { ...p, why: p.app } : p)),
   };
 }
 
@@ -724,6 +760,8 @@ export interface WorkflowStep {
   beta?: BetaFeature;
   /** Listed only while this beta feature is off: the way to do it without. */
   without?: BetaFeature;
+  /** The step in the phone apps, where it differs; false: left out there. */
+  app?: string | false;
 }
 
 export interface Workflow {
@@ -820,6 +858,7 @@ const WORKFLOWS: Workflow[] = [
         to: "/lessons/new",
         label: "Add a lesson",
         text: "Or paste a transcript or your notes.",
+        app: "Write or paste your notes.",
       },
       {
         to: "/lessons",
@@ -856,6 +895,7 @@ const WORKFLOWS: Workflow[] = [
         to: "/community",
         label: "Publish tools",
         text: "Publish the tools you use so students can add them.",
+        app: false,
       },
       {
         to: "/profile",
@@ -875,6 +915,7 @@ export function workflowsFor({
   signedIn,
   hidden,
   beta = BETA_FEATURES,
+  app,
 }: TourContext): Workflow[] {
   const applies = (part: {
     ai?: boolean;
@@ -887,7 +928,14 @@ export function workflowsFor({
   return WORKFLOWS.filter(applies)
     .map((w) => ({
       ...w,
-      steps: w.steps.filter((s) => applies(s) && !linksHidden(s.to, hidden)),
+      steps: w.steps
+        .filter(
+          (s) =>
+            applies(s) &&
+            !linksHidden(s.to, hidden) &&
+            !(app && s.app === false),
+        )
+        .map((s) => (app && s.app ? { ...s, text: s.app } : s)),
     }))
     .map((w) => ({ ...w, needsAccount: w.account && !signedIn }));
 }

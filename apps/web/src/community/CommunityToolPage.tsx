@@ -578,9 +578,13 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
             {!mine && <p className={c("note")}>{t(COPY_NOTE)}</p>}
             {mine && original !== null && (
               <p className={c("note")}>
-                {t(
-                  "You published this. Edit your original, then choose which version is public from its page.",
-                )}
+                {IS_NATIVE
+                  ? t(
+                      "You published this. You can change it, and choose which version is public, on the website.",
+                    )
+                  : t(
+                      "You published this. Edit your original, then choose which version is public from its page.",
+                    )}
               </p>
             )}
             {mine && original === null && (

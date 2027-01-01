@@ -4,7 +4,9 @@
  * The app plays a few short rising chirps at known times while the microphone records. Comparing the
  * recording with the chirp itself (a matched filter) finds it far below what a listener would notice, so it
  * works with a quiet speaker, in a room with some noise, and with the little that leaks out of headphones.
- * The gaps between chirps are uneven, so a steady outside sound can't line up with them. Pure functions only.
+ * A sound that isn't ours (a metronome, a drum) must not pass for it, in two ways: the gaps between chirps fit
+ * no steady beat, and a chirp compresses to a needle where any other sound leaves a broad hump. When in doubt
+ * nothing was heard: a delay that was made up is worse than none. Pure functions only.
  */
 
 /** Seconds a chirp lasts, and the pitches it sweeps (within what phone speakers and headset mics carry). */
@@ -12,8 +14,11 @@ export const CHIRP_SECONDS = 0.05;
 const CHIRP_FROM = 1_200;
 const CHIRP_TO = 6_000;
 
-/** Seconds between chirps. */
-const GAPS = [0.47, 0.58, 0.43, 0.53, 0.5] as const;
+/**
+ * Seconds between chirps. Of five chirps at these gaps, hardly any beat from 40 to 240 a minute comes within
+ * 30 ms of more than two at the same delay, and three must be heard.
+ */
+const GAPS = [0.34, 0.49, 0.34, 0.5] as const;
 /** The longest delay looked for, in seconds: slow Bluetooth both ways. */
 export const LONGEST_DELAY = 0.8;
 
@@ -121,6 +126,16 @@ const largest = (values: Float64Array, from = 0, to = values.length) => {
 
 /** How much the chirp must stand above everything else heard. Noise alone stays under 3. */
 const CLEAR = 4;
+/**
+ * One chirp's own peak: how many times it must stand above what is heard within `AROUND` seconds of it, and how
+ * much of it may be left `NARROW` seconds to either side.
+ */
+const SHARP = 4;
+const AROUND = 0.025;
+const NARROW = 0.001;
+const LEFT = 0.6;
+/** Seconds the chirps' delays may differ (median). Measured on one clock they agree far closer than a beat's. */
+const LARGEST_SPREAD = 0.001;
 
 export interface Heard {
   /** Seconds from each chirp's playing to its arriving in the recording, or null when not heard clearly. */
@@ -177,17 +192,36 @@ export function findProbes(
       break;
     }
   const near = Math.round(0.003 * sampleRate);
-  const found: number[] = [];
-  for (const heard of windows) {
-    const at = largest(heard, Math.max(0, first - near), Math.min(delays, first + near + 1));
-    if (heard[at]! >= 3 * median(heard)) found.push(at / sampleRate);
-  }
-  if (found.length < Math.max(3, Math.ceil(times.length * 0.6)))
-    return { ...none, heard: found.length };
+  const around = Math.round(AROUND * sampleRate);
+  const narrow = Math.round(NARROW * sampleRate);
+  /** Each chirp's own arrival within 3 ms of `here`. */
+  const arrivals = (here: number) => {
+    const found: number[] = [];
+    for (const heard of windows) {
+      const from = Math.max(0, here - near);
+      const to = Math.min(delays, here + near + 1);
+      const at = largest(heard, from, to);
+      // Still rising where we stop looking: the edge of something else, not a chirp.
+      if ((at === from && from > 0) || (at === to - 1 && to < delays)) continue;
+      const aside = Math.max(heard[at - narrow] ?? 0, heard[at + narrow] ?? 0);
+      if (aside > LEFT * heard[at]!) continue;
+      const nearby = heard.subarray(Math.max(0, at - around), at + around + 1);
+      if (heard[at]! >= SHARP * Math.max(median(heard), median(nearby)))
+        found.push(at / sampleRate);
+    }
+    return found;
+  };
+  const enough = Math.max(3, Math.ceil(times.length * 0.6));
+  let found = arrivals(first);
+  // A phone that dropped a few milliseconds halfway has two delays, and the earlier may be the one of the fewer chirps.
+  if (found.length < enough && first !== loudest) found = arrivals(loudest);
+  if (found.length < enough) return { ...none, heard: found.length };
   const delay = median(found);
+  const spread = median(found.map((value) => Math.abs(value - delay)));
+  if (spread > LARGEST_SPREAD) return { ...none, heard: 0 };
   return {
     delay,
-    spread: median(found.map((value) => Math.abs(value - delay))),
+    spread,
     heard: found.length,
     played: times.length,
     clarity,

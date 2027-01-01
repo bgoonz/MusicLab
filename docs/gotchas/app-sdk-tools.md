@@ -116,6 +116,9 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   for that output. A tool awaits `lab.mic.start()` before `lab.clock.start()`, and never shows a calibration step.
   `playwright.config.ts` marks the device checked for every spec but `sound-check.spec.ts`, which joins the
   app's sound to its microphone in the page; Chromium's fake microphone alone never hears the app.
+  A steady beat in the room once passed for the chirps, and a made-up delay was saved (31 December: the fake
+  microphone's beeps did it on GitHub). Now the chirps' gaps fit no beat, each must arrive as a needle, and in doubt
+  nothing was heard. A change to `probe.ts` is measured both ways: beats taken for chirps, and real chirps missed.
 - **A tool on a phone has about 524 px, not 583** (19 December): its frame starts 135 px down a 393 × 659 page.
   Keep what's changed between goes on the page in `data-lab-inline`; `phone-fit.spec.ts` is the test.
 - **A template off the list still works** (19 December): `UNLISTED_TEMPLATES` in `templates/catalog-status.ts`

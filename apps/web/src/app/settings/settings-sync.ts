@@ -1,43 +1,14 @@
 import { parseUserSettings, type UserSettings } from "@practice-lab/protocol";
 import type { SettingsRepository } from "../../services/account/user-settings";
-import { listOver } from "../../services/kept-edits/list-over";
+import {
+  SETTINGS_LISTS,
+  laySettingsLists,
+  type SettingsLists,
+} from "../../services/account/settings-lists";
 import { readInTime } from "../../services/firestore/queued-write";
 
 /** How long a save waits to hear what another device chose, before it writes what is known here. */
 const READ_MS = 2_000;
-
-/** Lists and maps: each is stored whole, so a change of one entry is laid over the stored ones. */
-type Collections = Pick<
-  UserSettings,
-  "blockedPeople" | "betaFeatures" | "hiddenTips" | "instrumentSounds"
->;
-
-/** `now`, changed here from `before`, over what is stored: only the entries changed here differ from that. */
-const OVER: {
-  [K in keyof Collections]: (
-    stored: Collections[K],
-    before: Collections[K],
-    now: Collections[K],
-  ) => Collections[K];
-} = {
-  blockedPeople: (stored, before, now) =>
-    listOver(stored, before, now, (p) => p.uid).slice(-500),
-  betaFeatures: (...lists) => listOver(...lists),
-  // None left: every tip was asked for again, also those hidden elsewhere.
-  hiddenTips: (stored, before, now) =>
-    now.length ? listOver(stored, before, now).slice(-60) : [],
-  instrumentSounds: (stored, before, now) => {
-    const next: Record<string, string | undefined> = { ...stored };
-    const [was, is]: Record<string, string | undefined>[] = [before, now];
-    for (const id of Object.keys({ ...was, ...is })) {
-      if (was![id] === is![id]) continue;
-      if (is![id] === undefined) delete next[id];
-      else next[id] = is![id];
-    }
-    return next as Collections["instrumentSounds"];
-  },
-};
-const COLLECTIONS = Object.keys(OVER) as (keyof Collections)[];
 
 /**
  * One account's settings on this device (SettingsProvider makes one per repository, so a change made
@@ -49,7 +20,7 @@ const COLLECTIONS = Object.keys(OVER) as (keyof Collections)[];
  * failed read can never put this device's settings over the account's.
  *
  * A save writes only the fields changed here, so another tab's or device's changes to the rest stay. Of a list or
- * map (COLLECTIONS) only the entries changed here change: what is stored is read again first.
+ * map (SETTINGS_LISTS) only the entries changed here change: what is stored is read again first.
  */
 export class SettingsSync {
   readonly #repository: SettingsRepository;
@@ -62,7 +33,7 @@ export class SettingsSync {
   /** The changes not stored yet; after a failed read, laid over the account's once it's read. */
   #unsaved: Partial<UserSettings> = {};
   /** The lists and maps as they were before their first unsaved change. */
-  #before: Partial<Collections> = {};
+  #before: Partial<SettingsLists> = {};
   /** Ends the waiting of saves that are reading first. */
   readonly #reading = new Set<() => void>();
   /** False while nothing is stored yet: the first save then writes every field. */
@@ -134,21 +105,16 @@ export class SettingsSync {
 
   /** The lists and maps changed here become the stored ones with the entries changed here. */
   #layOver(stored: UserSettings) {
-    const lay = <K extends keyof Collections>(key: K) => {
-      const now = this.#unsaved[key] as Collections[K] | undefined;
-      const before = this.#before[key];
-      if (!now || !before) return;
-      const next = OVER[key](stored[key], before, now);
-      this.#unsaved = { ...this.#unsaved, [key]: next };
-      // From here on, that is what a further change starts from.
+    const laid = laySettingsLists(stored, this.#before, this.#unsaved);
+    this.#unsaved = { ...this.#unsaved, ...laid };
+    // From here on, the stored ones are what a further change starts from.
+    for (const key of Object.keys(laid) as (keyof SettingsLists)[])
       this.#before = { ...this.#before, [key]: stored[key] };
-    };
-    COLLECTIONS.forEach(lay);
   }
 
   /** Another device's entries can be news to this page. Blocking has read them already (community/blocking.tsx). */
   async #readFirst(): Promise<void> {
-    const due = COLLECTIONS.some(
+    const due = SETTINGS_LISTS.some(
       (key) => key !== "blockedPeople" && this.#unsaved[key],
     );
     if (!due || !this.#stored) return;
@@ -180,7 +146,11 @@ export class SettingsSync {
     this.#before = {};
     this.#stored = true;
     try {
-      await this.#repository.save(this.#latest, whole ? undefined : keys);
+      await this.#repository.save(
+        this.#latest,
+        whole ? undefined : keys,
+        before,
+      );
     } catch {
       this.#unsaved = { ...changes, ...this.#unsaved };
       this.#before = { ...this.#before, ...before };
@@ -190,7 +160,7 @@ export class SettingsSync {
 
   /** Apply a change on screen at once; `save()` stores it. */
   update(change: Partial<UserSettings>): UserSettings {
-    for (const key of COLLECTIONS)
+    for (const key of SETTINGS_LISTS)
       if (change[key] && !this.#unsaved[key])
         this.#before = { ...this.#before, [key]: this.#latest[key] };
     this.#latest = parseUserSettings({ ...this.#latest, ...change });

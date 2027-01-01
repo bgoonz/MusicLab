@@ -117,8 +117,9 @@ test("untimed practice grades answers and says what a wrong key was; the reader 
   await expect(page.getByTestId("permissions")).toContainText(
     "Uses MIDI keyboards",
   );
-  // One press; the keys on screen stay.
-  await frame.locator("#listen").click();
+  // One press; the keys on screen stay. With a key: the button is far down, and a click right after the scroll to it
+  // can miss the tool's frame (docs/gotchas/testing.md).
+  await frame.locator("#listen").press("Enter");
   await expect(frame.locator("#input")).toHaveValue("midi");
   await expect(frame.locator("lab-keyboard")).toBeVisible();
   // Headless Chromium has no MIDI devices; either way the tool must say what happened.
