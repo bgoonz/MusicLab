@@ -366,9 +366,22 @@ function Workshop() {
   const [oneRun] = useState(() => oneAtATime<Tool | null>());
   /**
    * Run what's in the editor, saving it as a version if it changed. The tool as saved, or null if it can't be.
-   * Pressed twice, it is one run: a second save of a template's code would be a second tool.
+   * Pressed twice, it is one run: a second save of a template's code would be a second tool. Pressed again with
+   * more typed since, that runs once the first is saved.
    */
-  const runSource = () => oneRun(() => runTyped(source));
+  const underWay = useRef<string | null>(null);
+  const newestRun = useRef(runTyped);
+  newestRun.current = runTyped;
+  async function runSource(): Promise<Tool | null> {
+    const pressed = source;
+    const run = () =>
+      oneRun(() => {
+        underWay.current = pressed;
+        return newestRun.current(pressed);
+      });
+    const saved = await run();
+    return underWay.current === pressed ? saved : run();
+  }
 
   async function runTyped(text: string): Promise<Tool | null> {
     let parsed: Tool;
