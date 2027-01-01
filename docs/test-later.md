@@ -129,6 +129,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Press Play: the strip follows the bar being played.
   3. Turn on Random progressions: new chords come round and sound sensible. Then show the guitar shapes: could you really play them, with those fingers?
   - Result (chord-strip):
+- [ ] <a id="clap-on-a-busy-phone"></a>**clap-on-a-busy-phone. Clapping while the phone is busy** · live after its landing · 4 min · [Polyrhythm Trainer](https://practicelabmusic.com/practice/polyrhythm-trainer) on the microphone, an older phone if you have one
+  1. Clap along for half a minute while an app update downloads or a video plays small on top. Claps on the beat aren't suddenly called late. (Now and then one clap may count twice while the phone is busy: known.)
+  2. Go to another app for a second and come straight back, then clap at once: the first claps are judged as before.
+  3. Play short, fast repeated notes near the phone (picked sixteenths, or tongued ones). Each counts.
+  - Result (clap-on-a-busy-phone):
 - [ ] <a id="clap-in-time"></a>**clap-in-time. Clapping along on the microphone** · live 19 December · 4 min · [Polyrhythm Trainer](https://practicelabmusic.com/practice/polyrhythm-trainer)
   1. On the phone's speaker, press Play and clap the low part. Your claps are marked, and the tool's own clicks are not marked as claps.
   2. Do it again with headphones, then with a guitar or another instrument.
