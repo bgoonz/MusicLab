@@ -11,11 +11,12 @@ export interface SettingsRepository {
   load(): Promise<UserSettings | null>;
   /**
    * Store the settings. With `changed`, only those fields are written, so what another tab or device
-   * changed since these were read stays.
+   * changed since these were read stays. `before`: its lists as they were before their change.
    */
   save(
     settings: UserSettings,
     changed?: readonly (keyof UserSettings)[],
+    before?: Partial<UserSettings>,
   ): Promise<void>;
   clear(): Promise<void>;
 }

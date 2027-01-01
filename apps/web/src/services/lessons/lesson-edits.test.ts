@@ -4,6 +4,7 @@ import {
   forgetKeptEdits,
   lessonEditsKey,
   routineEditsKey,
+  settingsEditsKey,
 } from "../kept-edits/kept-edits-key";
 import { LessonsWithEdits } from "./lesson-edits";
 import {
@@ -146,5 +147,6 @@ it("everything waiting goes with a deleted account", () => {
   expect(removeItem.mock.calls.flat()).toEqual([
     routineEditsKey("u"),
     lessonEditsKey("u"),
+    settingsEditsKey("u"),
   ]);
 });
