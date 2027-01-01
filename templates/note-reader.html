@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 20,
+    "version": 21,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -2248,6 +2248,7 @@
     }
     function endChallenge(finished) {
       if (!challenge) return;
+      finished ||= challenge.asked >= 20; // stopped just after its last answer
       clearTimeout(pending);
       const { key, right, startedAt } = challenge;
       challenge = null;
@@ -3073,6 +3074,7 @@
     }
     function endChallenge(finished) {
       if (!challenge) return;
+      finished ||= challenge.asked >= 20; // stopped just after its last answer
       clearTimeout(pending);
       const { key, right, startedAt } = challenge;
       challenge = null;
@@ -3966,6 +3968,7 @@
     }
     function endChallenge(finished) {
       if (!challenge) return;
+      finished ||= challenge.asked >= 20; // stopped just after its last answer
       clearTimeout(pending);
       const { key, right, startedAt } = challenge;
       challenge = null;

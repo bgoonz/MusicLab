@@ -321,6 +321,37 @@ test("opens your own ABC and MusicXML files, keeps them, and explains files it c
   await expect(frame.locator("#error")).toHaveText(/MusicXML.*MIDI.*ABC/);
 });
 
+test("a part that rests for sixteen bars opens where it plays; bars of rest say so", async ({
+  page,
+}) => {
+  const frame = await open(page);
+  await openSettings(frame);
+  await frame.locator("#file").setInputFiles({
+    name: "tacet.abc",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      `X:1\nT:Tacet\nM:4/4\nL:1/4\nK:C\n${"z4 | ".repeat(20)}c d e f | g4 |]`,
+    ),
+  });
+  await expect(frame.locator("#tune option:checked")).toHaveText(
+    "Yours: Tacet",
+  );
+  await expect(frame.locator("#from")).toHaveValue("21");
+  await expect(frame.locator("#to")).toHaveValue("22");
+  const start = frame.locator("#start button");
+  await expect(start).toBeEnabled();
+  await frame.locator("#from").fill("3");
+  await frame.locator("#to").fill("6");
+  await frame.locator("#to").press("Tab");
+  await expect(frame.locator("#feedback")).toHaveText(/all rests/);
+  await expect(start).toBeDisabled();
+  await expect(frame.locator("#hear")).toBeDisabled();
+  await frame.locator("#from").fill("21");
+  await frame.locator("#from").press("Tab");
+  await expect(start).toBeEnabled();
+  await expect(frame.locator("#feedback")).toHaveText(/press Start/);
+});
+
 test("fits a 375px phone: the tune, Start, the score and the result row on the first screen", async ({
   page,
 }) => {

@@ -38,11 +38,17 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), not landed
+## Latest — The small faults left by the bug hunt (`claude/small-faults-left`, 31 December), not landed
+
+About a dozen fixed, a few lines each, and [the rest as one list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december), quickest and most noticeable first. It holds `claude/golden-path-swapped-frame` too.
+Parts **sandbox,app**; no migration, rule or limit. In a live lesson the bar goes on through a new tempo only when both pages are new. **Next:** land it. No round 14 until Bryan answers the stop rule.
+
+## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), on main as `701518d9a`
 
 Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
 [What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time.
-Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). **Next:** land it. The last round unless Bryan says otherwise.
+Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). The last round unless Bryan says otherwise.
+After it, on `claude/golden-path-swapped-frame` (nothing to deploy): the after-deploy check follows a tool that the app starts again in another frame, and [where the Safari start's 4 s go](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). **Next:** land that.
 
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 

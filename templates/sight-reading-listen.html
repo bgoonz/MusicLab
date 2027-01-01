@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "sight-reading-listen",
-    "version": 25,
+    "version": 26,
     "sdkVersion": "0",
     "title": "Play It as Written",
     "description": "Play from the music on your instrument or voice. Tunes: a short tune with a metronome, each note turning green as you play it right. Wait for me: the music waits until you play the right note, one hand or both.",
@@ -949,11 +949,13 @@
       if (passage.dropped?.length)
         $("dropped").textContent =
           `Melody only. Left out: ${passage.dropped.join("; ")}.`;
-      from = 0;
-      to = Math.min(passage.bars, MAX_BARS) - 1;
+      // A part can rest for the whole of the first bars: begin where it plays.
+      const first = passage.notes[0]?.measure ?? 0;
+      from = first < MAX_BARS ? 0 : first;
+      to = Math.min(passage.bars, from + MAX_BARS) - 1;
       $("bars-row").hidden = passage.bars <= MAX_BARS;
       $("from").max = $("to").max = String(passage.bars);
-      $("from").value = "1";
+      $("from").value = String(from + 1);
       $("to").value = String(to + 1);
       $("bars-info").textContent = `of ${passage.bars}`;
       show();
@@ -998,13 +1000,19 @@
           id: i,
           index,
         }));
-      fitKeys();
+      const rests = !written.length;
+      if (!rests) fitKeys();
       const { meter } = passage.measures[from]; // a passage can change its time signature
       lab.clock.setMeter(meter.beats, meter.unit);
       lab.clock.bpm = passage.tempo ?? 70;
       $("about").hidden = !drill && passage.bars <= MAX_BARS;
       showTempo();
-      say("Read it through, then press Start.");
+      say(
+        rests
+          ? "These bars are all rests. Choose a later one under From bar."
+          : "Read it through, then press Start.",
+      );
+      startButton().disabled = $("hear").disabled = rests;
       $("start").removeAttribute("play-label");
       offer = null;
       $("loop").hidden = !drill;
@@ -1444,7 +1452,7 @@
       $("locked").hidden = true;
       if (lab.clock.running) lab.clock.stop();
       if (was) lab.sound.cancelScheduled(); // a click already on its way
-      startButton().disabled = Boolean(opening);
+      startButton().disabled = Boolean(opening) || !written.length;
       $("start").playing = false;
       $("start").removeAttribute("play-label");
       return was;
