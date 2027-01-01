@@ -206,6 +206,42 @@ test("customizing a template by hand saves a copy and leaves the template alone"
   await expect(page.getByTestId("tool-title")).toHaveText("Timing Trainer");
 });
 
+test("typing on while a template's copy is being saved changes that copy at the next Run, and makes no second one", async ({
+  page,
+}) => {
+  await page.goto("/templates/gap-click-ramp/edit");
+  await openCode(page);
+  const source = page.getByTestId("source");
+  await source.fill(
+    (await source.inputValue()).replace(
+      '"title": "Timing Trainer"',
+      '"title": "My Gap Click"',
+    ),
+  );
+  // Run, and a word more before the copy is saved.
+  await source.evaluate((box: HTMLTextAreaElement) => {
+    document.querySelector<HTMLElement>('[data-testid="run"]')!.click();
+    Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      "value",
+    )!.set!.call(box, box.value.replace("My Gap Click", "My Gap Click Two"));
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await expect(page).toHaveURL(/\/t\/my-gap-click-[0-9a-f]{6}\/edit$/);
+  const copy = page.url();
+  // What was typed meanwhile is still there, to run.
+  await expect(source).toHaveValue(/My Gap Click Two/);
+  await page.getByTestId("run").click();
+  await expect(source).toHaveValue(
+    new RegExp(`"id": "${copy.split("/").at(-2)}"`),
+  );
+  await expect(source).toHaveValue(/My Gap Click Two/);
+  expect(page.url()).toBe(copy);
+  await page.goto("/tools");
+  await expect(page.getByTestId("all-tools").getByRole("link")).toHaveCount(1);
+  await expect(page.getByTestId("all-tools")).toContainText("My Gap Click Two");
+});
+
 test("tools export to a file, import back as a new version, and can be deleted", async ({
   page,
 }) => {

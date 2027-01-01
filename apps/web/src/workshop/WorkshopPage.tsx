@@ -162,6 +162,15 @@ function Workshop() {
   const { dialog: leaveDialog } = useLeaveWarning(source !== cleanSource);
   const editor = useRef({ source, cleanSource });
   editor.current = { source, cleanSource };
+  /**
+   * Code typed on while the tool it came from was saved as a copy still names the original: `from`. It is the
+   * copy's, `to`, so running it changes that one and doesn't make another.
+   */
+  const typedFor = useRef<{ from: string; to: string } | null>(null);
+  const typedOnFor = (from: string | undefined, to: string) => {
+    if (from && from !== to && typedFor.current?.to !== to)
+      typedFor.current = { from, to };
+  };
   /** An AI result arrived while the editor held typed code: the typed code stayed. */
   const [typedKept, setTypedKept] = useState(false);
   const [parseError, setParseError] = useState("");
@@ -242,6 +251,8 @@ function Workshop() {
   const run = useToolRun();
   const { tool, running, runKey, statusLabel, logs, errorLines, onEvent } = run;
   const { start: startTool, clear: clearTool } = run;
+  const shownId = useRef<string | undefined>(undefined);
+  shownId.current = tool?.manifest.id;
   const previewing = tool && running;
 
   const startRun = useCallback(
@@ -256,6 +267,7 @@ function Workshop() {
   const show = useCallback(
     (next: Tool | null) => {
       setTypedKept(false);
+      typedFor.current = null;
       if (!next) {
         setSource("");
         setCleanSource("");
@@ -276,6 +288,7 @@ function Workshop() {
       const { source, cleanSource } = editor.current;
       if (!hasTypedCode(source, cleanSource)) return show(next);
       setCleanSource(serializeToolFile(next));
+      typedOnFor(shownId.current, next.manifest.id);
       setTypedKept(true);
       startRun(next);
     },
@@ -367,6 +380,16 @@ function Workshop() {
       );
       return null;
     }
+    const written = parsed.manifest.id;
+    if (
+      subject.kind === "saved" &&
+      typedFor.current?.from === written &&
+      typedFor.current.to === subject.record.id
+    )
+      parsed = {
+        ...parsed,
+        manifest: { ...parsed.manifest, id: subject.record.id },
+      };
     const unchanged =
       tool !== null && serializeToolFile(tool) === serializeToolFile(parsed);
     if (unchanged) {
@@ -378,12 +401,14 @@ function Workshop() {
     try {
       const saved = await saveEdited(parsed);
       startRun(saved);
-      if (saved.manifest.id === parsed.manifest.id) setCleanSource(text);
+      if (saved.manifest.id === written) setCleanSource(text);
       else {
         // Saved as a new tool (it was a template's code): the editor has that one now, so the next Run changes it.
         const own = serializeToolFile(saved);
         setCleanSource(own);
         setSource((now) => (now === text ? own : now));
+        if (editor.current.source === text) typedFor.current = null;
+        else typedOnFor(written, saved.manifest.id);
       }
       setTypedKept(false);
       return saved;
