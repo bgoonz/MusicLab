@@ -145,6 +145,24 @@ describe("findProbes", () => {
       expect(Math.abs(result.delay! - delay)).toBeLessThan(0.001);
     }
   });
+  it("still hears its chirps when the phone drops a few milliseconds halfway", () => {
+    const rate = 16_000;
+    const probe = chirp(rate).sin;
+    const random = noise(5);
+    // The last two chirps come `dropped` samples earlier than the first three (128 to 480 at 48 kHz).
+    for (const dropped of [43, 85, 110, 160]) {
+      const samples = new Float32Array(rate * 4);
+      for (let i = 0; i < samples.length; i++) samples[i] = 0.004 * random();
+      times.forEach((time, n) => {
+        const at =
+          Math.round((time - START + 0.09) * rate) - (n > 2 ? dropped : 0);
+        for (let i = 0; i < probe.length; i++)
+          samples[at + i]! += 0.1 * probe[i]!;
+      });
+      const result = findProbes(samples, START, times, rate);
+      expect(Math.abs(result.delay! - 0.09)).toBeLessThan(0.0005);
+    }
+  });
   it("needs a working microphone", () => {
     expect(room({ level: 0, noiseLevel: 0 }).delay).toBeNull();
   });

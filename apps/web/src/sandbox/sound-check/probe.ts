@@ -194,21 +194,28 @@ export function findProbes(
   const near = Math.round(0.003 * sampleRate);
   const around = Math.round(AROUND * sampleRate);
   const narrow = Math.round(NARROW * sampleRate);
-  const found: number[] = [];
-  for (const heard of windows) {
-    const from = Math.max(0, first - near);
-    const to = Math.min(delays, first + near + 1);
-    const at = largest(heard, from, to);
-    // Still rising where we stop looking: the edge of something else, not a chirp.
-    if ((at === from && from > 0) || (at === to - 1 && to < delays)) continue;
-    const aside = Math.max(heard[at - narrow] ?? 0, heard[at + narrow] ?? 0);
-    if (aside > LEFT * heard[at]!) continue;
-    const nearby = heard.subarray(Math.max(0, at - around), at + around + 1);
-    if (heard[at]! >= SHARP * Math.max(median(heard), median(nearby)))
-      found.push(at / sampleRate);
-  }
-  if (found.length < Math.max(3, Math.ceil(times.length * 0.6)))
-    return { ...none, heard: found.length };
+  /** Each chirp's own arrival within 3 ms of `here`. */
+  const arrivals = (here: number) => {
+    const found: number[] = [];
+    for (const heard of windows) {
+      const from = Math.max(0, here - near);
+      const to = Math.min(delays, here + near + 1);
+      const at = largest(heard, from, to);
+      // Still rising where we stop looking: the edge of something else, not a chirp.
+      if ((at === from && from > 0) || (at === to - 1 && to < delays)) continue;
+      const aside = Math.max(heard[at - narrow] ?? 0, heard[at + narrow] ?? 0);
+      if (aside > LEFT * heard[at]!) continue;
+      const nearby = heard.subarray(Math.max(0, at - around), at + around + 1);
+      if (heard[at]! >= SHARP * Math.max(median(heard), median(nearby)))
+        found.push(at / sampleRate);
+    }
+    return found;
+  };
+  const enough = Math.max(3, Math.ceil(times.length * 0.6));
+  let found = arrivals(first);
+  // A phone that dropped a few milliseconds halfway has two delays, and the earlier may be the one of the fewer chirps.
+  if (found.length < enough && first !== loudest) found = arrivals(loudest);
+  if (found.length < enough) return { ...none, heard: found.length };
   const delay = median(found);
   const spread = median(found.map((value) => Math.abs(value - delay)));
   if (spread > LARGEST_SPREAD) return { ...none, heard: 0 };
