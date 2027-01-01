@@ -17,17 +17,15 @@ const live: Record<string, string> = withSettings(
 );
 
 describe("the live free AI caps (wrangler.toml)", () => {
-  it("are $30 during the launch period and $30 for each month after it", () => {
-    const config = readConfig(live);
-    const last = budgetPeriod(config, new Date("2026-12-31T23:59:59Z"));
-    const next = budgetPeriod(config, new Date("2027-01-01T00:00:00Z"));
-    expect(last).toMatchObject({ period: "launch", capMicro: 30_000_000 });
-    expect(next).toMatchObject({ period: "2027-01", capMicro: 30_000_000 });
+  it("are $30 for each month", () => {
+    expect(
+      budgetPeriod(readConfig(live), new Date("2027-01-01T00:00:00Z")),
+    ).toMatchObject({ period: "2027-01", capMicro: 30_000_000 });
   });
 
   it("fit the free key's limit together with the pictures", () => {
-    const pictures = Number(live.PICTURES_MONTHLY_USD);
-    for (const cap of [live.LAUNCH_CAP_USD, live.MONTHLY_CAP_USD])
-      expect(Number(cap) + pictures).toBeLessThanOrEqual(FREE_KEY_LIMIT_USD);
+    expect(
+      Number(live.MONTHLY_CAP_USD) + Number(live.PICTURES_MONTHLY_USD),
+    ).toBeLessThanOrEqual(FREE_KEY_LIMIT_USD);
   });
 });

@@ -13,11 +13,8 @@ export interface FreeConfig {
   tiers: FreeTier[];
   /** The model, effort and number of free requests for everything else (lesson notes, the planner). */
   assists: FreeTier;
-  /** Monthly cap in US dollars after the launch period. */
+  /** What free AI may cost in a UTC calendar month, in US dollars. */
   monthlyCapUsd: number;
-  /** A higher cap for the launch period, which runs until the end of `launchEnds` (UTC, YYYY-MM-DD). */
-  launchCapUsd: number;
-  launchEnds: string;
   /** Held from the budget while a run is in progress; the real cost is charged when it ends. */
   reserveUsd: number;
   /** The same for a lesson-notes or planner request, which costs far less. */
@@ -163,8 +160,6 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
     tiers,
     assists: assists[0]!,
     monthlyCapUsd: number("MONTHLY_CAP_USD", 100),
-    launchCapUsd: number("LAUNCH_CAP_USD", 50),
-    launchEnds: String(env.LAUNCH_ENDS ?? ""),
     reserveUsd: number("RESERVE_USD", 1),
     assistReserveUsd: number("ASSIST_RESERVE_USD", 0.05),
     buildFallbackModel: buildFallback(String(env.BUILD_FALLBACK_MODEL ?? "")),
@@ -382,8 +377,8 @@ export function tierFor(tiers: FreeTier[], index: number): FreeTier {
 export const toMicro = (usd: number) => Math.round(usd * 1_000_000);
 
 /**
- * The budget period a moment falls in, and its cap. Everything up to the end of the launch day
- * shares one "launch" budget; after that each UTC calendar month ("2027-01") has its own.
+ * The budget period a moment falls in, and its cap. Each UTC calendar month
+ * ("2027-01") has its own; everything up to the end of 2026 is stored as "launch".
  */
 export function budgetPeriod(
   config: FreeConfig,
@@ -393,14 +388,6 @@ export function budgetPeriod(
   const nextMonth = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1),
   ).toISOString();
-  if (config.launchEnds && day <= config.launchEnds) {
-    const [y, m, d] = config.launchEnds.split("-").map(Number);
-    return {
-      period: "launch",
-      capMicro: toMicro(config.launchCapUsd),
-      resetsAt: new Date(Date.UTC(y!, m! - 1, d! + 1)).toISOString(),
-    };
-  }
   return {
     period: day.slice(0, 7),
     capMicro: toMicro(config.monthlyCapUsd),

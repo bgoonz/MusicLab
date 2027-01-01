@@ -14,7 +14,6 @@ function setup(signedInAgoMs = 0) {
   const config = readConfig({
     FIREBASE_PROJECT_ID: "p",
     APP_ORIGINS: APP,
-    LAUNCH_ENDS: "2026-12-31",
   });
   const app = createFreeApp({
     config,
