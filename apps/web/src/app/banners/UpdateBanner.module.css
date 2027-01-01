@@ -14,7 +14,3 @@
   background: color-mix(in srgb, var(--highlight) 20%, var(--surface));
   border-bottom: 1px solid color-mix(in srgb, var(--highlight) 60%, var(--line));
 }
-.change {
-  display: block;
-  font-weight: 600;
-}

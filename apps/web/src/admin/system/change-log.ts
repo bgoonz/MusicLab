@@ -139,18 +139,6 @@ export function parseGitLog(output: string): ChangeEntry[] {
  */
 export const isHandoffNote = (entry: ChangeEntry) => entry.notesOnly === true;
 
-/**
- * The newest commit the admin change log shows by default: handoff notes stay hidden there,
- * so the reload banner uses the same line.
- */
-export function latestSiteChange(
-  entries: readonly ChangeEntry[],
-): ChangeEntry | null {
-  return (
-    entries.find((entry) => entry.subject && !isHandoffNote(entry)) ?? null
-  );
-}
-
 export interface ChangeDay {
   /** YYYY-MM-DD, local time. */
   day: string;
