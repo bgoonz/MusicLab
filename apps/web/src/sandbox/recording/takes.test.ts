@@ -9,6 +9,7 @@ import { MAKEUP_TARGET } from "../../services/recordings/makeup-gain";
 import { TAKES_LIMITS, type TakesState } from "@practice-lab/protocol";
 import {
   memoryTakeStore,
+  takesChanged,
   type StoredTake,
 } from "../../services/recordings/tool-takes";
 import {
@@ -590,6 +591,31 @@ describe("the app's take recorder", () => {
     host.dispose();
     await flush();
     expect(tracks.every((track) => track.stopped)).toBe(true);
+  });
+
+  it("reads its takes again when one was deleted in Saved recordings, until the tool closes", async () => {
+    const page = new EventTarget();
+    vi.stubGlobal("addEventListener", page.addEventListener.bind(page));
+    vi.stubGlobal("removeEventListener", page.removeEventListener.bind(page));
+    vi.stubGlobal("dispatchEvent", page.dispatchEvent.bind(page));
+    const { host, store, states } = setup({
+      takes: [
+        stored("take-aaaa1111", "sing-back"),
+        stored("take-bbbb2222", "sing-back"),
+      ],
+    });
+    await flush();
+    expect(host.state.count).toBe(2);
+    await store.delete("take-aaaa1111");
+    takesChanged();
+    await flush();
+    expect(host.state.count).toBe(1);
+    host.dispose();
+    const told = states.length;
+    takesChanged();
+    await flush();
+    expect(states).toHaveLength(told);
+    vi.unstubAllGlobals();
   });
 
   it("refuses a second recording, starts too close together, and pauses after the microphone is refused", async () => {

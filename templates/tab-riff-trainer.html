@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "tab-riff-trainer",
-    "version": 16,
+    "version": 17,
     "sdkVersion": "0",
     "title": "Tab Riff Trainer",
     "description": "Learn a guitar or bass riff from tab: pick one, open your own file, or write one by pressing the notes on the neck. Loop the bars you need and let it speed up as you get it clean.",
@@ -1160,7 +1160,7 @@
   function persist() {
     const now = {
       riff: $("riff").value,
-      bpm: Number($("tempo").value),
+      bpm: ownTempo(),
       sound: audible(),
       tone: $("tone").value,
       loop,
@@ -1194,6 +1194,9 @@
   // tempo and loop it started at. A song's climb ends at its own tempo.
   let climb = null,
     writtenBpm = 0;
+  /** The tempo chosen: while Speed up climbs, the one it climbs from. */
+  const ownTempo = () =>
+    pendingBpm ?? climb?.bpm ?? Number($("tempo").value);
   function climbed(pass) {
     const [step, every] = $("speedup").value.split("x").map(Number);
     const song = songTempo();
@@ -1435,6 +1438,9 @@
     if (wanted()) stopped();
   }
   function stopped() {
+    // The next Start climbs from there again.
+    $("tempo").value = ownTempo();
+    climb = pendingBpm = null;
     cancelAnimationFrame(frame);
     showStart(false);
     tab.clear();

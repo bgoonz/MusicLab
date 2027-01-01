@@ -584,6 +584,26 @@ it("Tab & Riff Trainer: a loop counts at the tempo it was played, not the next o
   expect(scope.bests.gallop).toBe(200);
 });
 
+it("Tab & Riff Trainer: what is kept, and what Stop goes back to, is the tempo chosen, not the one climbed to", () => {
+  const tempo = { value: 90 };
+  const scope: Record<string, any> = {
+    ...{ pendingBpm: null, climb: { bpm: 60, pass: 0 } },
+    $: () => tempo,
+    cancelAnimationFrame: () => {},
+  };
+  const { ownTempo, stopped } = runScript(
+    `${cutScript(FILE, "const ownTempo =")} ${cutScript(FILE, "function stopped(")} return { ownTempo, stopped };`,
+    scope,
+  ) as { ownTempo: () => number; stopped: () => void };
+  expect(ownTempo()).toBe(60);
+  stopped();
+  expect(tempo.value).toBe(60);
+  // Nothing climbing: it stays as it is.
+  tempo.value = 75;
+  stopped();
+  expect(tempo.value).toBe(75);
+});
+
 it("Tab & Riff Trainer: a deleted tab comes back in its place", () => {
   const mine = ["a", "b", "c"].map((id) => ({ id, name: id, tab: "0-3" }));
   const press: Record<string, () => void> = {};

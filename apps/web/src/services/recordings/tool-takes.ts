@@ -99,6 +99,12 @@ export function withHeld(disk: Omit<TakeStore, "hold" | "held">): TakeStore {
 }
 
 /** The device's take store (IndexedDB). */
+/** Saved recordings deleted a take or put one back: the open tool's own list reads its takes again. */
+export const TAKES_CHANGED = "practice-lab-takes-changed";
+export const takesChanged = () => {
+  globalThis.dispatchEvent?.(new Event(TAKES_CHANGED));
+};
+
 export const deviceTakeStore: TakeStore = withHeld({
   async all() {
     return (await (await db()).getAll("takes")).sort(

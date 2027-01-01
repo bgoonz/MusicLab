@@ -1,3 +1,4 @@
+import { matchesQuery } from "../library/search";
 import { useMemo, useState } from "react";
 import { Modal } from "../app/interaction/dialogs/Modal";
 import { classes } from "../app/interaction/classes";
@@ -90,9 +91,7 @@ export function StepPicker({
     ];
   }, [listed, myTools]);
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = (choice: Choice) =>
-    words.every((word) => choice.title.toLowerCase().includes(word));
+  const matches = (choice: Choice) => matchesQuery(query, choice.title);
   const all = groups.flatMap((group) => group.choices);
   const full = ticked.length >= room;
 
