@@ -22,12 +22,13 @@ type Block =
   | { kind: "list"; ordered: boolean; start?: number; items: string[] }
   | { kind: "paragraph"; text: string };
 
-export function parseNotes(source: string): Block[] {
+/** `lines`: every line stays its own, for words typed or pasted as they are; Markdown joins a paragraph's lines. */
+export function parseNotes(source: string, lines = false): Block[] {
   const blocks: Block[] = [];
   let paragraph: string[] = [];
   const flush = () => {
     if (paragraph.length)
-      blocks.push({ kind: "paragraph", text: paragraph.join(" ") });
+      blocks.push({ kind: "paragraph", text: paragraph.join(lines ? "\n" : " ") });
     paragraph = [];
   };
   for (const raw of source.split(/\r?\n/)) {
@@ -68,15 +69,24 @@ export function parseNotes(source: string): Block[] {
   return blocks;
 }
 
-/** Lesson notes in light Markdown: headings, bullet and numbered lists, paragraphs and bold. */
-export function Notes({ source }: { source: string }) {
+/**
+ * Lesson notes in light Markdown: headings, bullet and numbered lists, paragraphs and bold. `lines`: notes no AI
+ * wrote (a transcript, something pasted) keep their line breaks.
+ */
+export function Notes({
+  source,
+  lines = false,
+}: {
+  source: string;
+  lines?: boolean;
+}) {
   return (
     <Card
       className={c("lesson-notes")}
       data-testid="lesson-notes"
       data-help-private
     >
-      {parseNotes(source).map((block, i) => {
+      {parseNotes(source, lines).map((block, i) => {
         if (block.kind === "heading") {
           const Tag = `h${block.level}` as const;
           return <Tag key={i}>{inline(block.text)}</Tag>;

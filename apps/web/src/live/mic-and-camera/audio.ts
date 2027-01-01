@@ -24,6 +24,9 @@ export function liveAudio(): LiveAudio {
   const clickBus = context.createGain();
   clickBus.connect(context.destination);
   shared = { context, clickBus };
+  context.addEventListener("statechange", () => {
+    if (document.visibilityState === "visible") resumeLiveAudio();
+  });
   return shared;
 }
 
@@ -33,6 +36,31 @@ export function resumeLiveAudio() {
   const state = shared?.context.state as string | undefined;
   if (shared && (state === "suspended" || state === "interrupted"))
     void shared.context.resume().catch(() => {});
+}
+
+/**
+ * While a lesson is on: brings its sound back after the phone took it away (a call, Siri, another app in front), which
+ * the browser doesn't always do by itself. A recording then went on without sound. Returns the cleanup.
+ */
+export function keepLiveAudio(
+  microphone: Pick<
+    MediaStreamTrack,
+    "addEventListener" | "removeEventListener"
+  > | null,
+  page: Pick<
+    Document,
+    "visibilityState" | "addEventListener" | "removeEventListener"
+  > = document,
+): () => void {
+  const recover = () => {
+    if (page.visibilityState === "visible") resumeLiveAudio();
+  };
+  page.addEventListener("visibilitychange", recover);
+  microphone?.addEventListener("unmute", recover);
+  return () => {
+    page.removeEventListener("visibilitychange", recover);
+    microphone?.removeEventListener("unmute", recover);
+  };
 }
 
 /**

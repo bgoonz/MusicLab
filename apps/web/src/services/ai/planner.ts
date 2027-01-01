@@ -26,7 +26,7 @@ import {
   type CalendarWeek,
 } from "../practice/calendar/calendar";
 import type { LessonRecord } from "../lessons/lessons";
-import { sentOrQueued } from "../firestore/queued-write";
+import { inOneStep, sentOrQueued } from "../firestore/queued-write";
 import type { EditableRecords } from "../records";
 import {
   drillSettings,
@@ -340,7 +340,8 @@ async function adjustDrill(
   };
   if (globalThis.navigator?.onLine !== false)
     try {
-      await routines.update(known.id, change);
+      const step = (apply: typeof change) => routines.update(known.id, apply);
+      await (routines.edit ? inOneStep(step, change) : step(change));
       return found;
     } catch (error) {
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
@@ -411,6 +412,8 @@ export async function applyPlannerAction(
       );
       return { ok: true };
     case "rest":
+      if (!notPast(action.date))
+        return { ok: false, detail: "That day has passed." };
       await changeDay(stores, action.date, (day) => ({
         ...day,
         rest: action.rest,
