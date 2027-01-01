@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CLOCK_STOP_GRACE_MS,
+  HELD_REPORT_MS,
   SOUND_REPORT_MS,
   createActivityReporter,
   type ActivityTimers,
@@ -44,6 +45,30 @@ function setup() {
 }
 
 describe("activity reporter", () => {
+  it("goes on reporting a drone until it stops", () => {
+    const { activity, sent, advance } = setup();
+    activity.sound();
+    const first = activity.hold();
+    const second = activity.hold();
+    for (let i = 0; i < 4; i++) advance(HELD_REPORT_MS);
+    expect(sent).toHaveLength(5);
+    first();
+    first();
+    advance(HELD_REPORT_MS);
+    expect(sent).toHaveLength(6);
+    second();
+    for (let i = 0; i < 4; i++) advance(HELD_REPORT_MS);
+    expect(sent).toHaveLength(6);
+    // All at once, and a later drone starts again.
+    activity.hold();
+    activity.releaseAll();
+    advance(HELD_REPORT_MS);
+    expect(sent).toHaveLength(6);
+    activity.hold();
+    advance(HELD_REPORT_MS);
+    expect(sent).toHaveLength(7);
+  });
+
   it("reports the clock starting once and stopping after a grace period", () => {
     const { activity, sent, advance } = setup();
     activity.clock(true);

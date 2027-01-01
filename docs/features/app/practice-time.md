@@ -69,7 +69,5 @@ its tool has loaded. The Library, Your tools and Templates cards all use `lastUs
 
 - Two tabs playing at once add up (nothing joins them).
 - An open microphone with nobody playing counts while the page is in front (a tuner left listening).
-- A drone that is the only thing running counts its first sound only, since a sound is reported once; a drone with
-  the microphone listening, or any clock, counts all the way.
 - The tuner popup inside another tool is not counted by itself.
 - A signed-in musician's record made as a guest, mid-sitting, is saved from then on to the account under the same id.
