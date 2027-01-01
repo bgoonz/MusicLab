@@ -66,6 +66,10 @@ variable in the Cloudflare dashboard, then the same line soon). Opus 5.5 writes 
 <a id="guitar-check"></a>**Song Studio, the guitar checked by a second model: off.** Set `CHECKS = {}` in `services/transcription/part_models.py` and deploy the notes service (Bryan's yes). The guitar is then
 Dettato's, whole, as before. Nothing else changes and there is no data to undo. `NOTES_PARTS_COST` can stay at 12, or go back to 11 after that with part worker.
 
+<a id="no-tsumugi"></a>**Song Studio, Tsumugi taken out altogether.** Set `NOTES_PARTS_COST` to 14 in `apps/worker/src/settings.ts` and land part worker (142 songs a month; an estimate: Dettato then needs two machines more,
+about 3 cents for the longest song, so time one with `bench --six` first). Then set `TSUMUGI_USED = False` in `services/transcription/part_models.py` and deploy the notes service (Bryan's yes). Dettato writes the
+keys and the tune, MuScriptor the bass, and the guitar isn't checked. Its weights stay in an image nothing starts; take the `Tsumugi` class out of `app.py` later. No data to undo.
+
 <a id="notes-piano"></a>**Song Studio, a piano alone written by Dettato: off.** Set `NOTES_PIANO = "0"` in `apps/worker/wrangler.toml` and land part worker; in a hurry, the same in the
 Cloudflare dashboard. The Piano page then shows no press and is written on the device, as before. No data to undo; do this before going back to an older notes service.
 **A Worker from before pianos counts each one of the last 30 days as a whole song** (4 times its share), so many pianos can use up everyone's month: after going back that far, look at the count, and raise `NOTES_MONTHLY_MAX` only as far as the bill allows.

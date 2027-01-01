@@ -23,6 +23,8 @@ SHORTEST = 0.03
 MUSCRIPTOR = "muscriptor"
 WHOLE = "muscriptor-song"
 
+# One switch for a whole model: False, and a deploy of the service, and Tsumugi writes and checks nothing (WITHOUT_TSUMUGI, below).
+TSUMUGI_USED = True
 AUTO = {  # Bryan's choice by ear on the Hozier song, 30 December 2026, the voice and the drums by our tests; F1 on the bench's real songs
     "keys": "tsumugi",  # 0.53, Dettato 0.55
     "guitar": "dettato",  # 0.50, Tsumugi 0.52
@@ -56,6 +58,13 @@ CHOICES = {
     "drums": [(MUSCRIPTOR, "Steady on most kits"), ("tsumugi", "Good on full songs; can shift the bar lines"),
               ("adtof", "Made for the drums: best on real kits")],
 }
+
+# Who writes Tsumugi's parts without it. Dettato's take a machine each: dearer, so raise NOTES_PARTS_COST first (docs/rollback.md, no-tsumugi).
+WITHOUT_TSUMUGI = {"keys": "dettato", "lead": "dettato", "bass": MUSCRIPTOR}
+if not TSUMUGI_USED:
+    AUTO |= WITHOUT_TSUMUGI
+    CHECKS = {}
+    CHOICES = {part: [(m, about) for m, about in options if m != "tsumugi"] for part, options in CHOICES.items()}
 
 # How well each did on the bench's real songs, whose notes are known (tests/bench/specialists/README.md: note F1).
 MEASURED = {"keys": {"dettato": 0.55, "transkun": 0.53, "tsumugi": 0.53, MUSCRIPTOR: 0.17},
@@ -408,6 +417,8 @@ class Song:
             found = {p: self.hear("dettato", p) for p in ours if p != "lead"}
             if left:
                 found["left"] = self.hear("dettato", "left")
+            elif "lead" in ours:  # nothing in the leftover sound has a name, so all of it is the tune
+                found["lead"] = self.hear("dettato", "lead")
             heard |= found
         except Exception as e:  # noqa: BLE001
             for part in ours:

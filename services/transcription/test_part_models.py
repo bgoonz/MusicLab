@@ -118,10 +118,11 @@ have, got = write({"voice": "muscriptor-song"}, sung=())
 assert not any(i == "voice" for _, i in have) and got["models"]["voice"] == "MuScriptor, whole song"
 assert write()[1]["models"]["voice"] == "MuScriptor, whole song"
 
-# The service (app.py): nothing of the song kept, and Dettato names no instruments, so the leftover sound isn't filed by them.
+# The service (app.py): nothing of the song kept, and Dettato names no instruments, so the leftover sound isn't filed by them: it is all the tune.
 before = list(d.Song.kept)
+FOUND["dettato", "lead"] = [note(None, 77)]
 have, got = write(keep=False, names=False)
-assert have == {(41, "electric_bass"), (71, "voice"), (62, "electric_piano"), (56, "clean_electric_guitar")}, have
+assert have == {(41, "electric_bass"), (71, "voice"), (62, "electric_piano"), (56, "clean_electric_guitar"), (77, "flutes")}, have
 have, got = write(keep=False, names=False, broken=("dettato", "tsumugi"))
 assert have == {(40, "electric_bass"), (71, "voice"), (61, "electric_piano"), (55, "clean_electric_guitar"), (90, "flutes")}, have
 assert list(d.Song.kept) == before
@@ -230,6 +231,33 @@ for band in (["electric_piano", "electric_bass", "clean_electric_guitar", "drums
 stood, got, ran = guitar(broken={("dettato", "guitar")})
 assert stood == [(55, 1.0)] and got["models"]["guitar"] == "MuScriptor" and ("tsumugi", "guitar") not in ran, stood
 assert guitar(chosen={"guitar": "dettato"})[0] == every_one
+
+# ---------- Tsumugi taken out by its one switch ----------
+import pathlib  # noqa: E402
+
+source = pathlib.Path(d.__file__).read_text()
+assert source.count("\nTSUMUGI_USED = True\n") == 1
+out = types.ModuleType("part_models_without_tsumugi")
+exec(compile(source.replace("\nTSUMUGI_USED = True\n", "\nTSUMUGI_USED = False\n"), "part_models.py", "exec"), out.__dict__)
+assert "tsumugi" not in [*out.AUTO.values(), *out.CHECKS.values(), *(m for o in out.CHOICES.values() for m, _ in o)]
+assert {part: options[0][0] for part, options in out.CHOICES.items()} == out.AUTO
+ran = []
+
+
+def dettato_only(model, part, samples, rate):
+    ran.append((model, part))
+    assert model == "dettato", model
+    return {"guitar": GUITARS, "keys": [g(61, 1.0)], "lead": [g(77, 1.0)]}.get(part, [])
+
+
+s = out.Song(Whole(), None, "medium", dettato_only, np.ones((22050, 6), np.float32), 22050, BAND, keep=False, names=False)
+asked = {(model, part) for model, part, _ in s.others()}
+s.meanwhile()
+got = s.write()
+assert asked == {("dettato", p) for p in ("keys", "guitar", "lead", "voice")} and set(ran) <= asked, (asked, ran)
+assert got["fellBack"] == [] and got["models"] == {"keys": "Dettato", "guitar": "Dettato", "lead": "Dettato", "bass": "MuScriptor",
+                                                   "voice": "MuScriptor, whole song", "drums": "MuScriptor"}, got["models"]
+assert {61, 77, 71, *(n["midi"] for n in GUITARS)} <= {n["midi"] for n in got["notes"]}, got["notes"]
 for name, real in REAL_EVENTS.items():
     sys.modules.pop(name) if real is None else sys.modules.__setitem__(name, real)
 
