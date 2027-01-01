@@ -187,19 +187,41 @@ test("polyrhythm Space presses receive timing scores without stopping playback",
   const targets = (await sandbox.evaluate(
     "expected.a.slice(0, 3).map(e => e.time)",
   )) as number[];
-  for (const target of targets) {
-    await sandbox.waitForFunction(
-      (time) => window.lab.clock.inputTime() >= time,
-      target,
-      { polling: "raf" },
-    );
-    await page.keyboard.press("Space");
-  }
+  // Pressed inside the page, in the frame each note is due: a press sent from here came up to 130 ms late on a
+  // busy computer, which the tool rightly called a miss.
+  await sandbox.evaluate(
+    (times) =>
+      new Promise<void>((done) => {
+        const due = [...times];
+        const look = () => {
+          if (window.lab.clock.inputTime() >= due[0]!) {
+            due.shift();
+            document.body.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                code: "Space",
+                key: " ",
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+          }
+          if (due.length) requestAnimationFrame(look);
+          else done();
+        };
+        look();
+      }),
+    targets,
+  );
   await expect(frame.locator("#last")).toHaveText(/ms (early|late)|You got it/);
   await expect(frame.locator("#cycle")).toHaveText(
     /Cycle 2: score [1-9]\d* \(3 of 3,/,
     { timeout: 6_000 },
   );
+  // A real press, whenever it falls, taps and doesn't stop it.
+  const taps = () => sandbox.evaluate("played.a.length");
+  const before = (await taps()) as number;
+  await page.keyboard.press("Space");
+  await expect.poll(taps).not.toBe(before);
   expect(await sandbox.evaluate("lab.clock.running")).toBe(true);
 });
 

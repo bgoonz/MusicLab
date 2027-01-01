@@ -2978,9 +2978,20 @@ test.describe("Stems on a phone", () => {
     const frame = toolFrame(page);
     await frame.getByRole("button", { name: "Open a song" }).press("Enter");
     await page.getByTestId("media-panel-file").setInputFiles(recording);
-    await expect(frame.locator("#key")).toHaveText("C major", {
-      timeout: 60_000,
-    });
+    // The chords come first here too, while the notes of each part are still being written.
+    await expect
+      .poll(
+        () =>
+          frame
+            .locator("body")
+            .evaluate(() =>
+              ["key", "status"]
+                .map((id) => document.getElementById(id)!.textContent)
+                .join(": "),
+            ),
+        { timeout: 60_000, intervals: [250] },
+      )
+      .toMatch(/^C major: Writing down /);
     await frame
       .getByRole("button", { name: "Stems", exact: true })
       .press("Enter");

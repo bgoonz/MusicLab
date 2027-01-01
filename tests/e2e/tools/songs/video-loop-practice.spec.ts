@@ -551,8 +551,8 @@ test("Video Loop Practice: on YouTube the speed ladder climbs after clean reps; 
     .toBe(0.75);
 
   const clean = frame.getByRole("button", { name: "Clean rep (+1)" });
-  await steady(page);
-  await clean.click();
+  // By key: a click right after Playwright scrolls to a button can go to the page around the tool.
+  await clean.press("Enter");
   await expect(frame.locator("#reps")).toHaveText("1 / 10");
   // Space counts a clean rep when nothing is being typed.
   await frame.locator("#reps").click();
@@ -563,10 +563,9 @@ test("Video Loop Practice: on YouTube the speed ladder climbs after clean reps; 
     .poll(() => toolRealm(page).evaluate("lab.video.state.rate"))
     .not.toBe(0.75);
 
-  await steady(page);
-  await clean.click();
+  await clean.press("Enter");
   await expect(frame.locator("#reps")).toHaveText("3 / 10");
-  await frame.getByRole("button", { name: "Undo" }).click();
+  await frame.getByRole("button", { name: "Undo" }).press("Enter");
   await expect(frame.locator("#reps")).toHaveText("2 / 10");
   await expect(frame.getByRole("button", { name: "Undo" })).toBeDisabled();
 });

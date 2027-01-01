@@ -528,7 +528,7 @@ test.describe("the drone", () => {
     await expect(frame.locator("#phase")).toHaveText(
       "Drone playing: A3 · 220.0 Hz",
     );
-    await frame.getByLabel("Long-tone timer", { exact: true }).check();
+    await setBox(frame.getByLabel("Long-tone timer", { exact: true }), true);
     await expect(frame.locator("#phase")).toHaveText(/Hold/);
     await frame.locator("#add").selectOption("fifth");
     await expect(frame.locator("#extra")).toHaveText("+ pure fifth");
