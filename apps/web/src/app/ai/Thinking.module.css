@@ -1,0 +1,33 @@
+/* One height for the whole build, whatever is said in it: a line for the label and four for the longest sentence
+   (170 characters) in the narrowest column, a phone's. */
+.thinking {
+  --line: 1.45em;
+  box-sizing: border-box;
+  flex-basis: 100%;
+  height: calc(5 * var(--line));
+  overflow: hidden;
+  font-size: var(--text-sm);
+  line-height: var(--line);
+}
+.label {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.thought {
+  display: block;
+  overflow-wrap: anywhere;
+  animation: thought-in 600ms ease-out;
+}
+/* A wide bar over the tool: the longest sentence takes two lines. */
+@media (min-width: 721px) and (max-width: 1199px) {
+  .thinking {
+    height: calc(3 * var(--line));
+  }
+}
+@keyframes thought-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}

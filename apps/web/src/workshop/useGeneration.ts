@@ -6,6 +6,7 @@ import {
   type GenerateRequest,
   type GenerateUsage,
   type MadeWith,
+  type Thought,
   type Tool,
 } from "@practice-lab/protocol";
 import { useEffect, useRef, useState } from "react";
@@ -83,6 +84,7 @@ import {
   madeWithOf,
   progressAfter,
   startProgress,
+  withThoughts,
 } from "../app/ai/ai-progress";
 
 /** Automatic repair attempts after a generated tool fails on load. */
@@ -336,7 +338,7 @@ export function useGeneration(deps: GenerationDeps) {
     let path: DeliveryPath = "direct";
     // The Worker carries on with it if this page closes, and keeps it until an app says it has it.
     let hosted = false;
-    const lookup = savedElsewhere(generator.runStatus);
+    const lookup = runLookup(generator.runStatus, hearThoughts(controller));
     try {
       const result = await withRecovery(
         (signal, alive) =>
@@ -374,6 +376,7 @@ export function useGeneration(deps: GenerationDeps) {
               {
                 ...(replace ? { replace: true } : {}),
                 ...(runId ? { runId } : {}),
+                ...(ai.freeOffer?.thinking ? { thinking: true } : {}),
                 onOwnKey: () => {
                   forgetBuildRun(owner, history.id);
                   if (runId && runningBuild(owner, runId))
@@ -526,6 +529,13 @@ export function useGeneration(deps: GenerationDeps) {
       if (generator.kind === "free") ai.refreshFree();
     }
   }
+
+  /** A build looked up while it runs says what the AI is thinking: shown unless another request has the bar. */
+  const hearThoughts =
+    (controller: AbortController) => (thoughts: readonly Thought[]) => {
+      if (abort.current !== controller || controller.signal.aborted) return;
+      setState((s) => (s.busy ? withThoughts(s, thoughts) : s));
+    };
 
   /**
    * Right after Cancel the Worker still holds the credits of the request it is stopping, and refuses the next
@@ -755,7 +765,7 @@ export function useGeneration(deps: GenerationDeps) {
     abort.current = controller;
     const releaseRun = holdRun(entry.run.id);
     const hosted = Boolean(ai.free?.background);
-    const lookup = savedElsewhere(generator.runStatus);
+    const lookup = runLookup(generator.runStatus, hearThoughts(controller));
     running.current = {
       runId: entry.run.id,
       historyId: entry.id,
@@ -1138,8 +1148,14 @@ function pausedFrom(
   };
 }
 
-/** A run lookup that remembers whether another device saved the build already. */
-function savedElsewhere(status: ToolGenerator["runStatus"]) {
+/**
+ * A run lookup that remembers whether another device saved the build already, and passes on what the AI is
+ * thinking while it runs.
+ */
+function runLookup(
+  status: ToolGenerator["runStatus"],
+  onThoughts: (thoughts: readonly Thought[]) => void,
+) {
   let saved = false;
   return {
     saved: () => saved,
@@ -1148,6 +1164,7 @@ function savedElsewhere(status: ToolGenerator["runStatus"]) {
       (async (runId: string) => {
         const run = await status(runId);
         saved = run.saved === true;
+        if (run.status === "running" && run.thinking) onThoughts(run.thinking);
         return run;
       }),
   };

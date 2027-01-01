@@ -58,6 +58,10 @@ export const FIXED_SETTINGS = {
   POOL_RESERVE_USD: "2",
   POOL_MODEL: "anthropic/claude-opus-5.5:medium",
 
+  // While a tool is built, show the person some of what the AI is thinking (docs/plans/live-thinking.md). "off" stops
+  // it everywhere, builds on a person's own key included; anything but "on" is off.
+  SHOW_THINKING: "on",
+
   // Page help, the "?" chat (docs/plans/page-help-chat.md): credits only, one fixed model, a hold of 10 credits per
   // question (credits are 140 per dollar of model cost, so $0.0714: at $0.0715 exactly 10 credits fell just short), and short answers. HELP_DAILY_MAX is in
   // wrangler.toml.

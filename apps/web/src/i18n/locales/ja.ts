@@ -186,6 +186,8 @@ const catalog: Catalog = {
   "{count} minutes": "{count} 分",
   "{thousands}k characters written": "{thousands}k 文字を書きました",
   "Thinking before writing": "書き始める前に考えています",
+  "What it's working on": "AIが今考えていること",
+  "english thoughts\u0004What it's working on": "AIが今考えていること（英語）",
   "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "{time}、AI から新しい応答がありません。長いリクエストでは、モデルが考えている間に応答が止まることがあります。このまま待つか、キャンセルしてやり直してください。",
   "Auto couldn't choose this time, so {model} is used.": "今回は Auto が選べなかったため、{model} を使います。",
   "Auto chose {model}: {reason}": "Auto が {model} を選びました：{reason}",

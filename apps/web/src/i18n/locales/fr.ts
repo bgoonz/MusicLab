@@ -186,6 +186,8 @@ const catalog: Catalog = {
   "{count} minutes": { one: "{count} minute", other: "{count} minutes" },
   "{thousands}k characters written": "{thousands}\u00a0k caractères écrits",
   "Thinking before writing": "Réflexion avant l'écriture",
+  "What it's working on": "Ce sur quoi l'IA travaille",
+  "english thoughts\u0004What it's working on": "Ce sur quoi l'IA travaille (en anglais)",
   "Nothing new from the AI for {time}. Long requests can go quiet while the model thinks. You can keep waiting, or cancel and try again.": "Rien de nouveau de l'IA depuis {time}. Les longues requêtes peuvent rester silencieuses pendant que le modèle réfléchit. Vous pouvez continuer à attendre, ou annuler et réessayer.",
   "Auto couldn't choose this time, so {model} is used.": "Auto n'a pas pu choisir cette fois, {model} est donc utilisé.",
   "Auto chose {model}: {reason}": "Auto a choisi {model}\u00a0: {reason}",

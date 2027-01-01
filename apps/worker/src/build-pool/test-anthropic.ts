@@ -37,6 +37,8 @@ export const says =
     text: string = TOOL_REPLY,
     usage: Usage = { output: 25_000 },
     stop: string | null = "end_turn",
+    /** Blocks of summarized thinking before the answer. */
+    thinking: string[] = [],
   ): Answer =>
   () =>
     sse([
@@ -60,6 +62,19 @@ export const says =
           },
         },
       },
+      ...thinking.flatMap((said) => [
+        {
+          type: "content_block_start",
+          index: 0,
+          content_block: { type: "thinking", thinking: "", signature: "" },
+        },
+        {
+          type: "content_block_delta",
+          index: 0,
+          delta: { type: "thinking_delta", thinking: said },
+        },
+        { type: "content_block_stop", index: 0 },
+      ]),
       {
         type: "content_block_start",
         index: 0,

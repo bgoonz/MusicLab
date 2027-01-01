@@ -116,6 +116,8 @@ export interface FreeConfig {
    * requests only Sonnet 5.5 and Opus 5.5 of them, TOOL_AUTO_MODELS in the generator, and Opus 5.6 for a hard new tool).
    */
   freeAutoModels: string[];
+  /** Show what the AI is thinking while a tool is built (SHOW_THINKING "on"). */
+  showThinking: boolean;
 }
 
 export function readConfig(env: Record<string, unknown>): FreeConfig {
@@ -202,6 +204,7 @@ export function readConfig(env: Record<string, unknown>): FreeConfig {
       upstreamLowUsd: number("UPSTREAM_LOW_USD", 20),
       upstreamStopUsd: number("UPSTREAM_STOP_USD", 5),
     },
+    showThinking: env.SHOW_THINKING === "on",
     freeAutoModels: String(env.FREE_AUTO_MODELS ?? "")
       .split(",")
       .map((m) => m.trim())
