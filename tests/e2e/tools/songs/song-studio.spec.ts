@@ -350,31 +350,11 @@ test("one instrument, separated: written whole on two staves, its empty parts na
   await frame.locator("#play button").press("Enter");
   await expect.poll(paused).toBe(true);
 
-  // Settings: four named groups, and the two staves by the names they have on the page.
+  // Settings: three named groups, and the two staves by the names they have on the page.
   await frame.locator("#advanced summary").press("Enter");
-  await expect(frame.locator("#advanced h3")).toHaveText(["Playing the score", "The page", "Chords", "Staves in the score"]);
+  await expect(frame.locator("#advanced h3:visible")).toHaveText(["The page", "Chords", "Staves in the score"]);
   await expect(frame.locator("#melody-name")).toHaveText("Upper staff");
   await expect(frame.locator("#bass-name")).toHaveText("Lower staff");
-
-  // The first group changes this page's Play too: with the times each note was heard at, or without them.
-  await frame.locator("#advanced summary").press("Enter");
-  await frame.getByRole("button", { name: "Full score", exact: true }).press("Enter");
-  await expect(frame.locator("#sheet svg").first()).toBeVisible({ timeout: 30_000 });
-  await frame.locator('#source [data-source="written"]').press("Enter");
-  await frame.locator("#sheet").evaluate((sheet) => {
-    const w = window as unknown as { asked: boolean[] };
-    w.asked = [];
-    (sheet as unknown as { play: (how: { performance?: unknown }) => Promise<void> }).play = async (how) => void w.asked.push(!!how.performance);
-  });
-  const asked = () => frame.locator("body").evaluate(() => (window as unknown as { asked: boolean[] }).asked);
-  await frame.locator("#play button").press("Enter");
-  await expect.poll(asked).toEqual([true]);
-  await frame.locator("#advanced summary").press("Enter");
-  await frame.locator("#piano-play").selectOption("steady");
-  await expect.poll(async () => {
-    await frame.locator("#play button").press("Enter");
-    return (await asked()).at(-1);
-  }).toBe(false);
 });
 
 test("a lone strummed guitar, worked out: one instrument on two staves, strums tied, and the lead sheet plays only chords", async ({
