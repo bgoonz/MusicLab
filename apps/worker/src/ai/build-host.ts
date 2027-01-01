@@ -1,3 +1,4 @@
+import type { Thought } from "@practice-lab/protocol";
 import type { CreditLedger } from "../credits/ledger";
 import {
   INTERRUPTED,
@@ -48,6 +49,8 @@ export interface RunHost {
   checkMs: number;
   /** Called when the person cancels, so that look comes at once. */
   onCancel(look: () => void): void;
+  /** What the model was just thinking (already filtered), for a page that comes back. */
+  thought(thought: Thought): void;
 }
 
 /** What the Worker's request uses to hand a build over. */
@@ -56,6 +59,8 @@ export interface HandOver {
   /** The build's answer, or null when it couldn't be handed over and nothing began. */
   build(uid: string, runId: string, request: Request): Promise<Response | null>;
   cancel(uid: string, runId: string): Promise<void>;
+  /** The last things a running build's model was thinking; none when it can't say. */
+  thinking(uid: string, runId: string): Promise<Thought[]>;
 }
 
 /** The parts of Cloudflare's Durable Object API used here (tests pass a small stand-in). */
@@ -75,6 +80,10 @@ export interface HostNamespace {
 
 /** A cancel, from the Worker only: nothing outside can reach a Durable Object. */
 const CANCEL_PATH = "/cancel";
+/** What the model is thinking, asked for by the Worker for a page that came back. */
+const THINKING_PATH = "/thinking";
+/** How many of its last sentences are kept. */
+const THOUGHTS_KEPT = 3;
 /** How often the alarm checks that the run is still in memory. */
 export const HOST_CHECK_MS = 30_000;
 /** A run looks for a cancel this often: a Worker's reads of D1 are counted, and cancels are also told. */
@@ -89,6 +98,8 @@ export class BuildHost {
   #starting = false;
   #working = 0;
   #began = false;
+  /** In this memory only, never in storage, and gone when the build ends. */
+  #thoughts: Thought[] = [];
   readonly #looks = new Set<() => void>();
 
   constructor(
@@ -111,6 +122,8 @@ export class BuildHost {
       this.#looks.clear();
       return new Response(null, { status: 204 });
     }
+    if (new URL(request.url).pathname === THINKING_PATH)
+      return Response.json(this.#thoughts);
     // One run id is one build, however often its request arrives.
     const known = this.#busy() || (await this.state.storage.get("run"));
     if (known || this.#busy())
@@ -128,6 +141,9 @@ export class BuildHost {
         onCancel: (look) => {
           this.#looks.clear();
           this.#looks.add(look);
+        },
+        thought: (thought) => {
+          this.#thoughts = [...this.#thoughts, thought].slice(-THOUGHTS_KEPT);
         },
         began: async (run) => {
           this.#began = true;
@@ -154,6 +170,7 @@ export class BuildHost {
         .catch(() => {})
         .then(async () => {
           this.#working--;
+          if (!this.#busy()) this.#thoughts = [];
           if (this.#began && !this.#busy()) await this.#ended();
         }),
     );
@@ -251,6 +268,16 @@ export function handOverTo(
       await host(uid, runId)
         .fetch(new Request(`https://build-host${CANCEL_PATH}`))
         .catch(() => {});
+    },
+    thinking: async (uid, runId) => {
+      try {
+        const answer = await host(uid, runId).fetch(
+          new Request(`https://build-host${THINKING_PATH}`),
+        );
+        return answer.ok ? ((await answer.json()) as Thought[]) : [];
+      } catch {
+        return [];
+      }
     },
   };
 }

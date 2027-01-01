@@ -836,9 +836,14 @@ export function createRunEngine({
       let paused: BuildDraft | undefined;
       const send = (event: E): Promise<unknown> => {
         if (
-          !["status", "progress", "model", "hosted", "error"].includes(
-            event.type,
-          )
+          ![
+            "status",
+            "progress",
+            "model",
+            "thinking",
+            "hosted",
+            "error",
+          ].includes(event.type)
         )
           finalEvent = event;
         if (detached) return Promise.resolve();

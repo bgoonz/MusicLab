@@ -19,6 +19,9 @@ const chart = {
 const mock = vi.hoisted(() => ({
   heard: [] as string[],
   cancels: 0,
+  finding: false,
+  offered: false,
+  token: null as null | (() => Promise<string | null>),
   answer: null as null | ((asked: string) => Promise<unknown>),
   separating: null as Promise<unknown> | null,
   parts: null as unknown,
@@ -26,7 +29,8 @@ const mock = vi.hoisted(() => ({
   files: new Map<string, Blob>(),
 }));
 vi.mock("./ears", () => ({
-  createEars: () => {
+  createEars: (_: unknown, env: { idToken(): Promise<string | null> }) => {
+    mock.token = env.idToken;
     const hear = async (kind: string, range: Record<string, unknown>) => {
       const what = `${kind}:${String(range.stem ?? range.instruments ?? "song")}`;
       mock.heard.push(what);
@@ -56,10 +60,20 @@ vi.mock("../stems/stems", () => ({
 }));
 vi.mock("../../transcription/transcribe", () => ({
   STOPPED_MESSAGE: "Stopped listening.",
+  hearingSong: () => false,
   monoSamples: async () => new Float32Array(1),
 }));
 vi.mock("../../chord-chart/chord-analysis", () => ({
   CANCELLED_MESSAGE: "Stopped finding the chords.",
+  findingChords: () => mock.finding,
+}));
+vi.mock("../../transcription/hosted-parts", () => ({
+  NOTES_WAIT_MS: 480_000,
+  notesAreOffered: async () => {
+    mock.heard.push("offer");
+    mock.offered = true;
+  },
+  notesOfferedNow: () => mock.offered || null,
 }));
 vi.mock("./kept-songs", () => ({
   allSongs: async () => [...mock.songs.values()],
@@ -121,6 +135,9 @@ beforeEach(async () => {
   Object.assign(mock, {
     heard: [],
     cancels: 0,
+    finding: false,
+    offered: false,
+    token: null,
     answer: null,
     separating: null,
     parts: null,
@@ -307,6 +324,12 @@ describe("after a reload", () => {
     mock.files.set("tune", file());
     await work.resumeSongs();
     expect((await told()).kept.status).toBe("ready");
+    // Asked first what the service takes, or the job it has wouldn't be found and the song would be sent again.
+    expect(mock.heard[0]).toBe("offer");
+    // As the account that sent it.
+    const { setAppToken } = await import("../../../services/sign-in/app-token");
+    setAppToken(async () => "token");
+    expect(await mock.token!()).toBe("token");
   });
 
   it("says a song wasn't finished when there is nothing to ask after", async () => {
@@ -327,6 +350,47 @@ describe("after a reload", () => {
     expect(work.songToTell()).toBeNull();
     expect(mock.songs.has("gone")).toBe(false);
   });
+});
+
+it("waits while another tool finds chords, instead of stopping it", async () => {
+  mock.finding = true;
+  const one = page();
+  one.carryOn(plan);
+  one.leave();
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(mock.heard).toEqual([]);
+  mock.finding = false;
+  await vi.waitFor(() => expect(mock.heard.length).toBeGreaterThan(0), 2000);
+});
+
+it("one it was finishing goes on when Song Studio opens another", async () => {
+  let open = file();
+  const frame = () =>
+    work.createSongFrame(
+      { file: () => open, state: () => loaded, stems: () => null },
+      env,
+    );
+  const wait = later();
+  mock.answer = () => wait.promise;
+  const one = frame();
+  one.carryOn(plan);
+  one.leave();
+  const two = frame();
+  two.carryOn(plan);
+  wait.done();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  mock.answer = null;
+  open = new File(["another"], "other.mp3");
+  two.carryOn(plan);
+  two.carryOn(null);
+  await vi.waitFor(
+    () =>
+      expect(work.songToTell()?.kept).toMatchObject({
+        name: "tune.mp3",
+        status: "ready",
+      }),
+    3000,
+  );
 });
 
 it("a band written from its parts also answers for the whole song, never the other way", () => {

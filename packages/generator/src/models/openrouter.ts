@@ -57,9 +57,14 @@ export interface CompletionRequest {
   onText?: (totalChars: number) => void;
   /**
    * Called whenever anything arrives from the model service, keep-alive comments included. While a
-   * model reasons (its reasoning isn't streamed back) this is the only sign the request is alive.
+   * model reasons this can be the only sign the request is alive.
    */
   onActivity?: () => void;
+  /**
+   * Asks for the model's thinking, and is called with each new piece: a summary or the thinking itself, as the
+   * model's maker allows, or never. Raw and untrusted: only thinking.ts may decide what of it is shown.
+   */
+  onThinking?: (delta: string) => void;
 }
 
 export interface CompletionResult {
@@ -198,7 +203,11 @@ function explain(status: number, message: string) {
 interface StreamChunk {
   error?: { code?: number | string; message?: string; metadata?: unknown };
   choices?: {
-    delta?: { content?: string | null };
+    delta?: {
+      content?: string | null;
+      reasoning?: string | null;
+      reasoning_details?: unknown;
+    };
     finish_reason?: string | null;
   }[];
   usage?: {
@@ -216,6 +225,40 @@ interface StreamChunk {
   provider?: string;
 }
 
+/**
+ * The thinking in one chunk. OpenRouter gives it as `reasoning`, and in parts as `reasoning_details`; encrypted
+ * parts are nobody's to read.
+ */
+function thinkingIn(delta: {
+  reasoning?: unknown;
+  reasoning_details?: unknown;
+}): string {
+  if (typeof delta.reasoning === "string" && delta.reasoning)
+    return delta.reasoning;
+  if (!Array.isArray(delta.reasoning_details)) return "";
+  return delta.reasoning_details
+    .map(
+      (part: { type?: unknown; summary?: unknown; text?: unknown } | null) =>
+        part?.type === "reasoning.summary"
+          ? part.summary
+          : part?.type === "reasoning.text"
+            ? part.text
+            : "",
+    )
+    .filter((text) => typeof text === "string")
+    .join("");
+}
+
+/**
+ * What a request says about reasoning. It improves the code either way and costs the same; its text comes back only
+ * when somebody listens. OpenAI's models send a summary only when asked for one.
+ */
+const reasoningFor = (request: CompletionRequest, shown: boolean) => ({
+  effort: request.effort,
+  exclude: !shown,
+  ...(shown && request.model.startsWith("openai/") ? { summary: "auto" } : {}),
+});
+
 export function createOpenRouterModel(options: {
   apiKey: string;
   appTitle?: string;
@@ -224,10 +267,9 @@ export function createOpenRouterModel(options: {
 }): ChatModel {
   return {
     async complete(request) {
-      let response: Response;
-      try {
-        // Not repeated here: a call can cost money. completeWithRetry and completeUnlessRefused decide.
-        response = await apiFetch(
+      // Not repeated here: a call can cost money. completeWithRetry and completeUnlessRefused decide.
+      const send = (shown: boolean) =>
+        apiFetch(
           "never",
           `${API}/chat/completions`,
           {
@@ -247,8 +289,7 @@ export function createOpenRouterModel(options: {
               ...(request.sessionId
                 ? { session_id: request.sessionId.slice(0, 256) }
                 : {}),
-              // Reasoning improves the code; its text isn't needed, only the answer.
-              reasoning: { effort: request.effort, exclude: true },
+              reasoning: reasoningFor(request, shown),
               // Ask for the final usage chunk both ways OpenRouter understands.
               usage: { include: true },
               stream_options: { include_usage: true },
@@ -256,6 +297,12 @@ export function createOpenRouterModel(options: {
           },
           { fetch: options.fetch },
         );
+      let response: Response;
+      try {
+        response = await send(Boolean(request.onThinking));
+        // Refused before it began, so unpaid: perhaps over the thinking we asked for. A build never fails for that.
+        if (request.onThinking && response.status === 400)
+          response = await send(false);
       } catch (error) {
         if (isAbort(error) || request.signal?.aborted) throw error;
         throw new OpenRouterError(
@@ -317,6 +364,10 @@ export function createOpenRouterModel(options: {
         provider = str(chunk.provider) ?? provider;
         generationId = str(chunk.id) ?? generationId;
         const choice = chunk.choices?.[0];
+        if (request.onThinking && choice?.delta) {
+          const thinking = thinkingIn(choice.delta);
+          if (thinking) request.onThinking(thinking);
+        }
         if (choice?.delta?.content) {
           text += choice.delta.content;
           request.onText?.(text.length);

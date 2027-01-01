@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "interval-ear",
-    "version": 20,
+    "version": 21,
     "sdkVersion": "0",
     "title": "Ear Trainer",
     "description": "Train your ear four ways: name an interval, a chord's quality, a scale or mode, or a chord progression a band loops. Each keeps your accuracy and asks the ones you miss more often.",
@@ -1992,6 +1992,7 @@
       streak = 0,
       best = 0,
       sessionBest = 0;
+    let tally = lab.tally(); // the last answers for each progression: the ones missed are asked more often
     const missed = new Map();
     const right = new Set();
 
@@ -2003,6 +2004,7 @@
           ? kept
           : { set: $("set").value, slow: $("slow").checked }),
         best,
+        tally: tally.toJSON(),
       });
 
     /** A progression in a key (`tonic` 0–11 from C), its chords bar by bar. */
@@ -2035,7 +2037,7 @@
       const schema =
         (review.length && lab.random.chance(0.5)
           ? lab.random.pickOther(review, current?.schema)
-          : undefined) ?? lab.random.pickNew(list, current?.schema);
+          : undefined) ?? tally.pick(list, ({ name }) => name, current?.schema);
       const tonic = lab.random.pickNew([...MAJOR_KEYS.keys()], current?.tonic);
       return spell(schema, style, tonic);
     }
@@ -2158,6 +2160,7 @@
       total += 1;
       const { schema: asked, key } = current;
       const ok = schema === asked;
+      tally.add(asked.name, ok);
       if (ok) {
         correct += 1;
         streak += 1;
@@ -2165,15 +2168,13 @@
         for (const name of reviewNames(asked))
           if (name === item(asked.name) || lab.review.includes(name))
             right.add(name);
-        if (streak > best) {
-          best = streak;
-          persist();
-        }
+        best = Math.max(best, streak);
       } else {
         streak = 0;
         button.classList.add("lab-wrong");
         missed.set(item(asked.name), (missed.get(item(asked.name)) ?? 0) + 1);
       }
+      persist();
       for (const choice of $("choices").children)
         if (choice.dataset.name === asked.name)
           choice.classList.add("lab-correct");
@@ -2283,6 +2284,7 @@
     lab.load().then((saved) => {
       kept = saved;
       best = saved?.best ?? 0;
+      tally = lab.tally(saved?.tally);
       render();
       if (!lab.settings.preset && saved && !current)
         choose({ ...lab.settings.values, ...saved });

@@ -150,8 +150,11 @@ export async function collectWaitingBuilds({
     // A page of this browser is waiting for it, and saves it.
     if (liveRuns.has(runId) || (await heldRuns()).has(runId)) continue;
     // The Workshop collects what this device started itself (useGeneration), with its own bar.
-    if (workshopOpen() && entryOfRun(owner, runId)?.status === "running")
+    // It may be busy with another one: looked at again until it is collected there, or the Workshop closes.
+    if (workshopOpen() && entryOfRun(owner, runId)?.status === "running") {
+      running = true;
       continue;
+    }
     if (build.status === "running") {
       running = true;
       continue;

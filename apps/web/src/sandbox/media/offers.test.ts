@@ -24,7 +24,8 @@ it("asks about writing notes again after a failed answer, then once", async () =
   offer.fetch.mockResolvedValueOnce(null);
   offer.fetch.mockResolvedValue({ notes: true });
   expect(await notesAreOffered()).toBe(false);
-  expect(notesOfferedNow()).not.toBe(true);
+  // Not known yet, which is no no: a song that waits for the answer asks again.
+  expect(notesOfferedNow()).toBeNull();
   expect(await notesAreOffered()).toBe(true);
   expect(notesOfferedNow()).toBe(true);
   await notesAreOffered();

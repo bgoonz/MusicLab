@@ -1,6 +1,7 @@
 import "../zod-config";
 import { z } from "zod";
 import { ToolSchema } from "../manifest";
+import type { Language } from "../user-settings";
 
 /** API between the app and the generation server (POST /api/generate). */
 
@@ -20,6 +21,13 @@ export const RunIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 /** This browser's random id, sent signed out: the monthly pool counts builds by it (POST /free/pool, /free/generate). */
 export const DeviceIdSchema = z.string().regex(/^[\w-]{16,64}$/);
 
+/** One sentence of what the model is thinking, already filtered (packages/generator/src/thinking.ts): plain text. */
+export interface Thought {
+  text: string;
+  /** The language it is in, whatever the app is shown in. */
+  lang: Language;
+}
+
 /** What GET /free/run/:id answers. `event` is the request's final event (the tool, notes or plan). */
 export interface RunStatus {
   status: "running" | "done" | "failed" | "unknown";
@@ -31,6 +39,8 @@ export interface RunStatus {
   charged?: boolean;
   /** A paid build that ran short of credits (`credits_short`) kept its draft: `resume` can carry on. */
   resumable?: boolean;
+  /** While it runs: the last things the model was thinking, for a page that came back. Never kept with the result. */
+  thinking?: Thought[];
   /** An app of this account already saved this build (it may have been changed since): don't save it again. */
   saved?: boolean;
 }
@@ -247,6 +257,8 @@ export type GenerateEvent =
   | { type: "model"; pick: ModelPick }
   /** A new tool's plan, before it is written (the brief, when it's on): shown while it builds. */
   | { type: "brief"; brief: BriefSummary }
+  /** What the model is thinking right now: shown while it builds, kept nowhere. */
+  | ({ type: "thinking" } & Thought)
   /** The build now runs apart from this request: the page may be closed (WaitingBuild). */
   | { type: "hosted" }
   | {
@@ -361,6 +373,8 @@ export interface FreeOffer {
    * it lasts. The same whether or not it has money now, which POST /free/pool says.
    */
   pool?: { perDay: number };
+  /** The Worker's switch for showing what the AI is thinking (SHOW_THINKING), for builds on a person's own key too. */
+  thinking?: boolean;
 }
 
 /** A signed-in user's free AI tool builds, paid for with the app's key (apps/worker). */

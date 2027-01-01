@@ -30,6 +30,9 @@ function stop(error: Error) {
   running = null;
 }
 
+/** Whether an analysis is running, whoever asked for it. */
+export const findingChords = () => running !== null;
+
 /** Stop the analysis running now, if any; its promise rejects with "Stopped…". */
 export function cancelChordAnalysis() {
   stop(new Error(CANCELLED_MESSAGE));

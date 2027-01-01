@@ -531,3 +531,24 @@ test("Arrow keys change the tempo (Shift by 5), not while in a field; Space play
   await page.keyboard.press("Space");
   await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
 });
+
+test("a beat dot pressed with the mouse leaves Space to Play and Stop; from the keyboard it keeps it", async ({
+  page,
+}) => {
+  const { view } = await openMetronome(page);
+  const dot = view.locator(".lab-beat").nth(1);
+  const label = () => dot.getAttribute("aria-label");
+  const before = await label();
+  await dot.click();
+  await expect.poll(label).not.toBe(before);
+  const pressed = await label();
+  await page.keyboard.press("Space");
+  await expect(view.getByRole("button", { name: "Stop" })).toBeVisible();
+  await page.keyboard.press("Space");
+  await expect(view.getByRole("button", { name: "Play" })).toBeVisible();
+  expect(await label()).toBe(pressed);
+  await dot.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(label).not.toBe(pressed);
+  await expect(dot).toBeFocused();
+});

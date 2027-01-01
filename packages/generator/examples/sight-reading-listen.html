@@ -444,6 +444,11 @@
 
   for (const [key, el] of Object.entries(setting))
     el.addEventListener("change", () => {
+      // A take is scored as it was started: a change ends it.
+      if (listening || asking) {
+        stopListening();
+        $("feedback").textContent = "Read it through, then press Start.";
+      }
       if (key === "input") showInput();
       if (key === "speed") showTempo();
       save();

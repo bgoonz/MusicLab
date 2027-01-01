@@ -5,7 +5,7 @@ import { GUIDES } from "./guides";
 
 /** The words each guide had on its `updated` day. */
 const WORDS: Record<string, string> = {
-  "build-a-tool": "6725ebda",
+  "build-a-tool": "3c863d07",
   "practice-routines": "c7049bf4",
   "practice-with-a-gap-click": "f233d6f3",
   "send-a-student-an-exercise": "dc5934bd",

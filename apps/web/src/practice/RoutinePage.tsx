@@ -275,7 +275,8 @@ function RoutineDetail({ routineId }: { routineId: string }) {
         body: (
           <p>
             Your practice history stays. If you shared it with students, the
-            link stops working.
+            link stops working, and the recaps they sent you through it are
+            deleted for good.
           </p>
         ),
         action: "Delete routine",

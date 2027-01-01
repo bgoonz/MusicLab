@@ -62,8 +62,14 @@ export async function createBrowserGenerator(
   });
   return {
     kind: "browser",
-    generate: (request, onEvent, signal) =>
-      generateTool(request, { chat, sources: loaded, onEvent, signal }),
+    generate: (request, onEvent, signal, options) =>
+      generateTool(request, {
+        chat,
+        sources: loaded,
+        onEvent,
+        signal,
+        thinking: options?.thinking === true,
+      }),
     digestLesson: (request, onEvent, signal) =>
       digestLesson(request, {
         chat,

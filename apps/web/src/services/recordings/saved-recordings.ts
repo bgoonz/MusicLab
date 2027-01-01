@@ -24,14 +24,13 @@ export interface SavedRecording {
   createdAt: number;
   /** The sound as a file the player opens: a take from where its music starts, at its make-up gain. */
   file(): Promise<File>;
-  /** Deletes it here, and resolves with what brings it back. Only where no other place has its Delete. */
+  /** Deletes it here, and resolves with what brings it back. Every tool's take has it: its tool may be gone, and it counts
+   * toward the room for recordings all the same. */
   remove?(): Promise<() => Promise<void>>;
 }
 
 /** The `data` of a recording the media player kept (sandbox/media/recording/keep-recording.ts): in no tool's own list of takes. */
 export const PLAYER_TAKE = { player: true };
-const fromPlayer = (take: Pick<StoredTake, "data">) =>
-  (take.data as { player?: boolean } | null)?.player === true;
 
 /** Where My files stands for this list: listed, waiting for the browser's OK again, or not here. */
 export type SavedFilesStatus = "ready" | "locked" | "none";
@@ -125,7 +124,7 @@ function toolTake(
     from: takeSource(take),
     seconds: take.duration,
     createdAt: take.createdAt,
-    ...(store && fromPlayer(take)
+    ...(store
       ? {
           async remove() {
             await store.delete(take.id);

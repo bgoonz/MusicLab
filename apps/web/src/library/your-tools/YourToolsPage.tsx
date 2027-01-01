@@ -21,7 +21,7 @@ import {
   whyFileFailed,
 } from "../export/files";
 import { useConfirm } from "../../app/interaction/dialogs/ConfirmDialog";
-import { matchesQuery } from "../templates/TemplatesPage";
+import { matchesQuery } from "../search";
 import { TEMPLATE_IDS } from "../templates/templates";
 import { byNewest, toolSource } from "../shelf";
 import { ToolCard, ToolGrid } from "../ToolCard";
@@ -73,12 +73,12 @@ export function YourToolsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
   const exportLock = useRef(false);
   const opened = useMemo(() => lastOpened(user.id), [user.id]);
-  const practiced = useLastPracticed();
-  const continueItems = useContinueItems(mine);
-  // Bumped when a tool is deleted here, so Recently deleted lists it.
-  const [deletedVersion, setDeletedVersion] = useState(0);
   // Bumped when what was on this device moved into the account, so every list here is read again.
   const [moved, setMoved] = useState(0);
+  const practiced = useLastPracticed(moved);
+  const continueItems = useContinueItems(mine, moved);
+  // Bumped when a tool is deleted here, so Recently deleted lists it.
+  const [deletedVersion, setDeletedVersion] = useState(0);
 
   // Undo on a deleted tool's message puts it back: read the list again (and Recently deleted).
   useEffect(

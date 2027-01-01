@@ -343,7 +343,6 @@ describe("welcome email: Worker routes", () => {
       config: readConfig({
         FIREBASE_PROJECT_ID: "p",
         APP_ORIGINS: APP,
-        LAUNCH_ENDS: "2026-12-31",
       }),
       store: new FreeStore(db),
       verify: async (token) =>

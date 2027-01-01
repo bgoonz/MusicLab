@@ -1,19 +1,24 @@
 import { Notice } from "../../ui/Notice";
 import { AiProgress, PickedModel } from "../../app/ai/AiProgress";
+import { Thinking } from "../../app/ai/Thinking";
 import type { AiProgressState } from "../../app/ai/ai-progress";
 import type { GenerateUsage, ModelInfo, RunCost } from "@practice-lab/protocol";
 import { describeCost, totalCost, type RunSpend } from "../build/run-cost";
 import { useEffect, useState } from "react";
 
 import { Link } from "react-router";
-import { useAi, type KeySource, type ToolSource } from "../../app/ai/ai";
+import {
+  useAi,
+  useFreeOffer,
+  type KeySource,
+  type ToolSource,
+} from "../../app/ai/ai";
 import { AiOptions } from "../../app/ai/AiOptions";
 import type { LessonRecord } from "../../services/lessons/lessons";
 import type { ToolRecord, ToolVersionRecord } from "../../services/tools/tools";
 import { PublishPanel } from "../../community/PublishPanel";
 import { AiUsage } from "../../app/ai/free-ai";
 import { BuyCreditsButton } from "../../app/credits/BuyCredits";
-import { useFreeOffer } from "../../app/ai/ai";
 import { useWarmAppCheck } from "../../app/account/useWarmAppCheck";
 import { RequestError } from "../../app/ai/RequestError";
 import { PromptPictures, type PromptImageControls } from "./PromptPictures";
@@ -113,6 +118,8 @@ function describeUsage(usage: GenerateUsage) {
 export function AiBar(props: AiBarProps) {
   const { state, keySource } = props;
   const ai = useAi();
+  // Whether thoughts may come, known before a build starts: then the room for them is there from its first moment.
+  const mayThink = useFreeOffer()?.thinking === true;
   const [prompt, setPrompt] = useState(props.initialPrompt ?? "");
   const [lesson, setLesson] = useState(props.initialLesson ?? "");
   const [showLesson, setShowLesson] = useState(Boolean(props.initialLesson));
@@ -292,6 +299,9 @@ export function AiBar(props: AiBarProps) {
 
       <div className={c("ai-status")} role="status" data-testid="ai-status">
         {state.busy && <AiProgress progress={state} />}
+        {state.busy && (mayThink || state.thoughts) && (
+          <Thinking key={state.startedAt} thoughts={state.thoughts} />
+        )}
         {state.busy && state.closing && (
           <span className={c("muted usage")} data-testid="ai-closing">
             {state.closing === "fine"

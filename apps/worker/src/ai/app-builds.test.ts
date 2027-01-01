@@ -268,7 +268,7 @@ describe("free builds", () => {
   it("keeps lesson notes and the planner open while the month's money still covers them", async () => {
     const t = setup();
     const { period, capMicro } = budgetPeriod(
-      readConfig({ FIREBASE_PROJECT_ID: "p", LAUNCH_ENDS: "2026-12-31" }),
+      readConfig({ FIREBASE_PROJECT_ID: "p" }),
       new Date("2026-12-05T12:00:00Z"),
     );
     await t.db
@@ -324,7 +324,7 @@ describe("free builds", () => {
       remaining: 12,
       assists: { used: 10, remaining: 0 },
     });
-    expect(await t.store.budget("launch")).toEqual({
+    expect(await t.store.budget("2026-12")).toEqual({
       spentMicro: 100_000,
       reservedMicro: 0,
     });
@@ -402,7 +402,7 @@ describe("free builds", () => {
     expect(failed.events?.at(-1)).toMatchObject({ type: "error" });
     expect(await t.status("ann")).toMatchObject({ used: 0, remaining: 12 });
     // Two attempts at $0.20 each.
-    expect(await t.store.budget("launch")).toEqual({
+    expect(await t.store.budget("2026-12")).toEqual({
       spentMicro: 400_000,
       reservedMicro: 0,
     });
@@ -411,7 +411,7 @@ describe("free builds", () => {
   it("stops when everyone's builds have spent the budget, and says why", async () => {
     // $1 cap, $0.50 held per build, each build really costing $0.40.
     const t = setup({
-      config: { launchCapUsd: 1, reserveUsd: 0.5 },
+      config: { monthlyCapUsd: 1, reserveUsd: 0.5 },
       cost: 0.4,
     });
     await t.build("a");
@@ -437,7 +437,7 @@ describe("free builds", () => {
       id: "r1",
       uid: "ann",
       kind: "build",
-      period: "launch",
+      period: "2026-12",
       capMicro: 50_000_000,
       reserveMicro: 500_000,
       limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 },
@@ -455,7 +455,7 @@ describe("free builds", () => {
       id: "r1",
       uid: "ann",
       kind: "build",
-      period: "launch",
+      period: "2026-12",
       capMicro: 50_000_000,
       reserveMicro: 500_000,
       limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 },
@@ -543,7 +543,7 @@ describe("free builds", () => {
       id: "r1",
       uid: "ann",
       kind: "build",
-      period: "launch",
+      period: "2026-12",
       capMicro: 50_000_000,
       reserveMicro: 500_000,
       limits: { builds: 12, repairsPerBuild: 2, assists: 10, failures: 6 },
@@ -553,7 +553,7 @@ describe("free builds", () => {
     expect((await t.build("ann")).events?.at(-1)).toMatchObject({
       type: "tool",
     });
-    const budget = await t.store.budget("launch");
+    const budget = await t.store.budget("2026-12");
     expect(budget.reservedMicro).toBe(0);
     expect(budget.spentMicro).toBe(500_000 + 100_000);
     expect(await t.status("ann")).toMatchObject({ used: 1 });
@@ -626,7 +626,7 @@ describe("long requests (bug hunt AE)", () => {
       type: "error",
       message: expect.stringContaining("took too long"),
     });
-    expect(await t.store.budget("launch")).toMatchObject({ reservedMicro: 0 });
+    expect(await t.store.budget("2026-12")).toMatchObject({ reservedMicro: 0 });
     expect(await t.store.usage("ann")).toMatchObject({
       builds: 0,
       failures: 1,
@@ -726,7 +726,7 @@ describe("long requests (bug hunt AE)", () => {
       failures: 0,
     });
     // Charged what it cost, not its whole reservation; and fixing the tool is a fix, not a build.
-    expect(await t.store.budget("launch")).toEqual({
+    expect(await t.store.budget("2026-12")).toEqual({
       spentMicro: 200_000,
       reservedMicro: 0,
     });
@@ -738,25 +738,20 @@ describe("long requests (bug hunt AE)", () => {
 });
 
 describe("budget periods", () => {
-  const config = readConfig({
-    FIREBASE_PROJECT_ID: "p",
-    LAUNCH_ENDS: "2026-12-31",
-    LAUNCH_CAP_USD: "50",
-    MONTHLY_CAP_USD: "10",
-  });
-  it("uses the launch cap until the end of the launch day, then one budget per calendar month", () => {
-    expect(budgetPeriod(config, new Date("2026-11-30T09:00:00Z"))).toEqual({
-      period: "launch",
-      capMicro: 50_000_000,
-      resetsAt: "2027-01-01T00:00:00.000Z",
+  it("gives each UTC calendar month its own budget", () => {
+    const config = readConfig({
+      FIREBASE_PROJECT_ID: "p",
+      MONTHLY_CAP_USD: "10",
     });
-    expect(
-      budgetPeriod(config, new Date("2026-12-31T23:59:00Z")),
-    ).toMatchObject({ period: "launch" });
     expect(budgetPeriod(config, new Date("2027-01-01T00:00:00Z"))).toEqual({
       period: "2027-01",
       capMicro: 10_000_000,
       resetsAt: "2027-02-01T00:00:00.000Z",
+    });
+    expect(budgetPeriod(config, new Date("2027-12-31T23:59:59Z"))).toEqual({
+      period: "2027-12",
+      capMicro: 10_000_000,
+      resetsAt: "2028-01-01T00:00:00.000Z",
     });
   });
 });

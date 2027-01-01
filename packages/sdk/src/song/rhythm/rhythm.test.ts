@@ -536,3 +536,75 @@ describe("findRhythm with a few tapped beats (grid.loose, carry)", () => {
     });
   });
 });
+
+describe("findRhythm with the beats and bar lines a tracker heard (heard)", () => {
+  const bpm = 100;
+  const at = (b: number, tempo = bpm) => 0.4 + (b * 60) / tempo;
+  const count = (n: number, tempo = bpm) =>
+    Array.from({ length: n }, (_, i) => at(i, tempo));
+  const each = (beats: number[], n: number, from = 0) =>
+    beats.filter((_, i) => i >= from && (i - from) % n === 0);
+  /** Bars of four that read as starting on the first note. */
+  const four = play(
+    Array.from({ length: 12 }, () => [1, 0.5, 0.5, 1, 1]).flat(),
+    bpm,
+  );
+  const line = (r: NonNullable<ReturnType<typeof findRhythm>>, bar: number) =>
+    r.timeOf(bar * barTicks(r.meter));
+  const plain = findRhythm(four)!;
+  const beats = count(48);
+
+  it("moves the bar line to the tracker's where the beats are the same, and nothing else", () => {
+    expect(line(plain, 0)).toBeCloseTo(at(0), 1);
+    for (const from of [0, 1, 2, 3]) {
+      const r = findRhythm(four, {
+        heard: { beats, downbeats: each(beats, 4, from) },
+      })!;
+      expect(r.meter).toEqual(plain.meter);
+      expect(r.tempo).toBe(plain.tempo);
+      expect(r.beats).toEqual(plain.beats);
+      const off = (line(r, 1) - at(from)) / (60 / bpm) / 4;
+      expect(Math.abs(off - Math.round(off))).toBeLessThan(0.02);
+    }
+  });
+
+  it("writes three to the bar where the tracker counts three, unless the musician chose the meter", () => {
+    const heard = { beats, downbeats: each(beats, 3) };
+    expect(findRhythm(four, { heard })!.meter).toEqual({
+      beats: 3,
+      beatType: 4,
+    });
+    const meter = { beats: 4, beatType: 4 } as const;
+    expect(findRhythm(four, { heard, meter })!.meter).toEqual(meter);
+  });
+
+  it("keeps the page's own reading where the beats differ, or the bar lines wander", () => {
+    const twice = count(96, bpm * 2);
+    const half = count(24, bpm / 2);
+    const between = beats.map((t) => t + 0.3);
+    for (const heard of [
+      { beats: twice, downbeats: each(twice, 4, 2) },
+      { beats: half, downbeats: each(half, 4, 1) },
+      { beats: between, downbeats: each(between, 4, 2) },
+      { beats, downbeats: [2, 5, 11, 12, 18, 23, 25, 32].map((b) => at(b)) },
+      { beats, downbeats: [] },
+      { beats: [], downbeats: [] },
+    ]) {
+      const r = findRhythm(four, { heard })!;
+      expect(r.meter).toEqual(plain.meter);
+      expect(line(r, 0)).toBe(line(plain, 0));
+    }
+  });
+
+  it("counts the musician's own move from there, and leaves known beats alone", () => {
+    const heard = { beats, downbeats: each(beats, 4, 2) };
+    const told = findRhythm(four, { heard })!;
+    const moved = findRhythm(four, { heard, shift: 1 })!;
+    const by = (line(moved, 1) - line(told, 1)) / (60 / bpm);
+    expect(((Math.round(by) % 4) + 4) % 4).toBe(1);
+    const grid = { beats, downbeats: each(beats, 4, 1) };
+    expect(line(findRhythm(four, { grid, heard })!, 0)).toBe(
+      line(findRhythm(four, { grid })!, 0),
+    );
+  });
+});

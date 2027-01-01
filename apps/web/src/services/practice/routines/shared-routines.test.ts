@@ -243,9 +243,10 @@ const communityWith = (ids: string[]) =>
       ids.includes(id) ? ({ id } as PublishedTool) : null,
   }) as unknown as CommunityRepository;
 
-const noTools = { get: async () => null };
-const toolsWith = (record: object) =>
+const noTools = { get: async () => null, current: async () => null };
+const toolsWith = (record: object, kind = "copied") =>
   ({
+    current: async () => ({ id: "v3", number: 3, kind }),
     get: async () => ({ id: "tool-1", title: "Mine", ...record }),
     versions: async () => [{ id: "v3", number: 3 }],
   }) as unknown as ToolRepository;
@@ -287,21 +288,26 @@ describe("toSharedDrills", () => {
 
   it("shares an unchanged copy of someone's published tool as that tool", async () => {
     const copy = { fromCommunity: true, basedOn: "other_x", versionCount: 1 };
-    const share = (record: object, published = ["other_x"]) =>
+    const share = (record: object, published = ["other_x"], kind = "copied") =>
       toSharedDrills(
         [mine],
         "teacher",
         communityWith(published),
-        toolsWith(record),
+        toolsWith(record, kind),
       );
     expect((await share(copy))[0]!.source).toEqual({
       kind: "community",
       publishedId: "other_x",
     });
     // Changed since, or gone from the Community: it has to be published.
-    await expect(share({ ...copy, versionCount: 2 })).rejects.toThrow(
+    // One moved to an account or imported counts from 1 again.
+    await expect(share(copy, ["other_x"], "edited")).rejects.toThrow(
       UnpublishedToolsError,
     );
+    // Changed and put back with Undo: the copy as it came.
+    expect(
+      (await share({ ...copy, versionCount: 2 }))[0]!.source,
+    ).toMatchObject({ publishedId: "other_x" });
     await expect(share(copy, [])).rejects.toThrow(UnpublishedToolsError);
   });
 

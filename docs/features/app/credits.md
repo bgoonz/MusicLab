@@ -25,7 +25,7 @@ Amounts are integers in millionths of a US dollar of **model cost** (what OpenRo
 1. **One transaction per change.** A balance update and its ledger entry are written in one D1 batch, and the entry records the balance after it.
 2. **Exactly once.** An entry with a `ref` (a Stripe event id, a hold id) is applied once; repeating it returns `duplicate` and changes nothing.
 3. **Reserve, then reconcile.** A paid request places a hold for the most it may cost; the hold fails if the available balance is too low (counting other holds). When the request ends, the hold is settled with the real cost, **capped at the hold**, and released; the unused part of the hold goes back to the buyer. A call whose cost OpenRouter doesn't report is **not charged**: the buyer pays only the known cost (Bryan, 7 December). The hold still records what it may have cost upstream (`upstream_micro`, the whole hold then). Settling is exactly-once: the hold is claimed with a conditional update before the balance changes.
-4. **Failures are free.** A request that fails, is cancelled, or needs automatic repairs that don't succeed is settled with no charge; the platform absorbs the model cost. Successful automatic repairs are part of the same request and the same hold. **But only 3 a day** (E17, below).
+4. **Failures are free.** A request that fails or is cancelled is settled with no charge; the platform absorbs the model cost. An automatic fix (up to two after a build whose tool starts with errors) is a request of its own, with its own hold, charged like any other change (kept so by Bryan, 31 December); on a free build it is free, up to the allowance. **But only 3 a day** (E17, below).
 5. **Crashes don't charge.** A hold still open after 15 minutes (`HOLD_TIMEOUT_MS`, the Worker was stopped) is released without a charge the next time any hold is placed.
 6. **No negative balances.** A refund or negative adjustment that would take the balance below zero is refused (`insufficient`); handle it by hand (for example, a partial refund).
 7. **Corrections are new entries**, never edits: an `adjustment` with a note.
@@ -121,8 +121,7 @@ paying customers. So:
   AI and the publish-time check. `OPENROUTER_PAID_KEY` ("MusicLabPaidAutoTopUp") pays for requests paid with
   credits (`paidChat` in `run-engine.ts`), so the free key's tight limit can't stop paid AI. The credit check
   (`/free/upstream`) reads the paid key when there's no management key.
-- **Free caps: $30** for the launch period (to 31 December) and **$30 every month** after (`LAUNCH_CAP_USD`,
-  `MONTHLY_CAP_USD`; raised from $15 on Bryan's OK of 20 December), below the free key's $35 with the $4 for pictures added, so people see "budget used up"
+- **Free cap: $30 every UTC month** (`MONTHLY_CAP_USD`; everything up to the end of 2026 counted as one launch period; raised from $15 on Bryan's OK of 20 December), below the free key's $35 with the $4 for pictures added, so people see "budget used up"
   before OpenRouter refuses. (Visitor trial builds, one per network signed out, shared it until they were removed on 8 December.) (30 November said
   $10; 1 December's "decision 16" had raised it to $100.)
 - **Paid AI is prepaid:** credit is held before each request and packs are cost + 40%, so it can't lose money;

@@ -45,6 +45,7 @@ describe("free AI first, then the musician's own key", () => {
         request,
         expect.anything(),
         expect.anything(),
+        undefined,
       );
       expect(refused).toHaveBeenCalledTimes(3);
     },

@@ -111,8 +111,19 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
         charged: false,
       } satisfies RunStatus);
     }
-    if (row.status === "running")
-      return c.json({ status: "running", paid } satisfies RunStatus);
+    if (row.status === "running") {
+      const uid = c.get("uid");
+      // For a page that came back: only the build's own Durable Object knows, and only while it runs.
+      const thinking =
+        config.showThinking && row.kept === 1 && deps.handOver?.on(uid)
+          ? await deps.handOver.thinking(uid, id)
+          : [];
+      return c.json({
+        status: "running",
+        paid,
+        ...(thinking.length ? { thinking } : {}),
+      } satisfies RunStatus);
+    }
     if (row.status === "done")
       return c.json({
         status: "done",
@@ -309,7 +320,12 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
             ...(deps.retrySleep ? { sleep: deps.retrySleep } : {}),
             ...(deps.brief !== undefined ? { brief: deps.brief } : {}),
             ...(deps.edits !== undefined ? { edits: deps.edits } : {}),
-            onEvent: (event) => void send(event),
+            thinking: config.showThinking,
+            onEvent: (event) => {
+              if (event.type === "thinking")
+                deps.host?.thought({ text: event.text, lang: event.lang });
+              void send(event);
+            },
             onAttempt: (attempt) => void attempts.push(attempt),
             onDraft: (next) => {
               draft = next;

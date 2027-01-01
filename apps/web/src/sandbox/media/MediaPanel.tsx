@@ -507,6 +507,8 @@ export function MediaPanel({
       setError(t("Nothing was recorded. Check the microphone and try again."));
       return;
     }
+    // Kept as one left running is: opened here only, it would be gone with the page or the next recording.
+    leftRecording.current?.(recorded, seconds);
     await open(recorded, "recorded");
   }
 

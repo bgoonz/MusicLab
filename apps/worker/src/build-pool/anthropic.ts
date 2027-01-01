@@ -136,7 +136,8 @@ function params(
         role: m.role as "user" | "assistant",
         content: parts(m.content),
       })),
-    // Shown as a summary only so something arrives while the model thinks (onActivity); nobody sees it.
+    // A summary, so something arrives while the model thinks (onActivity). With onThinking it goes to the filter that
+    // decides what the person waiting may see (packages/generator/src/thinking.ts). Same price as without.
     thinking: { type: "adaptive", display: "summarized" },
     output_config: { effort: request.effort },
   };
@@ -251,6 +252,14 @@ export function createAnthropicModel(options: {
           ) {
             text += event.delta.text;
             request.onText?.(text.length);
+          } else if (
+            event.type === "content_block_delta" &&
+            event.delta.type === "thinking_delta"
+          ) {
+            request.onThinking?.(event.delta.thinking);
+          } else if (event.type === "content_block_stop") {
+            // Two pieces of thinking are never one sentence.
+            request.onThinking?.("\n");
           } else if (event.type === "message_delta") {
             reason = event.delta.stop_reason ?? reason;
             counts.output = event.usage.output_tokens;

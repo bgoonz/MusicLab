@@ -15,7 +15,9 @@ import {
   TEMPLATES_DESCRIPTION,
   TEMPLATES_TITLE,
 } from "../practice-pages/site-meta";
+import { matchesQuery } from "../search";
 import { newestTemplate } from "./template-added";
+import { searchWords } from "./template-match";
 import { TEMPLATES, groupByCategory } from "./templates";
 import { TemplateAdminControls } from "./TemplateAdminControls";
 import { currentTemplateStatus, templateListed } from "./template-status";
@@ -41,16 +43,6 @@ const c = classes(styles);
 
 const GROUPS = groupByCategory(TEMPLATES);
 const NEW_FOR_MS = 14 * 24 * 60 * 60 * 1000;
-
-/** Lower-case words that must all appear in one of the texts. */
-export const matchesQuery = (
-  query: string,
-  ...texts: (string | undefined)[]
-) => {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack = texts.join(" ").toLowerCase();
-  return words.every((word) => haystack.includes(word));
-};
 
 export { templatePath };
 
@@ -95,6 +87,7 @@ export function searchTemplates(query: string, isAdmin = false) {
         template.tool?.manifest.title ?? template.file,
         template.tool?.manifest.description,
         template.tool ? t(template.tool.manifest.description) : undefined,
+        searchWords(template.file),
         category,
         t(category),
       ),
@@ -130,6 +123,7 @@ export function TemplatesPage() {
           entry.tool?.manifest.title ?? entry.file,
           entry.tool?.manifest.description,
           entry.tool ? t(entry.tool.manifest.description) : undefined,
+          searchWords(entry.file),
           t(group.category),
           group.category,
         ),

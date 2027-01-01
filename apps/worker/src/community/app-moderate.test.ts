@@ -19,7 +19,7 @@ describe("publish-time check (decision 7)", () => {
       reason: "Spam link.",
     });
     expect(t.calls.at(-1)?.effort).toBe("low");
-    expect((await t.store.budget("launch")).spentMicro).toBe(400);
+    expect((await t.store.budget("2026-12")).spentMicro).toBe(400);
     expect(await t.status("ann")).toMatchObject({ used: 0 });
   });
   it("doesn't keep publishing waiting for a model that asks for time", async () => {
@@ -40,7 +40,7 @@ describe("publish-time check (decision 7)", () => {
     expect(asked).toBe(1);
   });
   it("says unchecked when the budget is spent", async () => {
-    const t = setup({ config: { launchCapUsd: 0 } });
+    const t = setup({ config: { monthlyCapUsd: 0 } });
     const response = await t.request("/free/moderate", {
       user: "ann",
       body: { title: "Scales" },

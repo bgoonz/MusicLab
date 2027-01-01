@@ -12,8 +12,10 @@ import {
   madeWithOf,
   progressAfter,
   startProgress,
+  withThoughts,
   type AiProgressState,
 } from "./ai-progress";
+import { nextThought } from "./Thinking";
 
 it("knows the Worker's line about finishing for free, word for word, so it is translated", () => {
   const worker = readFileSync(
@@ -145,5 +147,49 @@ describe("AI progress line", () => {
     ).toEqual({
       model: "openai/gpt-6.2-sol",
     });
+  });
+});
+
+describe("what the AI is thinking", () => {
+  const thought = (text: string, lang = "en") => ({
+    type: "thinking" as const,
+    text,
+    lang: lang as "en",
+  });
+  const texts = (state: AiProgressState) => state.thoughts?.map((t) => t.text);
+
+  it("is kept in order, once each, only the last few, and a new request starts without", () => {
+    let state: AiProgressState = startProgress(0);
+    for (const n of [1, 2, 2, 3, 4, 5, 6, 7, 8])
+      state = progressAfter(state, thought(`Thought ${n}.`), 1);
+    expect(texts(state)).toEqual(
+      [3, 4, 5, 6, 7, 8].map((n) => `Thought ${n}.`),
+    );
+    expect(state.lastEventAt).toBe(1);
+    expect({ ...state, ...startProgress(2) }.thoughts).toBeUndefined();
+  });
+
+  it("is in English or the app's language, and nothing new leaves the state as it was", () => {
+    const state = withThoughts<AiProgressState>({}, [
+      thought("Hello."),
+      thought("Bonjour.", "fr"),
+    ]);
+    expect(texts(state)).toEqual(["Hello."]);
+    expect(withThoughts(state, [thought("Hello.")])).toBe(state);
+    const none: AiProgressState = {};
+    expect(withThoughts(none, [thought("Hallo.", "de")])).toBe(none);
+  });
+
+  it("is shown one after another, skipping old ones when the page fell behind", () => {
+    const all = [1, 2, 3, 4, 5].map((n) => ({
+      n,
+      text: `${n}`,
+      lang: "en" as const,
+    }));
+    expect(nextThought([], null)).toBeUndefined();
+    expect(nextThought(all.slice(0, 2), null)?.n).toBe(1);
+    expect(nextThought(all.slice(0, 2), all[0]!)?.n).toBe(2);
+    expect(nextThought(all, all[0]!)?.n).toBe(3);
+    expect(nextThought(all, all[4]!)).toBeUndefined();
   });
 });

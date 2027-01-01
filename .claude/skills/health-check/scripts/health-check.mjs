@@ -217,10 +217,8 @@ function paidKey() {
 function freeCap() {
   const toml = readFileSync(join(root, "apps/worker/wrangler.toml"), "utf8");
   const monthly = toml.match(/^MONTHLY_CAP_USD\s*=\s*"(\d+(?:\.\d+)?)"/m);
-  const launch = toml.match(/^LAUNCH_CAP_USD\s*=\s*"(\d+(?:\.\d+)?)"/m);
   return {
     monthlyUsd: monthly ? Number(monthly[1]) : null,
-    launchUsd: launch ? Number(launch[1]) : null,
   };
 }
 
@@ -319,7 +317,7 @@ if (process.argv.includes("--json")) {
       : "Paid key: PAID_KEY not found in admin-reports.ts",
   );
   lines.push(
-    `Free AI cap: $${report.freeCap.monthlyUsd}/month (launch period $${report.freeCap.launchUsd}); spend is on Admin Home (signed in)`,
+    `Free AI cap: $${report.freeCap.monthlyUsd}/month; spend is on Admin Home (signed in)`,
   );
   console.log(lines.join("\n"));
 }

@@ -39,6 +39,7 @@ a plan no longer here means the file of the same name in one of the folders of [
 - [AI build reliability and quality](ai-and-money/build-reliability.md)
 - [Our free budget finishes a build whose credits ran out](ai-and-money/finish-from-free-budget.md): built, agreed; its switch is `FINISH_FREE`
 - [Hosted builds that outlive their page](ai-and-money/builds-outlive-the-page.md): built, on for signed-in people
+- [What the AI is thinking, shown while it builds](ai-and-money/live-thinking.md): built, not live
 - [Credit reconciliation](ai-and-money/credit-reconciliation.md)
 
 ## Phone apps

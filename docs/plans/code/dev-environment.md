@@ -61,7 +61,7 @@ rules are separate. Preview channels can still come later for a quick look at fr
      Add `deploy:dev:app`, `deploy:dev:sandbox`, `deploy:dev:worker`, `deploy:dev:rules` to `package.json`.
 4. **Worker env.** Add `[env.dev]` to `wrangler.toml`. Wrangler does **not** inherit `vars` or bindings
    into an env, so repeat every var and the D1 binding there, with `FIREBASE_PROJECT_ID`, `APP_ORIGINS` and
-   `APP_CHECK` changed and caps lowered (`LAUNCH_CAP_USD`/`MONTHLY_CAP_USD` = 2). Create the D1 database
+   `APP_CHECK` changed and the cap lowered (`MONTHLY_CAP_USD` = 2). Create the D1 database
    (`npx wrangler d1 create practice-lab-free-dev`) and apply migrations. Set the secrets per env
    (`npx wrangler secret put NAME --env dev`): `OPENROUTER_API_KEY`, `OPENROUTER_PAID_KEY` (both the $5 dev
    key), `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` (test mode), `PRACTICE_CODE_SECRET` (new value),

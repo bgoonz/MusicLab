@@ -105,15 +105,18 @@ export class UnpublishedToolsError extends Error {
 const shares = (db: Firestore) => collection(db, "sharedRoutines");
 const newShareId = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 
-/** Someone else's published tool, copied and not changed since: that published tool's id. */
+/**
+ * Someone else's published tool, copied and not changed since: that published tool's id. Told by how the version it has
+ * now was made: a tool moved to an account or imported counts its versions from 1 again.
+ */
 async function unchangedCopyOf(
   toolId: string,
-  tools: Pick<ToolRepository, "get">,
+  tools: Pick<ToolRepository, "get" | "current">,
 ): Promise<string | undefined> {
   const copy = await tools.get(toolId);
-  return copy?.fromCommunity && copy.versionCount === 1
-    ? copy.basedOn
-    : undefined;
+  if (!copy?.fromCommunity) return undefined;
+  const version = await tools.current(toolId);
+  return version?.kind === "copied" ? copy.basedOn : undefined;
 }
 
 /**
@@ -124,7 +127,7 @@ export async function toSharedDrills(
   drills: Drill[],
   ownerId: string,
   community: CommunityRepository,
-  tools: Pick<ToolRepository, "get">,
+  tools: Pick<ToolRepository, "get" | "current">,
 ): Promise<SharedDrill[]> {
   const unpublished: string[] = [];
   const shared: SharedDrill[] = [];
@@ -220,7 +223,10 @@ export async function shareRoutine(
   {
     community,
     tools,
-  }: { community: CommunityRepository; tools: Pick<ToolRepository, "get"> },
+  }: {
+    community: CommunityRepository;
+    tools: Pick<ToolRepository, "get" | "current">;
+  },
   user: AppUser,
   routine: RoutineRecord,
   note: string | undefined,

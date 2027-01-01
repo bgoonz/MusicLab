@@ -1,3 +1,4 @@
+import { createTally } from "../packages/sdk/src/saving/tally";
 import { readFileSync } from "node:fs";
 import { Chord, Note } from "tonal";
 import { describe, expect, it } from "vitest";
@@ -869,4 +870,56 @@ describe("Ear Trainer: the answer's root", () => {
     );
     expect(feedback.textContent).toBe("Correct: E♭ major.");
   });
+});
+
+it("Ear Trainer, Progressions: a missed one comes back without a routine, also next time", () => {
+  const list = ["One", "Two", "Three", "Four"].map((name) => ({ name }));
+  const FILE = "interval-ear.html";
+  let saved: any;
+  let seed = 1;
+  /** Always the same rolls, spread as chance would. */
+  const roll = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const visit = () => {
+    const scope: Record<string, any> = {
+      lab: standIn({
+        review: [],
+        settings: {},
+        save: (data: unknown) => (saved = data),
+        random: {
+          chance: () => false,
+          pickNew: (all: unknown[]) => all[Math.floor(roll() * all.length)],
+        },
+      }),
+      STYLES: { pop: { list } },
+      MAJOR_KEYS: ["C"],
+      pickStyle: () => "pop",
+      spell: (schema: unknown) => ({ schema, key: "C" }),
+      ...{ upcoming: "", answered: false, current: null },
+      ...{ total: 0, correct: 0, streak: 0, best: 0, sessionBest: 0 },
+      tally: createTally(saved?.tally, {
+        random: roll,
+      }),
+      missed: new Map(),
+      right: new Set(),
+    };
+    const run = runScript(
+      `${["const item =", "const reviewNames =", "const persist =", "function makeItem(", "function answer("].map((head) => cutScript(FILE, head, "function progressionsMode(")).join("\n")} return { makeItem, answer };`,
+      scope,
+    );
+    return { ...run, scope };
+  };
+  const first = visit();
+  for (const schema of [...list, ...list]) {
+    first.scope.current = { schema, key: "C" };
+    first.scope.answered = false;
+    first.answer(schema.name === "Four" ? list[0] : schema, standIn());
+  }
+  const later = visit();
+  const asked = Array.from({ length: 2000 }, () => {
+    later.scope.current = later.makeItem();
+    return later.scope.current.schema.name;
+  });
+  const times = (name: string) => asked.filter((n) => n === name).length;
+  for (const other of ["One", "Two", "Three"])
+    expect(times("Four")).toBeGreaterThan(times(other) * 1.3);
 });

@@ -588,6 +588,16 @@ export interface RhythmHints {
      */
     loose?: number;
   };
+  /**
+   * What a beat tracker heard in the recording: a second opinion on which beat starts a bar and on three beats
+   * to it, never on the beats themselves (`withHeardBars`). `grid`, beats that are known, leaves no room for it.
+   */
+  heard?: HeardBars;
+}
+
+export interface HeardBars {
+  beats: readonly number[];
+  downbeats: readonly number[];
 }
 
 const METERS: { meter: Meter; beats: number; compound: boolean }[] = [
@@ -1218,6 +1228,61 @@ export function choose(found: readonly Hypothesis[]): Hypothesis | undefined {
   return best([...meters.values()])[0];
 }
 
+/** Three beats to the bar. */
+const WALTZ = METERS.find((m) => m.beats === 3)!;
+
+/**
+ * The reading with the tracker's bar lines: the beat a bar starts on, and three beats to the bar where it counts
+ * three and the page counted four. The reading as it is where the tracker counts other beats than the page does, or
+ * its bar lines don't keep to one beat of the page's bar. On its own the tracker is no better than the page (20 of
+ * 23 songs each, 31 December 2026), but it never counted three in a song that isn't.
+ */
+function withHeardBars(
+  best: Hypothesis,
+  { beats, downbeats }: HeardBars,
+  /** The musician chose the meter. */
+  chosen: boolean,
+): Hypothesis {
+  const mine = best.pulse.beats;
+  if (beats.length < 8 || downbeats.length < 4) return best;
+  const from = Math.max(mine[0]!, beats[0]!) - 0.07;
+  const to = Math.min(mine.at(-1)!, beats.at(-1)!) + 0.07;
+  const within = (t: number) => t >= from && t <= to;
+  const shared = mine.filter(within);
+  const theirs = beats.filter(within).length;
+  if (shared.length < 8 || Math.abs(theirs / shared.length - 1) > 0.1)
+    return best;
+  const met = shared.filter(
+    (t) => Math.abs(beats[nearestTo(beats, t)]! - t) < 0.07,
+  ).length;
+  if (met < 0.9 * shared.length) return best;
+  const downs = downbeats.filter(within).map((t) => nearestTo(mine, t));
+  if (downs.length < 4) return best;
+  const threes = downs.filter((b, i) => i && b - downs[i - 1]! === 3).length;
+  const meter =
+    !chosen && best.meter.beats === 4 && threes >= 0.9 * (downs.length - 1)
+      ? WALTZ
+      : best.meter;
+  const votes = new Array<number>(meter.beats).fill(0);
+  for (const b of downs) votes[b % meter.beats]!++;
+  const most = Math.max(...votes);
+  return most >= 0.8 * downs.length
+    ? { ...best, meter, phase: votes.indexOf(most) }
+    : best;
+}
+
+/** Which of `list` (in order) is nearest to `t`. */
+function nearestTo(list: readonly number[], t: number) {
+  let low = 0;
+  let high = list.length - 1;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (list[mid]! <= t) low = mid;
+    else high = mid;
+  }
+  return t - list[low]! <= list[high]! - t ? low : high;
+}
+
 /** The written rhythm of heard notes, or null when there are too few to read. */
 export function findRhythm(
   notes: readonly TranscribedNote[],
@@ -1226,8 +1291,12 @@ export function findRhythm(
   const list = moments(notes);
   if (!list.length || (list.length < 3 && (hints.beats?.length ?? 0) < 5))
     return null;
-  const best = choose(readings(list, hints));
-  if (!best) return null;
+  const chosen = choose(readings(list, hints));
+  if (!chosen) return null;
+  const best =
+    hints.heard && !hints.grid
+      ? withHeardBars(chosen, hints.heard, !!hints.meter)
+      : chosen;
   const { compound, swing, r } = best.pulse;
   const meter = best.meter.meter;
   const perBeat = compound ? TICKS * 1.5 : TICKS;

@@ -35,6 +35,8 @@ describe("createHostedParts", () => {
       /** What the sign-in gives, ask by ask; an Error is a token that couldn't be renewed. */
       idTokens?: (string | Error)[];
       jobs?: Map<string, string>;
+      /** How long the device sleeps during the first wait, in ms. */
+      asleep?: number;
     } = {},
   ) {
     const asked: { path: string; body: unknown }[] = [];
@@ -89,7 +91,8 @@ describe("createHostedParts", () => {
           }
         : {}),
       wait: async (ms) => {
-        clock += ms;
+        clock += ms + (options.asleep ?? 0);
+        options.asleep = 0;
       },
       now: () => clock,
     });
@@ -478,6 +481,17 @@ describe("createHostedParts", () => {
       "couldn't be written down",
     );
     expect(t.sent.filter((s) => s.init.method === "GET")).toHaveLength(1);
+  });
+
+  it("a device that slept past the deadline still asks for the notes", async () => {
+    const t = setup({
+      asleep: NOTES_WAIT_MS + 60_000,
+      // No network yet as it wakes.
+      replies: [Response.error(), json(answer)],
+    });
+    expect((await t.hear(samples, 22_050, range)).parts[0]!.instrument).toBe(
+      "electric_bass",
+    );
   });
 
   it("gives up at the deadline when every ask is refused", async () => {

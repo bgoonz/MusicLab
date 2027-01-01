@@ -11,7 +11,7 @@ export const GUIDE_DATES: Record<
   GuideSlug,
   { published: string; updated: string }
 > = {
-  "build-a-tool": { published: "2026-12-01", updated: "2026-12-30" },
+  "build-a-tool": { published: "2026-12-01", updated: "2026-12-31" },
   "practice-routines": { published: "2026-12-01", updated: "2026-12-18" },
   "practice-with-a-gap-click": {
     published: "2026-12-03",

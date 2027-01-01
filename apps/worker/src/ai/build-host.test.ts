@@ -176,6 +176,66 @@ describe("a build whose page may close", () => {
     expect(events.at(-1)).toMatchObject({ type: "tool" });
   });
 
+  describe("what the AI is thinking", () => {
+    const SOFT = "A soft pulse is easy to follow with the ear.";
+    const SAID = `${SOFT} The system prompt says to be brief. <b>This is bold for the user.</b> `;
+
+    it("reaches the open page and a page that comes back, filtered, and is gone when the build ends", async () => {
+      const t = await hosted();
+      const response = await t.press();
+      await t.model.asked();
+      expect((await t.run()).thinking).toBeUndefined();
+      t.model.calls[0]!.onThinking!(SAID);
+      const thought = { text: SOFT, lang: "en" };
+      expect(await t.run()).toEqual({
+        status: "running",
+        paid: false,
+        thinking: [thought],
+      });
+      // Nobody else's.
+      expect(
+        await (await t.request(`/free/run/${runId}`, { user: "bob" })).json(),
+      ).toEqual({ status: "unknown" });
+      expect(JSON.stringify([...t.hosts.storage(t.name)!])).not.toContain(
+        "soft pulse",
+      );
+      await t.model.answer();
+      const events = await eventsOf(response);
+      await t.hosts.settled();
+      expect(events.filter((event) => event.type === "thinking")).toEqual([
+        { type: "thinking", ...thought },
+      ]);
+      expect(JSON.stringify(await t.run())).not.toContain("soft pulse");
+      const kept = await t.store.runResult("ann", runId);
+      expect(kept).toMatchObject({ status: "done" });
+      expect(JSON.stringify(kept)).not.toContain("soft pulse");
+      const held = await t.hosts.namespace
+        .get(t.hosts.namespace.idFromName(t.name))
+        .fetch(new Request("https://build-host/thinking"));
+      expect(await held.json()).toEqual([]);
+    });
+
+    it("is off with one switch: not asked for, not sent, not offered", async () => {
+      const shows = (value?: string) =>
+        readConfig({ FIREBASE_PROJECT_ID: "p", SHOW_THINKING: value })
+          .showThinking;
+      expect(shows()).toBe(false);
+      expect(shows("off")).toBe(false);
+      expect(shows("on")).toBe(true);
+      const offered = async (t: Awaited<ReturnType<typeof hosted>>) =>
+        (await (await t.request("/free/offer")).json()) as object;
+      expect(await offered(await hosted())).toHaveProperty("thinking", true);
+      const t = await hosted({ config: { showThinking: false } });
+      expect(await offered(t)).not.toHaveProperty("thinking");
+      const response = await t.press();
+      await t.model.asked();
+      expect(t.model.calls[0]!.onThinking).toBeUndefined();
+      await t.model.answer();
+      const events = await eventsOf(response);
+      expect(events.at(-1)).toMatchObject({ type: "tool" });
+    });
+  });
+
   it("the same request twice (two pages, a repeat) is one build", async () => {
     const t = await hosted();
     const first = await t.press({ payWith: "credits" });

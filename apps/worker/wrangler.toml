@@ -22,13 +22,14 @@ command = "pnpm run build"
 # the usual way); NOTES_MONTHLY_MAX = "0" does the same.
 NOTES_URL = "https://bryan-guner--practice-lab-notes-notes-web.us-east.modal.run/transcribe"
 # Its budget (Bryan, 20 December 2026): 2,000 songs a month for everyone, about a cent and a half each (~$30);
-# 200 a day for everyone, 15 per account or browser, 30 per network signed out (apps/worker/src/song-studio/notes.ts).
+# 200 a day for everyone. 4 per account or browser and 8 per network signed out, whole songs whatever NOTES_PARTS says
+# (Bryan, 31 December; 15 and 30 before: docs/rollback.md; apps/worker/src/song-studio/notes.ts).
 # NOTES_PARTS = "1" gives each part of a separated song its own model, and counts every song as eleven; without it, MuScriptor writes them all (docs/rollback.md).
 NOTES_PARTS = "1"
 NOTES_MONTHLY_MAX = "2000"
 NOTES_DAILY_MAX = "200"
-NOTES_PER_DAY = "15"
-NOTES_NETWORK_DAILY = "30"
+NOTES_PER_DAY = "4"
+NOTES_NETWORK_DAILY = "8"
 FIREBASE_PROJECT_ID = "practice-lab-dev-9d0aa3"
 # The last two are the iOS and Android apps (Capacitor). They never buy: /free/checkout refuses them (app.ts).
 APP_ORIGINS = "https://practicelabmusic.com,https://practice-lab-dev-9d0aa3.web.app,https://practice-lab-dev-9d0aa3.firebaseapp.com,capacitor://localhost,https://localhost"
@@ -50,13 +51,10 @@ FREE_ASSISTS = "deepseek/deepseek-v4.1-flash:medium:10"
 # fallback when the pick fails; a fix keeps the model that made the tool. Empty = free AI ignores Auto.
 FREE_AUTO_MODELS = "anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,anthropic/claude-haiku-5.5,deepseek/deepseek-v4.1-flash"
 # Free AI is the owner's own money: $30 a month (Bryan, 20 December; $15 before), shared by every free
-# account (signed-out visitors get none since 8 December). The launch period (until the end of LAUNCH_ENDS, UTC) keeps
-# December's spending so far on one counter, so December is $30 in all; each UTC calendar month after
-# that has its own $30. Keep each of these plus PICTURES_MONTHLY_USD below the free key's (OPENROUTER_API_KEY,
+# account (signed-out visitors get none since 8 December). Each UTC calendar month has its own $30.
+# Keep it plus PICTURES_MONTHLY_USD below the free key's (OPENROUTER_API_KEY,
 # "MusicLab") monthly limit in OpenRouter, now $35 (src/free-caps.test.ts checks it), so people see "budget used up" before OpenRouter refuses. Paid AI uses
 # OPENROUTER_PAID_KEY and isn't affected.
-LAUNCH_CAP_USD = "30"
-LAUNCH_ENDS = "2026-12-31"
 MONTHLY_CAP_USD = "30"
 # The monthly pool of free builds for anyone, signed in or not, on the Claude plan's API credits (Bryan, 30 December;
 # docs/plans/ai-and-money/monthly-build-pool.md). It runs only with "true", the day of the month the credits renew (1 to 31) and the
@@ -93,7 +91,7 @@ HELP_DAILY_MAX = "60"
 # Drawn pictures of the tools people build (src/pictures/picture.ts): a text model checks the words and picks what to draw,
 # then Recraft draws it like the template cards, about $0.06 in all. A tool built with credits pays for its picture in
 # credits (the paid key); the rest are the owners', on the free key, up to this much a month (Bryan, 19 December: $4).
-# Keep it plus MONTHLY_CAP_USD and LAUNCH_CAP_USD at or under the free key's $35 limit. "0" turns pictures off.
+# Keep it plus MONTHLY_CAP_USD at or under the free key's $35 limit. "0" turns pictures off.
 PICTURES_MONTHLY_USD = "4"
 PICTURES_PER_DAY = "5"
 # The admin chat (staff only, on the admin page): questions about the site, answered from the repo's docs

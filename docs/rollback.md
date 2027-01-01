@@ -63,6 +63,10 @@ variable in the Cloudflare dashboard, then the same line soon). Opus 5.5 writes 
 `NOTES_PARTS` in the Cloudflare dashboard (Workers & Pages → the Worker → Settings → Variables) and land the same line soon. New songs are then written by MuScriptor alone, as before
 31 December, and the free budget counts 2,000 songs a month again. A page already open asks the old way after a reload; until then the service still answers it. No data to undo.
 
+<a id="notes-per-person"></a>**Song Studio, songs written apart per person: back to 15 a day, and 30 for a signed-out network.** Set `NOTES_PER_DAY = "15"` and `NOTES_NETWORK_DAILY = "30"` in
+`apps/worker/wrangler.toml` and land part worker; in a hurry, the same two variables in the Cloudflare dashboard, then the same lines soon. Bryan lowered them to 4 and 8 on 31 December, because one person could use up everyone's 18 songs a
+day. The code reads the number for its message, so no text changes. No data to undo.
+
 **Song Studio's notes service itself (Modal, `practice-lab-notes`).** Only if today's notes break too, and only after the switch above is off: the old service doesn't know the six parts. The version
 with the models is v3 (31 December, 17:12 UTC, `e6db4d70`), also the one to go back to from the version that keeps finished notes 10 minutes (the app then can't fetch them again, and says so); the one before is **v2**, commit `f171c4d` (20 December). Modal's own rollback button isn't in our plan, so deploy that commit from a clean worktree:
 
@@ -93,6 +97,7 @@ updated stays updated after a rollback, and that's harmless.
 
 | When (UTC) | What | Part | New live | Roll back to | Data or coupling notes |
 |---|---|---|---|---|---|
+| 31 Dec 23:19 UTC | Song Studio: bar lines from the notes service where it agrees with ours, and the key signature with the fewest accidentals; Bug hunt round 11: Space stops the beat again, changes made on bad Wi-Fi are sent again, and more room at the start of Chord Play-Along | sandbox, worker, app | `fc8f4a23` + this row | sandbox `c1b1df1e`, worker `c1b1df1e`, app `c1b1df1e` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 31 Dec 22:43 UTC | AI builds finish after the page is closed, our free budget finishes a tool whose credits run out, and Auto may choose Opus 5.6 | sandbox, worker, app | `83b236d2` + this row | sandbox `27b502db`, worker `27b502db`, app `27b502db` | Bryan: Yes, it can actually go live switched on. / Yes, that can go into the terms. Do whatever you got to do to keep it moving. |
 | 31 Dec 21:49 UTC | Song Studio finishes while you're away, with named staffs and your separated songs in Settings; bug hunt round 10 with the privacy corrections; a clearer message when Google's check turns a browser away | sandbox, worker, app | `7292cf76` + this row | sandbox `c310c7d5`, worker `b85618a8`, app `b85618a8` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |
 | 31 Dec 20:41 UTC | A guide for each tool, with the tool on the page | worker, app | `141c48b8` + this row | worker `c310c7d5`, app `c310c7d5` | Roll back with `node scripts/deploy.mjs <part> --rollback "<reason>"` from a checkout of the old commit, the app first. |

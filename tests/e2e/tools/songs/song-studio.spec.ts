@@ -546,6 +546,40 @@ test("MuScriptor and a separated song: each part written with its own instrument
 
 // Bryan, 30 December 2026: "if the guitar was loud in the recording at a certain point, it should be loud in the
 // playback of the notes". The model gives no loudness; each note's is measured in its own separated part.
+// The notes service hears beats and bar lines too: where its beats are the page's, its bar lines are taken (31 December 2026).
+test("the bar lines the notes service hears are the page's; a song moved by hand before that stays where it was put", async ({ page }) => {
+  test.setTimeout(300_000);
+  let first = 0;
+  await standInModel(page, 32, undefined, () => ({ downbeats: Array.from({ length: 7 }, (_, i) => 0.5 + (first + i * 4) * 0.5) }));
+  await page.goto("/templates/song-studio/edit");
+  await expect(status(page)).toHaveText("running");
+  const frame = toolFrame(page);
+  const body = frame.locator("body");
+  /** The beat of the recording (from 0) that bars start on, in fours. */
+  const starts = async () => (((Math.round((Number(await body.evaluate("barTimes[2]")) - 0.5) / 0.5) % 4) + 4) % 4);
+  await frame.getByRole("button", { name: "Open a song" }).press("Enter");
+  await page.getByTestId("media-panel-file").setInputFiles(song());
+  const asks = frame.getByRole("dialog", { name: "What's playing in this song?" });
+  for (const name of ["Piano", "Bass guitar", "Drums"]) await setTick(asks.getByRole("checkbox", { name, exact: true }), true);
+  first = 2;
+  await asks.getByRole("button", { name: "Write it down" }).press("Enter");
+  await expect(frame.locator("#status")).toContainText("Written down by MuScriptor", { timeout: 200_000 });
+  await expect(frame.locator("#meter")).toHaveText("4/4");
+  expect(await starts()).toBe(2);
+  // As the page read them itself, moved by two by hand and kept, before the service's bar lines had a say.
+  await body.evaluate("fix = { ...fix, listened: false }; relayout()");
+  const own = await starts();
+  await body.evaluate("delete saved.songs[current].fix.listened; saved.songs[current].fix.shift = 2; recall(); relayout()");
+  expect(await starts()).toBe((own + 2) % 4);
+  // Moved now, from the service's.
+  await body.evaluate("refit({ ...NO_FIX })");
+  expect(await starts()).toBe(2);
+  await body.evaluate("refit({ shift: 1 })");
+  expect(await starts()).toBe(3);
+  await body.evaluate("recall(); relayout()");
+  expect(await starts()).toBe(3);
+});
+
 test("a separated song's notes play as loud as each part was, at each moment", async ({ page }) => {
   test.setTimeout(300_000);
   await standInModel(page);

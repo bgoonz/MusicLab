@@ -99,6 +99,8 @@ export interface RunResultRow {
   paid: number;
   chargedMicro: number | null;
   cancel: number;
+  /** 1 for a build that runs in a Durable Object of its own (build-host.ts). */
+  kept: number;
 }
 
 /** Cancels kept for runs that haven't started yet, per account (each is one small row for a day). */
@@ -401,7 +403,7 @@ export class FreeStore {
   async runResult(uid: string, runId: string): Promise<RunResultRow | null> {
     return this.db
       .prepare(
-        "SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel, seen_at AS seenAt FROM run_results WHERE uid = ? AND run_id = ?",
+        "SELECT status, started_at AS startedAt, finished_at AS finishedAt, result, error, error_code AS errorCode, paid, charged_micro AS chargedMicro, cancel, seen_at AS seenAt, keep IS NOT NULL AS kept FROM run_results WHERE uid = ? AND run_id = ?",
       )
       .bind(uid, runId)
       .first<RunResultRow>();

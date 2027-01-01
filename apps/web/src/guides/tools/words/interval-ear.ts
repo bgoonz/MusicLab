@@ -140,7 +140,7 @@ export default {
     },
     {
       q: "Do the sounds I miss come back?",
-      a: "In Intervals, Chords and Scales, yes: the ones you miss are asked more often, also when you return another day. Progressions are picked at random. Inside a [practice routine](/guides/practice-routines), missed items from earlier sessions return in all four.",
+      a: "Yes, in all four: the ones you miss are asked more often, also when you return another day. Inside a [practice routine](/guides/practice-routines), items you missed in earlier sessions come back too.",
     },
     {
       q: "Do I need perfect pitch?",
@@ -162,6 +162,6 @@ export default {
     "A progression is stored as Roman numerals, such as ii7, V7 and Imaj7. For each question the tool picks a key, turns the numerals into chords and gives them to `lab.band`, which plays drums, bass and a chord instrument in the chosen style. All progressions in a style share one band and one tempo, so only the harmony gives the answer away.",
     "Classical is written out in four voices, so each voice moves properly to the next chord. `lab.clock` times both, and `lab.clock.setRange` makes the bars loop.",
     { h2: "What comes next: `lab.tally`" },
-    "For each interval, chord and scale, the tool saves the last 20 answers. One you always miss is about four times as likely to be asked as one you always get right, and the same one isn't asked twice in a row. After a miss, `lab.theory.hint` says what separates the two sounds, such as a third that is a half step lower.",
+    "For each interval, chord, scale and progression, the tool saves the last 20 answers. One you always miss is about four times as likely to be asked as one you always get right, and the same one isn't asked twice in a row. After a miss, `lab.theory.hint` says what separates the two sounds, such as a third that is a half step lower.",
   ],
 } satisfies ToolGuide;

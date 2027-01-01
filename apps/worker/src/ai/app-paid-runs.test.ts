@@ -1299,7 +1299,7 @@ describe("paid hold decisions (Bryan, 7 December; docs/features/credits.md)", ()
   it("still counts the whole reservation against the free budget when a free call's cost is unknown", async () => {
     const t = setup({ chat: answering(undefined) });
     await t.build("ann");
-    const budget = await t.store.budget("launch");
+    const budget = await t.store.budget("2026-12");
     expect(budget.spentMicro).toBe(1_000_000);
   });
 });

@@ -26,6 +26,7 @@ import { recentAdminLog, type AdminLogEntry } from "./audit-log";
 import {
   attentionItems,
   daysUntil,
+  cardUsd,
   DROPBOX_PEOPLE,
   unreadText,
   usd,
@@ -236,6 +237,8 @@ export function HomeView({
   now: number;
 }) {
   const reports = typeof overview === "object" ? overview?.reports : null;
+  const creditsPerUsd =
+    typeof overview === "object" ? overview?.creditsPerUsd : undefined;
   const tone = { danger: "bad", warning: "warn", info: "accent" } as const;
   return (
     <>
@@ -314,7 +317,16 @@ export function HomeView({
           {reports && (
             <Tile
               label="Credit people hold"
-              value={usd(reports.outstandingMicro)}
+              value={
+                creditsPerUsd
+                  ? cardUsd(reports.outstandingMicro, creditsPerUsd)
+                  : usd(reports.outstandingMicro)
+              }
+              note={
+                creditsPerUsd
+                  ? "At pack prices, given credit included"
+                  : "As AI spend"
+              }
             />
           )}
           {reports?.dropbox && (

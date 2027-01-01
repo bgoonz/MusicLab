@@ -6,9 +6,22 @@ import {
 } from "@practice-lab/protocol";
 import { t } from "../../../i18n";
 import { holdPage } from "../../../services/tools/tool-busy";
-import { CANCELLED_MESSAGE } from "../../chord-chart/chord-analysis";
+import { appToken } from "../../../services/sign-in/app-token";
+import {
+  CANCELLED_MESSAGE,
+  findingChords,
+} from "../../chord-chart/chord-analysis";
+import {
+  NOTES_WAIT_MS,
+  notesAreOffered,
+  notesOfferedNow,
+} from "../../transcription/hosted-parts";
 import type { StemReader } from "../../transcription/media-transcribe";
-import { STOPPED_MESSAGE, monoSamples } from "../../transcription/transcribe";
+import {
+  STOPPED_MESSAGE,
+  hearingSong,
+  monoSamples,
+} from "../../transcription/transcribe";
 import { mediaMarkerKey } from "../markers/markerStore";
 import { loadStems, separationOf, stemSamples, type StemSet } from "../stems/stems";
 import { createEars, type Ears, type OpenSong } from "./ears";
@@ -236,6 +249,20 @@ export function createSongFrame(
       void dropSong(done.kept.key);
     }
   };
+  /** The app goes on with the song, when there is something left to do. */
+  const handOver = () => {
+    const left = work;
+    if (
+      !left ||
+      !fronts.has(me) ||
+      !(left.kept.plan.write || separationOf(left.kept.key))
+    )
+      return;
+    left.front = null;
+    left.kept.told = false;
+    left.kept.at = Date.now();
+    void goOn(left, env.idToken);
+  };
   const letGo = () => {
     const was = work;
     work = null;
@@ -291,6 +318,8 @@ export function createSongFrame(
     carryOn(plan) {
       const key = keyNow();
       if (work && work.kept.key !== key) {
+        // One the app had gone on with before: they were told they would hear when it is ready.
+        if (work.kept.left) handOver();
         settle();
         letGo();
       }
@@ -362,17 +391,7 @@ export function createSongFrame(
         : undefined;
     },
     leave() {
-      const left = work;
-      const more =
-        left &&
-        fronts.has(me) &&
-        (left.kept.plan.write || separationOf(left.kept.key));
-      if (left && more) {
-        left.front = null;
-        left.kept.told = false;
-        left.kept.at = Date.now();
-        void goOn(left, env.idToken);
-      }
+      handOver();
       this.end();
     },
     end() {
@@ -401,10 +420,17 @@ const wasStopped = (error: unknown) =>
 const STOPS_MOST = 10;
 
 let hearing = false;
-/** Listening on this device, one song at a time and never while another song on the page is being worked on. */
+/**
+ * Listening on this device, one song at a time, and never while another song on the page is being worked on or another
+ * tool listens: starting would stop it.
+ */
 async function inTurn<T>(work: Work, hear: () => Promise<T>): Promise<T> {
   for (let stops = 0; ; stops++) {
-    while (!work.front && (hearing || fronts.size)) await pause(500);
+    while (
+      !work.front &&
+      (hearing || fronts.size || findingChords() || hearingSong())
+    )
+      await pause(500);
     hearing = true;
     try {
       return await hear();
@@ -495,6 +521,19 @@ const OPENED = "Opened again.";
 const words = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
+/**
+ * What the note service takes, known before a job it has is asked after: a job is found by what was asked for, and asked
+ * otherwise the song would be sent and counted again. As long as the notes are to be had, and no longer.
+ */
+async function offerKnown(work: Work) {
+  const until = Date.now() + NOTES_WAIT_MS;
+  while (!work.front && Date.now() < until) {
+    await notesAreOffered();
+    if (notesOfferedNow() !== null) return;
+    await pause(5000);
+  }
+}
+
 async function finish(
   work: Work,
   failed: (why: string) => void,
@@ -512,6 +551,7 @@ async function finish(
   if (trouble && (kept.plan.written || !kept.plan.write))
     return failed(trouble);
   if (kept.plan.write) {
+    if (Object.keys(kept.jobs).length) await offerKnown(work);
     const read = parts
       ? stemSamples(parts, async (blob) =>
           monoSamples(await blob.arrayBuffer()),
@@ -614,7 +654,7 @@ export function resumeSongs(): Promise<void> {
         if (!(await lock(work))) continue;
         works.set(kept.key, work);
         if (jobs) {
-          void goOn(work, () => Promise.resolve(null));
+          void goOn(work, appToken);
           continue;
         }
         if (kept.left) {

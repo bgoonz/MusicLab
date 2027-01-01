@@ -1,3 +1,4 @@
+import { leaveRow } from "../../app/interaction/keep-place";
 import { backToRow } from "../../app/interaction/motion";
 import {
   composing,
@@ -165,9 +166,14 @@ export function TakesPanel({
                 <Button
                   size="sm"
                   variant="danger"
-                  onClick={run(async () => {
-                    if (await onDelete(take)) await host.remove(take.id);
-                  })}
+                  onClick={(event) => {
+                    const leave = leaveRow(event.currentTarget);
+                    run(async () => {
+                      if (!(await onDelete(take))) return;
+                      await host.remove(take.id);
+                      leave();
+                    })();
+                  }}
                   aria-label={t("Delete {name}", { name: take.name })}
                 >
                   {t("Delete")}

@@ -122,7 +122,11 @@ interface AiContextValue {
   /** How a fix for a tool's errors runs: free fixes can be left when the free builds are gone. */
   fixSource: ToolSource;
   /** The generator for building tools, or fixing one, which can use the free allowance; null when nothing can. */
-  toolGenerator: (kind?: "build" | "fix") => ToolGenerator | null;
+  /** `free`: a fix our free budget owes, whoever pays for the rest; the Worker decides whether there is room. */
+  toolGenerator: (
+    kind?: "build" | "fix",
+    free?: boolean,
+  ) => ToolGenerator | null;
   /**
    * Where a request sent earlier is looked up, whoever pays now and whatever the balance (its own hold
    * can take the balance below what a new request needs); null when it can't be from here.
@@ -526,7 +530,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
             : null,
       toolSource,
       fixSource,
-      toolGenerator: (kind = "build") => forKind(kind),
+      toolGenerator: (kind = "build", owed = false) =>
+        owed ? paying(hosted(), "free") : forKind(kind),
       runLookup,
       free,
       freeOffer,

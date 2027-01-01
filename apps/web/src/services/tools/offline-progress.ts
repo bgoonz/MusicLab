@@ -203,7 +203,10 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
     return [...ids];
   }
 
-  async load(toolId: string): Promise<unknown | null> {
+  async load(
+    toolId: string,
+    { within }: { within?: number } = {},
+  ): Promise<unknown | null> {
     let local = this.#read(toolId);
     // One that waited goes first, so the tool opens on what comes of it and another device's progress.
     if (local?.pending && this.#waited(local) && !offline()) {
@@ -238,16 +241,35 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
       return opened(data);
     };
     // With no copy on the device there's nothing to fall back to, so wait for the account however long
-    // it takes (Firestore answers from its own cache when offline).
-    if (!local)
+    // it takes (Firestore answers from its own cache when offline), or as long as a tool waits.
+    if (!local) {
+      // Saved while the account was asked: what the tool has is that, and its save is joined with what the account has.
+      // An empty copy is no save: the same tool, opened just before, gave up waiting and left it.
+      const savedMeanwhile = () => {
+        const kept = this.#read(toolId);
+        return (
+          Boolean(kept?.pending || (kept && kept.data !== null)) &&
+          this.#view.has(toolId)
+        );
+      };
+      this.#unsure.add(toolId);
       try {
-        return answered(await remote);
+        const answer = await (within ? withTimeout(remote, within) : remote);
+        if (savedMeanwhile()) return this.#view.get(toolId);
+        return answered(answer);
       } catch (error) {
-        if (isSetup(toolId) || !outOfReach(error)) throw error;
+        remote.catch(() => {});
+        if (
+          isSetup(toolId) ||
+          !(error instanceof TimedOut || outOfReach(error))
+        )
+          throw error;
+        if (savedMeanwhile()) return this.#view.get(toolId);
         // The tool starts afresh, and what it saves is joined with what the account turns out to have.
         keep(null, null);
         return opened(null);
       }
+    }
     try {
       return answered(await withTimeout(remote, this.#loadTimeoutMs));
     } catch {
@@ -298,7 +320,8 @@ export class OfflineFirstProgressRepository implements ProgressRepository {
       data,
       pending: "save",
       at: this.#stamp(toolId),
-      seen: before?.seen,
+      // No copy here and no answer from the account yet: whatever is there is news.
+      seen: before ? before.seen : this.#unsure.has(toolId) ? null : undefined,
       base: baseOf(before),
       unsure: this.#unsure.has(toolId) || before?.unsure,
     });
@@ -488,9 +511,11 @@ function rebased(
   return bestOfBoth(other, mine, toolId, true, base);
 }
 
+class TimedOut extends Error {}
+
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("timed out")), ms);
+    const timer = setTimeout(() => reject(new TimedOut()), ms);
     promise.then(
       (value) => {
         clearTimeout(timer);

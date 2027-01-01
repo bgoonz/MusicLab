@@ -29,6 +29,8 @@ Lesson cleanup (`POST /free/lesson`, `digestLesson`) and the planner (`POST /fre
 
 A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:id/cancel` stops it. The Workshop can leave and come back (`services/ai/builds/run-recovery.ts`): the Worker keeps the run, and the page reconnects. One account has one busy run (`free_users.busy_run`).
 
+`thinking` events carry what the model is thinking, filtered by `packages/generator/src/thinking.ts` and never kept ([how](../plans/ai-and-money/live-thinking.md)).
+
 ## The prompt
 
 `packages/generator/src/prompt/prompt-variants.ts` selects the shape. The default is `lean-v1` (`lean-prompt.ts`): a cached prefix with the core of `REFERENCE.md` and the standing instructions, then the sections and the two or three examples that match this request. The earlier variants are still in the code.
@@ -77,7 +79,7 @@ Own-key requests go to OpenRouter from the browser. They do not appear in D1. Th
 
 Signed-in accounts get a lifetime free allowance: a small number of tool builds, a few repairs on each, and a separate pool of cheaper assists for lessons and the planner. The numbers are Worker vars (`FREE_TIERS`, `FREE_REPAIRS_PER_BUILD`, `FREE_ASSISTS`), not constants in the React app. After the allowance, a build needs credits or the musician's key.
 
-The shared pool Practice Lab pays for is capped (`LAUNCH_CAP_USD`, then `MONTHLY_CAP_USD`). That cap is not per person. When it is exhausted, new people cannot start a free build until it refills. The paid key is a different OpenRouter key, with its own balance.
+The shared pool Practice Lab pays for is capped each UTC month (`MONTHLY_CAP_USD`). That cap is not per person. When it is exhausted, new people cannot start a free build until it refills. The paid key is a different OpenRouter key, with its own balance.
 
 `store.ts` takes a slot with a conditional update: the row must show remaining builds, remaining repairs, and no other busy run. A second request sees zero rows changed and is refused. Budget is reserved the same way (`spent + reserved + this ≤ cap`). Runs that never finish are reclaimed after a timeout and charged their reservation.
 

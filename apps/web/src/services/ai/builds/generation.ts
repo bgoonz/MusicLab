@@ -29,6 +29,8 @@ export interface GenerateOptions {
   replace?: boolean;
   /** The app's id for this request: the Worker keeps its result, so a broken stream can be recovered. */
   runId?: string;
+  /** Say what the AI is thinking (the Worker's switch, FreeOffer.thinking). A request to the Worker needn't ask. */
+  thinking?: boolean;
   /** Free AI couldn't pay, so the musician's own key does: the Worker never has this request (free-then-key.ts). */
   onOwnKey?: () => void;
 }
@@ -88,8 +90,8 @@ export function browserGenerator(apiKey: string): ToolGenerator {
     }));
   return {
     kind: "browser",
-    generate: async (request, onEvent, signal) =>
-      (await get()).generate(request, onEvent, signal),
+    generate: async (request, onEvent, signal, options) =>
+      (await get()).generate(request, onEvent, signal, options),
     digestLesson: async (request, onEvent, signal) =>
       (await get()).digestLesson(request, onEvent, signal),
     plan: async (request, onEvent, signal) =>

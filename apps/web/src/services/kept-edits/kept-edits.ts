@@ -203,6 +203,11 @@ export abstract class RecordsWithEdits<
       .finally(() => this.#waiting.delete(id));
   }
 
+  /** Whether an edit is still kept here. */
+  get hasKept(): boolean {
+    return Object.keys(this.#all()).length > 0;
+  }
+
   /** Send what is waiting. */
   async flush() {
     for (const id of Object.keys(this.#all()))
