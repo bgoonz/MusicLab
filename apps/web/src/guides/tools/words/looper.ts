@@ -113,7 +113,7 @@ export default {
       items: [
         {
           name: "Count in one bar",
-          text: "On for the first loop and each overdub. Choose before you record.",
+          text: "On for the first loop and each overdub. Turn it on or off between layers.",
           settings: ["countIn"],
         },
         {

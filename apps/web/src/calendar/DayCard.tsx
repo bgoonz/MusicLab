@@ -234,8 +234,9 @@ export function DayCard({
                   </li>
                 );
               }
-              const title = routine?.title ?? "Deleted routine";
               const session = doneBy[index];
+              const title =
+                routine?.title ?? session?.routineTitle ?? "Deleted routine";
               const done = Boolean(session);
               return (
                 <li

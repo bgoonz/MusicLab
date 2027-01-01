@@ -90,7 +90,9 @@ export function AgendaView({
                     <li key={`${slot.routineId}-${index}`}>
                       {doneBy[index] && <span aria-label="Done">✓ </span>}
                       <strong>
-                        {routine?.title ?? "Routine no longer available"}
+                        {routine?.title ??
+                          doneBy[index]?.routineTitle ??
+                          "Routine no longer available"}
                       </strong>
                       {routine && (
                         <span className={c("muted small")}>

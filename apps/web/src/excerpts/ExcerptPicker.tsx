@@ -200,6 +200,10 @@ export function ExcerptPicker({
         const score = await readScoreFile(file);
         const part = score.parts[0]!;
         const bars = part.measures.length;
+        if (score.parts.length === 1 && !part.notes.length)
+          throw new Error(
+            "This file has no notes with a pitch to play (drum parts are left out).",
+          );
         const passage = newPassage(score, file.name);
         if (
           score.parts.length === 1 &&

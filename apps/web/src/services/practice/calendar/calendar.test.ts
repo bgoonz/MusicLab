@@ -124,6 +124,13 @@ describe("planner proposals", () => {
       s,
       today,
     );
+    expect(
+      await applyPlannerAction(
+        { type: "rest", date: "2026-11-20", rest: true },
+        s,
+        today,
+      ),
+    ).toMatchObject({ ok: false });
     const w49 = await s.calendar.get("2026-W49");
     const w50 = await s.calendar.get("2026-W50");
     expect(w49?.days.wed.slots).toEqual([]);

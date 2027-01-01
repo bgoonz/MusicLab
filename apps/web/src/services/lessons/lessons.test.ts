@@ -264,6 +264,43 @@ describe("a lesson open in two places", () => {
     expect(patch).toHaveBeenCalledWith(opened.id, { notes: "New" });
   });
 
+  it("keeps a change on the device when nothing answers, and makes it only once if it arrives after all", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const { lessons, opened } = await start();
+      const edit = vi.fn(async (_from: LessonRecord, to: LessonRecord) => to);
+      Object.assign(lessons, { edit });
+      let n = 0;
+      const addItem = (lesson: LessonRecord) => ({
+        ...lesson,
+        plan: [...lesson.plan, { ...lesson.plan[0]!, id: `new-${++n}` }],
+      });
+      // The step reached the account; its answer never came.
+      vi.spyOn(lessons, "update").mockImplementation((_id, change) => {
+        change(opened);
+        return new Promise(() => {});
+      });
+      const landed = changeLesson(lessons, opened, addItem);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect((await landed).plan.at(-1)?.id).toBe("new-1");
+      expect(n).toBe(1);
+      expect(edit).toHaveBeenCalledWith(opened, await landed);
+
+      // It hung before it began: it isn't begun later.
+      let begin = (): unknown => undefined;
+      vi.spyOn(lessons, "update").mockImplementation((_id, change) => {
+        begin = () => change(opened);
+        return new Promise(() => {});
+      });
+      const hung = changeLesson(lessons, opened, addItem);
+      await vi.advanceTimersByTimeAsync(4_000);
+      expect((await hung).plan.at(-1)?.id).toBe("new-2");
+      expect(begin).toThrow("No answer in time.");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("Edit saves what was edited and keeps the rest of the plan as it is now", async () => {
     const { opened } = await start();
     const [first, second] = opened.plan;

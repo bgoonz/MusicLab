@@ -555,6 +555,11 @@ export class TakeHost {
     return listening;
   }
 
+  /** The microphone is being opened for a take, which the state says nothing of yet. */
+  get starting(): boolean {
+    return this.#starting;
+  }
+
   /** Stop recording (resolves to the new take) or playing. */
   async stop(reason?: string): Promise<TakeSummary | null> {
     const listening = this.#listening;

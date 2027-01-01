@@ -247,8 +247,13 @@ interface ToolFrameProps {
    * video player it opened), or everything stopped. "start" can repeat (each sound); "stop" follows only
    * a clock, listening or player that was running. A "start" for a sound carries `"sound"` as its
    * second argument: those repeat while sounds go on and are never followed by a "stop".
+   * `held`: a drone that goes on, which needs nobody there.
    */
-  onActivity?: (change: "start" | "stop", source?: "sound") => void;
+  onActivity?: (
+    change: "start" | "stop",
+    source?: "sound",
+    held?: boolean,
+  ) => void;
   /**
    * Given, the frame asks the tool for a picture of its page a moment after it starts (the card image
    * of a tool built with AI) and hands it over as a JPEG data: URL. Nothing happens if it can't be drawn.
@@ -327,6 +332,8 @@ const SHRINK_SETTLE_MS = 400;
 const RECENT_SOUND_MS = 30_000;
 /** How long after the phone stops a tool a sound it reported before may still arrive (it reports one a second). */
 const LATE_SOUND_MS = 1_500;
+/** The screen stays on this long (ms) after a sound: exercises played note by note have no clock that keeps it on. */
+const SOUND_AWAKE_MS = 60_000;
 /**
  * Shown while the browser asks for the microphone (Apple report fix 8): why, and what stays private.
  * This note is the whole explanation: there is no separate "Allow microphone" screen before the
@@ -522,12 +529,38 @@ function RunningFrame({
       awake.current = null;
     };
   }, []);
+  /** The same for a tool that only makes sounds: on from each one until a while after the last. */
+  const soundAwake = useRef<{
+    on(): void;
+    off(): void;
+  }>({ on() {}, off() {} });
+  useEffect(() => {
+    const screen = createScreenAwake();
+    let over: number | undefined;
+    const off = () => {
+      window.clearTimeout(over);
+      screen.set(false);
+    };
+    soundAwake.current = {
+      on() {
+        window.clearTimeout(over);
+        screen.set(true);
+        over = window.setTimeout(off, SOUND_AWAKE_MS);
+      },
+      off,
+    };
+    return () => {
+      off();
+      screen.dispose();
+    };
+  }, []);
   /** Record whether one source is playing, and report when the tool as a whole starts or stops. */
   const setPlaying = useCallback((source: keyof Playing, active: boolean) => {
     const before = Object.values(playing.current).some(Boolean);
     playing.current = { ...playing.current, [source]: active };
     const now = Object.values(playing.current).some(Boolean);
     if (now !== before) awake.current?.set(now);
+    if (source === "clock" && !active) soundAwake.current.off();
     // Something starts again after the phone stopped it: the note has done its job.
     if (active) setInterrupted(null);
     if (now && !before) latest.current.onActivity?.("start");
@@ -537,6 +570,7 @@ function RunningFrame({
     const before = Object.values(playing.current).some(Boolean);
     playing.current = { ...NOTHING_PLAYING };
     awake.current?.set(false);
+    soundAwake.current.off();
     if (before) latest.current.onActivity?.("stop");
   }, []);
   const [generation, setGeneration] = useState(0);
@@ -1186,9 +1220,10 @@ function RunningFrame({
           if (event.source === "sound") {
             const now = performance.now();
             lastSound.current = now;
+            soundAwake.current.on();
             if (now - interruptedAt.current > LATE_SOUND_MS)
               setInterrupted(null);
-            latest.current.onActivity?.("start", "sound");
+            latest.current.onActivity?.("start", "sound", event.held);
           } else {
             // Stopped: its last notes don't count as sounding any more.
             if (event.source === "clock" && !event.active)
@@ -1425,10 +1460,12 @@ function RunningFrame({
         performance.now() - lastSound.current < RECENT_SOUND_MS) ||
       looperBusy ||
       !["empty", "stopped"].includes(looperState.status) ||
+      takeHost?.starting ||
       takesState.status !== "idle";
     controller.current?.interrupt();
     if (listening.microphone) controller.current?.stopInput("microphone");
-    if (takeHost && takesState.status !== "idle") void takeHost.stop();
+    if (takeHost && (takeHost.starting || takesState.status !== "idle"))
+      void takeHost.stop();
     if (playing.current.media) sendMedia({ action: "pause" });
     stopOwnRecording.current();
     if (playing.current.video) sendVideo({ action: "pause" });
@@ -1505,7 +1542,9 @@ function RunningFrame({
       (lastSound.current !== null &&
         performance.now() - lastSound.current < RECENT_SOUND_MS);
     const taking =
-      takesState.status === "waiting" || takesState.status === "recording";
+      takeHost?.starting ||
+      takesState.status === "waiting" ||
+      takesState.status === "recording";
     if (!(listening.microphone && sounding) && !taking) return false;
     return stopForPhone.current();
   };
@@ -1536,9 +1575,10 @@ function RunningFrame({
   useEffect(() => {
     const taking =
       takesState.status === "waiting" || takesState.status === "recording";
-    if (!takeHost || !taking || !(isAppleMobile() || isAndroid())) return;
+    if (!takeHost || !(isAppleMobile() || isAndroid())) return;
     const changed = () => {
       if (document.visibilityState !== "hidden") return;
+      if (!taking && !takeHost.starting) return;
       void takeHost.stop();
       setInterrupted(LEFT_SCREEN_NOTE);
     };

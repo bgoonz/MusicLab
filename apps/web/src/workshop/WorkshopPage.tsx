@@ -47,7 +47,7 @@ import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader, type Crumb } from "../ui";
 import styles from "./WorkshopPage.module.css";
 import {
-  collectableBuilds,
+  buildUnderWay,
   useWorkshopPresence,
 } from "../services/ai/builds/build-history";
 import { loadPausedBuild } from "../services/ai/builds/paused-build";
@@ -111,7 +111,7 @@ export function WorkshopPage() {
       typedBeforePaying("/new") ||
       loadPausedBuild(user.id, "/new") ||
       loadUnsavedBuilds(user.id, "/new").length ||
-      collectableBuilds(user.id).length
+      buildUnderWay(user.id)
     );
   };
   const [gate, setGate] = useState(() => ({

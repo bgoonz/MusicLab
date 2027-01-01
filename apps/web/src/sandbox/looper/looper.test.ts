@@ -2560,6 +2560,16 @@ describe("the app's looper", () => {
       channel: 0,
       channels: 0,
     });
+    // One not named is the default microphone.
+    await host.handle({ action: "input", source: "microphone" }, false);
+    expect(host.state.input).toMatchObject({
+      deviceId: "",
+      label: "Microphone",
+    });
+    await host.handle(
+      { action: "input", source: "microphone", deviceId: "iface" },
+      false,
+    );
     await host.handle({ action: "record", bars: 1, bpm: 240 }, true);
     expect(chosen).toMatchObject({ kind: "mic", deviceId: "iface" });
     advance(1_400);
