@@ -32,13 +32,31 @@ vi.mock("react-router", async (original) => ({
 }));
 
 import { notifyPaidLimit } from "../../services/credits/paid-limit";
+import { RefundRefused } from "../../services/credits/refund-outcome";
 import { PaidLimitNotice } from "./PaidLimitNotice";
 
 const bought = { id: "e1", kind: "purchase", amountMicro: 5_000_000 };
 const before = { history: [bought] };
-const after = {
-  history: [{ id: "e2", kind: "refund", amountMicro: -5_000_000 }, bought],
+const made = {
+  ...bought,
+  id: "e2",
+  kind: "refund",
+  amountMicro: -5_000_000,
+  ref: "pi_1:500:auto-1",
 };
+const undone = {
+  ...made,
+  id: "e3",
+  amountMicro: 5_000_000,
+  ref: "pi_1:500:auto-1:undo",
+};
+const setAside = {
+  ...made,
+  id: "e4",
+  kind: "adjustment",
+  ref: "refund-request:r1",
+};
+const since = (...added: object[]) => ({ history: [...added, bought] });
 
 vi.stubGlobal("window", new EventTarget());
 beforeEach(() => {
@@ -66,6 +84,10 @@ async function pressRefund() {
   return {
     said: text("data-testid", "paid-limit-refunded"),
     failed: text("role", "alert"),
+    canAskAgain: !find(
+      notice.result,
+      (e) => e.props["data-testid"] === "paid-limit-refund",
+    )!.props.disabled,
   };
 }
 
@@ -74,31 +96,68 @@ it("says there is nothing bought to refund, instead of a failure", async () => {
   expect(await pressRefund()).toEqual({
     said: "You don't have any unused purchased credits to refund.",
     failed: undefined,
+    canAskAgain: false,
   });
 });
 
 it("says it couldn't when the refund failed, or without a sign-in to ask with", async () => {
-  mocks.refund.mockRejectedValue(new Error("HTTP 500"));
+  mocks.refund.mockRejectedValue(new RefundRefused("HTTP 429"));
   expect((await pressRefund()).failed).toContain("Couldn't refund right now.");
   mocks.token = null;
   expect((await pressRefund()).failed).toContain("Couldn't refund right now.");
 });
 
-it("says a refund went through when only its answer was lost", async () => {
-  mocks.reads = [before, after];
-  mocks.refund.mockRejectedValue(new TypeError("Failed to fetch"));
-  expect(await pressRefund()).toEqual({
-    said: "Refunded to your card",
-    failed: undefined,
-  });
-  // Pressed again after that answer was lost: there is nothing left, because it went through.
-  mocks.reads = [before, after];
-  mocks.refund.mockResolvedValue(null);
-  expect((await pressRefund()).said).toBe("Refunded to your card");
+const LOST = new TypeError("Failed to fetch");
+const unsure = {
+  said: expect.stringContaining("We couldn't confirm the refund."),
+  failed: undefined,
+  canAskAgain: false,
+};
+
+it("says it failed when Stripe refused and the answer was lost", async () => {
+  mocks.reads = [before, since(undone, made)];
+  mocks.refund.mockRejectedValue(LOST);
+  const { said, failed, canAskAgain } = await pressRefund();
+  expect(said).toBeUndefined();
+  expect(failed).toContain("Couldn't refund right now.");
+  expect(canAskAgain).toBe(true);
 });
 
-it("doesn't say so without knowing what had been refunded before", async () => {
-  mocks.reads = [null, after];
-  mocks.refund.mockRejectedValue(new TypeError("Failed to fetch"));
-  expect((await pressRefund()).failed).toContain("Couldn't refund right now.");
+it("says it is finished by hand when Stripe refused and the credits were set aside", async () => {
+  mocks.reads = [before, since(setAside, undone, made)];
+  mocks.refund.mockRejectedValue(LOST);
+  expect(await pressRefund()).toEqual({
+    said: "Your refund is on its way; we'll finish it by hand within 10 days.",
+    failed: undefined,
+    canAskAgain: false,
+  });
+});
+
+it.each([
+  ["Stripe didn't answer, or the refund is still being made", since(made)],
+  ["nothing is written yet", before],
+  ["the history can't be read", null],
+])(
+  "never says what happened, nor offers another refund, when %s",
+  async (_, now) => {
+    mocks.reads = [before, now];
+    mocks.refund.mockRejectedValue(LOST);
+    expect(await pressRefund()).toEqual(unsure);
+  },
+);
+
+it("isn't sure either without knowing what had been refunded before", async () => {
+  mocks.reads = [null, since(made)];
+  mocks.refund.mockRejectedValue(LOST);
+  expect(await pressRefund()).toEqual(unsure);
+});
+
+it("says refunded only when the Worker answered that it was", async () => {
+  mocks.refund.mockResolvedValue({
+    amountMicro: 5_000_000,
+    refundedCents: 500,
+    currency: "usd",
+    pendingMicro: 0,
+  });
+  expect((await pressRefund()).said).toContain("Refunded $5.00 to your card.");
 });

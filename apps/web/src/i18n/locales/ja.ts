@@ -353,7 +353,9 @@ const catalog: Catalog = {
   "Live-lesson relay, 1 hour": "ライブレッスン中継（1時間）",
   "Page help question": "ページヘルプの質問",
   "Refund didn't go through; credits restored": "返金に失敗したため、クレジットを戻しました",
-  "Refunded to your card": "カードに返金済み",
+  "Refund to your card": "カードへの返金",
+  "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.":
+    "返金を確認できませんでした。もう一度申し込む前に、1分ほど待って「プランとお支払い」の「履歴」を見てください。",
   "Added by Practice Lab": "Practice Lab が追加",
   "Adjustment": "調整",
   "Refunds and cancellations": "返金とキャンセル",

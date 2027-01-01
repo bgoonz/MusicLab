@@ -107,7 +107,8 @@ export const BILLING = {
       relay: msg("Live-lesson relay, 1 hour"),
       help: msg("Page help question"),
       refundFailed: msg("Refund didn't go through; credits restored"),
-      refund: msg("Refunded to your card"),
+      // Written before the card refund is made, so it can't say that it was.
+      refund: msg("Refund to your card"),
       grant: msg("Added by Practice Lab"),
       other: msg("Adjustment"),
     },
@@ -138,6 +139,9 @@ export const BILLING = {
         "We couldn't refund {credits} credits automatically, so we'll refund them to your card by hand within 10 days.",
         { credits },
       ),
+    unknown: msg(
+      "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.",
+    ),
     failed: msg(
       "Couldn't refund your credits. Try again, or use the contact form on the About page.",
     ),

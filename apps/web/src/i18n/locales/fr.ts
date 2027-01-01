@@ -353,7 +353,9 @@ const catalog: Catalog = {
   "Live-lesson relay, 1 hour": "Relais de cours en direct, 1\u00a0heure",
   "Page help question": "Question d'aide sur la page",
   "Refund didn't go through; credits restored": "Le remboursement n'a pas abouti\u00a0; crédits restaurés",
-  "Refunded to your card": "Remboursé sur votre carte",
+  "Refund to your card": "Remboursement sur votre carte",
+  "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.":
+    "Nous n'avons pas pu confirmer le remboursement. Regardez « Activité » dans « Forfait et facturation » dans une minute, avant de le redemander.",
   "Added by Practice Lab": "Ajoutés par Practice Lab",
   "Adjustment": "Ajustement",
   "Refunds and cancellations": "Remboursements et annulations",

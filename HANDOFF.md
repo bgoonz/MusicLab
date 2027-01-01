@@ -40,7 +40,7 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 
 ## Latest — Builds, settings and the app's words (`claude/builds-kept-together`, 1 January), not landed
 
-Three ways a paid build's Continue could be lost, a refund said to have failed though it was sent, settings changed offline that replaced another device's, and guides in the app about website-only things: [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december).
+Three ways a paid build's Continue could be lost, a refund whose answer was lost (it is never called done or failed without proof now; Plan & billing live says "Refunded to your card" too early), settings changed offline that replaced another device's, and guides in the app about website-only things: [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december).
 Settings' lists go to the account in one step now and wait on the device without a connection, as routines and lessons do. It holds `claude/noticed-small-faults`.
 Part **app**; no migration, rule or limit. **Next:** land it. In the iPhone app the new words come with its next build.
 

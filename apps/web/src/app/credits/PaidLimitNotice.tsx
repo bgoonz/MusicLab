@@ -7,12 +7,16 @@ import { Button } from "../../ui";
 import { requestCreditRefund } from "../../services/credits/billing";
 import {
   readCreditsState,
-  refundedSince,
   type CreditsState,
 } from "../../services/credits/credits-state";
+import {
+  refundOutcome,
+  RefundRefused,
+} from "../../services/credits/refund-outcome";
+import { BILLING } from "./Credits.messages";
 import { useServices } from "../services";
 import styles from "../interaction/dialogs/ConfirmDialog.module.css";
-import { money, t } from "../../i18n";
+import { localize, money, t } from "../../i18n";
 import { Text } from "../text/RichText";
 
 const c = classes(styles);
@@ -51,7 +55,7 @@ function Notice({
   const location = useLocation();
   const [refund, setRefund] = useState<RefundState>({ kind: "idle" });
 
-  // What had been refunded when this opened, to tell a refund made here whose answer was lost.
+  // What had been refunded when this opened, to tell what became of a refund whose answer was lost.
   const before = useRef<Promise<CreditsState | null> | null>(null);
   const readCredits = async () => {
     const token = await auth.idToken();
@@ -61,10 +65,10 @@ function Notice({
     before.current = readCredits().catch(() => null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, as it opens
   }, []);
-  async function wentThrough() {
+  async function lostAnswer(error: unknown) {
+    if (error instanceof RefundRefused) return "failed" as const;
     const then = await before.current;
-    const now = then && (await readCredits().catch(() => null));
-    return Boolean(now && refundedSince(then, now));
+    return refundOutcome(then, await readCredits().catch(() => null));
   }
 
   async function askRefund() {
@@ -75,15 +79,22 @@ function Notice({
           token,
           "requested",
           "Paid AI spending limit",
-        ).catch(() => "failed" as const)
+        ).catch(lostAnswer)
       : "failed";
-    if ((result === "failed" || result === null) && (await wentThrough())) {
-      setRefund({ kind: "done", text: t("Refunded to your card") });
+    if (result === "unknown") {
+      setRefund({ kind: "done", text: localize(BILLING).refunds.unknown });
     } else if (result === "failed") {
       setRefund({
         kind: "error",
         text: t(
           "Couldn't refund right now. Try again from Settings › Plan & billing, or report it below.",
+        ),
+      });
+    } else if (result && "setAsideMicro" in result) {
+      setRefund({
+        kind: "done",
+        text: t(
+          "Your refund is on its way; we'll finish it by hand within 10 days.",
         ),
       });
     } else if (result && result.refundedCents > 0) {

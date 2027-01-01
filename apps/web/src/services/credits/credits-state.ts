@@ -38,16 +38,3 @@ export async function readCreditsState(
     });
   return (await response.json()) as CreditsState;
 }
-
-/** Whether a refund was made since `before` was read (its answer can be lost on the way). No, when that isn't known. */
-export function refundedSince(
-  before: CreditsState | null,
-  now: CreditsState,
-): boolean {
-  if (!before) return false;
-  const known = new Set(before.history.map((entry) => entry.id));
-  return now.history.some(
-    (entry) =>
-      entry.kind === "refund" && entry.amountMicro < 0 && !known.has(entry.id),
-  );
-}
