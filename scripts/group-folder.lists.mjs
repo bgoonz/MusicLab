@@ -184,7 +184,7 @@ export const LISTS = {
   },
   "apps/web/src/library": {
     groups: {
-      "top": "LibraryPage HomeIntro BuildOnWebsite SearchField ToolCard card-art shelf published-ids",
+      "top": "LibraryPage HomeIntro BuildOnWebsite SearchField search ToolCard card-art shelf published-ids",
       "your-tools": "YourToolsPage RecentlyDeleted YouTubeLibraryPage useLastPracticed",
       "templates": "template-details TemplatesPage TemplateAdminControls TemplateGate templates template-added template-match template-status template-update useTemplate useTemplateStatus PopularTools",
       "practice-pages": "PracticePage practice-art practice-routes RelatedPractice search-details seo site-meta",
@@ -233,7 +233,7 @@ export const LISTS = {
       "agents": "who board claim claim-hook resume-status coordination",
       "machine": "shared-dir lockf windows workflow-metrics",
       "cloud": "cloud",
-      "top": "heavy land deploy checks build-prod build-standalone status plans tool i18n golden-path daily-five grant-credits add-paid-key check-doc-links one-retry push-check push-check-run push-check-main push-check-what push-check-where group-folder group-folder.lists group-folder-redo old-safari",
+      "top": "heavy land deploy checks build-prod build-standalone lean-zod status plans tool i18n golden-path daily-five grant-credits add-paid-key check-doc-links one-retry push-check push-check-run push-check-main push-check-what push-check-where group-folder group-folder.lists group-folder-redo old-safari",
       "release": "land-docs land-merge land-pending land-queue land-tools deploy-guard deploy-parts deploy-release rollback-row carry-live-assets carry-sandbox-assets warm-sandbox website-bundle worker-settings indexnow-changes offline-sandbox",
       "checks": "release-select spec-files e2e-hosted e2e-changed e2e-rerun e2e-run e2e-v8-guard e2e-workers verify-servers github-browser github-browser-known-faults github-browser-limits github-browser-times layout-shift-site csp-sweep measure-home-js measure-journeys measure-ready speed-budget speed-serve",
       "sounds": "render-alt-samples render-band-samples render-chord-fixtures render-drums render-new-samples render-orchestra-samples render-piano render-sounds render-vsco-samples sample-io shape-samples retune-samples sound-review build-bass-phrases build-chord-shapes build-comping build-grooves band-measure measure-sound-load song-chord-demo chart-glyphs chart-render score-library",
