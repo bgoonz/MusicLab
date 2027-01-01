@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "chromatic-tuner",
-    "version": 19,
+    "version": 20,
     "sdkVersion": "0",
     "title": "Tuner and Drone",
     "description": "Tune any instrument, from guitar to horn in F, and read each note in cents, or play long tones against a steady drone with a fifth, third or chord tuned pure. Time a long tone in tune, or map how sharp or flat and how steady you hold each note.",
@@ -2157,8 +2157,11 @@
   const choose = (name) =>
     loaded.then(() => {
       if (!MODES[name] || name === stage.dataset.tool) return;
-      store.tool = name;
-      writeStore();
+      // On a routine the mode they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.tool = name;
+        writeStore();
+      }
       start(name);
     });
   for (const button of switchButtons)

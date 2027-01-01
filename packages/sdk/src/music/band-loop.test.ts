@@ -359,3 +359,18 @@ it("the boogie guitar plays a chord's own fifth", () => {
       expect(own.has((Note.chroma(chord[0]!)! + 7) % 12), chord).toBe(false);
   }
 });
+
+it("the boogie guitar plays no flat seventh over a major 7th chord", () => {
+  for (const [chord, flat] of [
+    ["Cmaj7", false],
+    ["C7", true],
+  ] as const) {
+    const { band, played, play } = rig();
+    band({ chords: [chord], style: "shuffle", instrument: "electric-guitar" });
+    play(0, 32);
+    const own = pcs(
+      played.filter((n) => n.part === "chords").flatMap((n) => n.notes),
+    );
+    expect(own.has(10), chord).toBe(flat);
+  }
+});

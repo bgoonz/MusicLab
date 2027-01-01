@@ -55,7 +55,7 @@ import { toDateKey } from "../services/practice/calendar/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
 import { useCall, type CallStatus } from "./call/useCall";
-import { closeLiveAudio, resumeLiveAudio } from "./mic-and-camera/audio";
+import { closeLiveAudio, keepLiveAudio, resumeLiveAudio } from "./mic-and-camera/audio";
 import { createScreenAwake } from "../sandbox/tool-view/wake-lock";
 import { PreCallCheck } from "./mic-and-camera/PreCallCheck";
 import { spokenLanguage } from "../services/lessons/speech";
@@ -502,6 +502,11 @@ function Room({
 
   // The lesson's shared audio context goes with the page.
   useEffect(() => () => closeLiveAudio(), []);
+  const microphone = call.local?.getAudioTracks()[0] ?? null;
+  useEffect(
+    () => (active ? keepLiveAudio(microphone) : undefined),
+    [active, microphone],
+  );
 
   // M mutes, V turns the camera on and off (not while typing; a volume slider or a tick box isn't).
   const { toggleMic, toggleCamera } = call;
@@ -792,7 +797,7 @@ function Room({
 
   // --- Away from the lesson's page ---
   // A call that has started keeps going in a small window while you use the rest of the site (and
-  // stays there after it ends, until closed, so the end isn't a surprise). Anything before that (the
+  // stays there after it ends while away from the page, until closed, so the end isn't a surprise). Anything before that (the
   // sound check, a link that didn't work) just closes.
   // A recording still being put together counts: a reload would leave it in pieces.
   const inProgress = active || recorder.recording || recorder.busy;
@@ -800,12 +805,19 @@ function Room({
     setLiveCallInProgress(inProgress);
     return () => setLiveCallInProgress(false);
   }, [inProgress]);
+  // The end was seen on the lesson's own page: no window about it follows to the next ones.
+  const [endSeen, setEndSeen] = useState(false);
+  useEffect(() => {
+    if (active) setEndSeen(false);
+    else if (ended && onPage) setEndSeen(true);
+  }, [active, ended, onPage]);
+  const over = !wasActive || (endSeen && !saving);
   const closeRef = useRef(view?.close);
   closeRef.current = view?.close;
-  const floating = !onPage && (wasActive || inProgress);
+  const floating = !onPage && (!over || inProgress);
   useEffect(() => {
-    if (!onPage && !wasActive && !inProgress) closeRef.current?.();
-  }, [onPage, wasActive, inProgress]);
+    if (!onPage && over && !inProgress) closeRef.current?.();
+  }, [onPage, over, inProgress]);
 
   async function endFromWindow() {
     if (

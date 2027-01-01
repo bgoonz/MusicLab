@@ -343,7 +343,7 @@ describe("Play It as Written: a passage from a file", () => {
     const shift = runScript(
       `${cut(["function choose(", "function ready(", "function setReads(", "function readsShift(", "function shiftOf("])} choose(); return readsShift();`,
       {
-        lab: { excerpt: { transpose }, score: { pitch } },
+        lab: { excerpt: { transpose, notes: [] }, score: { pitch } },
         setting,
         octaveShift: 0,
         $: () => ({ value: "excerpt" }),
@@ -373,7 +373,7 @@ describe("Play It as Written: a passage from a file", () => {
     const scope: Record<string, any> = {
       lab: {
         library: { open: async () => ({}) },
-        reading: { open: async () => ({ transpose: -12 }) },
+        reading: { open: async () => ({ transpose: -12, notes: [] }) },
         score: { pitch },
       },
       library: [{ id: "low", title: "Low" }],
@@ -398,7 +398,7 @@ describe("Play It as Written: a passage from a file", () => {
     runScript(
       `${cut(["function choose(", "function ready(", "function setReads("])} choose();`,
       {
-        lab: { excerpt: { transpose: 0 }, score: { pitch } },
+        lab: { excerpt: { transpose: 0, notes: [] }, score: { pitch } },
         setting,
         ownReads: "Bb",
         $: () => ({ value: "excerpt" }),
@@ -409,7 +409,7 @@ describe("Play It as Written: a passage from a file", () => {
   it("gives the musician's own reading back after a transposing file, and keeps only that one", () => {
     const setting = { input: { value: "mic" }, reads: { value: "C" } };
     const scope: Record<string, any> = {
-      lab: { excerpt: { transpose: -2 }, score: { pitch } },
+      lab: { excerpt: { transpose: -2, notes: [] }, score: { pitch } },
       setting,
       ownReads: "C",
       $: () => ({ value: "excerpt" }),
@@ -421,7 +421,7 @@ describe("Play It as Written: a passage from a file", () => {
     choose();
     expect(setting.reads.value).toBe("Bb");
     expect(preferences().reads).toBe("C");
-    scope.lab.excerpt = { transpose: 0 };
+    scope.lab.excerpt = { transpose: 0, notes: [] };
     choose();
     expect(setting.reads.value).toBe("C");
   });

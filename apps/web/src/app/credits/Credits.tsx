@@ -2,7 +2,6 @@ import { intlLocale, t } from "../../i18n";
 import { HELP_NEEDS_CREDITS } from "@practice-lab/protocol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FREE_API } from "../../services/ai/builds/generation";
-import { workerFetch } from "../../services/worker-request";
 import {
   checkoutParams,
   funnelConnected,
@@ -37,28 +36,11 @@ import { DataGrid, type GridColumn } from "../../ui/DataGrid";
 
 const c = classes(styles);
 
-interface HistoryEntry {
-  id: string;
-  kind: string;
-  amountMicro: number;
-  balanceAfterMicro?: number;
-  ref?: string | null;
-  note: string | null;
-  createdAt: number;
-}
-
-interface CreditsState {
-  enabled: boolean;
-  purchasesOpen: boolean;
-  packs: { id: string; priceCents: number; creditMicro: number }[];
-  /** Absent on older Workers, which add applicable tax at checkout. */
-  packPricesIncludeTax?: boolean;
-  /** Credits shown for each dollar of model cost: 1 credit per cent a pack costs. */
-  creditsPerUsd?: number;
-  availableMicro: number;
-  history: HistoryEntry[];
-}
-
+import {
+  readCreditsState,
+  type CreditsState,
+  type HistoryEntry,
+} from "../../services/credits/credits-state";
 import {
   count,
   creditChange,
@@ -74,6 +56,10 @@ export {
   requestCreditRefund,
   type RefundResult,
 } from "../../services/credits/billing";
+import {
+  refundOutcome,
+  RefundRefused,
+} from "../../services/credits/refund-outcome";
 import {
   lookUpOrder,
   requestCreditRefund,
@@ -124,17 +110,7 @@ export function BillingPanel() {
   const readCredits = async (signal?: AbortSignal) => {
     if (!FREE_API || user.isGuest) return null;
     const token = await auth.idToken();
-    if (!token) return null;
-    const response = await workerFetch("/free/credits", {
-      idToken: token,
-      appCheck: false,
-      signal,
-    });
-    if (!response.ok)
-      throw Object.assign(new Error(`HTTP ${response.status}`), {
-        code: response.status === 429 ? "resource-exhausted" : "",
-      });
-    return (await response.json()) as CreditsState;
+    return token ? readCreditsState(token, signal) : null;
   };
   const credits = useLoad<CreditsState | null>(readCredits, [auth, user]);
   const state = credits.value ?? null;
@@ -174,7 +150,7 @@ export function BillingPanel() {
   }, [returnSearch, auth, user, refreshFree]);
   const [error, setError] = useState("");
   const [refund, setRefund] = useState<
-    "idle" | "busy" | "failed" | "nothing" | "went-through" | RefundResult
+    "idle" | "busy" | "failed" | "nothing" | "unknown" | RefundResult
   >("idle");
   const { confirm, dialog } = useConfirm();
   const { signIn, error: signInError } = useSignIn();
@@ -275,30 +251,35 @@ export function BillingPanel() {
 
   async function askRefund() {
     setRefund("busy");
-    const known = new Set(state?.history.map((entry) => entry.id));
+    const before = state;
     const token = await auth.idToken().catch(() => null);
     const result = token
-      ? await requestCreditRefund(token, "requested").catch(
-          () => "failed" as const,
+      ? await requestCreditRefund(token, "requested").catch((error) =>
+          error instanceof RefundRefused
+            ? ("failed" as const)
+            : ("unknown" as const),
         )
       : "failed";
     if (result === "failed") {
       setRefund("failed");
-      // The answer can be lost after the refund was made. The balance is read again, with the page left as it is.
+      return;
+    }
+    if (result === "unknown") {
+      // The answer was lost. The balance is read again, with the page left as it is.
       const now = await readCredits().catch(() => null);
-      if (!now) return;
-      setState(() => now);
-      if (
-        now.history.some(
-          (entry) =>
-            entry.kind === "refund" &&
-            entry.amountMicro < 0 &&
-            !known.has(entry.id),
-        )
-      ) {
-        setRefund("went-through");
-        refreshFree();
-      }
+      const outcome = refundOutcome(before, now);
+      setRefund(
+        typeof outcome === "string"
+          ? outcome
+          : {
+              amountMicro: outcome.setAsideMicro,
+              refundedCents: 0,
+              currency: "usd",
+              pendingMicro: outcome.setAsideMicro,
+            },
+      );
+      if (now) setState(() => now);
+      refreshFree();
       return;
     }
     // The Worker looked and there is no bought credit left: an answer, not a failure to try again.
@@ -584,9 +565,9 @@ export function BillingPanel() {
           <Notice role="status" data-testid="refund-nothing">
             {t("You don't have any unused purchased credits to refund.")}
           </Notice>
-        ) : refund === "went-through" ? (
-          <Notice role="status" data-testid="refund-done">
-            {T.activity.kinds.refund}
+        ) : refund === "unknown" ? (
+          <Notice role="status" data-testid="refund-unknown">
+            {T.refunds.unknown}
           </Notice>
         ) : typeof refund === "object" ? (
           <Notice role="status" data-testid="refund-done" data-help-private>

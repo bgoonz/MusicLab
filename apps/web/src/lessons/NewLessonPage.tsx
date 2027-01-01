@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useServices } from "../app/services";
 import { newLesson, today } from "../services/lessons/lessons";
-import { tidyTranscript } from "./transcript";
+import { fileText, tidyTranscript } from "./transcript";
 import { CleanupStatus, useLessonCleanup } from "./useCleanup";
 import { usePageMeta } from "../app/page-meta";
 import { AiOptions } from "../app/ai/AiOptions";
@@ -122,15 +122,21 @@ export function NewLessonPage() {
     if (fileInput.current) fileInput.current.value = "";
     setSaveError("");
     const request = ++fileRequest.current;
-    let text: string;
+    let text: string | null;
     try {
-      text = await file.text();
+      text = fileText(new Uint8Array(await file.arrayBuffer()));
     } catch {
       if (request === fileRequest.current)
         setSaveError("Couldn't read that file.");
       return;
     }
     if (request !== fileRequest.current) return;
+    if (text === null) {
+      setSaveError(
+        "That isn't a text file. Open it, copy the words and paste them here.",
+      );
+      return;
+    }
     const before = transcriptNow.current;
     setTranscript(tidyTranscript(text));
     const named = titleNow.current

@@ -231,6 +231,60 @@ describe("onsets", () => {
     );
   });
 
+  /**
+   * 24 equal notes through a noise gate (in an interface, a headset, a virtual audio device): exact zeros between
+   * them, closed while the note still sounds. How many attacks are found.
+   */
+  const gated = (
+    kind: "picked" | "tongued" | "synth",
+    apart: number,
+    gap: number,
+  ) => {
+    const [up, fade] = {
+      picked: [0.001, 0.12],
+      tongued: [0.006, 9],
+      synth: [0.0005, 9],
+    }[kind] as [number, number];
+    const signal = new Float32Array(
+      Math.round((0.3 + 24 * apart + 0.1) * RATE),
+    );
+    for (let n = 0; n < 24; n++)
+      for (let i = 0; i < (apart - gap) * RATE; i++) {
+        const t = i / RATE;
+        for (let k = 1; k <= 6; k++)
+          signal[Math.round((0.3 + n * apart) * RATE) + i]! +=
+            (0.25 *
+              Math.min(1, t / up) *
+              Math.exp(-t / fade) *
+              Math.sin(2 * Math.PI * 330 * k * t)) /
+            k;
+      }
+    const detector = new OnsetDetector({ sampleRate: RATE });
+    let count = 0;
+    for (let i = 0; i < signal.length; i += 128)
+      count += detector.process(signal.subarray(i, i + 128), i / RATE).length;
+    return count;
+  };
+  /**
+   * Zeros also stand where a busy browser lost a moment of sound, and the note coming back counts once too often.
+   * Stepping over such zeros, even only those as long as a lost buffer (10 or 20 ms), lost up to 23 of these 24 notes.
+   */
+  it.each([
+    ["picked", "sixteenths", { 10: 24, 20: 24, 50: 24 }],
+    ["picked", "eighths", { 10: 24, 20: 24, 50: 24, 90: 24 }],
+    ["tongued", "sixteenths", { 10: 24, 20: 24, 50: 24 }],
+    ["tongued", "eighths", { 20: 24, 50: 24, 90: 24 }],
+    ["synth", "sixteenths", { 10: 24, 20: 24, 50: 24 }],
+    ["synth", "eighths", { 20: 24, 50: 24, 90: 24 }],
+  ] as const)(
+    "counts every note through a noise gate: %s %s at 200",
+    (kind, length, counts) => {
+      const apart = length === "sixteenths" ? 0.075 : 0.15;
+      for (const [gap, count] of Object.entries(counts))
+        expect(gated(kind, apart, Number(gap) / 1000), `${gap} ms`).toBe(count);
+    },
+  );
+
   it("ignores a steady sustained note after its attack", () => {
     const detector = new OnsetDetector({ sampleRate: RATE });
     // After a moment of silence: the detector listens to the room for its first 100 ms.

@@ -306,6 +306,9 @@ export function tuner({
       const button = this.querySelector<HTMLButtonElement>(".lab-tuner-start");
       if (button) button.hidden = active;
       this.classList.toggle("listening", active);
+      const status = this.querySelector(".lab-tuner-status");
+      if (status && this.#held === null)
+        status.textContent = active ? "Play or sing a note" : "";
     }
     #idle() {
       this.#follower.reset();

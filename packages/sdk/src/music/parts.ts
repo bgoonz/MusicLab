@@ -61,6 +61,9 @@ export function stateAt<T>(
   return current;
 }
 
+/** When the band note being played is written, while its player plays it a little early or late. */
+let written: number | null = null;
+
 export function createParts(sound: Sound, clock: Clock) {
   const parts = new Map<string, ReturnType<typeof makePart>>();
   // A fresh audio context (after a phone call, say) counts time from 0 again, so every mute and solo
@@ -111,6 +114,8 @@ export function createParts(sound: Sound, clock: Clock) {
       return !state.muted && (state.soloed || !anySoloAt(time));
     };
     const at = (time: number | undefined) => time ?? Tone.now();
+    /** Whether a note at `time` is heard: a player's own push or drag doesn't take it over a mute's downbeat. */
+    const heard = (time: number | undefined) => audible(written ?? at(time));
     const level = (velocity: number | undefined, fallback: number) =>
       (velocity ?? fallback) * volume;
     // The part's own effects bus, named once an effect is first turned on (until then it plays dry,
@@ -187,7 +192,7 @@ export function createParts(sound: Sound, clock: Clock) {
         time?: number,
         opts: NoteOptions = {},
       ) {
-        if (audible(at(time)))
+        if (heard(time))
           sound.note(pitch, duration, at(time), {
             instrument: part.instrument,
             ...routed(),
@@ -201,7 +206,7 @@ export function createParts(sound: Sound, clock: Clock) {
         time?: number,
         opts: NoteOptions = {},
       ) {
-        if (audible(at(time)))
+        if (heard(time))
           sound.notes(pitches, duration, at(time), {
             instrument: part.instrument,
             ...routed(),
@@ -215,7 +220,7 @@ export function createParts(sound: Sound, clock: Clock) {
         time?: number,
         opts: ChordOptions = {},
       ) {
-        if (audible(at(time)))
+        if (heard(time))
           sound.chord(chord, duration, at(time), {
             instrument: part.instrument,
             ...routed(),
@@ -224,14 +229,14 @@ export function createParts(sound: Sound, clock: Clock) {
           });
       },
       drum(drum: Drum, time?: number, opts: { velocity?: number } = {}) {
-        if (audible(at(time)))
+        if (heard(time))
           sound.drum(drum, at(time), {
             ...routed(),
             velocity: level(opts.velocity, 0.9),
           });
       },
       click(time?: number, opts: Parameters<Sound["click"]>[1] = {}) {
-        if (audible(at(time)))
+        if (heard(time))
           sound.click(at(time), { ...opts, volume: level(opts?.volume, 1) });
       },
       /**
@@ -1060,7 +1065,9 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
       const bus = feel ? driveBus(feel, settings.instrument) : undefined;
       const routed = bus ? { bus } : {};
       for (const event of events) {
-        const at = time + event.beat * perBeat + event.nudge;
+        const due = time + event.beat * perBeat;
+        const at = due + event.nudge;
+        written = due;
         const seconds = Math.max(0.05, event.duration * perBeat);
         if (event.role === "drums" && event.drum) {
           named.drums.drum(event.drum as Drum, at, {
@@ -1146,7 +1153,17 @@ export function createBand(clock: Clock, parts: Parts, sound: Sound) {
             // The chord it would have pushed is after the cut.
             if (to < beats) arrangeState = { ...arrangeState, pushed: "" };
           }
-          playArranged(events, time - from * perBeat, perBeat, settings, feel);
+          try {
+            playArranged(
+              events,
+              time - from * perBeat,
+              perBeat,
+              settings,
+              feel,
+            );
+          } finally {
+            written = null;
+          }
           if (options.click)
             named.click.click(time, { accent: beat === 0, volume: 0.5 });
           return;

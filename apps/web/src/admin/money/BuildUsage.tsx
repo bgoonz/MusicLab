@@ -149,11 +149,11 @@ export function BuildUsage() {
       {typeof data === "object" && (
         <>
           <p>
-            {data.builds} builds, {data.calls} calls, {usd(data.costMicro)}.{" "}
-            {cacheVerdict(data)}
+            {data.builds} requests (fixes and changes too), {data.calls} calls,{" "}
+            {usd(data.costMicro)}. {cacheVerdict(data)}
           </p>
           <p className={c("muted small")}>
-            Median gap between builds on the same model:{" "}
+            Median gap between requests on the same model:{" "}
             {data.medianGapMinutes === null
               ? "–"
               : `${Math.round(data.medianGapMinutes)} min`}
@@ -170,9 +170,9 @@ export function BuildUsage() {
               <thead>
                 <tr>
                   <th>Prompt</th>
-                  <th>Builds</th>
+                  <th>Requests</th>
                   <th>Calls</th>
-                  <th>Cost per build</th>
+                  <th>Cost per request</th>
                   <th>Cache read</th>
                   <th>Cache written</th>
                   <th>Uncached in</th>

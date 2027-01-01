@@ -49,16 +49,10 @@ import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
 import { MissingItem, deviceLesson } from "../app/account/MissingItem";
 import { explainActionError } from "../app/load-state";
+import type { LessonLink } from "../services/lessons/lesson-link";
 import { t } from "../i18n";
 
 const c = classes(styles);
-
-/** What the Workshop gets when building a tool for a plan item. */
-export interface LessonLink {
-  lessonId: string;
-  itemId: string;
-  lessonTitle: string;
-}
 
 const templateTitle = (file: string) => templateManifest(file)?.title ?? file;
 
@@ -723,7 +717,7 @@ function LessonDetail({
             onChange={(e) => setDraft({ ...view, notes: e.target.value })}
           />
         ) : lesson.notes ? (
-          <Notes source={lesson.notes} />
+          <Notes source={lesson.notes} lines={!lesson.cleaned} />
         ) : (
           <p className={c("muted")}>No notes yet.</p>
         )}

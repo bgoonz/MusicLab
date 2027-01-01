@@ -43,6 +43,30 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 Steps 1 to 5 of [the plan](docs/plans/product/move-between-clouds.md#as-built) are built and switched off (`CLOUD_MOVE`): copying, changing over, the screens, removing the originals. Nobody sees a change, but a new device
 no longer opens the wrong service. Parts **worker,app**, migration `0029`. Tried only with a pretend Drive and Dropbox, not in Safari. **Next:** land it; then step 6 with Bryan ([A38](docs/human-tasks.md#a38)).
 
+## Latest — Attacks keep their time on a busy device (`claude/note-times`, 1 January), live
+
+Found behind two tests that stumbled on GitHub: an attack the microphone heard while the audio was held up reached the tool 50 to 60 ms late (`sandbox/input.ts`). Fixed, also after a short pause, with tests that fail on the old code;
+the microphone and lesson echo tests now wait out broken sound. Part **app**; no migration, rule or limit. Left alone: a note whose sound breaks off for a moment can count twice. Stepping over that lost real notes from a gated microphone
+([why](docs/gotchas/app-sdk-tools.md)), so **`claude/attack-times` must not land**. Not tried on a real phone ([the check](docs/test-later.md#clap-on-a-busy-phone)). After it, `claude/beep-test` (nothing to deploy): the microphone test no longer minds an extra attack and logs it, and a second one fails if attacks are dated late. Also there: tests that waited for a label shown under a second now record every change (`notation`, `chord-play-along`). **Next:** the check on a phone.
+
+## Latest — The last small faults that needed nobody (`claude/last-small-faults`, 1 January), not landed
+
+On top of `claude/plans-copies-and-videos`; goes out in the release after it. Parts: sandbox, worker, app. No migration, rule or limit. Vocal Warm-ups carries on from any key, a tab
+without named strings opens in the right octave, a loop's climbing tempo goes on from one set by hand, a saved setup that couldn't be opened isn't replaced, a stopped import goes on without copies, and three rare storage faults.
+What each was and why it was missed: [the plan](docs/plans/code/bug-hunt-2026-12-30.md), "What is left, in order". Next: Main Chat lands it; then only what waits for Bryan, a phone or an ear is left of the hunt.
+
+## Latest — Plans, copies and videos (`claude/plans-copies-and-videos`, 1 January), not landed
+
+The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): a tool built for a lesson's plan is linked after a reload, typing on makes no second copy of a template, two unsaved planner answers both stay, a video added to a routine offline is sent later, and Admin says who can still build.
+Parts **worker,app**; no migration, rule or limit. **Next:** land it, then [what is left, in order](docs/plans/code/bug-hunt-2026-12-30.md#what-is-left-in-order). Showing that Stripe took a refund is [a design that waits for a yes](docs/plans/ai-and-money/credit-reconciliation.md#showing-that-stripe-took-a-refund).
+
+## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), on main as `701518d9a`
+
+Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
+[What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time.
+Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). The last round unless Bryan says otherwise.
+After it, on `claude/golden-path-swapped-frame` (nothing to deploy): the after-deploy check follows a tool that the app starts again in another frame, and [where the Safari start's 4 s go](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). **Next:** land that.
+
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 
 No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,
@@ -185,6 +209,12 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 1 Jan — Presses lost after the page moved are the tests' (a finger's press: 3 of 333 during a glide, none 4 ms after a jump), so the app is left alone and specs share `press()` in `tests/e2e/helpers.ts`. `claude/lost-presses`, nothing to deploy.
+- 1 Jan — Live: a build's Continue isn't lost by starting another, a refund is only called refunded once it is, settings changed offline join another device's, and the app's guides name only what the app has (`claude/builds-kept-together`). In the iPhone app the words come with its next build.
+- 31 Dec — Live: two lots of small faults (`claude/small-faults-left`, `claude/noticed-small-faults`): about a dozen, then climbed tempos, a routine's mode, a PDF in a new lesson and searches that forgive accents.
+- 31 Dec — The sound check no longer takes a metronome in the room for its own chirps and saves a made-up delay (`sound-check/probe.ts`): in doubt it says nothing was heard. Calculated, not tried on a phone: [sound-check-beside-metronome](docs/test-later.md#sound-check-beside-metronome). Values saved before are untouched. `claude/sound-check-steady-beat`, **app**.
+- 31 Dec — Scores: a press on a clef or a bar while the music plays counts for what was under the finger as it went down; the page glides to each new line, and the press was lost or went to another bar (`packages/sdk/src/score/sheet-press.ts`). `claude/clef-press-while-playing`, **sandbox,app**. Not tried on a phone: [press-while-playing](docs/test-later.md#press-while-playing).
+- 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.
 - 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.
 - 31 Dec — The pool's "last of the money" test failed once on GitHub: only the test, which now holds the first build open; the hold itself is one statement and was never at fault (`claude/pool-test-grouped`, nothing to deploy).
 - 31 Dec — The launch settings (`LAUNCH_CAP_USD`, `LAUNCH_ENDS`) are gone: free AI is $30 each UTC month (`MONTHLY_CAP_USD`), no limit changed.

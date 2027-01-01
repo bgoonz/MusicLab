@@ -160,10 +160,13 @@ export function FileList({
             }
             onToggle={() => setOpen(open === key ? null : key)}
             onChange={(next) => {
-              if (next) {
-                setOpen(keyOf(next));
-                followed.current = { from: key, to: keyOf(next), at };
-              }
+              if (next) setOpen(keyOf(next));
+              // Deleted, it leads nowhere: the keyboard goes to the file that takes its place.
+              followed.current = {
+                from: key,
+                to: next ? keyOf(next) : "",
+                at,
+              };
               onChange();
             }}
           />

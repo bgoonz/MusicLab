@@ -6,6 +6,7 @@ import {
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { leavePage } from "../app/frame/leave-warning";
 import { useServices, type Services } from "../app/services";
 import { useUserSettings } from "../app/settings/settings";
 import { useTheme } from "../app/settings/theme";
@@ -29,6 +30,7 @@ import {
   type DrillOutcome,
   type DrillSource,
   type RoutineRecord,
+  lastPickUp,
 } from "../services/practice/routines/routines";
 import { guestUser } from "../services/sign-in/auth";
 import {
@@ -48,6 +50,8 @@ import {
   timerStatus,
   type DrillGuard,
   type DrillTimer,
+  answerCounts,
+  TIME_UP_STATUS,
 } from "../services/practice/drill-timer";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
@@ -171,6 +175,8 @@ export function PlayRoutinePage() {
   const [home, setHome] = useState<Home | null>(null);
   /** Per drill, once read: its tool, and whether that's a copy of a Community tool (ToolRecord.fromCommunity). */
   const [drillTools, setDrillTools] = useState<(DrillTool | undefined)[]>([]);
+  /** The note the last session of this routine left for now; shown with its first drill. */
+  const [noted, setNoted] = useState<string | null>(null);
   /** Per drill: what to bring back this time, with each item's review box. */
   const [reviews, setReviews] = useState<ScheduledItem[][]>([]);
   const [index, setIndex] = useState(0);
@@ -261,6 +267,7 @@ export function PlayRoutinePage() {
     if (shownRoutine.current !== routineId || routine === null) {
       setRoutine(undefined);
       setDrillTools([]);
+      setNoted(null);
     }
     shownRoutine.current = routineId;
     setLoadError(null);
@@ -343,6 +350,7 @@ export function PlayRoutinePage() {
               : [];
           }),
         );
+        setNoted(lastPickUp(history, found.id));
         setDrillTools(loaded);
       },
       (error: unknown) => live && setLoadError(error ?? new Error("No answer")),
@@ -650,6 +658,12 @@ export function PlayRoutinePage() {
     setTimer(READY_TIMER);
     if (index + 1 < routine.drills.length) setIndex(index + 1);
     else finish(nextSkipped);
+  }
+
+  /** Back to the drill before: its time and result go on from where they were. */
+  function previous() {
+    waitForTool();
+    setIndex(index - 1);
   }
 
   function finish(skippedNow = skipped) {
@@ -1035,15 +1049,15 @@ export function PlayRoutinePage() {
                 ? `+${formatSeconds(spent - planned)}`
                 : formatSeconds(planned - spent)}
           </span>
-          {(timerStatus(timer) ?? (quiet ? QUIET_STATUS : null)) && (
-            <p
-              className={c("muted small timer-status")}
-              role="status"
-              data-testid="drill-timer-status"
-            >
-              {timerStatus(timer) ?? QUIET_STATUS}
-            </p>
-          )}
+          {/* Always there, if empty: the tool under it must not move as it comes and goes. */}
+          <p
+            className={c(`small timer-status${timeUp ? "" : " muted"}`)}
+            role="status"
+            data-testid="drill-timer-status"
+          >
+            {timerStatus(timer) ??
+              (quiet ? QUIET_STATUS : timeUp ? TIME_UP_STATUS : "\u00a0")}
+          </p>
           <div className={c("row")}>
             {/* One button with other words, so the keyboard stays on it. */}
             <Button
@@ -1057,13 +1071,16 @@ export function PlayRoutinePage() {
             >
               {!timer.started ? "Start drill" : counting ? "Pause" : "Resume"}
             </Button>
-            <button type="button" onClick={() => advance(true)}>
+            <button
+              type="button"
+              onClick={() => leavePage(() => advance(true))}
+            >
               Skip
             </button>
             <Button
               variant={timer.started ? "primary" : "secondary"}
               data-testid="next-drill"
-              onClick={() => advance(false)}
+              onClick={() => leavePage(() => advance(false))}
             >
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
             </Button>
@@ -1078,6 +1095,11 @@ export function PlayRoutinePage() {
           </Button>
         </Notice>
       )}
+      {noted && index === 0 && read && (
+        <Notice data-testid="last-pick-up">
+          <strong>Last time</strong>, you noted: {noted}
+        </Notice>
+      )}
       <div className={c("drill-progress")} aria-hidden="true">
         {routine.drills.map((d, i) => (
           <span
@@ -1086,12 +1108,6 @@ export function PlayRoutinePage() {
           />
         ))}
       </div>
-      {timeUp && (
-        <Notice role="status" data-testid="time-up">
-          Time's up for this drill. Finish your phrase, then go to the{" "}
-          {index + 1 < routine.drills.length ? "next drill" : "recap"}.
-        </Notice>
-      )}
       {hasVideoResources(routine) && (
         <details
           className={c("routine-references")}
@@ -1118,11 +1134,12 @@ export function PlayRoutinePage() {
               // Every "running" is a tool that starts afresh: one that stopped answering has been taken down.
               if (event.kind === "status" && event.status === "running")
                 resultBefore.current = results[drill!.id];
-              if (event.kind === "result")
-                setResults((current) => ({
-                  ...current,
-                  [drill!.id]: joinResults(resultBefore.current, event.result),
-                }));
+              if (event.kind !== "result") return;
+              const result = joinResults(resultBefore.current, event.result);
+              const alone = guard.current.soundAt !== null;
+              if (answerCounts(timer, alone, results[drill!.id], result))
+                toolActivity("start", "sound");
+              setResults((current) => ({ ...current, [drill!.id]: result }));
             }}
             onActivity={toolActivity}
           />
@@ -1147,7 +1164,19 @@ export function PlayRoutinePage() {
         ) : null}
       </div>
       <p className={c("muted small")}>
-        <Button variant="link" onClick={() => finish()}>
+        {index > 0 && (
+          <>
+            <Button
+              variant="link"
+              data-testid="previous-drill"
+              onClick={() => leavePage(previous)}
+            >
+              Previous drill
+            </Button>
+            {" · "}
+          </>
+        )}
+        <Button variant="link" onClick={() => leavePage(() => finish())}>
           End the session now
         </Button>
       </p>

@@ -16,7 +16,14 @@ import { ClickTrack } from "./click-track";
 type Message =
   | { t: "ping"; a: number }
   | { t: "pong"; a: number; b: number }
-  | ({ t: "start"; bpm: number; beats: number; at: number } & Numbered)
+  | ({
+      t: "start";
+      bpm: number;
+      beats: number;
+      at: number;
+      /** The place in the bar of the first click, when it isn't beat one. A page from before doesn't know it. */
+      place?: number;
+    } & Numbered)
   | ({ t: "stop" } & Numbered);
 
 /** Which press this was, counted by both sides together. A page from before that sends none. */
@@ -32,7 +39,7 @@ export interface MetronomeState {
   offsetMs: number;
   /** Whether the guest has lined its clock up with the host's (the host's clock is the reference). */
   synced: boolean;
-  /** When beat one of the running click falls, in this side's clock (ms), for the beat light. */
+  /** When the first beat of the running click falls, in this side's clock (ms), for the beat light. */
   startedAt: number | null;
 }
 
@@ -69,7 +76,11 @@ export function readMessage(data: unknown): Message | null {
         ? { t: "pong", a: value.a, b: value.b }
         : null;
     case "start": {
-      const { bpm, beats, at } = value;
+      const { bpm, beats, at, place } = value;
+      const inBar =
+        Number.isInteger(place) &&
+        (place as number) > 0 &&
+        (place as number) < (beats as number);
       return typeof bpm === "number" &&
         bpm >= BPM.min &&
         bpm <= BPM.max &&
@@ -77,7 +88,14 @@ export function readMessage(data: unknown): Message | null {
         (beats as number) >= 1 &&
         (beats as number) <= MAX_BEATS &&
         isTime(at)
-        ? { t: "start", bpm, beats: beats as number, at, ...press }
+        ? {
+            t: "start",
+            bpm,
+            beats: beats as number,
+            at,
+            ...(inBar ? { place: place as number } : {}),
+            ...press,
+          }
         : null;
     }
     case "stop":
@@ -139,7 +157,12 @@ export function useSharedMetronome(
   const samples = useRef<{ offset: number; rtt: number }[]>([]);
   const offset = useRef(0);
   /** The running pattern in this side's clock, so a tempo change can land on its next beat. */
-  const pattern = useRef<{ start: number; beatMs: number } | null>(null);
+  const pattern = useRef<{
+    start: number;
+    beatMs: number;
+    beats: number;
+    place: number;
+  } | null>(null);
 
   /** The number of the last Start or Stop, either side's. */
   const presses = useRef(0);
@@ -157,12 +180,19 @@ export function useSharedMetronome(
 
   /** Click from `hostStart` (host clock, ms) at `bpm` (ClickTrack). */
   const startLocal = useCallback(
-    (bpm: number, beats: number, hostStart: number) => {
+    (bpm: number, beats: number, hostStart: number, place = 0) => {
       clearInterval(timer.current);
       const { context, clickBus } = liveAudio();
       resumeLiveAudio();
       const localStart = hostStart - offset.current;
-      const track = new ClickTrack(context, clickBus, localStart, bpm, beats);
+      const track = new ClickTrack(
+        context,
+        clickBus,
+        localStart,
+        bpm,
+        beats,
+        place,
+      );
       // The old tempo's clicks give way where the new one starts (the same beat isn't heard twice).
       clicks.current?.takeBack(track.startsAt - 0.02);
       clicks.current = track;
@@ -171,7 +201,12 @@ export function useSharedMetronome(
         track.schedule(document.visibilityState === "hidden" ? 1.2 : 0.25);
       schedule();
       timer.current = setInterval(schedule, 50);
-      pattern.current = { start: localStart, beatMs: 60_000 / bpm };
+      pattern.current = {
+        start: localStart,
+        beatMs: 60_000 / bpm,
+        beats,
+        place,
+      };
       setState((s) => ({
         ...s,
         running: true,
@@ -224,7 +259,7 @@ export function useSharedMetronome(
         );
       } else if (message.t === "start") {
         if (Math.abs(message.at - offset.current - Date.now()) < DAY_MS)
-          startLocal(message.bpm, message.beats, message.at);
+          startLocal(message.bpm, message.beats, message.at, message.place);
       } else if (message.t === "stop") stopLocal();
     };
     channel.addEventListener("message", onMessage);
@@ -263,7 +298,14 @@ export function useSharedMetronome(
         ? nextBeatAt(running.start, running.beatMs, now + 150)
         : now + LEAD_MS;
       const hostStart = localStart + offset.current;
-      startLocal(bpm, beats, hostStart);
+      // The bar goes on where it was; another number of beats begins a bar of its own.
+      const place =
+        running?.beats === beats
+          ? (running.place +
+              Math.round((localStart - running.start) / running.beatMs)) %
+            beats
+          : 0;
+      startLocal(bpm, beats, hostStart, place);
       if (channel?.readyState === "open")
         channel.send(
           JSON.stringify({
@@ -271,6 +313,7 @@ export function useSharedMetronome(
             bpm,
             beats,
             at: hostStart,
+            ...(place ? { place } : {}),
             n: ++presses.current,
           } satisfies Message),
         );

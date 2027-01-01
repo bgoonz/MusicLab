@@ -1,3 +1,4 @@
+import { RefundRefused } from "./refund-outcome";
 import { FREE_API } from "../ai/builds/generation";
 import type { OrderAnswer } from "./checkout-measurement";
 import { workerFetch } from "../worker-request";
@@ -14,8 +15,8 @@ export interface RefundResult {
 
 /**
  * Refund all unused credit you paid for, straight back to the card(s) that paid (decision 13; no
- * approval needed). Null when there was nothing to refund; throws when the Worker couldn't do it, so the
- * caller can try again (deleting an account waits for it).
+ * approval needed). Null when there was nothing to refund. Throws RefundRefused when the Worker turned it down
+ * before it began; any other error leaves open whether it was made (refundOutcome).
  */
 export async function requestCreditRefund(
   idToken: string | null,
@@ -34,7 +35,11 @@ export async function requestCreditRefund(
       code?: string;
     } | null;
     if (response.status === 400 && refused?.code === "nothing") return null;
-    throw new Error(refused?.error ?? `Refund: HTTP ${response.status}`);
+    const message = refused?.error ?? `Refund: HTTP ${response.status}`;
+    // 409: one is being made already. 5xx: it may have stopped part-way.
+    throw response.status < 500 && ![408, 409].includes(response.status)
+      ? new RefundRefused(message)
+      : new Error(message);
   }
   const json = (await response.json()) as Partial<RefundResult>;
   return {

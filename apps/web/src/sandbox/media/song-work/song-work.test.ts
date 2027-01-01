@@ -301,6 +301,53 @@ describe("a song whose page is left", () => {
   });
 });
 
+describe("asked again as the first is stopped", () => {
+  const STOPPED = "Stopped finding the chords.";
+  const open = () => {
+    const song = page();
+    song.carryOn(plan);
+    const first = later();
+    const answers = [first.promise];
+    mock.answer = async () => answers.shift();
+    return { song, first };
+  };
+
+  it("hears it anew: a song whose parts arrive as it opens still shows its chords first", async () => {
+    const { song, first } = open();
+    const one = song.analyze(range, () => {});
+    song.cancel();
+    const two = song.analyze(range, () => {});
+    first.fail(new Error(STOPPED));
+    await expect(one).rejects.toThrow(STOPPED);
+    await expect(two).resolves.toEqual(chart);
+    expect(mock.heard).toEqual(["analyze:song", "analyze:song"]);
+  });
+
+  it("stays stopped when both were stopped", async () => {
+    const { song, first } = open();
+    const asked = [
+      song.analyze(range, () => {}),
+      song.analyze(range, () => {}),
+    ];
+    song.cancel();
+    first.fail(new Error(STOPPED));
+    for (const one of await Promise.allSettled(asked))
+      expect(one).toMatchObject({ status: "rejected" });
+    expect(mock.heard).toHaveLength(1);
+  });
+
+  it("tells any other error, and doesn't try again", async () => {
+    const { song, first } = open();
+    const one = song.analyze(range, () => {});
+    song.cancel();
+    const two = song.analyze(range, () => {});
+    first.fail(new Error("It can't be read."));
+    for (const each of await Promise.allSettled([one, two]))
+      expect(each).toMatchObject({ status: "rejected" });
+    expect(mock.heard).toHaveLength(1);
+  });
+});
+
 describe("after a reload", () => {
   const kept = (more: object) => ({
     key: "tune",

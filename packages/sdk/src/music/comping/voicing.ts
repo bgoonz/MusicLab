@@ -79,9 +79,6 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
         : t(1) && !t(9)
           ? 7
           : 9;
-  const triadic = d.tones.filter((s) =>
-    [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(s),
-  );
   switch (style) {
     case "power":
       return d.fifth === 7 ? [0, 7, 12] : d.tones.slice(0, 3);
@@ -133,7 +130,9 @@ export function voicingDegrees(symbol: string, style: VoicingStyle): number[] {
     case "triads":
     case "close": {
       // Chord tones up to four: drop the fifth, then the root, from bigger chords.
-      let tones = [...triadic];
+      let tones = [...d.tones];
+      // A flat ninth beside its root is a cluster; the bass has the root.
+      if (t(1) && tones.length > 4) tones = tones.filter((s) => s !== 0);
       if (tones.length > 4 && d.fifth === 7)
         tones = tones.filter((s) => s !== 7);
       if (tones.length > 4) tones = tones.filter((s) => s !== 0);

@@ -13,14 +13,13 @@ import {
   holdRun,
   liveRuns,
   recordCollected,
-  workshopOpen,
+  workshopWillPick,
 } from "../../services/ai/builds/build-history";
 import { rememberBuildRun } from "../../services/tools/drawings";
 import type { ToolGenerator } from "../../services/ai/builds/generation";
 import {
   forgetRunningBuild,
-  runningBuild,
-  savePausedBuild,
+  pauseFailedRun,
 } from "../../services/ai/builds/paused-build";
 import {
   chargeNote,
@@ -32,7 +31,11 @@ import {
   reviewBase,
   type ToolRepository,
 } from "../../services/tools/tools";
-import { clearUnsavedRun, saveWithRetry } from "../../services/ai/builds/unsaved-build";
+import {
+  clearUnsavedRun,
+  saveWithRetry,
+} from "../../services/ai/builds/unsaved-build";
+import type { LessonLink } from "../../services/lessons/lesson-link";
 import { toolCollected } from "./tool-collected";
 import { versionToReview } from "../useToolVersions";
 
@@ -48,6 +51,7 @@ type Tools = Pick<
   ToolRepository,
   "get" | "versions" | "addVersion" | "keepOnly" | "untilSaved"
 >;
+type Link = (link: LessonLink, toolId: string) => Promise<unknown>;
 type Lookup = Pick<ToolGenerator, "waitingBuilds" | "runStatus" | "buildSeen">;
 
 const VERSION_KIND: Record<WaitingBuild["mode"], VersionKind> = {
@@ -135,10 +139,13 @@ export async function collectWaitingBuilds({
   owner,
   tools,
   lookup,
+  link,
   stopped = () => false,
 }: {
   owner: string;
   tools: Tools;
+  /** Point a lesson's plan at the tool built for it (linkPlanItem). */
+  link: Link;
   lookup: Lookup;
   /** The person signed out or switched account meanwhile. */
   stopped?: () => boolean;
@@ -149,9 +156,12 @@ export async function collectWaitingBuilds({
     const { runId } = build;
     // A page of this browser is waiting for it, and saves it.
     if (liveRuns.has(runId) || (await heldRuns()).has(runId)) continue;
-    // The Workshop collects what this device started itself (useGeneration), with its own bar.
-    // It may be busy with another one: looked at again until it is collected there, or the Workshop closes.
-    if (workshopOpen() && entryOfRun(owner, runId)?.status === "running") {
+    // A Workshop that just opened collects the newest this device started itself (useGeneration), with its own
+    // bar. Until it has taken that one, all of them wait: the older ones are saved here at the next look.
+    if (
+      workshopWillPick(owner) &&
+      entryOfRun(owner, runId)?.status === "running"
+    ) {
       running = true;
       continue;
     }
@@ -161,7 +171,7 @@ export async function collectWaitingBuilds({
     }
     const release = holdRun(runId);
     try {
-      await collectOne(owner, tools, lookup, build);
+      await collectOne(owner, tools, lookup, link, build);
     } catch (error) {
       console.error("a finished build wasn't saved; it still waits", error);
     } finally {
@@ -175,6 +185,7 @@ async function collectOne(
   owner: string,
   tools: Tools,
   lookup: Lookup,
+  link: Link,
   build: WaitingBuild,
 ) {
   const { runId } = build;
@@ -185,6 +196,12 @@ async function collectOne(
     startedAt: build.startedAt,
   };
   const known = entryOfRun(owner, runId);
+  // Only the device it was started on has the request, so only that one can carry on with it.
+  const pause = () =>
+    pauseFailedRun(owner, runId, {
+      code: status.code,
+      resumable: status.resumable,
+    });
   const status: RunStatus = await lookup.runStatus!(runId);
   if (status.status === "running" || status.status === "unknown") return;
   const result = toolResult(status.event);
@@ -196,6 +213,11 @@ async function collectOne(
         await saveWithRetry(() =>
           saveWaitingBuild(tools.untilSaved?.() ?? tools, build, result),
         );
+    // Only the device it was started on knows which lesson it was for. The tool is there either way.
+    if (known?.run?.lessonLink && build.mode === "create")
+      await link(known.run.lessonLink, id).catch((error: unknown) =>
+        console.error("a tool wasn't linked to its lesson", error),
+      );
     await lookup.buildSeen!(runId);
     clearUnsavedRun(owner, runId);
     if (saved) {
@@ -213,17 +235,7 @@ async function collectOne(
       },
     );
   } else if (status.code === CREDITS_SHORT_CODE) {
-    // Only the device it was started on has the request, so only that one can carry on with it.
-    const kept = runningBuild(owner, runId);
-    if (kept) {
-      const { resumeRunId, ...afresh } = kept;
-      savePausedBuild(owner, {
-        ...afresh,
-        // With no draft to carry on from, it starts again.
-        ...(resumeRunId && status.resumable !== false ? { resumeRunId } : {}),
-        pausedAt: Date.now(),
-      });
-    }
+    const kept = pause();
     const quiet = known ? known.status !== "running" : toldBefore(owner, runId);
     recordCollected(
       owner,
@@ -241,6 +253,8 @@ async function collectOne(
     );
     if (known) await lookup.buildSeen!(runId);
   } else {
+    // A Continue that failed can be tried again.
+    const kept = pause();
     recordCollected(
       owner,
       about,
@@ -250,10 +264,11 @@ async function collectOne(
           status.status === "done"
             ? t("Your build finished, but its result couldn't be read.")
             : `${friendlyError(status.error ?? "The request failed.")}${chargeNote(status)}`,
+        ...(kept ? { page: kept.path } : {}),
       },
       { quiet: known !== null && known.status !== "running" },
     );
     await lookup.buildSeen!(runId);
   }
-  if (runningBuild(owner, runId)) forgetRunningBuild(owner);
+  forgetRunningBuild(owner, runId);
 }

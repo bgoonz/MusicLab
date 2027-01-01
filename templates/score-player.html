@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 18,
+    "version": 20,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -1172,6 +1172,7 @@
     played = false,
     bestSpeed = 0;
   let waited = { right: 0, wrong: 0 }; // the notes of every Wait for me run
+  let counted = { right: 0, wrong: 0 }; // those of the run still going, in `waited` already
   // This run: its pass (from 0; -1 before its first note), its first bar and the bar it is at.
   let runPass = -1,
     firstBar = 0,
@@ -1188,10 +1189,11 @@
     leftAt = looping || (running && !switching) ? null : lastBar;
     runPass = -1;
   }
-  /** A Wait for me run stopped: add its notes. */
+  /** A Wait for me run stopped: add its notes, the ones counted while it went on left out. */
   function countWaited(run) {
-    waited.right += run?.right ?? 0;
-    waited.wrong += run?.wrong ?? 0;
+    waited.right += (run?.right ?? 0) - counted.right;
+    waited.wrong += (run?.wrong ?? 0) - counted.wrong;
+    counted = { right: 0, wrong: 0 };
   }
   /** The passes of the run still going, the one it is in too: none once countRun has added them. */
   const passesNow = () =>
@@ -1204,9 +1206,8 @@
     runPass = pass;
     lastBar = bar;
     bestSpeed = Math.max(bestSpeed, Math.round(speed * 100));
-    // In time (waiting has no speed), told at every bar and not only at Stop: a routine's Next drill takes
-    // the tool away without one.
-    if (speed && newBar) report();
+    // Told at every bar and not only at Stop: a routine's Next drill takes the tool away without one.
+    if (newBar) report(speed ? undefined : counted);
     if (!loop && !drill && !dragging) {
       start = bar;
       $("position").value = bar;
@@ -1305,7 +1306,14 @@
     $("drill").hidden = true;
   }
   sheet.addEventListener("played", (event) => {
-    if (event.detail.result !== "wrong") return;
+    const { result } = event.detail;
+    // The last note of all comes after its run's stop, which has counted it.
+    if (result !== "end") {
+      const kind = result === "wrong" ? "wrong" : "right";
+      counted[kind] += 1;
+      waited[kind] += 1;
+    }
+    if (result !== "wrong") return;
     const bar = Number(sheet.dataset.bar);
     if (bar) wrongBars.set(bar, (wrongBars.get(bar) ?? 0) + 1);
   });
@@ -1421,10 +1429,17 @@
     pending = null;
     shelf.update(id, { data }).catch(() => {});
   }
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, flush);
   /** Which score was open and the musician's settings; the open score's own practice goes with it. */
   function persist() {
-    if (open?.id) saved.last = open.id;
-    else if (open?.sample) saved.samples[open.sample] = practice();
+    if (open?.id) {
+      saved.last = open.id;
+      saved.lastSample = null;
+    } else if (open?.sample) {
+      saved.samples[open.sample] = practice();
+      saved.lastSample = open.sample;
+    }
     saved.settings = {
       countIn: Number($("countIn").value),
       click: $("click").checked,
@@ -1489,6 +1504,11 @@
     }
     await sortOutSamples().catch(() => {}); // the rest another time
     // A step of a routine goes on with the score that was open last.
+    const sample =
+      preset &&
+      saved.lastSample &&
+      (await library()).find((entry) => entry.id === saved.lastSample);
+    if (sample) return void (open || (await openSample(sample)));
     const last =
       preset && (await shelf.list()).find((item) => item.id === saved.last);
     if (last?.file?.here && !open) openKept(last);

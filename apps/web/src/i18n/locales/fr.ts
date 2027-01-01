@@ -353,7 +353,9 @@ const catalog: Catalog = {
   "Live-lesson relay, 1 hour": "Relais de cours en direct, 1\u00a0heure",
   "Page help question": "Question d'aide sur la page",
   "Refund didn't go through; credits restored": "Le remboursement n'a pas abouti\u00a0; crédits restaurés",
-  "Refunded to your card": "Remboursé sur votre carte",
+  "Refund to your card": "Remboursement sur votre carte",
+  "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.":
+    "Nous n'avons pas pu confirmer le remboursement. Regardez « Activité » dans « Forfait et facturation » dans une minute, avant de le redemander.",
   "Added by Practice Lab": "Ajoutés par Practice Lab",
   "Adjustment": "Ajustement",
   "Refunds and cancellations": "Remboursements et annulations",
@@ -653,6 +655,8 @@ const catalog: Catalog = {
   "Where should I start?": "Par où commencer\u00a0?",
   "Sign in to use this: it shares things with other people.": "Connectez-vous pour l'utiliser\u00a0: cela partage des éléments avec d'autres personnes.",
   "Needs an account.": "Nécessite un compte.",
+  "Without an account everything is kept on this device. **Sign in** (in Settings) to keep it in your account and use it on other devices.":
+    "Sans compte, tout est conservé sur cet appareil. **Connectez-vous** (dans les Réglages) pour tout garder dans votre compte et l'utiliser sur d'autres appareils.",
   "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sans compte, tout est conservé dans ce navigateur. **Connectez-vous** (dans le menu) pour tout garder dans votre compte, l'utiliser sur d'autres appareils, publier dans la communauté et suivre des cours en direct.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Les [Réglages](/settings) s'appliquent partout\u00a0: tempo, son et clé par défaut des outils, minuteur des routines et thème.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Les [Réglages](/settings) s'appliquent partout\u00a0: tempo, son et clé par défaut des outils, minuteur des routines, votre instrument pour l'IA et thème.",
@@ -968,6 +972,8 @@ const catalog: Catalog = {
   "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.": "Les signalements se font depuis un compte, pour que nous puissions assurer le suivi et empêcher les abus. Connectez-vous et le formulaire de signalement s'ouvrira. Pour ne plus voir les outils de cette personne dès maintenant, utilisez «\u00a0Bloquer {name}\u00a0».",
   "by {name} · version {version} · updated {date}": "par {name} · version {version} · mis à jour le {date}",
   "Rated 13+": "Dès 13 ans",
+  "You published this. You can change it, and choose which version is public, on the website.":
+    "Vous avez publié cet outil. Sur le site web, vous pouvez le modifier et choisir quelle version est publique.",
   "You published this. Edit your original, then choose which version is public from its page.": "Vous avez publié cet outil. Modifiez votre original, puis choisissez depuis sa page quelle version est publique.",
   "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.": "Vous avez publié cet outil, mais son original n'est plus dans votre bibliothèque (il a été supprimé). «\u00a0Retirer de la communauté\u00a0» le retire de la communauté.",
   "This tool didn't load.": "Cet outil ne s'est pas chargé.",
@@ -1339,6 +1345,22 @@ const catalog: Catalog = {
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Par {site}. Mis à jour le {date}.",
+
+  // guides/app-words.ts
+  "Drag routines onto days to plan a week.":
+    "Faites glisser des routines sur des jours pour planifier une semaine.",
+  "Open a recording, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.":
+    "Ouvrez un enregistrement, mettez en boucle les mesures difficiles, ralentissez-les sans changer la hauteur, puis revenez peu à peu à la vitesse d'origine.",
+  "Keep a practice tool as a file, or send someone a copy that runs in any browser.":
+    "Gardez un outil d'entraînement sous forme de fichier, ou envoyez à quelqu'un une copie qui marche dans n'importe quel navigateur.",
+  "**Saved automatically.** Every tool is saved on this device, or in your account when you're signed in, so it's on every device.":
+    "**Enregistré automatiquement.** Chaque outil est enregistré sur cet appareil, ou dans votre compte quand vous êtes connecté, il est donc sur tous vos appareils.",
+  "**Export** a tool as one `.html` file to keep or send it. It opens in any browser.":
+    "**Exportez** un outil en un seul fichier `.html` pour le garder ou l'envoyer. Il s'ouvre dans n'importe quel navigateur.",
+  "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored on this device. Microphone timing (measured from the bar above tools that listen) is kept per device.":
+    "Sans compte, vos outils, versions, progression, cours, routines et réglages sont stockés sur cet appareil. Le décalage du micro (mesuré depuis la barre au-dessus des outils qui écoutent) est gardé par appareil.",
+  "This is about the website: the app has no AI builder. When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.":
+    "Ceci concerne le site web ; l'app ne crée pas d'outils avec l'IA. Quand vous créez ou modifiez un outil, mettez en forme un cours ou utilisez le planificateur, ce que vous avez tapé (et l'outil ou le cours concerné) part chez OpenRouter et le modèle choisi. Avec votre propre clé, cela part directement de votre navigateur ; avec l'IA hébergée gratuite, cela passe par le serveur de Practice Lab, qui garde le coût, si cela a marché et le titre du nouvel outil, pas ce que vous avez tapé. Il garde aussi le résultat terminé pendant deux jours au plus, pour que votre navigateur puisse le récupérer si la connexion est coupée.",
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Apprenez à créer un outil d'exercice sur mesure, à transformer vos notes de cours en exercices chronométrés et à organiser votre travail musical avec des routines et le calendrier.",
@@ -2093,6 +2115,7 @@ const catalog: Catalog = {
 
   // services/account/delete-account.ts
   "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.": "Rien n'a été supprimé. Google vous demande de vous reconnecter avant de supprimer votre compte. Réessayez et terminez la connexion\u00a0; si aucune fenêtre ne s'est ouverte, autorisez les pop-ups pour ce site.",
+  "Nothing was deleted. You sign in with Apple, and only the iPhone app can confirm that. Delete your account there, in Settings.": "Rien n'a été supprimé. Vous vous connectez avec Apple, et seule l'app iPhone peut le confirmer. Supprimez votre compte dans l'app, dans Réglages.",
   "Your account isn't deleted yet: what was in it is gone, but we couldn't refund any unused credit, so the account was kept. Delete your account again to finish. If it keeps failing, use the contact form on the About page.": "Votre compte n'est pas encore supprimé : son contenu a été effacé, mais les crédits inutilisés n'ont pas pu être remboursés, le compte a donc été conservé. Supprimez de nouveau votre compte pour terminer. Si le problème persiste, utilisez le formulaire de contact de la page À propos.",
   "Your account isn't deleted yet: it took so long that you need to sign in again. Delete your account again to finish.": "Votre compte n'est pas encore supprimé : l'opération a duré si longtemps que vous devez vous reconnecter. Supprimez de nouveau votre compte pour terminer.",
   "Your account isn't deleted yet: some of what's in it couldn't be removed. Check your connection and delete your account again to finish.": "Votre compte n'est pas encore supprimé : une partie de son contenu n'a pas pu être effacée. Vérifiez votre connexion et supprimez de nouveau votre compte pour terminer.",

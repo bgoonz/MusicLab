@@ -79,6 +79,10 @@ describe("structureProblems", () => {
       "if (ok) /[(]/.test(s)",
       "while (more(1)) /[(]/.exec(s)",
       "const x = (a + b) / 2; const y = f(a) / g(b)",
+      "const a = fade.in / 2; go(a)",
+      "const a = list[0].of / 2",
+      "const a = this.in / 2, b = s?.do / 3; const c = '('",
+      "if (k in /[(]/.exec(s)) go()",
     ])
       expect(scanScript(source), source).toEqual({ open: [] });
     // Real mistakes beside them are still found.

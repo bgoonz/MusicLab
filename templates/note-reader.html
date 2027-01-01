@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "note-reader",
-    "version": 19,
+    "version": 22,
     "sdkVersion": "0",
     "title": "Staff Reader",
     "description": "Read the staff four ways: find single notes on the keyboard, a MIDI keyboard or your instrument; name an interval; name a written scale's tonic and type; or name a chord's root, quality and inversion. Any clef, untimed or against the clock.",
@@ -1510,7 +1510,13 @@
           ? "MIDI is on: plug in a keyboard"
           : "Use a MIDI keyboard";
     }
-    lab.mic.onChange(showListening);
+    lab.mic.onChange((on) => {
+      if (!on && racing && usesMic())
+        endRace(
+          "The microphone went off, so this race doesn't count. Press Race to start again.",
+        );
+      else showListening();
+    });
     lab.midi.onChange(showListening);
     async function startMidi() {
       try {
@@ -1534,6 +1540,7 @@
         showListening();
         return true;
       } catch (error) {
+        if (!usesMic()) return false; // the keys were chosen while the browser asked
         $("feedback").textContent =
           `${error.message} Or answer with the keys on screen: choose them in Settings.`;
         $("feedback").className = "lab-feedback lab-bad";
@@ -2241,6 +2248,7 @@
     }
     function endChallenge(finished) {
       if (!challenge) return;
+      finished ||= challenge.asked >= 20; // stopped just after its last answer
       clearTimeout(pending);
       const { key, right, startedAt } = challenge;
       challenge = null;
@@ -3066,6 +3074,7 @@
     }
     function endChallenge(finished) {
       if (!challenge) return;
+      finished ||= challenge.asked >= 20; // stopped just after its last answer
       clearTimeout(pending);
       const { key, right, startedAt } = challenge;
       challenge = null;
@@ -3959,6 +3968,7 @@
     }
     function endChallenge(finished) {
       if (!challenge) return;
+      finished ||= challenge.asked >= 20; // stopped just after its last answer
       clearTimeout(pending);
       const { key, right, startedAt } = challenge;
       challenge = null;
@@ -4399,8 +4409,11 @@
   const choose = (read) =>
     loaded.then(() => {
       if (read === stage.dataset.read) return;
-      store.read = read;
-      writeStore();
+      // On a routine the mode they last chose stays theirs.
+      if (!realLab.settings.preset) {
+        store.read = read;
+        writeStore();
+      }
       start(read);
     });
   for (const button of switchButtons)

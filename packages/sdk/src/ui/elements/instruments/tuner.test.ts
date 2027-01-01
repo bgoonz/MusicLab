@@ -24,6 +24,7 @@ class FakeHost extends FakeEl {
   }
 }
 
+let listening: (active: boolean) => void = () => {};
 let heard: (reading: { hz: number; clarity: number }) => void = () => {};
 type Tuner = FakeHost & {
   connectedCallback(): void;
@@ -40,7 +41,10 @@ beforeAll(async () => {
   LabTuner = tuner({
     mic: {
       active: true,
-      onChange: () => () => {},
+      onChange: (listener: typeof listening) => {
+        listening = listener;
+        return () => {};
+      },
       onPitch: (listener: typeof heard) => {
         heard = listener;
         return () => {};
@@ -56,6 +60,17 @@ function make(attributes: Record<string, string>) {
   el.connectedCallback();
   return { el, line: el.querySelector(".lab-tuner-string") };
 }
+
+it("asks for a note from the start, and not once it is stopped", () => {
+  const { el } = make({});
+  const status = el.querySelector(".lab-tuner-status");
+  status.textContent = "Microphone off.";
+  listening(true);
+  expect(status.textContent).toBe("Play or sing a note");
+  listening(false);
+  expect(status.textContent).toBe("");
+  el.disconnectedCallback();
+});
 
 describe("<lab-tuner instrument>: the string's line", () => {
   it("keeps its place before, during and after a pluck", () => {

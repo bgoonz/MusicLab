@@ -6,7 +6,7 @@
 // build gets the sandbox origin, the site URL (for canonical links and the sitemap) and the
 // optional feedback form and analytics token. Neither build needs the API server.
 import { execSync } from "node:child_process";
-import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
 import { copyOfflineSandbox } from "./release/assets/offline-sandbox.mjs";
@@ -125,31 +125,11 @@ if (which === "all" || which === "app") {
     `pnpm exec tsx apps/web/prerender-snapshots.ts apps/web/dist ${JSON.stringify(config.siteUrl)}`,
     { VITE_SANDBOX_ORIGIN: config.sandboxOrigin },
   );
-  // Read by the admin dashboard and by the reload banner. `change` is the newest commit the
-  // admin change log would show (handoff notes skipped), written by the changelog Vite plugin.
+  // Read by the admin dashboard and by the reload banner.
   const commit = gitCommit();
-  let change = "";
-  const changeFile = join(root, "apps/web/dist/latest-change.json");
-  try {
-    const latest = JSON.parse(readFileSync(changeFile, "utf8"));
-    if (latest && typeof latest.subject === "string")
-      change = latest.subject.slice(0, 180);
-    unlinkSync(changeFile);
-  } catch {
-    // The build had no git history.
-  }
   writeFileSync(
     join(root, "apps/web/dist/deploy-meta.json"),
-    JSON.stringify({
-      deployedAt: new Date().toISOString(),
-      commit,
-      ...(change ? { change } : {}),
-    }),
-  );
-  console.log(
-    change
-      ? `Latest change: ${change}`
-      : "No latest change recorded for the reload banner.",
+    JSON.stringify({ deployedAt: new Date().toISOString(), commit }),
   );
   console.log(`App built for ${config.siteUrl}`);
 }
@@ -186,11 +166,6 @@ if (which === "native") {
     VITE_APP_BUILT_AT: new Date().toISOString(),
   });
   const out = join(root, "apps/web/dist-native");
-  try {
-    unlinkSync(join(out, "latest-change.json"));
-  } catch {
-    // The build had no git history.
-  }
   writeFileSync(
     join(out, "app-build.json"),
     JSON.stringify({ builtAt: new Date().toISOString(), commit: gitCommit() }),

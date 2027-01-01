@@ -1,3 +1,4 @@
+import { poolPeriod } from "../build-pool/store";
 import { submitIndexNow } from "../admin/indexnow";
 import { PAID_KEY } from "../admin/admin-reports";
 import { failureMessage, completeUnlessRefused } from "@practice-lab/generator";
@@ -43,17 +44,29 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
     if (refused) return refused;
     const at = now();
     const { period, capMicro, resetsAt } = budgetPeriod(config, at);
-    const [budget, chatBudget, credit, reports, welcome] = await Promise.all([
-      store.budget(period),
-      store.budget(adminChatPeriod(at)),
-      deps.upstream ? deps.upstream().catch(() => null) : Promise.resolve(null),
-      deps.adminReports
-        ? deps.adminReports.overview(at.getTime())
-        : Promise.resolve(null),
-      deps.welcome
-        ? deps.welcome.store.stats(at.getTime()).catch(() => null)
-        : Promise.resolve(null),
-    ]);
+    const [budget, chatBudget, credit, reports, welcome, buildPool] =
+      await Promise.all([
+        store.budget(period),
+        store.budget(adminChatPeriod(at)),
+        deps.upstream
+          ? deps.upstream().catch(() => null)
+          : Promise.resolve(null),
+        deps.adminReports
+          ? deps.adminReports.overview(at.getTime())
+          : Promise.resolve(null),
+        deps.welcome
+          ? deps.welcome.store.stats(at.getTime()).catch(() => null)
+          : Promise.resolve(null),
+        deps.pool
+          ? deps.pool.store
+              .state(
+                poolPeriod(config.pool.renewsDay, at).period,
+                at.getTime(),
+                config.pool.limits,
+              )
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
     return c.json({
       freeBudget: {
         period,
@@ -63,6 +76,8 @@ export function adminRoutes(app: Hono<Env>, ctx: AppContext) {
         // What a build sets aside: with less than this left, builds are refused.
         buildMicro: toMicro(config.reserveUsd),
       },
+      // Free builds on the Anthropic credit, which go on when the budget above is used up. Null: off, or not read.
+      buildPool,
       adminChat: {
         spentMicro: chatBudget.spentMicro,
         capUsd: config.adminChat.monthlyCapUsd,

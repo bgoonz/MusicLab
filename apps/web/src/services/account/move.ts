@@ -7,7 +7,7 @@ import {
 } from "../tools/tools";
 
 /** Whether `target` is an earlier, interrupted copy of `source`: every version, in order, or only the first ones. */
-function copiedBefore(
+export function copiedBefore(
   source: ToolVersionRecord[],
   target: ToolVersionRecord[],
 ) {
@@ -457,6 +457,9 @@ export async function moveDeviceProgress(
   let copied = 0;
   for (const { toolId, data } of await from.list()) {
     if (only && !only.includes(toolId)) continue;
+    // Written back as it is first: a browser that refuses would refuse the clear at the end too, and the next try
+    // would join the same answers again.
+    if (data !== null) await from.save(toolId, data);
     const existing = data === null ? null : await to.load(toolId);
     if (data !== null && existing === null) {
       await to.save(toolId, data);

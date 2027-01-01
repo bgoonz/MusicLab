@@ -27,8 +27,23 @@ interface Bought {
   expiresAt: number;
 }
 
+const CANT_KEEP =
+  "This browser isn't letting Practice Lab keep the hour you'd pay for, so nothing was bought. Allow site data for this site, or use another browser, then try again.";
+
 const key = (roomId: string) => `practice-lab:relay:${roomId}`;
 const requestKey = (roomId: string) => `practice-lab:relay-request:${roomId}`;
+
+/** Whether this tab keeps what is written for the room. A paid hour it can't keep is gone at the reload. */
+export function canKeep(roomId: string) {
+  const test = `${key(roomId)}:test`;
+  try {
+    sessionStorage.setItem(test, "x".repeat(4_000));
+    sessionStorage.removeItem(test);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** This room's purchase id, kept until a purchase succeeds, so a retry can't pay twice. */
 function purchaseId(roomId: string) {
@@ -137,6 +152,10 @@ export function useIceServers(
 
   /** Pay for an hour of relay, then reload so the call reconnects through it. */
   const buyRelay = useCallback(async () => {
+    if (!canKeep(roomId)) {
+      setState({ kind: "error", message: CANT_KEEP });
+      return;
+    }
     setState({ kind: "buying" });
     try {
       const hour = await buyRelayHour(

@@ -15,6 +15,7 @@ import {
 import {
   loadPausedBuild,
   rememberRunningBuild,
+  type PausedBuild,
 } from "../../services/ai/builds/paused-build";
 import {
   IndexedDbToolRepository,
@@ -23,10 +24,12 @@ import {
 import { collectWaitingBuilds, saveWaitingBuild } from "./collect-builds";
 import { onToolCollected } from "./tool-collected";
 
-const presence = vi.hoisted(() => ({ open: false }));
+const presence = vi.hoisted(() => ({ willPick: false }));
 vi.mock("../../services/ai/builds/build-history", async (original) => ({
-  ...(await original<typeof import("../../services/ai/builds/build-history")>()),
-  workshopOpen: () => presence.open,
+  ...(await original<
+    typeof import("../../services/ai/builds/build-history")
+  >()),
+  workshopWillPick: () => presence.willPick,
 }));
 
 const OWNER = "ann";
@@ -57,6 +60,7 @@ const repo = () => new IndexedDbToolRepository(OWNER, `collect-${++n}`);
 const storage = new Map<string, string>();
 let told: BuildEntry[] = [];
 let stop = () => {};
+const link = vi.fn(async (_link: object, _toolId: string) => true);
 
 /** The Worker, as every device sees it: `seen` builds are offered no more, and say they are saved. */
 function worker(build: WaitingBuild, status: RunStatus) {
@@ -70,7 +74,7 @@ function worker(build: WaitingBuild, status: RunStatus) {
 const collect = (
   tools: IndexedDbToolRepository,
   lookup: ReturnType<typeof worker>,
-) => collectWaitingBuilds({ owner: OWNER, tools, lookup });
+) => collectWaitingBuilds({ owner: OWNER, tools, lookup, link });
 
 beforeEach(() => {
   storage.clear();
@@ -81,6 +85,7 @@ beforeEach(() => {
       removeItem: (k: string) => storage.delete(k),
     });
   told = [];
+  link.mockClear();
   stop();
   stop = onBackgroundFinish((entry) => told.push(entry));
 });
@@ -107,6 +112,35 @@ describe("collecting a build whose page was closed", () => {
     ]);
     await collect(tools, lookup);
     expect(told).toHaveLength(1);
+  });
+
+  it("links a tool built for a lesson's plan, and saves it all the same when that fails", async () => {
+    const lessonLink = { lessonId: "l1", itemId: "i1", lessonTitle: "Tuesday" };
+    for (const answer of [
+      async () => true,
+      async () => Promise.reject(new Error("no")),
+    ]) {
+      storage.clear();
+      link.mockReset().mockImplementation(answer);
+      startBuild(OWNER, {
+        mode: "create",
+        prompt: "a drone",
+        model: "auto",
+        run: {
+          id: runId,
+          label: "Built: a drone",
+          attempt: 0,
+          review: false,
+          lessonLink,
+        },
+      });
+      const tools = repo();
+      const lookup = worker(waiting(), done());
+      await collect(tools, lookup);
+      expect(link.mock.calls).toEqual([[lessonLink, "drone-1"]]);
+      expect(await tools.get("drone-1")).not.toBeNull();
+      expect(lookup.buildSeen).toHaveBeenCalledWith(runId);
+    }
   });
 
   it("two devices that both have it save one version", async () => {
@@ -152,13 +186,14 @@ describe("collecting a build whose page was closed", () => {
       owner: OWNER,
       tools,
       lookup: worker(waiting(), done()),
+      link,
       stopped: () => true,
     });
     expect(await tools.list()).toEqual([]);
   });
 
   it("one this device started is looked for again while the Workshop is open", async () => {
-    presence.open = true;
+    presence.willPick = true;
     startBuild(OWNER, {
       mode: "create",
       prompt: "a drone",
@@ -167,7 +202,7 @@ describe("collecting a build whose page was closed", () => {
     expect(await collect(repo(), worker(waiting(), done()))).toEqual({
       running: true,
     });
-    presence.open = false;
+    presence.willPick = false;
   });
 
   it("one that can't be saved now still waits", async () => {
@@ -292,7 +327,7 @@ describe("a build that failed with its page closed", () => {
       resumable,
     } as RunStatus);
 
-  const remembered = () => {
+  const remembered = (more: Partial<PausedBuild> = {}) => {
     started();
     rememberRunningBuild(OWNER, {
       request: { mode: "create", prompt: "a drone" },
@@ -302,7 +337,8 @@ describe("a build that failed with its page closed", () => {
       path: "/new",
       resumeRunId: runId,
       code: "credits_short",
-      pausedAt: 1,
+      pausedAt: Date.now(),
+      ...more,
     });
   };
 
@@ -321,6 +357,43 @@ describe("a build that failed with its page closed", () => {
     const paused = loadPausedBuild(OWNER, "/new");
     expect(paused?.request).toMatchObject({ prompt: "a drone" });
     expect(paused?.resumeRunId).toBeUndefined();
+  });
+
+  it("short of credits: another build started since doesn't take its Continue away", async () => {
+    remembered();
+    remembered({ path: "/t/b/edit", resumeRunId: "run-b" });
+    await collect(repo(), short());
+    expect(loadPausedBuild(OWNER, "/new")?.resumeRunId).toBe(runId);
+  });
+
+  describe("a Continue", () => {
+    const from = {
+      resumeRunId: "run-first",
+      code: "credits_short" as const,
+      pausedAt: Date.now() - 60_000,
+    };
+    const failed = (code: string) =>
+      worker(waiting({ status: "failed" }), {
+        status: "failed",
+        error: "It was interrupted.",
+        code,
+      } as RunStatus);
+
+    it("that failed for another reason is offered again, with the draft it carried on", async () => {
+      remembered({ carriedFrom: from });
+      await collect(repo(), failed("interrupted"));
+      expect(loadPausedBuild(OWNER, "/new")).toMatchObject({
+        ...from,
+        request: { prompt: "a drone" },
+      });
+      expect(told).toEqual([expect.objectContaining({ page: "/new" })]);
+    });
+
+    it("that was cancelled isn't", async () => {
+      remembered({ carriedFrom: from });
+      await collect(repo(), failed("cancelled"));
+      expect(loadPausedBuild(OWNER, "/new")).toBeNull();
+    });
   });
 
   it("short of credits: another device says where to continue, once, and leaves it for that one", async () => {

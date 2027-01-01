@@ -9,6 +9,7 @@ import { afterStartup } from "../../services/after-startup";
 import { useHelpOffered } from "../../help/offered";
 import { openHelp } from "../../help/store";
 import { t } from "../../i18n";
+import { IS_NATIVE } from "../../platform";
 import { Text } from "../text/RichText";
 
 type TipFor = (typeof import("./tour"))["tipFor"];
@@ -53,7 +54,12 @@ export function PageTip() {
   const aiOff = useAiOff();
   const tipFor = useTips();
   const found =
-    tipFor?.(pathname, { aiOff, signedIn: !user.isGuest, hidden }) ?? null;
+    tipFor?.(pathname, {
+      aiOff,
+      signedIn: !user.isGuest,
+      hidden,
+      app: IS_NATIVE,
+    }) ?? null;
   const tip =
     found && settings.pageTips && !settings.hiddenTips.includes(found.id)
       ? found

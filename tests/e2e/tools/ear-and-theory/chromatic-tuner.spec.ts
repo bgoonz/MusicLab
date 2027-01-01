@@ -3,7 +3,13 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { parseToolFile } from "../../../../packages/protocol/src/index";
 import type {} from "../../../../packages/sdk/src/index"; // window.lab typing
-import { consolePanel, openCode, status, toolFrame } from "../../helpers";
+import {
+  consolePanel,
+  openCode,
+  press,
+  status,
+  toolFrame,
+} from "../../helpers";
 
 // Tuner and Drone (chromatic-tuner.html). Chromatic Tuner with Tuner & Long Tones merged in (6 December 2026):
 // one Start/Stop, the instrument picker and the meter up front; the long-tone hold timer behind "Hold a note";
@@ -528,13 +534,14 @@ test.describe("the drone", () => {
     await expect(frame.locator("#phase")).toHaveText(
       "Drone playing: A3 · 220.0 Hz",
     );
-    await frame.getByLabel("Long-tone timer", { exact: true }).check();
+    await setBox(frame.getByLabel("Long-tone timer", { exact: true }), true);
     await expect(frame.locator("#phase")).toHaveText(/Hold/);
     await frame.locator("#add").selectOption("fifth");
     await expect(frame.locator("#extra")).toHaveText("+ pure fifth");
     await frame.getByLabel("Long-tone timer", { exact: true }).press("Space");
     await expect(frame.locator("#phase")).toHaveText(/^Drone playing/);
-    await playButton.click();
+    // The timer's box is far down, so the page has just scrolled back up to Stop.
+    await press(playButton);
     await expect(frame.locator("#phase")).toHaveText(/Press play/);
 
     await openAdvanced(frame);

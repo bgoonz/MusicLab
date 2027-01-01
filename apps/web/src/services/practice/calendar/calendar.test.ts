@@ -124,6 +124,13 @@ describe("planner proposals", () => {
       s,
       today,
     );
+    expect(
+      await applyPlannerAction(
+        { type: "rest", date: "2026-11-20", rest: true },
+        s,
+        today,
+      ),
+    ).toMatchObject({ ok: false });
     const w49 = await s.calendar.get("2026-W49");
     const w50 = await s.calendar.get("2026-W50");
     expect(w49?.days.wed.slots).toEqual([]);
@@ -615,14 +622,12 @@ describe("planner proposals", () => {
       const s = stores();
       const routine = starterRoutine("g");
       await s.routines.save(routine);
-      const edit = vi.fn(
-        async (_id: string, _opened: unknown, to: unknown) => to,
-      );
+      const change = vi.fn(async (_known: unknown, next: unknown) => next);
       const patch = vi.spyOn(s.routines, "patch");
       vi.spyOn(s.routines, "update").mockRejectedValue(
         Object.assign(new Error("offline"), { code: "unavailable" }),
       );
-      Object.assign(s.routines, { edit });
+      Object.assign(s.routines, { change });
       const first = routine.drills[0]!;
       const result = await applyPlannerAction(
         {
@@ -636,12 +641,11 @@ describe("planner proposals", () => {
       );
       expect(result.ok).toBe(true);
       expect(patch).not.toHaveBeenCalled();
-      const [id, opened, edited] = edit.mock.calls[0]! as unknown as [
-        string,
+      const [opened, edited] = change.mock.calls[0]! as unknown as [
         RoutineRecord,
         RoutineRecord,
       ];
-      expect(id).toBe(routine.id);
+      expect(opened.id).toBe(routine.id);
       expect(opened.drills[0]!.minutes).toBe(first.minutes);
       expect(edited.drills[0]!.minutes).toBe(9);
     });

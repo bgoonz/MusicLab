@@ -506,9 +506,9 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
             onFullPageSlot={passage.onFullPageSlot}
             bar={bar}
             onEvent={keepScore.onEvent}
-            onActivity={(change, source) => {
+            onActivity={(change, source, held) => {
               keepScore.onActivity();
-              freePlay(change, source);
+              freePlay(change, source, held);
             }}
           />
         ) : (
@@ -578,9 +578,13 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
             {!mine && <p className={c("note")}>{t(COPY_NOTE)}</p>}
             {mine && original !== null && (
               <p className={c("note")}>
-                {t(
-                  "You published this. Edit your original, then choose which version is public from its page.",
-                )}
+                {IS_NATIVE
+                  ? t(
+                      "You published this. You can change it, and choose which version is public, on the website.",
+                    )
+                  : t(
+                      "You published this. Edit your original, then choose which version is public from its page.",
+                    )}
               </p>
             )}
             {mine && original === null && (

@@ -316,6 +316,18 @@ export interface BassBarOptions {
   choose?: (cells: readonly BassCell[][]) => number;
 }
 
+/** One line, one note at a time: none rings into the note after it, or past the end of its chord. */
+export function oneAtATime(notes: BassNote[], beats: number): BassNote[] {
+  const line = [...notes].sort((a, b) => a.beat - b.beat);
+  return line.map((note, i) => ({
+    ...note,
+    duration: Math.min(
+      note.duration,
+      (line[i + 1]?.beat ?? Math.max(beats, note.beat + EPS)) - note.beat,
+    ),
+  }));
+}
+
 /**
  * A cell in a longer segment (5/4, 6/8): it begins again after its four beats, and its approach into the
  * next chord waits for the end (the root holds its place in the middle).
@@ -329,13 +341,7 @@ function longCell(cell: BassCell[], beats: number): BassCell[] {
       if (from + beat < leadAt - EPS)
         notes.push([from + beat, degree === "A" ? "R" : degree, ...rest]);
   if (lead) notes.push([leadAt, "A", lead[2], lead[3]]);
-  // Nothing rings into the note after it.
-  return notes.map(([beat, degree, duration, ...rest], i) => [
-    beat,
-    degree,
-    Math.min(duration, (notes[i + 1]?.[0] ?? beats) - beat),
-    ...rest,
-  ]);
+  return notes;
 }
 
 /**
@@ -364,12 +370,13 @@ export function bassLine(
       previous: options.previous,
       bar,
     });
-    return line.map((midi, i) => ({
+    const notes = line.map((midi, i) => ({
       beat: i,
       midi,
       duration: 0.95,
       velocity: i === 0 ? 0.8 : 0.66,
     }));
+    return oneAtATime(notes, beats);
   }
   if (style === "roots" || style === "two-beat" || !CELLS[style]) {
     const notes: BassNote[] = [
@@ -484,5 +491,5 @@ export function bassLine(
       velocity: 0.6,
     });
   }
-  return notes;
+  return oneAtATime(notes, beats);
 }

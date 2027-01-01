@@ -121,6 +121,34 @@ test("saves go into the picked folder, sorted, and can be renamed, moved and del
   await expect(page.getByText("Nothing saved yet")).toBeVisible();
 });
 
+test("after deleting a file the keyboard is on the one that took its place, and a search forgives plurals", async ({
+  page,
+}) => {
+  await page.addInitScript(PICK_DOCUMENTS);
+  await page.goto("/files");
+  await page.getByTestId("choose-folder").click();
+  await expect(page.getByTestId("folder-bar")).toBeVisible();
+  await putFiles(page, {
+    "Notes & data/a café song.txt": "a",
+    "Notes & data/b.txt": "b",
+    "Notes & data/c.txt": "c",
+  });
+  await page.reload();
+  await page.getByPlaceholder("Search your files").fill("cafe songs");
+  await expect(page.getByText("1 file found")).toBeVisible();
+  await page.getByPlaceholder("Search your files").fill("");
+  const rows = page.getByTestId("file-row");
+  await expect(rows).toHaveCount(3);
+  const names = await rows.locator("strong").allTextContents();
+  const head = rows.nth(1).getByRole("button", { expanded: false });
+  await head.press("Enter");
+  await rows.nth(1).getByTestId("file-delete").press("Enter");
+  await page.getByTestId("confirm-ok").press("Enter");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1).getByRole("button").first()).toBeFocused();
+  await expect(rows.nth(1)).toContainText(names[2]!);
+});
+
 test("the folder is remembered, and Stop using goes back to downloads", async ({
   page,
 }) => {

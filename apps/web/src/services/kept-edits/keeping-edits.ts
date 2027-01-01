@@ -1,3 +1,7 @@
+import {
+  SettingsWithEdits,
+  type AccountSettings,
+} from "../account/settings-edits";
 import type { LessonRepository } from "../lessons/lessons";
 import { LessonsWithEdits } from "../lessons/lesson-edits";
 import { RoutinesWithEdits } from "../practice/routines/routine-edits";
@@ -49,15 +53,22 @@ export function sendAgain(kept: () => Iterable<Keeps>): void {
   timer = setTimeout(() => void send(), wait);
 }
 
+/** The records that can have edits waiting here. */
+interface Edited {
+  routines: EditableRecords<RoutineRecord>;
+  lessons: LessonRepository;
+}
+
 /**
- * The account's storage with what is changed on its routines and lessons kept on this device until it is sent
+ * The account's storage with what is changed on its routines, lessons and lists of settings kept on this device until it is sent
  * (kept-edits.ts); what waited since the last time goes now.
  */
 export function keepingEdits<
   S extends {
-    repositories(uid: string): {
-      routines: EditableRecords<RoutineRecord>;
-      lessons: LessonRepository;
+    repositories(uid: string): Edited & {
+      settings: AccountSettings;
+      /** Read only from the server, for a backup. */
+      fromServer?: () => Edited & { settings: AccountSettings };
     };
   },
 >(storage: S): S {
@@ -70,10 +81,28 @@ export function keepingEdits<
       try {
         const routines = new RoutinesWithEdits(all.routines, uid);
         const lessons = new LessonsWithEdits(all.lessons, uid);
-        byAccount.set(uid, [routines, lessons]);
-        void routines.flush();
-        void lessons.flush();
-        return { ...all, routines, lessons };
+        const settings = new SettingsWithEdits(all.settings, uid);
+        const kinds = [routines, lessons, settings];
+        byAccount.set(uid, kinds);
+        for (const kind of kinds) void kind.flush();
+        return {
+          ...all,
+          routines,
+          lessons,
+          settings,
+          // A backup has what waits here too.
+          ...(all.fromServer && {
+            fromServer: () => {
+              const server = all.fromServer!();
+              return {
+                ...server,
+                routines: new RoutinesWithEdits(server.routines, uid),
+                lessons: new LessonsWithEdits(server.lessons, uid),
+                settings: new SettingsWithEdits(server.settings, uid),
+              };
+            },
+          }),
+        };
       } catch {
         // Storage blocked: the account's own, as they are.
         return all;

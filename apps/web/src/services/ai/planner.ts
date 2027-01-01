@@ -38,6 +38,7 @@ import {
   type Drill,
   type DrillSource,
   type RoutineEdits,
+  changeRoutine,
   type RoutineRecord,
   type SessionRecord,
 } from "../practice/routines/routines";
@@ -338,6 +339,11 @@ async function adjustDrill(
       drills: routine.drills.map((d) => (d.id === drillId ? adjusted(d) : d)),
     };
   };
+  // Kept on this device until it can go on top of what another device changed meanwhile.
+  if (routines.change) {
+    await changeRoutine(routines, known, change);
+    return found;
+  }
   if (globalThis.navigator?.onLine !== false)
     try {
       await routines.update(known.id, change);
@@ -346,13 +352,7 @@ async function adjustDrill(
       if ((error as { code?: unknown } | null)?.code !== "unavailable")
         throw error;
     }
-  const changed = change(known);
-  // Kept on this device until it can go on top of what another device changed meanwhile.
-  if (routines.edit) {
-    if (found) await routines.edit(known.id, known, changed);
-    return found;
-  }
-  const { drills } = changed;
+  const { drills } = change(known);
   await sentOrQueued(routines.patch(known.id, { drills }));
   return found;
 }
@@ -411,6 +411,8 @@ export async function applyPlannerAction(
       );
       return { ok: true };
     case "rest":
+      if (!notPast(action.date))
+        return { ok: false, detail: "That day has passed." };
       await changeDay(stores, action.date, (day) => ({
         ...day,
         rest: action.rest,

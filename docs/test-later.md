@@ -29,6 +29,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Go to another page of the site without pressing Stop. It says your recording is kept. Back in Song Studio, press Saved recordings: it is there and plays. Delete it, then Undo.
   3. Hold the phone sideways in a tool in Full screen (the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner)). Nothing hides under the camera, and the gap at the sides isn't too wide.
   - Result (hunt-round-8):
+- [ ] <a id="hunt-round-13"></a>**hunt-round-13. What stays after you look away** · live after its landing · 6 min · the website on the iPhone
+  1. [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal): record a loop, close the tab, open the page again. The loop is there.
+  2. Start a drone in the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner) and leave it for longer than your phone's auto-lock. The screen stays on.
+  3. In a live lesson with another device, start the click and a recording, then call Siri and close it. The click comes back by itself, and it is in the recording from there on.
+  - Result (hunt-round-13):
 - [ ] <a id="hunt-round-7"></a>**hunt-round-7. A call while you loop** · live after its landing · 3 min · the website on the iPhone, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal)
   1. Record a first layer and let it loop. Record a second layer, press Finish, and have someone call you just after. Decline or end the call: both layers are still there, and the loop waits until you press Play.
   2. The same, but let the call come while you are still playing the layer. Say whether that layer is kept or dropped; dropped is expected for now.
@@ -106,6 +111,14 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   3. While it plays, scroll the music ahead with a finger, then press Back to playing. Do the same on Chords in [Song Studio](https://practicelabmusic.com/practice/song-chords-tempo-key-score).
   4. In Settings, choose a 2-bar count-in, turn on "A little faster each loop", and set "Stop getting faster at" to 80%. Start a loop at 60%: it stops climbing at 80%. Then, with the click on, open "Frühlingslied": the first loud click lands on bar 1, not on the notes before it.
   - Result (C29):
+- [ ] <a id="sound-check-beside-metronome"></a>**sound-check-beside-metronome. The sound check next to a metronome** · live after its landing · 3 min · any phone without headphones, and a metronome on another device at 120: [Rhythm Reading](https://practicelabmusic.com/practice/rhythm-reading-practice), answering by microphone
+  1. Press Start once, so the tool opens the microphone, then stop it. Start the other metronome beside the phone. Press Check again in the line beside the tool about its timing, with the phone's volume up: it says All set.
+  2. Turn the phone's volume all the way down and press Check again: after about half a minute it says the microphone couldn't hear the test sound. It must not say All set.
+  3. Stop the metronome, turn the volume up and press Check again: All set.
+  - Result (sound-check-beside-metronome), and which step was wrong:
+- [ ] <a id="press-while-playing"></a>**press-while-playing. A clef pressed while the score moves** · live after its landing · 2 min · any phone: [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), Try a sample
+  1. Open "Eine kleine Nachtmusik" and press Play. Just as the page glides to a new line, press a clef: that instrument shows alone. Press it again for all of them, then press a bar during a glide: the playing goes to that bar.
+  - Result (press-while-playing):
 - [ ] <a id="tools-on-phone"></a>**tools-on-phone. The reworked tools on a real phone** · live 20 December · 6 min · [Templates](https://practicelabmusic.com/templates)
   1. Open the Metronome and press Play. Nothing flashes, and Speed up and Go silent are easy to find. Press Stop: silence at once.
   2. Open Theory Calculator, Staff Reader, Trade Fours, Groove Pads and Tab Riff Trainer for a minute each. Each fits the screen, and nothing jumps or needs scrolling while you play.
@@ -116,6 +129,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Press Play: the strip follows the bar being played.
   3. Turn on Random progressions: new chords come round and sound sensible. Then show the guitar shapes: could you really play them, with those fingers?
   - Result (chord-strip):
+- [ ] <a id="clap-on-a-busy-phone"></a>**clap-on-a-busy-phone. Clapping while the phone is busy** · live after its landing · 4 min · [Polyrhythm Trainer](https://practicelabmusic.com/practice/polyrhythm-trainer) on the microphone, an older phone if you have one
+  1. Clap along for half a minute while an app update downloads or a video plays small on top. Claps on the beat aren't suddenly called late. (Now and then one clap may count twice while the phone is busy: known.)
+  2. Go to another app for a second and come straight back, then clap at once: the first claps are judged as before.
+  3. Play short, fast repeated notes near the phone (picked sixteenths, or tongued ones). Each counts.
+  - Result (clap-on-a-busy-phone):
 - [ ] <a id="clap-in-time"></a>**clap-in-time. Clapping along on the microphone** · live 19 December · 4 min · [Polyrhythm Trainer](https://practicelabmusic.com/practice/polyrhythm-trainer)
   1. On the phone's speaker, press Play and clap the low part. Your claps are marked, and the tool's own clicks are not marked as claps.
   2. Do it again with headphones, then with a guitar or another instrument.

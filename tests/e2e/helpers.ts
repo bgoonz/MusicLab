@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export function toolFile(
   id: string,
@@ -202,4 +202,26 @@ export async function typeChords(
   if ((await type.getAttribute("aria-pressed")) !== "true")
     await type.press("Enter");
   await frame.locator("#progression").fill(text);
+}
+
+/** Waits until the page has stood still for a quarter of a second: a scroll or a glide is over. */
+export async function pageStill(page: Page) {
+  await page.evaluate(async () => {
+    for (let still = 0, at = scrollY; still < 15; ) {
+      await new Promise(requestAnimationFrame);
+      still = scrollY === at ? still + 1 : 0;
+      at = scrollY;
+    }
+  });
+}
+
+/**
+ * A press in a tool's or a score's frame after the page may have moved: in view first, the page still, then down as
+ * long as a finger. Playwright's own click scrolls and presses at once, and for some milliseconds after a frame moved
+ * Chrome can give the press to the page around it, so the tool never hears of it (docs/gotchas/testing.md).
+ */
+export async function press(target: Locator) {
+  await target.scrollIntoViewIfNeeded();
+  await pageStill(target.page());
+  await target.click({ delay: 80 });
 }

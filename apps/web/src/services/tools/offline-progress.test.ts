@@ -865,6 +865,51 @@ describe("practice progress offline", () => {
     expect(await second).toEqual({ best: 7 });
   });
 
+  it("a saved setup that never opened isn't replaced by its tool's start: only what is changed after that goes in", async () => {
+    const { account, store, repo } = setup();
+    const id = "setup:blues";
+    const mine = { chart: ["A7", "D7"], bpm: 96, loop: true };
+    account.data.set(id, mine);
+    const load = account.load.bind(account);
+    Object.assign(account, {
+      loadDated: async () => ({ data: await load(id), at: 0 }),
+    });
+    account.hangOnLoad = true;
+    await expect(repo.load(id, { within: 5 })).rejects.toThrow();
+    account.hangOnLoad = false;
+    // The tool started afresh, and keeps what it shows.
+    await repo.save(id, { chart: ["C"], bpm: 70, loop: false });
+    await repo.flush();
+    expect(account.data.get(id)).toEqual(mine);
+    // A change made in it goes into the setup, and nothing else.
+    await repo.save(id, { chart: ["C"], bpm: 80, loop: false });
+    await repo.flush();
+    expect(account.data.get(id)).toEqual({ ...mine, bpm: 80 });
+
+    // The same when both wait for the connection, and the page is closed before it comes.
+    account.data.set(id, mine);
+    store.map.clear();
+    account.online = false;
+    const offline = new OfflineFirstProgressRepository(account, "uid1", {
+      store,
+      loadTimeoutMs: 20,
+    });
+    await expect(offline.load(id)).rejects.toThrow();
+    await offline.save(id, { chart: ["C"], bpm: 70, loop: false });
+    await offline.save(id, { chart: ["C"], bpm: 82, loop: false });
+    await settle();
+    account.reconnect();
+    const next = new OfflineFirstProgressRepository(account, "uid1", { store });
+    await next.flush();
+    expect(account.data.get(id)).toEqual({ ...mine, bpm: 82 });
+
+    // One that opened is still replaced whole.
+    await next.load(id);
+    await next.save(id, { chart: ["G"] });
+    await next.flush();
+    expect(account.data.get(id)).toEqual({ chart: ["G"] });
+  });
+
   it("keeps each account's progress apart", async () => {
     const { account, store } = setup();
     const one = new OfflineFirstProgressRepository(account, "one", { store });

@@ -7,6 +7,7 @@ import { GenerateRequestSchema, type Tool } from "@practice-lab/protocol";
 const react = vi.hoisted(() => ({
   state: undefined as unknown,
   effects: [] as (() => void | (() => void))[],
+  deps: [] as (readonly unknown[] | undefined)[],
 }));
 
 vi.mock("react", () => ({
@@ -23,9 +24,19 @@ vi.mock("react", () => ({
       },
     ];
   },
-  useEffect: (effect: () => void | (() => void)) => {
+  useEffect: (effect: () => void | (() => void), deps?: readonly unknown[]) => {
     react.effects.push(effect);
+    react.deps.push(deps);
   },
+}));
+
+const visit = vi.hoisted(() => ({ key: "first" }));
+vi.mock("react-router", () => ({
+  useLocation: () => ({ pathname: "/new", key: visit.key }),
+}));
+const collected = vi.hoisted(() => [] as string[]);
+vi.mock("./tool-collected", () => ({
+  toolCollected: (id: string) => collected.push(id),
 }));
 
 const fake = vi.hoisted(() => ({
@@ -35,6 +46,7 @@ const fake = vi.hoisted(() => ({
   finished: [] as unknown[],
   reopened: [] as string[],
   started: 0,
+  picked: 0,
 }));
 vi.mock("../../app/ai/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../../app/services", () => ({
@@ -56,6 +68,7 @@ vi.mock("../../services/ai/builds/build-history", () => ({
     return { id, mode: "create", startedAt: 0, run: { id: "r", attempt: 0 } };
   },
   forgetBuildRun: () => {},
+  workshopPicked: () => fake.picked++,
 }));
 vi.mock("../../services/analytics/funnel", () => ({
   reportFunnel: () => {},
@@ -77,12 +90,18 @@ vi.mock("../../services/ai/builds/generation", () => ({ FREE_API: "" }));
 
 // A failed save is told at once here (the real one waits between its tries).
 vi.mock("../../services/ai/builds/unsaved-build", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../services/ai/builds/unsaved-build")>()),
+  ...(await importOriginal<
+    typeof import("../../services/ai/builds/unsaved-build")
+  >()),
   saveWithRetry: (save: () => Promise<unknown>) => save(),
 }));
 
 import { loadUnsavedBuilds } from "../../services/ai/builds/unsaved-build";
-import { savePausedBuild, loadPausedBuild } from "../../services/ai/builds/paused-build";
+import {
+  savePausedBuild,
+  loadPausedBuild,
+  rememberRunningBuild,
+} from "../../services/ai/builds/paused-build";
 import { ServerError } from "../../services/credits/paid-limit";
 import type { RunOutcome } from "./delivery";
 import { totalCost } from "./run-cost";
@@ -108,7 +127,7 @@ function setup() {
     watch: vi.fn((onSettled: (typeof watchers)[number]) => {
       watchers.push(onSettled);
     }),
-    linkCreated: vi.fn(async () => false),
+    linkCreated: vi.fn(async (_toolId: string, _link: object) => false),
     picturesUsed: vi.fn(),
   };
   const generator = {
@@ -248,6 +267,8 @@ it("delivering a build keeps a paused build that belongs to another page", async
   expect(loadPausedBuild("u1", "/new")).toBeNull();
 });
 
+const forStep = { lessonId: "l1", itemId: "i1", lessonTitle: "Tuesday" };
+
 /** A build that ran short of credits partway, kept on the page the test is on. */
 const ranShort = {
   request: { mode: "create", prompt: "a drone" },
@@ -283,6 +304,20 @@ it("a Continue that fails keeps the paused build, its draft included", async () 
   expect(loadPausedBuild("u1", "/new")).toBeNull();
 });
 
+it("a build for a lesson's plan keeps its step when it stops for credits, and is linked once continued", async () => {
+  const { generation, deps } = setup();
+  generation.create("a drone", "My notes", undefined, forStep);
+  calls[0]!.reject(new ServerError("Out of credits.", "credits_short"));
+  await flush();
+  expect(deps.linkCreated).not.toHaveBeenCalled();
+  // Back from paying: another page of the same address, which knows nothing of the lesson.
+  const back = setup();
+  back.generation.continuePaused();
+  calls[0]!.resolve({ tool, summary: "Done." });
+  await flush();
+  expect(back.deps.linkCreated.mock.calls).toEqual([["t1", forStep]]);
+});
+
 it("replacing the build that was in the way of a Continue still carries on from the draft", async () => {
   savePausedBuild("u1", ranShort);
   const { generation, generator } = setup();
@@ -299,6 +334,86 @@ it("replacing the build that was in the way of a Continue still carries on from 
   expect(generator.generate.mock.calls[1]![0]).toMatchObject({
     resume: "run-1",
   });
+});
+
+/** Opens the Workshop with this run left from before a reload, and what the Worker says became of it. */
+async function reopenWith(status: object, run: object = {}) {
+  const { deps, generator } = setup();
+  Object.assign(generator, { kind: "free", runStatus: async () => status });
+  Object.assign(fake.ai, { ready: true, runLookup: () => generator });
+  fake.collectable = [
+    {
+      id: "h1",
+      mode: "create",
+      startedAt: Date.now(),
+      run: { id: "run-2", attempt: 0, ...run },
+    },
+  ];
+  fake.picked = 0;
+  react.effects = [];
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- as in setup
+  useGeneration(deps);
+  for (const effect of react.effects) effect();
+  await flush();
+  await flush();
+  return deps;
+}
+const continued = {
+  ...ranShort,
+  resumeRunId: "run-2",
+  carriedFrom: {
+    resumeRunId: "run-1",
+    code: "credits_short",
+    pausedAt: ranShort.pausedAt,
+  },
+} as typeof ranShort;
+const interrupted = {
+  status: "failed",
+  error: "It was interrupted.",
+  code: "interrupted",
+};
+
+it.each([{}, { saved: true }])(
+  "a build for a lesson's plan is linked when it is collected after a reload (%o), another one isn't",
+  async (saved) => {
+    const status = {
+      status: "done",
+      event: { type: "tool", tool, summary: "" },
+      ...saved,
+    };
+    const deps = await reopenWith(status, { lessonLink: forStep });
+    expect(deps.linkCreated.mock.calls).toEqual([["t1", forStep]]);
+    const other = await reopenWith(status);
+    expect(other.linkCreated).not.toHaveBeenCalled();
+  },
+);
+
+it("a Continue remembers what it carries on, for when its page closes", async () => {
+  savePausedBuild("u1", ranShort);
+  const { generation } = setup();
+  generation.continuePaused();
+  expect(JSON.parse(storage.get(runningKey)!)).toMatchObject([
+    { carriedFrom: { resumeRunId: "run-1", code: "credits_short" } },
+  ]);
+});
+
+it("a Continue that failed while its page was closed is offered again, its draft included", async () => {
+  rememberRunningBuild("u1", continued);
+  await reopenWith(interrupted);
+  expect(state()).toMatchObject({ busy: false, paused: true });
+  expect(loadPausedBuild("u1", "/new")).toEqual(ranShort);
+  // The older builds left running needn't wait for this page to be left.
+  expect(fake.picked).toBe(1);
+});
+
+it("one collected on another tool's page says where its Continue is, instead of offering one that does nothing", async () => {
+  rememberRunningBuild("u1", { ...continued, path: "/t/a/edit" });
+  await reopenWith(interrupted);
+  expect(state()).not.toHaveProperty("paused");
+  expect(loadPausedBuild("u1", "/t/a/edit")).not.toBeNull();
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ page: "/t/a/edit", away: true }),
+  ]);
 });
 
 it("a Continue the musician cancels isn't offered again", async () => {
@@ -320,6 +435,45 @@ it("a build that finishes after the Workshop closed is saved but not shown or wa
   expect(deps.save).toHaveBeenCalledTimes(1);
   expect(deps.show).not.toHaveBeenCalled();
   expect(deps.watch).not.toHaveBeenCalled();
+  // Said also while another Workshop is open, which reads the tool again (bug hunt, round 13).
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ status: "done", toolId: "t1", away: true }),
+  ]);
+  expect(collected).toEqual(["t1"]);
+});
+
+it("a build that runs out of credits after the Workshop closed says where its Continue is", async () => {
+  const { generation } = setup();
+  const cleanups = react.effects.map((effect) => effect());
+  generation.create("first");
+  for (const cleanup of cleanups) if (typeof cleanup === "function") cleanup();
+  calls[0]!.reject(
+    new ServerError("Not enough credits.", "credits_short", false),
+  );
+  await flush();
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ status: "failed", page: "/new", away: true }),
+  ]);
+});
+
+it("looks for a paused build at each visit, also to the page already open", () => {
+  const pausedEffect = () => {
+    react.deps = [];
+    setup();
+    const i = react.deps.findIndex((deps) => deps?.includes("/new"));
+    return { deps: react.deps[i], run: react.effects[i]! };
+  };
+  const before = pausedEffect();
+  before.run();
+  expect(state()).not.toHaveProperty("paused");
+  savePausedBuild("u1", ranShort);
+  // "Open" in the notice: the same address, another visit, so React runs the effect again.
+  visit.key = "second";
+  const after = pausedEffect();
+  visit.key = "first";
+  expect(after.deps).not.toEqual(before.deps);
+  after.run();
+  expect(state()).toMatchObject({ busy: false, paused: true });
 });
 
 it("keeps a build whose save failed for the page it was started on (10-10)", async () => {
@@ -757,7 +911,9 @@ it("doesn't save again what another device saved and may have changed", async ()
   await flush();
   await flush();
   expect(deps.save).not.toHaveBeenCalled();
-  expect(fake.finished).toEqual([{ status: "done", toolId: "t1", title: "T" }]);
+  expect(fake.finished).toEqual([
+    { status: "done", toolId: "t1", title: "T", away: false },
+  ]);
 });
 
 it("on your own key, says the page has to stay open", async () => {

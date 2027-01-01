@@ -215,7 +215,28 @@ function transposeOf(element: XmlElement): number | null {
   return Math.max(-48, Math.min(48, semitones));
 }
 
-function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
+interface Strings {
+  tuning?: number[];
+  capo?: number;
+  /** How many lines its staff has, where the file says. */
+  lines?: number;
+}
+
+const GUITAR = [40, 45, 50, 55, 59, 64];
+/** Below this, four or five strings are a bass: a ukulele, a mandolin or a banjo doesn't go as low. */
+const BASS_BELOW = 48;
+
+/** The strings a tab is read for. One that doesn't say is a guitar's or a bass's, unless its lines and notes say other. */
+function tabStrings(
+  strings: Strings | undefined,
+  notes: readonly { pitches: number[] }[],
+): readonly number[] {
+  if (strings?.tuning) return strings.tuning;
+  const low = Math.min(...notes.flatMap((note) => note.pitches));
+  return (strings?.lines ?? 6) >= 6 || low < BASS_BELOW ? GUITAR : [];
+}
+
+function stringsOf(details: XmlElement): Strings {
   const lines = intIn(textOf(details, "staff-lines"), 1, 12);
   const tuned = children(details, "staff-tuning")
     .map((t) => {
@@ -239,7 +260,7 @@ function stringsOf(details: XmlElement): { tuning?: number[]; capo?: number } {
       (t): t is { line: number; midi: number } =>
         t !== null && t.midi >= 0 && t.midi <= 127,
     );
-  const result: { tuning?: number[]; capo?: number } = {};
+  const result: Strings = lines ? { lines } : {};
   // Line 1 is the lowest line of the staff: the lowest string.
   if (tuned.length && (!lines || tuned.length === lines) && tuned.length <= 12)
     result.tuning = tuned.sort((a, b) => a.line - b.line).map((t) => t.midi);
@@ -444,7 +465,7 @@ export function parseMusicXml(
       // A TAB clef has no small 8: a guitar's tab says how it sounds, and is read an octave up like its notation.
       const { notes, transpose = given } =
         tabStaves.has(staff) && !given
-          ? asWritten(inFile, tab?.tuning ?? [])
+          ? asWritten(inFile, tabStrings(tab, inFile))
           : { notes: inFile };
       parts.push({
         id: staffCount > 1 ? `${id}-s${staff}` : id,

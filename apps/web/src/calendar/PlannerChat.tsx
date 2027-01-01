@@ -5,7 +5,11 @@ import {
   waitForRun,
   withRecovery,
 } from "../services/ai/builds/run-recovery";
-import { heldRuns, holdRun } from "../services/ai/builds/build-history";
+import {
+  heldRuns,
+  holdRun,
+  liveRuns,
+} from "../services/ai/builds/build-history";
 import { afterCancel, noteCancel } from "../services/ai/after-cancel";
 import type { ToolGenerator } from "../services/ai/builds/generation";
 import {
@@ -78,6 +82,15 @@ interface PlannerChatProps {
   routines: RoutineRecord[];
 }
 
+interface UnsavedAnswer {
+  conversation: string;
+  reply: PlannerChatMessage;
+  message: string;
+  saving?: boolean;
+  /** It is saved: nothing is left to collect. */
+  saved: () => void;
+}
+
 /**
  * The questions being answered now, by whose week they're in: they go on when the page is left. Each ends with
  * what went wrong, or "" when it was answered.
@@ -119,15 +132,11 @@ export function PlannerChat({
     /** The question that got no answer, to ask again. */
     history?: PlannerChatMessage[];
   } | null>(null);
-  // An answer that arrived and couldn't be saved: it stays on screen, to save again without another request.
-  const [unsaved, setUnsaved] = useState<{
-    conversation: string;
-    reply: PlannerChatMessage;
-    message: string;
-    saving?: boolean;
-    /** It is saved: nothing is left to collect. */
-    saved: () => void;
-  } | null>(null);
+  // Answers that arrived and couldn't be saved, oldest first: they stay on screen with their week's conversation, to
+  // save again without another request.
+  const [unsaved, setUnsaved] = useState<UnsavedAnswer[]>([]);
+  const unsavedNow = useRef(unsaved);
+  unsavedNow.current = unsaved;
   const mounted = useRef(true);
   // The runs whose answer waits above: held, so another tab doesn't collect one too, until this page is left.
   const holding = useRef(new Set<() => void>());
@@ -175,14 +184,15 @@ export function PlannerChat({
 
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [chat.length, busy, unsaved?.reply]);
+  }, [chat.length, busy, unsaved.length]);
   // Leaving the calendar doesn't stop the planner: its answer is saved in the week's conversation, and this waits
   // for one asked before the page was left.
   const conversation = week ? `${user.id}:${week.id}` : "";
   const setError = (message: string) =>
     setProblem(message ? { conversation, message } : null);
   const shown = problem?.conversation === conversation ? problem : null;
-  const waiting = unsaved?.conversation === conversation ? unsaved : null;
+  const waiting = unsaved.filter((a) => a.conversation === conversation);
+  const saving = waiting.some((a) => a.saving);
   const latest = useRef(onWeekChange);
   latest.current = onWeekChange;
   useEffect(() => {
@@ -218,7 +228,12 @@ export function PlannerChat({
     if (!open) return;
     let live = true;
     void heldRuns().then((elsewhere) => {
-      if (live && !elsewhere.has(open.runId) && !answering.has(conversation))
+      if (
+        live &&
+        !elsewhere.has(open.runId) &&
+        !liveRuns.has(open.runId) &&
+        !answering.has(conversation)
+      )
         void collectLatest.current(open.runId);
     });
     return () => {
@@ -279,9 +294,9 @@ export function PlannerChat({
           : {}),
       };
       try {
-        await saveChat((current) => [...current, reply]);
+        // With any answer before it that still waits to be saved.
+        await saveWaiting((current) => [...current, reply]);
         setProblem((now) => (now?.conversation === conversation ? null : now));
-        setUnsaved((now) => (now?.conversation === conversation ? null : now));
       } catch (e) {
         // The request is kept too: after a reload, or on coming back, its answer is collected again.
         kept = true;
@@ -289,7 +304,7 @@ export function PlannerChat({
         setProblem(null);
         if (mounted.current) {
           holding.current.add(release);
-          setUnsaved({
+          const answer: UnsavedAnswer = {
             conversation,
             reply,
             message: failed,
@@ -297,7 +312,8 @@ export function PlannerChat({
               holding.current.delete(release);
               forget();
             },
-          });
+          };
+          setUnsaved((now) => [...now, answer]);
         } else release();
       }
     } catch (e) {
@@ -336,28 +352,49 @@ export function PlannerChat({
     return saved;
   }
 
-  /** The conversation with the answer that couldn't be saved, once. */
-  const withWaiting = (current: PlannerChatMessage[]) =>
-    waiting && !current.some((m) => m.at === waiting.reply.at)
-      ? [...current, waiting.reply]
-      : current;
-  function waitingSaved() {
-    if (!waiting) return;
-    waiting.saved();
-    setUnsaved((now) => (now?.reply === waiting.reply ? null : now));
+  const waitingNow = () =>
+    unsavedNow.current.filter((a) => a.conversation === conversation);
+  /** The conversation with the answers that couldn't be saved, each once. */
+  const withWaiting = (
+    current: PlannerChatMessage[],
+    answers: readonly UnsavedAnswer[] = waitingNow(),
+  ) => [
+    ...current,
+    ...answers
+      .map(({ reply }) => reply)
+      .filter(
+        (reply) =>
+          !current.some((m) => m.at === reply.at && m.role === reply.role),
+      ),
+  ];
+
+  /** Save the answers that couldn't be saved, and then `change`, in one go. */
+  async function saveWaiting(
+    change: (chat: PlannerChatMessage[]) => PlannerChatMessage[] = (chat) =>
+      chat,
+  ) {
+    const answers = waitingNow();
+    const week = await saveChat((current) =>
+      change(withWaiting(current, answers)),
+    );
+    for (const answer of answers) answer.saved();
+    const saved = answers.map((a) => a.reply);
+    setUnsaved((now) => now.filter((a) => !saved.includes(a.reply)));
+    return week;
   }
 
-  /** Save the answer that couldn't be saved; nothing is asked again. */
+  /** Save the answers that couldn't be saved; nothing is asked again. */
   async function saveAgain() {
-    if (!waiting || waiting.saving) return;
-    const change = (to: Partial<typeof waiting>) =>
+    const answers = waitingNow();
+    if (!answers.length || answers.some((a) => a.saving)) return;
+    const replies = answers.map((a) => a.reply);
+    const change = (to: Partial<UnsavedAnswer>) =>
       setUnsaved((now) =>
-        now?.reply === waiting.reply ? { ...now, ...to } : now,
+        now.map((a) => (replies.includes(a.reply) ? { ...a, ...to } : a)),
       );
     change({ saving: true });
     try {
-      await saveChat(withWaiting);
-      waitingSaved();
+      await saveWaiting();
     } catch (e) {
       change({
         saving: false,
@@ -467,7 +504,7 @@ export function PlannerChat({
 
   async function send(message = text) {
     const question = message.trim();
-    if (!question || !week || busy || waiting?.saving) return;
+    if (!question || !week || busy || saving) return;
     const generator = ai.assistGenerator();
     if (!generator) return ai.askForAi();
     const model = settings.plannerModel ?? AUTO_MODEL;
@@ -488,11 +525,7 @@ export function PlannerChat({
     let history = [...withWaiting(chat), asked];
     try {
       // On top of the conversation as stored: another device may have gone on with it.
-      const saved = await saveChat((current) => [
-        ...withWaiting(current),
-        asked,
-      ]);
-      waitingSaved();
+      const saved = await saveWaiting((current) => [...current, asked]);
       history = saved?.chat ?? history;
     } catch (e) {
       // Not sent: give the question back so it isn't lost.
@@ -678,15 +711,16 @@ export function PlannerChat({
             )}
           </li>
         ))}
-        {waiting && (
+        {waiting.map(({ reply }) => (
           <li
+            key={reply.at}
             className={c("planner-message assistant")}
             data-testid="planner-unsaved"
           >
-            <p>{waiting.reply.text}</p>
-            {waiting.reply.actions && (
+            <p>{reply.text}</p>
+            {reply.actions && (
               <div className={c("proposals")}>
-                {waiting.reply.actions.map(({ action }, index) => (
+                {reply.actions.map(({ action }, index) => (
                   <div key={index} className={c("proposal")}>
                     <span>{describeAction(action, routines, toolTitles)}</span>
                   </div>
@@ -694,7 +728,7 @@ export function PlannerChat({
               </div>
             )}
           </li>
-        )}
+        ))}
         {busy && (
           <li>
             <span role="status" className="ai-progress-block">
@@ -713,13 +747,13 @@ export function PlannerChat({
           </li>
         )}
       </ol>
-      {waiting && (
+      {waiting.length > 0 && (
         <p className={c("error small")} role="alert">
-          {waiting.message}{" "}
+          {waiting.at(-1)!.message}{" "}
           <TryAgain
             variant="link"
             reads={false}
-            disabled={waiting.saving || busy !== null}
+            disabled={saving || busy !== null}
             data-testid="planner-save-again"
             onRetry={() => void saveAgain()}
           />

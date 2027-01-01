@@ -1,3 +1,4 @@
+import { matchesQuery } from "../../library/search";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { acceptParts, acceptWords } from "@practice-lab/protocol";
 import { Modal } from "../../app/interaction/dialogs/Modal";
@@ -12,7 +13,7 @@ import { allowAccess } from "../storage/location";
 import { eligibleFiles } from "./eligible";
 import { storeOf } from "./pick";
 import { cloudProblem, readEntry } from "./read-entry";
-import { partKey, type FileEntry } from "../store";
+import { type FileEntry } from "../store";
 import { useAllFiles, useAtMost, useFilesState } from "../useFiles";
 import styles from "./pick.module.css";
 
@@ -71,12 +72,9 @@ export function PickFileDialog({
   const choosy = acceptParts(accept).length > 0;
   const shown = useMemo(() => {
     if (!eligible) return [];
-    const terms = partKey(query).split(/\s+/).filter(Boolean);
-    if (!terms.length) return eligible;
-    return eligible.filter((file) => {
-      const text = partKey(`${file.name} ${placeText(file.path)}`);
-      return terms.every((term) => text.includes(term));
-    });
+    return eligible.filter((file) =>
+      matchesQuery(query, file.name, placeText(file.path)),
+    );
   }, [eligible, query]);
 
   // A cloud file can take a while: closed meanwhile, it opens nothing.

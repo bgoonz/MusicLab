@@ -34,6 +34,7 @@ import { useSettingsLink } from "./settings/SettingsLink";
 import { useToolSetup } from "./settings/SaveSetup";
 import { templateOpener } from "./templates/open-template";
 import { TemplateUpdateBar } from "./templates/TemplateUpdateBar";
+import { templateById } from "../library/templates/template-update";
 import { ToolPageLayout } from "./ToolPageLayout";
 import type { ToolCommand } from "./commands";
 import { addTemplateToTools } from "./templates/add-template";
@@ -284,6 +285,12 @@ export function ToolPage() {
     loaded.kind === "saved"
       ? `/t/${loaded.record.id}/edit`
       : `/templates/${loaded.file}/edit`;
+  // A tool kept without an account is only on this device, so the website gets the template it came from.
+  const copied =
+    loaded.kind === "saved" && user.isGuest
+      ? templateById(loaded.record.basedOn)
+      : undefined;
+  const websitePath = copied ? `/templates/${copied.file}/edit` : editPath;
 
   async function remove() {
     if (loaded.kind !== "saved") return;
@@ -320,7 +327,7 @@ export function ToolPage() {
       ? {
           slot: "customize",
           label: t("Customize on the website"),
-          href: siteUrl(editPath, true),
+          href: siteUrl(websitePath, true),
           testId: "edit-on-website",
         }
       : {

@@ -5,6 +5,7 @@ import {
 } from "@practice-lab/protocol";
 import { toDateKey } from "../practice/calendar/calendar";
 import { sentOrQueued } from "../firestore/queued-write";
+import { changeRecord } from "../kept-edits/change-record";
 import {
   IndexedDbRecords,
   type EditableRecords,
@@ -73,20 +74,16 @@ export async function changeLesson(
   known: LessonRecord,
   change: (lesson: LessonRecord) => LessonRecord,
 ): Promise<LessonRecord> {
+  const { edit } = lessons;
+  if (edit) return changeRecord(lessons, known, change, edit.bind(lessons));
   if (globalThis.navigator?.onLine !== false)
     try {
       return await lessons.update(known.id, change);
     } catch (error) {
-      const code = (error as { code?: unknown } | null)?.code;
-      // One made offline can still be on its way to the account, which then doesn't know it.
-      const onItsWay =
-        code === undefined &&
-        lessons.edit &&
-        (await lessons.get(known.id).catch(() => null));
-      if (code !== "unavailable" && !onItsWay) throw error;
+      if ((error as { code?: unknown } | null)?.code !== "unavailable")
+        throw error;
     }
   const next = change(known);
-  if (lessons.edit) return lessons.edit(known, next);
   const fields = Object.fromEntries(
     Object.entries(next).filter(
       ([key, value]) => !same(value, known[key as keyof LessonRecord]),

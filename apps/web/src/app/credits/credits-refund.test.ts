@@ -56,6 +56,7 @@ vi.mock("../interaction/action", () => ({
   useSignIn: () => ({ signIn: async () => {}, error: "" }),
 }));
 
+import { RefundRefused } from "../../services/credits/refund-outcome";
 import { BillingPanel } from "./Credits";
 
 const bought = {
@@ -73,21 +74,30 @@ const before = {
   availableMicro: 5_000_000,
   history: [bought],
 };
-const after = {
+const made = {
+  ...bought,
+  id: "e2",
+  kind: "refund",
+  amountMicro: -5_000_000,
+  ref: "pi_1:500:auto-1",
+};
+const undone = {
+  ...made,
+  id: "e3",
+  amountMicro: 5_000_000,
+  ref: "pi_1:500:auto-1:undo",
+};
+const setAside = {
+  ...made,
+  id: "e4",
+  kind: "adjustment",
+  ref: "refund-request:r1",
+};
+const since = (...added: object[]) => ({
   ...before,
   availableMicro: 0,
-  history: [
-    {
-      ...bought,
-      id: "e2",
-      kind: "refund",
-      amountMicro: -5_000_000,
-      balanceAfterMicro: 0,
-      createdAt: 2,
-    },
-    bought,
-  ],
-};
+  history: [...added, bought],
+});
 
 beforeEach(() => {
   vi.stubGlobal("location", { search: "", pathname: "/settings", hash: "" });
@@ -105,9 +115,12 @@ async function billing() {
   return panel;
 }
 
-async function refundFails(reads: unknown[]) {
+async function refundFails(
+  reads: unknown[],
+  error: Error = new TypeError("Failed to fetch"),
+) {
   fake.reads = reads;
-  fake.refund.mockRejectedValue(new TypeError("Failed to fetch"));
+  fake.refund.mockRejectedValue(error);
   const panel = await billing();
   (byId(panel.result, "refund-request")!.props.onClick as () => void)();
   await panel.settle();
@@ -116,22 +129,47 @@ async function refundFails(reads: unknown[]) {
 }
 
 it("says a refund failed in the refund card, where its button is", async () => {
-  const card = await refundFails([before]);
+  const card = await refundFails([before], new RefundRefused("HTTP 429"));
   const alert = find(card, (e) => e.props.role === "alert");
   expect(alert?.props.children).toMatch(/^Couldn't refund your credits/);
   expect(byId(card, "refund-request")).not.toBeNull();
 });
 
-it("says a refund went through when only its answer was lost", async () => {
-  const card = await refundFails([before, after]);
-  expect(find(card, (e) => e.props.role === "alert")).toBeNull();
-  expect(byId(card, "refund-done")?.props.children).toBe(
-    "Refunded to your card",
+it("says it failed when Stripe refused and the answer was lost", async () => {
+  const back = { ...since(undone, made), availableMicro: 5_000_000 };
+  const card = await refundFails([before, back]);
+  expect(find(card, (e) => e.props.role === "alert")?.props.children).toMatch(
+    /^Couldn't refund your credits/,
+  );
+  expect(byId(card, "refund-request")).not.toBeNull();
+});
+
+it("says it is refunded by hand when Stripe refused and the credits were set aside", async () => {
+  const card = await refundFails([before, since(setAside, undone, made)]);
+  expect(JSON.stringify(byId(card, "refund-done"))).toContain(
+    "We couldn't refund 500 credits automatically",
   );
   expect(byId(card, "refund-request")).toBeNull();
-  // The builder no longer offers to pay with them.
-  expect(fake.refreshFree).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ["Stripe didn't answer, or the refund is still being made", since(made)],
+  ["nothing is written yet", before],
+  ["the history can't be read", null],
+])(
+  "never says what happened, nor offers another refund, when %s",
+  async (_, now) => {
+    const card = await refundFails([before, now]);
+    expect(find(card, (e) => e.props.role === "alert")).toBeNull();
+    expect(byId(card, "refund-done")).toBeNull();
+    expect(byId(card, "refund-unknown")?.props.children).toMatch(
+      /^We couldn't confirm the refund\./,
+    );
+    expect(byId(card, "refund-request")).toBeNull();
+    // What the builder may pay with is read again too.
+    expect(fake.refreshFree).toHaveBeenCalledTimes(1);
+  },
+);
 
 it("shows credits just bought once Stripe has confirmed them, without a reload", async () => {
   vi.stubGlobal("location", {

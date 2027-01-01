@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Notes, parseNotes } from "./Notes";
-import { tidyTranscript } from "./transcript";
+import { fileText, tidyTranscript } from "./transcript";
+
+it("reads a UTF-16 file, and says a PDF or a Word document isn't text", () => {
+  const bytes = (...codes: number[]) => new Uint8Array(codes);
+  const plain = (text: string) => new TextEncoder().encode(text);
+  expect(fileText(bytes(0xff, 0xfe, 0x48, 0, 0xe9, 0))).toBe("Hé");
+  expect(fileText(bytes(0xfe, 0xff, 0, 0x48, 0, 0xe9))).toBe("Hé");
+  expect(fileText(plain("Hé"))).toBe("Hé");
+  expect(fileText(plain("%PDF-1.7 and more"))).toBeNull();
+  expect(fileText(bytes(0x50, 0x4b, 3, 4, 0x14, 0, 8, 0))).toBeNull();
+});
 
 describe("tidyTranscript", () => {
   it("leaves plain text alone", () => {
@@ -55,6 +65,14 @@ describe("parseNotes", () => {
       { kind: "list", ordered: false, items: ["C major", "G major"] },
       { kind: "list", ordered: true, start: 1, items: ["Slow", "Fast"] },
       { kind: "paragraph", text: "Keep it even. Always." },
+    ]);
+  });
+
+  it("keeps the lines of notes no AI wrote", () => {
+    const source = "Anna: hi\nBen: hello\n\nAnna: so, the scale";
+    expect(parseNotes(source, true)).toEqual([
+      { kind: "paragraph", text: "Anna: hi\nBen: hello" },
+      { kind: "paragraph", text: "Anna: so, the scale" },
     ]);
   });
 

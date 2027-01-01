@@ -1,5 +1,6 @@
 import type { MadeWith } from "@practice-lab/protocol";
 import { useEffect } from "react";
+import type { LessonLink } from "../../lessons/lesson-link";
 
 /**
  * Workshop build history (backlog: workshop history and background builds). Every AI build,
@@ -51,6 +52,8 @@ export interface RunInfo {
   sentTo?: "free" | "server" | "browser";
   /** The Workshop page it was started on. */
   startedOn?: string;
+  /** The step of a lesson's plan a new tool is for. */
+  lessonLink?: LessonLink;
 }
 
 export const MAX_ENTRIES = 50;
@@ -206,6 +209,12 @@ export function collectableBuilds(
   );
 }
 
+/** Whether a build is under way, also one that a Workshop left behind on this page still waits for. */
+export const buildUnderWay = (owner: string, now = Date.now()) =>
+  normalize(read(owner), now).some(
+    (entry) => entry.status === "running" && entry.run,
+  );
+
 /** The Worker never has this one after all (the musician's own key makes it): nothing to collect there. */
 export function forgetBuildRun(owner: string, id: string) {
   write(owner, update(read(owner), id, { run: undefined }));
@@ -231,6 +240,8 @@ export function finishBuild(
     title?: string;
     error?: string;
     page?: string;
+    /** The Workshop it was asked for in has been left: say so, also while another one is open. */
+    away?: boolean;
   },
   now = Date.now(),
 ) {
@@ -243,7 +254,7 @@ export function finishBuild(
     ...(result.page ? { page: result.page } : {}),
   });
   write(owner, normalize(entries, now));
-  if (workshopsOpen === 0) {
+  if (workshopsOpen === 0 || result.away) {
     const entry = entries.find((e) => e.id === id);
     if (entry) for (const listener of finishedListeners) listener(entry);
   }
@@ -286,7 +297,6 @@ export function recordCollected(
 // ---------- builds that finish away from the Workshop ----------
 
 let workshopsOpen = 0;
-export const workshopOpen = () => workshopsOpen > 0;
 const finishedListeners = new Set<(entry: BuildEntry) => void>();
 
 /** The Workshop calls this while it's on screen, so finished builds are announced only elsewhere. */
@@ -295,9 +305,22 @@ export function useWorkshopPresence() {
     workshopsOpen++;
     return () => {
       workshopsOpen--;
+      if (workshopsOpen === 0) pickedFor = null;
     };
   }, []);
 }
+
+/** Whose builds the open Workshop has looked through for the one it collects itself. */
+let pickedFor: string | null = null;
+
+/** The Workshop has taken the newest build left running, if any: the others are saved like on any page. */
+export function workshopPicked(owner: string) {
+  pickedFor = owner;
+}
+
+/** An open Workshop is about to take the newest build this device left running. */
+export const workshopWillPick = (owner: string) =>
+  workshopsOpen > 0 && pickedFor !== owner;
 
 /** Hear about builds that finished while no Workshop was open. */
 export function onBackgroundFinish(listener: (entry: BuildEntry) => void) {
