@@ -116,6 +116,100 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+describe("when an attack was heard", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** The microphone running, both clocks in hand: a frame every 20 ms, with the audio clock `behind` by so many ms. */
+  async function listening() {
+    vi.useFakeTimers({ toFake: ["performance"] });
+    let node!: FakeWorkletNode;
+    stubBrowser(async () => new FakeStream());
+    vi.stubGlobal(
+      "AudioWorkletNode",
+      class extends FakeWorkletNode {
+        constructor() {
+          super();
+          node = this;
+        }
+      },
+    );
+    const { instance, sent } = broker();
+    await instance.start("microphone");
+    const context = FakeContext.last!;
+    const began = performance.now();
+    const audio = () => (performance.now() - began) / 1000;
+    const hear = (data: object) =>
+      node.port.onmessage!({ data } as MessageEvent);
+    const run = (ms: number, behind = 0) => {
+      for (let t = 0; t < ms; t += 20) {
+        vi.advanceTimersByTime(20);
+        context.currentTime = audio() - behind / 1000;
+        hear({
+          type: "frame",
+          time: context.currentTime,
+          samples: new Float32Array(8192),
+        });
+      }
+    };
+    /** How many ms off an attack heard at `time` (audio clock) is dated when its message is handled now. */
+    const dated = (time: number, lost = 0) => {
+      hear({ type: "onset", time, level: 0.5 });
+      const { at } = sent.at(-1) as unknown as { at: number };
+      const real = performance.timeOrigin + began + (time + lost) * 1000 - 10;
+      return Math.round(at - clockShift() - real);
+    };
+    return { context, audio, run, dated };
+  }
+
+  it("is the same when the audio clock was held up as it was handled", async () => {
+    const { context, audio, run, dated } = await listening();
+    run(1000);
+    expect(dated(audio() - 0.005)).toBe(0);
+    for (const held of [30, 60, 150, 300]) {
+      const time = audio() + 0.001;
+      vi.advanceTimersByTime(held);
+      // The clock hasn't caught up yet.
+      expect(dated(time), `held up for ${held} ms`).toBe(0);
+      context.currentTime = audio();
+      run(200);
+      expect(dated(audio())).toBe(0);
+    }
+  });
+
+  it("keeps a fast run of notes in order, also when one came while the clock was held up", async () => {
+    const { context, audio, run, dated } = await listening();
+    run(600);
+    for (let n = 0; n < 12; n++) {
+      const time = audio() + 0.001;
+      // Every third note's message is handled before the clock has caught up.
+      vi.advanceTimersByTime(40);
+      if (n % 3) context.currentTime = audio();
+      expect(dated(time), `note ${n}`).toBe(0);
+      context.currentTime = audio();
+    }
+  });
+
+  it("is right from the first, and again soon after the audio clock stopped for good", async () => {
+    const { context, audio, run, dated } = await listening();
+    context.currentTime = audio();
+    expect(dated(audio())).toBe(0);
+    run(1000);
+    // A little sound lost, and the clock with it: followed within half a second.
+    run(400, 80);
+    expect(dated(audio() - 0.08, 0.08)).toBe(0);
+    // Paused for less than a second, and the context says so: at once.
+    context.set("suspended");
+    vi.advanceTimersByTime(600);
+    context.set("running");
+    run(20, 680);
+    expect(dated(audio() - 0.68, 0.68)).toBe(0);
+    // A sleep nobody told us about: at once too.
+    vi.advanceTimersByTime(30_000);
+    run(20, 30_680);
+    expect(dated(audio() - 30.68, 30.68)).toBe(0);
+  });
+});
+
 describe("opening the microphone for a tool", () => {
   it("listens, and Stop releases the microphone (the iPhone's mic light goes out)", async () => {
     const stream = new FakeStream();

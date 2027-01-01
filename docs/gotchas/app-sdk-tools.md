@@ -110,6 +110,14 @@ starts enforcing one with a clear failure message, delete its bullet. All areas:
   treble chroma itself: it fixes the solo recordings and costs the band songs four points of major/minor.
 - **One chord list, one spelling** (19 December): chord types, their tones, key spelling and symbols live in `packages/sdk/src/chords/chord-names.ts`. `chord-beats.ts`, `chord-timeline.ts` and `theory.ts` `chordsIn` all use it; a new chord type goes there once, and each engine then decides whether to score it (its own `PRIORS`). Don't add a table of note names to a template: `lab.theory.chordSymbol(root, quality, { key, bass, transpose })`. `chordsIn`'s `names` stay tonal's ("CM"): saved tools compare them; show `symbol`.
 - **A chord instrument's notes are not a score** (19 December): Basic Pitch hears strummed chords as many short pieces, and `songScore`'s line writers (`rhythm.place`, `oneVoice`) thin and scatter them. `layout: "chords"` goes through `song/reduce.ts` instead. A held chord is one note per pitch with a long `length`, so anything that finds the song's last bar must count a note to its end, not its start (the first try cut the last chord off).
+- **Never date a sound from one reading of `currentTime` and `performance.now()`** (1 January): while the audio thread is held
+  up its clock stands still, then catches up, and in between the two are apart by all of it. Attacks were found at the
+  right moment but dated 50 to 60 ms late that way (`clockOffset` in `sandbox/input.ts` takes the middle of half a second of
+  readings; `getOutputTimestamp()` gives both clocks at once and was right with the tool's own audio held up).
+- **Exact zeros in the microphone's sound are not proof of lost sound** (1 January). A busy Chromium puts them where it lost a
+  buffer or two (10 or 20 ms), and the note coming back counts as an attack too many. But a noise gate (in an interface, a headset, a
+  virtual audio device) gives exact zeros between real notes too. Two tries at stepping over them lost real ones, up to 23 of 24, so the
+  extra attack stays: a missed note is worse. `analysis.test.ts` holds the gated counts.
 - **The app checks the microphone and the speakers by itself** (19 December, Bryan: never rely on a person
   tapping). The first `lab.mic.start()` of a tool with `lab.mic.onOnset` or `lab.score.match` plays chirps,
   finds them in what the microphone hears (`apps/web/src/sandbox/sound-check/probe.ts`, `sound-check.ts`) and keeps the delay
