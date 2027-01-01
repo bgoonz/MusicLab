@@ -101,6 +101,21 @@ export const isFreePlay = (session: SessionRecord) =>
 export const routineSessions = (sessions: readonly SessionRecord[]) =>
   sessions.filter((session) => !isFreePlay(session));
 
+/** "Where to pick up next time" from the newest session of this routine; null when that one left no note. */
+export function lastPickUp(
+  sessions: readonly SessionRecord[],
+  routineId: string,
+): string | null {
+  const last = routineSessions(sessions)
+    .filter((session) => session.routineId === routineId)
+    .reduce<SessionRecord | null>(
+      (newest, session) =>
+        newest && newest.endedAt >= session.endedAt ? newest : session,
+      null,
+    );
+  return last?.pickUp.trim() || null;
+}
+
 export const MAX_DRILLS = 30;
 const shortId = () => crypto.randomUUID().slice(0, 8);
 

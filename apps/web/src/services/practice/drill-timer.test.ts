@@ -5,6 +5,7 @@ import {
   OPEN_GUARD,
   READY_TIMER,
   addDrillSeconds,
+  answerCounts,
   drillQuiet,
   drillTimer,
   guardedSeconds,
@@ -28,6 +29,27 @@ describe("drill timer", () => {
 
   it("starts from the Start drill button for tools that never report playing", () => {
     expect(timerCounting(run("start"))).toBe(true);
+  });
+
+  it("starts, and goes on, with answers alone in a tool that makes no sound", () => {
+    expect(answerCounts(READY_TIMER, false, undefined, { attempts: 1 })).toBe(
+      true,
+    );
+    const on = run("tool-start");
+    expect(answerCounts(on, true, { attempts: 1 }, { attempts: 2 })).toBe(true);
+    // Nothing new answered, or a clock keeps it going.
+    expect(answerCounts(READY_TIMER, false, undefined, { attempts: 0 })).toBe(
+      false,
+    );
+    expect(answerCounts(on, true, { attempts: 2 }, { attempts: 2 })).toBe(
+      false,
+    );
+    expect(answerCounts(on, false, { reps: 1 }, { reps: 2 })).toBe(false);
+    // The musician's Pause, and the last result of a tool that has just stopped.
+    for (const stop of ["pause", "tool-stop"] as const)
+      expect(
+        answerCounts(run("tool-start", stop), true, undefined, { correct: 3 }),
+      ).toBe(false);
   });
 
   it("doesn't count before it starts, whatever else happens", () => {

@@ -50,6 +50,26 @@ export function drillTimer(
   }
 }
 
+/** The counts of a tool's result that grow with each answer. */
+type Answers = { attempts?: number; correct?: number; reps?: number };
+
+/**
+ * Whether a result is practice by itself, for a tool answered without a sound: more was answered than `before`, and
+ * the timer hasn't started, or only answers and sounds keep it going (`alone`). Not while the musician or the stopped
+ * tool holds it: a tool's last result comes as it stops.
+ */
+export function answerCounts(
+  state: DrillTimer,
+  alone: boolean,
+  before: Answers | undefined,
+  now: Answers,
+): boolean {
+  if (state.started && (state.held !== "none" || !alone)) return false;
+  return (["attempts", "correct", "reps"] as const).some(
+    (count) => (now[count] ?? 0) > (before?.[count] ?? 0),
+  );
+}
+
 export const timerCounting = (state: DrillTimer) =>
   state.started && state.held === "none";
 
@@ -116,6 +136,9 @@ export const addDrillSeconds = (spent: number, delta: number) =>
 export const drillQuiet = (guard: DrillGuard, now: number) =>
   guard.soundAt !== null &&
   now - guard.soundAt > FREE_PLAY_SOUND_GAP_SECONDS * 1000;
+
+/** Said once a drill's planned time is over, while it goes on counting. */
+export const TIME_UP_STATUS = "Time's up: finish your phrase";
 
 /** Said while a running drill holds because its tool went quiet. */
 export const QUIET_STATUS = "Paused until the tool plays again";
