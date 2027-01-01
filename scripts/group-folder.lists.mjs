@@ -525,7 +525,7 @@ export const LISTS = {
     groups: {
       "top": "index types song score form key instruments musicxml",
       "chart": "chart chart-draw chart-fixtures chart-font chart-glyphs chart-glyphs-LICENSE chart-music load-chart",
-      "rhythm": "rhythm ring taps reduce lines notation-pieces performance band-performance",
+      "rhythm": "rhythm ring taps reduce lines notation-pieces performance band-performance piano-beat piano-beat-tables",
     },
     edits: [],
   },
