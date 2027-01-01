@@ -121,12 +121,23 @@ export async function checkPage(
       waitUntil: "commit",
       timeout: readyTimeout,
     });
-    const frame = await toolFrame(tab, targets.sandbox, readyTimeout).catch(
-      async (error: unknown) => {
-        throw new Error(`${firstLine(error)}${await shownOnFailure()}`);
-      },
-    );
-    const ready = await readyAt(frame, page.ready, readyTimeout);
+    // The app may start the tool again in a frame of its own (apps/web/head-start.js): follow it there.
+    const deadline = Date.now() + readyTimeout;
+    let frame: Frame;
+    let ready: number | null;
+    do {
+      const left = Math.max(1, deadline - Date.now());
+      frame = await toolFrame(tab, targets.sandbox, left).catch(
+        async (error: unknown) => {
+          throw new Error(`${firstLine(error)}${await shownOnFailure()}`);
+        },
+      );
+      ready = await readyAt(
+        frame,
+        page.ready,
+        Math.max(1, deadline - Date.now()),
+      );
+    } while (ready === null && frame.isDetached() && Date.now() < deadline);
     if (ready === null)
       throw new Error(
         `${page.ready.source} was never ready to press${await shownOnFailure()}`,
