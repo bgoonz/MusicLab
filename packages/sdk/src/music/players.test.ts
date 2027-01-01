@@ -16,7 +16,11 @@ import {
   walkingLine,
 } from "./players";
 import { parseRecordedGroove, recordedBar } from "./drums/recorded";
-import { compBar, compNameFor, parseRecordedComp } from "./comping/recorded-comp";
+import {
+  compBar,
+  compNameFor,
+  parseRecordedComp,
+} from "./comping/recorded-comp";
 
 const SOUNDS = resolve(
   __dirname,
@@ -137,6 +141,21 @@ describe("kickBass", () => {
         { style: "pop", next: mulberry32(bar + 5) },
       ))
         if (note.velocity > 0.45) expect(pc(note.midi)).toBe(7);
+  });
+  it("answers a backbeat in funk with a slash chord's bass note too", () => {
+    const heard = new Set<number>();
+    for (let bar = 0; bar < 200; bar++)
+      for (const note of kickBass(
+        [
+          { beat: 0, drum: "kick", velocity: 0.9 },
+          { beat: 1, drum: "snare", velocity: 0.9 },
+          { beat: 3, drum: "snare", velocity: 0.9 },
+        ],
+        [{ symbol: "C/G", beat: 0, beats: 4, next: "C/G" }],
+        { style: "funk", next: mulberry32(bar) },
+      ))
+        heard.add(pc(note.midi));
+    expect([...heard]).toEqual([7]);
   });
   it("returns nothing when there is no kick to follow", () => {
     expect(

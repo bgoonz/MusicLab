@@ -1002,6 +1002,9 @@ export function arrangeBar(
       const low = 40 + ((root - 4 + 12) % 12);
       const own = chordParts(symbol);
       const fifth = own ? chordSteps(own).fifth : 7;
+      // No flat seventh over a major 7th chord: it stays on the sixth.
+      const major7 = own?.semis.has(11) && !own.semis.has(10);
+      const top = major7 ? Math.min(tops[i]!, 9) : tops[i]!;
       events.push({
         role: "comp",
         beat,
@@ -1011,7 +1014,7 @@ export function arrangeBar(
           0.85,
           velocity(i % 2 ? 0.46 : i % 4 === 2 ? 0.62 : 0.58, beat) * lift,
         ),
-        notes: [low, low + (fifth === 7 ? tops[i]! : fifth)],
+        notes: [low, low + (fifth === 7 ? top : fifth)],
         chord: symbol,
         strum: 0.006 * amount,
       });
