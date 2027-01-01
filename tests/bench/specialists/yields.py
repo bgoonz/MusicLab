@@ -30,7 +30,8 @@ def others_waiting(ps):
 
 def make_way():
     """Why to stop now, or None."""
-    if _out("pgrep", "-f", r"scripts/(land\.mjs|checks\.mjs.*release)"):
+    # The program itself: a chat's timer that only names land.mjs in its command is not a release.
+    if _out("pgrep", "-f", r"^[^ ]*node .*scripts/(land\.mjs|checks\.mjs.*release)"):
         return "a release is running"
     free = re.search(r"free percentage: *(\d+)", _out("memory_pressure", "-Q"))
     if free and int(free[1]) < MIN_FREE:
