@@ -211,6 +211,13 @@ d.CHECKS = checks
 # Nothing but the guitar is another than without the check.
 rest = lambda a: ([n for n in a["notes"] if "guitar" not in n["instrument"]], a["drums"], a["beats"], a["models"], a["fellBack"])
 assert rest(got) == rest(unchecked[1])
+# A note that a false one cut short lasts as long as Dettato heard it, once the false one is out.
+again = [g(50, 1.0, 2.0), g(50, 1.5)]
+lasts = lambda answer: [n["duration"] for n in answer["notes"] if n["midi"] == 50]
+assert lasts(guitar(first=again)[1]) == [2.0]
+d.CHECKS = {}
+assert lasts(guitar(first=again)[1]) == [0.5, 0.5]
+d.CHECKS = checks
 # A singer named and none heard: the whole song was heard all the same, so the check is made, and Dettato writes the voice.
 stood, got, _ = guitar(sings=False)
 assert stood == [(50, 1.0), (52, 2.0), (55, 4.0)] and got["models"]["voice"] == "Dettato", stood

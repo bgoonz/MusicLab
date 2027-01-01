@@ -98,7 +98,7 @@ The numbers were measured with BS-RoFormer's parts (services/stems), not Demucs'
 bass, and the guitar as a check) and `Dettato` (the guitar; the voice, on a second machine) at once, each on a T4 of its own, writes the voice, the drums and the beat itself meanwhile, and joins the parts. Dettato's voice is stopped
 once MuScriptor hears a singer. A model that fails or takes over 4 minutes is replaced by MuScriptor. Dettato runs without its instrument-naming stage (`load_dettato_notes`).
 **The guitar's check** (`CHECKS`, `checked` and `Song.check` in `part_models.py`): with a singer named, a guitar note of Dettato's stays only if Tsumugi, or MuScriptor in its hearing of the whole song, has the same pitch
-within 50 ms. Every note stays when either fails, is late or has nothing, or when under half would stand; the log says which, and `fellBack` doesn't. [Off](../../docs/rollback.md#guitar-check).
+within 50 ms. Every note stays when either fails, is late or has nothing, or when under half would stand; the log says which, and `fellBack` doesn't. A note that a false one cut short then lasts as long as Dettato heard it. [Off](../../docs/rollback.md#guitar-check).
 The app sends six parts only when the Worker's offer says so (`NOTES_PARTS = "1"`), so deploy the service first. The two models' weights are in their images; nothing goes on the volume.
 **These notes stay free:** Dettato's author allows it for free features. What is left: [the plan](../../docs/plans/song-studio-transcription.md#release-a-model-for-each-part).
 Tests: `test_door.py`, `test_part_models.py` (both in MuScriptor's environment) and `test_ticket.py`.
