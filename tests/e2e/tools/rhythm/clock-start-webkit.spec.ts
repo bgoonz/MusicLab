@@ -132,6 +132,11 @@ test('the Looper\'s "With a click" Record counts in and records in WebKit', asyn
   }).toPass({ timeout: 15_000 });
   await expect(status).toHaveText(/Recording|Stopped/, { timeout: 10_000 });
   await expect(status).toHaveText("Stopped", { timeout: 15_000 });
+  // The loop is kept on the device: it is there again after a reload, and plays (bug hunt, round 13).
+  await page.reload();
+  await expect(status).toHaveText("Stopped", { timeout: 15_000 });
+  await view.locator("#play").click();
+  await expect(status).toHaveText("Playing", { timeout: 10_000 });
 });
 
 /**
