@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "score-player",
-    "version": 18,
+    "version": 19,
     "sdkVersion": "0",
     "title": "Score Player",
     "description": "Open a MusicXML score from MuseScore, Sibelius, Finale or Dorico and play along: the notes light up as they sound, and you can slow it down, loop the bars you tap, and silence a part or a hand to play it yourself.",
@@ -1421,6 +1421,8 @@
     pending = null;
     shelf.update(id, { data }).catch(() => {});
   }
+  for (const leaving of ["beforeunload", "pagehide"])
+    window.addEventListener(leaving, flush);
   /** Which score was open and the musician's settings; the open score's own practice goes with it. */
   function persist() {
     if (open?.id) saved.last = open.id;

@@ -1391,23 +1391,25 @@ export class LooperHost {
   }) {
     if (this.#recording)
       throw new Error("Finish recording before changing the input.");
+    // A microphone not named is the default one.
+    const deviceId =
+      request.source === "microphone"
+        ? (request.deviceId ?? "").slice(0, 200)
+        : "";
     const changed =
       request.source !== this.#source ||
-      (request.deviceId !== undefined && request.deviceId !== this.#deviceId) ||
+      deviceId !== this.#deviceId ||
       (request.channel !== undefined && request.channel !== this.#channel);
     if (changed) this.stopMonitor();
-    if (request.deviceId !== undefined && request.deviceId !== this.#deviceId)
-      this.#channels = 0;
+    if (deviceId !== this.#deviceId) this.#channels = 0;
     if (request.channel !== undefined) this.#channel = request.channel;
     this.#source = request.source;
+    this.#deviceId = deviceId;
     if (request.source === "microphone") {
-      if (request.deviceId !== undefined)
-        this.#deviceId = request.deviceId.slice(0, 200);
       this.#deviceLabel = (
-        request.label?.trim() || (this.#deviceId ? "Audio input" : "Microphone")
+        request.label?.trim() || (deviceId ? "Audio input" : "Microphone")
       ).slice(0, 120);
     } else {
-      this.#deviceId = "";
       this.#deviceLabel = (request.label?.trim() || "MIDI keyboard").slice(
         0,
         120,

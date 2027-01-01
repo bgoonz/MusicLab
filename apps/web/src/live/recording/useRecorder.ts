@@ -8,7 +8,7 @@ import {
 } from "../../services/lessons/recordings";
 import { downloadBlob } from "../../services/files/download";
 import { LESSONS } from "../../files/layout";
-import { liveAudio, resumeLiveAudio } from "../mic-and-camera/audio";
+import { liveAudio, outputDelay, resumeLiveAudio } from "../mic-and-camera/audio";
 import { plainMessage } from "../../app/load-state";
 import { pieceWriter, recordingFolder, recordingName } from "./recording";
 
@@ -77,7 +77,7 @@ interface Session {
   audio: AudioContext;
   /** The metronome's bus the click is taken from (kept: the shared context may be gone at stop). */
   clickBus: GainNode;
-  click: GainNode;
+  click: DelayNode;
   destination: MediaStreamAudioDestinationNode;
   sources: {
     local: MediaStreamAudioSourceNode | null;
@@ -328,7 +328,10 @@ export function useRecorder({
       resumeLiveAudio();
       const destination = audio.createMediaStreamDestination();
       destination.channelCount = 2;
-      const click = audio.createGain();
+      // The click is sent early by the headphones' delay, to be heard on time. The recording puts that back, or
+      // what was played along to it would sound late.
+      const click = audio.createDelay(1);
+      click.delayTime.value = outputDelay(audio);
       clickBus.connect(click).connect(destination);
       const giveUp = () => {
         timer.stop();
