@@ -64,8 +64,8 @@ why it is a job the app asks after, not one long request (Modal's web limit is 1
 | --------------------- | ------- | ---------------------------------------------------------- |
 | `NOTES_MONTHLY_MAX`   | 2000    | Songs for everyone in 30 days: the budget. 0 turns it off. |
 | `NOTES_DAILY_MAX`     | 200     | Songs for everyone in 24 hours.                            |
-| `NOTES_PER_DAY`       | 4       | Songs per account or per signed-out browser in 24 hours.   |
-| `NOTES_NETWORK_DAILY` | 8       | Songs per network signed out in 24 hours.                  |
+| `NOTES_PER_DAY`       | 15      | Songs per account or per signed-out browser in 24 hours.   |
+| `NOTES_NETWORK_DAILY` | 30      | Songs per network signed out in 24 hours.                  |
 
 Every ticket counts, failed songs too (the GPU's time costs the same).
 
