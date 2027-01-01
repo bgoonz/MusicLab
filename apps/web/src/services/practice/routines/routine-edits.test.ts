@@ -262,6 +262,34 @@ describe("a video added to a routine, and other changes off its page", () => {
     expect(ids(await account.get(opened.id))).toEqual(["mine"]);
   });
 
+  it("is there once, and no error, when it arrived but the answer was lost", async () => {
+    const { account, opened, kept, here } = await setup();
+    const update = account.update.bind(account);
+    // No answer in time.
+    const spy = vi.spyOn(account, "update");
+    spy.mockImplementationOnce(async (...args) => {
+      await update(...args);
+      return new Promise(() => {});
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const first = changeRoutine(here, opened, add("one"));
+    await vi.advanceTimersByTimeAsync(60_000);
+    vi.useRealTimers();
+    expect(ids(await first)).toEqual(["one"]);
+    // Firestore runs the step again, on the routine that has it by now.
+    spy.mockImplementationOnce(async (...args) => {
+      await update(...args);
+      return update(...args);
+    });
+    expect(ids(await changeRoutine(here, opened, add("two")))).toEqual([
+      "one",
+      "two",
+    ]);
+    await here.flush();
+    expect(ids(await account.get(opened.id))).toEqual(["one", "two"]);
+    expect(kept.size).toBe(0);
+  });
+
   it("is refused when the routine has it already, or is gone", async () => {
     const { account, opened, kept, here } = await setup();
     await changeRoutine(here, opened, add("mine"));

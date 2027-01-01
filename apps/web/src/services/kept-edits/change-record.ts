@@ -29,6 +29,9 @@ export async function changeRecord<T extends OwnedRecord>(
         },
       );
     } catch (error) {
+      // Firestore runs a step again when the answer to it was lost. "Already here" is then our own change, which did
+      // arrive: laid over the record once more it adds nothing.
+      if (refused && made) return keep(made.from, made.to);
       const code = (error as { code?: unknown } | null)?.code;
       // One made offline can still be on its way to the account, which then doesn't know it.
       const onItsWay =
