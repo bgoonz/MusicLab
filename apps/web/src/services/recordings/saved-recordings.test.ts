@@ -206,6 +206,10 @@ describe("saved recordings", () => {
     expect(searchRecordings(list, "looper loop").map((r) => r.id)).toEqual([
       "a",
     ]);
+    // Without the accent, or in the plural, as in the library's own search.
+    expect(searchRecordings(list, "loopers").map((r) => r.id)).toEqual(
+      searchRecordings(list, "looper").map((r) => r.id),
+    );
     expect(searchRecordings(list, "  ").map((r) => r.id)).toEqual(["a", "b"]);
     expect(extensionFor("audio/mp4")).toBe("m4a");
     expect(extensionFor("audio/webm;codecs=opus")).toBe("webm");

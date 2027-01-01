@@ -1,5 +1,6 @@
 import { pause, withRetry } from "@practice-lab/protocol";
 import { msg, t } from "../../i18n";
+import { AppleAccountError } from "../sign-in/sign-in-method";
 
 /**
  * Deleting an account, in an order that can't leave an empty account behind: a fresh sign-in first
@@ -27,9 +28,20 @@ export const SIGN_IN_NOT_CONFIRMED = msg(
   "Nothing was deleted. Google needs you to sign in again before your account can be deleted. Try again and finish signing in; if no sign-in window opened, allow pop-ups for this site.",
 );
 
+/** The same for an account made with Apple in the iPhone app, which only the app can ask to sign in again. */
+export const DELETE_IN_THE_APP = msg(
+  "Nothing was deleted. You sign in with Apple, and only the iPhone app can confirm that. Delete your account there, in Settings.",
+);
+
 export class SignInNotConfirmedError extends Error {
   constructor(readonly reason: unknown) {
-    super(t(SIGN_IN_NOT_CONFIRMED));
+    super(
+      t(
+        reason instanceof AppleAccountError
+          ? DELETE_IN_THE_APP
+          : SIGN_IN_NOT_CONFIRMED,
+      ),
+    );
   }
 }
 

@@ -414,6 +414,7 @@ it.each([
 ])(
   "%s: a mode picked before the saved data came doesn't replace it",
   async (file, key, name) => {
+    const realLab = { settings: { preset: false } };
     let arrive = () => {};
     const scope: Record<string, any> = {
       loaded: new Promise<void>((done) => (arrive = done)),
@@ -422,6 +423,7 @@ it.each([
       MODES: { [name]: true },
       writeStore: vi.fn(),
       start: vi.fn(),
+      realLab,
     };
     const pressed = runScript(
       `${cutScript(file, "const choose = (")} return choose(name);`,
@@ -433,5 +435,15 @@ it.each([
     await pressed;
     expect(scope.start).toHaveBeenCalledWith(name);
     expect(scope.store).toEqual({ mine: 1, [key]: name });
+
+    // In a routine the mode changes, and the musician's own opening mode stays.
+    realLab.settings.preset = true;
+    const routine = { ...scope, store: {}, start: vi.fn(), name };
+    await runScript(
+      `${cutScript(file, "const choose = (")} return choose(name);`,
+      routine,
+    );
+    expect(routine.start).toHaveBeenCalledWith(name);
+    expect(routine.store).toEqual({});
   },
 );

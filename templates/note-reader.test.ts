@@ -271,22 +271,27 @@ describe("Staff Reader: a challenge's best", () => {
   it.each(["intervalsMode", "chordsMode", "scalesMode"])(
     "%s: nothing right is no best",
     (mode) => {
-      const ended = (right: number) => {
+      const ended = (right: number, asked = 20, finished = true) => {
         const feedback = { textContent: "" };
         const scope: Record<string, any> = {
           $: (id: string) => (id === "feedback" ? feedback : standIn()),
           document: { querySelectorAll: () => [] },
           bests: {},
-          challenge: { key: "k", right, asked: 20, startedAt: 0 },
+          challenge: { key: "k", right, asked, startedAt: 0 },
+          next: () => {},
         };
         runScript(
-          `${cutScript(FILE, "function endChallenge(", `function ${mode}(`)} endChallenge(true);`,
+          `${cutScript(FILE, "function endChallenge(", `function ${mode}(`)} endChallenge(${finished});`,
           scope,
         );
         return [feedback.textContent.includes("new best"), scope.bests.k];
       };
       expect(ended(0)).toEqual([false, undefined]);
-      expect(ended(1)).toEqual([true, expect.objectContaining({ right: 1 })]);
+      const kept = [true, expect.objectContaining({ right: 1 })];
+      expect(ended(1)).toEqual(kept);
+      // "Stop challenge" in the moment after the last answer: it was finished.
+      expect(ended(1, 20, false)).toEqual(kept);
+      expect(ended(1, 19, false)).toEqual([false, undefined]);
     },
   );
 });

@@ -116,6 +116,9 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Turn the phone's volume all the way down and press Check again: after about half a minute it says the microphone couldn't hear the test sound. It must not say All set.
   3. Stop the metronome, turn the volume up and press Check again: All set.
   - Result (sound-check-beside-metronome), and which step was wrong:
+- [ ] <a id="press-while-playing"></a>**press-while-playing. A clef pressed while the score moves** · live after its landing · 2 min · any phone: [Score Player](https://practicelabmusic.com/practice/musicxml-score-player), Try a sample
+  1. Open "Eine kleine Nachtmusik" and press Play. Just as the page glides to a new line, press a clef: that instrument shows alone. Press it again for all of them, then press a bar during a glide: the playing goes to that bar.
+  - Result (press-while-playing):
 - [ ] <a id="tools-on-phone"></a>**tools-on-phone. The reworked tools on a real phone** · live 20 December · 6 min · [Templates](https://practicelabmusic.com/templates)
   1. Open the Metronome and press Play. Nothing flashes, and Speed up and Go silent are easy to find. Press Stop: silence at once.
   2. Open Theory Calculator, Staff Reader, Trade Fours, Groove Pads and Tab Riff Trainer for a minute each. Each fits the screen, and nothing jumps or needs scrolling while you play.

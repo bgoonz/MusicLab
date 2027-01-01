@@ -219,6 +219,11 @@ test("rhythm reading's one-take mode reads a seeded passage, plays it once and m
   await expect(frame.locator("#replay")).toHaveText("Stop");
   await frame.locator("#replay").click();
   await expect(frame.locator("#replay")).toHaveText("Hear your timing");
+  // So does a new passage: what sounds is the last one's.
+  await frame.locator("#replay").click();
+  await expect(frame.locator("#replay")).toHaveText("Stop");
+  await frame.locator("#new").click();
+  await expect(frame.locator("#replay")).toHaveText("Hear your timing");
 });
 
 test("rhythm reading: the latest take stays on screen, earlier ones fold into their own row, and the tool keeps its height", async ({

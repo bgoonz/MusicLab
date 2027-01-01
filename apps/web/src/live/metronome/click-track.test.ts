@@ -3,7 +3,7 @@ import { ClickTrack } from "./click-track";
 
 /** An audio clock the test moves, keeping the times of the clicks still to be heard. */
 function fakeAudio() {
-  const clicks: { when: number; cancelled: boolean }[] = [];
+  const clicks: { when: number; cancelled: boolean; pitch: number }[] = [];
   const node = () => ({ connect: (to: unknown) => to, disconnect: () => {} });
   const context = {
     currentTime: 10,
@@ -11,12 +11,14 @@ function fakeAudio() {
     baseLatency: 0,
     outputLatency: 0,
     createOscillator: () => {
-      const click = { when: 0, cancelled: false };
+      const click = { when: 0, cancelled: false, pitch: 0 };
+      const frequency = { value: 0 };
       return {
         ...node(),
-        frequency: { value: 0 },
+        frequency,
         start: (when: number) => {
           click.when = when;
+          click.pitch = frequency.value;
           clicks.push(click);
         },
         stop: (when?: number) => {
@@ -40,14 +42,17 @@ function fakeAudio() {
   return {
     context,
     run,
-    make: (start: number, bpm: number) =>
+    make: (start: number, bpm: number, place = 0) =>
       new ClickTrack(
         context as unknown as AudioContext,
         {} as AudioNode,
         start,
         bpm,
         4,
+        place,
       ),
+    /** Which of the clicks are beat one. */
+    strong: () => clicks.map(({ pitch }) => pitch > 1000),
     /** When the clicks that will be (or were) heard fall. */
     heard: () =>
       clicks
@@ -85,6 +90,12 @@ it("a tempo change doesn't leave the old tempo's clicks after the new start", ()
   old.takeBack(next.startsAt - 0.02);
   next.schedule(1.7);
   expect(audio.heard()).toEqual([10, 10.5, 11.5]);
+});
+
+it("a new tempo's clicks go on in the bar", () => {
+  const audio = fakeAudio();
+  audio.make(100_000, 60, 2).schedule(3.5);
+  expect(audio.strong()).toEqual([false, false, true, false]);
 });
 
 it("lines up again after the sound was interrupted", () => {

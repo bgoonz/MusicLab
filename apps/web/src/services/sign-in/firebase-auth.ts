@@ -40,6 +40,7 @@ import {
   chooseSignInMethod,
   signInCancelled,
   type SignInMethod,
+  AppleAccountError,
 } from "./sign-in-method";
 import { requestWelcomeEmail } from "../account/welcome-email";
 import { forgetLastOpened } from "../tools/recent";
@@ -336,6 +337,9 @@ export class FirebaseAuthService implements LoadedAuth {
     if (IS_NATIVE) return this.#confirmNative(user);
     // Firebase refuses to delete an account signed in more than about 5 minutes ago.
     if (this.#recent(user)) return;
+    // Google can't confirm an account made with Apple, and the website can't ask Apple.
+    if (!user.providerData.some((p) => p.providerId === "google.com"))
+      throw new AppleAccountError();
     // No await before this: the popup has to open within the click (phones and Safari).
     await reauthenticateWithPopup(
       user,

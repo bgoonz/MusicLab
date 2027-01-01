@@ -9,6 +9,9 @@ export type SignInMethod = "google" | "apple";
 /** The sign-in button's words: the app's button opens a choice of Apple or Google. */
 export const SIGN_IN_LABEL = IS_NATIVE ? "Sign in" : "Sign in with Google";
 
+/** The website can't ask an account made with Apple to sign in again: only the iPhone app can. */
+export class AppleAccountError extends Error {}
+
 type Chooser = () => Promise<SignInMethod | null>;
 let chooser: Chooser | null = null;
 let waiting: ((next: Chooser) => void)[] = [];

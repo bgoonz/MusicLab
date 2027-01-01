@@ -247,6 +247,7 @@ it("Score Player: a looped score is told at every bar, before any Stop", () => {
   runScript(
     [
       "let passes =",
+      "let counted =",
       "let runPass =",
       "const passesNow =",
       'sheet.addEventListener("move"',
@@ -267,7 +268,7 @@ it("Score Player: a looped score is told at every bar, before any Stop", () => {
     "Minuet: 1 pass, up to 80% speed",
     "Minuet: 2 passes, up to 80% speed",
   ]);
-  at(2, 1, 0); // waiting for the musician: its notes are told when it stops
+  at(2, 1, 0); // waiting for the musician, and nothing played yet
   expect(said).toHaveLength(3);
 });
 
@@ -289,11 +290,60 @@ it("Score Player: a very long title is cut to what can be kept and reported", ()
   );
 });
 
+describe("Score Player: a Wait for me run still going", () => {
+  it("is told at every bar, and its notes count once when it stops", () => {
+    const on: Record<string, (event: { detail: object }) => void> = {};
+    const sent: { correct?: number; attempts?: number }[] = [];
+    const sheet = {
+      addEventListener: (name: string, heard: (typeof on)[string]) =>
+        (on[name] = heard),
+      dataset: {},
+      info: { bars: 8 },
+    };
+    const stop = runScript(
+      `let waited = { right: 0, wrong: 0 }, counted = { right: 0, wrong: 0 };
+      let played = false, runPass = -1, firstBar = 0, lastBar = 0, bestSpeed = 0, wrongBars = new Map();
+      ${cutScript("score-player.html", "function countWaited(")}
+      ${cutScript("score-player.html", "function report(")}
+      ${cutScript("score-player.html", 'sheet.addEventListener("played"')}
+      ${cutScript("score-player.html", 'sheet.addEventListener("move"')}
+      return (detail) => { countWaited(detail); report(detail); };`,
+      {
+        sheet,
+        loop: { from: 1, to: 2 },
+        drill: null,
+        dragging: false,
+        keys: { hidden: true },
+        $: () => ({}),
+        shortTitle: () => "Minuet",
+        lab: { result: (result: object) => sent.push(result) },
+      },
+    ) as (detail: object) => void;
+    const move = (bar: number, pass: number) =>
+      on.move!({ detail: { bar, pass, notes: [] } });
+    const play = (result: string) => on.played!({ detail: { result } });
+    move(1, 0);
+    expect(sent).toHaveLength(0);
+    play("right");
+    play("wrong");
+    move(2, 0);
+    // Next in a routine takes the tool away here, without a stop.
+    expect(sent.at(-1)).toMatchObject({ attempts: 2, correct: 1 });
+    play("next");
+    stop({ right: 2, wrong: 1 });
+    expect(sent.at(-1)).toMatchObject({ attempts: 3, correct: 2 });
+    play("end"); // after the stop that counted it
+    stop({ right: 0, wrong: 0 });
+    stop({ right: 1, wrong: 0 });
+    expect(sent.at(-1)).toMatchObject({ attempts: 4, correct: 3 });
+  });
+});
+
 describe("Score Player: Wait for me results", () => {
   const player = () => {
     const sent: Record<string, unknown>[] = [];
     const run = runScript(
-      `let waited = { right: 0, wrong: 0 };
+      `let waited = { right: 0, wrong: 0 }, counted = { right: 0, wrong: 0 };
       ${cutScript("score-player.html", "function countWaited(")}
       ${cutScript("score-player.html", "function report(")}
       return (detail) => { countWaited(detail); report(detail); };`,

@@ -1,7 +1,7 @@
 <script type="application/lab-manifest">
   {
     "id": "rhythm-reading",
-    "version": 15,
+    "version": 16,
     "sdkVersion": "0",
     "title": "Rhythm Reading",
     "description": "Read rhythms and tap, clap or play them with the click: practice one bar until it's clean, or sight-read a fresh four-bar passage in one take. Every note is scored early or late in milliseconds, and you can hear your timing back.",
@@ -1213,7 +1213,7 @@
       // Nothing to tap to yet: Space presses the button it is on, as everywhere.
       (!lab.clock.running &&
         event.code === "Space" &&
-        event.target.closest?.("button, summary, input"))
+        event.target.closest?.("button:not(#pad), summary, input"))
     )
       return;
     event.preventDefault();
@@ -1277,6 +1277,7 @@
   });
   $("new").addEventListener("click", () => {
     cancelCountdown();
+    endReplay(); // it was the last rhythm's
     lab.clock.stop();
     if (oneTake()) {
       passageNumber += 1;
@@ -1382,6 +1383,7 @@
     else newRhythm();
   }
   $("mode").addEventListener("change", () => {
+    endReplay();
     setMode();
     persist();
   });

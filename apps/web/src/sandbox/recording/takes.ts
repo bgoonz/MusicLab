@@ -30,6 +30,7 @@ import type { MicFailureReport } from "../../services/analytics/failures";
 import {
   summarizeTake,
   type StoredTake,
+  TAKES_CHANGED,
   type TakeStore,
 } from "../../services/recordings/tool-takes";
 import { headphoneDelayNow } from "../looper/looper";
@@ -244,7 +245,11 @@ export class TakeHost {
   constructor(options: TakeHostOptions) {
     this.#o = options;
     void this.#refreshCount();
+    globalThis.addEventListener?.(TAKES_CHANGED, this.#changed);
   }
+
+  /** A take was deleted or put back in Saved recordings. */
+  #changed = () => void this.#refreshCount();
 
   get state(): TakesState {
     return this.#state;
@@ -817,6 +822,7 @@ export class TakeHost {
 
   dispose() {
     this.#disposed = true;
+    globalThis.removeEventListener?.(TAKES_CHANGED, this.#changed);
     // A take in progress is kept: it's the musician's playing.
     if (this.#recording) this.#recording.asked = true;
     if (this.#recording?.recorder.state === "recording")

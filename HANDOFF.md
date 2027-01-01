@@ -38,11 +38,22 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
-## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), not landed
+## Latest — Small faults people can notice (`claude/noticed-small-faults`, 31 December), not landed
+
+The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): climbed tempos, the keyboard's place in My files, a deleted take, a routine's mode, a PDF in a new lesson, and five searches that forgive accents and plurals. It holds `claude/small-faults-left`, which lands first.
+Parts **sandbox,app**; no migration, rule or limit. **Next:** land it; then the guides' and tips' words in the app.
+
+## Latest — The small faults left by the bug hunt (`claude/small-faults-left`, 31 December), not landed
+
+About a dozen fixed, a few lines each, and [the rest as one list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december), quickest and most noticeable first. It holds `claude/golden-path-swapped-frame` too.
+Parts **sandbox,app**; no migration, rule or limit. In a live lesson the bar goes on through a new tempo only when both pages are new. **Next:** land it. No round 14 until Bryan answers the stop rule.
+
+## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), on main as `701518d9a`
 
 Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
 [What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time.
-Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). **Next:** land it. The last round unless Bryan says otherwise.
+Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). The last round unless Bryan says otherwise.
+After it, on `claude/golden-path-swapped-frame` (nothing to deploy): the after-deploy check follows a tool that the app starts again in another frame, and [where the Safari start's 4 s go](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). **Next:** land that.
 
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 
@@ -187,6 +198,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 ## Recent
 
 - 31 Dec — The sound check no longer takes a metronome in the room for its own chirps and saves a made-up delay (`sound-check/probe.ts`): in doubt it says nothing was heard. Calculated, not tried on a phone: [sound-check-beside-metronome](docs/test-later.md#sound-check-beside-metronome). Values saved before are untouched. `claude/sound-check-steady-beat`, **app**.
+- 31 Dec — Scores: a press on a clef or a bar while the music plays counts for what was under the finger as it went down; the page glides to each new line, and the press was lost or went to another bar (`packages/sdk/src/score/sheet-press.ts`). `claude/clef-press-while-playing`, **sandbox,app**. Not tried on a phone: [press-while-playing](docs/test-later.md#press-while-playing).
 - 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.
 - 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.
 - 31 Dec — The pool's "last of the money" test failed once on GitHub: only the test, which now holds the first build open; the hold itself is one statement and was never at fault (`claude/pool-test-grouped`, nothing to deploy).
