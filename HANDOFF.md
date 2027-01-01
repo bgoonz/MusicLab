@@ -186,6 +186,7 @@ Shown against the Firestore emulator (`npm run test:rules`), where it failed bef
 
 ## Recent
 
+- 31 Dec — Song Studio: a separated song opened again shows its chords within a second again, not once every part is written. Its parts arrive as it opens, so it listens twice, and the second listen was given the first one's "stopped" (`song-work.ts`, since songs are finished after their page is left). `claude/stems-phone-wait`, **app**.
 - 31 Dec — Song Studio's notes: 166 songs a month and 16 a day, not 181 and 18 (`claude/song-limit-166`, **worker**), for the guitar's check in the next notes service (`claude/guitar-check`, not deployed). Goes live before it.
 - 31 Dec — The pool's "last of the money" test failed once on GitHub: only the test, which now holds the first build open; the hold itself is one statement and was never at fault (`claude/pool-test-grouped`, nothing to deploy).
 - 31 Dec — The launch settings (`LAUNCH_CAP_USD`, `LAUNCH_ENDS`) are gone: free AI is $30 each UTC month (`MONTHLY_CAP_USD`), no limit changed.
