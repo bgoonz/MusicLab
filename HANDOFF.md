@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — The last small faults that needed nobody (`claude/last-small-faults`, 1 January), not landed
+
+On top of `claude/plans-copies-and-videos`; goes out in the release after it. Parts: sandbox, worker, app. No migration, rule or limit. Vocal Warm-ups carries on from any key, a tab
+without named strings opens in the right octave, a loop's climbing tempo goes on from one set by hand, a saved setup that couldn't be opened isn't replaced, a stopped import goes on without copies, and three rare storage faults.
+What each was and why it was missed: [the plan](docs/plans/code/bug-hunt-2026-12-30.md), "What is left, in order". Next: Main Chat lands it; then only what waits for Bryan, a phone or an ear is left of the hunt.
+
 ## Latest — Plans, copies and videos (`claude/plans-copies-and-videos`, 1 January), not landed
 
 The next ones from [the list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december): a tool built for a lesson's plan is linked after a reload, typing on makes no second copy of a template, two unsaved planner answers both stay, a video added to a routine offline is sent later, and Admin says who can still build.
