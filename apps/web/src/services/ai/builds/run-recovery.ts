@@ -89,7 +89,8 @@ const aborted = () => new DOMException("Aborted", "AbortError");
 
 /** What a run that failed is told as: its message and what it cost. */
 function failedRun(status: RunStatus): Error {
-  if (status.code === "cancelled") return new Error("Cancelled.");
+  if (status.code === "cancelled")
+    return new ServerError("Cancelled.", status.code);
   // Ran short of credits: its message already says what was charged, and its code lets the
   // Workshop offer Add credits and Continue.
   if (status.code === CREDITS_SHORT_CODE)

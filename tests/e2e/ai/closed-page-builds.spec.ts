@@ -202,3 +202,46 @@ test("the Workshop, opened again while it builds, says what the AI is thinking",
     await page.evaluate(() => JSON.stringify({ ...localStorage })),
   ).not.toContain("A soft click");
 });
+
+test("an older build is saved while the Workshop waits for the newer one", async ({
+  page,
+}) => {
+  const build = await hostedWorker(page);
+  await page.goto("/new?code");
+  await page.getByTestId("ai-prompt").fill("a tapping game");
+  await page.getByTestId("ai-create").click();
+  await expect(page.getByTestId("ai-closing")).toBeVisible();
+  await page.goto("about:blank");
+  build.status = "done";
+  // Another one was started after it, and goes on.
+  await page.addInitScript(() => {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith("practice-lab:build-history:")) continue;
+      const [older] = JSON.parse(localStorage.getItem(key)!);
+      if (older.id === "newer") continue;
+      const newer = {
+        ...older,
+        id: "newer",
+        startedAt: older.startedAt + 1,
+        run: { ...older.run, id: "run-newer" },
+      };
+      localStorage.setItem(key, JSON.stringify([newer, older]));
+    }
+  });
+  await page.route(`${API}/free/run/run-newer`, (route) =>
+    route.fulfill({
+      json: { status: "running", paid: false },
+      headers: { "Access-Control-Allow-Origin": "*" },
+    }),
+  );
+  await page.goto("/new?code");
+  await expect(page.getByTestId("ai-closing")).toBeVisible();
+  // It looks again every 20 seconds while one waits.
+  await expect(page.getByTestId("build-notice")).toContainText(
+    "Your tool Tap Trainer is ready.",
+    { timeout: 30_000 },
+  );
+  await expect.poll(() => build.seen).toBe(1);
+  // The newer one still has the Workshop.
+  await expect(page.getByTestId("ai-closing")).toBeVisible();
+});

@@ -2,7 +2,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import {
   PAUSED_KEEP_MS,
   clearPausedBuild,
+  forgetPausedBuild,
+  forgetRunningBuild,
   loadPausedBuild,
+  rememberRunningBuild,
+  runningBuild,
   savePausedBuild,
   type PausedBuild,
 } from "./paused-build";
@@ -69,4 +73,29 @@ it("short of room, the oldest pictures go first and every request stays", () => 
     prompt: "p",
   });
   expect(loadPausedBuild("u", "/t/b/edit")?.request).toEqual(request);
+});
+
+it("a page's earlier build with a draft of its own waits behind the newer one", () => {
+  savePausedBuild(
+    "u",
+    paused("/new", { resumeRunId: "run-a", pausedAt: Date.now() - 2 }),
+  );
+  savePausedBuild("u", paused("/new", { resumeRunId: "run-b" }));
+  const newer = loadPausedBuild("u", "/new")!;
+  expect(newer.resumeRunId).toBe("run-b");
+  forgetPausedBuild("u", newer);
+  expect(loadPausedBuild("u", "/new")?.resumeRunId).toBe("run-a");
+  // Another build asked for before it stopped doesn't replace it; one asked for after does.
+  clearPausedBuild("u", "/new", Date.now() - 1000);
+  expect(loadPausedBuild("u", "/new")).not.toBeNull();
+  clearPausedBuild("u", "/new", Date.now());
+  expect(loadPausedBuild("u", "/new")).toBeNull();
+});
+
+it("remembers each running build until it ends", () => {
+  rememberRunningBuild("u", paused("/new", { resumeRunId: "run-a" }));
+  rememberRunningBuild("u", paused("/new", { resumeRunId: "run-b" }));
+  forgetRunningBuild("u", "run-b");
+  expect(runningBuild("u", "run-a")).not.toBeNull();
+  expect(runningBuild("u", "run-b")).toBeNull();
 });
