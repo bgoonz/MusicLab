@@ -19,8 +19,11 @@ import {
 export interface AccountCacheSteps {
   /** Whether everything the account wrote has reached the server (firebase.ts, accountWritesSettled). */
   settled(): Promise<boolean>;
-  /** The app's own copies of the account's progress: all of them, or only what the account has. */
-  forgetProgress(uid: string, all: boolean): void;
+  /**
+   * The app's own copies of the account's progress: all of them, or only what the account has. With all of them, what
+   * it returns is waited for, and never fails or takes long.
+   */
+  forgetProgress(uid: string, all: boolean): void | Promise<void>;
   /** Firestore's copy goes at the next start (firebase.ts, markAccountCacheForClearing). */
   markForClearing(): void;
   /** My files in this browser (files/sync/drive-files.ts). Neither may fail or take long. */
@@ -49,7 +52,7 @@ export async function signOutAndClear(
   await signOut();
   await steps.files?.leave(null).catch(() => {});
   // What the account already has goes; a progress save still waiting to be sent stays.
-  steps.forgetProgress(uid, false);
+  void steps.forgetProgress(uid, false);
   // A write still waiting lives in Firestore's copy too: keep it, so it is sent at the next sign-in.
   if (!settled) {
     await steps.files?.say?.().catch(() => {});
@@ -80,7 +83,7 @@ export async function switchAndClear(
   });
   if (result !== "signed_in" || left.uid === undefined) return result;
   await steps.files?.leave(null).catch(() => {});
-  steps.forgetProgress(left.uid, false);
+  void steps.forgetProgress(left.uid, false);
   // Firestore clears its whole copy: not while a write of the first account still waits in it, nor one the
   // second made as it came in.
   if (left.settled && (await steps.settled().catch(() => false)))
@@ -97,7 +100,7 @@ export async function deleteAccountAndClear(
 ): Promise<void> {
   await deleteAccount();
   await steps.files?.leave(uid).catch(() => {});
-  steps.forgetProgress(uid, true);
+  await steps.forgetProgress(uid, true);
   steps.markForClearing();
   steps.restart("/");
 }
@@ -115,7 +118,7 @@ export class AccountCacheAuth extends DeferredAuthService {
     this.onChange((user) => {
       // The same account with a new name hasn't ended.
       if (!last.isGuest && last.id !== user.id)
-        this.steps.forgetProgress(last.id, false);
+        void this.steps.forgetProgress(last.id, false);
       last = user;
     });
   }

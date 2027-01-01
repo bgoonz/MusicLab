@@ -125,3 +125,8 @@ export function useLeaveWarning(dirty: boolean) {
 
   return { dialog };
 }
+
+/** The same as a component of its own, for a part of a page that only sometimes holds something to lose. */
+export function LeaveWarning({ dirty }: { dirty: boolean }) {
+  return useLeaveWarning(dirty).dialog;
+}

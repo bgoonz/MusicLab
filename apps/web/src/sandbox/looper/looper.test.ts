@@ -2,6 +2,10 @@ import { clockShift } from "@practice-lab/sdk/output-time";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExportFile, LooperState } from "@practice-lab/protocol";
 import { LooperRequestSchema } from "@practice-lab/protocol";
+import type {
+  KeptLoop,
+  LoopKeeper,
+} from "../../services/recordings/kept-loops";
 import { memoryTakeStore } from "../../services/recordings/tool-takes";
 import {
   MAKEUP_MAX,
@@ -291,6 +295,7 @@ function setup(
   options: {
     signal?: (heardFrame: number) => number;
     save?: boolean;
+    keeper?: LoopKeeper;
     /** Handed the call that says the output may have changed. */
     watchOutput?: (changed: () => void) => void;
     outputRoute?: () => Promise<
@@ -314,8 +319,11 @@ function setup(
   const states: LooperState[] = [];
   const files: ExportFile[] = [];
   const asides: (LooperAside | null)[] = [];
+  const risks: boolean[] = [];
   let takesChanged = 0;
   const host = new LooperHost({
+    ...(options.keeper ? { keeper: options.keeper } : {}),
+    onAtRisk: (atRisk) => risks.push(atRisk),
     owner: "looper",
     toolTitle: "Looper",
     env: fake.env,
@@ -338,6 +346,7 @@ function setup(
     states,
     files,
     asides,
+    risks,
     takesChanged: () => takesChanged,
   };
 }
@@ -351,6 +360,123 @@ const phase = (source: FakeSource, time: number, frames: number) =>
   ) % frames;
 const playing = (sources: FakeSource[]) =>
   sources.filter((s) => s.started && s.stoppedAt === null);
+
+/** A device that keeps one loop, or can't (`full`). */
+function keptOn(device: { loop: KeptLoop | null; full?: boolean }) {
+  const saves: (KeptLoop | null)[] = [];
+  const keeper: LoopKeeper = {
+    load: async () => device.loop,
+    save: async (loop) => {
+      if (device.full) throw new Error("QuotaExceededError");
+      saves.push(loop);
+      device.loop = loop;
+    },
+  };
+  return { keeper, saves };
+}
+
+describe("the loop kept on the device", () => {
+  const record = async (made: ReturnType<typeof setup>) => {
+    await made.host.handle(
+      { action: "record", bars: 1, bpm: 120, playAfter: false },
+      true,
+    );
+    made.advance(4_000);
+    await flush();
+    await flush();
+  };
+
+  it("is there again, stopped, when the tool opens, and plays", async () => {
+    const device: { loop: KeptLoop | null } = { loop: null };
+    const first = setup({ signal: () => 0.25, keeper: keptOn(device).keeper });
+    await flush();
+    await record(first);
+    expect(first.host.state.layers).toHaveLength(1);
+    // Asked about while it was being recorded, and no longer once it is kept.
+    expect(first.risks).toEqual([true, false]);
+    first.host.setLayer(first.host.state.layers[0]!.id, { volume: 0.5 });
+    await flush();
+    first.host.dispose();
+
+    const again = setup({ keeper: keptOn(device).keeper });
+    await flush();
+    expect(again.host.state).toMatchObject({
+      status: "stopped",
+      length: first.host.state.length,
+      bars: 1,
+      bpm: 120,
+      layers: [{ volume: 0.5, number: 1 }],
+    });
+    expect(again.states.at(-1)?.status).toBe("stopped");
+    expect(again.risks).toEqual([]);
+    await again.host.play();
+    expect(again.host.state.status).toBe("playing");
+    expect(playing(again.sources)).toHaveLength(1);
+    again.host.dispose();
+  });
+
+  it("keeps a change made just before the page is left, and nothing of a cleared loop", async () => {
+    const device: { loop: KeptLoop | null } = { loop: null };
+    const made = setup({ signal: () => 0.25, keeper: keptOn(device).keeper });
+    await flush();
+    await record(made);
+    made.host.setLayer(made.host.state.layers[0]!.id, { muted: true });
+    made.host.dispose();
+    await flush();
+    expect(device.loop?.layers[0]?.muted).toBe(true);
+
+    const again = setup({ keeper: keptOn(device).keeper });
+    await flush();
+    again.host.clear();
+    await flush();
+    expect(device.loop).toBeNull();
+    again.host.dispose();
+  });
+
+  it("waits with the tool's first command until the loop is there", async () => {
+    const device: { loop: KeptLoop | null } = { loop: null };
+    const made = setup({ signal: () => 0.25, keeper: keptOn(device).keeper });
+    await flush();
+    await record(made);
+    made.host.dispose();
+    const again = setup({ keeper: keptOn(device).keeper });
+    await again.host.handle({ action: "play" }, true);
+    expect(again.host.state.status).toBe("playing");
+    again.host.dispose();
+  });
+
+  it("asks before leaving when the device has no room, or the tool's loop isn't kept, until it is saved", async () => {
+    const full = { loop: null, full: true };
+    const made = setup({ signal: () => 0.25, keeper: keptOn(full).keeper });
+    await flush();
+    await record(made);
+    expect(made.risks).toEqual([true]);
+    await made.host.save();
+    expect(made.risks).toEqual([true, false]);
+    made.host.dispose();
+
+    const other = setup({ signal: () => 0.25 });
+    await record(other);
+    expect(other.risks).toEqual([true]);
+    await other.host.keep();
+    expect(other.risks).toEqual([true, false]);
+    other.host.dispose();
+  });
+
+  it("starts empty, and writes nothing over the loop, when the device can't be read", async () => {
+    const save = vi.fn(async () => {});
+    const made = setup({
+      signal: () => 0.25,
+      keeper: { load: () => Promise.reject(new Error("blocked")), save },
+    });
+    await flush();
+    await record(made);
+    expect(made.host.state.layers).toHaveLength(1);
+    expect(made.risks).toEqual([true]);
+    made.host.dispose();
+    expect(save).not.toHaveBeenCalled();
+  });
+});
 
 describe("the app's looper", () => {
   it("tells the tool where the sound goes, and hears whether the musician wears headphones", async () => {

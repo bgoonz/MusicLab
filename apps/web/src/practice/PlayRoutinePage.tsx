@@ -6,6 +6,7 @@ import {
 import { SignInNudge } from "../app/account/SignInNudge";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { leavePage } from "../app/frame/leave-warning";
 import { useServices, type Services } from "../app/services";
 import { useUserSettings } from "../app/settings/settings";
 import { useTheme } from "../app/settings/theme";
@@ -1057,13 +1058,16 @@ export function PlayRoutinePage() {
             >
               {!timer.started ? "Start drill" : counting ? "Pause" : "Resume"}
             </Button>
-            <button type="button" onClick={() => advance(true)}>
+            <button
+              type="button"
+              onClick={() => leavePage(() => advance(true))}
+            >
               Skip
             </button>
             <Button
               variant={timer.started ? "primary" : "secondary"}
               data-testid="next-drill"
-              onClick={() => advance(false)}
+              onClick={() => leavePage(() => advance(false))}
             >
               {index + 1 < routine.drills.length ? "Next drill" : "Finish"}
             </Button>
@@ -1147,7 +1151,7 @@ export function PlayRoutinePage() {
         ) : null}
       </div>
       <p className={c("muted small")}>
-        <Button variant="link" onClick={() => finish()}>
+        <Button variant="link" onClick={() => leavePage(() => finish())}>
           End the session now
         </Button>
       </p>
