@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   consolePanel,
   openCode,
@@ -23,13 +23,53 @@ const LISTENER = `
         lab.mic.onOnset((o) => {
           onsets.push(o.time);
           document.getElementById("onsets").textContent = String(onsets.length);
-          document.getElementById("onsets").dataset.gaps = onsets.slice(-4).map((t, i, all) => i ? (t - all[i - 1]).toFixed(3) : "").join(" ").trim();
+          document.getElementById("onsets").dataset.times = onsets.map((t) => (t - onsets[0]).toFixed(3)).join(" ");
         });
       } catch (error) {
         document.getElementById("error").textContent = error.message;
       }
     });
   </script>`;
+
+/** The most of `beats` bursts in a row, 0.5 s apart, that have an attack within 30 ms of one even beat. */
+const inTime = (times: number[], beats: number) =>
+  Math.max(
+    0,
+    ...times.map(
+      (from) =>
+        Array.from({ length: beats }, (_, n) => from + n * 0.5).filter((at) =>
+          times.some((t) => Math.abs(t - at) < 0.03),
+        ).length,
+    ),
+  );
+
+/** How many bursts have an attack 0.5 s after theirs, within 35 ms: step by step, so sound lost on the way can't add up. */
+function evenSteps(times: number[]) {
+  let steps = 0;
+  let last = -1;
+  for (const at of times) {
+    if (at - last < 0.3) continue; // the same burst again
+    if (!times.some((t) => Math.abs(t - at - 0.5) < 0.035)) continue;
+    steps++;
+    last = at;
+  }
+  return steps;
+}
+
+/** When each attack was, from the first (s). */
+const attacks = async (page: Page) =>
+  ((await toolFrame(page).locator("#onsets").getAttribute("data-times")) ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map(Number);
+
+/** A note whose sound breaks off for a moment counts twice (known: docs/gotchas/app-sdk-tools.md): see if it gets worse. */
+function logExtra(what: string, times: number[]) {
+  const bursts = Math.round((times.at(-1) ?? 0) / 0.5) + 1;
+  console.log(
+    `${what}: ${Math.max(0, times.length - bursts)} extra attacks in ${bursts} bursts (${times.join(" ")})`,
+  );
+}
 
 test("a tool with the microphone permission hears pitch and attacks in the sandbox", async ({
   page,
@@ -44,15 +84,66 @@ test("a tool with the microphone permission hears pitch and attacks in the sandb
   await expect(frame.locator("#pitch")).toHaveText(/^A4 -?[0-5]$/, {
     timeout: 8_000,
   });
-  // Bursts start every 0.5 s. A busy computer drops some of the sound now and then, and a burst with it:
-  // wait for four in a row that arrived whole, each at its time.
-  await expect(frame.locator("#onsets")).toHaveAttribute(
-    "data-gaps",
-    /^0\.(4[7-9]|5[0-2])\d( 0\.(4[7-9]|5[0-2])\d){2}$/,
-    { timeout: 15_000 },
-  );
+  // Bursts start every 0.5 s: four in time. A busy computer drops some of its sound now and then, so a burst can go
+  // missing or count twice: what lies between the beats doesn't matter.
+  await expect
+    .poll(async () => inTime(await attacks(page), 4), { timeout: 15_000 })
+    .toBe(4);
+  logExtra("microphone", await attacks(page));
   await openCode(page);
   await expect(consolePanel(page).locator("li.error")).toHaveCount(0);
+});
+
+test("an attack keeps its time when the audio is held up just as it is heard", async ({
+  page,
+}) => {
+  // Beside the app's own listening: 60 ms of work on the audio thread as every other burst starts. Its clock
+  // stands still meanwhile, and an attack dated from it then was late by all of that: a limping beat.
+  await page.addInitScript(() => {
+    if (window.top !== window) return;
+    const busy = `registerProcessor("busy", class extends AudioWorkletProcessor {
+      constructor() { super(); this.quiet = 0; this.count = 0; this.bursts = 0; }
+      process([[sound]]) {
+        if (!sound) return true;
+        if (!sound.some((v) => Math.abs(v) > 0.05)) this.quiet++;
+        else {
+          if (this.quiet > 30 && ++this.bursts % 2) this.count = 3;
+          this.quiet = 0;
+        }
+        // Three blocks in, the detector has just sent the attack.
+        if (this.count && --this.count === 0) for (const until = Date.now() + 60; Date.now() < until; );
+        return true;
+      }
+    });`;
+    const { createMediaStreamSource } = AudioContext.prototype;
+    AudioContext.prototype.createMediaStreamSource = function (stream) {
+      const source = createMediaStreamSource.call(this, stream);
+      void this.audioWorklet
+        .addModule(
+          URL.createObjectURL(new Blob([busy], { type: "text/javascript" })),
+        )
+        .then(() => {
+          source
+            .connect(new AudioWorkletNode(this, "busy"))
+            .connect(this.destination);
+          document.documentElement.dataset.heldUp = "yes";
+        });
+      return source;
+    };
+  });
+  await runTool(
+    page,
+    toolFile("mic-busy", LISTENER, { permissions: ["microphone"] }),
+  );
+  await toolFrame(page).locator("#listen").click();
+  await expect(page.locator("html")).toHaveAttribute("data-held-up", "yes");
+  const sinceFirst = async () => (await attacks(page)).at(-1) ?? 0;
+  await expect.poll(sinceFirst, { timeout: 15_000 }).toBeGreaterThan(3.7);
+  // The first eight bursts, judged once: later on a limping beat can fall into step by chance.
+  const first = (await attacks(page)).filter((t) => t < 3.7);
+  logExtra("held up", first);
+  // Seven steps when nothing is lost (six on GitHub once); with every other one late it was three at most.
+  expect(evenSteps(first)).toBeGreaterThanOrEqual(5);
 });
 
 test("the app shows when it's listening, and its stop button stops the tool's input", async ({

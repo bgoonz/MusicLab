@@ -14,6 +14,30 @@ import {
 const sandboxFrame = (page: Page) =>
   page.frames().find((f) => f.url().includes("/run"))!;
 
+/** Every text #bar shows from now on, so a test can say a count-in never came, or wait for one beat (a quarter
+ * of a second at these tempos; expect itself looks only once a second). */
+const watchBar = (frame: ReturnType<typeof toolFrame>) =>
+  frame.locator("#bar").evaluate((bar) => {
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(bar.textContent ?? "")).observe(bar, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    (window as unknown as { barSeen: string[] }).barSeen = seen;
+  });
+const barSeen = (frame: ReturnType<typeof toolFrame>) =>
+  frame
+    .locator("#bar")
+    .evaluate(() => (window as unknown as { barSeen: string[] }).barSeen);
+const showsBar = (frame: ReturnType<typeof toolFrame>, text: RegExp) =>
+  expect
+    .poll(async () => (await barSeen(frame)).some((bar) => text.test(bar)), {
+      message: `#bar shows ${text}`,
+      timeout: 15_000,
+    })
+    .toBe(true);
+
 async function openPlayAlong(page: Page) {
   await page.goto("/templates/chord-play-along/edit");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -242,14 +266,10 @@ test("the play-along band plays a drum groove with a crash at the top, and its f
   expect(await tool.evaluate("band.options.comping")).toBe("pulse");
   await frame.locator("lab-tempo input[type=range]").fill("200");
   await tool.evaluate(() => window.lab.sound.unlock());
+  await watchBar(frame);
   await frame.locator("lab-play-button button").press("Enter");
-  await expect(frame.locator("#bar")).toHaveText(
-    /chorus|Bar 1 of 2 · beat [34]/,
-    { timeout: 15_000 },
-  );
-  await expect(frame.locator("#bar")).toHaveText(/^Bar 2 of 2 · beat 4$/, {
-    timeout: 15_000,
-  });
+  await showsBar(frame, /chorus|Bar 1 of 2 · beat [34]/);
+  await showsBar(frame, /^Bar 2 of 2 · beat 4$/);
   const hits = await tool.evaluate(
     () => (window as unknown as { hits: Record<string, number> }).hits,
   );
@@ -286,9 +306,8 @@ test("a groove in another meter, picked while it plays, starts at the next bar w
     timeout: 15_000,
   });
   await frame.locator("#drums").selectOption("waltz");
-  await expect(frame.locator("#bar")).toHaveText(/ · beat 3$/, {
-    timeout: 10_000,
-  });
+  await watchBar(frame);
+  await showsBar(frame, / · beat 3$/);
   // Two whole bars of 3/4 heard after the change.
   await expect
     .poll(
@@ -349,17 +368,19 @@ test("a groove in another meter, picked while a loop plays, starts the loop agai
     timeout: 15_000,
   });
   await frame.locator("#drums").selectOption("waltz");
+  await watchBar(frame);
   await expect(play).toHaveAttribute("data-playing", "true");
-  await expect(frame.locator("#bar")).toHaveText(/^Bar [34] of 4 · beat 3/, {
-    timeout: 10_000,
-  });
-  expect(
-    await tool.evaluate(() => [
-      window.lab.clock.running,
-      window.lab.clock.meter.beats,
-      window.lab.clock.range?.bars,
-    ]),
-  ).toEqual([true, 3, 2]);
+  await showsBar(frame, /^Bar [34] of 4 · beat 3/);
+  // The new meter starts with the next bar.
+  await expect
+    .poll(() =>
+      tool.evaluate(() => [
+        window.lab.clock.running,
+        window.lab.clock.meter.beats,
+        window.lab.clock.range?.bars,
+      ]),
+    )
+    .toEqual([true, 3, 2]);
   await expect(frame.locator("#grid .cell.in-loop")).toHaveText(["Am", "F"]);
   await play.press("Enter");
 });
@@ -440,22 +461,6 @@ test("the play-along reads a chart with sections and repeats, walks the bass, an
   await expect(frame.locator("#barsPerChord")).toBeHidden();
   await expect(frame.locator("#bars-note")).toBeVisible();
 });
-
-/** Every text #bar shows from now on, so a test can say a count-in never came. */
-const watchBar = (frame: ReturnType<typeof toolFrame>) =>
-  frame.locator("#bar").evaluate((bar) => {
-    const seen: string[] = [];
-    new MutationObserver(() => seen.push(bar.textContent ?? "")).observe(bar, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
-    (window as unknown as { barSeen: string[] }).barSeen = seen;
-  });
-const barSeen = (frame: ReturnType<typeof toolFrame>) =>
-  frame
-    .locator("#bar")
-    .evaluate(() => (window as unknown as { barSeen: string[] }).barSeen);
 
 test("a bar looped or an arrow key mid-song moves there at once, with no count-in (pass 3 T-8)", async ({
   page,
