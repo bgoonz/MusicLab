@@ -35,6 +35,7 @@ import {
   clearUnsavedRun,
   saveWithRetry,
 } from "../../services/ai/builds/unsaved-build";
+import type { LessonLink } from "../../services/lessons/lesson-link";
 import { toolCollected } from "./tool-collected";
 import { versionToReview } from "../useToolVersions";
 
@@ -50,6 +51,7 @@ type Tools = Pick<
   ToolRepository,
   "get" | "versions" | "addVersion" | "keepOnly" | "untilSaved"
 >;
+type Link = (link: LessonLink, toolId: string) => Promise<unknown>;
 type Lookup = Pick<ToolGenerator, "waitingBuilds" | "runStatus" | "buildSeen">;
 
 const VERSION_KIND: Record<WaitingBuild["mode"], VersionKind> = {
@@ -137,10 +139,13 @@ export async function collectWaitingBuilds({
   owner,
   tools,
   lookup,
+  link,
   stopped = () => false,
 }: {
   owner: string;
   tools: Tools;
+  /** Point a lesson's plan at the tool built for it (linkPlanItem). */
+  link: Link;
   lookup: Lookup;
   /** The person signed out or switched account meanwhile. */
   stopped?: () => boolean;
@@ -166,7 +171,7 @@ export async function collectWaitingBuilds({
     }
     const release = holdRun(runId);
     try {
-      await collectOne(owner, tools, lookup, build);
+      await collectOne(owner, tools, lookup, link, build);
     } catch (error) {
       console.error("a finished build wasn't saved; it still waits", error);
     } finally {
@@ -180,6 +185,7 @@ async function collectOne(
   owner: string,
   tools: Tools,
   lookup: Lookup,
+  link: Link,
   build: WaitingBuild,
 ) {
   const { runId } = build;
@@ -207,6 +213,11 @@ async function collectOne(
         await saveWithRetry(() =>
           saveWaitingBuild(tools.untilSaved?.() ?? tools, build, result),
         );
+    // Only the device it was started on knows which lesson it was for. The tool is there either way.
+    if (known?.run?.lessonLink && build.mode === "create")
+      await link(known.run.lessonLink, id).catch((error: unknown) =>
+        console.error("a tool wasn't linked to its lesson", error),
+      );
     await lookup.buildSeen!(runId);
     clearUnsavedRun(owner, runId);
     if (saved) {

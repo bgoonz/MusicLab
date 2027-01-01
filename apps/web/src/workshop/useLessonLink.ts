@@ -1,47 +1,36 @@
 import { useRef, useState } from "react";
 import { plainMessage } from "../app/load-state";
 import { useServices } from "../app/services";
-import type { LessonLink } from "../lessons/LessonPage";
-import { changeLesson } from "../services/lessons/lessons";
+import { linkPlanItem, type LessonLink } from "../services/lessons/lesson-link";
 
 /**
- * Building for a lesson's plan item: the first tool built is linked to that item. The link stays
- * pending until it works; `failure` says why it didn't, with the tool to try again with.
+ * Building for a step of a lesson's plan (`handed` over by the lesson): the first tool built is linked to it.
+ * The build carries the link, so one collected after a reload, or carried on after paying, is linked as well.
  */
-export function useLessonLink(lessonLink: LessonLink | null) {
+export function useLessonLink(handed: LessonLink | null) {
   const { lessons } = useServices();
-  const pending = useRef(lessonLink !== null);
+  /** What the next new tool is for: nothing once one was linked. */
+  const next = useRef(handed);
+  const [building, setBuilding] = useState(handed);
   const [failure, setFailure] = useState<{
     toolId: string;
+    link: LessonLink;
     message: string;
   } | null>(null);
 
   /** Point the plan item at a tool. True when it was linked just now. */
-  async function link(toolId: string) {
-    if (!lessonLink || !pending.current) return false;
+  async function link(toolId: string, to: LessonLink) {
+    setBuilding(to);
     try {
-      const lesson = await lessons.get(lessonLink.lessonId);
-      if (
-        !lesson ||
-        !lesson.plan.some((item) => item.id === lessonLink.itemId)
-      ) {
-        pending.current = false; // the lesson or item is gone: nothing to link
-        return false;
-      }
-      await changeLesson(lessons, lesson, (current) => ({
-        ...current,
-        plan: current.plan.map((item) =>
-          item.id === lessonLink.itemId ? { ...item, toolId } : item,
-        ),
-      }));
-      pending.current = false;
+      const linked = await linkPlanItem(lessons, to, toolId);
+      if (next.current?.itemId === to.itemId) next.current = null;
       setFailure(null);
-      return true;
+      return linked;
     } catch (error) {
-      setFailure({ toolId, message: plainMessage(error) });
+      setFailure({ toolId, link: to, message: plainMessage(error) });
       return false;
     }
   }
 
-  return { failure, link };
+  return { building, failure, link, next: () => next.current ?? undefined };
 }

@@ -60,6 +60,7 @@ const repo = () => new IndexedDbToolRepository(OWNER, `collect-${++n}`);
 const storage = new Map<string, string>();
 let told: BuildEntry[] = [];
 let stop = () => {};
+const link = vi.fn(async (_link: object, _toolId: string) => true);
 
 /** The Worker, as every device sees it: `seen` builds are offered no more, and say they are saved. */
 function worker(build: WaitingBuild, status: RunStatus) {
@@ -73,7 +74,7 @@ function worker(build: WaitingBuild, status: RunStatus) {
 const collect = (
   tools: IndexedDbToolRepository,
   lookup: ReturnType<typeof worker>,
-) => collectWaitingBuilds({ owner: OWNER, tools, lookup });
+) => collectWaitingBuilds({ owner: OWNER, tools, lookup, link });
 
 beforeEach(() => {
   storage.clear();
@@ -84,6 +85,7 @@ beforeEach(() => {
       removeItem: (k: string) => storage.delete(k),
     });
   told = [];
+  link.mockClear();
   stop();
   stop = onBackgroundFinish((entry) => told.push(entry));
 });
@@ -110,6 +112,35 @@ describe("collecting a build whose page was closed", () => {
     ]);
     await collect(tools, lookup);
     expect(told).toHaveLength(1);
+  });
+
+  it("links a tool built for a lesson's plan, and saves it all the same when that fails", async () => {
+    const lessonLink = { lessonId: "l1", itemId: "i1", lessonTitle: "Tuesday" };
+    for (const answer of [
+      async () => true,
+      async () => Promise.reject(new Error("no")),
+    ]) {
+      storage.clear();
+      link.mockReset().mockImplementation(answer);
+      startBuild(OWNER, {
+        mode: "create",
+        prompt: "a drone",
+        model: "auto",
+        run: {
+          id: runId,
+          label: "Built: a drone",
+          attempt: 0,
+          review: false,
+          lessonLink,
+        },
+      });
+      const tools = repo();
+      const lookup = worker(waiting(), done());
+      await collect(tools, lookup);
+      expect(link.mock.calls).toEqual([[lessonLink, "drone-1"]]);
+      expect(await tools.get("drone-1")).not.toBeNull();
+      expect(lookup.buildSeen).toHaveBeenCalledWith(runId);
+    }
   });
 
   it("two devices that both have it save one version", async () => {
@@ -155,6 +186,7 @@ describe("collecting a build whose page was closed", () => {
       owner: OWNER,
       tools,
       lookup: worker(waiting(), done()),
+      link,
       stopped: () => true,
     });
     expect(await tools.list()).toEqual([]);

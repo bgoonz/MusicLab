@@ -17,7 +17,7 @@ import { useBuildPoolStatus, useAi, useModels } from "../app/ai/ai";
 import { useAiOff } from "../app/settings/settings";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
-import type { LessonLink } from "../lessons/LessonPage";
+import type { LessonLink } from "../services/lessons/lesson-link";
 import { downloadTool } from "../library/export/files";
 import type { LessonRecord } from "../services/lessons/lessons";
 import { ToolFrame } from "../sandbox/ToolFrame";
@@ -199,7 +199,14 @@ function Workshop() {
   const imagesNow = useRef(pictures.images);
   imagesNow.current = pictures.images;
   /** Building for a lesson's plan item: the first tool built is linked to it. */
-  const [lessonLink] = useState<LessonLink | null>(handoff?.lessonLink ?? null);
+  const {
+    building: lessonLink,
+    failure: linkFailure,
+    link: linkToLesson,
+    next: lessonForNext,
+  } = useLessonLink(handoff?.lessonLink ?? before.paid?.lessonLink ?? null);
+  const lessonNow = useRef(lessonForNext);
+  lessonNow.current = lessonForNext;
   const keyAsked = useRef(false);
   // Signing in swaps this page for a moment (the tool may have to move into the account first): what was
   // typed comes back with it, on the same address.
@@ -208,7 +215,14 @@ function Workshop() {
   at.current = location;
   const onTyped = useCallback((prompt: string, lesson: string) => {
     const { key: entry, pathname: path } = at.current;
-    typed.current = { entry, path, prompt, lesson };
+    const lessonLink = lessonNow.current();
+    typed.current = {
+      entry,
+      path,
+      prompt,
+      lesson,
+      ...(lessonLink ? { lessonLink } : {}),
+    };
     keepTyped(typed.current);
     // A request still waiting for AI is the one in the box now.
     pendingPrompt.current = stillWaiting(pendingPrompt.current, prompt);
@@ -292,8 +306,6 @@ function Workshop() {
       setDeciding(false);
     }
   }
-  const { failure: linkFailure, link: linkToLesson } =
-    useLessonLink(lessonLink);
   const generation = useGeneration({
     save,
     show: showResult,
@@ -430,7 +442,12 @@ function Workshop() {
     const lesson = pendingLesson.current ?? undefined;
     const images = imagesNow.current;
     navigate(".", { replace: true, state: null });
-    generation.create(prompt, lesson, images.length ? images : undefined);
+    generation.create(
+      prompt,
+      lesson,
+      images.length ? images : undefined,
+      lessonForNext(),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ai.ready, ai.toolSource, poolKnown, subject.kind]);
 
@@ -474,7 +491,7 @@ function Workshop() {
                 variant="link"
                 data-testid="retry-link"
                 onClick={() =>
-                  void linkToLesson(linkFailure.toolId).then(
+                  void linkToLesson(linkFailure.toolId, linkFailure.link).then(
                     (ok) =>
                       ok &&
                       setGen((g) => ({
@@ -745,7 +762,12 @@ function Workshop() {
           pictures={pictures}
           onCreate={(prompt, lesson, images) =>
             void askAi(() =>
-              generation.create(prompt, lesson.trim() || undefined, images),
+              generation.create(
+                prompt,
+                lesson.trim() || undefined,
+                images,
+                lessonForNext(),
+              ),
             )
           }
           onRefine={(prompt, images) =>

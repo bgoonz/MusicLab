@@ -1,5 +1,6 @@
 import type { MadeWith } from "@practice-lab/protocol";
 import { useEffect } from "react";
+import type { LessonLink } from "../../lessons/lesson-link";
 
 /**
  * Workshop build history (backlog: workshop history and background builds). Every AI build,
@@ -51,6 +52,8 @@ export interface RunInfo {
   sentTo?: "free" | "server" | "browser";
   /** The Workshop page it was started on. */
   startedOn?: string;
+  /** The step of a lesson's plan a new tool is for. */
+  lessonLink?: LessonLink;
 }
 
 export const MAX_ENTRIES = 50;

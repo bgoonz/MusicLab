@@ -1,3 +1,5 @@
+import type { LessonLink } from "../../services/lessons/lesson-link";
+
 /**
  * What is typed in the Workshop's box, kept for this tab. The page can be swapped or reloaded while someone signs
  * in, and Stripe Checkout leaves it altogether: the request and its lesson notes come back afterwards.
@@ -10,6 +12,8 @@ export interface TypedRequest {
   path: string;
   prompt: string;
   lesson: string;
+  /** The step of a lesson's plan it is for. */
+  lessonLink?: LessonLink;
   /** Left for Stripe Checkout, which comes back to `path` as a new entry. */
   paying?: true;
 }
