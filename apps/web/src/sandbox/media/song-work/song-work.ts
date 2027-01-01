@@ -205,6 +205,8 @@ export function createSongFrame(
   /** What this page asked since the song was opened: asked a second time, it wants to hear it anew. */
   let asked = new Set<string>();
   let running = 0;
+  /** How often this page stopped listening: what was asked after the last time is still wanted. */
+  let stops = 0;
   const plain = createEars(song, env);
   let ears = plain;
   /** The ears of a song the app may go on with: what they were asked still ends well once the page is gone. */
@@ -280,6 +282,7 @@ export function createSongFrame(
     onProgress?: Progress,
   ): Promise<T> {
     running++;
+    const asOf = stops;
     try {
       const mine = work;
       if (!mine || mine.kept.key !== keyNow())
@@ -290,7 +293,25 @@ export function createSongFrame(
       const ids = answerIds(kind, range, Boolean(song.stems()));
       const again = asked.has(ids.at(-1)!);
       asked.add(ids.at(-1)!);
-      return await askOnce(mine, ids, run, onProgress, again);
+      for (;;) {
+        let joined = true;
+        try {
+          return await askOnce(
+            mine,
+            ids,
+            (progress) => {
+              joined = false;
+              return run(progress);
+            },
+            onProgress,
+            again,
+          );
+        } catch (error) {
+          // Stopped, then asked again at once (a song whose parts arrive as it opens): the answer joined was the
+          // stopped one's. It is still wanted, so it is heard anew.
+          if (!joined || stops !== asOf || !wasStopped(error)) throw error;
+        }
+      }
     } finally {
       running--;
     }
@@ -313,7 +334,9 @@ export function createSongFrame(
       ),
     cancel() {
       // As a page starts to listen it stops what it listened to before: never what the app is hearing for it.
-      if (running) ears.cancel();
+      if (!running) return;
+      stops++;
+      ears.cancel();
     },
     carryOn(plan) {
       const key = keyNow();
