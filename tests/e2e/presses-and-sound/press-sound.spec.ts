@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { status, toolFrame } from "../helpers";
+import { pageStill, status, toolFrame } from "../helpers";
 
 // A key on <lab-keyboard sound> plays at the press. It used to start at Tone.now(), which is Tone's
 // 0.1 s look-ahead later: on top of the speakers' own delay, a player heard a slow key.
@@ -29,7 +29,7 @@ test("a pressed key sounds at the press, not 0.1 s later", async ({ page }) => {
   const key = toolFrame(page).locator('lab-keyboard .lab-key[data-midi="60"]');
   // A click right after the scroll to the keys can miss the tool's frame (docs/gotchas/testing.md): scroll first.
   await key.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(300);
+  await pageStill(page);
   // The first press starts the audio engine (and its always-on sources); the second is measured.
   await key.click();
   await page.waitForTimeout(500);
