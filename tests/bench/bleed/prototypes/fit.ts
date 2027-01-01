@@ -1,5 +1,5 @@
 /**
- * A PROTOTYPE for docs/proposals/looper-bleed.md: the Looper's looper-bleed.ts (branch
+ * A PROTOTYPE for docs/proposals/tools/looper-bleed.md: the Looper's looper-bleed.ts (branch
  * claude/looper-airpods-mic-countin-10cf04, as it was late on 28 December 2026) with two additions, each
  * marked "NEW": the room's ring chosen for each take (`chooseFit`), and an earlier pass of the loop heard by
  * the microphone (`heardBefore`, `heardAlone`). It isn't used by the app.

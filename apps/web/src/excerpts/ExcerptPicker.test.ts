@@ -12,7 +12,7 @@ const excerpts = vi.hoisted(() => ({
 }));
 const services = vi.hoisted(() => ({ excerpts }));
 vi.mock("../app/services", () => ({ useServices: () => services }));
-vi.mock("../app/interaction/ConfirmDialog", () => ({
+vi.mock("../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("../files/opening/pick", () => ({ FromMyFiles: () => null }));

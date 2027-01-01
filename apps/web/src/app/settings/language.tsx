@@ -9,7 +9,7 @@ import { toolBusy } from "../../services/tools/tool-busy";
 import { useUserSettings } from "./settings";
 
 /**
- * The app in the musician's language (docs/plans/i18n.md). main.tsx starts in this device's saved choice
+ * The app in the musician's language (docs/plans/product/i18n.md). main.tsx starts in this device's saved choice
  * or the browser's language; once the settings load, Settings › Language decides, and the choice is
  * remembered on the device for the next visit. What is inside InLanguage is drawn again for a new one.
  */

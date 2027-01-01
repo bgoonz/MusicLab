@@ -18,8 +18,8 @@ import {
 import {
   planItemSource,
   routineFromLesson,
-} from "../services/practice/routines";
-import { sentOrQueued } from "../services/queued-write";
+} from "../services/practice/routines/routines";
+import { sentOrQueued } from "../services/firestore/queued-write";
 import { useLeaveWarning } from "../app/frame/leave-warning";
 import { ActionError, useAction } from "../app/interaction/action";
 import { formatLessonDate } from "./LessonsPage";
@@ -45,7 +45,7 @@ import {
   Section,
 } from "../ui";
 import styles from "./LessonPage.module.css";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { PageLoadFailed, PageLoading, pageRead, useSlow } from "../app/load";
 import { MissingItem, deviceLesson } from "../app/account/MissingItem";
 import { explainActionError } from "../app/load-state";

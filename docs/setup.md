@@ -31,7 +31,7 @@ Follow the [working rules](rules.md): don't open env files or handle sign-ins, c
 
 ## Stems service (Modal)
 
-Song Studio's instrument separation runs on [Modal](https://modal.com) (workspace `bryan-guner`; [feature](features/song-studio.md#stems-live-17-december-2026)).
+Song Studio's instrument separation runs on [Modal](https://modal.com) (workspace `bryan-guner`; [feature](features/tools/song-studio.md#stems-live-17-december-2026)).
 Modal's CLI needs Python 3.11 or newer and the Mac's own Python is 3.9, so it is installed with uv:
 `brew install uv`, `uv tool install --python 3.12 modal`, `uv tool update-shell`, then `modal setup` once to link
 the computer (token in `~/.modal.toml`). Until a new shell picks up the PATH, the command is `~/.local/bin/modal`.
@@ -39,8 +39,8 @@ Deploy with `modal deploy services/stems/app.py`; it takes about two minutes the
 
 ## Releasing from Windows
 
-`npm run land` works on Windows as on the Mac. macOS's `lockf` is `scripts/lockf.mjs` there (one holder at a
-time, freed when the holder exits or dies), and `scripts/windows.mjs` puts the right Node, pnpm and Git tools on
+`npm run land` works on Windows as on the Mac. macOS's `lockf` is `scripts/machine/lockf.mjs` there (one holder at a
+time, freed when the holder exits or dies), and `scripts/machine/windows.mjs` puts the right Node, pnpm and Git tools on
 the PATH of everything a release starts. Set up once:
 
 1. **Git for Windows 2.38 or newer:** `land` merges with `git merge-tree --write-tree`. The update can close

@@ -7,10 +7,10 @@ import {
   takesALot,
   totalBytes,
   type StoredSong,
-} from "../../sandbox/media/stored-songs";
+} from "../../sandbox/media/stems/stored-songs";
 import { Button } from "../../ui";
 import { classes } from "../interaction/classes";
-import { showNotice, showUndoFirst } from "../interaction/undo";
+import { showNotice, showUndoFirst } from "../interaction/undo-and-retry/undo";
 import { explainActionError, explainError } from "../load-state";
 import styles from "./SettingsPage.module.css";
 

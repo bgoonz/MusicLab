@@ -4,7 +4,7 @@ import { Icon } from "../../app/frame/icons";
 import { classes } from "../../app/interaction/classes";
 import { LoadFailed } from "../../app/load";
 import { useServices } from "../../app/services";
-import { showNotice, showUndo } from "../../app/interaction/undo";
+import { showNotice, showUndo } from "../../app/interaction/undo-and-retry/undo";
 import { t, tn } from "../../i18n";
 import {
   bySetupNewest,
@@ -22,7 +22,7 @@ import styles from "./YourSetups.module.css";
 const c = classes(styles, home);
 
 /**
- * Your setups (docs/features/setups.md): each named setup, one press from its tool in that state. Shown
+ * Your setups (docs/features/tools/setups.md): each named setup, one press from its tool in that state. Shown
  * only once there is one, so the Library looks as it did until someone saves a setup. Removing one is at
  * once, with Undo. A setup of one of your tools that is gone (or in Recently deleted) isn't listed. A list
  * that couldn't be read says so.

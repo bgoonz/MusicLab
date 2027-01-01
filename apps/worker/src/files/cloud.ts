@@ -16,7 +16,7 @@ import {
 
 /**
  * My files sync: the connection to the musician's own Google Drive or Dropbox
- * (docs/plans/my-files-sync.md#signing-in-and-the-key-we-keep). `service` is "google-drive" when left out, but for
+ * (docs/plans/product/my-files-sync.md#signing-in-and-the-key-we-keep). `service` is "google-drive" when left out, but for
  * disconnecting.
  *
  *   GET  /cloud/connections → what this account may connect here, and what it has connected
@@ -365,7 +365,7 @@ export class CloudConnections {
 
 type Fetch = typeof fetch;
 
-/** The four things we ask Google (docs/plans/my-files-sync.md has the pages). */
+/** The four things we ask Google (docs/plans/product/my-files-sync.md has the pages). */
 export function google(client: CloudClient, send?: Fetch): CloudProvider {
   const post = (
     policy: RetryPolicyName,

@@ -1,5 +1,5 @@
 /**
- * The app's translation catalogs (docs/plans/i18n.md, apps/web/src/i18n):
+ * The app's translation catalogs (docs/plans/product/i18n.md, apps/web/src/i18n):
  *
  *   npx tsx scripts/i18n.ts status            how many texts each language lacks or no longer uses
  *   npx tsx scripts/i18n.ts todo [file.json]  the texts any language lacks, with where each is used

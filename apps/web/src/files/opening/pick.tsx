@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadChunk, warmChunk } from "../../app/chunk-recovery";
 import { Icon } from "../../app/frame/icons";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { explainError } from "../../app/load-state";
 import { t } from "../../i18n";
 import { IS_NATIVE } from "../../platform";
@@ -13,7 +13,7 @@ import type { FileStore } from "../store";
 import { useAllFiles, useFilesState } from "../useFiles";
 
 /**
- * Opening a file from My files (docs/plans/my-files.md): one chooser for every tool and page that opens
+ * Opening a file from My files (docs/plans/product/my-files.md): one chooser for every tool and page that opens
  * a file. It lists only the files the opener's `accept` takes (an `<input type="file">` accept, matched
  * by `acceptsFile`), newest first, beside "From this device". A tool in the sandbox reaches it through
  * lab.files.pick; the tool then gets the one file picked, never the list.

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServices } from "../../app/services";
 import { recentTools } from "../../services/tools/recent";
-import type { SessionRecord } from "../../services/practice/routines";
+import type { SessionRecord } from "../../services/practice/routines/routines";
 import type { ToolRecord } from "../../services/tools/tools";
 import { continueList } from "./continue-list";
 

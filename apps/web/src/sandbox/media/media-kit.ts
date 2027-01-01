@@ -6,7 +6,7 @@ import { notesAreOffered } from "../transcription/hosted-parts";
 import { askLocalModels, localPartsOrigin } from "../transcription/local-parts";
 
 export { MediaPanel } from "./MediaPanel";
-export { VideoPanel } from "./VideoPanel";
+export { VideoPanel } from "./video/VideoPanel";
 export { createEars, sixParts } from "./song-work/ears";
 export { createSongFrame, onOpenSong, songToShow } from "./song-work/song-work";
 export { monoSamples } from "../transcription/transcribe";
@@ -15,14 +15,14 @@ export {
   localModels,
   localPartsOrigin,
 } from "../transcription/local-parts";
-export { createLocalSeparator, localStemsOrigin } from "./local-stems";
+export { createLocalSeparator, localStemsOrigin } from "./stems/local-stems";
 export {
   NOTES_BY,
   notesAreOffered,
   notesOfferedNow,
 } from "../transcription/hosted-parts";
-export { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems";
-export { keepRecording } from "./keep-recording";
+export { separate, stemSamples, stemsAreOffered, stemsQuote } from "./stems/stems";
+export { keepRecording } from "./recording/keep-recording";
 export { DEFAULT_TOOLS } from "../../files/opening/open-in";
 
 // Whether the app's MuScriptor service is offered, asked as soon as such a tool can open: the tool learns it

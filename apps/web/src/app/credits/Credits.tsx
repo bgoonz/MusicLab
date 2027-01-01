@@ -1,7 +1,7 @@
 import { intlLocale, t } from "../../i18n";
 import { HELP_NEEDS_CREDITS } from "@practice-lab/protocol";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FREE_API } from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/builds/generation";
 import { workerFetch } from "../../services/worker-request";
 import {
   checkoutParams,
@@ -17,7 +17,7 @@ import {
 } from "../../services/credits/checkout-measurement";
 import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { useAi, useFreeOffer } from "../ai/ai";
-import { useConfirm } from "../interaction/ConfirmDialog";
+import { useConfirm } from "../interaction/dialogs/ConfirmDialog";
 import { explainFree } from "../ai/free-ai";
 import { useServices } from "../services";
 import { useWarmAppCheck } from "../account/useWarmAppCheck";

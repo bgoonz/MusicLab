@@ -114,7 +114,7 @@ export function analyticsTotals(t: Record<Counter, number>): TotalRow[] {
       t.gen_failed,
       share(t.gen_failed, t.gen_started),
     ),
-    // Saved and running with no errors (workshop/delivery.ts); counted from 10 Dec 2026, so older days
+    // Saved and running with no errors (workshop/build/delivery.ts); counted from 10 Dec 2026, so older days
     // show 0. An automatic fix is its own start, so this is a share of starts, not of first requests.
     row(
       "AI generation",

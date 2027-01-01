@@ -95,7 +95,7 @@ test("an admin hides, deletes and restores templates; a signed-out visitor follo
     "Hidden",
   );
   await expect(card(admin, LOOPER)).toHaveCount(1);
-  // An open page of a visitor isn't told at once: it reads again every five minutes (services/public-docs.ts).
+  // An open page of a visitor isn't told at once: it reads again every five minutes (services/firestore/public-docs.ts).
   await visitor.clock.fastForward("05:00");
   await expect(card(visitor, LOOPER)).toHaveCount(0);
   await visitor.getByTestId("template-search").fill("looper");

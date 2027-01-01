@@ -1,4 +1,4 @@
-/** Estimated cost of one tool on Claude Opus 5.5 at medium effort, 29 December 2026 (docs/proposals/pro-and-teacher-pricing.md). */
+/** Estimated cost of one tool on Claude Opus 5.5 at medium effort, 29 December 2026 (docs/proposals/ai-and-money/pro-and-teacher-pricing.md). */
 export const OPUS_BUILD_MICRO = 660_000;
 
 /** The drawn picture a new tool gets is part of its build (apps/worker/src/pictures/picture.ts). */

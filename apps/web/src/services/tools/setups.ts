@@ -1,11 +1,11 @@
 import type { SettingValues } from "@practice-lab/protocol";
 import { templatePath } from "../../library/practice-pages/practice-routes";
 import { peekProgress, type ProgressRepository } from "./progress";
-import { sentOrQueued } from "../queued-write";
+import { sentOrQueued } from "../firestore/queued-write";
 import type { EditableRecords, OwnedRecord } from "../records";
 
 /**
- * Named setups (docs/features/setups.md, plan professional-tool.md 3.1): a named copy of one tool's
+ * Named setups (docs/features/tools/setups.md, plan professional-tool.md 3.1): a named copy of one tool's
  * saved settings and state ("Étude 3 · 7/8 at 100"), listed on the Library and opened with one press.
  *
  * A setup keeps what the tool saved with lab.save under its own key, `setup:<id>`, so practising in one

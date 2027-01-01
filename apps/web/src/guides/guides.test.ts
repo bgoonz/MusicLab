@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ToolManifestSchema } from "@practice-lab/protocol";
 import { PRACTICE_PAGES } from "../library/practice-pages/seo";
-import { decodeSettings } from "../tool/settings-link";
+import { decodeSettings } from "../tool/settings/settings-link";
 import { GUIDES } from "./guides";
 
 /** Every ready-made link in the guides: its guide, the tool's page and the settings it carries. */

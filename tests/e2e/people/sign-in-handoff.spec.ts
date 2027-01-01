@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 /**
- * Sign-in links from the app (docs/plans/app-to-web-sign-in.md): the website takes the one-time code
+ * Sign-in links from the app (docs/plans/phone-apps/app-to-web-sign-in.md): the website takes the one-time code
  * out of the address before anything else runs, so it never shows in history or a copied link, and
  * never goes to a server in an address.
  */

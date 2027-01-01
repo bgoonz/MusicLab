@@ -1,5 +1,5 @@
 import type { RecentTool } from "../../services/tools/recent";
-import type { SessionRecord } from "../../services/practice/routines";
+import type { SessionRecord } from "../../services/practice/routines/routines";
 import { practiceFile, templatePath } from "../practice-pages/practice-routes";
 
 /**

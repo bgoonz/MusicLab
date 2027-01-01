@@ -1,7 +1,7 @@
 import { LIMITS_EXCERPT, type Excerpt } from "@practice-lab/protocol";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { explainError, plainMessage } from "../app/load-state";
-import { sentOrQueued, stillThere } from "../services/queued-write";
+import { sentOrQueued, stillThere } from "../services/firestore/queued-write";
 import { t } from "../i18n";
 import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
@@ -22,7 +22,7 @@ import {
   type LibraryEntry,
 } from "./score-library";
 import styles from "./ExcerptPicker.module.css";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { Button, Card, Field, TryAgain } from "../ui";
 
 const c = classes(styles);

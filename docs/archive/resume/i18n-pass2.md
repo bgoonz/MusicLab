@@ -11,7 +11,7 @@ worktree: .claude/worktrees/angry-wright-67f824
 ## Goal
 
 fr, de, es, pt and ja show no musician-facing English on Library, Templates, Community and the tool page, except
-what the glossary keeps English (tool names, brand). Plan and glossary: [docs/plans/i18n.md](../../plans/i18n.md),
+what the glossary keeps English (tool names, brand). Plan and glossary: [docs/plans/i18n.md](../../plans/product/i18n.md),
 inventory under "Second pass".
 
 ## Next

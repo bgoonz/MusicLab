@@ -2,7 +2,7 @@
 
 30 December 2026. When one person's speakers reach their microphone, the *other* person hears themselves back. In music
 mode nothing removes that. This page says what others do, what we measured, and why the app now **notices** a leak but
-doesn't **remove** it live. Cleaning a recording afterwards is [its own page](../proposals/lesson-recording-cleanup.md).
+doesn't **remove** it live. Cleaning a recording afterwards is [its own page](../proposals/practice-and-lessons/lesson-recording-cleanup.md).
 
 Everything measured here is simulated or between two pages on one computer. **No real speaker, room or phone has been tried.**
 
@@ -42,7 +42,7 @@ Nobody we found claims full-quality music on open speakers. Telling the person w
 The app knows what it handed to the speakers, so it looks for that in the microphone with the Looper's `followDelay`
 ([looper-bleed.ts](../../apps/web/src/sandbox/looper/looper-bleed.ts), which now also returns how clear the match is and is
 otherwise unchanged). Because it compares sound this device *received*, delay on the network doesn't matter. The rules and
-limits are in [echo-match.ts](../../apps/web/src/live/echo-match.ts):
+limits are in [echo-match.ts](../../apps/web/src/live/echo/echo-match.ts):
 
 - A match has to stand **20 times** over its median (25 in the sound check, which has one try). Ordinary playing with no
   leak reached 15 by chance. The Looper's own limit of 40 would miss too many leaks in 4 seconds of sound.

@@ -13,7 +13,7 @@
 //            --arms curated-v1-picked,lean-v1 (default; a variant, optionally +brief or +edits:
 //                   lean-v1,lean-v1+brief for step 3, lean-v1,lean-v1+edits for step 4)
 //            --fixtures id,id | --set novel|changes|novel+changes | --all-fixtures  --reps 1  --parallel 1
-//   The 11 December runs (docs/plans/ai-build-cost-and-speed.md), Sonnet 5.5 only, under $20 in all:
+//   The 11 December runs (docs/plans/ai-and-money/ai-build-cost-and-speed.md), Sonnet 5.5 only, under $20 in all:
 //     step 2: --model anthropic/claude-sonnet-5.5 --set novel+changes --arms curated-v1-picked,lean-v1
 //     step 3: --model anthropic/claude-sonnet-5.5 --set novel --arms lean-v1,lean-v1+brief
 //     step 4: --model anthropic/claude-sonnet-5.5 --set changes --arms lean-v1,lean-v1+edits
@@ -29,7 +29,7 @@
 // Model comparison (the older suite, shown at /dev/models):
 //   npm run bench -- --suite models [--only opus-medium,kimi-k3] [--prompts 1,3] [--prompt "…"] [--dry]
 //
-// Savings comparison (docs/proposals/ai-call-savings.md): today's live settings beside cheaper or faster ones.
+// Savings comparison (docs/proposals/ai-and-money/ai-call-savings.md): today's live settings beside cheaper or faster ones.
 //   npm run bench -- --suite savings --plan          the arms, what a build costs in each, the run's price
 //   npm run bench -- --suite savings --dry           the whole run through a fake model
 //   npm run bench -- --suite savings --cap-usd 25    the paid run: only with Bryan's OK for that cap

@@ -484,7 +484,7 @@ const MENTION =
   /^(\.{1,2}\/)*[\w@][\w.+-]*(\/[\w.+-]+)*(\.[A-Za-z][\w]{0,7}(:\d+(-\d+)?|#[\w-]+)?|\/)$/;
 
 /**
- * Resolves what a doc writes as text, not as a link: `docs/features/credits.md`, `../rules.md#deploying`,
+ * Resolves what a doc writes as text, not as a link: `docs/features/app/credits.md`, `../rules.md#deploying`,
  * `apps/worker/src/app.ts:120`, `firestore.rules`, `07-data-model.md`. Tried against the doc's own folder,
  * then the repository root, then a file name that only one file in the repository has. Only files that
  * exist resolve (null otherwise): docs open here, code opens on GitHub.

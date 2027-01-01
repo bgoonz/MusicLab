@@ -10,7 +10,7 @@ import { maskKey } from "../../services/ai/secrets";
 import { FreeAiNote } from "./free-ai";
 import { classes } from "../interaction/classes";
 import { explainActionError, explainError } from "../load-state";
-import { Modal } from "../interaction/Modal";
+import { Modal } from "../interaction/dialogs/Modal";
 import { Button, IconButton } from "../../ui";
 import styles from "./KeySettings.module.css";
 import { t } from "../../i18n";

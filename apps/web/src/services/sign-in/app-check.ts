@@ -14,7 +14,7 @@ import type { AppCheck } from "firebase/app-check";
  * time and waits for it. Each request asks for its own limited-use token (good for five minutes, not an
  * ordinary one's hour, and never kept), so a copied token is soon worthless. Pages that lead to such a
  * request call warmAppCheck() so reCAPTCHA is loaded by the time someone presses the button. Only the Worker checks tokens; Firestore and Auth
- * don't enforce App Check (docs/features/credits.md), so they don't need it at startup either.
+ * don't enforce App Check (docs/features/app/credits.md), so they don't need it at startup either.
  */
 
 let loadFirebaseApp: (() => Promise<FirebaseApp>) | null = null;

@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * lab.memory with an account, against the Auth and Firestore emulators and the real firestore.rules:
  * a guest's kept score moves into the account on sign-in, reaches a second device (without its file),
- * and Settings → Your data → Kept by tools lists and deletes it. See docs/features/tool-memory.md.
+ * and Settings → Your data → Kept by tools lists and deletes it. See docs/features/tools/tool-memory.md.
  */
 const fixture = (name: string) =>
   fileURLToPath(

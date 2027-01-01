@@ -1,7 +1,7 @@
 import type { Catalog } from "../translate";
 
 /**
- * Japanese: です・ます for sentences, short labels for buttons. Keys are the English text in the code (t, tn, msg); see docs/plans/i18n.md for the
+ * Japanese: です・ます for sentences, short labels for buttons. Keys are the English text in the code (t, tn, msg); see docs/plans/product/i18n.md for the
  * glossary and style. Written by scripts/i18n.ts apply, grouped by the file that first uses each text.
  */
 const catalog: Catalog = {
@@ -536,7 +536,7 @@ const catalog: Catalog = {
   "You have changes that aren't saved. If you leave now, you'll lose them.": "保存していない変更があります。今離れると失われます。",
   "Leave": "離れる",
 
-  // app/interaction/ConfirmDialog.tsx
+  // app/interaction/dialogs/ConfirmDialog.tsx
   "Type {word} to confirm": "確認のため {word} と入力してください",
   "Cancel": "キャンセル",
 
@@ -545,11 +545,11 @@ const catalog: Catalog = {
   "Couldn't copy": "コピーできませんでした",
   "Copy": "コピー",
 
-  // app/interaction/RetryNotice.tsx
+  // app/interaction/undo-and-retry/RetryNotice.tsx
   "Some of this page didn't load.": "このページの一部を読み込めませんでした。",
   "Try again": "もう一度試す",
 
-  // app/interaction/UndoMessage.tsx
+  // app/interaction/undo-and-retry/UndoMessage.tsx
   "Couldn't bring it back.": "元に戻せませんでした。",
   "Undo": "元に戻す",
 
@@ -1475,7 +1475,7 @@ const catalog: Catalog = {
   "Already in the community:": "コミュニティにあるもの：",
   "Try one, or build your own.": "試してみるか、自分で作りましょう。",
 
-  // library/RecentlyDeleted.tsx
+  // library/your-tools/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "「{title}」を復元できませんでした。",
   "Delete \"{title}\" for good?": "「{title}」を完全に削除しますか？",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": { other: "{count} 日後ではなく、今すぐツールと保存内容を削除します。元に戻せません。" },
@@ -1524,7 +1524,7 @@ const catalog: Catalog = {
   "Delete…": "削除…",
   "Open it in the community": "コミュニティで開く",
 
-  // library/YouTubeLibraryPage.tsx
+  // library/your-tools/YouTubeLibraryPage.tsx
   "YouTube library | Practice Lab": "YouTube ライブラリ | Practice Lab",
   "Save YouTube videos and organize them for your lessons.": "YouTube の動画を保存して、レッスン用に整理できます。",
   "Couldn't load your video library.": "動画ライブラリを読み込めませんでした。",
@@ -1570,7 +1570,7 @@ const catalog: Catalog = {
   "Save changes": "変更を保存",
   "Save video": "動画を保存",
 
-  // library/YourToolsPage.tsx
+  // library/your-tools/YourToolsPage.tsx
   "Your tools | Practice Lab": "マイツール | Practice Lab",
   "Every practice tool in your account.": "アカウント内のすべての練習ツール。",
   "Every practice tool you've built, customized or imported.": "作成・カスタマイズ・読み込みしたすべての練習ツール。",
@@ -1667,7 +1667,7 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "最新の {title} に更新する前に残したコピー",
   "Updated to the latest {title}": "最新の {title} に更新",
 
-  // live/EchoNotice.tsx
+  // live/echo/EchoNotice.tsx
   "Turn music mode off": "音楽モードをオフにする",
   "{name} hears an echo of themselves.": "{name}さんに自分の音がエコーで聞こえています。",
   "The other person hears an echo of themselves.": "相手に自分の音がエコーで聞こえています。",
@@ -1685,16 +1685,16 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "このライブレッスンは存在しません。リンクを確認してください。",
   "This link has expired. Start a new lesson.": "このリンクは期限切れです。新しいレッスンを始めてください。",
 
-  // live/PreCallCheck.tsx
+  // live/mic-and-camera/PreCallCheck.tsx
   "You're joining as {account}.": "{account} として参加します。",
   "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "テスト音がスピーカーから出てマイクに入りました。このままだと相手に自分の音が返って聞こえます。ヘッドホンを着けてもう一度再生するか、音楽モードをオフにしてください。",
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "マイクはテスト音を拾わなかったので、相手に自分の音が返ることはありません。あなたにも聞こえなかった場合は、音量を上げてください。",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "マイクが拾ったかどうか判断できませんでした。ほかに音が鳴っていないときに、もう一度再生してください。",
 
-  // live/RecordingPanel.tsx
+  // live/recording/RecordingPanel.tsx
   "That recording couldn't be read.": "その録音を読み込めませんでした。",
 
-  // live/remove-recording.ts
+  // live/recording/remove-recording.ts
   "Deleted the recording.": "録画を削除しました。",
   "Couldn't delete the recording.": "録画を削除できませんでした。",
 
@@ -1831,7 +1831,7 @@ const catalog: Catalog = {
   // sandbox/looper/looper.ts
   "The sound couldn't start. Press the button again.": "音を開始できませんでした。もう一度ボタンを押してください。",
 
-  // sandbox/media/MarkerList.tsx
+  // sandbox/media/markers/MarkerList.tsx
   "Markers": "マーカー",
   "Add marker": "マーカーを追加",
   "Mark the intro, verse or solo to jump and loop between them.": "イントロ、Aメロ、ソロなどに印を付けると、そこへジャンプしたりループしたりできます。",
@@ -1914,10 +1914,10 @@ const catalog: Catalog = {
   "{left} of {of} free separations left today.": "今日の無料の分離は残り{left}回です（全{of}回）。",
   "{left} of {of} free separations left today without an account.": "アカウントなしでの今日の無料の分離は残り{left}回です（全{of}回）。",
 
-  // sandbox/media/RecordingNow.tsx
+  // sandbox/media/recording/RecordingNow.tsx
   "{time} recorded, at most {limit}": "{time} 録音済み、最長 {limit}",
 
-  // sandbox/media/VideoPanel.tsx
+  // sandbox/media/video/VideoPanel.tsx
   "{name} practice video": "{name}の練習動画",
   "Exit full page": "全画面表示を終了",
   "Loading this player connects to {name}.": "このプレーヤーを読み込むと{name}に接続します。",
@@ -1927,11 +1927,11 @@ const catalog: Catalog = {
   "Full page": "全画面",
   "Dismiss video": "動画を閉じる",
 
-  // sandbox/media/keep-recording.ts
+  // sandbox/media/recording/keep-recording.ts
   "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "「{name}」は保存されていません。このブラウザの保存領域がいっぱいか、ブロックされています。このページを閉じる前に保存してください。",
   "Your recording is kept on this device. It's in Saved recordings.": "録音はこの端末に保存されました。「保存した録音」にあります。",
 
-  // sandbox/media/media-recorder.ts
+  // sandbox/media/recording/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "ここではマイクがブロックされています。ブラウザ（またはスマートフォン）の設定で許可するか、代わりに録音を開いてください。",
   "No microphone found. Plug one in, or open a recording instead.": "マイクが見つかりません。マイクを接続するか、代わりに録音を開いてください。",
   "Couldn't start recording on this device. Open a recording instead.": "この端末では録音を開始できませんでした。代わりに録音を開いてください。",
@@ -1950,10 +1950,10 @@ const catalog: Catalog = {
   "No clear notes or chords were heard.": "はっきりした音やコードが聞き取れませんでした。",
   "Practice Lab was closed before it was finished.": "完了する前に Practice Lab が閉じられました。",
 
-  // sandbox/media/stems.ts
+  // sandbox/media/stems/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "現在、分離サービスが混み合っているため、曲を分離できませんでした。今日の曲数には数えられていません。数分後にもう一度お試しください。",
 
-  // sandbox/media/stored-songs.ts
+  // sandbox/media/stems/stored-songs.ts
   "{count} separated songs take {size} on this device.": "分けた曲 {count} 曲がこの端末で {size} を使っています。",
 
   // sandbox/recording/RecordInputPicker.tsx
@@ -2021,7 +2021,7 @@ const catalog: Catalog = {
   "The microphone was disconnected.": "マイクの接続が切れました。",
   "The microphone couldn't hear the test sound, so nothing was measured.": "マイクがテスト音を聞き取れなかったため、何も測っていません。",
 
-  // sandbox/tool-view/ToolTrouble.tsx
+  // sandbox/tool-view/starting/ToolTrouble.tsx
   "This tool hit a problem while starting": "このツールは開始時に問題が発生しました",
   "Part of it may be missing or not work. Press Restart tool to start it again.": "一部が欠けているか、動作しない可能性があります。「ツールを再起動」を押してもう一度開始してください。",
   "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "一部の楽器の音が読み込めなかったため、代わりに簡易的な音が鳴っています。インターネット接続を確認してから、「ツールを再起動」を押してください。",
@@ -2078,7 +2078,7 @@ const catalog: Catalog = {
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "電話が音声を必要としたため停止しました（通話、Siri、アラームなど）。準備ができたらもう一度開始してください。",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Practice Labが画面を離れたため停止しました。バックグラウンドでは音を聞き取りません。準備ができたらもう一度開始してください。",
 
-  // tool/KeepScore.tsx
+  // tool/practice/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**ログインするとスコアを残せます。** ログインしていない場合、スコアはこのブラウザにだけ残ります。",
 
   // tool/PermissionBadges.tsx
@@ -2098,7 +2098,7 @@ const catalog: Catalog = {
   "The app records and shows a red indicator while it does; takes stay on this device.": "録音中は赤い表示が出ます。テイクはこのデバイスに残ります。",
   "The app listens for the tool and sends it only musical events, never audio.": "アプリがツールの代わりに音を聞き、音声ではなく音楽的なイベントだけを渡します。",
 
-  // tool/SaveSetup.tsx
+  // tool/settings/SaveSetup.tsx
   "Saved \"{name}\" in your Library.": "「{name}」をライブラリに保存しました。",
   "Couldn't save the setup: {why}": "セットアップを保存できませんでした：{why}",
   "Save setup": "セットアップを保存",
@@ -2110,7 +2110,7 @@ const catalog: Catalog = {
   "Setup": "セットアップ",
   "Setup name": "セットアップ名",
 
-  // tool/SettingsLink.tsx
+  // tool/settings/SettingsLink.tsx
   "Use my own settings": "自分の設定を使う",
   "Opened with shared settings": "共有された設定で開いています",
   "Link": "リンク",
@@ -2120,7 +2120,7 @@ const catalog: Catalog = {
   "Share…": "共有…",
   "Couldn't copy. Select the link above and copy it.": "コピーできませんでした。上のリンクを選択してコピーしてください。",
 
-  // tool/TemplateUpdateBar.tsx
+  // tool/templates/TemplateUpdateBar.tsx
   "Updated to the latest {title}. Your copy as it was is kept as {copy}.": "{title} を最新版に更新しました。更新前のコピーは {copy} として残しています。",
   "**Your copy may have your own changes.** Updating swaps them for the latest {title}. Your settings and saved progress stay.": "**コピーに自分の変更が含まれている可能性があります。** 更新すると、それらは最新の {title} に置き換わります。設定と保存した進み具合はそのまま残ります。",
   "Update and keep my old copy": "更新して古いコピーを残す",
@@ -2164,7 +2164,7 @@ const catalog: Catalog = {
   "Previous tool": "前のツール",
   "Next tool": "次のツール",
 
-  // tool/add-template.ts
+  // tool/templates/add-template.ts
   "Added from Templates": "テンプレートから追加",
 
   // tool/useDeleteTool.tsx
@@ -2275,15 +2275,15 @@ const catalog: Catalog = {
   "Auto-advance": "自動で次へ",
   "Watch on YouTube": "YouTube で見る",
 
-  // workshop/AiBar.tsx
+  // workshop/request/AiBar.tsx
   "Request and plan": "リクエストとプラン",
 
-  // workshop/ModelPicker.tsx
+  // workshop/models/ModelPicker.tsx
   "Search models": "モデルを検索",
   "Use {id}": "{id} を使う",
   "No model matches.": "一致するモデルがありません。",
 
-  // workshop/PromptPictures.tsx
+  // workshop/request/PromptPictures.tsx
   "That isn't a picture.": "画像ではありません。",
   "Picture {number} for the AI": "AI用の画像{number}",
   "Remove picture {number}": "画像{number}を削除",
@@ -2294,10 +2294,10 @@ const catalog: Catalog = {
   // workshop/WorkshopPage.tsx
   "Describe a change": "変更内容を書く",
 
-  // workshop/model-choices.ts
+  // workshop/models/model-choices.ts
   "Auto: picks a model for each request": "自動：リクエストごとにモデルを選びます",
 
-  // workshop/model-guide.ts
+  // workshop/models/model-guide.ts
   "Best quality": "最高品質",
   "Fastest": "最速",
   "Strong all-rounder": "万能で高性能",
@@ -2311,16 +2311,16 @@ const catalog: Catalog = {
   "Strong, cheap input": "高性能・入力が安い",
   "Lower cost": "低コスト",
 
-  // workshop/prompt-images.ts
+  // workshop/request/prompt-images.ts
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "その画像を読み込めませんでした。JPEG または PNG のスクリーンショットをお試しください。",
   "That picture is too large. Try a smaller one.": "その画像は大きすぎます。小さいものをお試しください。",
   "You can attach up to 3 pictures. Remove one to add another.": "画像は3枚まで添付できます。追加するには1枚削除してください。",
 
-  // workshop/run-cost.ts
+  // workshop/build/run-cost.ts
   "Our free budget built your tool: no credits were used.": "無料の予算でツールを作成しました。クレジットは使われていません。",
   "Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.": "クレジットが残りの分に足りなかったため、無料の予算で仕上げました。残りの分の費用はかかっていません。",
 
-  // workshop/useGeneration.ts
+  // workshop/build/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "「{title}」ができました。「マイツール」にあります。",
 
   // workshop/useToolVersions.ts

@@ -1,6 +1,6 @@
 # 14. Phone app
 
-The iOS and Android apps are the website's React code inside a Capacitor shell, plus a copy of the sandbox for offline practice. How to compile and run them is [apps/mobile/README.md](../../apps/mobile/README.md). The product plan is [capacitor-app.md](../plans/capacitor-app.md). This chapter is how the shell fits the rest of the architecture.
+The iOS and Android apps are the website's React code inside a Capacitor shell, plus a copy of the sandbox for offline practice. How to compile and run them is [apps/mobile/README.md](../../apps/mobile/README.md). The product plan is [capacitor-app.md](../plans/phone-apps/capacitor-app.md). This chapter is how the shell fits the rest of the architecture.
 
 What is live on the App Store, and which TestFlight build is current, is in [HANDOFF.md](../../HANDOFF.md). Version numbers in the native projects move with each upload. This chapter does not track them.
 

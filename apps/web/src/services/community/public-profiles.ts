@@ -17,9 +17,9 @@ import {
   type Transaction,
 } from "firebase/firestore";
 import { youtubeVideoId } from "@practice-lab/protocol";
-import { known, needConnection } from "../queued-write";
+import { known, needConnection } from "../firestore/queued-write";
 import { explainedWrite, sendPublic } from "./public-write";
-import { deleteInBatches, inBatches } from "../batch-writes";
+import { deleteInBatches, inBatches } from "../firestore/batch-writes";
 import {
   FORMER_OWNER_ID,
   validPublished,

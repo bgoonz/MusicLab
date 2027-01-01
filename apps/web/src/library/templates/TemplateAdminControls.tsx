@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useConfirm } from "../../app/interaction/ConfirmDialog";
+import { useConfirm } from "../../app/interaction/dialogs/ConfirmDialog";
 import { useServices } from "../../app/services";
 import { Badge, Button } from "../../ui";
 import {

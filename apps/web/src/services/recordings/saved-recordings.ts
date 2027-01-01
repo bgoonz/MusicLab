@@ -29,7 +29,7 @@ export interface SavedRecording {
   remove?(): Promise<() => Promise<void>>;
 }
 
-/** The `data` of a recording the media player kept (sandbox/media/keep-recording.ts): in no tool's own list of takes. */
+/** The `data` of a recording the media player kept (sandbox/media/recording/keep-recording.ts): in no tool's own list of takes. */
 export const PLAYER_TAKE = { player: true };
 
 /** Where My files stands for this list: listed, waiting for the browser's OK again, or not here. */

@@ -1,6 +1,6 @@
 /**
  * The admin page's groups and its Home ("Needs attention"), without React or data loading, so the
- * rules are tested on their own (docs/proposals/admin-panel.md).
+ * rules are tested on their own (docs/proposals/operations/admin-panel.md).
  */
 
 export const GROUPS = [
@@ -177,7 +177,7 @@ export const MANUAL_CHECKS = [
   {
     id: "bing",
     label: "Bing sitemap and IndexNow",
-    how: "Bing Webmaster Tools; docs/features/search-and-indexing.md",
+    how: "Bing Webmaster Tools; docs/features/operations/search-and-indexing.md",
   },
   {
     id: "salesTax",

@@ -9,7 +9,7 @@ export async function requestWelcomeEmail(
   try {
     // Loaded here, not with the sign-in chunk: only new accounts need it.
     const [{ FREE_API }, { workerFetch }] = await Promise.all([
-      import("../ai/generation"),
+      import("../ai/builds/generation"),
       import("../worker-request"),
     ]);
     if (!FREE_API) return;

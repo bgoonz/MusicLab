@@ -1,5 +1,5 @@
 /**
- * Tap bench (docs/features/listening-bench.md): clicks and claps at known offsets through the SDK's
+ * Tap bench (docs/features/tools/listening-bench.md): clicks and claps at known offsets through the SDK's
  * onset detector, as the app's microphone worklet runs it, quiet, in a noisy room, over a running
  * metronome and through a phone microphone stand-in.
  *

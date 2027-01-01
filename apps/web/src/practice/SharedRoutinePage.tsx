@@ -1,8 +1,8 @@
 import {
   describeCode,
   verifyCode,
-} from "../services/practice/completion-codes";
-import { FREE_API } from "../services/ai/generation";
+} from "../services/practice/routines/completion-codes";
+import { FREE_API } from "../services/ai/builds/generation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useServices } from "../app/services";
@@ -10,9 +10,9 @@ import { usePageMeta } from "../app/page-meta";
 import { LoadFailed, NotFoundPage, loadScreen, useLoad } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useSignIn } from "../app/interaction/action";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import { t, intlLocale } from "../i18n";
-import { readInTime } from "../services/queued-write";
+import { readInTime } from "../services/firestore/queued-write";
 import { TEMPLATES } from "../library/templates/templates";
 import {
   copyOf,
@@ -22,11 +22,11 @@ import {
   listRecaps,
   type SharedRecap,
   type SharedRoutine,
-} from "../services/practice/shared-routines";
+} from "../services/practice/routines/shared-routines";
 import {
   formatSeconds,
   type RoutineRecord,
-} from "../services/practice/routines";
+} from "../services/practice/routines/routines";
 import { classes } from "../app/interaction/classes";
 import {
   Button,

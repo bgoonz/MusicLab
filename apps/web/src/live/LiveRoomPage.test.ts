@@ -19,7 +19,7 @@ const { lessons, live } = vi.hoisted(() => ({
   },
 }));
 vi.mock("../app/services", () => ({ useServices: () => ({ lessons }) }));
-vi.mock("../app/interaction/ConfirmDialog", () => ({
+vi.mock("../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("../app/page-meta", () => ({ usePageMeta: () => {} }));
@@ -36,28 +36,28 @@ vi.mock("../services/lessons/live", async (original) => ({
   ...live,
   watchRoom: () => () => {},
 }));
-vi.mock("./useCall", () => ({ useCall: () => ({ status: "ended" }) }));
-vi.mock("./useStaleSync", () => ({ useStaleSync: () => {} }));
-vi.mock("./useIceServers", () => ({ useIceServers: () => ({}) }));
-vi.mock("./useSharedMetronome", () => ({
+vi.mock("./call/useCall", () => ({ useCall: () => ({ status: "ended" }) }));
+vi.mock("./call/useStaleSync", () => ({ useStaleSync: () => {} }));
+vi.mock("./call/useIceServers", () => ({ useIceServers: () => ({}) }));
+vi.mock("./metronome/useSharedMetronome", () => ({
   useSharedMetronome: () => ({ running: false, bpm: 80, offsetMs: 0 }),
 }));
-vi.mock("./useTranscriber", () => ({
+vi.mock("./recording/useTranscriber", () => ({
   useTranscriber: () => ({ finish() {} }),
 }));
-vi.mock("./useRecorder", () => ({
+vi.mock("./recording/useRecorder", () => ({
   canRecord: () => false,
   canSaveToFolder: () => false,
   useRecorder: () => ({ recording: false, busy: false, error: "" }),
 }));
-vi.mock("./useEchoWatch", () => ({ useEchoWatch: () => ({}) }));
-vi.mock("./useFullScreen", () => ({
+vi.mock("./echo/useEchoWatch", () => ({ useEchoWatch: () => ({}) }));
+vi.mock("./call/useFullScreen", () => ({
   useFullScreen: () => ({ exit: async () => {} }),
 }));
 
 import { newLesson, type LessonRecord } from "../services/lessons/lessons";
 import { transcriptText } from "../services/lessons/live";
-import { lessonIdForRoom } from "./auto-save";
+import { lessonIdForRoom } from "./recording/auto-save";
 import { LiveRoomPage } from "./LiveRoomPage";
 
 const me = { id: "u1", name: "Ana" };

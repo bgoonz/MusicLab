@@ -12,7 +12,7 @@ import { TOOL_REPLY, setup } from "../test-app";
 import { HOST_CHECK_MS, handOverTo } from "./build-host";
 import { RUN_RESULT_KEEP_MS, WAITING_BUILD_KEEP_MS } from "./store";
 
-/** Builds that outlive their page (docs/plans/builds-outlive-the-page.md), on a stand-in for Durable Objects. */
+/** Builds that outlive their page (docs/plans/ai-and-money/builds-outlive-the-page.md), on a stand-in for Durable Objects. */
 const runId = "run-0123456789abcdef";
 const KEEP = { label: "Built: a drone", review: false };
 const FIVE_DOLLARS = 5_000_000;

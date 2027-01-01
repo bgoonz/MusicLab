@@ -1,4 +1,4 @@
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import {
   useEffect,
   useMemo,
@@ -15,7 +15,7 @@ import { Icon } from "../app/frame/icons";
 import { useSignIn } from "../app/interaction/action";
 import { usePageMeta } from "../app/page-meta";
 import { useServices } from "../app/services";
-import { showNotice } from "../app/interaction/undo";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import { focusIfLost } from "../app/interaction/motion";
 import { composing } from "@practice-lab/protocol";
 import { t, tn } from "../i18n";
@@ -84,7 +84,7 @@ const startsWith = (path: readonly string[], prefix: readonly string[]) =>
   samePath(path.slice(0, prefix.length), prefix);
 
 /**
- * My files (docs/plans/my-files.md#the-page-files): everything Practice Lab saved, by folder, with the newest
+ * My files (docs/plans/product/my-files.md#the-page-files): everything Practice Lab saved, by folder, with the newest
  * first, search, and each file's own actions. In the app it is the app's folder; on the website, the folder
  * the musician picked, or the card that picks one.
  */

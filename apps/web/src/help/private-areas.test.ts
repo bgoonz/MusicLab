@@ -106,7 +106,7 @@ const AREAS: [string, string, string][] = [
     "who is recording",
   ],
   [
-    "live/StatusLine.tsx",
+    "live/call/StatusLine.tsx",
     'className={c("status")}\n      data-help-private={named || undefined}',
     "the other person's name in the call status",
   ],
@@ -161,7 +161,7 @@ const AREAS: [string, string, string][] = [
     "a file's name in the chooser",
   ],
   [
-    "app/interaction/ConfirmDialog.tsx",
+    "app/interaction/dialogs/ConfirmDialog.tsx",
     "data-help-private={request.privateTitle || undefined}",
     "a question that names a lesson or a file",
   ],

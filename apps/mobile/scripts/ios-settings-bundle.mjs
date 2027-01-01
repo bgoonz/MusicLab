@@ -7,7 +7,7 @@
  * - `ios/App/App/Settings.bundle`: Root.plist (the rows) and `<lang>.lproj/Root.strings` (their words).
  *
  * The rows' keys are the UserDefaults keys that `NativeSettingsPlugin.swift` reads and writes and
- * `apps/web/src/native/ios-settings.ts` syncs with Settings in the app (docs/features/ios-settings.md).
+ * `apps/web/src/native/ios-settings.ts` syncs with Settings in the app (docs/features/app/ios-settings.md).
  * Words come from the website's catalogs (apps/web/src/i18n/locales), so the two read the same; the few
  * texts the website doesn't have are translated in NEW_TEXT below.
  *
@@ -40,7 +40,7 @@ const CATALOGS = { es, pt, fr, de, ja };
 
 /**
  * Texts the website's catalogs don't have. The English is the key, as in the catalogs. Register as in
- * docs/plans/i18n.md: tú, você, vous, du.
+ * docs/plans/product/i18n.md: tú, você, vous, du.
  */
 const NEW_TEXT = {
   // Settings.bundle

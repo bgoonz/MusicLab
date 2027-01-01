@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { classes } from "../../app/interaction/classes";
-import { coverPage } from "../../app/interaction/cover";
+import { coverPage } from "../../app/interaction/dialogs/cover";
 import { Button } from "../../ui";
 import { IS_NATIVE } from "../../platform";
 import { t } from "../../i18n";

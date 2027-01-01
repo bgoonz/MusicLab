@@ -63,7 +63,7 @@ Grouped by job. Names match the properties on the frozen object.
 
 The sandbox cannot hold the musician's recording or a third-party player: its CSP would have to open up, and the bytes would sit in untrusted code. `lab.video`, `lab.media`, `lab.takes` and `lab.looper` are facades. They post a request. `apps/web/src/sandbox/` owns the panels, the recorders and the looper DSP. The tool receives state (position, markers, layer names) and never the audio.
 
-`record` is the permission for both takes and the looper. The runbook for the looper is [looper flow](../features/looper-flow.md). Takes recorded for tools live in the `practice-lab-tool-takes` database, separate from the Your audio page.
+`record` is the permission for both takes and the looper. The runbook for the looper is [looper flow](../features/tools/looper-flow.md). Takes recorded for tools live in the `practice-lab-tool-takes` database, separate from the Your audio page.
 
 ### The host hears when music plays
 
@@ -89,7 +89,7 @@ The audio clock (`lab.clock.now`, seconds on the Tone context), the wall clock (
 
 ### The band is data plus the clock
 
-`lab.band` builds drums, bass, chords and a click as `lab.parts` layers, muted and soloed on the next downbeat. `lab.music` is the engine under it: arrangements, voicings, bass lines, feels. `lab.voicings.guitar` gives the shapes players know from a checked list (`chord-shapes.ts`) and works out the rest with a model of the hand (`fretting.ts`). `lab.charts.parse` turns a chord chart in the usual bar-line notation into the data `band` plays. Grooves and comping patterns ship as data (`lab.patterns.grooves`, `comping`, `styles`), built by `npm run sounds:band`. Sources and licences are in [band sound](../features/band-sound.md).
+`lab.band` builds drums, bass, chords and a click as `lab.parts` layers, muted and soloed on the next downbeat. `lab.music` is the engine under it: arrangements, voicings, bass lines, feels. `lab.voicings.guitar` gives the shapes players know from a checked list (`chord-shapes.ts`) and works out the rest with a model of the hand (`fretting.ts`). `lab.charts.parse` turns a chord chart in the usual bar-line notation into the data `band` plays. Grooves and comping patterns ship as data (`lab.patterns.grooves`, `comping`, `styles`), built by `npm run sounds:band`. Sources and licences are in [band sound](../features/tools/band-sound.md).
 
 ### Samples degrade
 
@@ -97,7 +97,7 @@ MP3s load lazily from `{sandbox}/sounds/` (`samples.ts`). A missing or blocked f
 
 ### Memory, shelves and review
 
-`lab.save` / `lab.load` is one JSON blob per tool, under the byte cap. `lab.memory` is a named shelf of items (riffs, scores, files) with a larger file store that stays on the device. The app-side contract is [tool memory](../features/tool-memory.md). `<lab-shelf>` is the element.
+`lab.save` / `lab.load` is one JSON blob per tool, under the byte cap. `lab.memory` is a named shelf of items (riffs, scores, files) with a larger file store that stays on the device. The app-side contract is [tool memory](../features/tools/tool-memory.md). `<lab-shelf>` is the element.
 
 `lab.spaced` is FSRS for a tool's own cards. `lab.tally` is per-item accuracy across sessions. `lab.review` is the routine contract: items the tool reported as missed, which the app can hand back next time. A template that sets `"review": true` must actually call it. The test checks.
 

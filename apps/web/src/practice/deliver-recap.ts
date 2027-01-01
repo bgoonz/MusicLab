@@ -1,8 +1,8 @@
 import { explainActionError } from "../app/load-state";
-import { raiseRetry } from "../app/interaction/retry-notice";
-import { showNotice } from "../app/interaction/undo";
+import { raiseRetry } from "../app/interaction/undo-and-retry/retry-notice";
+import { showNotice } from "../app/interaction/undo-and-retry/undo";
 import { t } from "../i18n";
-import { WRITE_WAIT_MS, sentOrQueued } from "../services/queued-write";
+import { WRITE_WAIT_MS, sentOrQueued } from "../services/firestore/queued-write";
 
 /** What to say when a recap didn't reach the teacher, with why when it is known. */
 export function recapMissed(teacher: string, error?: unknown): string {

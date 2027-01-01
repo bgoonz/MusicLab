@@ -4,7 +4,7 @@ import {
   EchoVerdict,
   LIMIT,
   type EchoCheck,
-} from "../../../apps/web/src/live/echo-match";
+} from "../../../apps/web/src/live/echo/echo-match";
 
 type Row = EchoCheck & {
   seed: number;

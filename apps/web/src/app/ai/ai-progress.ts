@@ -7,7 +7,7 @@ import type {
 import { DEFAULT_EFFORT } from "@practice-lab/generator";
 import { currentLanguage, intlLocale, msg, t, tn } from "../../i18n";
 import type { Effort, Thought } from "@practice-lab/protocol";
-import { needConnection } from "../../services/queued-write";
+import { needConnection } from "../../services/firestore/queued-write";
 import { explainError } from "../load-state";
 
 /**
@@ -130,7 +130,7 @@ const THOUGHTS_KEPT = 6;
 
 /**
  * The thoughts with new ones added. English ones are shown in every language, as that is what the models mostly think
- * in; any other language only to those who read the app in it (docs/plans/live-thinking.md).
+ * in; any other language only to those who read the app in it (docs/plans/ai-and-money/live-thinking.md).
  */
 export function withThoughts<S extends AiProgressState>(
   state: S,

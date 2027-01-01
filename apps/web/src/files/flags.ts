@@ -55,7 +55,7 @@ export function subscribeCloudFlag(listener: () => void): () => void {
 }
 
 /**
- * What still has to be tried with the real Google: uploads that say how far they are (sync/send-with-progress.ts) and the
+ * What still has to be tried with the real Google: uploads that say how far they are (sync/clouds/send-with-progress.ts) and the
  * offer to connect after a download. On only in a browser that opened `/files?try-new` (`=off` ends it). Take this out
  * then, for everyone.
  */
@@ -80,7 +80,7 @@ export function mayHoldDriveFiles(): boolean {
 
 /**
  * Whether My files can use Google Drive or Dropbox here: on the website and in the iPhone app. The Android app loads
- * none of the code and asks our server nothing: it waits for a sign-in of its own (docs/plans/my-files-sync.md, step 3b).
+ * none of the code and asks our server nothing: it waits for a sign-in of its own (docs/plans/product/my-files-sync.md, step 3b).
  * Whether an account may connect is the Worker's to say (CLOUD_SYNC and CLOUD_SYNC_DROPBOX in wrangler.toml): without
  * "ios" in them, My files in the iPhone app stays as it was.
  */

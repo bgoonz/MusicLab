@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arrangeBar, initialArrangeState } from "./arrange";
-import { bassLine } from "./bass-lines";
+import { bassLine } from "./bass/bass-lines";
 import { FEELS } from "./feel";
 import { COMPING, GROOVES, STYLES, fitBar, pattern } from "./patterns";
 import { walkingLine } from "./players";

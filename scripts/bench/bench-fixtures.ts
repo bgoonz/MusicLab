@@ -36,7 +36,7 @@ export interface BenchFixture {
   checks: string[];
   pilot: boolean;
   /**
-   * "novel": the 11 December set (docs/plans/ai-build-cost-and-speed.md; Bryan: "novel requests that drift
+   * "novel": the 11 December set (docs/plans/ai-and-money/ai-build-cost-and-speed.md; Bryan: "novel requests that drift
    * away from the templates a bit, but are genuine music practice tools that someone would use"), drawn
    * from practice apps and teaching methods (`source`) and kept within what the SDK can do.
    */
@@ -528,7 +528,7 @@ export const BENCH_FIXTURES: BenchFixture[] = [
 export const PILOT = BENCH_FIXTURES.filter((f) => f.pilot);
 
 /**
- * The 11 December runs (docs/plans/ai-build-cost-and-speed.md): the novel new-tool requests and every
+ * The 11 December runs (docs/plans/ai-and-money/ai-build-cost-and-speed.md): the novel new-tool requests and every
  * change and fix fixture. Sonnet 5.5 only, under Bryan's $20 for all three steps.
  */
 export const NOVEL = BENCH_FIXTURES.filter((f) => f.set === "novel");

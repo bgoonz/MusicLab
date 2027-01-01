@@ -1,5 +1,5 @@
 import type { Firestore } from "firebase/firestore";
-import type { PublicDocs } from "../../services/public-docs";
+import type { PublicDocs } from "../../services/firestore/public-docs";
 import {
   EMPTY_TEMPLATE_STATUS,
   TEMPLATE_STATUS_COLLECTION,

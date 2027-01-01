@@ -2,8 +2,8 @@ import { Chord, Note } from "tonal";
 import { splitSlash } from "../chords/chord-symbol";
 import { fitBar, type Pattern } from "./patterns";
 import { mulberry32, seedNumber } from "../theory/random";
-import { bassLine, chordParts, chordSteps, type BassNote } from "./bass-lines";
-import { drumBar } from "./drummer";
+import { bassLine, chordParts, chordSteps, type BassNote } from "./bass/bass-lines";
+import { drumBar } from "./drums/drummer";
 import {
   shapeVelocity,
   swingBeat,
@@ -22,10 +22,10 @@ import {
   walkingLine,
   type Form,
 } from "./players";
-import { recordedBar, recordedFillAt, type RecordedGroove } from "./recorded";
-import { compBar, type RecordedComp } from "./recorded-comp";
-import { findPhrase, type BassPhrases } from "./walking-phrases";
-import { voiceFor } from "./voicing";
+import { recordedBar, recordedFillAt, type RecordedGroove } from "./drums/recorded";
+import { compBar, type RecordedComp } from "./comping/recorded-comp";
+import { findPhrase, type BassPhrases } from "./bass/walking-phrases";
+import { voiceFor } from "./comping/voicing";
 
 /**
  * The arranger: one bar of a band (drums, bass, comping) as performed events. It turns a groove, a

@@ -1,6 +1,6 @@
 /**
  * Written melodies for tuning and testing the rhythm, meter and bar-line reader
- * (packages/sdk/src/song/rhythm.ts). The reader sees only note times, so what matters here is that each
+ * (packages/sdk/src/song/rhythm/rhythm.ts). The reader sees only note times, so what matters here is that each
  * tune's notation (meter, pickup, rhythm values, bar lines) is what a musician would really write.
  *
  * About forty are traditional or public-domain melodies (folk songs, carols, hymns, fiddle tunes,

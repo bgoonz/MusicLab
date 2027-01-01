@@ -1,7 +1,7 @@
 /**
  * Text people gave us, inside a prompt. A remixed community tool's code, a pasted transcript or the words in a
  * picture can come from someone else, so every prompt says which text to follow and which is only material
- * (docs/features/ai-material-rule.md). This lowers the risk that such text steers a build; it doesn't remove
+ * (docs/features/app/ai-material-rule.md). This lowers the risk that such text steers a build; it doesn't remove
  * it. The real protection is the sandbox a tool runs in and the Worker's own checks.
  */
 

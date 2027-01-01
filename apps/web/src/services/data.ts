@@ -9,16 +9,16 @@ import {
   type MemoryRecord,
   type UserSettings,
 } from "@practice-lab/protocol";
-import { toDateKey, type CalendarWeek } from "./practice/calendar";
+import { toDateKey, type CalendarWeek } from "./practice/calendar/calendar";
 import { unpublishTool, type CommunityRepository } from "./community/community";
 import { downloadBlob } from "./files/download";
 import type { ExcerptRecord } from "./lessons/excerpts";
 import type { LessonRecord, LessonRepository } from "./lessons/lessons";
 import type { MemoryFileStore, MemoryRepository } from "./tools/memory";
 import type { ProgressRepository } from "./tools/progress";
-import { needConnection } from "./queued-write";
+import { needConnection } from "./firestore/queued-write";
 import type { RecordRepository } from "./records";
-import type { RoutineRecord, SessionRecord } from "./practice/routines";
+import type { RoutineRecord, SessionRecord } from "./practice/routines/routines";
 import type { ScoreRecord } from "./lessons/scores";
 import {
   cleanSetupName,

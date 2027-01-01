@@ -191,7 +191,7 @@ export function useBetaShown(name: BetaFeature): boolean {
 
 /**
  * True when AI features are hidden everywhere: the musician turned AI off in Settings, or this is the
- * iOS or Android app, which leaves AI out altogether (Bryan, 6 December 2026; docs/plans/capacitor-app.md).
+ * iOS or Android app, which leaves AI out altogether (Bryan, 6 December 2026; docs/plans/phone-apps/capacitor-app.md).
  */
 export function useAiOff(): boolean {
   const off = useUserSettings().settings.aiOff;

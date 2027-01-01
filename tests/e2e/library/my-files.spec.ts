@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { status, toolFrame } from "../helpers";
 
 /**
- * My files on the website (docs/plans/my-files.md). Playwright can't answer Chrome's folder picker, so the
+ * My files on the website (docs/plans/product/my-files.md). Playwright can't answer Chrome's folder picker, so the
  * page's `showDirectoryPicker` hands back a folder in the browser's private storage instead: a real
  * FileSystemDirectoryHandle, written and read with the same calls as a folder on disk.
  */

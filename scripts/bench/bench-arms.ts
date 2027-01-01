@@ -1,4 +1,4 @@
-// The savings benchmark's arms (docs/proposals/ai-call-savings.md): today's live settings beside cheaper
+// The savings benchmark's arms (docs/proposals/ai-and-money/ai-call-savings.md): today's live settings beside cheaper
 // or faster ones, each a model, an effort, a brief model and a few prompt treatments. Every treatment is
 // applied here, to the sources and calls the benchmark hands the generator, so the live builder is untouched.
 import {

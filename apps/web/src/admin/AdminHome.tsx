@@ -15,9 +15,9 @@ import { useServices } from "../app/services";
 import { classes } from "../app/interaction/classes";
 import { SANDBOX_ORIGIN } from "../config";
 import { timeAgo } from "../library/export/files";
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import type { Counter } from "../services/analytics/analytics";
-import { FREE_API } from "../services/ai/generation";
+import { FREE_API } from "../services/ai/builds/generation";
 import { workerFetch } from "../services/worker-request";
 import { Badge, Button, Card, Notice } from "../ui";
 import { logAdminAction } from "./audit-log";
@@ -462,7 +462,7 @@ export function WelcomeEmailCard({
       <h2 id="welcome-email-title">Welcome email</h2>
       <p className={c("muted small")}>
         {!stats.configured
-          ? "Not set up yet: needs the RESEND_API_KEY and WELCOME_REPLY_TO secrets on the Worker (docs/features/welcome-email.md). Nothing is sent until then."
+          ? "Not set up yet: needs the RESEND_API_KEY and WELCOME_REPLY_TO secrets on the Worker (docs/features/app/welcome-email.md). Nothing is sent until then."
           : enabled
             ? `On. Each new account gets one email; at most ${stats.dailyMax} a day.`
             : "Off. New accounts get no welcome email."}

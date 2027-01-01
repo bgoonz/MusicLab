@@ -33,7 +33,7 @@ import {
   type TakeStore,
 } from "../../services/recordings/tool-takes";
 import { headphoneDelayNow } from "../looper/looper";
-import { recordingTypes } from "../media/media-recorder";
+import { recordingTypes } from "../media/recording/media-recorder";
 import { transcribeBlob } from "../transcription/transcribe";
 
 /**

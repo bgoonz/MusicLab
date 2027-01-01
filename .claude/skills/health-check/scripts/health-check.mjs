@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The health check's own facts, the ones that need no sign-in (docs/features/health-check.md):
+ * The health check's own facts, the ones that need no sign-in (docs/features/operations/health-check.md):
  * the three live deploy markers against `main`, the newest golden-path report, public addresses that
  * should answer, and the paid OpenRouter key's limit and expiry as the Worker has them.
  *
@@ -8,7 +8,7 @@
  *   node .claude/skills/health-check/scripts/health-check.mjs --json   # the same, as JSON
  *
  * It only reads: GET requests to public addresses and local git. It judges nothing: the thresholds
- * live in docs/features/health-check.md only, and the skill compares these numbers with them.
+ * live in docs/features/operations/health-check.md only, and the skill compares these numbers with them.
  * It never reads .env, apps/web/.env.local or apps/worker/.dev.vars.
  */
 import { execFileSync } from "node:child_process";

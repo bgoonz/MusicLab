@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useNavigate } from "react-router";
 import { classes } from "../../app/interaction/classes";
 import { usePageMeta } from "../../app/page-meta";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { t } from "../../i18n";
 import { Notice, PageHeader } from "../../ui";
 import { LoadingStatus } from "../../ui/LoadingStatus";

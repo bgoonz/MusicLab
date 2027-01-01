@@ -133,7 +133,7 @@ Superseded 6 December lines, removed when the handoff was trimmed:
 
 ### 4 December 2026 · Bryan / Mac, T3 (reusability audit)
 
-- Read-only pass. Wrote [plans/reusability-audit.md](../plans/reusability-audit.md) and linked it from
+- Read-only pass. Wrote [plans/reusability-audit.md](../plans/code/reusability-audit.md) and linked it from
   the docs index, the architecture index, and open task 20. No code changes: the looper, takes,
   fretboard, Worker, workshop, and practice page were already being edited. Nothing deployed.
 
@@ -155,7 +155,7 @@ Superseded 6 December lines, removed when the handoff was trimmed:
 
 ### 4 December 2026 · Bryan / Mac, T3 (browser DAW research)
 
-- Wrote [docs/proposals/browser-daw.md](../../proposals/browser-daw.md): open-source browser DAWs, which
+- Wrote [docs/proposals/browser-daw.md](../../proposals/tools/browser-daw.md): open-source browser DAWs, which
   licences allow commercial use, and a recommendation to keep a host timeline on the saved audio
   library instead of embedding openDAW or any other DAW. Linked from the proposals index and from
   media item 3. Nothing built, committed, or deployed.
@@ -353,7 +353,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - Added the owner's Reddit Ads dashboard to Services and tools and to Deployment health
   (`apps/web/src/admin/services.ts`, `AdminPage.tsx`). Account `k4qec00ld4x1`, business
-  `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`. The same link is in the [exposure plan](../plans/exposure-plan.md#reddit-ads-account)
+  `7c8a9d42-e4a4-4dbe-9a4f-db95a4361544`. The same link is in the [exposure plan](../plans/reaching-musicians/exposure-plan.md#reddit-ads-account)
   and the roadmap's services note. The link does not approve spend.
 - Checks: `services.test.ts` passed (2 tests). The admin page was not opened in a browser (it needs a staff
   sign-in).
@@ -768,7 +768,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 - Checks: typecheck, 507 app unit and 77 Worker tests. Playwright: 195 passed in the main run, two
   Firebase-dependent tests passed with synthetic config, and a YouTube test passed on its isolated
   rerun. Two tests were skipped. Live Lighthouse and real-device checks remain. See the
-  [measurement details](../plans/mobile-performance-follow-up.md#follow-up-for-the-homepage-and-firestore).
+  [measurement details](../plans/website/mobile-performance-follow-up.md#follow-up-for-the-homepage-and-firestore).
 
 ### 3 December 2026 · Bryan / Mac, desktop app (architecture docs, task 28)
 
@@ -820,8 +820,8 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (mobile app plan)
 
-- Research and plan only, at the person's request (no code): [mobile app plan](../plans/mobile-app.md) and
-  [research notes](../plans/mobile-app-research.md); roadmap phase 23; docs index row; open task 13.
+- Research and plan only, at the person's request (no code): [mobile app plan](../plans/phone-apps/mobile-app.md) and
+  [research notes](../plans/phone-apps/mobile-app-research.md); roadmap phase 23; docs index row; open task 13.
 - Recommends Capacitor for iOS and Android over a React Native rewrite (the person suggested React Native for
   Android; tools need a web view either way). Main store risk: Apple froze AI app builders under 2.5.2 in March
   2026; the plan builds around 4.7 (HTML5 mini apps: filter, report, block, age labels, index with universal
@@ -834,7 +834,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (tuner leftovers)
 
-- Finished section 5 of the [listening proposal](../../proposals/sdk-listening-and-analysis.md) on branch
+- Finished section 5 of the [listening proposal](../../proposals/sdk/sdk-listening-and-analysis.md) on branch
   **`claude/tuner-leftovers-a84df4`** (`e5e5693`), **not merged, pushed or deployed**:
   `<lab-tuner history>` (a strip of the last 4 s of cents, `history="8"` for more, screen-reader summary
   once a second; Tuner & Long Tones uses `history="6"`) and `lab.tuning.set(options)` / `.current`:
@@ -907,7 +907,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, desktop app (mobile performance session, own worktree)
 
-- **The [mobile plan](../plans/mobile-performance-follow-up.md)'s code**, on branch `claude/mobile-performance-12aa5f`
+- **The [mobile plan](../plans/website/mobile-performance-follow-up.md)'s code**, on branch `claude/mobile-performance-12aa5f`
   (one commit; not merged, pushed or deployed). Numbers and method are in the plan's new results section.
 - Reproduced the hero problem on a throttled production build: on phones `getAuth()` loads Google's
   sign-in iframe before Auth reports who's signed in, and `ServicesProvider` rendered nothing, so the
@@ -951,7 +951,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 - Asked to find work that needs no human and take it up or delegate it. Started two sessions in their own
   worktrees (branches, not merged into `main`): **templates** (group D, tasks 16–22) and **mobile performance**
-  (the code in [the mobile plan](../plans/mobile-performance-follow-up.md)). Their In flight lines stay until they finish.
+  (the code in [the mobile plan](../plans/website/mobile-performance-follow-up.md)). Their In flight lines stay until they finish.
 - **Group E, hardening, done here** (committed with this entry): `wrangler` pinned at 4.170.0; a report-only
   CSP in `firebase.json` with `apps/web/hosting-csp.test.ts`; no high `npm audit` advisories left
   (`overrides` for `@grpc/grpc-js` 1.14.7, `tar` 8, `ws` 8.23; 14 moderate remain in `firebase-tools`).
@@ -1024,14 +1024,14 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (mobile PageSpeed analysis)
 
-- Added the [mobile performance plan](../plans/mobile-performance-follow-up.md) after comparing the supplied audit
+- Added the [mobile performance plan](../plans/website/mobile-performance-follow-up.md) after comparing the supplied audit
   with a fresh run on `f7f75a5`. The repeat scored 62 with 7.3 s LCP, 490 ms TBT and zero CLS.
   Both runs had no field data. The hero's startup behavior still needs a trace. Plan only, saved locally.
 
 ### 3 December 2026 · Bryan / Mac, desktop app (Apple UX research session: page help built and merged)
 
 - **Page help** (the credits-only "Ask about this page" chat behind each ?) built per
-  [page-help-chat.md](../../plans/page-help-chat.md) (decisions accepted by the person): commit `59bda80`,
+  [page-help-chat.md](../../plans/product/page-help-chat.md) (decisions accepted by the person): commit `59bda80`,
   **merged into `main` at `4a45e06`**, then **pushed and deployed** at the person's request: Worker first
   (version `9cff228f`; the Worker line in current state then recorded `e111f211`), then the site
   (`/deploy-meta.json` reads `4a45e06`, its bundle calls `/free/help`). Pushed only up to `4a45e06`; group C's
@@ -1049,7 +1049,7 @@ Newest first. One entry per session: date, label, what changed, commits, deploye
 
 ### 3 December 2026 · Bryan / Mac, Codex desktop (exposure research)
 
-- This docs commit expands the growth proposal and adds a linked [90-day exposure plan](../plans/exposure-plan.md)
+- This docs commit expands the growth proposal and adds a linked [90-day exposure plan](../plans/reaching-musicians/exposure-plan.md)
   with a Search pilot, creative, success and pause criteria, organic search, teacher and creator outreach,
   and [78 research sources](../research/exposure-research.md). The campaign remains proposed.
 - Verified eight live practice destinations and the tagged URL on site build `f7f75a5`, plus the 50-entry

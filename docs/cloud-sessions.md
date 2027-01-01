@@ -2,7 +2,7 @@
 
 For Claude sessions that run on Claude's machines instead of the Mac, and for the chat on the Mac that
 lands their work. Why it is set up this way, and Bryan's one-time steps:
-[the proposal](proposals/cloud-sessions.md).
+[the proposal](proposals/operations/cloud-sessions.md).
 
 ## Which work goes where
 
@@ -50,7 +50,7 @@ If `git push` is refused by the permission rules, stop and say so. Don't look fo
 ## Browser tests on GitHub
 
 Every push of a `claude/...` branch runs the browser specs its changes reach. Wait for the answer in the background with
-`node scripts/checks/github-browser.mjs answer`. It names what it left for the Mac; say so in your report, and never call that
+`node scripts/checks/github/github-browser.mjs answer`. It names what it left for the Mac; say so in your report, and never call that
 "all passed". A branch made on the Mac gets this once it is pushed. A push publishes the work, so an unfixed
 security hole stays on the Mac.
 

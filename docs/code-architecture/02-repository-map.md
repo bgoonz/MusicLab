@@ -227,4 +227,4 @@ Several of those files are two or more older tools behind one mode switch. The A
 | `golden-path.ts` | `golden-path` | The live daily-five pages, after a deploy |
 | `social-images.ts`, `card-thumbs.ts`, `template-images.ts` | `social-images`, `card-thumbs` | Icons, the home image, template cards |
 
-Sound sources, licences and how to rebuild them are in [band sound](../features/band-sound.md).
+Sound sources, licences and how to rebuild them are in [band sound](../features/tools/band-sound.md).

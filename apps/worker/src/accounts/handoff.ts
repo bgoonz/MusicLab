@@ -6,7 +6,7 @@ import type { VerifyToken } from "./auth";
 import type { D1Database } from "../ai/store";
 
 /**
- * Sign-in links from the app to the website (docs/plans/app-to-web-sign-in.md, Bryan, 16 December 2026).
+ * Sign-in links from the app to the website (docs/plans/phone-apps/app-to-web-sign-in.md, Bryan, 16 December 2026).
  *
  *   POST /handoff/create  (the app, Bearer ID token)  → { code }        a one-time code, 60 seconds
  *   POST /handoff/redeem  (the website, { code })     → { customToken } a Firebase custom token for its uid

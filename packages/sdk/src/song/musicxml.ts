@@ -1,7 +1,7 @@
 import { dynamicsOf, WRITER } from "../score/sheet-loudness";
-import { keyFifths, speller } from "./chart-music";
+import { keyFifths, speller } from "./chart/chart-music";
 import { scoreInstrument } from "./instruments";
-import { pieces, type Piece } from "./notation-pieces";
+import { pieces, type Piece } from "./rhythm/notation-pieces";
 import {
   TICKS,
   barTicks,

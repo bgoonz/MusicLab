@@ -14,7 +14,7 @@ import {
   type CloudReason,
   type CloudService,
   type Place,
-} from "./cloud-service";
+} from "./clouds/cloud-service";
 import {
   newRecord,
   type LocalCopy,
@@ -23,7 +23,7 @@ import {
 } from "./sync-index";
 
 /**
- * Keeps My files on this device and the musician's cloud folder in step (docs/plans/my-files-sync.md). A
+ * Keeps My files on this device and the musician's cloud folder in step (docs/plans/product/my-files-sync.md). A
  * round looks at the folder, asks the service what changed, sends what is waiting, then downloads small new
  * files. It works from the records (sync-index.ts), never from a list of jobs, so a round cut off anywhere
  * is simply done again. What must stay true:

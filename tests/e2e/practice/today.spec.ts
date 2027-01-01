@@ -445,7 +445,7 @@ test("a three-tool routine from home takes seven presses, Start included", async
       picker.getByRole("checkbox", { name, exact: true }),
       "check",
     );
-  // The Undo message's own status lines are in an open dialog too, empty (app/interaction/cover.ts).
+  // The Undo message's own status lines are in an open dialog too, empty (app/interaction/dialogs/cover.ts).
   await expect(picker.getByRole("status").filter({ hasText: /./ })).toHaveText(
     "3 tools ticked",
   );

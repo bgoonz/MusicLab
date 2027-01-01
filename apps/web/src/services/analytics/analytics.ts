@@ -1,7 +1,7 @@
 import { afterStartup } from "../after-startup";
-import type { CommunityRest } from "../firestore-rest";
+import type { CommunityRest } from "../firestore/firestore-rest";
 import { practiceDay } from "./practice-days";
-import { addToCounters } from "../public-docs";
+import { addToCounters } from "../firestore/public-docs";
 
 /**
  * Privacy-friendly product analytics: a handful of counters per day (analytics/{YYYY-MM-DD}),
@@ -29,7 +29,7 @@ export const COUNTERS = {
   gen_started: 20,
   gen_completed: 20,
   gen_failed: 20,
-  // Saved and running with no errors, or stopped before that (workshop/delivery.ts).
+  // Saved and running with no errors, or stopped before that (workshop/build/delivery.ts).
   gen_delivered: 20,
   gen_delivery_failed: 20,
   gen_ms: 3_600_000,

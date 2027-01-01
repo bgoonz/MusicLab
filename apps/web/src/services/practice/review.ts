@@ -5,7 +5,7 @@ import {
   sourceKey,
   type DrillSource,
   type SessionRecord,
-} from "./routines";
+} from "./routines/routines";
 
 /**
  * Spaced repetition for lab.review (FSRS, the scheduler Anki uses), worked out from the practice

@@ -92,7 +92,7 @@
   setTimeout(done, 8000);
   if (location.hash || !document.head.moveBefore) return app();
 
-  /** The settings in the address (a shared link), as tool/settings-link.ts reads them; the app checks this. */
+  /** The settings in the address (a shared link), as tool/settings/settings-link.ts reads them; the app checks this. */
   var settings = null;
   try {
     var param = new URLSearchParams(location.search).get("settings");

@@ -1,4 +1,4 @@
-import { FREE_API } from "../ai/generation";
+import { FREE_API } from "../ai/builds/generation";
 import type { OrderAnswer } from "./checkout-measurement";
 import { workerFetch } from "../worker-request";
 

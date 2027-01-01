@@ -184,7 +184,7 @@ describe("buying and spending credits", () => {
     });
     expect(await ledger.setAsideMicro("a", Date.now())).toBe(2_500_000);
     expect((await ledger.balance("a")).balanceMicro).toBe(1_000_000);
-    // The owner refunds the payment in Stripe, as the steps in docs/features/credits.md say.
+    // The owner refunds the payment in Stripe, as the steps in docs/features/app/credits.md say.
     const refund = {
       id: "evt_hand",
       type: "charge.refunded",

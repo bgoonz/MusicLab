@@ -43,4 +43,4 @@ This folder explains how the code is organised. These explain what the product p
 - [packages/sdk/REFERENCE.md](../../packages/sdk/REFERENCE.md) — the complete `lab` API, for people and for the AI
 - [templates/README.md](../../templates/README.md) — what each starter tool shows
 - [apps/mobile/README.md](../../apps/mobile/README.md) — how to build and run the phone projects
-- [docs/features/credits.md](../features/credits.md) — the credit ledger, packs and the two OpenRouter keys
+- [docs/features/app/credits.md](../features/app/credits.md) — the credit ledger, packs and the two OpenRouter keys

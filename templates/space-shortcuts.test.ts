@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 /**
  * Space in tools that handle it themselves (template polish, 15 December 2026): held down it acts once,
  * and on a focused control, a <summary> included, it is left to that control, as the SDK's own Space
- * shortcut does (packages/sdk/src/ui/keys.ts). Each template's keydown listener is cut out of the file and
+ * shortcut does (packages/sdk/src/ui/keys/keys.ts). Each template's keydown listener is cut out of the file and
  * run with stand-ins for what it reads.
  */
 function listener(

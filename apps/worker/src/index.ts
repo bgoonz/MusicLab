@@ -54,7 +54,7 @@ interface Env {
   OPENROUTER_API_KEY?: string;
   /** OpenRouter key for requests paid with credits (optional; without it they use OPENROUTER_API_KEY). */
   OPENROUTER_PAID_KEY?: string;
-  /** Anthropic API key for the monthly pool of free builds (docs/plans/monthly-build-pool.md); used only with POOL_LIVE. */
+  /** Anthropic API key for the monthly pool of free builds (docs/plans/ai-and-money/monthly-build-pool.md); used only with POOL_LIVE. */
   CLAUDE_API_KEY?: string;
   /** Optional OpenRouter management key, to read the account's remaining credit. */
   OPENROUTER_MANAGEMENT_KEY?: string;
@@ -72,9 +72,9 @@ interface Env {
   /** Song Studio notes: MuScriptor's address (a var in wrangler.toml); its tickets' key comes from STEMS_SECRET. */
   NOTES_URL?: string;
   NOTES_PARTS?: string;
-  /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/admin-alerts.md). */
+  /** Optional Cloudflare Email Routing binding for the daily alert, with ALERT_TO and ALERT_FROM (docs/features/operations/admin-alerts.md). */
   ALERT_EMAIL?: SendEmail;
-  /** Resend API key and the reply-to address for the welcome email (docs/features/welcome-email.md). */
+  /** Resend API key and the reply-to address for the welcome email (docs/features/app/welcome-email.md). */
   RESEND_API_KEY?: string;
   WELCOME_REPLY_TO?: string;
   /** A service-account JSON key, for sign-in links from the app (handoff.ts). Used only with SIGN_IN_HANDOFF "true". */

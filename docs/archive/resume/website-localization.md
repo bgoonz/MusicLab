@@ -10,7 +10,7 @@ worktree: none (removed 16 Dec)
 
 ## Goal
 
-Every musician-facing page shows in Spanish, Portuguese (Brazil), French, German or Japanese when the browser or Settings › Appearance › Language asks for it, including the pre-rendered public pages (Firebase Hosting i18n), merged and live. Plan, rules and glossary: [docs/plans/i18n.md](../../plans/i18n.md).
+Every musician-facing page shows in Spanish, Portuguese (Brazil), French, German or Japanese when the browser or Settings › Appearance › Language asks for it, including the pre-rendered public pages (Firebase Hosting i18n), merged and live. Plan, rules and glossary: [docs/plans/i18n.md](../../plans/product/i18n.md).
 
 ## Next
 

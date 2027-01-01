@@ -18,10 +18,10 @@ const tracked = () => git("ls-files").split("\n");
 
 const CODE = /\.(swift|java|kt|ts|tsx|mts|mjs|js|jsx|css|html|py|sh|json|yml|yaml|toml)$/;
 /** Notes of what was, published files (the sounds' licences are part of their fingerprint), and files whose change means more than words (docs/plans/folder-grouping.md). */
-const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/folder-grouping\.md)/;
+const KEEP = /^(docs\/(log|archive)\/|services\/|apps\/worker\/migrations\/|templates\/[^/]+\.html$|apps\/[^/]+\/public\/|scripts\/group-folder|\.claude\/settings|pnpm-lock|docs\/plans\/(code\/)?folder-grouping\.md)/;
 /** Tests about made-up files that happen to have real names. */
 const MADE_UP =
-  /^(scripts\/(checks\/|release\/)?(release-select|e2e-changed|land|land-docs|land-pending|deploy-guard|github-browser|checks|coordination)\.test\.ts|apps\/web\/src\/admin\/(docs\/)?docs\.test\.ts|apps\/web\/src\/admin\/(system\/)?change-log\.test\.ts)$/;
+  /^(scripts\/(checks\/|release\/)?(release-select|e2e-changed|land|land-docs|land-pending|deploy-guard|github-browser|checks|coordination)\.test\.ts|apps\/web\/src\/admin\/(docs\/)?docs\.test\.ts|apps\/web\/src\/admin\/(system\/)?change-log\.test\.ts|apps\/web\/src\/admin\/DevAdminPage\.tsx|tests\/e2e\/(people\/)?admin-docs\.spec\.ts)$/;
 
 /** `KeepScore.module.css` → `KeepScore`: a test, styles and texts go where their file goes. */
 export function stemOf(name) {
@@ -186,12 +186,18 @@ export function patterns(folder, moves, file, text) {
 
 /** The newer main's HANDOFF.md, with the entries only this branch has (not in the main it already holds) first under Latest. */
 export function handoffWith(own, was, now) {
-  const entries = (text) => text.split(/^(?=#{2,3} )/m).filter((part) => part.startsWith("### "));
+  const entries = (text) => text.split(/^(?=#{2,3} )/m).filter((part) => /^(### |## Latest — )/.test(part));
   const title = (entry) => entry.split("\n")[0];
   const known = new Set([...entries(was), ...entries(now)].map(title));
   const mine = entries(own).filter((entry) => !known.has(title(entry)));
-  if (!/^## Latest$/m.test(now)) throw new Error("HANDOFF.md has no line that is just ## Latest");
-  return now.replace(/^## Latest\n+/m, (heading) => heading + mine.map((entry) => `${entry.trimEnd()}\n\n`).join(""));
+  // Newer entries are headings of their own ("## Latest — …"); older ones are ### under "## Latest".
+  const put = (text, kind, at) => {
+    const own = mine.filter((entry) => entry.startsWith(kind)).map((entry) => `${entry.trimEnd()}\n\n`).join("");
+    if (!own) return text;
+    if (!at.test(text)) throw new Error(`HANDOFF.md has no place for its "${kind}" entries`);
+    return text.replace(at, (heading) => (kind === "### " ? heading + own : own + heading));
+  };
+  return put(put(now, "### ", /^## Latest\n+/m), "## Latest — ", /^## Latest\b/m);
 }
 
 /** Says whether changing `file` would ship a part that this branch's commits don't already ship. */
@@ -230,15 +236,6 @@ async function run(command, folder, extra) {
       writeFileSync(file, next);
       changed++;
     }
-    // Links must open everywhere, the log and archive included, whose words stay as they were.
-    for (const file of files.filter((f) => /\.md$/.test(f) && !/^(services\/|docs\/plans\/folder-grouping)/.test(f))) {
-      const text = readFileSync(file, "utf8");
-      const next = text.replace(/\]\((\.\.?\/[^)#\s]+)/g, (all, path) => {
-        const to = moves.get(normalize(join(dirname(file), path)));
-        return to ? `](${dotted(relative(dirname(file), to))}` : all;
-      });
-      if (next !== text) { writeFileSync(file, next); changed++; }
-    }
     console.log(`${changed} files name the new places`);
     return;
   }
@@ -248,7 +245,8 @@ async function run(command, folder, extra) {
   console.log(folder, moves.size, "to move", JSON.stringify(counts));
   if (problems.length) throw new Error(problems.join("\n"));
   for (const name of gone) console.log(`look: ${folder}: ${name} is listed, but its file is gone`);
-  if (command === "check") return;
+  // Nothing left here: grouped already.
+  if (command === "check" || !moves.size) return;
   const mention = mentions(folder, moves);
   const look = [];
   const next = new Map();
@@ -259,11 +257,24 @@ async function run(command, folder, extra) {
     if (!MADE_UP.test(file)) out = lines(out, "code", (l) => (TEST_NAME.test(l) ? l : mention(file, l)));
     if (out !== text) next.set(file, out);
   }
+  // Links must open everywhere, the log and archive included, whose words stay as they were.
+  for (const file of files.filter((f) => /\.md$/.test(f) && !f.startsWith("services/"))) {
+    const text = readFileSync(file, "utf8");
+    const out = text.replace(/(\]\(<?|^\[[^\]]+\]: +<?|(?:href|src)=")(?![\w+.-]+:|#|\/)([^)#\s>"]+)/gm, (all, before, path) => {
+      const abs = normalize(join(dirname(file), path));
+      const slash = abs.endsWith("/") ? "/" : "";
+      const to = moves.get(abs) ?? abs.replace(/\/$/, "");
+      if (abs.startsWith("..") || !existsSync(decodeURI(abs)) || (to === abs && !moves.has(file))) return all;
+      return before + (relative(dirname(moves.get(file) ?? file), to) || ".") + slash;
+    });
+    if (out !== text) next.set(file, out);
+  }
   for (const [where, old, now, missing] of list.edits ?? []) {
     const file = where.split("|").find((f) => existsSync(f));
     if (!file) { look.push(`${where}: has an edit in the list, but the file is gone`); continue; }
     const text = next.get(file) ?? readFileSync(file, "utf8");
-    if (missing && !text.includes(old)) continue;
+    // Done already: this main has the first grouping and this list moves more of the same folder.
+    if (!text.includes(old) && (missing || text.includes(now))) continue;
     if (text.split(old).length !== 2) throw new Error(`${file}: expected once, found ${text.split(old).length - 1}: ${old}`);
     next.set(file, text.replace(old, () => now));
   }

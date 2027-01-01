@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { classes } from "../interaction/classes";
-import { Modal } from "../interaction/Modal";
+import { Modal } from "../interaction/dialogs/Modal";
 import { Button, IconButton } from "../../ui";
 import { useServices } from "../services";
 import { uncheckedBrowser } from "../ai/build-pool";

@@ -6,7 +6,7 @@
 # AND the 1-minute load average is at most 1.5 x the core count (PRACTICE_LAB_HEAVY_MAX_LOAD, the factor;
 # 20 Dec: three suites at once are fine until the load passes that, and at load 400 everything times out).
 # A caller waits here (up to 2 hours, PRACTICE_LAB_HEAVY_MAX_WAIT seconds), then runs. The run sees its slot
-# in PRACTICE_LAB_HEAVY_SLOT, so a browser suite can size itself to the others (scripts/checks/e2e-workers.mjs).
+# in PRACTICE_LAB_HEAVY_SLOT, so a browser suite can size itself to the others (scripts/checks/browser/e2e-workers.mjs).
 #   scripts/heavy.sh pnpm exec playwright test
 #   scripts/heavy.sh node scripts/deploy.mjs app --who "..."
 # Slot 1 is the old single lock file, so a worktree still on the one-slot heavy.sh shares it with this one.
@@ -14,7 +14,7 @@
 # Without this, a heavy.sh inside a heavy.sh waits on its own parent.
 if [ "$PRACTICE_LAB_HEAVY_HELD" = 1 ]; then exec "$@"; fi
 export PRACTICE_LAB_HEAVY_HELD=1
-# Windows (Git Bash) has no lockf, memory_pressure or load average: scripts/lockf.mjs holds the lock, Node reads
+# Windows (Git Bash) has no lockf, memory_pressure or load average: scripts/machine/lockf.mjs holds the lock, Node reads
 # the free memory, and the load isn't checked.
 here=$(dirname "$0")
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) windows=1 ;; *) windows= ;; esac
@@ -58,7 +58,7 @@ release_going() {
 
 slot_file() {
   dir=${PRACTICE_LAB_HEAVY_DIR:-/tmp}
-  # Windows: one folder whatever TEMP is in this shell (heavyDir in scripts/lockf.mjs).
+  # Windows: one folder whatever TEMP is in this shell (heavyDir in scripts/machine/lockf.mjs).
   if [ -n "$windows" ] && [ -z "$PRACTICE_LAB_HEAVY_DIR" ] && [ -n "$LOCALAPPDATA" ]; then
     dir="$(cygpath -m "$LOCALAPPDATA")/Temp"
   fi
@@ -84,7 +84,7 @@ case " $* " in
 esac
 queued=$(date +%s)
 candidate=$(git rev-parse HEAD 2>/dev/null)
-metrics="$here/workflow-metrics.mjs"
+metrics="$here/machine/workflow-metrics.mjs"
 waited=0
 said=
 said_at=-60
@@ -116,7 +116,7 @@ while :; do
     lock=$(slot_file "$i")
     start=$(date +%s)
     if [ -n "$windows" ]; then
-      PRACTICE_LAB_HEAVY_SLOT=$i node "$here/lockf.mjs" -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
+      PRACTICE_LAB_HEAVY_SLOT=$i node "$here/machine/lockf.mjs" -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"
       code=$?
     else
       PRACTICE_LAB_HEAVY_SLOT=$i lockf -k -s -t 0 "$lock" sh -c 'touch "$0"; exec "$@"' "$MARK" "$@"

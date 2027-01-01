@@ -12,7 +12,7 @@ import {
   separationOf,
   stemFile,
   type StemSet,
-} from "../stems";
+} from "../stems/stems";
 import type { Work } from "./song-work";
 
 /**

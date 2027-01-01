@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Tools that tap with Space must leave Space alone while stopped, so the app's own shortcut (Space
- * presses Start, packages/sdk/src/ui/keys.ts, which skips a key a tool already handled) still works.
+ * presses Start, packages/sdk/src/ui/keys/keys.ts, which skips a key a tool already handled) still works.
  * Each template's keydown listener is cut out of the file and run with stand-ins for what it reads.
  */
 function listener(file: string, scope: Record<string, unknown>) {

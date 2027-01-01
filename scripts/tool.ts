@@ -1,6 +1,6 @@
 /**
  * Edit the owner's (staff) tools from a Claude Code session without AI credits: pull a tool's file,
- * change it by hand, push it back as a new version. How to use it: docs/features/edit-tools-with-claude-code.md.
+ * change it by hand, push it back as a new version. How to use it: docs/features/operations/edit-tools-with-claude-code.md.
  *
  *   npm run tool -- list
  *   npm run tool -- pull <tool id, or part of its id or title>

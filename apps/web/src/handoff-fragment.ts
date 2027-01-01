@@ -1,7 +1,7 @@
 import { IS_NATIVE } from "./platform";
 
 /**
- * Sign-in links from the app (docs/plans/app-to-web-sign-in.md): the app opens the website with a
+ * Sign-in links from the app (docs/plans/phone-apps/app-to-web-sign-in.md): the app opens the website with a
  * one-time code in the address's fragment, `#handoff=<code>`. This module is the first import of
  * main.tsx, so it runs before anything else on the page (analytics included): it takes the code into
  * memory and removes it from the address, so it never shows in history, a copied link or a report.

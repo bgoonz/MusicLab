@@ -14,7 +14,7 @@ export interface CreditPack {
   id: string;
   /** What the musician pays, in US cents, including applicable tax. */
   priceCents: number;
-  /** Credit added, in millionths of a dollar of model cost (see docs/features/credits.md). */
+  /** Credit added, in millionths of a dollar of model cost (see docs/features/app/credits.md). */
   creditMicro: number;
 }
 

@@ -593,7 +593,7 @@ test.describe("the app's own build", () => {
       expect(code, text).not.toContain(text);
   });
 
-  // M-6: a file crosses the bridge in pieces, never as one message. Since My files (docs/plans/my-files.md)
+  // M-6: a file crosses the bridge in pieces, never as one message. Since My files (docs/plans/product/my-files.md)
   // it goes into the app's own folder, Backups, and the toast offers Share and Show.
   test("Export my data goes into My files in pieces, and the toast opens it", async ({
     page,
@@ -748,7 +748,7 @@ test.describe("the app's own build", () => {
       }
     });
 
-  // My files with Google Drive or Dropbox needs an account (docs/plans/my-files-sync.md, step 3): a guest's My files
+  // My files with Google Drive or Dropbox needs an account (docs/plans/product/my-files-sync.md, step 3): a guest's My files
   // is as it was, and neither the Worker nor the phone is asked anything.
   test("a guest's My files says nothing of Google Drive or Dropbox", async ({
     page,

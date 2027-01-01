@@ -42,7 +42,7 @@ vi.mock("react-router", async (original) => ({
   useNavigate: () => () => {},
 }));
 
-import { emptyWeek, type CalendarWeek } from "../services/practice/calendar";
+import { emptyWeek, type CalendarWeek } from "../services/practice/calendar/calendar";
 import { openRequest } from "../services/ai/open-request";
 import { PlannerChat } from "./PlannerChat";
 

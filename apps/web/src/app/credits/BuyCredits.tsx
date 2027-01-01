@@ -12,7 +12,7 @@ import {
 import { checkoutMeasurement } from "./checkout-measurement-deps";
 import { Button } from "../../ui";
 import { count, estimatedBuilds, money } from "./credit-math";
-import { keepForPayment } from "../../workshop/typed-request";
+import { keepForPayment } from "../../workshop/request/typed-request";
 import { useServices } from "../services";
 import { useResetOnReturn } from "../interaction/action";
 import { t } from "../../i18n";

@@ -1,7 +1,7 @@
 /**
  * What one large picture costs a Worker in processor time, in Cloudflare's local runtime (Linux only, about 20 s):
  *   npx tsx tests/bench/lesson-pictures/worker-cost/measure.ts
- * The time Linux counts for the runtime's process, as docs/features/feedback-pictures.md measured it. The runtime's own
+ * The time Linux counts for the runtime's process, as docs/features/app/feedback-pictures.md measured it. The runtime's own
  * work is in it, so compare the lines with each other and with the feedback form's, not with Cloudflare's limit.
  */
 import { spawn } from "node:child_process";

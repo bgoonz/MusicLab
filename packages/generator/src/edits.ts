@@ -1,5 +1,5 @@
 /**
- * Edits instead of whole files (step 4 of docs/plans/ai-build-cost-and-speed.md; built 11 December, on
+ * Edits instead of whole files (step 4 of docs/plans/ai-and-money/ai-build-cost-and-speed.md; built 11 December, on
  * since run 3 that day: 8 of 8 changes applied as edits first time, 2.8 s instead of 44 s, 57% cheaper). A change or fix rewrites the whole tool today, 7,000 to
  * 12,000 tokens for a one-line change, and takes as long as a new build. With edits on, the model returns
  * only the parts that change, as "find this exact text, replace it with this" blocks, and the server

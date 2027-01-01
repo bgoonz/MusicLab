@@ -28,7 +28,8 @@ if (
 ) {
   const dir = join(import.meta.dirname, "..", "docs", "plans");
   const filter = (process.argv[2] ?? "").toLowerCase();
-  for (const file of readdirSync(dir)
+  for (const file of readdirSync(dir, { recursive: true })
+    .map((f) => f.replaceAll("\\", "/"))
     .filter((f) => f.endsWith(".md") && f !== "README.md")
     .sort()) {
     const { title, status } = planStatus(readFileSync(join(dir, file), "utf8"));

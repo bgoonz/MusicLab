@@ -11,7 +11,7 @@
   ],
   "sandboxOrigin": "https://practice-lab-sandbox.pages.dev",
   "offlineSandboxOrigins": {
-    "$comment": "The copy of the sandbox inside the phone apps (docs/plans/mobile-offline.md). The native code answers these itself; they never reach the network.",
+    "$comment": "The copy of the sandbox inside the phone apps (docs/plans/phone-apps/mobile-offline.md). The native code answers these itself; they never reach the network.",
     "ios": "plsandbox://sandbox",
     "android": "https://offline-sandbox.practicelabmusic.com"
   },

@@ -6,7 +6,7 @@ import {
   silentWav,
   SOUND_TAIL_MS,
 } from "./remote";
-import { printed } from "../ui/keys-overlay";
+import { printed } from "../ui/keys/keys-overlay";
 
 /** A browser tab with a tool: the clock, the media session, the silent loop and the Start/Stop button. */
 function browser(

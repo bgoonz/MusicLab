@@ -11,10 +11,10 @@
 //   node scripts/checks.mjs plan [--base <rev>] [--full]   print the release's browser plan, run nothing
 //   node scripts/checks.mjs list [<rev>]   what passed or failed on a commit (default HEAD)
 //   --force                                run even if it already passed
-// A browser run that fails reruns only its failed tests, one worker at a time (scripts/checks/e2e-rerun.mjs): it
+// A browser run that fails reruns only its failed tests, one worker at a time (scripts/checks/browser/e2e-rerun.mjs): it
 // passes when each passes alone, and the result and the log list them as flaky under load.
 // Tests that skipped only because the test app has no Worker address (the hosted Song Studio and feedback tests) then run by
-// themselves with a stand-in one, and there a skip fails the check (scripts/checks/e2e-hosted.mjs).
+// themselves with a stand-in one, and there a skip fails the check (scripts/checks/browser/e2e-hosted.mjs).
 // A result is recorded only when the worktree is clean (no uncommitted or untracked files), since only
 // then does it belong to the commit. Browser suites are recorded the same way when run through `run`.
 import { spawn, spawnSync } from "node:child_process";
@@ -32,15 +32,15 @@ import { tmpdir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { git, sharedDir, topLevel } from "./shared-dir.mjs";
+import { git, sharedDir, topLevel } from "./machine/shared-dir.mjs";
 import { describePlan, releasePlan } from "./checks/release-select.mjs";
-import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./checks/e2e-rerun.mjs";
-import { HOSTED_API, SETTING, hostedTests, notRun } from "./checks/e2e-hosted.mjs";
+import { RERUN_ARGS, rerunPlan, rerunVerdict } from "./checks/browser/e2e-rerun.mjs";
+import { HOSTED_API, SETTING, hostedTests, notRun } from "./checks/browser/e2e-hosted.mjs";
 import { readSpecs } from "./checks/spec-files.mjs";
-import { LIGHT_RUNS, parseWorkers, waitForRoom } from "./checks/e2e-workers.mjs";
+import { LIGHT_RUNS, parseWorkers, waitForRoom } from "./checks/browser/e2e-workers.mjs";
 import { acquireLock, describeLock, releaseLock } from "./release/deploy-guard.mjs";
-import { lockCommand } from "./lockf.mjs";
-import { shellScript, useReleaseTools } from "./windows.mjs";
+import { lockCommand } from "./machine/lockf.mjs";
+import { shellScript, useReleaseTools } from "./machine/windows.mjs";
 
 /**
  * @typedef {{ name: string, key?: string, ok: boolean, commit: string, at: string, command: string, seconds: number, baseline?: string, specs?: string[], flaky?: string[] }} CheckResult
@@ -207,7 +207,7 @@ const readJson = (file) => {
 };
 
 /**
- * A browser suite, then its failures alone (scripts/checks/e2e-rerun.mjs). Playwright writes its JSON report and
+ * A browser suite, then its failures alone (scripts/checks/browser/e2e-rerun.mjs). Playwright writes its JSON report and
  * last-run file to a folder of this run's own.
  * @returns {Promise<{ ok: boolean, flaky?: string[] }>}
  */
@@ -259,7 +259,7 @@ export async function browserStages(root, check, light) {
   if (!suite.ok) return { ok: false };
   const { tests, args, why } = hostedTests(suite.report, readSpecs(root));
   if (why) {
-    console.log(`\nchecks: ${check.name} FAILED: ${why} (scripts/checks/e2e-hosted.mjs).`);
+    console.log(`\nchecks: ${check.name} FAILED: ${why} (scripts/checks/browser/e2e-hosted.mjs).`);
     return { ok: false };
   }
   if (!tests.length) return { ok: true, flaky: suite.flaky };
@@ -405,7 +405,7 @@ async function main(argv, cwd) {
     // Decided after the standard checks, so the browser stage sees the same plan a moment later.
     const plan = releasePlan({ root, dir, key: identity(root, BROWSER), full });
     console.log("\n" + describePlan(plan).join("\n") + "\n");
-    // First visits (docs/plans/performance-next.md), when the change can reach a page at all.
+    // First visits (docs/plans/code/performance-next.md), when the change can reach a page at all.
     if (plan.mode === "full" || plan.specs.length)
       for (const { name, command } of FIRST_VISIT) {
         const { status } = spawnSync(

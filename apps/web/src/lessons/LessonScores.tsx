@@ -3,7 +3,7 @@ import { LoadFailed } from "../app/load";
 import { explainActionError, plainMessage } from "../app/load-state";
 import { useServices } from "../app/services";
 import { useTheme } from "../app/settings/theme";
-import { showUndo } from "../app/interaction/undo";
+import { showUndo } from "../app/interaction/undo-and-retry/undo";
 import { t } from "../i18n";
 import {
   lessonScores,

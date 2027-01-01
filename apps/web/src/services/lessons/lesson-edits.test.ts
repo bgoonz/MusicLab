@@ -4,7 +4,7 @@ import {
   forgetKeptEdits,
   lessonEditsKey,
   routineEditsKey,
-} from "../kept-edits-key";
+} from "../kept-edits/kept-edits-key";
 import { LessonsWithEdits } from "./lesson-edits";
 import {
   IndexedDbLessonRepository,

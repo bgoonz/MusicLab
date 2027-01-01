@@ -20,14 +20,14 @@ const services = vi.hoisted(() => {
 });
 vi.mock("../../app/services", () => ({ useServices: () => services.all }));
 vi.mock("../../app/page-meta", () => ({ usePageMeta: () => {} }));
-vi.mock("../../app/interaction/ConfirmDialog", () => ({
+vi.mock("../../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 
 import { MoveBanner } from "../../app/account/move-to-account";
 import { LessonsPage } from "../../lessons/LessonsPage";
 import { PlaylistLibrary } from "../../videos/PlaylistLibrary";
-import { YouTubeLibraryPage } from "../YouTubeLibraryPage";
+import { YouTubeLibraryPage } from "../your-tools/YouTubeLibraryPage";
 import { AppHome } from "./AppHome";
 
 beforeEach(() => void services.list.mockClear());

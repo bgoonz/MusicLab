@@ -1,4 +1,4 @@
-import { isNetworkFailure } from "../services/ai/run-recovery";
+import { isNetworkFailure } from "../services/ai/builds/run-recovery";
 import { msg, t } from "../i18n";
 
 /**

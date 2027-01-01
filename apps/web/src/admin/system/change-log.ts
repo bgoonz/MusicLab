@@ -53,10 +53,10 @@ const PAGES: [RegExp, string][] = [
   [/^apps\/web\/src\/lessons\//, "/lessons"],
   [/^apps\/web\/src\/live\//, "/live"],
   [/^apps\/web\/src\/videos\//, "/videos"],
-  [/^apps\/web\/src\/library\/YouTubeLibraryPage\b/, "/videos"],
+  [/^apps\/web\/src\/library\/(your-tools\/)?YouTubeLibraryPage\b/, "/videos"],
   [/^apps\/web\/src\/library\/LibraryPage\b/, "/"],
   [/^apps\/web\/src\/library\/(templates\/)?TemplatesPage\b/, "/templates"],
-  [/^apps\/web\/src\/library\/YourToolsPage\b/, "/tools"],
+  [/^apps\/web\/src\/library\/(your-tools\/)?YourToolsPage\b/, "/tools"],
   [/^apps\/web\/src\/workshop\//, "/new"],
 ];
 

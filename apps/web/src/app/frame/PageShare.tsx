@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Popover } from "../interaction/Popover";
-import { showNotice } from "../interaction/undo";
+import { Popover } from "../interaction/dialogs/Popover";
+import { showNotice } from "../interaction/undo-and-retry/undo";
 import { usePublicPage } from "../page-meta";
 import { IS_NATIVE } from "../../platform";
 import { t } from "../../i18n";

@@ -6,7 +6,7 @@
 //    The changes are counted from the nearest passing release since then, full or affected (21 Dec): each
 //    passing run proves every spec on its commit, the ones it ran directly and the rest through the map, so
 //    a release tests only its own change, not everything merged since the last full pass.
-// 2. Changed files map to specs through scripts/checks/e2e-changed.mjs (a spec's name or text names the file), and,
+// 2. Changed files map to specs through scripts/checks/browser/e2e-changed.mjs (a spec's name or text names the file), and,
 //    for app and package code, through the files that import it (relative imports, `@practice-lab/*`
 //    package exports, `?raw` and `import.meta.glob` into packages/): a shared component or a package
 //    module reaches the pages that use it, and those pages' specs run.
@@ -16,10 +16,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 // Repository paths have "/" on every system; Windows's own join would write "\" and match nothing.
 import { dirname, join, normalize } from "node:path/posix";
-import { specsFor } from "./e2e-changed.mjs";
+import { specsFor } from "./browser/e2e-changed.mjs";
 import { readSpecs } from "./spec-files.mjs";
 import { readResults } from "../checks.mjs";
-import { git } from "../shared-dir.mjs";
+import { git } from "../machine/shared-dir.mjs";
 
 /** When an affected run is no longer enough and the full suite runs. */
 export const LIMITS = {
@@ -49,7 +49,7 @@ export const FOUNDATIONS = [
   /^playwright\.config\.ts$/,
   /^tests\/(mute\.ts|package\.json|e2e\/(helpers|origins)\.ts)$/,
   /^tests\/fixtures\//,
-  /^scripts\/(checks\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|release-select|e2e-changed|spec-files)|build-[\w-]+|checks|heavy|shared-dir)\.(mjs|ts|sh)$/,
+  /^scripts\/(checks\/(browser\/(e2e-run|e2e-workers|e2e-v8-guard|e2e-rerun|e2e-hosted|verify-servers|e2e-changed)|release-select|spec-files)|build-[\w-]+|checks|heavy|machine\/shared-dir)\.(mjs|ts|sh)$/,
 ];
 
 /** Changes no tests/e2e spec can reach, beyond e2e-changed's IGNORED list. */

@@ -86,8 +86,8 @@ import { announce } from "./ui/announce";
 import { createSaver } from "./saving/save";
 import { defineElements, optionalParts, type LoadedModules } from "./optional";
 import { installStyles } from "./ui/styles";
-import { installShortcuts, startStopTarget } from "./ui/keys";
-import { addKey, hideKeys, listKeys, showKeys } from "./ui/keys-overlay";
+import { installShortcuts, startStopTarget } from "./ui/keys/keys";
+import { addKey, hideKeys, listKeys, showKeys } from "./ui/keys/keys-overlay";
 
 // Shared tool parts (intuitive-app plan U3, stage A): lab.answer here, the elements in ui/parts/elements.ts.
 import { createAnswer } from "./ui/parts/answer";
@@ -172,8 +172,8 @@ export type { YouTubeOptions } from "./recordings/youtube";
 export type { Chart, ChartBar, ChartChord } from "./chords/charts";
 export type { DriftBeat, DriftResult } from "./input/drift";
 export type { Tally, TallyOptions, TallyStats } from "./saving/tally";
-export type { AccuracyEntry } from "./ui/elements/accuracy";
-export type { BeatLevel } from "./ui/elements/beats";
+export type { AccuracyEntry } from "./ui/elements/playing/accuracy";
+export type { BeatLevel } from "./ui/elements/playing/beats";
 export type { Stability, TracePoint, Vibrato } from "./input/trace";
 export type {
   NoteNames,

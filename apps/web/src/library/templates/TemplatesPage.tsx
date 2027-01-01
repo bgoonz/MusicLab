@@ -6,7 +6,7 @@ import { useServices } from "../../app/services";
 import { useUserSettings } from "../../app/settings/settings";
 import { lastOpened } from "../../services/tools/recent";
 import { lastUse } from "../../services/practice/practiced";
-import { useLastPracticed } from "../useLastPracticed";
+import { useLastPracticed } from "../your-tools/useLastPracticed";
 import { timeAgo } from "../export/files";
 import { templatePath } from "../practice-pages/practice-routes";
 import addedAt from "virtual:practice-lab-template-added";

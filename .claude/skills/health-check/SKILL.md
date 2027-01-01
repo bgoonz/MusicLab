@@ -10,7 +10,7 @@ description: >-
 
 Only when Bryan asks. Never schedule it, loop it, or set up a recurring task for it.
 
-**The thresholds and the list of dashboards live in [docs/features/health-check.md](../../../docs/features/health-check.md), and only there.** Read that file first, every run: it says what each dashboard tells us and what OK, Look and Problem are. Don't use thresholds from memory or from this file.
+**The thresholds and the list of dashboards live in [docs/features/operations/health-check.md](../../../docs/features/operations/health-check.md), and only there.** Read that file first, every run: it says what each dashboard tells us and what OK, Look and Problem are. Don't use thresholds from memory or from this file.
 
 `/health-check full` also opens the "Also linked from Admin, not opened daily" table.
 

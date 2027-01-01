@@ -43,8 +43,8 @@ was not redeployed with `8959ba7` because its code had not changed. GitHub `orig
 ## A. Out-of-date docs
 
 1. **Done** (`d71abd1`; merged). **Proposals still list shipped work as open.** Apple report fixes 1–7 are live but marked Open in
-   [UX](../../proposals/ux-and-accessibility.md), [workshop](../../proposals/workshop-and-ai-generation.md) and
-   [planning](../../proposals/practice-planning-and-progress.md); grooves, clefs and the drill timer still say
+   [UX](../../proposals/website-and-phone/ux-and-accessibility.md), [workshop](../../proposals/ai-and-money/workshop-and-ai-generation.md) and
+   [planning](../../proposals/practice-and-lessons/practice-planning-and-progress.md); grooves, clefs and the drill timer still say
    "not deployed".
 2. **Done** (`3c8f06b`; merged). **The roadmap's status lines are stale**: "as of 30 November", and phases described as
    "Branch `phase-10-settings`: …" though every branch is merged. Check phase 21's boxes against the code.
@@ -78,7 +78,7 @@ The survey's suggested first items; see [proposals](../../proposals/README.md).
 ## D. New templates
 
 Each with an e2e test and a public practice page, using only what the SDK has
-([ideas](../../proposals/templates-and-tool-ideas.md#buildable-with-the-sdk-today)). Anything that listens or
+([ideas](../../proposals/tools/templates-and-tool-ideas.md#buildable-with-the-sdk-today)). Anything that listens or
 plays still needs a person to try it.
 
 **Done, 16–22** (`c42ea45`; merged in `e3edeed`; deployed to the site and sandbox in `46fd41e`, where the
@@ -102,10 +102,10 @@ a share image and an e2e test.
 
 Each ran in its own worktree and branch; the coordinator merged and shipped with the person's OK.
 
-26. **Done** (`5fc03fa`; merged in `fb57bea`; deployed in `a2f6250`; nobody has listened to the new grooves, comping or bass). **Backing styles, the rest** ([timing 2](../../proposals/sdk-timing-and-sound.md#2-richer-backing-styles-ireal-pro-band-in-a-box)):
+26. **Done** (`5fc03fa`; merged in `fb57bea`; deployed in `a2f6250`; nobody has listened to the new grooves, comping or bass). **Backing styles, the rest** ([timing 2](../../proposals/sdk/sdk-timing-and-sound.md#2-richer-backing-styles-ireal-pro-band-in-a-box)):
     per-section style changes in `lab.band({ chart })`, gospel and a few more grooves/comping, walking lines
     beyond chord tones; plus meter changes in the tempo map (timing, carried over). SDK only.
-27. **Done** (`1400052`; merged in `7196b9b`; deployed in `7196b9b`; saving on a real phone and in Firefox unverified; no PDF or printing). **Saving and exporting files** ([tool data 1](../../proposals/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
+27. **Done** (`1400052`; merged in `7196b9b`; deployed in `7196b9b`; saving on a real phone and in Firefox unverified; no PDF or printing). **Saving and exporting files** ([tool data 1](../../proposals/sdk/sdk-tool-data-and-host-bridge.md#1-saving-and-exporting-files-9-surveyed-tools)):
     `lab.export({ name, type, data })` with a host confirmation ("Save _Groove 3.mid_?"), `lab.notation.toMidi`,
     and an offline render to WAV. Protocol, SDK and host.
 28. **Done** (`231249c`; merged in `d71af5b`; docs only). **Code-architecture docs for 3 December:** the drill timer's `activity` message, `lab.tuning.set` and the
@@ -116,9 +116,9 @@ Each ran in its own worktree and branch; the coordinator merged and shipped with
 
 Tasks 26 and 27 were restarted from their partial work. Each task below ran in its own worktree.
 
-29. **Done** (`0aef79f`; merged in `7196b9b`; deployed in `7196b9b`). **Spaced repetition on `lab.review`** ([tool data 4](../../proposals/sdk-tool-data-and-host-bridge.md#4-spaced-repetition-on-top-of-labreview-an-opening)):
+29. **Done** (`0aef79f`; merged in `7196b9b`; deployed in `7196b9b`). **Spaced repetition on `lab.review`** ([tool data 4](../../proposals/sdk/sdk-tool-data-and-host-bridge.md#4-spaced-repetition-on-top-of-labreview-an-opening)):
     due dates and Leitner boxes, `lab.result({ correctItems })`. Host plus SDK; after task 27, same session.
-30. **Done** (`ec388cc`; merged in `f178bbe`; deployed in `a2f6250`; real video embeds and phones unverified). **Markers and named loops** ([media 2](../../proposals/sdk-media-and-recording.md#2-markers-and-named-loops-transcribe-amazing-slow-downer-apple-report-bet-3))
+30. **Done** (`ec388cc`; merged in `f178bbe`; deployed in `a2f6250`; real video embeds and phones unverified). **Markers and named loops** ([media 2](../../proposals/sdk/sdk-media-and-recording.md#2-markers-and-named-loops-transcribe-amazing-slow-downer-apple-report-bet-3))
     on `lab.media` and `lab.video`, saved with the recording or per video. Host player plus SDK.
 31. **Done** (`d2f25d2`, `b154e99`; merged in `0eb75de`; deployed in `a2f6250`; VoiceOver and a real song with timed words unverified). **SDK element fixes:** `<lab-staff key="G" notes="F4">` should write F natural (it writes a plain F the key
     signature sharpens, and `F#4` gets a redundant sharp); word-by-word highlighting in `<lab-lanes>` lyrics.
@@ -135,7 +135,7 @@ Done doesn't mean the whole proposal is finished. What the tasks left behind:
 - **Staff input** (10): the key-signature mode is done (4 December, local). **Tab** (11): `<lab-tab>`
   now takes string and fret and draws tab without the staff (4 December, local); bends, slides and
   hammer-ons remain. **Falling notes** (14): fretboard strings.
-  See [notation](../../proposals/sdk-notation-and-scores.md).
+  See [notation](../../proposals/sdk/sdk-notation-and-scores.md).
 - **Backing styles** (26): guitar-style comping voicings, fills and endings, more styles.
 - **Export** (27): PDF and printing.
 - **CSP** (24): watch the live console for reports, then enforce it.
@@ -144,7 +144,7 @@ Done doesn't mean the whole proposal is finished. What the tasks left behind:
 - **Markers** (30): carry them into the saved audio library once it exists.
 - **TURN** (32): tie issuance to an active lesson.
 - **Page help** (33): the person's approval of the privacy sentence, a staff trial on the live site, the
-  cost per question, then the flag. See the [page help plan](../../plans/page-help-chat.md).
+  cost per question, then the flag. See the [page help plan](../../plans/product/page-help-chat.md).
 - **By hand:** everything marked unverified above, especially anything that listens or plays.
 
 ## Not on this list
@@ -153,5 +153,5 @@ Done doesn't mean the whole proposal is finished. What the tasks left behind:
   account-deletion job, mandatory publishing moderation.
 - **The person's accounts and money:** relay secrets, Search Console, benchmarks, live payments, phones.
 - **Firestore rules tests** need Java, which isn't installed on the Mac (installing it is a system change).
-- **Growth and search:** the research is done ([exposure plan](../plans/exposure-plan.md)); submissions, ads and
+- **Growth and search:** the research is done ([exposure plan](../plans/reaching-musicians/exposure-plan.md)); submissions, ads and
   outreach need the person's approval and accounts.

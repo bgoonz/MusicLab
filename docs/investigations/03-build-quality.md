@@ -1,6 +1,6 @@
 # Does an AI build reach a usable practice tool?
 
-**17 December 2026.** Delivery events and the acceptance corpus shipped on 10 December. Continue with [build reliability](../plans/build-reliability.md). The original diagnosis below covers the earlier release.
+**17 December 2026.** Delivery events and the acceptance corpus shipped on 10 December. Continue with [build reliability](../plans/ai-and-money/build-reliability.md). The original diagnosis below covers the earlier release.
 
 Research investigation · 9 December 2026
 
@@ -10,10 +10,10 @@ Measure successful delivery and the first meaningful practice action separately 
 
 ## Evidence from the code and earlier incidents
 
-- The [historical audit](../archive/plans/build-reliability.md#what-was-measured) counted 48 browser starts, 26 completions, 14 failures and 8 with neither outcome. It also found 7 of 37 server runs stranded. These are different windows and denominators, and the browser starts include automatic fixes. The ratio 14/48 is the historical browser failure rate, not a current estimate of the chance a user gets a playable tool. The [follow-up plan](../plans/build-reliability.md) records the 7 December rollout and the estimated under-5% failure target.
-- The Workshop emits `build_done` and `gen_completed` after generation or recovery returns, before `deliver()` saves the tool, links the lesson if relevant, loads the preview, and watches for errors. An exception after the success metric may increment the failure metric for the same attempt. Automatic repair can also add an attempt, and the final repair failure has its own handling. [useGeneration](../../apps/web/src/workshop/useGeneration.ts)
-- Reconnecting to a hosted run can recover work that the browser left behind. The browser's outcome, the server run's settlement, and the result the musician can open answer separate questions. Own-key builds need their own cohort because the hosted recovery and ledger evidence does not cover that path. [Run recovery](../../apps/web/src/services/ai/run-recovery.ts) · [Worker endpoints](../../apps/worker/src/app.ts)
-- The existing benchmark runs `generateTool`, saves generated tools and usage, and offers a fake-model `--dry` mode. A success there means generation got through the generator's checks. That loop does not execute the same sandbox actions a musician performs. The [builder prompt plan](../archive/plans/builder-prompt-capabilities.md#proposed-not-run-an-ab-on-real-builds) already describes a six-prompt paired trial for combined SDK capabilities. Reuse those cases and add runtime and musical outcomes. [Benchmark CLI](../../scripts/bench/benchmark.ts) · [Generator](../../packages/generator/src/generate.ts)
+- The [historical audit](../archive/plans/ai-builds/build-reliability.md#what-was-measured) counted 48 browser starts, 26 completions, 14 failures and 8 with neither outcome. It also found 7 of 37 server runs stranded. These are different windows and denominators, and the browser starts include automatic fixes. The ratio 14/48 is the historical browser failure rate, not a current estimate of the chance a user gets a playable tool. The [follow-up plan](../plans/ai-and-money/build-reliability.md) records the 7 December rollout and the estimated under-5% failure target.
+- The Workshop emits `build_done` and `gen_completed` after generation or recovery returns, before `deliver()` saves the tool, links the lesson if relevant, loads the preview, and watches for errors. An exception after the success metric may increment the failure metric for the same attempt. Automatic repair can also add an attempt, and the final repair failure has its own handling. [useGeneration](../../apps/web/src/workshop/build/useGeneration.ts)
+- Reconnecting to a hosted run can recover work that the browser left behind. The browser's outcome, the server run's settlement, and the result the musician can open answer separate questions. Own-key builds need their own cohort because the hosted recovery and ledger evidence does not cover that path. [Run recovery](../../apps/web/src/services/ai/builds/run-recovery.ts) · [Worker endpoints](../../apps/worker/src/app.ts)
+- The existing benchmark runs `generateTool`, saves generated tools and usage, and offers a fake-model `--dry` mode. A success there means generation got through the generator's checks. That loop does not execute the same sandbox actions a musician performs. The [builder prompt plan](../archive/plans/ai-builds/builder-prompt-capabilities.md#proposed-not-run-an-ab-on-real-builds) already describes a six-prompt paired trial for combined SDK capabilities. Reuse those cases and add runtime and musical outcomes. [Benchmark CLI](../../scripts/bench/benchmark.ts) · [Generator](../../packages/generator/src/generate.ts)
 
 ## First investigation: account for post-release runs
 
@@ -62,7 +62,7 @@ paid build was run.
 ### 1. A delivered stage after `build_done`
 
 `build_done` and `gen_completed` still mean "the model returned a tool" and are unchanged. After them the
-Workshop now reports one of two new events per request ([delivery.ts](../../apps/web/src/workshop/delivery.ts)):
+Workshop now reports one of two new events per request ([delivery.ts](../../apps/web/src/workshop/build/delivery.ts)):
 
 | Event | When | Parameters (fixed enums only) |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Workshop now reports one of two new events per request ([delivery.ts](../../apps
   lower-case label.
 - `useToolRun`'s watch now settles every run (ready, errors, stopped, unavailable, timeout), not only one
   with errors. A run replaced by another (the musician pressed Run) is dropped, never counted.
-- Tests: [delivery.test.ts](../../apps/web/src/workshop/delivery.test.ts) (stubs and fake timers: first pass,
+- Tests: [delivery.test.ts](../../apps/web/src/workshop/build/delivery.test.ts) (stubs and fake timers: first pass,
   auto-repair to success, repairs exhausted, manual fix, reconnect, save failure, timeout, a live sandbox that
   falls back) and [delivery-events.spec.ts](../../tests/e2e/ai/delivery-events.spec.ts) (the real Workshop with the
   model mocked: healthy build, broken build then automatic fix, stream cut then reconnect).
@@ -154,4 +154,4 @@ graded by the probes and one musician reviewer. Not run.
 
 ### Follow-up
 
-The [reliability plan](../plans/build-reliability.md) tracks the release comparison and remaining probe coverage.
+The [reliability plan](../plans/ai-and-money/build-reliability.md) tracks the release comparison and remaining probe coverage.

@@ -16,7 +16,7 @@ import { IS_NATIVE } from "../platform";
 import { Button, ButtonLink } from "../ui";
 import { t } from "../i18n";
 import { orderCommands, type ToolCommand } from "./commands";
-import { SharePanel, type ShareOptions } from "./SettingsLink";
+import { SharePanel, type ShareOptions } from "./settings/SettingsLink";
 import { ToolAbout } from "./ToolAbout";
 import { ToolMenu } from "./ToolMenu";
 import {

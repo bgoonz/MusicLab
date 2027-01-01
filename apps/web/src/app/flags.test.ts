@@ -14,7 +14,7 @@ vi.mock("../services/community/moderation", () => ({
 type Said = Record<string, unknown> | null;
 let page: typeof import("./flags");
 let features: typeof import("./features");
-/** What the plain request read; a failed one says nothing (services/public-docs.ts). */
+/** What the plain request read; a failed one says nothing (services/firestore/public-docs.ts). */
 let read: (data: Said) => void;
 const loadDb = async () => ({}) as never;
 const publicDocs = {

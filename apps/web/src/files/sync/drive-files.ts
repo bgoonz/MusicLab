@@ -1,4 +1,4 @@
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { t, tn } from "../../i18n";
 import { IS_NATIVE } from "../../platform";
 import { toolBusy } from "../../services/tools/tool-busy";
@@ -25,7 +25,7 @@ import {
 import { setDownloadOffer, TabBlocked, type Downloaded } from "../saving/offer";
 import { saveToMyFiles } from "../saving/save";
 import { partKey, sameBytes, type FileEntry, type FileStore } from "../store";
-import { placeKey, type CloudService } from "./cloud-service";
+import { placeKey, type CloudService } from "./clouds/cloud-service";
 import type { CloudStore } from "./cloud-store";
 import {
   DriveAccount,
@@ -33,10 +33,10 @@ import {
   type Ask,
   type Connection,
   type FinishResult,
-} from "./drive-account";
-import { Dropbox } from "./dropbox";
+} from "./clouds/drive-account";
+import { Dropbox } from "./clouds/dropbox";
 import { appOwner, folderOwner, type FolderOwner } from "./folder-owner";
-import { GoogleDrive, type AccessTokens } from "./google-drive";
+import { GoogleDrive, type AccessTokens } from "./clouds/google-drive";
 import { openCloudStore } from "./open-cloud-store";
 import { DeviceIndex } from "./sync-index";
 import { webLocks } from "./sync-locks";
@@ -50,7 +50,7 @@ import {
 
 /**
  * Follows who is signed in, and gives My files their Google Drive or Dropbox, one at a time
- * (docs/plans/my-files-sync.md#automatic-and-no-folder-to-pick):
+ * (docs/plans/product/my-files-sync.md#automatic-and-no-folder-to-pick):
  *
  * - Connected on any device: My files is there on this one too, by itself, in a folder the browser keeps. Someone
  *   who picked a folder on this computer keeps that one, and is asked before what is already in it goes up.

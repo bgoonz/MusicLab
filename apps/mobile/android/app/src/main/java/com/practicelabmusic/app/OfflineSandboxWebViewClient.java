@@ -20,7 +20,7 @@ import org.json.JSONObject;
 /**
  * Serves the copy of the sandbox that ships in the app (assets/public/offline-sandbox, built by
  * scripts/build-prod.mjs native) at https://offline-sandbox.practicelabmusic.com, so templates and saved
- * tools run with no network (docs/plans/mobile-offline.md). The name never reaches the network. It is an
+ * tools run with no network (docs/plans/phone-apps/mobile-offline.md). The name never reaches the network. It is an
  * origin of its own, never the app's, and sends the live sandbox's own headers (headers-android.json, from
  * apps/sandbox/headers.mjs). The host must match deploy.json offlineSandboxOrigins. Every other request
  * goes to Capacitor as before.

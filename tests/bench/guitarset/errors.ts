@@ -18,13 +18,13 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TranscribedNote } from "@practice-lab/protocol";
-import { joinNotes, pickLine } from "../../../packages/sdk/src/song/lines";
+import { joinNotes, pickLine } from "../../../packages/sdk/src/song/rhythm/lines";
 import {
   choose,
   moments,
   readings,
   type Reading,
-} from "../../../packages/sdk/src/song/rhythm";
+} from "../../../packages/sdk/src/song/rhythm/rhythm";
 import {
   songScore,
   splitHands,

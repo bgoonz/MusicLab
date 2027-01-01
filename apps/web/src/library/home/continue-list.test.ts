@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SessionRecord } from "../../services/practice/routines";
+import type { SessionRecord } from "../../services/practice/routines/routines";
 import { continueList, pathForToolKey, toolKeyForPath } from "./continue-list";
 
 const DAY = 86_400_000;

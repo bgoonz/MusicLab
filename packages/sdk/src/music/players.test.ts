@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { walkingBass } from "./bass";
-import { bassLine } from "./bass-lines";
+import { walkingBass } from "./bass/bass";
+import { bassLine } from "./bass/bass-lines";
 import { GROOVES, COMPING } from "./patterns";
 import { mulberry32 } from "../theory/random";
 import { arrangeBar, initialArrangeState } from "./arrange";
@@ -15,8 +15,8 @@ import {
   variantWeights,
   walkingLine,
 } from "./players";
-import { parseRecordedGroove, recordedBar } from "./recorded";
-import { compBar, compNameFor, parseRecordedComp } from "./recorded-comp";
+import { parseRecordedGroove, recordedBar } from "./drums/recorded";
+import { compBar, compNameFor, parseRecordedComp } from "./comping/recorded-comp";
 
 const SOUNDS = resolve(
   __dirname,

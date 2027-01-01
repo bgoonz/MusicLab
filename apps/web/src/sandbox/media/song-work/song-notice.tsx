@@ -1,7 +1,7 @@
 import { Link } from "react-router";
-import { currentCover } from "../../../app/interaction/cover";
-import { raiseRetry } from "../../../app/interaction/retry-notice";
-import { showNotice } from "../../../app/interaction/undo";
+import { currentCover } from "../../../app/interaction/dialogs/cover";
+import { raiseRetry } from "../../../app/interaction/undo-and-retry/retry-notice";
+import { showNotice } from "../../../app/interaction/undo-and-retry/undo";
 import { t } from "../../../i18n";
 import { templatePath } from "../../../library/practice-pages/practice-routes";
 import { toolBusy } from "../../../services/tools/tool-busy";
@@ -17,7 +17,7 @@ import {
 
 /**
  * "Your song is ready", on whatever page the musician is on (Bryan, 31 December 2026): the app's one floating notice
- * (app/interaction/RetryNotice.tsx), with Save to My files and Open in Song Studio. It stays until it is answered.
+ * (app/interaction/undo-and-retry/RetryNotice.tsx), with Save to My files and Open in Song Studio. It stays until it is answered.
  * Never over somebody who plays or records, or over a tool in full page: it comes once they have stopped.
  */
 

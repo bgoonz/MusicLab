@@ -16,7 +16,7 @@ import { t } from "../../i18n";
 
 const c = classes(styles);
 
-/** A calm line under the banners while there's no network (docs/plans/mobile-offline.md). */
+/** A calm line under the banners while there's no network (docs/plans/phone-apps/mobile-offline.md). */
 export function OfflineNote() {
   const online = useOnline();
   if (online) return null;

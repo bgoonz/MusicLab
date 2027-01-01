@@ -1,6 +1,6 @@
 import type { HelpEvent, HelpRequest } from "@practice-lab/protocol";
 import { appCheckHeaders } from "../sign-in/app-check";
-import { FREE_API, postStream } from "./generation";
+import { FREE_API, postStream } from "./builds/generation";
 import { workerFetch } from "../worker-request";
 
 /** Page help's side of the Worker (POST /free/help): paid with credits only. */

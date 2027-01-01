@@ -2,7 +2,7 @@ import { msg, t } from "../../i18n";
 /**
  * The words of Settings › Plan & billing (Credits.tsx). Markup inside strings is described in
  * rich-text.ts. Text that depends on a number is a function; amounts arrive already formatted.
- * No dollar values of AI here: credits are shown as credits (see docs/features/credits.md).
+ * No dollar values of AI here: credits are shown as credits (see docs/features/app/credits.md).
  */
 export const BILLING = {
   title: msg("Plan & billing"),

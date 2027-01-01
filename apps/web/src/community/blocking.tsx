@@ -2,9 +2,9 @@ import type { UserSettings } from "@practice-lab/protocol";
 import { useCallback, useMemo, type ReactNode } from "react";
 import { useServices } from "../app/services";
 import { useUserSettings } from "../app/settings/settings";
-import { showUndo } from "../app/interaction/undo";
+import { showUndo } from "../app/interaction/undo-and-retry/undo";
 import { FORMER_OWNER_ID } from "../services/community/community";
-import { readInTime } from "../services/queued-write";
+import { readInTime } from "../services/firestore/queued-write";
 import { t } from "../i18n";
 
 /** The list is written whole, so it is read again first; no longer than this, as a block has to work at once. */

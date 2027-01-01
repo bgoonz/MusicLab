@@ -6,8 +6,8 @@ import type {
 } from "@practice-lab/protocol";
 import { Note } from "tonal";
 import { formatLength } from "./notation";
-import { speller } from "../song/chart-music";
-import { positionText } from "../ui/tab-model";
+import { speller } from "../song/chart/chart-music";
+import { positionText } from "../ui/elements/notation/tab-model";
 import type { TempoMark } from "../timing/position";
 
 /**

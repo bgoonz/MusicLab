@@ -1,6 +1,6 @@
 # 8. AI generation
 
-How a description becomes a tool file, and how the other hosted model calls (lesson cleanup, the planner, page help, moderation, the admin chat) share the same library. Prices, pack sizes and the refund rules are in [credits](../features/credits.md). This chapter is the path through the code.
+How a description becomes a tool file, and how the other hosted model calls (lesson cleanup, the planner, page help, moderation, the admin chat) share the same library. Prices, pack sizes and the refund rules are in [credits](../features/app/credits.md). This chapter is the path through the code.
 
 ## One library, three hosts
 
@@ -8,7 +8,7 @@ How a description becomes a tool file, and how the other hosted model calls (les
 
 | Host | When | Key |
 |---|---|---|
-| The browser (`services/ai/browser-generation.ts`) | The musician chose their own OpenRouter key | That key, sent to OpenRouter from the browser. The Worker is not on the path |
+| The browser (`services/ai/builds/browser-generation.ts`) | The musician chose their own OpenRouter key | That key, sent to OpenRouter from the browser. The Worker is not on the path |
 | The Worker (`apps/worker`) | The live site, signed in, free allowance or credits | The Worker's free key or its paid key |
 | The local API (`apps/server`) | `npm run dev` | `OPENROUTER_API_KEY` from `.env`, if set. Loopback only |
 
@@ -17,7 +17,7 @@ The live app is built with `VITE_API=off`. `/api` exists for development.
 ## The three generation paths
 
 ```
-page  →  services/ai/generation.ts  (ToolGenerator)
+page  →  services/ai/builds/generation.ts  (ToolGenerator)
             ├─ payWith: "key"     browser → OpenRouter
             ├─ payWith: free/paid Worker POST /free/generate
             └─ dev                POST /api/generate
@@ -27,9 +27,9 @@ All three stream NDJSON: status, progress, text, a tool when one validates, usag
 
 Lesson cleanup (`POST /free/lesson`, `digestLesson`) and the planner (`POST /free/plan`, `planPractice`) are the same shape with different prompts and a JSON result instead of an HTML tool. Page help is `POST /free/help`.
 
-A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:id/cancel` stops it. The Workshop can leave and come back (`services/ai/run-recovery.ts`): the Worker keeps the run, and the page reconnects. One account has one busy run (`free_users.busy_run`).
+A hosted build has an id. `GET /free/run/:id` returns it, and `POST /free/run/:id/cancel` stops it. The Workshop can leave and come back (`services/ai/builds/run-recovery.ts`): the Worker keeps the run, and the page reconnects. One account has one busy run (`free_users.busy_run`).
 
-`thinking` events carry what the model is thinking, filtered by `packages/generator/src/thinking.ts` and never kept ([how](../plans/live-thinking.md)).
+`thinking` events carry what the model is thinking, filtered by `packages/generator/src/thinking.ts` and never kept ([how](../plans/ai-and-money/live-thinking.md)).
 
 ## The prompt
 
@@ -67,7 +67,7 @@ The same loop is unit-tested with a fake `ChatModel`. Tests never call OpenRoute
 
 ## Runtime repair
 
-If the sandbox reports an error after a build, the Workshop can send that error back through the same loop (**Fix with AI**). A free build includes a small number of repairs (`FREE_REPAIRS_PER_BUILD` on the Worker). Further fixes spend credits or the musician's key. A repair that does not validate is not charged to credits. The exact allowance is in [credits](../features/credits.md).
+If the sandbox reports an error after a build, the Workshop can send that error back through the same loop (**Fix with AI**). A free build includes a small number of repairs (`FREE_REPAIRS_PER_BUILD` on the Worker). Further fixes spend credits or the musician's key. A repair that does not validate is not charged to credits. The exact allowance is in [credits](../features/app/credits.md).
 
 ## Key storage (bring your own key)
 
@@ -89,13 +89,13 @@ The shared pool Practice Lab pays for is capped each UTC month (`MONTHLY_CAP_USD
 
 While `POOL_LIVE` is "true", a build is offered first to a monthly pool paid with Anthropic credits, for anyone with a valid App Check token
 (`apps/worker/src/build-pool/`, tables `pool_runs` and `pool_stop`). When it can't pay, the same request goes on by the rules above.
-[How it works](../plans/monthly-build-pool.md).
+[How it works](../plans/ai-and-money/monthly-build-pool.md).
 
 ### Run recovery
 
 The Worker stores the run (`free_runs`, and `run_results` for a short time). The page can disconnect. Coming back calls `GET /free/run/:id` and continues the stream. Cancel is explicit. Closing the laptop is not cancel.
 
-With `BACKGROUND_BUILDS` on, a build runs in a Durable Object of its own (`ai/build-host.ts`, class `BuildRun`), through the same app and run engine, so it ends whether or not anyone is connected. Without it, a build whose page has closed has about 30 seconds. A result nobody saved waits under the account: `GET /free/builds` lists them, `POST /free/run/:id/seen` says an app has one. The app saves them on any page (`workshop/collect-builds.ts`), always as version `run-<run id>`, so two devices can't make two. The choice and its limits: [builds that outlive their page](../plans/builds-outlive-the-page.md).
+With `BACKGROUND_BUILDS` on, a build runs in a Durable Object of its own (`ai/build-host.ts`, class `BuildRun`), through the same app and run engine, so it ends whether or not anyone is connected. Without it, a build whose page has closed has about 30 seconds. A result nobody saved waits under the account: `GET /free/builds` lists them, `POST /free/run/:id/seen` says an app has one. The app saves them on any page (`workshop/build/collect-builds.ts`), always as version `run-<run id>`, so two devices can't make two. The choice and its limits: [builds that outlive their page](../plans/ai-and-money/builds-outlive-the-page.md).
 
 ### Two keys, two kinds of cap
 
@@ -126,12 +126,12 @@ Admin → Docs (`GET /free/admin/docs`) is a separate staff route that serves th
 
 ## Feedback → GitHub issues
 
-`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per address, kept only as a keyed hash and for two days (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
+`POST /feedback` on the Worker (not under `/free`, and not signed in) files a GitHub issue when `GITHUB_TOKEN` is set. It is rate-limited per address, kept only as a keyed hash and for two days (`feedback_sends`). Pictures sent with it go to the owner by email only, never in the issue ([how](../features/app/feedback-pictures.md)). The contact form also has a credential scrub (`packages/protocol/src/secrets.ts`). That list and the admin-chat scrubber are two lists. An update to one does not update the other.
 
 Reward feedback (a report that can earn credits) is a different path: `reward_feedback` in D1, awarded by staff. See `reward-feedback.ts`.
 
 ## Model selection
 
-The Workshop's model guide (`apps/web/src/workshop/model-guide.ts`) and `RECOMMENDED_MODELS` in the generator have to move together. Auto is a server-side pick over `AUTO_CANDIDATES` in `pick-model.ts`. The cost and speed notes in that file are estimates until `npm run bench` measures them.
+The Workshop's model guide (`apps/web/src/workshop/models/model-guide.ts`) and `RECOMMENDED_MODELS` in the generator have to move together. Auto is a server-side pick over `AUTO_CANDIDATES` in `pick-model.ts`. The cost and speed notes in that file are estimates until `npm run bench` measures them.
 
 Effort (`low` / `medium` / `high` / `xhigh`, as the protocol defines) is part of the request. Hosted free builds run at the effort the free tier configures. Credits and an own key use the effort the musician picked.

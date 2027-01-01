@@ -10,7 +10,7 @@ import { LPROJ, ROWS, settingsFiles } from "./scripts/ios-settings-bundle.mjs";
 
 /**
  * Checks on the iOS project that App Review, or a crash on a phone, would otherwise find first
- * (docs/plans/app-review-risks.md).
+ * (docs/plans/phone-apps/app-review-risks.md).
  */
 const require = createRequire(import.meta.url);
 const read = (path: string) =>
@@ -288,7 +288,7 @@ describe("the Xcode project", () => {
   });
 
   // The web wake lock works in a web view only from iOS 18.4; the app supports iOS 16 (M2 of
-  // docs/plans/professional-phone-app.md).
+  // docs/plans/phone-apps/professional-phone-app.md).
   it("keeps the screen on natively, and lets it sleep when the app goes to the background", () => {
     const plugin = read("./ios/App/App/ScreenAwakePlugin.swift");
     expect(plugin).toContain('jsName = "ScreenAwake"');

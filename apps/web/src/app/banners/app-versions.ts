@@ -1,7 +1,7 @@
 import { apiFetch } from "@practice-lab/protocol";
 
 /**
- * The phone apps' version check (docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check).
+ * The phone apps' version check (docs/plans/phone-apps/capacitor-app.md#the-reload-banner-becomes-a-version-check).
  *
  * A website deploy reaches everyone at once; an installed app stays on a phone for months. The live site
  * serves `app-versions.json` (apps/web/public), which says, for iOS and Android, the oldest app version

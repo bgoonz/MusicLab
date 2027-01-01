@@ -19,7 +19,7 @@ import {
   WEIGHTS,
   type Hypothesis,
   type RhythmHints,
-} from "../../../packages/sdk/src/song/rhythm";
+} from "../../../packages/sdk/src/song/rhythm/rhythm";
 import {
   barTicks,
   TICKS,
@@ -406,7 +406,7 @@ console.log(`learned from: ${grade(learn)}\nheld out:     ${grade(held)}`);
 console.log(JSON.stringify(found));
 if (process.argv.includes("--write")) {
   const file = new URL(
-    "../../../packages/sdk/src/song/rhythm.ts",
+    "../../../packages/sdk/src/song/rhythm/rhythm.ts",
     import.meta.url,
   );
   const text = readFileSync(file, "utf8");

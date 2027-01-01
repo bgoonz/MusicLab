@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { t } from "../../i18n";
-import { useConfirm } from "../interaction/ConfirmDialog";
+import { useConfirm } from "../interaction/dialogs/ConfirmDialog";
 
 /**
  * The address a click on a link would go to, when that leaves the page you're on: a plain click on an

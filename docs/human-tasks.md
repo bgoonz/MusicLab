@@ -17,7 +17,7 @@ When he finishes one, tick it here.
 
 ## Reaching musicians
 
-**The steps, ready to use and ranked, are [Part B of the adoption plan](plans/adoption-plan.md#part-b-steps-that-need-bryan)** (30 December). The
+**The steps, ready to use and ranked, are [Part B of the adoption plan](plans/reaching-musicians/adoption-plan.md#part-b-steps-that-need-bryan)** (30 December). The
 first is one minute. The items about it below only point there. The Google Ads campaign stays paused ([A5](#a5)).
 
 ## Dates to know
@@ -52,12 +52,12 @@ first is one minute. The items about it below only point there. The Google Ads c
 - [x] **A34. My files sync: let Practice Lab connect to Google Drive** (free; added 28 December). **Done 29 December: the setup, [your try of the
   real Drive](#a34-try), and your yes to everyone on the website** ("I would actually like to turn on the Google Drive feature and have it go live for
   everyone", on the call, passed on by the orchestrator). Branch `claude/drive-for-everyone`. [How to switch it off](rollback.md#how-to-roll-back),
-  [the plan](plans/my-files-sync.md).
+  [the plan](plans/product/my-files-sync.md).
   - **Done 29 December.** Steps 2 to 4 by a session in Bryan's Chrome, with their yes: Drive API on, In production,
     `drive.file` the only scope, branding verified, no further check needed. Steps 5 and 6 by Bryan: the client `Practice Lab My files`
     (its ID is in `apps/worker/src/settings.ts`) and both Worker secrets.
   - **Step 7, yes, 29 December.** By voice, relayed by the orchestrator: "I don't really care about the Google Drive wording. I
-    trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/my-files-sync.md#privacy-and-store-rules)
+    trust that whatever you wrote is accurate." So it was checked against the code, and [corrected](plans/product/my-files-sync.md#privacy-and-store-rules)
     where it said too much or too little. It is published together with Drive.
 
   <a id="a34-try"></a>**Your own try of the real Drive** (sessions: give Bryan one step at a time)
@@ -171,13 +171,13 @@ first is one minute. The items about it below only point there. The Google Ads c
        everyone's connection and hands it straight over, so there is nothing to copy. If it is ever lost, people only
        have to connect again.
      - Each should answer "Success! Uploaded secret". Never paste either one into a chat.
-  7. **Read the privacy wording** in [the plan](plans/my-files-sync.md#privacy-and-store-rules) and say yes, or what to change.
+  7. **Read the privacy wording** in [the plan](plans/product/my-files-sync.md#privacy-and-store-rules) and say yes, or what to change.
   8. Tell the session: "A34 is done", the **client ID** (it ends in `.apps.googleusercontent.com`, and isn't secret), and
      your answer on the wording. It then tries it with your account only, and asks you before anyone else sees it.
 
 <a id="a35"></a>
 
-- [x] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **done 30 December**). [The plan](plans/my-files-sync.md#dropbox-second).
+- [x] **A35. My files sync: make the Dropbox app** (~15 min, free; added 29 December; **done 30 December**). [The plan](plans/product/my-files-sync.md#dropbox-second).
   - **Done, as the main chat passed on:** the App folder app `Practice Lab` in Bryan's Dropbox account, with the three permissions and the redirect address below; its app key
     is in `apps/worker/src/settings.ts`, and Bryan stored `DROPBOX_APP_SECRET`. **The try is done** (31 December, by voice: "I've already tested it. It works"), and so is the yes for everyone on the website.
   1. Open [dropbox.com/developers/apps](https://www.dropbox.com/developers/apps), sign in with the Dropbox account you will also try it with (only
@@ -242,7 +242,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a37"></a>
 
-- [ ] **A37. Builds that finish after the page is closed: try it** (~15 min, once it is live; added 31 December). [What it is](plans/builds-outlive-the-page.md). It goes
+- [ ] **A37. Builds that finish after the page is closed: try it** (~15 min, once it is live; added 31 December). [What it is](plans/ai-and-money/builds-outlive-the-page.md). It goes
   live switched off, then on for everyone who is signed in, with the sentence in step 4. Your yes to all four steps is below; left is [the try](#a37-try).
   - **31 December, Bryan: "OK to land switched off"**, knowing the Worker can't go back past that deploy. That covers steps 1 and 2, which come with the landing. Still his: steps 3 and 4.
   - **31 December, about 12:30, by voice on the Mac, as the Main Chat session passed it on:** "Yes, it can actually go live switched on." That answers steps 1 to 3, with no staff-only trial first. Then, about 12:33, asked whether the sentence in step 4 may go into the privacy policy: "Yes, it should." Later, by voice, the same way, yes to its new opening ("When you're signed in and build with our AI, …"). That covers the wording below and no other; it goes in with the switch-on commit.
@@ -266,7 +266,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a29"></a>
 
-- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/app-to-web-sign-in.md#what-bryan-does).
+- [x] **A29. Turn on sign-in links from the app to the website** (~10 min, free; added 16 December; **wait until a session says the sign-in links code is live**). Someone signed in inside the iPhone app (Apple or Google) who taps "Build your own on the website" then arrives signed in. The Worker needs a key that can sign people in; only you can make it. [The plan](plans/phone-apps/app-to-web-sign-in.md#what-bryan-does).
   - **Done 18 December on TestFlight 1.0.2:** sign-in links went live on 16 December (Bryan to the orchestrator: "Yes, turn them on"), and of step 5 Bryan says: "This works".
   - **16 December: steps 1 to 3 done.** The service account `practice-lab-sign-in-links` exists with no roles (a session created it in Bryan's Chrome at his request); Bryan made the JSON key and ran `wrangler secret put` himself ("Success! Uploaded secret SIGN_IN_HANDOFF_KEY"), and keeps a copy in the ignored `secrets.md`. Left: step 4 (a session sets `SIGN_IN_HANDOFF = "true"` and deploys the Worker) and step 5 (Bryan's check on TestFlight 38 or later).
   1. Google Cloud console › IAM & Admin › Service accounts, project `practice-lab-dev-9d0aa3` › Create service account, named `practice-lab-sign-in-links`. **Give it no roles**: skip both optional steps.
@@ -279,12 +279,12 @@ first is one minute. The items about it below only point there. The Google Ads c
 <a id="a36"></a>
 
 - [ ] **A36. Free builds for anyone, on your Claude plan's API credits** (~5 min left; added 30 December). Built, and on
-  from the moment it lands. What Anthropic allows, the limits and the privacy words are in [the plan](plans/monthly-build-pool.md).
+  from the moment it lands. What Anthropic allows, the limits and the privacy words are in [the plan](plans/ai-and-money/monthly-build-pool.md).
   - Done 30 December: the credits are claimed, in an organization with no payment method, so it can't be charged; the key from that organization's API keys
     page is stored as the Worker secret `CLAUDE_API_KEY`. Keep auto-reload off and buy no credits there.
   - **Your yes, 31 December,** by voice, passed on by the main chat, to going live with migration 0027 (two empty tables) and on for everyone: "Yes, it should,
     but it shouldn't be 30 from any one network. It should be like 10 from any one network." So one network gets at most $10 a month. The
-    [privacy words](plans/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
+    [privacy words](plans/ai-and-money/monthly-build-pool.md#what-visitors-read) and the limits were left to the session, which kept them as proposed.
   1. **After it lands:** build one tool signed out on practicelabmusic.com. Admin › Money › "Free builds for anyone" and the Console's usage should show the same cost.
   2. **On 6 January:** look in the Console that new credits came. If they come on another day, tell a session: it changes `POOL_RENEWS_DAY`.
 
@@ -301,7 +301,7 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a3"></a>
 
-- [x] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). **Done 29 December:** the key's limit is $35 a month and the $30 cap is live. Before: You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stopped at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15. Since 19 December tool pictures use up to $4 more of that key ([tool pictures](features/tool-pictures.md)), so $15 + $4 = $19 of its $20: raise the key's limit before the cap.
+- [x] **A30. Raise the free OpenRouter key's monthly limit above $30** (~2 min; added 16 December). **Done 29 December:** the key's limit is $35 a month and the $30 cap is live. Before: You chose a $30 a month free AI budget ([E3](#e3)), but the free key "MusicLab" stopped at $20 a month. OpenRouter › Keys › MusicLab: set the monthly limit to about $35 (it may email a code). Then give the orchestrator your OK for the $30 cap, which a session builds and deploys. Until both are done the cap stays $15. Since 19 December tool pictures use up to $4 more of that key ([tool pictures](features/tools/tool-pictures.md)), so $15 + $4 = $19 of its $20: raise the key's limit before the cap.
   - **20 December: step 1 done.** Bryan raised the MusicLab key's monthly limit on OpenRouter to $35, and gave his OK for the $30 cap ("Yes, I approve it"). **Built 25 December, in the landing of 29 December**: both caps are $30, December's and the monthly one that takes over on 1 January, so with $4 of pictures the most is $34 of the key's $35. **Live 29 December,** with the security work's Worker deploy ([rollback](rollback.md)).
 
 - [ ] **A3. Download the two NJ documents** (Business Registration, Sales Tax Certificate of Authority) from the NJ portal (~10 min).
@@ -316,7 +316,7 @@ first is one minute. The items about it below only point there. The Google Ads c
   - Use **Change of Address** from the old `web.app` property, if you haven't already.
   - Why: this speeds up thumbnails and the site icon (the globe you saw) after the 30 November domain move. Our side checks out (favicon, og:image, image sitemap, robots). Google's refresh usually takes 1–3 weeks. Reddit results take their picture from Reddit, not us.
   - If thumbnails still don't show 2–4 weeks after the recrawl: decide whether to put one visible picture back near the top of the homepage and About (you removed them 4–6 Dec). That's the strongest remaining signal.
-  - Sources: [search-and-indexing.md](features/search-and-indexing.md); memory note on the domain switch.
+  - Sources: [search-and-indexing.md](features/operations/search-and-indexing.md); memory note on the domain switch.
 
 <a id="a5"></a>
 
@@ -327,11 +327,11 @@ first is one minute. The items about it below only point there. The Google Ads c
   - Which Google Cloud payments profile does the account bill?
   - Delete the leftover Performance Max draft.
   - Why: otherwise the $50 can go to untracked traffic.
-  - Source: [google-ads.md](features/google-ads.md).
+  - Source: [google-ads.md](features/operations/google-ads.md).
 
 - [ ] **A6. Firestore 30-day deletion for live lessons** (~10 min): run the one `gcloud` TTL command in Google Cloud Shell.
   - Why: the privacy policy already promises 30-day deletion, but nothing enforces it yet.
-  - Sources: [security/remaining.md](security/remaining.md), [live-lessons.md](features/live-lessons.md).
+  - Sources: [security/remaining.md](security/remaining.md), [live-lessons.md](features/app/live-lessons.md).
 
 
 - [ ] **A10. GA4 key events** (~10 min, once the data appears). Property 566350845, on your second Google account.
@@ -343,20 +343,20 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="a25"></a>
 
-- [ ] **A25. Four GA4 dimensions now; the build-quality tables later** (~5 min now; updated 17 December). With the Google Ads campaign paused for the foreseeable future (since 10 December), the visits after the fixes are mostly yours and a few organic ones, so a before/after table from GA4 would be too small to read. Until traffic returns, build quality is judged from the server numbers ([results](plans/build-reliability.md#server-results-17-december-2026), read on 17 December with your "Yes, read-only") and the paid test in [A32](#a32).
+- [ ] **A25. Four GA4 dimensions now; the build-quality tables later** (~5 min now; updated 17 December). With the Google Ads campaign paused for the foreseeable future (since 10 December), the visits after the fixes are mostly yours and a few organic ones, so a before/after table from GA4 would be too small to read. Until traffic returns, build quality is judged from the server numbers ([results](plans/ai-and-money/build-reliability.md#server-results-17-december-2026), read on 17 December with your "Yes, read-only") and the paid test in [A32](#a32).
   - Now: in GA4 (property 566350845) › Admin › Custom definitions, add event-scoped dimensions `path`, `step`, `stage`, `next`, so the `build_delivered` / `build_delivery_failed` events can be broken down once there is traffic. A session can't: it's a GA change.
   - Later, once ads restart or about 30 builds have been started by people other than you: the Admin → Growth by-day grid (8 December onward), the three GA4 Explore tables listed in [03-build-quality.md](investigations/03-build-quality.md#3-what-i-need-from-bryan-aggregates-only-nothing-here-has-been-read), and which timezone they use. A session turns them into the comparison with `scripts/bench/a25-compare.ts`.
-  - Source: [Build reliability](plans/build-reliability.md).
+  - Source: [Build reliability](plans/ai-and-money/build-reliability.md).
 
 <a id="a32"></a>
 
-- [x] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). **Decided 20 December: no, skipped.** Bryan: skip all the AI comparisons; he has done many already and is happy with how builds work now. The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/build-reliability.md#proposal-a-capped-paid-run).
+- [x] **A32. Yes or no to a capped paid test of AI builds** (~2 min to decide; added 17 December). **Decided 20 December: no, skipped.** Bryan: skip all the AI comparisons; he has done many already and is happy with how builds work now. The free dry runs of the acceptance corpus are done. The next step builds the 8 test requests with real models (Opus and Sonnet) and grades them, so we learn how often a build does the musical job. Suggested: a pilot of 16 builds with a **$15 cap** (typical about $7), then maybe 48 builds with a $40 cap. Say "yes, pilot, $15 cap" (or another cap) to the orchestrator. Afterwards, about 45 minutes of blind listening to judge the 16 tools. [Proposal](plans/ai-and-money/build-reliability.md#proposal-a-capped-paid-run).
 
 - [ ] **A33. Raise Modal's $20 spend limit only if separating often stops for the month** (~2 min; added 17 December,
   changed 21 December). Since 21 December separating is free with no credits: 2 songs a day signed out, 10 per
   account, at most 50 a day for everyone (about $30 a month at 2 cents a song, inside Modal's $30 monthly credit plus
   the $20 limit). When the limit is reached, separating stops for everyone until the next month. On modal.com, Usage &
-  Billing (`/settings/usage`). [Log](log/2026-12-17-stems-paywall.md)
+  Billing (`/settings/usage`). [Log](log/songs-and-sound/2026-12-17-stems-paywall.md)
 
 - [ ] **A13. Narrow the GitHub feedback token** (~10 min).
   - Make it issue-creation only, on this one repository.
@@ -372,12 +372,12 @@ first is one minute. The items about it below only point there. The Google Ads c
   - The first one is Q4 2026, due **20 January 2027**.
   - Add the liabilities to Gov2Go reminders.
   - Why: Stripe collects the tax but doesn't file it, and missed filings bring penalties.
-  - Sources: notes/maintenance.md, [billing-and-plans.md](proposals/billing-and-plans.md).
+  - Sources: notes/maintenance.md, [billing-and-plans.md](proposals/ai-and-money/billing-and-plans.md).
 - [ ] **B2. Check a real invoice PDF and the refund path in Stripe** (~30 min): the tax-inclusive invoice wasn't checked in the sandbox.
-  - Source: [billing-and-plans.md](proposals/billing-and-plans.md).
+  - Source: [billing-and-plans.md](proposals/ai-and-money/billing-and-plans.md).
 - [ ] **B3. Live-lesson recording consent** (~1–2 h, possibly a lawyer). Today only a banner tells the other person about recording. Some places require everyone's consent, and Chrome's transcript sends audio to Google.
   - Decide whether the Terms or Privacy wording needs changing, or whether calls need an explicit consent step.
-  - Source: [live-lessons.md](features/live-lessons.md).
+  - Source: [live-lessons.md](features/app/live-lessons.md).
 
 ## C. Test sittings: batch these (real phones, two devices, ears)
 
@@ -385,19 +385,19 @@ first is one minute. The items about it below only point there. The Google Ads c
 
 <a id="c8"></a>
 
-- [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [adoption plan, step B4](plans/adoption-plan.md#b4).
+- [ ] **C8. First-practice study sessions** (8 × 10–15 min plus optional follow-up). After [D9](#d9), recruit eight new adult musicians on their own phones. Four start on the homepage and four on Timing Trainer. Try Loop a Passage and Ear Trainer if time permits. Use the [study kit](investigations/01-05-study-kit.md) and ask willing participants about days 2–7. Share anonymous observations for the [adoption plan, step B4](plans/reaching-musicians/adoption-plan.md#b4).
 
 ## D. Short dashboard and setup work (15–60 minutes, medium impact)
 
 - [ ] **D1. TURN relay** (~20–30 min): create a Cloudflare Realtime TURN key, then run `wrangler secret put TURN_KEY_ID` and `TURN_KEY_API_TOKEN` (neither is set). Then make one call through the relay.
   - Why: calls on networks that block direct connections fail today, and the paid relay can't be sold.
-  - Sources: [live-lessons.md](features/live-lessons.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
+  - Sources: [live-lessons.md](features/app/live-lessons.md), [13-integrated-services.md](code-architecture/13-integrated-services.md).
 - [ ] **D2. GA4 cleanup** (~20 min).
   - Register `exercise_slug` as a custom dimension.
   - Make `practice_activated` count once per session.
   - Reconcile the `exposure_preflight` QA sessions, and start the 7-day organic baseline report.
   - Remove the unrelated 2023 `lambda-prep` link.
-  - Used by: [the adoption plan, step B3](plans/adoption-plan.md#b3).
+  - Used by: [the adoption plan, step B3](plans/reaching-musicians/adoption-plan.md#b3).
     <a id="d3"></a>
 - [ ] **D3. Search Console recheck, around 21 December** (~15 min).
   - Which page do brand searches land on now?
@@ -408,21 +408,21 @@ first is one minute. The items about it below only point there. The Google Ads c
   - Recheck `/community` in URL Inspection.
   - Look at the Search Performance and AI Performance reports.
   - Check the IndexNow report. Deploys now ping IndexNow automatically.
-  - Source: [search-and-indexing.md](features/search-and-indexing.md).
+  - Source: [search-and-indexing.md](features/operations/search-and-indexing.md).
 - [ ] **D5. Compare the live config with the repo, once** (~1 h).
   - In the Firebase console: Firestore rules, TTL and App Check enforcement.
   - Also the Cloudflare, Stripe, OpenRouter and GitHub settings. They have never been opened for a check.
-  - Sources: [security/audit-2026-12-01.md](security/audit-2026-12-01.md), [mobile-performance.md](archive/plans/mobile-performance-follow-up.md).
+  - Sources: [security/audit-2026-12-01.md](security/audit-2026-12-01.md), [mobile-performance.md](archive/plans/website/mobile-performance-follow-up.md).
 - [ ] **D6. Firestore quota** (~10 min to decide). The Admin page has shown "Quota exceeded" on the free Spark plan.
   - Decide whether to move to the pay-as-you-go Blaze plan with a budget alert.
   - Source: handoff Log.
 - [ ] **D7. Add the canonical site link to the GitHub repo description and your social profiles** (~15 min).
   - Why: links from pages we own help people and Google tell us from other "Practice Labs".
 - [ ] **D8. Ask the three "Fretboard Intervals" publishers** to make their tools distinct or merge them (~15 min). The duplicates hurt search.
-  - Source: [search-and-indexing.md](features/search-and-indexing.md).
+  - Source: [search-and-indexing.md](features/operations/search-and-indexing.md).
 <a id="d12"></a>
 
-- [ ] **D12. Reconcile paid orders and delivered credits.** Choose a UTC window and use the [read-only plan](plans/credit-reconciliation.md) to compare Stripe, D1 and GA4. Keep raw exports local. Share only aggregated counts and discrepancies. No purchase or refund is needed.
+- [ ] **D12. Reconcile paid orders and delivered credits.** Choose a UTC window and use the [read-only plan](plans/ai-and-money/credit-reconciliation.md) to compare Stripe, D1 and GA4. Keep raw exports local. Share only aggregated counts and discrepancies. No purchase or refund is needed.
 
 <a id="d9"></a>
 
@@ -457,14 +457,14 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 
 - [ ] **E36. Pictures in feedback: one test message (3 minutes, once it is live).** The privacy page's words are **approved**
   and on the branch. Send yourself feedback with a picture and check that the email arrives. The page says picture emails are deleted once the
-  feedback is dealt with, so delete each one then ([how it works](features/feedback-pictures.md#privacy-page)).
+  feedback is dealt with, so delete each one then ([how it works](features/app/feedback-pictures.md#privacy-page)).
 
 <a id="e35"></a>
 
 - [ ] **E35. The 29 December research: what only you can do.** The other choices are **decided 29 December** ("Make
   all common sense decisions on my behalf"): [the list](proposals/README.md#researched-and-decided-29-december-2026).
   1. **By 12 January, 5 minutes:** in App Store Connect, answer Apple's two new age-rating questions (Shared
-     Location, Dating and Relationships): No to both. [Details](proposals/policies-minors-and-tax.md)
+     Location, Dating and Relationships): No to both. [Details](proposals/ai-and-money/policies-minors-and-tax.md)
   2. **Before the 20 January return:** an hour with an accountant (PO7, estimated $150 to $400). Ask whether New Jersey taxes AI
      credits, and about any past sales outside the US.
   3. **Stripe Managed Payments** (PO3): read and accept its terms if you want to sell outside the US again. 3.5% extra a sale.
@@ -476,33 +476,33 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
 <a id="e34"></a>
 
 - [x] **E34. Image style test: pick a direction.** **Decided 28 December: B, the method-book engraving.**
-  [What comes next](plans/image-style-test.md#the-full-template-set-in-style-b).
+  [What comes next](plans/product/image-style-test.md#the-full-template-set-in-style-b).
 
 <a id="e32"></a>
 
-- [ ] **E32. Choose which sheet music ideas to pursue.** Review the [Aria plan](plans/aria-sheet-music.md)
+- [ ] **E32. Choose which sheet music ideas to pursue.** Review the [Aria plan](plans/songs-and-scores/aria-sheet-music.md)
   one row at a time, starting with A01. Say yes or no to each idea. Record answers in the plan.
   The last phase asks only whether to investigate each idea.
 
 <a id="e30"></a>
 
-- [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](archive/plans/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
+- [ ] **E30. Song Studio accuracy: two yes/no calls** (5 min; 18 December). The new [full-score benchmark](archive/plans/songs-and-scores/song-studio-3.md#the-benchmark-a-full-score-through-song-studio-and-back) scores a separated band song at 66 % and an unseparated one at 18 % (32 % after the Fix timing presses).
   1. ~~**Run the benchmark's four songs through the real separation service, once?**~~ **Decided 20 December: no.** Bryan has been testing the localhost version and says it is working really well, so this run is skipped. (It would have cost about six minutes of service time, a few cents against the $20 limit. Today's 66 % uses perfect parts, so it stays a ceiling.)
   2. **Decided 20 December: (b), measure it on the benchmarks only; Bryan decides on shipping after seeing the results.** Not started yet. **Try the Beat This! beat tracker?** It is the best open-source fix for the unseparated case (half or double tempo, wrong beats in a bar). MIT licence, 8 MB; its own README warns that some of its training recordings were copyrighted or under limited licences. (a) No. (b) Measure it on the benchmarks only, nothing shipped (recommended). (c) Measure, and ship it on the separation service if it wins.
 
 <a id="e31"></a>
 
-- [ ] **E31. Better note models for Song Studio: which, if any** (10 min; 19 December). Six models were run on your Mac against known answers ([report](proposals/note-models.md)). Basic Pitch, the one in the browser today, was the weakest on almost everything. The gains are swaps of single parts on the Modal service you already have, about 1 to 3.5 cents more a song; nothing needs a rework. The catch is licences: the guitar and bass models say MIT but were trained on YouTube performances matched to commercial scores, and their authors say further use "may require express permission".
+- [ ] **E31. Better note models for Song Studio: which, if any** (10 min; 19 December). Six models were run on your Mac against known answers ([report](proposals/tools/note-models.md)). Basic Pitch, the one in the browser today, was the weakest on almost everything. The gains are swaps of single parts on the Modal service you already have, about 1 to 3.5 cents more a song; nothing needs a rework. The catch is licences: the guitar and bass models say MIT but were trained on YouTube performances matched to commercial scores, and their authors say further use "may require express permission".
   1. **Decided 20 December: dropped.** MuScriptor, live for band songs since 20 December, already scores note F1 0.94 on the bass part (band bench), above this model's 74 %, so Bryan dropped it. (Earlier the same day he had chosen a localhost experiment, before hearing that.) **A bass model on the separated bass part** (notes right 32 % → 74 %, the biggest gain measured). (a) No. (b) Measure it on the full-score benchmark only (recommended). (c) Measure and ship if it wins.
   2. **Decided 20 December: a localhost experiment.** Used only when the musician answers "What's playing in this song?" with one guitar alone (today that goes the usual way, Basic Pitch: `templates/song-studio.html`, the band check); bands and MuScriptor untouched. Its own branch, apart from the ongoing Song Studio work; measured on the GuitarSet bench against Basic Pitch; Bryan tests it on localhost and it ships only if it works, and only after the authors answer about the licence. Not started yet. Licence email sent from Bryan's Gmail on 20 December to the two addresses on the GAPS paper (j.x.riley and s.e.dixon at qmul.ac.uk), saying the feature would be free (not behind the paywall); waiting for their reply. **A guitar model for a recording of one guitar** (on your take: 11 wrong-pitch notes against Basic Pitch's 34). Same three choices.
-  3. ~~**A guitar part in Instruments.**~~ **Done 21 December: guitar and piano parts are live, from BS-RoFormer-SW in place of Demucs** (Bryan, after a side-by-side listen; [README](../services/stems/README.md)). Earlier: **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts). **Decided 20 December: skip that measurement.** Bryan: what's live works really well and he doubts the four-part model beats it.
-  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. **Decided 30 December: (b), a localhost version**, built on `claude/dettato-notes` ([how to open it](../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)). **Your later choice the same day:** Auto uses the best model for each part, and Song Studio's settings may choose another; built on the same branch, on your Mac only. **Your ear, 30 December, on the neo-soul track:** best so far is Dettato for the keys with Tsumugi for the bass and the drums (one song; the page plays notes, so it can't show Tsumugi's shifted bar lines). **Decided the same day:** Tsumugi is Auto's bass on your Mac; before a release its makers must say what music it learned from. **Found 31 December:** [its author has](https://github.com/anime-song/tsumugi/issues/1), and some of it is non-commercial. **Dettato's author said yes** (by LinkedIn, as Bryan told a session on 30 December): for free features only, with a credit and a link on the site. So notes from Dettato must stay free: no paywall, paid plan or credits without asking again. The author did not answer the questions about training music, so the stage that names instruments (trained partly on MUSDB18 and IRMAS, non-commercial) isn't used in the release (measured: nothing lost on a guitar or a voice). **Tsumugi, decided 30 December:** Bryan accepts the risk that its maker doesn't say what music it learned from, and uses it under its MIT licence, on the code and on the model page, without asking first. Ship its copyright and licence notice, and keep MuScriptor ready to take its parts back. **31 December: you said to prepare it for release.** Left for you, in the [release plan](plans/song-studio-transcription.md#release-a-model-for-each-part): (1) ~~with or without Tsumugi~~ **decided: with**, the full Auto mix, built and switched off; (2) ~~the timed run on Modal~~ **done**: a 5-minute song with every part was billed 7.2 cents, a 2-minute one 2.2, so about 200 songs a month in today's budget. **31 December: you said "Go on" at that cost.** (3) ~~whose drums~~ **MuScriptor's, by our tests** (it can be switched back); (4) ~~your yes~~ **your go-ahead, 31 December about noon**, the paid service included. Left for you: try it once it is live. No messages to the makers are needed. Other models worth a private try, 30 December: [report](investigations/instrument-transcription-models.md#what-the-mac-should-measure-next).
+  3. ~~**A guitar part in Instruments.**~~ **Done 21 December: guitar and piano parts are live, from BS-RoFormer-SW in place of Demucs** (Bryan, after a side-by-side listen; [README](../services/stems/README.md)). Earlier: **Decided 20 December: you want guitar and piano parts** (Song Studio's Stems screen). Built on `claude/stems-view`: the service runs the six-part model (`htdemucs_6s`) and sends seven files, the old four (`other` is guitar + piano + the rest added, so transcription and older apps get what they know) and guitar, piano and the rest. Left for you: deploy and time it (the commands are in [song-studio.md](features/tools/song-studio.md#stems-live-17-december-2026), under "Six parts"), and say whether a session should measure the six-part model's vocals, bass and drums on the full-score benchmark against the four-part one's (the score is now written from the six-part model's parts). **Decided 20 December: skip that measurement.** Bryan: what's live works really well and he doubts the four-part model beats it.
+  4. **Measured 30 December: the best transcriber for each separated part** (your idea of 29 December; [results](../tests/bench/specialists/README.md)). It beats what's live. The simplest version adds one model, Dettato, for the guitar, keys and tune: on four band scores 58 % of notes are written exactly right against 46 % today; on 11 real songs it did better on 9. It showed no gain on eight rendered songs. Its licence is Apache-2.0, but its authors say some of its training music has non-commercial terms. **Decided 30 December: (b), a localhost version**, built on `claude/dettato-notes` ([how to open it](../services/transcription/README.md#a-model-for-each-part-30-december-2026-never-deployed)). **Your later choice the same day:** Auto uses the best model for each part, and Song Studio's settings may choose another; built on the same branch, on your Mac only. **Your ear, 30 December, on the neo-soul track:** best so far is Dettato for the keys with Tsumugi for the bass and the drums (one song; the page plays notes, so it can't show Tsumugi's shifted bar lines). **Decided the same day:** Tsumugi is Auto's bass on your Mac; before a release its makers must say what music it learned from. **Found 31 December:** [its author has](https://github.com/anime-song/tsumugi/issues/1), and some of it is non-commercial. **Dettato's author said yes** (by LinkedIn, as Bryan told a session on 30 December): for free features only, with a credit and a link on the site. So notes from Dettato must stay free: no paywall, paid plan or credits without asking again. The author did not answer the questions about training music, so the stage that names instruments (trained partly on MUSDB18 and IRMAS, non-commercial) isn't used in the release (measured: nothing lost on a guitar or a voice). **Tsumugi, decided 30 December:** Bryan accepts the risk that its maker doesn't say what music it learned from, and uses it under its MIT licence, on the code and on the model page, without asking first. Ship its copyright and licence notice, and keep MuScriptor ready to take its parts back. **31 December: you said to prepare it for release.** Left for you, in the [release plan](plans/songs-and-scores/song-studio-transcription.md#release-a-model-for-each-part): (1) ~~with or without Tsumugi~~ **decided: with**, the full Auto mix, built and switched off; (2) ~~the timed run on Modal~~ **done**: a 5-minute song with every part was billed 7.2 cents, a 2-minute one 2.2, so about 200 songs a month in today's budget. **31 December: you said "Go on" at that cost.** (3) ~~whose drums~~ **MuScriptor's, by our tests** (it can be switched back); (4) ~~your yes~~ **your go-ahead, 31 December about noon**, the paid service included. Left for you: try it once it is live. No messages to the makers are needed. Other models worth a private try, 30 December: [report](investigations/instrument-transcription-models.md#what-the-mac-should-measure-next).
 
 <a id="e27"></a>
 
 - [x] **E27. Song Studio stems: make the Modal account, set its spend limit, add two secrets** (about 20 min; chosen
   16 December). **Done 17 December:** account `bryan-guner`, $20 spend limit, service live and tested, both Worker
-  secrets set; separation works on the live site ([log](log/2026-12-17-e27-stems.md)). You chose the server route: Demucs on a pay-per-second GPU, the song uploaded then deleted. The host
+  secrets set; separation works on the live site ([log](log/songs-and-sound/2026-12-17-e27-stems.md)). You chose the server route: Demucs on a pay-per-second GPU, the song uploaded then deleted. The host
   is [Modal](https://modal.com): a T4 GPU is $0.00015 a second (about half a cent a song) and the Starter plan lists
   $30 of free credit a month. Open point you accepted as a risk: the weights were trained on MUSDB18
   (non-commercial data) and their authors haven't said whether that limits them. The service
@@ -519,13 +519,13 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Limits you can change (Worker variables, since 21 December): 2 songs a day signed out
     (`STEMS_VISITOR_PER_DAY`), 10 per account (`STEMS_ACCOUNT_PER_DAY`) and 50 a day for everyone (`STEMS_ALL_DAILY`). Until the two Worker secrets exist the route answers "not set up" and
     nothing is spent.
-  - [Findings](archive/plans/song-studio.md#findings-stems-16-december-2026),
-    [design](archive/plans/song-studio.md#design-stems-on-a-server-17-december-2026-not-built).
+  - [Findings](archive/plans/songs-and-scores/song-studio.md#findings-stems-16-december-2026),
+    [design](archive/plans/songs-and-scores/song-studio.md#design-stems-on-a-server-17-december-2026-not-built).
 
 <a id="e26"></a>
 
 - [x] **E26. Path claims at edit time: two yeses and one choice.** **Obsolete since 19 December:** Bryan's simpler workflow dropped path claims altogether ([rules](rules.md)), so there is nothing left to decide. (5 min.) Today, Cursor and Codex sessions, and Claude sessions too until you say yes, only meet another session's claim when they commit, after both may have edited the same file. (1) Say yes to adding the Claude hook entries from the setup page (removed 25 December) to `.claude/settings.json`. (2) Say yes to a session building the same check for Cursor and Codex. (3) Say whether you want a phone alert when an edit is refused or a session needs you, and through which channel (ntfy's public server lets anyone who knows the topic name read it).
-  - Source: [agent-coordination.md](archive/plans/agent-coordination.md), from the [16 December research](archive/research/08-agent-coordination.md).
+  - Source: [agent-coordination.md](archive/plans/code/agent-coordination.md), from the [16 December research](archive/research/08-agent-coordination.md).
 
 
 <a id="e1"></a>
@@ -536,7 +536,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - ~~App Check tokens aren't limited-use~~ (built);
   - planner and page help accept a cut-off reply;
   - ~~`/free/moderate` has no per-user rate limit~~ (built: 30 a day per account).
-  - Source: [bug-hunt-2026-12-06.md](plans/bug-hunt-2026-12-06.md).
+  - Source: [bug-hunt-2026-12-06.md](plans/code/bug-hunt-2026-12-06.md).
 - [ ] **E2. Security product calls:**
   - a non-AI publish gate, and mandatory vs advisory moderation; **Decided 20 December: yes, if it is an easy change.** Do the small part (size limits and a valid tool file, checked where the publish is written; the AI check stays advisory and No AI still skips it). If the exact-version record turns out bigger than a small change, stop and bring it back to Bryan. **Built 28 December**, in the landing of 29 December: the app and the rules both refuse a tool that isn't a valid file or is too big. The exact-version record (publishing only the very version the check saw) isn't built: it needs the Worker to sign each result, so it is Bryan's call.
   - reviewing feedback before it becomes a public issue; **Decided 20 December: keep it as it is** (feedback posts at once; keys and private paths are already filtered, security reports go through the private form).
@@ -565,11 +565,11 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
      the notes service. **Your yes, 29 December** (by voice): it goes live by itself, after the song splitting and
      the retries. Left: once it is live, sign out and in again, and write down one song in Song Studio.
 - [ ] **E4. More ad spend.** **Waits (Bryan, 17 December):** ads and outreach wait until the app is greatly improved, so nothing to decide now. The $150 Google Search pilot (plus a $150 reserve) is unfunded, and Reddit Ads is linked but has no approved spend. The current budget is about $50 to 5 January.
-  - Recommended 30 December: no ([why](plans/adoption-plan.md#decisions-only-you-can-make)). The old pilot is [archived](archive/plans/exposure-plan.md#google-search-pilot).
+  - Recommended 30 December: no ([why](plans/reaching-musicians/adoption-plan.md#decisions-only-you-can-make)). The old pilot is [archived](archive/plans/reaching-musicians/exposure-plan.md#google-search-pilot).
 - [x] **E5. Approve the paid benchmark** of the new models (`npm run bench`), and how much it may spend. **Decided 20 December: no, skipped** (with A32: no more AI comparisons).
   - Source: [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 5.
-- [ ] **E6. One paid build with Worker logs** **Decided 29 December: replaced by a free count and a code fix ([OP1](proposals/operations-open-questions.md)); don't run it.** Before: (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
-  - Source: [build-reliability.md](plans/build-reliability.md).
+- [ ] **E6. One paid build with Worker logs** **Decided 29 December: replaced by a free count and a code fix ([OP1](proposals/operations/operations-open-questions.md)); don't run it.** Before: (about $1), to find out why OpenRouter reports no cost for some paid calls. Those calls are now charged nothing. **Decided 20 December: yes** (one build, about $1, on the paid key). Queued; not started.
+  - Source: [build-reliability.md](plans/ai-and-money/build-reliability.md).
 - [ ] **E7. Feature flags.** **Page help, decided 16 December:** a staff-only trial first, once the approved sentence (A7) is in the privacy policy; then Bryan says whether to open it to everyone. `profiles` is still open.
   - Turn page help on once A7 is done and a staff trial has been run.
   - Turn `profiles` on once the author-name fix and an end-to-end trial are done.
@@ -577,7 +577,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     policy says that anyone can read profiles, posts and comments, and people can report posts, comments and reviews
     the way they can report a tool.
   - ~~Decide whether to keep `audio` hidden.~~ **Decided 20 December: retire "Your audio"** (`/audio`, flag `audio`); Song Studio and My files replace it. **Done on branch `claude/retire-audio-mac-f0644d` (28 December), not landed yet** ([what was kept](archive/retired-pages/README.md)). After landing, an `audio` value left in the live flags document does nothing.
-  - Sources: [page-help-chat.md](plans/page-help-chat.md), [community-and-social.md](proposals/community-and-social.md).
+  - Sources: [page-help-chat.md](plans/product/page-help-chat.md), [community-and-social.md](proposals/practice-and-lessons/community-and-social.md).
 - [ ] **E12. iPhone review proposals not built yet:** **Going through them one by one with Bryan, 20 December:**
   - "Recently opened" strip in Templates: **yes**. Community cards two across on phones: **yes**. Workshop on phones with the tool first (the prompt below or in a bottom sheet): **yes**.
   - Bryan also wants the **build panel** (the request and plan while a tool is built) open while building, then folded away automatically once the tool is ready, with a way to open it again: **yes**. (This came from a mix-up: the review's "planner" item is the Calendar's practice planner, asked separately.)
@@ -590,12 +590,12 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - **Timing feedback, a new rule from Bryan (20 December), for Rhythm Reading and every similar tool that scores early or late:** when a note is close to the target, give positive feedback ("You got it"), with a green circle around the line they were meant to hit and no milliseconds figure. Show "N ms late/early" only when the note is considerably off. Suggested threshold: the tool's existing "good" window (30 ms at Moderate, set by How strict); a session lists the tools it touches.
   - **Built 29 December** on `claude/phone-interface-nine-items-bf4833`: everything above marked yes, and the timing rule. Try it with [C32](test-later.md#c32) once it's live.
   - Also the Apple report's "six larger bets". **Parked 20 December** (all six, "later"): bring them back when choosing what to build next ([F12](#f12)).
-  - Sources: [iphone-review.md](archive/plans/iphone-review.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
-- [x] **E14. Admin panel leftovers:** **Decided 29 December: closed ([OP4](proposals/operations-open-questions.md)).** Before: **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
+  - Sources: [iphone-review.md](archive/plans/phone-apps/iphone-review.md), [former queue](archive/records/handoff-snapshot-2026-12-10.md#open-tasks), task 11.
+- [x] **E14. Admin panel leftovers:** **Decided 29 December: closed ([OP4](proposals/operations/operations-open-questions.md)).** Before: **Still open (20 December).** Suggested to Bryan, not yet answered: yes to 9 (one admin list, with E18), 10 (daily alert emails) and 14 (Stripe disputes on Home); later for 7, 11, 12 and 13; the panel never starts a refund itself.
   - ranked ideas 7 and 9–14;
   - whether the panel may ever start a refund itself (the default is no);
   - a GA4 Data API credential (deferred).
-  - Source: [admin-panel.md](proposals/admin-panel.md).
+  - Source: [admin-panel.md](proposals/operations/admin-panel.md).
 
 
 - [ ] **E18. Take your email out of the code** (security audit, 9 December). **Decided 20 December: yes. Built 28 December**
@@ -608,9 +608,9 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   - Undo: roll back the rules (`docs/rollback.md`); your address in the list does no harm.
   - Your address stays in the public repository's history; removing it there would mean rewriting history.
   - Source: [audit finding 6](security/audit-2026-12-09.md#6-low-for-bryan-the-owners-email-address-is-in-the-code).
-- [x] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** **Decided 29 December: answered in [the proposal](proposals/translating-the-tools.md).** Before: The website's pages
+- [x] **E29. Translating inside the tools and the pictures: five questions (10 minutes).** **Decided 29 December: answered in [the proposal](proposals/tools/translating-the-tools.md).** Before: The website's pages
   are in five languages; what's still English is the tools themselves and their pictures
-  ([plan](plans/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
+  ([plan](plans/product/i18n.md#second-pass-what-is-still-english-inventory-17-december), groups 7 and 8).
   - **20 December: left open** (Bryan). He asked whether machine translation (Google Translate, DeepL or an AI model) could do the words rather than translating by hand: yes, most of the several days is the plumbing (the tool told the language, its words pulled out of the 26 templates); music terms want a check by a speaker.
   1. **Inside the tools (group 7):** translate the tools' own buttons and settings (about 285 settings, plus
      the SDK's built-in controls)? It means the app tells each tool the language (an optional field, so the
@@ -626,32 +626,32 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
   5. **The developer guide** stays English (its title and summary are translated). OK?
 
 
-- [ ] **E33. Bug hunt of 25 December: three small decisions (5 minutes).** [Report](plans/bug-hunt-2026-12-25.md)
+- [ ] **E33. Bug hunt of 25 December: three small decisions (5 minutes).** [Report](plans/code/bug-hunt-2026-12-25.md)
   1. **Groove Pads inside a routine** no longer saves edits to the routine's groove, so the routine can't overwrite your own pattern. The tool's text still says "your pattern saves itself". Keep it this way (and reword), or save a routine's groove edits somewhere of their own?
   2. **A change to a tool's `.html` template** deploys the website only. Should it deploy the Worker too?
   3. **English-only text** on the live lesson, help, planner and workshop pages: meant, or should it go into the five languages?
 
 ## F. Bigger pieces (hours to days): high impact, more effort
 
-- [ ] **F1. Ask teachers to try one exercise.** Start with one you know: [step B2](plans/adoption-plan.md#b2), text ready. The three drum
-  educators found in December come after that; their notes are [archived](archive/plans/exposure-plan.md#ready-to-share).
-- [ ] **F2. Reply to comments on the three Reddit posts** of 6 December ([links](plans/adoption-plan.md#what-has-been-posted)) and note device feedback.
+- [ ] **F1. Ask teachers to try one exercise.** Start with one you know: [step B2](plans/reaching-musicians/adoption-plan.md#b2), text ready. The three drum
+  educators found in December come after that; their notes are [archived](archive/plans/reaching-musicians/exposure-plan.md#ready-to-share).
+- [ ] **F2. Reply to comments on the three Reddit posts** of 6 December ([links](plans/reaching-musicians/adoption-plan.md#what-has-been-posted)) and note device feedback.
   <a id="f3"></a>
 - [ ] **F3. OSMD "Built with" showcase pull request** (~20 min): the fork is ready. Upload the screenshot and logo, then open the upstream pull request.
-  - Source: [tester-outreach.md](archive/plans/tester-outreach.md), item 141 (archived).
-- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** **Decided 29 December: no Pro; Teacher by hand first, when outreach reopens ([proposal](proposals/pro-and-teacher-pricing.md)).** Before: (1–2 h to decide, then 30 min in Stripe).
+  - Source: [tester-outreach.md](archive/plans/reaching-musicians/tester-outreach.md), item 141 (archived).
+- [ ] **F4. Pricing: Pro (~$6/month) and Teacher (~$15/month)** **Decided 29 December: no Pro; Teacher by hand first, when outreach reopens ([proposal](proposals/ai-and-money/pro-and-teacher-pricing.md)).** Before: (1–2 h to decide, then 30 min in Stripe).
   - Decide what each includes, whether to offer a trial, and student-pays.
   - Then a **10–20 teacher pilot**, which is your best first paying customer.
-  - Sources: [competition-and-monetization.md](plans/competition-and-monetization.md), [billing-and-plans.md](proposals/billing-and-plans.md).
+  - Sources: [competition-and-monetization.md](plans/reaching-musicians/competition-and-monetization.md), [billing-and-plans.md](proposals/ai-and-money/billing-and-plans.md).
 - [ ] **F5. Policies before the Teacher plan and international sales** (hours, possibly a lawyer):
   - minors and student accounts (only parents or teachers pay; data rules);
   - VAT and international tax from the first non-US sale;
   - later, FERPA and COPPA if schools ask;
   - CAN-SPAM (a postal address and opt-out) before any marketing email;
   - FTC disclosure of any paid creator endorsements.
-  - Sources: [billing-and-plans.md](proposals/billing-and-plans.md), [exposure-research.md](archive/research/exposure-research.md).
+  - Sources: [billing-and-plans.md](proposals/ai-and-money/billing-and-plans.md), [exposure-research.md](archive/research/exposure-research.md).
     <a id="f6"></a>
-- [ ] **F6. Mobile app track** **Decided 29 December: Android not yet; look again on 1 March 2027 ([proposal](proposals/android-launch.md)). Play refuses PO boxes.** Before:, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
+- [ ] **F6. Mobile app track** **Decided 29 December: Android not yet; look again on 1 March 2027 ([proposal](proposals/website-and-phone/android-launch.md)). Play refuses PO boxes.** Before:, only if you're going ahead. Decided so far: Capacitor, Library/Community/Templates only, no AI builder, individual developer accounts.
   - Accounts and tools:
     - ~~Sign in to Xcode with your Apple ID.~~ Done 8 December: Xcode sees the paid individual team.
     - ~~Create the App Store Connect record.~~ Done: builds are on TestFlight.
@@ -659,7 +659,7 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     - Recruit 12–20 Android testers for the 14-day closed test. This is the longest wait in the plan.
     - ~~Register your iPhone for development.~~ Done 8 December: Developer Mode on, the app installs on it.
     - ~~Install Android Studio.~~ Verified on this Mac on 17 December. Try the guest build on a real Android phone with wired and Bluetooth headphones and a MIDI keyboard. Check the tuner, camera, playback after a call, and saving and sharing a long take.
-  - Decisions: the open Capacitor questions #3, #5–#13 ([capacitor-app.md](plans/capacitor-app.md) decisions table). The **bundle ID is permanent**.
+  - Decisions: the open Capacitor questions #3, #5–#13 ([capacitor-app.md](plans/phone-apps/capacitor-app.md) decisions table). The **bundle ID is permanent**.
   - Name: check "Practice Lab Music" is available as an App Store name and as a trademark.
   - Before **1 Feb 2027**: declare Play trader status.
   - Before **1 Mar 2027**: get a non-home address (P.O. box or virtual).
@@ -674,27 +674,27 @@ Quick yes/no calls a session can act on straight away. Sessions can bring these 
     - Apple's free-apps agreement;
     - Terms and Privacy changes, store listings, privacy labels and Data safety;
     - age ratings, a demo account, screenshots, TestFlight and Play closed test reviews, and launch posts.
-  - Sources: [capacitor-app.md](plans/capacitor-app.md), [mobile-app.md](archive/plans/mobile-app.md).
-- [ ] **F7. Clips and articles.** Not now: the [adoption plan](plans/adoption-plan.md) puts teachers and a few communities first. The December ideas
-  (two short clips, a DEV article, a Medium lesson) are [archived](archive/plans/tester-outreach.md#copy-ready-starts).
-- [ ] **F8. Ask forum staff, then post one exercise:** [steps B5 to B7](plans/adoption-plan.md#b5), texts ready.
-- [x] **F9. The 150-destination checklist.** Dropped 30 December for the ten steps of [Part B](plans/adoption-plan.md#part-b-steps-that-need-bryan). AlternativeTo is B8,
-  Show HN B9. The full list is [archived](archive/plans/tester-outreach.md).
+  - Sources: [capacitor-app.md](plans/phone-apps/capacitor-app.md), [mobile-app.md](archive/plans/phone-apps/mobile-app.md).
+- [ ] **F7. Clips and articles.** Not now: the [adoption plan](plans/reaching-musicians/adoption-plan.md) puts teachers and a few communities first. The December ideas
+  (two short clips, a DEV article, a Medium lesson) are [archived](archive/plans/reaching-musicians/tester-outreach.md#copy-ready-starts).
+- [ ] **F8. Ask forum staff, then post one exercise:** [steps B5 to B7](plans/reaching-musicians/adoption-plan.md#b5), texts ready.
+- [x] **F9. The 150-destination checklist.** Dropped 30 December for the ten steps of [Part B](plans/reaching-musicians/adoption-plan.md#part-b-steps-that-need-bryan). AlternativeTo is B8,
+  Show HN B9. The full list is [archived](archive/plans/reaching-musicians/tester-outreach.md).
 - [ ] **F10. Usability tests:** watch 5–8 people try a first visit, then three a month.
   - Paid tester services (BetaList, Maze, UserTesting and others) are a spend decision.
-  - Sources: [ux-and-accessibility.md](proposals/ux-and-accessibility.md), and [step B4](plans/adoption-plan.md#b4), which comes first.
-- [x] **F11. Home page simplification:** **Done 17 December** (the practice-first home page, live after Bryan's OK, [log](log/2026-12-17-u4-home.md)). Was: approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
-  - Source: [home-page-simplification.md](archive/plans/home-page-simplification.md).
+  - Sources: [ux-and-accessibility.md](proposals/website-and-phone/ux-and-accessibility.md), and [step B4](plans/reaching-musicians/adoption-plan.md#b4), which comes first.
+- [x] **F11. Home page simplification:** **Done 17 December** (the practice-first home page, live after Bryan's OK, [log](log/website/2026-12-17-u4-home.md)). Was: approve the new order and the removals, then sign off. The one job was decided 11 December ([E22](#e22)): start practicing now, with the build box second.
+  - Source: [home-page-simplification.md](archive/plans/tools-and-templates/home-page-simplification.md).
 - [ ] <a id="f12"></a>**F12. Pick what to build next** from the ranked proposals list, and approve starting the routine editor and lesson-context plan.
-  - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/routine-editor-and-lesson-context.md).
+  - Sources: [proposals/README.md](proposals/README.md), [routine-editor-and-lesson-context.md](plans/product/routine-editor-and-lesson-context.md).
 - [ ] **F13. Dev environment:** a second Firebase project, Stripe test mode, a $5 OpenRouter dev key, and the dev host and privacy choice.
   - Why: tests would stop touching real money and real users.
-  - Source: [dev-environment.md](plans/dev-environment.md).
+  - Source: [dev-environment.md](plans/code/dev-environment.md).
 - [ ] **F14. Credit economics, later:** grow the free pool with revenue, and pay OpenRouter from the Stripe balance (a Stripe Issuing card).
-  - Source: [credits.md](features/credits.md).
+  - Source: [credits.md](features/app/credits.md).
     <a id="f15"></a>
 - [ ] **F15. The circle of five** (asking them, then ~15 min a week for three weeks; added 11 December; you chose five in [E22](#e22)). Five players and teachers you know use Practice Lab for their real practice. One short check-in a week; sessions fix what they report within days. Start asking while the trust work runs, so they arrive when the finish work lands. It is the plan's proof step and the only part no session can do.
-  - Source: [professional-tool.md](plans/professional-tool.md#phase-6-proof-then-reach).
+  - Source: [professional-tool.md](plans/product/professional-tool.md#phase-6-proof-then-reach).
 
 ## G. Recurring (put these on a calendar)
 
@@ -772,8 +772,8 @@ Archived 16 December ([full text](archive/completed-owner-tasks-2026-12-16.md)):
 - <a id="c10"></a>**C10.** Sound review, 30–45 minutes, on headphones. [Details](archive/completed-owner-tasks-2026-12-16.md#c10)
 - <a id="c7"></a>**C7.** iPhone app after the plugin fix. [Details](archive/completed-owner-tasks-2026-12-16.md#c7)
 - <a id="d10"></a>**D10.** Move the repository out of iCloud. [Details](archive/completed-owner-tasks-2026-12-16.md#d10)
-- <a id="e28"></a>**E28.** Intuitive app: five decisions. Yes to all five, 17 Dec ([decisions](archive/plans/intuitive-app.md#decisions-for-bryan)).
-- <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e25) Built and live 16 Dec ([log](log/2026-12-16-bug-hunt-e25.md)).
+- <a id="e28"></a>**E28.** Intuitive app: five decisions. Yes to all five, 17 Dec ([decisions](archive/plans/tools-and-templates/intuitive-app.md#decisions-for-bryan)).
+- <a id="e25"></a>**E25.** Bug hunt of 15 December: twelve decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e25) Built and live 16 Dec ([log](log/website/2026-12-16-bug-hunt-e25.md)).
 - <a id="e24"></a>**E24.** Professional phone app plan: four decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e24)
 - <a id="e23"></a>**E23.** Privacy wording for the two counters (return and errors). [Details](archive/completed-owner-tasks-2026-12-16.md#e23)
 - <a id="e22"></a>**E22.** Professional tool plan: nine decisions. [Details](archive/completed-owner-tasks-2026-12-16.md#e22)

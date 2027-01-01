@@ -5,7 +5,7 @@ import {
   type MemoryFileInfo,
   type StoredMemoryRecord,
 } from "../../services/tools/memory";
-import { useConfirm } from "../interaction/ConfirmDialog";
+import { useConfirm } from "../interaction/dialogs/ConfirmDialog";
 import { explainActionError, explainError } from "../load-state";
 import { useServices } from "../services";
 import { classes } from "../interaction/classes";

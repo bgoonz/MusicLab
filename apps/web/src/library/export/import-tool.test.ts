@@ -5,7 +5,7 @@ import {
   serializeToolFile,
   type Tool,
 } from "@practice-lab/protocol";
-import { currentUndo, dismissUndo } from "../../app/interaction/undo";
+import { currentUndo, dismissUndo } from "../../app/interaction/undo-and-retry/undo";
 import { IndexedDbToolRepository, reviewBase } from "../../services/tools/tools";
 import {
   askImport,

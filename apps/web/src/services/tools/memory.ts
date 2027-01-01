@@ -1,6 +1,6 @@
 import type { DBSchema } from "idb";
 import { keptDatabase } from "../kept-database";
-import { sentOrQueued } from "../queued-write";
+import { sentOrQueued } from "../firestore/queued-write";
 import { setupKey, type SetupRepository } from "./setups";
 import type { MemoryBackend, MemoryRecord } from "@practice-lab/protocol";
 

@@ -6,7 +6,7 @@ import {
 import type { ToolHelpInfo } from "./context";
 
 /**
- * The page reader for page help (docs/plans/page-help-chat.md, part B): a short text outline of what
+ * The page reader for page help (docs/plans/product/page-help-chat.md, part B): a short text outline of what
  * is on the page right now — headings, buttons, links, fields, messages — so the help can name the
  * controls the musician sees. Read when a question is sent, never before.
  *

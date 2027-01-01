@@ -323,7 +323,7 @@ export function fixtureRequest(
 
 /**
  * One arm of a comparison: a prompt variant, optionally with the brief (step 3) or edits (step 4) on,
- * written "lean-v1", "lean-v1+brief" or "lean-v1+edits" (docs/plans/ai-build-cost-and-speed.md).
+ * written "lean-v1", "lean-v1+brief" or "lean-v1+edits" (docs/plans/ai-and-money/ai-build-cost-and-speed.md).
  */
 export interface BenchArm {
   label: string;

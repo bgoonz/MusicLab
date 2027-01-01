@@ -8,12 +8,12 @@ import {
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { classes } from "../../app/interaction/classes";
-import { currentCover, subscribeCover } from "../../app/interaction/cover";
+import { currentCover, subscribeCover } from "../../app/interaction/dialogs/cover";
 import { Icon } from "../../app/frame/icons";
 import { IS_NATIVE } from "../../platform";
 import { Button } from "../../ui";
 import { t, tn } from "../../i18n";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { toolBusy } from "../../services/tools/tool-busy";
 import { ConnectDrive } from "../connect/ConnectDrive";
 import { filesHref, onAnnouncement, type Announcement } from "./announce";
@@ -38,7 +38,7 @@ export function placeText(path: readonly string[]): string {
 }
 
 /**
- * The note after a save (docs/plans/my-files.md#the-page-files): where the file went, with Open and, in the
+ * The note after a save (docs/plans/product/my-files.md#the-page-files): where the file went, with Open and, in the
  * app, Share; that the folder couldn't take it and what happened instead; or, once, that a folder can keep
  * the website's downloads organized. Rendered once, in App.tsx;
  * drawn inside a tool, a video or a dialog while that covers the window, as the Undo message is (cover.ts).

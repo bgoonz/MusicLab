@@ -43,7 +43,7 @@ export const DAILY_FIVE: readonly DailyPage[] = [
   {
     id: "drone",
     name: "Tuner and Drone, drone",
-    // ?settings= is {"tool":"drone"}, as a shared settings link carries it (tool/settings-link.ts).
+    // ?settings= is {"tool":"drone"}, as a shared settings link carries it (tool/settings/settings-link.ts).
     path: "/practice/chromatic-tuner?settings=eyJ0b29sIjoiZHJvbmUifQ",
     ready: /^Start drone$/,
   },
@@ -64,7 +64,7 @@ export const DAILY_FIVE: readonly DailyPage[] = [
   {
     id: "transcribe",
     name: "Loop a Passage, my recording",
-    // ?settings= is {"source":"recording"}, as a shared settings link carries it (tool/settings-link.ts).
+    // ?settings= is {"source":"recording"}, as a shared settings link carries it (tool/settings/settings-link.ts).
     path: "/practice/loop-tiktok-instagram-video?settings=eyJzb3VyY2UiOiJyZWNvcmRpbmcifQ",
     ready: /^Open a recording$/,
   },

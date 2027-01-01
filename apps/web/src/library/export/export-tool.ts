@@ -1,6 +1,6 @@
 import type { Tool } from "@practice-lab/protocol";
 import { loadChunk } from "../../app/chunk-recovery";
-import { showNotice } from "../../app/interaction/undo";
+import { showNotice } from "../../app/interaction/undo-and-retry/undo";
 import { explainError } from "../../app/load-state";
 import { t } from "../../i18n";
 

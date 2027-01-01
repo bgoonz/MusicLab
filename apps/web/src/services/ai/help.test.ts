@@ -2,7 +2,7 @@ import type { HelpEvent, HelpRequest } from "@practice-lab/protocol";
 import { expect, it, vi } from "vitest";
 
 let last: HelpEvent;
-vi.mock("./generation", () => ({
+vi.mock("./builds/generation", () => ({
   FREE_API: "https://worker.test",
   postStream: async (
     _url: string,

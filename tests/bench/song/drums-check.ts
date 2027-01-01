@@ -17,7 +17,7 @@ import { analyseChords } from "../../../apps/web/src/sandbox/chord-chart/chord-f
 import { drumHits } from "../../../apps/web/src/sandbox/chord-chart/drum-hits";
 import { SAMPLE_RATE } from "../../../apps/web/src/sandbox/transcription/transcribe";
 import { songMap } from "../../../packages/sdk/src/song/form";
-import { WEIGHTS } from "../../../packages/sdk/src/song/rhythm";
+import { WEIGHTS } from "../../../packages/sdk/src/song/rhythm/rhythm";
 import { songScore } from "../../../packages/sdk/src/song/score";
 import { fMeasure } from "./score";
 import { barTicks } from "../../../packages/sdk/src/song/types";

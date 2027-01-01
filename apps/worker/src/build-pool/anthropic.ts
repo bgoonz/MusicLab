@@ -10,7 +10,7 @@ import {
 import { apiFetch } from "@practice-lab/protocol";
 
 /**
- * Claude straight from Anthropic, for the monthly pool of free builds only (docs/plans/monthly-build-pool.md). It
+ * Claude straight from Anthropic, for the monthly pool of free builds only (docs/plans/ai-and-money/monthly-build-pool.md). It
  * takes and answers what the OpenRouter client does, model names and errors included, so the generator doesn't know
  * the difference.
  */

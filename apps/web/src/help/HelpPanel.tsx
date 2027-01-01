@@ -47,7 +47,7 @@ const FORGET = "forget";
 export { useHelpOffered } from "./offered";
 
 /**
- * Page help (docs/plans/page-help-chat.md): a panel that answers questions about the page you're on.
+ * Page help (docs/plans/product/page-help-chat.md): a panel that answers questions about the page you're on.
  * It stays open while you move between pages; each question reads the page as it is right then.
  * Paid with credits only.
  */

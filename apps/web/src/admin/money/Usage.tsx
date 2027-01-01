@@ -8,10 +8,10 @@ import {
   type Query,
 } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { RetryNotice } from "../../app/interaction/RetryNotice";
+import { RetryNotice } from "../../app/interaction/undo-and-retry/RetryNotice";
 import { useServices } from "../../app/services";
 import { HelpGrid, type HelpPeriod } from "../AdminGrids";
-import { FREE_API } from "../../services/ai/generation";
+import { FREE_API } from "../../services/ai/builds/generation";
 import { workerFetch } from "../../services/worker-request";
 import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";

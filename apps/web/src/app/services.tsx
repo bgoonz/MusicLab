@@ -1,5 +1,5 @@
 import { PageLoadFailed, PageLoading, useSlow } from "./load";
-import { UndoMessage } from "./interaction/UndoMessage";
+import { UndoMessage } from "./interaction/undo-and-retry/UndoMessage";
 import { heldStart } from "./held-start";
 import {
   createContext,
@@ -26,8 +26,8 @@ import {
   FirestoreCommunity,
   type CommunityRepository,
 } from "../services/community/community";
-import type { CommunityRest } from "../services/firestore-rest";
-import { PublicDocs } from "../services/public-docs";
+import type { CommunityRest } from "../services/firestore/firestore-rest";
+import { PublicDocs } from "../services/firestore/public-docs";
 import {
   NoProfiles,
   type ProfileRepository,
@@ -40,7 +40,7 @@ import { setFailureSink } from "../services/analytics/failures";
 import { setAppToken } from "../services/sign-in/app-token";
 import { currentPlatform } from "../sandbox/offline-sandbox";
 import { IS_NATIVE } from "../platform";
-import type { createAccountStorage } from "../services/firestore";
+import type { createAccountStorage } from "../services/firestore/firestore";
 import {
   accountWritesSettled,
   connectFirebase,
@@ -62,9 +62,9 @@ import type {
   RoutineEdits,
   RoutineRecord,
   SessionRecord,
-} from "../services/practice/routines";
-import { forgetKeptEdits } from "../services/kept-edits-key";
-import type { CalendarWeek } from "../services/practice/calendar";
+} from "../services/practice/routines/routines";
+import { forgetKeptEdits } from "../services/kept-edits/kept-edits-key";
+import type { CalendarWeek } from "../services/practice/calendar/calendar";
 import type { ExcerptRecord } from "../services/lessons/excerpts";
 import type { SetupRecord, SetupRepository } from "../services/tools/setups";
 import type { ScoreRecord } from "../services/lessons/scores";
@@ -132,7 +132,7 @@ export interface Services {
   /** The database supplied to signed-in accounts and public routes that query it directly. */
   db: Firestore | null;
   loadDb: (() => Promise<Firestore>) | null;
-  /** The site's public documents for someone not signed in (services/public-docs.ts); null: use the database. */
+  /** The site's public documents for someone not signed in (services/firestore/public-docs.ts); null: use the database. */
   publicDocs: PublicDocs | null;
   secrets: SecretStore;
   /** This device's guest storage, so what was made as a guest can be moved into an account after signing in. */
@@ -255,8 +255,8 @@ export function createPlatform(): Platform {
       load: () =>
         (loadingAccount ??= Promise.all([
           loadDb(),
-          import("../services/firestore"),
-          import("../services/keeping-edits"),
+          import("../services/firestore/firestore"),
+          import("../services/kept-edits/keeping-edits"),
         ])
           .then(([db, { createAccountStorage }, { keepingEdits }]) => {
             accountStorage = keepingEdits(createAccountStorage(db));

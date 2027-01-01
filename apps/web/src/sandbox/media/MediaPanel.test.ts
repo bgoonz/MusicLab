@@ -39,8 +39,8 @@ vi.mock("./pass-gap", () => ({
 }));
 
 const { startRecording } = vi.hoisted(() => ({ startRecording: vi.fn() }));
-vi.mock("./media-recorder", async (original) => {
-  const real = await original<typeof import("./media-recorder")>();
+vi.mock("./recording/media-recorder", async (original) => {
+  const real = await original<typeof import("./recording/media-recorder")>();
   return {
     ...real,
     recordingStarter: () => real.recordingStarter(startRecording),

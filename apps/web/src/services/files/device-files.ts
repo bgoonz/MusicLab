@@ -1,6 +1,6 @@
 import { cutName } from "./cut-name";
 import type { ZipBlobEntry } from "../../library/export/zip";
-import { toDateKey } from "../practice/calendar";
+import { toDateKey } from "../practice/calendar/calendar";
 import type { MemoryFileStore, MemoryRepository } from "../tools/memory";
 import {
   extensionFor,

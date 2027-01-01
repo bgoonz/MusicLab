@@ -6,7 +6,7 @@ import { soundsPlanned } from "../../scripts/bench/bench-score";
 import { fitsCheck, LoadError, loadTool, stubMidi } from "./probes";
 
 /**
- * The automatic first-run check for a prompt-comparison run (docs/plans/ai-build-cost-and-speed.md, "How
+ * The automatic first-run check for a prompt-comparison run (docs/plans/ai-and-money/ai-build-cost-and-speed.md, "How
  * quality is protected"): every tool the run built is opened in the Workshop's sandbox, headless and muted
  * (tests/mute.ts, through the e2e config), its Start or Play is pressed, and any error is collected. It
  * measures "works the first time" directly, for any tool, without a corpus case. Results are recorded, not

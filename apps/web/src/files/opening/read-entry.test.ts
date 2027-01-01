@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { cloudProblem } from "./read-entry";
-import { CloudError } from "../sync/cloud-service";
+import { CloudError } from "../sync/clouds/cloud-service";
 
 it("says in words why a file in the cloud couldn't be opened, never the bare reason", () => {
   const why = (error: unknown) => cloudProblem(error, "Take.m4a");

@@ -15,9 +15,9 @@ import {
   totalMinutes,
   type RoutineRecord,
   type SessionRecord,
-} from "../services/practice/routines";
-import { wasPracticed } from "../services/practice/calendar";
-import { sentOrQueued } from "../services/queued-write";
+} from "../services/practice/routines/routines";
+import { wasPracticed } from "../services/practice/calendar/calendar";
+import { sentOrQueued } from "../services/firestore/queued-write";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, EmptyState, Field, Notice, Section } from "../ui";
 import styles from "./RoutinesSection.module.css";

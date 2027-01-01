@@ -10,7 +10,7 @@ vi.mock("react-router", async (original) => ({
   useNavigate: () => () => {},
 }));
 
-import { coverPage } from "../../app/interaction/cover";
+import { coverPage } from "../../app/interaction/dialogs/cover";
 import { announce } from "./announce";
 import { SavedToast } from "./SavedToast";
 

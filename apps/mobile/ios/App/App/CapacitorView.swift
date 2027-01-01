@@ -31,7 +31,7 @@ class PracticeLabViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         // Tools run in an iframe of this web view. Only the app's own page may reach native code or the
-        // microphone, camera and motion sensors (App Review 4.7.2, docs/plans/capacitor-app.md#the-sandbox-inside-the-app).
+        // microphone, camera and motion sensors (App Review 4.7.2, docs/plans/phone-apps/capacitor-app.md#the-sandbox-inside-the-app).
         if let bridge = bridge as? CapacitorBridge, let webView {
             let guardian = MainFrameGuard(bridge: bridge)
             guardian.install(on: webView)
@@ -236,7 +236,7 @@ final class WebContentRestartGuard: NSObject, WKNavigationDelegate {
 
 /// Serves the copy of the sandbox that ships in the app (public/offline-sandbox, built by
 /// scripts/build-prod.mjs native) at plsandbox://sandbox, so templates and saved tools run with no network
-/// (docs/plans/mobile-offline.md). It is an origin of its own, never the app's, and sends the live
+/// (docs/plans/phone-apps/mobile-offline.md). It is an origin of its own, never the app's, and sends the live
 /// sandbox's own headers (headers-ios.json, from apps/sandbox/headers.mjs): the tool frame's CSP and the
 /// CORS headers its opaque origin needs. The scheme and host must match deploy.json offlineSandboxOrigins.
 /// Files are read off the main thread, and a `Range` request (audio and video ask for one) gets just

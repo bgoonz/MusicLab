@@ -8,7 +8,7 @@ import {
   excerptToTab,
   keyFifths,
 } from "./excerpt";
-import { parseTab } from "../ui/tab-model";
+import { parseTab } from "../ui/elements/notation/tab-model";
 import { parseAbc } from "../reading/abc";
 
 const excerpt: Excerpt = {

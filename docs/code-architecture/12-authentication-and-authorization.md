@@ -70,7 +70,7 @@ Versions under a tool are create-once. A client cannot rewrite history in place.
 ## 3. Authorization in the Worker
 
 Every `/free/*` route except `GET /free/offer` and CORS preflight requires the layers below. While the
-[monthly build pool](../plans/monthly-build-pool.md) is switched on, `/free/pool`, `/free/generate` and `/free/run/*` also take a request with no
+[monthly build pool](../plans/ai-and-money/monthly-build-pool.md) is switched on, `/free/pool`, `/free/generate` and `/free/run/*` also take a request with no
 ID token: it must pass App Check, and only the pool can pay for it.
 
 ### Layer 1 — origin
@@ -104,7 +104,7 @@ Firestore and Auth do not enforce App Check. A request that passes App Check and
 
 Free builds, budget reservations and credit holds all use a conditional `UPDATE` (or a D1 batch that does). The statement's `WHERE` includes the remaining allowance. Zero rows changed means someone else took the slot, or it was already gone. Two parallel requests cannot both pass a read of "one build left".
 
-The same pattern is the ledger. The header of `apps/worker/src/credits/ledger.ts` is the specification: one batch per change, a `ref` applied once, a hold settled once, reserved never above balance. [Credits](../features/credits.md) explains what a person sees.
+The same pattern is the ledger. The header of `apps/worker/src/credits/ledger.ts` is the specification: one batch per change, a `ref` applied once, a hold settled once, reserved never above balance. [Credits](../features/app/credits.md) explains what a person sees.
 
 ### Which model runs is decided server-side
 

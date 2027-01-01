@@ -156,7 +156,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     return c.json({ cancelled });
   });
 
-  // Builds whose page was closed (docs/plans/builds-outlive-the-page.md): still running, or ended and not
+  // Builds whose page was closed (docs/plans/ai-and-money/builds-outlive-the-page.md): still running, or ended and not
   // yet with any app. The app that opens next, on any device, reads each result (GET /free/run/:id).
   app.get("/free/builds", async (c) => {
     c.header("Cache-Control", "no-store");
@@ -500,7 +500,7 @@ export function aiRoutes(app: Hono<Env>, ctx: AppContext) {
     );
   });
 
-  // Page help (docs/plans/page-help-chat.md): the "?" chat. Paid with credits only, never the free
+  // Page help (docs/plans/product/page-help-chat.md): the "?" chat. Paid with credits only, never the free
   // allowance: one fixed model, a small hold, a daily limit, and help holds never block (or wait for)
   // a build that's running.
   app.post("/free/help", bodyLimit({ maxSize: 64 * 1024 }), async (c) => {

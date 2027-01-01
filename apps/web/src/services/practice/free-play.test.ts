@@ -9,7 +9,7 @@ import {
   freePlayRecord,
   type Sitting,
 } from "./free-play";
-import { isFreePlay, routineSessions, type SessionRecord } from "./routines";
+import { isFreePlay, routineSessions, type SessionRecord } from "./routines/routines";
 
 function setup(visible = true) {
   let at = 1_700_000_000_000;

@@ -15,7 +15,7 @@ const WORDS: Record<string, string> = {
   "save-and-share": "14fa937e",
   "lessons-to-routines": "84828f27",
   "your-data": "dad660ff",
-  developers: "16308263",
+  developers: "edcea0e1",
 };
 
 const words = (guide: (typeof GUIDES)[number]) =>

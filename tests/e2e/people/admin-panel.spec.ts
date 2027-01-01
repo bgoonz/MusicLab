@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The admin page's Home, Money and Setup (docs/proposals/admin-panel.md) on the dev-only /dev/admin
+// The admin page's Home, Money and Setup (docs/proposals/operations/admin-panel.md) on the dev-only /dev/admin
 // page with made-up numbers: Admin itself needs a staff sign-in this suite doesn't have. Screenshots
 // go to ADMIN_SHOTS when set.
 

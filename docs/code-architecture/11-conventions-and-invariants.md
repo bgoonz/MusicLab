@@ -25,7 +25,7 @@ Rules that must stay true, and the first file to open for a common change. Sessi
 ### Compatibility
 
 13. **App Store build 1.0 cannot be forced to update.** Host ↔ sandbox messages, Worker responses that build still calls, and Firestore rules stay readable by that build. Adding a field is safe. Changing the meaning of one, or requiring a new message before a tool will run, is not.
-14. **A saved tool keeps the HTML it was published with.** A new `lab.*` method does not reach copies already in the community or in someone's library. Templates can be updated in place. Saved copies offer "Update to the latest version" only when the template's `version` increases ([template updates](../features/template-updates.md)).
+14. **A saved tool keeps the HTML it was published with.** A new `lab.*` method does not reach copies already in the community or in someone's library. Templates can be updated in place. Saved copies offer "Update to the latest version" only when the template's `version` increases ([template updates](../features/tools/template-updates.md)).
 
 ### Consistency pairs
 
@@ -40,7 +40,7 @@ These move together. Missing the second one fails silently or fails a test you w
 | Template conventions | `templates/README.md` (also the prompt) and `templates.test.ts` |
 | A template's filename | `CURATED_EXAMPLES_V1`, `RETIRED_EXAMPLES`, and the bench fixtures that name it |
 | `SDK_VERSION` | every template manifest. Existing saved tools will not load until they are regenerated |
-| `RECOMMENDED_MODELS` | `apps/web/src/workshop/model-guide.ts` |
+| `RECOMMENDED_MODELS` | `apps/web/src/workshop/models/model-guide.ts` |
 | A new `RequestMethod` | `messages.ts`, the SDK wrapper, `controller.ts`, and `run.ts` |
 | A new page | `<Routes>` and the preload list in `App.tsx` |
 | A new Worker route that App Check guards | `appCheckHeaders()` at the call site, and `services/protected-requests.test.ts` |

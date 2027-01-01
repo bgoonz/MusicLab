@@ -2,7 +2,7 @@
 
 The website's own sentences are written in English and shown in the musician's language. Tool HTML, the SDK's controls inside a tool, and anything the musician typed are not part of this system. A metronome a person built still says whatever the model wrote.
 
-The plan and the batch status live in [docs/plans/i18n.md](../plans/i18n.md). This chapter is the mechanism.
+The plan and the batch status live in [docs/plans/product/i18n.md](../plans/product/i18n.md). This chapter is the mechanism.
 
 ## The languages
 

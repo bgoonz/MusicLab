@@ -6,7 +6,7 @@ import { IndexedDbLessonRepository } from "../lessons/lessons";
 import { DeviceMemoryRepository } from "./memory";
 import type { ProgressRepository } from "./progress";
 import { IndexedDbRecords } from "../records";
-import type { RoutineRecord, SessionRecord } from "../practice/routines";
+import type { RoutineRecord, SessionRecord } from "../practice/routines/routines";
 import {
   cleanSetupName,
   createSetup,

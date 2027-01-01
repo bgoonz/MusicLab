@@ -3,7 +3,7 @@ import {
   parseTab,
   writeTab,
   type TabNote,
-} from "../packages/sdk/src/ui/tab-model";
+} from "../packages/sdk/src/ui/elements/notation/tab-model";
 import { positionAt, resolveRange } from "../packages/sdk/src/timing/position";
 import { cutScript, runScript } from "./cut-script";
 

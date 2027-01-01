@@ -38,7 +38,7 @@ export interface AutoCandidate {
 /**
  * What Auto chooses from. Measured numbers are from our own comparison (4 tools, 30 November 2026, medium
  * effort); "est." ones are estimates from OpenRouter's prices, not measured. Keep in step with
- * apps/web/src/workshop/model-guide.ts.
+ * apps/web/src/workshop/models/model-guide.ts.
  */
 export const AUTO_CANDIDATES: AutoCandidate[] = [
   {
@@ -89,7 +89,7 @@ export const AUTO_CANDIDATES: AutoCandidate[] = [
 
 /**
  * What Auto may give a tool build, change or fix (Bryan, 11 December; step 1.2 of
- * docs/plans/ai-build-cost-and-speed.md): Sonnet 5.5 for everyday requests, Opus 5.5 for hard ones. The plan of
+ * docs/plans/ai-and-money/ai-build-cost-and-speed.md): Sonnet 5.5 for everyday requests, Opus 5.5 for hard ones. The plan of
  * a new tool may also name Opus 5.6 (BRIEF_HARDEST_MODEL, brief.ts). Each model
  * keeps its own prompt cache, so two models instead of six find it warm more often. Lesson notes and the
  * planner still choose among every candidate their host allows. A model picked by name is unaffected.
@@ -312,7 +312,7 @@ const LONG_CHANGE_CHARS = 600;
 
 /**
  * Auto's model for a change or fix, or a new tool whose plan was skipped, by rule
- * (docs/proposals/ai-call-savings.md): Sonnet, or Opus when it comes with a picture or a long description. Asking a model first made people wait, often longer
+ * (docs/proposals/ai-and-money/ai-call-savings.md): Sonnet, or Opus when it comes with a picture or a long description. Asking a model first made people wait, often longer
  * than the edit itself takes.
  */
 export function pickForChange(

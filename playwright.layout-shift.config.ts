@@ -5,8 +5,8 @@ import { muteWebKit } from "./tests/mute-webkit";
 muteWebKit();
 
 /**
- * The layout-shift guard (tests/e2e/layout-shift.spec.ts) on the website as visitors get it: built,
- * pre-rendered and served like the hosting (scripts/checks/layout-shift-site.mjs). The same spec also runs in
+ * The layout-shift guard (tests/e2e/layout/layout-shift.spec.ts) on the website as visitors get it: built,
+ * pre-rendered and served like the hosting (scripts/checks/speed/layout-shift-site.mjs). The same spec also runs in
  * the ordinary e2e suite against the dev server, which has no pre-rendered pages. Run with
  * `npm run test:layout-shift` (through scripts/heavy.sh: it builds the app and the sandbox).
  *
@@ -81,7 +81,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: `node scripts/checks/layout-shift-site.mjs ${PORT} ${SANDBOX_ORIGIN}`,
+      command: `node scripts/checks/speed/layout-shift-site.mjs ${PORT} ${SANDBOX_ORIGIN}`,
       url: SITE_ORIGIN,
       reuseExistingServer: false,
       timeout: 300_000,

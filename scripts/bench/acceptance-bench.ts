@@ -1,4 +1,4 @@
-// The acceptance corpus as a benchmark set (tests/acceptance/README.md; docs/plans/build-reliability.md,
+// The acceptance corpus as a benchmark set (tests/acceptance/README.md; docs/plans/ai-and-money/build-reliability.md,
 // "Test musical usefulness"). Every corpus case is built through the real generator (prompt, lesson
 // notes, pasted picture or the tool to repair, as the case gives them), saved with the case id as its
 // prompt id, and then graded by the acceptance probes:

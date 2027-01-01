@@ -57,7 +57,7 @@ FREE_AUTO_MODELS = "anthropic/claude-opus-5.5,anthropic/claude-sonnet-5.5,openai
 # OPENROUTER_PAID_KEY and isn't affected.
 MONTHLY_CAP_USD = "30"
 # The monthly pool of free builds for anyone, signed in or not, on the Claude plan's API credits (Bryan, 30 December;
-# docs/plans/monthly-build-pool.md). It runs only with "true", the day of the month the credits renew (1 to 31) and the
+# docs/plans/ai-and-money/monthly-build-pool.md). It runs only with "true", the day of the month the credits renew (1 to 31) and the
 # secret CLAUDE_API_KEY. Its amounts are in src/settings.ts.
 POOL_LIVE = "true"
 POOL_RENEWS_DAY = "6"
@@ -83,10 +83,10 @@ TURN_SERVICE_DAILY_HOURS = "100"
 # output tokens per model call. A paid request also stops making calls once it has spent half its hold.
 PAID_MODELS = "anthropic/claude-opus-5.5,openai/gpt-6.2-sol,moonshotai/kimi-k3,deepseek/deepseek-v4.1-flash,anthropic/claude-sonnet-5.5,anthropic/claude-haiku-5.5,anthropic/claude-opus-5.6,anthropic/claude-fable-5.2,google/gemini-4-carbon,amazon/ergo-1.0,moonshotai/kimi-k3.1-pro,z-ai/glm-5.3-prime,x-ai/grok-4.7,google/gemini-4-argon"
 PAID_MAX_TOKENS = "32000"
-# Builds that carry on after their page is closed (docs/plans/builds-outlive-the-page.md): "everyone", "staff" (only the
+# Builds that carry on after their page is closed (docs/plans/ai-and-money/builds-outlive-the-page.md): "everyone", "staff" (only the
 # accounts in STAFF_UIDS), or "off". Off, a build runs inside its request as before; one that already ended still arrives.
 BACKGROUND_BUILDS = "everyone"
-# Page help, the "?" chat (docs/plans/page-help-chat.md): questions per account a day.
+# Page help, the "?" chat (docs/plans/product/page-help-chat.md): questions per account a day.
 HELP_DAILY_MAX = "60"
 # Drawn pictures of the tools people build (src/pictures/picture.ts): a text model checks the words and picks what to draw,
 # then Recraft draws it like the template cards, about $0.06 in all. A tool built with credits pays for its picture in
@@ -103,24 +103,24 @@ ADMIN_CHAT_MONTHLY_USD = "10"
 # the Stripe dashboard first, or checkout fails.
 STRIPE_TAX = "true"
 # Credit packs are sold only in these countries, by Cloudflare's country code. The US only since 29 December
-# 2026, until VAT elsewhere is handled (docs/proposals/policies-minors-and-tax.md, PO2). "" sells everywhere.
+# 2026, until VAT elsewhere is handled (docs/proposals/ai-and-money/policies-minors-and-tax.md, PO2). "" sells everywhere.
 SELL_COUNTRIES = "US"
 # Require a Firebase App Check token on paid requests and checkout (decision 15: before billing goes
-# live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/credits.md.
+# live). Needs the app built with VITE_APP_CHECK_SITE_KEY (reCAPTCHA Enterprise); see docs/features/app/credits.md.
 APP_CHECK = "true"
 # OpenRouter credit (GET /free/upstream, the admin page): at UPSTREAM_LOW_USD the admin page warns,
 # at UPSTREAM_STOP_USD paid AI pauses. Keep OpenRouter's auto top-up threshold above the low level,
 # so paid AI pauses only if a top-up fails.
 UPSTREAM_LOW_USD = "20"
 UPSTREAM_STOP_USD = "5"
-# The welcome email to new accounts (src/accounts/welcome-email.ts, docs/features/welcome-email.md) sends through
+# The welcome email to new accounts (src/accounts/welcome-email.ts, docs/features/app/welcome-email.md) sends through
 # Resend once these two secrets are set; without them it does nothing:
 #   pnpm exec wrangler secret put RESEND_API_KEY
 #   pnpm exec wrangler secret put WELCOME_REPLY_TO
 # Optional: WELCOME_FROM (default "Practice Lab <welcome@practicelabmusic.com>") and WELCOME_DAILY_MAX (90).
 # Sign-in links from the app to the website (src/accounts/handoff.ts): "true" only once the SIGN_IN_HANDOFF_KEY secret is set.
 SIGN_IN_HANDOFF = "true"
-# My files sync (src/files/cloud.ts, docs/plans/my-files-sync.md): the platforms that may connect Google Drive, from
+# My files sync (src/files/cloud.ts, docs/plans/product/my-files-sync.md): the platforms that may connect Google Drive, from
 # "web,ios,android". "" is off for everyone, whatever the next line says; disconnecting and account deletion still work, and no file goes. While
 # CLOUD_SYNC_EVERYONE isn't "true", only the accounts in STAFF_UIDS see it. Needs the client id in src/settings.ts and two secrets Bryan sets (A34):
 # GOOGLE_DRIVE_CLIENT_SECRET and CLOUD_TOKEN_KEY.
@@ -137,7 +137,7 @@ CLOUD_SYNC_DROPBOX_EVERYONE = "true"
 crons = ["0 13 * * *"]
 
 # Sends the daily alert through Cloudflare Email Routing (on since 9 December 2026). The addresses are the
-# ALERT_TO (a verified destination) and ALERT_FROM secrets, so none is in the repo (docs/features/admin-alerts.md).
+# ALERT_TO (a verified destination) and ALERT_FROM secrets, so none is in the repo (docs/features/operations/admin-alerts.md).
 [[send_email]]
 name = "ALERT_EMAIL"
 

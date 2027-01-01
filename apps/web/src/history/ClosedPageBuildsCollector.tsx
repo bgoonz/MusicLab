@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import { useAi } from "../app/ai/ai";
 import { useServices } from "../app/services";
-import { collectWaitingBuilds } from "../workshop/collect-builds";
-import { watchForBuilds } from "../workshop/watch-builds";
+import { collectWaitingBuilds } from "../workshop/build/collect-builds";
+import { watchForBuilds } from "../workshop/build/watch-builds";
 
-/** Looks for builds that ended with their page closed, and saves them (workshop/collect-builds.ts). */
+/** Looks for builds that ended with their page closed, and saves them (workshop/build/collect-builds.ts). */
 export function ClosedPageBuildsCollector({ waiting }: { waiting: number }) {
   const { tools, user } = useServices();
   const { runLookup } = useAi();

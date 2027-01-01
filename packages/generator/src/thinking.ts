@@ -6,7 +6,7 @@ import {
 import type { ChatMessage } from "./models/openrouter";
 
 /**
- * What of a model's thinking may be shown to the person waiting (docs/plans/live-thinking.md). The thinking is untrusted text:
+ * What of a model's thinking may be shown to the person waiting (docs/plans/ai-and-money/live-thinking.md). The thinking is untrusted text:
  * it can quote our instructions, hold code, or say what a request told it to. So nothing passes because it looks
  * harmless in one way: a sentence is shown only when it passes every check below, and is dropped otherwise.
  *

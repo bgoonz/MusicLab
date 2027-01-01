@@ -21,12 +21,12 @@ import { ToolBar } from "../../sandbox/tool-view/tool-bar";
 import type { SandboxEvent } from "../../sandbox/controller";
 import { ToolIntro } from "../../tool/ToolIntro";
 import { PermissionBadges } from "../../tool/PermissionBadges";
-import { useCountOpened } from "../../tool/useCountOpened";
-import { useKeepScore } from "../../tool/KeepScore";
-import { useFreePlay } from "../../tool/use-free-play";
-import { useSettingsLink } from "../../tool/SettingsLink";
-import { useToolSetup } from "../../tool/SaveSetup";
-import { templateOpener } from "../../tool/open-template";
+import { useCountOpened } from "../../tool/practice/useCountOpened";
+import { useKeepScore } from "../../tool/practice/KeepScore";
+import { useFreePlay } from "../../tool/practice/use-free-play";
+import { useSettingsLink } from "../../tool/settings/SettingsLink";
+import { useToolSetup } from "../../tool/settings/SaveSetup";
+import { templateOpener } from "../../tool/templates/open-template";
 import { shareImage, usePageMeta } from "../../app/page-meta";
 import {
   firstPracticeStep,
@@ -43,7 +43,7 @@ import { useListedTemplates } from "../templates/useTemplateStatus";
 import { classes } from "../../app/interaction/classes";
 import { ToolPageLayout } from "../../tool/ToolPageLayout";
 import type { ToolCommand } from "../../tool/commands";
-import { addTemplateToTools } from "../../tool/add-template";
+import { addTemplateToTools } from "../../tool/templates/add-template";
 import { exportTool } from "../export/export-tool";
 import { ActionError, useAction } from "../../app/interaction/action";
 import { AccuracyLink } from "../../accuracy/AccuracyLink";

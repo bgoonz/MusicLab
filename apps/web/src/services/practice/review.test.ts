@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SessionResult } from "@practice-lab/protocol";
 import { spacedReview } from "@practice-lab/sdk/spaced";
 import { dueReview, reviewSchedule, reviewedOutcome } from "./review";
-import { recentMissed, type DrillSource, type SessionRecord } from "./routines";
+import { recentMissed, type DrillSource, type SessionRecord } from "./routines/routines";
 
 const QUIZ: DrillSource = { kind: "template", file: "interval-ear" };
 const OTHER: DrillSource = { kind: "template", file: "staff-writer" };

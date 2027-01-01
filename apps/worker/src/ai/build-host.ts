@@ -8,7 +8,7 @@ import {
 } from "./store";
 
 /**
- * Builds that outlive their page (docs/plans/builds-outlive-the-page.md). Cloudflare gives a request about
+ * Builds that outlive their page (docs/plans/ai-and-money/builds-outlive-the-page.md). Cloudflare gives a request about
  * 30 seconds after its browser has gone, too little for a build of minutes. So a build is handed to a
  * Durable Object of its own, named after the account and the run id, and runs there through the very same
  * code: the Worker's app, its run engine, D1. Work under way keeps a Durable Object in memory for up to 15

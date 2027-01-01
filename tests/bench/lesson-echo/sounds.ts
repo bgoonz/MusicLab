@@ -201,7 +201,7 @@ export function byHand(notes: Note[], seed: number, spread: number, up = 0) {
   }));
 }
 
-/** The lesson's shared metronome click (live/useSharedMetronome.ts), first at `at`. */
+/** The lesson's shared metronome click (live/metronome/useSharedMetronome.ts), first at `at`. */
 export function clicks(bpm: number, at: number, seconds: number, gain = 0.3) {
   const out = new Float32Array(Math.round(seconds * RATE));
   for (let k = 0; at + (k * 60) / bpm < seconds; k++) {

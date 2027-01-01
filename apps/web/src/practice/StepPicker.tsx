@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { Modal } from "../app/interaction/Modal";
+import { Modal } from "../app/interaction/dialogs/Modal";
 import { classes } from "../app/interaction/classes";
 import { t, tn } from "../i18n";
 import { DAILY_FIVE } from "../library/home/daily-five";
 import { TEMPLATES } from "../library/templates/templates";
 import { useListedTemplates } from "../library/templates/useTemplateStatus";
-import type { DrillSource } from "../services/practice/routines";
+import type { DrillSource } from "../services/practice/routines/routines";
 import type { ToolRecord } from "../services/tools/tools";
 import { Button } from "../ui";
 import styles from "./StepPicker.module.css";

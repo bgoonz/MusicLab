@@ -18,7 +18,7 @@ export function nextThought(
 }
 
 /**
- * What the AI is thinking while it builds (docs/plans/live-thinking.md): one sentence at a time, each fading in over
+ * What the AI is thinking while it builds (docs/plans/ai-and-money/live-thinking.md): one sentence at a time, each fading in over
  * the one before. The area keeps its height from the start of the build to its end, with or without words, so
  * nothing on the page moves, and it has no frame, so while there is nothing to say there is nothing to see.
  *

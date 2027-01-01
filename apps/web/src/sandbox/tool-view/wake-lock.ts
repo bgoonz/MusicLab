@@ -7,7 +7,7 @@
  *   comes back while still wanted.
  * - The iPhone app keeps the screen on natively instead (native/screen-awake.ts, ScreenAwakePlugin.swift),
  *   because the web API only works in a web view from iOS 18.4 and the app supports iOS 16
- *   (docs/plans/professional-phone-app.md, M2). The app's shell installs it with setNativeScreenAwake.
+ *   (docs/plans/phone-apps/professional-phone-app.md, M2). The app's shell installs it with setNativeScreenAwake.
  *   Every holder on the page shares that one switch: it is on while any holder wants it and the page is
  *   visible, and off otherwise.
  */

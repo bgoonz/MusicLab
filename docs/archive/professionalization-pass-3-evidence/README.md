@@ -1,6 +1,6 @@
 # Professionalization pass 3: the working notes
 
-The subagents' full notes behind [the pass 3 report](../../plans/professionalization-pass-3.md), kept as
+The subagents' full notes behind [the pass 3 report](../../plans/product/professionalization-pass-3.md), kept as
 written on 12 December 2026 so every finding keeps its file and line. They are raw: read the report first.
 Line numbers are for commit `01113582`. The 73 screenshots from the live-site sweep were not kept.
 

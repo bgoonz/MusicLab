@@ -1,7 +1,7 @@
 // What is live and who is in, read from the sources instead of a hand-kept list (`npm run status`):
 // the three deploy markers (app, sandbox, Worker) and whether main has them, every worktree (merged or not,
-// uncommitted changes or not, locked, last git activity), the claims (scripts/claim.mjs), every resume file in
-// every worktree (scripts/resume-status.mjs), deploy and heavy-run locks, and the checks recorded on main
+// uncommitted changes or not, locked, last git activity), the claims (scripts/agents/claim.mjs), every resume file in
+// every worktree (scripts/agents/resume-status.mjs), deploy and heavy-run locks, and the checks recorded on main
 // (scripts/checks.mjs). This is the one command a session runs first.
 //   npm run status                  compact, read only. --full includes historical copies and paths
 //   npm run status -- --offline     skip the live markers
@@ -14,12 +14,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { describeClaims, liveClaims, openStore, prune } from "./claim.mjs";
+import { describeClaims, liveClaims, openStore, prune } from "./agents/claim.mjs";
 import {
   formatReport,
   loadResumeRows,
   parseWorktrees as parseResumeWorktrees,
-} from "./resume-status.mjs";
+} from "./agents/resume-status.mjs";
 import { describeResults, readResults } from "./checks.mjs";
 import {
   PARTS,
@@ -29,8 +29,8 @@ import {
   markerUrl,
   readLock,
 } from "./release/deploy-guard.mjs";
-import { heavyDir, lockHeld } from "./lockf.mjs";
-import { commonDir, git, sharedDir, topLevel } from "./shared-dir.mjs";
+import { heavyDir, lockHeld } from "./machine/lockf.mjs";
+import { commonDir, git, sharedDir, topLevel } from "./machine/shared-dir.mjs";
 
 /** @typedef {{ path: string, head: string, branch: string | null, locked: boolean, prunable: boolean }} Worktree */
 
@@ -260,7 +260,7 @@ async function main(argv, cwd) {
   }
 
   console.log(
-    "\nClaims (scripts/claim.mjs; follow them live with `node scripts/claim.mjs feed`):",
+    "\nClaims (scripts/agents/claim.mjs; follow them live with `node scripts/agents/claim.mjs feed`):",
   );
   const rows = loadResumeRows(parseResumeWorktrees(porcelain + "\n"));
   if (full) {
@@ -329,7 +329,7 @@ async function main(argv, cwd) {
         "  Archived on main, copies elsewhere: " + archived.join(", "),
       );
     if (brief)
-      console.log("  Check paths with node scripts/claim.mjs before editing.");
+      console.log("  Check paths with node scripts/agents/claim.mjs before editing.");
   }
 
   console.log("\nLocks:");

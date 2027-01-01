@@ -19,7 +19,7 @@ vi.mock("../../app/services", () => {
   };
   return { useServices: () => services };
 });
-vi.mock("../../app/interaction/ConfirmDialog", () => ({
+vi.mock("../../app/interaction/dialogs/ConfirmDialog", () => ({
   useConfirm: () => ({ confirm: async () => true, dialog: null }),
 }));
 vi.mock("react-router", async (original) => ({
@@ -36,7 +36,7 @@ vi.mock("../../services/tools/memory", async (original) => ({
   savedByTool: () => ({}),
 }));
 
-import { RecentlyDeleted } from "../RecentlyDeleted";
+import { RecentlyDeleted } from "../your-tools/RecentlyDeleted";
 import { HomeRoutines } from "./HomeSections";
 import { YourSetups } from "./YourSetups";
 

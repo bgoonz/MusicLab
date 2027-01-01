@@ -26,7 +26,7 @@ Bryan, 19 December, on his own take ("Brit and Clean #07", one clean electric gu
 
 - **1, release A** (this branch's first commit): sixths, ninths, added ninths, dim7, 7sus4 and aug named from
   the new `analysis.middle`; roots spelled by key; the tempo settled over two bars. See
-  [the feature note](../../features/song-studio.md#how-chords-are-named).
+  [the feature note](../../features/tools/song-studio.md#how-chords-are-named).
 
 ## Next
 

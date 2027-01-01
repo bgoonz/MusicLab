@@ -61,7 +61,7 @@ import { UpdateBanner } from "./banners/UpdateBanner";
 import { PaidLimitNotice } from "./credits/PaidLimitNotice";
 import { FilesSync } from "../files/connect/FilesSync";
 import { SavedToast } from "../files/saving/SavedToast";
-import { UndoMessage } from "./interaction/UndoMessage";
+import { UndoMessage } from "./interaction/undo-and-retry/UndoMessage";
 import { AnnouncementBanner } from "./banners/AnnouncementBanner";
 import { PromotionBanner } from "./banners/PromotionBanner";
 import { GetAppBanner } from "./banners/GetAppBanner";
@@ -81,7 +81,7 @@ const c = classes(styles);
 /**
  * In the iOS and Android apps, pages that stay on the website (the Workshop, where tools are built and
  * edited, and Admin) open this instead, and their code is left out of the app's bundle altogether
- * (docs/plans/capacitor-app.md, "What the app ships").
+ * (docs/plans/phone-apps/capacitor-app.md, "What the app ships").
  */
 function WebOnlyPage() {
   usePageMeta(t("On the website | Practice Lab"), "", { index: false });
@@ -146,11 +146,11 @@ const LessonsPage = lazyRoute(
   (m) => m.LessonsPage,
 );
 const YouTubeLibraryPage = lazyRoute(
-  () => import("../library/YouTubeLibraryPage"),
+  () => import("../library/your-tools/YouTubeLibraryPage"),
   (m) => m.YouTubeLibraryPage,
 );
 const YourToolsPage = lazyRoute(
-  () => import("../library/YourToolsPage"),
+  () => import("../library/your-tools/YourToolsPage"),
   (m) => m.YourToolsPage,
 );
 const NewLessonPage = lazyRoute(

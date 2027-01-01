@@ -4,7 +4,7 @@ import { muteWebKit } from "./tests/mute-webkit";
 muteWebKit();
 
 /**
- * The iPhone app's own build in a browser (docs/plans/professional-phone-app.md, task M4): the website
+ * The iPhone app's own build in a browser (docs/plans/phone-apps/professional-phone-app.md, task M4): the website
  * built with the app's target (VITE_TARGET=native) into its own folder, apps/web/dist-e2e-app (never `dist`
  * or `dist-native`), served on a spare port and opened in WebKit at phone size with touch. The native side
  * is a small fake (tests/app/fake-capacitor.ts). Run with `npm run test:app` (through scripts/heavy.sh: it

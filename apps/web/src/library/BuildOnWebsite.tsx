@@ -11,7 +11,7 @@ import styles from "./LibraryPage.module.css";
 const c = classes(styles);
 
 /**
- * The iOS and Android apps leave out the AI builder (docs/plans/capacitor-app.md, Bryan's scope of
+ * The iOS and Android apps leave out the AI builder (docs/plans/phone-apps/capacitor-app.md, Bryan's scope of
  * 6 December 2026), so they point to the website for it (Bryan, 8 December 2026). Plain words only:
  * no prices or credits, since App Store rule 3.1.1 forbids pointing to outside purchases in most
  * countries. The link opens in the app's browser sheet (native/shell.ts); a tool built there shows up

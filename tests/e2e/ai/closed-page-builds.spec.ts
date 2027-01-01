@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // A hosted build carries on after its page is closed, and the app that opens next saves its tool, on any page
-// (docs/plans/builds-outlive-the-page.md). The Worker is answered here at the network boundary: no model runs.
+// (docs/plans/ai-and-money/builds-outlive-the-page.md). The Worker is answered here at the network boundary: no model runs.
 // The app has no Firebase in these tests, so its local guest is served as a signed-in account.
 
 const API = process.env.E2E_FREE_API ?? "";

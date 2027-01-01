@@ -53,7 +53,7 @@ vi.mock("./ears", () => ({
   },
 }));
 vi.mock("./song-notice", () => ({ showSongs: () => {} }));
-vi.mock("../stems", () => ({
+vi.mock("../stems/stems", () => ({
   separationOf: () => mock.separating,
   loadStems: async () => mock.parts,
   stemSamples: () => async () => new Float32Array(1),

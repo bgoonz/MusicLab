@@ -1,7 +1,7 @@
 import { expect, test, type Frame, type Page } from "@playwright/test";
 import { consolePanel, openCode, status, toolFrame } from "../../helpers";
 
-// <lab-keyboard> plays from the computer keyboard (packages/sdk/src/ui/computer-keys.ts).
+// <lab-keyboard> plays from the computer keyboard (packages/sdk/src/ui/keys/computer-keys.ts).
 
 /** Opens a template in the workshop; returns its frame locator and the sandbox frame (for its globals). */
 async function open(page: Page, id: string, title: string) {

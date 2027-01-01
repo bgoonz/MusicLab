@@ -1,7 +1,7 @@
 # Practice Lab Music: iOS and Android apps
 
 The Capacitor 9 wrapper around the website's own bundle. The plan, the scope and every open decision are in
-[docs/plans/capacitor-app.md](../../docs/plans/capacitor-app.md). Read it first.
+[docs/plans/phone-apps/capacitor-app.md](../../docs/plans/phone-apps/capacitor-app.md). Read it first.
 
 ## Android guest preview
 
@@ -80,14 +80,14 @@ website:
 - **No reload banner, pre-rendered pages or analytics.**
 - **Phone layout:** tabs along the bottom and no menu button, a tool's page is the tool plus an **About this
   tool** sheet, and Share opens the phone's share sheet. See
-  [the plan](../../docs/plans/capacitor-app.md#the-phone-layout-10-december).
+  [the plan](../../docs/plans/phone-apps/capacitor-app.md#the-phone-layout-10-december).
 - **Shared links** (live-lesson invites, shared routines) use `https://practicelabmusic.com`, not the app's
   own origin.
 - **Which build:** Settings → About shows the installed version and build ("Practice Lab Music", then the
   version and the build in brackets, from `App.getInfo()`). A message from Send feedback carries the same
   line in its email (not in the public GitHub issue).
 - **A version check** (`NativeVersionGate`) reads the live `app-versions.json` and can ask an old app to
-  update. See [the plan](../../docs/plans/capacitor-app.md#the-reload-banner-becomes-a-version-check).
+  update. See [the plan](../../docs/plans/phone-apps/capacitor-app.md#the-reload-banner-becomes-a-version-check).
 
 It needs the Firebase web config, like the website build (`apps/web/.env.local`; sessions never open it).
 Then `pnpm exec cap sync` (in `apps/mobile`) copies the bundle into the native projects.
@@ -95,7 +95,7 @@ Then `pnpm exec cap sync` (in `apps/mobile`) copies the bundle into the native p
 The bundle includes `offline-sandbox/`, a copy of the sandbox and its samples (about 21 MB) that the native
 code serves when there's no network: `plsandbox://sandbox` on iOS (`CapacitorView.swift`), and
 `https://offline-sandbox.practicelabmusic.com` on Android (`OfflineSandboxWebViewClient.java`). See
-[the offline plan](../../docs/plans/mobile-offline.md).
+[the offline plan](../../docs/plans/phone-apps/mobile-offline.md).
 
 ## Testing the app's build in a browser
 
@@ -116,5 +116,5 @@ browser) and the real plugins are only checked on a phone.
 - **Android sign-in.** Native Apple and Google sign-in is iOS only (`NativeSignInPlugin.swift`); Android has no
   equivalent plugin yet.
 - **Real devices.** iOS builds go out through TestFlight; what only a real iPhone can check is in the
-  [mic and sound checklist](../../docs/plans/iphone-mic-audio-checklist.md) and
-  [App Review risks](../../docs/plans/app-review-risks.md). Android hasn't been tried on a phone.
+  [mic and sound checklist](../../docs/plans/phone-apps/iphone-mic-audio-checklist.md) and
+  [App Review risks](../../docs/plans/phone-apps/app-review-risks.md). Android hasn't been tried on a phone.

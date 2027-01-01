@@ -1,7 +1,7 @@
 // Builds the live site from deploy.json:
 //   node scripts/build-prod.mjs [app|sandbox]   (both when no argument is given)
 //   node scripts/build-prod.mjs native          the iOS and Android app's web bundle (apps/web/dist-native),
-//                                               never part of "all" (docs/plans/capacitor-app.md)
+//                                               never part of "all" (docs/plans/phone-apps/capacitor-app.md)
 // The sandbox build gets the production origins and a Cloudflare Pages _headers file; the app
 // build gets the sandbox origin, the site URL (for canonical links and the sitemap) and the
 // optional feedback form and analytics token. Neither build needs the API server.
@@ -9,7 +9,7 @@ import { execSync } from "node:child_process";
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cloudflareHeadersFile } from "../apps/sandbox/headers.mjs";
-import { copyOfflineSandbox } from "./release/offline-sandbox.mjs";
+import { copyOfflineSandbox } from "./release/assets/offline-sandbox.mjs";
 import { appOnlyCodeIn } from "./release/website-bundle.mjs";
 
 const root = join(import.meta.dirname, "..");
@@ -195,7 +195,7 @@ if (which === "native") {
     join(out, "app-build.json"),
     JSON.stringify({ builtAt: new Date().toISOString(), commit: gitCommit() }),
   );
-  // The sandbox inside the app, for templates and saved tools with no network (docs/plans/mobile-offline.md).
+  // The sandbox inside the app, for templates and saved tools with no network (docs/plans/phone-apps/mobile-offline.md).
   // Its code doesn't depend on its own origin, so one build serves both platforms' origins.
   const appOrigins = config.appOrigins.filter(
     (/** @type {string} */ origin) =>
@@ -212,7 +212,7 @@ if (which === "native") {
     origins: config.offlineSandboxOrigins,
     appOrigins,
   });
-  // Bryan's limit is 100 MB; stop well before it (docs/plans/mobile-offline.md).
+  // Bryan's limit is 100 MB; stop well before it (docs/plans/phone-apps/mobile-offline.md).
   if (offline.bytes > 60e6)
     throw new Error(
       `The offline sandbox is ${(offline.bytes / 1e6).toFixed(1)} MB: more than the 60 MB this app allows.`,

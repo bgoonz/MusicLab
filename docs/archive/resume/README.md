@@ -119,7 +119,7 @@ Then a `#` title and these sections, each with something under it (`none` when i
 
 **Blocked** is optional. Add it when **Next** cannot be done yet.
 
-[_template.md](_template.md) is the empty copy. [done/template-first-use.md](done/template-first-use.md) is a finished task: first-use guidance, shipped with the 16 December release. A done copy also stays in this folder so an older paused copy in another worktree is not the one to open.
+[_template.md](_template.md) is the empty copy. [done/template-first-use.md](done/tools-and-templates/template-first-use.md) is a finished task: first-use guidance, shipped with the 16 December release. A done copy also stays in this folder so an older paused copy in another worktree is not the one to open.
 
 ## Why this shape
 

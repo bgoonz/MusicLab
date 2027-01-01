@@ -1,7 +1,7 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { toolFrame } from "../helpers";
 
-// What the AI is thinking, shown while it builds (docs/plans/live-thinking.md): it appears by itself under the
+// What the AI is thinking, shown while it builds (docs/plans/ai-and-money/live-thinking.md): it appears by itself under the
 // progress, in a room that never changes height, and is gone when the build ends. No model is called.
 
 const tool = {

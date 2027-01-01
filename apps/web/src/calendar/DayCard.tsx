@@ -7,8 +7,8 @@ import {
   type CalendarDay,
   sessionsForSlots,
   unplannedSessions,
-} from "../services/practice/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
+} from "../services/practice/calendar/calendar";
+import { type RoutineRecord, type SessionRecord } from "../services/practice/routines/routines";
 import { ROUTINE_TYPE, SLOT_TYPE } from "./drag";
 import { Menu, MenuHeading, MenuItem } from "./Menu";
 import { classes } from "../app/interaction/classes";

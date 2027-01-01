@@ -10,7 +10,7 @@ export function noteCancel() {
 
 /**
  * Right after Cancel the Worker still holds the credits of the request it is stopping, and refuses the next one as
- * "busy": asked again a few times, two seconds apart. (workshop/useGeneration.ts has its own, from before this.)
+ * "busy": asked again a few times, two seconds apart. (workshop/build/useGeneration.ts has its own, from before this.)
  */
 export async function afterCancel<T>(
   signal: AbortSignal,

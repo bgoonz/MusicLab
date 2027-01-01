@@ -100,7 +100,7 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
   phones, so use them rather than your own sizes. Scores sit in one short `.lab-stats` row and answers three
   or four to a row; keep room for feedback from the start (a `min-height`) so nothing grows once it runs.
   Any other phone layout goes in `@media (max-width: 520px)`, and the desktop layout stays as it is. Touch
-  targets stay at least 44px. `tests/e2e/phone-fit.spec.ts` measures every template, and checks that every
+  targets stay at least 44px. `tests/e2e/phone/phone-fit.spec.ts` measures every template, and checks that every
   control on a desktop can still be reached on a phone. A long `<lab-score>` passage goes on two or three
   lines on a phone by itself (9 December: eight bars on one line were too small to read): leave room for
   them, or use `layout="line"` where there's room for one line only (a score above an on-screen
@@ -119,14 +119,14 @@ Starter tools written against the [Practice SDK](../packages/sdk/REFERENCE.md). 
    with no errors or warnings. Add an interaction test to `tests/e2e/library/templates.spec.ts` if
    it has behaviour worth protecting.
 4. Write its guide: an entry in `apps/web/src/guides/tools/tool-guides.ts` and its words in `words/<id>.ts` beside it. `npm test` fails
-   without one ([what goes where](../docs/features/search-and-indexing.md#a-tools-page-and-its-guide)).
+   without one ([what goes where](../docs/features/operations/search-and-indexing.md#a-tools-page-and-its-guide)).
 
 ## Retiring a template
 
 Copy its last version to [docs/archive/retired-templates/](../docs/archive/retired-templates/README.md)
 and add a row there, in the same commit as the `git rm`. Nothing is thrown away
 ([rules.md](../docs/rules.md#retiring-a-template)). The rest of the checklist is in
-[the template reduction archive](../docs/archive/plans/template-reduction-tasks-1-12.md#the-checklist-for-taking-one-template-out).
+[the template reduction archive](../docs/archive/plans/tools-and-templates/template-reduction-tasks-1-12.md#the-checklist-for-taking-one-template-out).
 
 ## Improving a template
 
@@ -136,5 +136,5 @@ Added, renamed or removed a control, or changed what one does? Change the tool's
 Raise the manifest's `"version"` when a change is worth offering to people who saved a copy (a fix,
 a feature, a better layout; not formatting). A saved copy remembers the version it was made from, and
 its page offers "Update to the latest version" once the template's number is higher
-([how it works](../docs/features/template-updates.md)). Keep `lab.save` data readable by the new
+([how it works](../docs/features/tools/template-updates.md)). Keep `lab.save` data readable by the new
 version: an updated copy keeps the settings and progress it saved.

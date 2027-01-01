@@ -13,7 +13,7 @@ and in [docs/archive](archive/README.md).
 - **HANDOFF.md is the only shared note.** **Now** is the current picture: what's live, parked
   branches, what waits on Bryan. **Recent** is one or two lines a stretch of work. **Latest** is the last
   stretch in full: what changed and why, what's live, what's left, the exact next step.
-- **Before you start,** run `npm run who` (`scripts/who.mjs`, read only). It works out the unfinished branches and
+- **Before you start,** run `npm run who` (`scripts/agents/who.mjs`, read only). It works out the unfinished branches and
   worktrees on this Mac each time: the account on each (`app`, `T3`, or `unknown` when nothing shows it), when it was
   last touched, commits ahead, uncommitted changes, what it is about, and whether it is signed up to land. Two agents
   on the same files is the one thing to avoid; `git diff --stat main...<branch>` shows a branch's files. When you need
@@ -71,6 +71,8 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 | Old spillover, kept in case | `scratch/old/` |
 | Throwaway files | the session's own temporary folder, or `.cache/` in your worktree |
 
+- **In the code and docs, a new file goes in the folder of its subject.** One that reaches about 25 files side by side gets subject
+  folders (Bryan, 31 December), unless every file is the same kind of thing, like `templates/` ([how, and what stays flat](plans/code/folder-grouping.md#the-second-round)).
 - **`scratch/` means the main checkout's,** `/Users/bryan/Developer/Music Tool/scratch/`. It is git-ignored, so it never
   reaches GitHub, and there is no other copy. One in a worktree goes when the worktree does.
 - **Delete what you put there** when the work is done. Anything you didn't make needs Bryan's OK.
@@ -93,7 +95,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   `checks -- release` waits for it too. On 19–20 December two or three release suites at once pushed the load
   to 20–115: of 48 browser runs over 10 minutes, 9 passed, and 18 of their 22 hours went on runs that failed
   or were thrown away. One suite alone gets 5–6 workers and finishes sooner than three sharing the Mac.
-- **Browser suites size themselves** when they start (`scripts/checks/e2e-workers.mjs`): about half the free
+- **Browser suites size themselves** when they start (`scripts/checks/browser/e2e-workers.mjs`): about half the free
   capacity under the gate's ceiling, (1.5 × cores − load) ÷ 2, at most an equal share of 6 with the other held
   heavy slots, 2 to 6 workers. WebKit
   specs run in their own project capped at 2 (`PW_WEBKIT_WORKERS`). `--workers` or `PW_WORKERS` wins.
@@ -134,7 +136,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
   `npm run land`: the landing runs the release checks once, on the commit that goes live (Deploying). Don't
   run `checks -- release` or the full suite on your branch as well; it only queues behind the landings.
 - **A pushed `claude/...` branch gets its browser specs run on GitHub.** Read the answer with
-  `node scripts/checks/github-browser.mjs answer` instead of queuing for the Mac. It's an early check: the release checks on the
+  `node scripts/checks/github/github-browser.mjs answer` instead of queuing for the Mac. It's an early check: the release checks on the
   Mac still decide what goes live.
 - **A new test goes where it is cheapest:** logic in a unit test, and in a browser spec only what needs the
   browser, added to the spec that owns the feature ([which kind, and where](code-architecture/10-testing.md#adding-a-test-which-kind-and-where)).
@@ -165,7 +167,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
      releases one after another took about 2.5 hours). For each branch it: merges it onto `main` (then onto
      the train) as one commit, "Merge branch '<branch>': <what>", with main as its first parent, and moves
      the holder's branch to it. A conflict only in `HANDOFF.md` or `docs/rollback.md` is resolved by keeping
-     both sides' lines (rollback rows newest first, the table checked; `scripts/release/land-merge.mjs`); any other
+     both sides' lines (rollback rows newest first, the table checked; `scripts/release/landing/land-merge.mjs`); any other
      conflict drops that branch out (merge `main` into your branch, resolve, land again). It refuses parts that don't cover the change (`scripts/release/deploy-parts.mjs`: most SDK changes ship the
      sandbox and the app, a generator or protocol change the Worker, and so on); refuses a D1 migration or a `services/`
      change without `--bryan-ok "<his words>"`, each branch on its own; runs `npm run checks -- release` once on
@@ -183,7 +185,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
 - **Docs-only branches don't wait for a release** (29 December). The command is the same, with `none`. A branch that
   changes only `HANDOFF.md` and Markdown under `docs/` is merged onto `main`, gets the quick checks
   (typecheck, lint, unit, Worker) and lands, in about a minute, while a release is still testing
-  (`scripts/release/land-docs.mjs`).
+  (`scripts/release/landing/land-docs.mjs`).
   - Everything else stands in line: code, scripts, hooks, `.claude/`, `AGENTS.md`, `CLAUDE.md`, pictures and
     `packages/sdk/REFERENCE.md` (the AI builder's). So does a docs branch that conflicts with the release being tested
     outside `HANDOFF.md` and `docs/rollback.md`, or meets one started by an older `land.mjs`. `land` says why.
@@ -216,7 +218,7 @@ beside it in `~/Developer`, and none in the home folder, Documents, Downloads or
     check scripts;
   - a changed file reaches no spec, or `npm run checks -- release --full` asks for it.
   Either way the hosted Song Studio tests and the feedback form's, which skip in the suite as its app has no Worker address, then run by themselves
-  with a stand-in one, and a skip there fails the check (30 December, `scripts/checks/e2e-hosted.mjs`).
+  with a stand-in one, and a skip there fails the check (30 December, `scripts/checks/browser/e2e-hosted.mjs`).
   Unit tests and deleted specs reach no spec. The limits count from the last passing `browser-full`, so a
   map mistake is caught by the full run within a day or four releases.
   `scripts/deploy.mjs` doesn't read check results: a passing release check of either kind is the go-ahead.

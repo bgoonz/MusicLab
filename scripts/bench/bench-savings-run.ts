@@ -1,4 +1,4 @@
-// The savings benchmark in one step (docs/proposals/ai-call-savings.md): each step runs only if the one before
+// The savings benchmark in one step (docs/proposals/ai-and-money/ai-call-savings.md): each step runs only if the one before
 // it worked, and each paid step has its own cap.
 //   npx tsx scripts/bench/bench-savings-run.ts --size small            what it would do and cost; spends nothing
 //   npx tsx scripts/bench/bench-savings-run.ts --size small --dry      the whole chain with stand-in answers

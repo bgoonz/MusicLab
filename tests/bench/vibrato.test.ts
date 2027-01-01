@@ -1,7 +1,7 @@
 /**
  * Wide vibrato through the tuner's real listening path (tuner/listen.ts), on made-up voices: no
  * recordings, and no sound is played. A long window has no one period when the pitch swings by a
- * whole tone inside it, and the tuner went blank (docs/proposals/better-listening.md, LI1).
+ * whole tone inside it, and the tuner went blank (docs/proposals/tools/better-listening.md, LI1).
  */
 import { describe, expect, it } from "vitest";
 import { detectPitch } from "../../packages/sdk/src/input/pitch";

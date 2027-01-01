@@ -629,7 +629,7 @@ try {
         toolGuidePath,
       ),
     ].map((path) => `<loc>${sitemapUrl(site, path)}</loc>`);
-    // A build with no site address has no sitemap (scripts/checks/layout-shift-site.mjs).
+    // A build with no site address has no sitemap (scripts/checks/speed/layout-shift-site.mjs).
     if (gone.length && existsSync(sitemap))
       writeFileSync(
         sitemap,

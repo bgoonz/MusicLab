@@ -28,7 +28,7 @@ async function choose(frame: ReturnType<typeof toolFrame>, mode: string) {
 const modeButton = (page: Page, mode: string) =>
   toolFrame(page).locator(`[data-switch="${mode}"]`);
 
-/** Settings as a shared link carries them (tool/settings-link.ts), the way the old addresses redirect. */
+/** Settings as a shared link carries them (tool/settings/settings-link.ts), the way the old addresses redirect. */
 const settingsParam = (values: Record<string, unknown>) =>
   Buffer.from(JSON.stringify(values))
     .toString("base64")

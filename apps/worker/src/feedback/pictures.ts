@@ -3,7 +3,7 @@ import type { EmailAttachment } from "../admin/alerts";
 
 /**
  * Pictures sent with feedback. They go to the owner as attachments of one private email and nowhere else: never in
- * the public issue, the database or a log (docs/features/feedback-pictures.md).
+ * the public issue, the database or a log (docs/features/app/feedback-pictures.md).
  */
 
 /** The largest /feedback/pictures request: a message and its pictures. */

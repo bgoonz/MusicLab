@@ -1,5 +1,5 @@
 /**
- * Which sandbox runs a tool (docs/plans/mobile-offline.md). The iOS and Android apps carry a copy of the
+ * Which sandbox runs a tool (docs/plans/phone-apps/mobile-offline.md). The iOS and Android apps carry a copy of the
  * sandbox, served by their native code from an origin of its own, so templates and saved tools run with no
  * network. Online they use the live sandbox, which is newer. The website has no copy and always uses the
  * live one.
@@ -36,7 +36,7 @@ export function currentPlatform(
   return platform === "ios" || platform === "android" ? platform : "web";
 }
 
-/** The offline browser test's stand-in for the app's copy (tests/e2e/offline.spec.ts). Development only. */
+/** The offline browser test's stand-in for the app's copy (tests/e2e/offline/offline.spec.ts). Development only. */
 export const TEST_OFFLINE_SANDBOX_KEY = "practice-lab:test-offline-sandbox";
 
 function testOrigin(): string | null {

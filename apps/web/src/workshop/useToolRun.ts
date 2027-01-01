@@ -1,8 +1,8 @@
 import type { Tool } from "@practice-lab/protocol";
 import { useCallback, useRef, useState } from "react";
 import type { SandboxEvent, SandboxStatus } from "../sandbox/controller";
-import type { RunOutcome } from "./delivery";
-import { createRunWatcher } from "./run-watch";
+import type { RunOutcome } from "./build/delivery";
+import { createRunWatcher } from "./build/run-watch";
 
 export interface LogEntry {
   id: number;

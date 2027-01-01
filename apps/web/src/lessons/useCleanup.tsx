@@ -13,10 +13,10 @@ import {
   friendlyError,
   waitForRun,
   withRecovery,
-} from "../services/ai/run-recovery";
-import { heldRuns, holdRun } from "../services/ai/build-history";
+} from "../services/ai/builds/run-recovery";
+import { heldRuns, holdRun } from "../services/ai/builds/build-history";
 import { afterCancel, noteCancel } from "../services/ai/after-cancel";
-import type { ToolGenerator } from "../services/ai/generation";
+import type { ToolGenerator } from "../services/ai/builds/generation";
 import {
   forgetRequest,
   openRequest,

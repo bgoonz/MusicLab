@@ -1,4 +1,4 @@
-import { RetryNotice } from "../app/interaction/RetryNotice";
+import { RetryNotice } from "../app/interaction/undo-and-retry/RetryNotice";
 import { LoadingStatus } from "../ui/LoadingStatus";
 import { Suspense, useEffect, useState } from "react";
 import { lazyChunk } from "../app/chunk-recovery";
@@ -10,9 +10,9 @@ import { usePageMeta } from "../app/page-meta";
 import { ToolFrame, ToolFrameWaiting } from "../sandbox/ToolFrame";
 import type { Excerpt } from "@practice-lab/protocol";
 import { usePassageSlot } from "../excerpts/passage-slot";
-import { useKeepScore } from "../tool/KeepScore";
-import { useFreePlay } from "../tool/use-free-play";
-import { useSettingsLink } from "../tool/SettingsLink";
+import { useKeepScore } from "../tool/practice/KeepScore";
+import { useFreePlay } from "../tool/practice/use-free-play";
+import { useSettingsLink } from "../tool/settings/SettingsLink";
 import {
   communityImageUrl,
   communityKey,
@@ -32,7 +32,7 @@ import type { ToolCommand } from "../tool/commands";
 import { downloadTool } from "../library/export/files";
 import { forgetPublishedIds } from "../library/published-ids";
 import { PermissionBadges } from "../tool/PermissionBadges";
-import { useCountOpened } from "../tool/useCountOpened";
+import { useCountOpened } from "../tool/practice/useCountOpened";
 import { Ratings } from "./Ratings";
 import { ReportForm } from "./ReportForm";
 import { pageItself } from "../app/interaction/keep-place";
@@ -44,7 +44,7 @@ import { Icon } from "../app/frame/icons";
 import { classes } from "../app/interaction/classes";
 import { Badge, Button, Card, Notice, PageHeader } from "../ui";
 import { useDeleteTool } from "../tool/useDeleteTool";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import { NotFoundPage, SlowNotice, explainError, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { ActionError, useAction } from "../app/interaction/action";

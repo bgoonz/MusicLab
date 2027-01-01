@@ -7,7 +7,7 @@ import {
   barQuarters,
   melodyPassage,
 } from "../packages/sdk/src/reading/passage";
-import { speller } from "../packages/sdk/src/song/chart-music";
+import { speller } from "../packages/sdk/src/song/chart/chart-music";
 import { Key, Note } from "tonal";
 
 // The built-in tunes of Play It as Written: each must read as whole bars of its meter (a pickup and the

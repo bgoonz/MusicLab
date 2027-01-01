@@ -158,13 +158,13 @@ describe("admin docs (staff only)", () => {
       "```",
       "[also not](fence.md)",
       "```",
-      "[ref]: features/credits.md",
+      "[ref]: features/app/credits.md",
     ].join("\n");
     expect(linkTargets(text)).toEqual([
       "setup.md",
       "../rules.md#deploying",
       "pics/a.png",
-      "features/credits.md",
+      "features/app/credits.md",
     ]);
   });
 

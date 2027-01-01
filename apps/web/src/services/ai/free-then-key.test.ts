@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { freeThenKey } from "./free-then-key";
-import type { ToolGenerator } from "./generation";
+import type { ToolGenerator } from "./builds/generation";
 import { ServerError } from "../credits/paid-limit";
-import { isNetworkError } from "./run-recovery";
+import { isNetworkError } from "./builds/run-recovery";
 
 const request = { mode: "create", prompt: "a drone" } as never;
 const going = () => new AbortController().signal;

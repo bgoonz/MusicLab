@@ -16,15 +16,15 @@ import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings/settings";
 import { usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
-import { useConfirm } from "../app/interaction/ConfirmDialog";
+import { useConfirm } from "../app/interaction/dialogs/ConfirmDialog";
 import {
   setLiveCallInProgress,
   useLessonStopped,
   useLiveDock,
   type DockView,
 } from "../app/frame/live-dock";
-import { FloatingCall } from "./FloatingCall";
-import { Stage } from "./Stage";
+import { FloatingCall } from "./call/FloatingCall";
+import { Stage } from "./call/Stage";
 import type { AppUser } from "../services/sign-in/auth";
 import { changeLesson, newLesson } from "../services/lessons/lessons";
 import {
@@ -51,39 +51,39 @@ import {
 import { safeFileName } from "../services/lessons/recordings";
 import { downloadBlob } from "../services/files/download";
 import { LESSONS } from "../files/layout";
-import { toDateKey } from "../services/practice/calendar";
+import { toDateKey } from "../services/practice/calendar/calendar";
 import { CleanupStatus, useLessonCleanup } from "../lessons/useCleanup";
 import { LiveGate } from "./LivePage";
-import { useCall, type CallStatus } from "./useCall";
-import { closeLiveAudio, resumeLiveAudio } from "./audio";
+import { useCall, type CallStatus } from "./call/useCall";
+import { closeLiveAudio, resumeLiveAudio } from "./mic-and-camera/audio";
 import { createScreenAwake } from "../sandbox/tool-view/wake-lock";
-import { PreCallCheck } from "./PreCallCheck";
+import { PreCallCheck } from "./mic-and-camera/PreCallCheck";
 import { spokenLanguage } from "../services/lessons/speech";
-import { useTranscriber } from "./useTranscriber";
+import { useTranscriber } from "./recording/useTranscriber";
 import { CopyButton } from "../app/interaction/CopyButton";
-import { useIceServers } from "./useIceServers";
-import { useSharedMetronome } from "./useSharedMetronome";
-import { useFullScreen } from "./useFullScreen";
-import { useRecorder } from "./useRecorder";
-import { useEchoWatch } from "./useEchoWatch";
-import { EchoNotice } from "./EchoNotice";
+import { useIceServers } from "./call/useIceServers";
+import { useSharedMetronome } from "./metronome/useSharedMetronome";
+import { useFullScreen } from "./call/useFullScreen";
+import { useRecorder } from "./recording/useRecorder";
+import { useEchoWatch } from "./echo/useEchoWatch";
+import { EchoNotice } from "./echo/EchoNotice";
 import { Button, ButtonLink, Card, Notice, PageHeader, TryAgain } from "../ui";
 import { BoundedNumber } from "../ui/BoundedNumber";
 import {
   lessonIdForRoom,
   shouldAutoSave,
   withWholeTranscript,
-} from "./auto-save";
-import { noticeIsMine, whoRecords } from "./recording";
+} from "./recording/auto-save";
+import { noticeIsMine, whoRecords } from "./recording/recording";
 import { nameSpeakers } from "./side-names";
-import { sentOrQueued } from "../services/queued-write";
+import { sentOrQueued } from "../services/firestore/queued-write";
 import { ActionError, useSignOut } from "../app/interaction/action";
 import { NotFoundPage, PageLoadFailed, pageRead } from "../app/load";
 import { explainActionError } from "../app/load-state";
 import { t } from "../i18n";
 import styles from "./Live.module.css";
 import { siteUrl } from "../platform";
-import { useStaleSync } from "./useStaleSync";
+import { useStaleSync } from "./call/useStaleSync";
 import {
   forgetSession,
   lastMedia,
@@ -91,12 +91,12 @@ import {
   rememberMedia,
   rememberSession,
 } from "./this-tab";
-import { RelayNote } from "./RelayNote";
-import { StatusLine } from "./StatusLine";
-import { CallSettings } from "./CallSettings";
-import { BeatLight } from "./BeatLight";
-import { CopyLink } from "./CopyLink";
-import { RecordingPanel } from "./RecordingPanel";
+import { RelayNote } from "./call/RelayNote";
+import { StatusLine } from "./call/StatusLine";
+import { CallSettings } from "./call/CallSettings";
+import { BeatLight } from "./metronome/BeatLight";
+import { CopyLink } from "./call/CopyLink";
+import { RecordingPanel } from "./recording/RecordingPanel";
 import { liveScene } from "../art/pages";
 
 const c = classes(styles);

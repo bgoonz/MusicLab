@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useServices } from "../../app/services";
 import { classes } from "../../app/interaction/classes";
 import { Card } from "../../ui";
-import { useConfirm } from "../../app/interaction/ConfirmDialog";
+import { useConfirm } from "../../app/interaction/dialogs/ConfirmDialog";
 import { timeAgo } from "../../library/export/files";
 import {
   DEFAULT_PROMOTION,

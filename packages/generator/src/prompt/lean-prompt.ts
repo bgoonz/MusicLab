@@ -7,7 +7,7 @@ import {
 } from "./prompt-variants";
 
 /**
- * The smaller prompt, "lean-v1" (step 2 of docs/plans/ai-build-cost-and-speed.md; built 11 December,
+ * The smaller prompt, "lean-v1" (step 2 of docs/plans/ai-and-money/ai-build-cost-and-speed.md; built 11 December,
  * off until its test run and Bryan's blind rating). Today's prompt sends every request the whole SDK
  * reference and 13 whole example tools, about 285,000 tokens. This one sends:
  *

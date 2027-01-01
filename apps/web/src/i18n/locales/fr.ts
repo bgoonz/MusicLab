@@ -1,7 +1,7 @@
 import type { Catalog } from "../translate";
 
 /**
- * French: vous. Keys are the English text in the code (t, tn, msg); see docs/plans/i18n.md for the
+ * French: vous. Keys are the English text in the code (t, tn, msg); see docs/plans/product/i18n.md for the
  * glossary and style. Written by scripts/i18n.ts apply, grouped by the file that first uses each text.
  */
 const catalog: Catalog = {
@@ -536,7 +536,7 @@ const catalog: Catalog = {
   "You have changes that aren't saved. If you leave now, you'll lose them.": "Vous avez des modifications non enregistrées. Si vous quittez maintenant, elles seront perdues.",
   "Leave": "Quitter",
 
-  // app/interaction/ConfirmDialog.tsx
+  // app/interaction/dialogs/ConfirmDialog.tsx
   "Type {word} to confirm": "Tapez {word} pour confirmer",
   "Cancel": "Annuler",
 
@@ -545,11 +545,11 @@ const catalog: Catalog = {
   "Couldn't copy": "Copie impossible",
   "Copy": "Copier",
 
-  // app/interaction/RetryNotice.tsx
+  // app/interaction/undo-and-retry/RetryNotice.tsx
   "Some of this page didn't load.": "Une partie de cette page ne s'est pas chargée.",
   "Try again": "Réessayer",
 
-  // app/interaction/UndoMessage.tsx
+  // app/interaction/undo-and-retry/UndoMessage.tsx
   "Couldn't bring it back.": "Impossible de le rétablir.",
   "Undo": "Annuler",
 
@@ -1475,7 +1475,7 @@ const catalog: Catalog = {
   "Already in the community:": "Déjà dans la communauté\u00a0:",
   "Try one, or build your own.": "Essayez-en un, ou créez le vôtre.",
 
-  // library/RecentlyDeleted.tsx
+  // library/your-tools/RecentlyDeleted.tsx
   "Couldn't restore \"{title}\".": "Impossible de restaurer « {title} ».",
   "Delete \"{title}\" for good?": "Supprimer définitivement «\u00a0{title}\u00a0»\u00a0?",
   "It and what it saved are deleted now, not in {count} days. This can't be undone.": { one: "L'outil et ce qu'il a enregistré sont supprimés maintenant, pas dans {count} jour. C'est irréversible.", other: "L'outil et ce qu'il a enregistré sont supprimés maintenant, pas dans {count} jours. C'est irréversible." },
@@ -1524,7 +1524,7 @@ const catalog: Catalog = {
   "Delete…": "Supprimer…",
   "Open it in the community": "L'ouvrir dans la communauté",
 
-  // library/YouTubeLibraryPage.tsx
+  // library/your-tools/YouTubeLibraryPage.tsx
   "YouTube library | Practice Lab": "Bibliothèque YouTube | Practice Lab",
   "Save YouTube videos and organize them for your lessons.": "Enregistrez des vidéos YouTube et organisez-les pour vos cours.",
   "Couldn't load your video library.": "Impossible de charger votre bibliothèque de vidéos.",
@@ -1570,7 +1570,7 @@ const catalog: Catalog = {
   "Save changes": "Enregistrer les modifications",
   "Save video": "Enregistrer la vidéo",
 
-  // library/YourToolsPage.tsx
+  // library/your-tools/YourToolsPage.tsx
   "Your tools | Practice Lab": "Vos outils | Practice Lab",
   "Every practice tool in your account.": "Tous les outils d'entraînement de votre compte.",
   "Every practice tool you've built, customized or imported.": "Tous les outils d'entraînement que vous avez créés, personnalisés ou importés.",
@@ -1667,7 +1667,7 @@ const catalog: Catalog = {
   "Kept before updating to the latest {title}": "Conservée avant la mise à jour vers la dernière version de {title}",
   "Updated to the latest {title}": "Mise à jour vers la dernière version de {title}",
 
-  // live/EchoNotice.tsx
+  // live/echo/EchoNotice.tsx
   "Turn music mode off": "Désactiver le mode musique",
   "{name} hears an echo of themselves.": "{name} entend son propre son en écho.",
   "The other person hears an echo of themselves.": "L'autre personne entend son propre son en écho.",
@@ -1685,16 +1685,16 @@ const catalog: Catalog = {
   "This live lesson doesn't exist. Check the link.": "Ce cours en direct n'existe pas. Vérifiez le lien.",
   "This link has expired. Start a new lesson.": "Ce lien a expiré. Commencez un nouveau cours.",
 
-  // live/PreCallCheck.tsx
+  // live/mic-and-camera/PreCallCheck.tsx
   "You're joining as {account}.": "Vous rejoignez le cours en tant que {account}.",
   "The test sound came out of your speakers and into your microphone, so the other person would hear themselves back. Put headphones on and play it again, or turn music mode off.": "Le son de test est sorti de vos haut-parleurs et entré dans votre micro\u00a0: l'autre personne s'entendrait donc en écho. Mettez un casque et relancez-le, ou désactivez le mode musique.",
   "Your microphone didn't pick up the test sound, so the other person won't hear themselves back. If you didn't hear it either, turn your volume up.": "Votre micro n'a pas capté le son de test\u00a0: l'autre personne ne s'entendra pas en écho. Si vous ne l'avez pas entendu non plus, montez le volume.",
   "Couldn't tell whether your microphone heard it. Play it again while nothing else is sounding.": "Impossible de savoir si votre micro l'a capté. Relancez-le quand rien d'autre ne sonne.",
 
-  // live/RecordingPanel.tsx
+  // live/recording/RecordingPanel.tsx
   "That recording couldn't be read.": "Impossible de lire cet enregistrement.",
 
-  // live/remove-recording.ts
+  // live/recording/remove-recording.ts
   "Deleted the recording.": "Enregistrement supprimé.",
   "Couldn't delete the recording.": "Impossible de supprimer l'enregistrement.",
 
@@ -1831,7 +1831,7 @@ const catalog: Catalog = {
   // sandbox/looper/looper.ts
   "The sound couldn't start. Press the button again.": "Le son n'a pas pu démarrer. Appuyez de nouveau sur le bouton.",
 
-  // sandbox/media/MarkerList.tsx
+  // sandbox/media/markers/MarkerList.tsx
   "Markers": "Repères",
   "Add marker": "Ajouter un repère",
   "Mark the intro, verse or solo to jump and loop between them.": "Marquez l'intro, le couplet ou le solo pour y sauter et les jouer en boucle.",
@@ -1914,10 +1914,10 @@ const catalog: Catalog = {
   "{left} of {of} free separations left today.": "Il vous reste {left} séparations gratuites sur {of} aujourd'hui.",
   "{left} of {of} free separations left today without an account.": "Il vous reste {left} séparations gratuites sur {of} aujourd'hui sans compte.",
 
-  // sandbox/media/RecordingNow.tsx
+  // sandbox/media/recording/RecordingNow.tsx
   "{time} recorded, at most {limit}": "{time} enregistrées, {limit} au maximum",
 
-  // sandbox/media/VideoPanel.tsx
+  // sandbox/media/video/VideoPanel.tsx
   "{name} practice video": "Vidéo d'entraînement {name}",
   "Exit full page": "Quitter la pleine page",
   "Loading this player connects to {name}.": "Charger ce lecteur vous connecte à {name}.",
@@ -1927,11 +1927,11 @@ const catalog: Catalog = {
   "Full page": "Pleine page",
   "Dismiss video": "Fermer la vidéo",
 
-  // sandbox/media/keep-recording.ts
+  // sandbox/media/recording/keep-recording.ts
   "“{name}” isn't kept: this browser's storage is full or blocked. Save it before you close this page.": "«\u00a0{name}\u00a0» n'est pas conservée\u00a0: le stockage de ce navigateur est plein ou bloqué. Enregistrez-la avant de fermer cette page.",
   "Your recording is kept on this device. It's in Saved recordings.": "Votre enregistrement est conservé sur cet appareil. Il se trouve dans «\u00a0Enregistrements sauvegardés\u00a0».",
 
-  // sandbox/media/media-recorder.ts
+  // sandbox/media/recording/media-recorder.ts
   "The microphone is blocked here. Allow it in the browser's (or phone's) settings, or open a recording instead.": "Le micro est bloqué ici. Autorisez-le dans les réglages du navigateur (ou du téléphone), ou ouvrez un enregistrement.",
   "No microphone found. Plug one in, or open a recording instead.": "Aucun micro trouvé. Branchez-en un ou ouvrez un enregistrement.",
   "Couldn't start recording on this device. Open a recording instead.": "Impossible de commencer l'enregistrement sur cet appareil. Ouvrez un enregistrement existant.",
@@ -1950,10 +1950,10 @@ const catalog: Catalog = {
   "No clear notes or chords were heard.": "Aucune note ni aucun accord clair n'a été entendu.",
   "Practice Lab was closed before it was finished.": "Practice Lab a été fermé avant la fin.",
 
-  // sandbox/media/stems.ts
+  // sandbox/media/stems/stems.ts
   "The separation service is busy right now, so your song wasn't separated. This didn't use one of today's songs. Try again in a few minutes.": "Le service de séparation est très sollicité en ce moment\u00a0: votre morceau n'a pas été séparé. Cet essai ne compte pas parmi les morceaux du jour. Réessayez dans quelques minutes.",
 
-  // sandbox/media/stored-songs.ts
+  // sandbox/media/stems/stored-songs.ts
   "{count} separated songs take {size} on this device.": { one: "{count} morceau séparé prend {size} sur cet appareil.", other: "{count} morceaux séparés prennent {size} sur cet appareil." },
 
   // sandbox/recording/RecordInputPicker.tsx
@@ -2021,7 +2021,7 @@ const catalog: Catalog = {
   "The microphone was disconnected.": "Le micro a été déconnecté.",
   "The microphone couldn't hear the test sound, so nothing was measured.": "Le micro n'a pas entendu le son de test : rien n'a été mesuré.",
 
-  // sandbox/tool-view/ToolTrouble.tsx
+  // sandbox/tool-view/starting/ToolTrouble.tsx
   "This tool hit a problem while starting": "Cet outil a rencontré un problème au démarrage",
   "Part of it may be missing or not work. Press Restart tool to start it again.": "Une partie peut manquer ou ne pas fonctionner. Appuyez sur Redémarrer l'outil pour le relancer.",
   "Some instrument sounds didn't load, so a simpler sound is playing instead. Check your internet connection, then press Restart tool.": "Certains sons d'instruments ne se sont pas chargés\u00a0; un son plus simple est joué à la place. Vérifiez votre connexion internet, puis appuyez sur Redémarrer l'outil.",
@@ -2078,7 +2078,7 @@ const catalog: Catalog = {
   "Stopped because the phone needed the sound (a call, Siri or an alarm). Start again when you're ready.": "Arrêté parce que le téléphone avait besoin du son (un appel, Siri ou une alarme). Relancez quand vous êtes prêt.",
   "Stopped when Practice Lab left the screen: it doesn't listen in the background. Start again when you're ready.": "Arrêté quand Practice Lab a quitté l'écran\u00a0: il n'écoute pas en arrière-plan. Relancez quand vous êtes prêt.",
 
-  // tool/KeepScore.tsx
+  // tool/practice/KeepScore.tsx
   "**Sign in to keep your score.** Signed out, it stays only in this browser.": "**Connectez-vous pour garder votre score.** Sans connexion, il reste uniquement dans ce navigateur.",
 
   // tool/PermissionBadges.tsx
@@ -2098,7 +2098,7 @@ const catalog: Catalog = {
   "The app records and shows a red indicator while it does; takes stay on this device.": "L'app enregistre et affiche un indicateur rouge pendant ce temps\u00a0; les prises restent sur cet appareil.",
   "The app listens for the tool and sends it only musical events, never audio.": "L'app écoute pour l'outil et ne lui transmet que des événements musicaux, jamais l'audio.",
 
-  // tool/SaveSetup.tsx
+  // tool/settings/SaveSetup.tsx
   "Saved \"{name}\" in your Library.": "« {name} » est enregistré dans votre bibliothèque.",
   "Couldn't save the setup: {why}": "Impossible d'enregistrer la configuration : {why}",
   "Save setup": "Enregistrer la configuration",
@@ -2110,7 +2110,7 @@ const catalog: Catalog = {
   "Setup": "Configuration",
   "Setup name": "Nom de la configuration",
 
-  // tool/SettingsLink.tsx
+  // tool/settings/SettingsLink.tsx
   "Use my own settings": "Utiliser mes propres réglages",
   "Opened with shared settings": "Ouvert avec des réglages partagés",
   "Link": "Lien",
@@ -2120,7 +2120,7 @@ const catalog: Catalog = {
   "Share…": "Partager…",
   "Couldn't copy. Select the link above and copy it.": "Copie impossible. Sélectionnez le lien ci-dessus et copiez-le.",
 
-  // tool/TemplateUpdateBar.tsx
+  // tool/templates/TemplateUpdateBar.tsx
   "Updated to the latest {title}. Your copy as it was is kept as {copy}.": "Mis à jour vers la dernière version de {title}. Votre copie telle qu'elle était est conservée sous {copy}.",
   "**Your copy may have your own changes.** Updating swaps them for the latest {title}. Your settings and saved progress stay.": "**Votre copie contient peut-être vos propres modifications.** La mise à jour les remplace par la dernière version de {title}. Vos réglages et votre progression enregistrée sont conservés.",
   "Update and keep my old copy": "Mettre à jour et garder mon ancienne copie",
@@ -2164,7 +2164,7 @@ const catalog: Catalog = {
   "Previous tool": "Outil précédent",
   "Next tool": "Outil suivant",
 
-  // tool/add-template.ts
+  // tool/templates/add-template.ts
   "Added from Templates": "Ajouté depuis les modèles",
 
   // tool/useDeleteTool.tsx
@@ -2275,15 +2275,15 @@ const catalog: Catalog = {
   "Auto-advance": "Enchaînement automatique",
   "Watch on YouTube": "Regarder sur YouTube",
 
-  // workshop/AiBar.tsx
+  // workshop/request/AiBar.tsx
   "Request and plan": "Demande et plan",
 
-  // workshop/ModelPicker.tsx
+  // workshop/models/ModelPicker.tsx
   "Search models": "Rechercher un modèle",
   "Use {id}": "Utiliser {id}",
   "No model matches.": "Aucun modèle ne correspond.",
 
-  // workshop/PromptPictures.tsx
+  // workshop/request/PromptPictures.tsx
   "That isn't a picture.": "Ce n'est pas une image.",
   "Picture {number} for the AI": "Image {number} pour l'IA",
   "Remove picture {number}": "Retirer l'image {number}",
@@ -2294,10 +2294,10 @@ const catalog: Catalog = {
   // workshop/WorkshopPage.tsx
   "Describe a change": "Décrire un changement",
 
-  // workshop/model-choices.ts
+  // workshop/models/model-choices.ts
   "Auto: picks a model for each request": "Auto : choisit un modèle pour chaque demande",
 
-  // workshop/model-guide.ts
+  // workshop/models/model-guide.ts
   "Best quality": "Meilleure qualité",
   "Fastest": "Le plus rapide",
   "Strong all-rounder": "Polyvalent et solide",
@@ -2311,16 +2311,16 @@ const catalog: Catalog = {
   "Strong, cheap input": "Solide, entrée peu chère",
   "Lower cost": "Moins cher",
 
-  // workshop/prompt-images.ts
+  // workshop/request/prompt-images.ts
   "Couldn't read that picture. Try a JPEG or PNG screenshot.": "Impossible de lire cette image. Essayez une capture d'écran JPEG ou PNG.",
   "That picture is too large. Try a smaller one.": "Cette image est trop grande. Essayez-en une plus petite.",
   "You can attach up to 3 pictures. Remove one to add another.": "Vous pouvez joindre jusqu'à 3 images. Retirez-en une pour en ajouter une autre.",
 
-  // workshop/run-cost.ts
+  // workshop/build/run-cost.ts
   "Our free budget built your tool: no credits were used.": "Notre budget gratuit a créé votre outil\u00a0: aucun crédit n'a été utilisé.",
   "Your credits couldn't cover the rest, so our free budget finished it, at no cost to you.": "Vos crédits ne couvraient pas la suite, alors notre budget gratuit l'a terminé, sans frais pour vous.",
 
-  // workshop/useGeneration.ts
+  // workshop/build/useGeneration.ts
   "“{title}” is ready. It's in Your tools.": "« {title} » est prêt. Vous le trouverez dans Vos outils.",
 
   // workshop/useToolVersions.ts

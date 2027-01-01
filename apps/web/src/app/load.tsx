@@ -1,4 +1,4 @@
-import { RetryNotice } from "./interaction/RetryNotice";
+import { RetryNotice } from "./interaction/undo-and-retry/RetryNotice";
 import {
   useEffect,
   useState,

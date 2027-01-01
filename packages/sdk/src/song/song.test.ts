@@ -10,10 +10,10 @@ import {
   toMidiTracks,
 } from "./score";
 import { swingOf } from "../score/sheet-timing";
-import { joinNotes } from "./lines";
-import { pieces } from "./notation-pieces";
-import { reduceChords } from "./reduce";
-import { findRhythm } from "./rhythm";
+import { joinNotes } from "./rhythm/lines";
+import { pieces } from "./rhythm/notation-pieces";
+import { reduceChords } from "./rhythm/reduce";
+import { findRhythm } from "./rhythm/rhythm";
 import {
   barTicks,
   TICKS,
@@ -1184,7 +1184,7 @@ describe("songScore with the musician's corrections", () => {
 });
 
 /**
- * Phase 0 of docs/plans/song-studio-transcription.md: two controlled information-loss cases at the score
+ * Phase 0 of docs/plans/songs-and-scores/song-studio-transcription.md: two controlled information-loss cases at the score
  * boundary. No microphone, separator or pitch model is involved. What the page and toMidiTracks do by
  * default is unchanged and stays recorded here (the "default" assertions); what the plan fixes is in the
  * blocks after this one (strums, played times, performance MIDI). Assertions marked BASELINE are the

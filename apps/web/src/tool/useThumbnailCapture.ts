@@ -4,7 +4,7 @@ import { useServices } from "../app/services";
 import { useAiOff } from "../app/settings/settings";
 import { addPublishedImage } from "../services/community/community";
 import { buildRunOf, drawTool } from "../services/tools/drawings";
-import { FREE_API } from "../services/ai/generation";
+import { FREE_API } from "../services/ai/builds/generation";
 import {
   AI_KINDS,
   checkedThumbnail,

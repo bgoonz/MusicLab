@@ -7,9 +7,9 @@ import handoff from "../../../../HANDOFF.md?raw";
 import rules from "../../../../docs/rules.md?raw";
 import setup from "../../../../docs/setup.md?raw";
 import docsIndex from "../../../../docs/README.md?raw";
-import credits from "../../../../docs/features/credits.md?raw";
-import liveLessons from "../../../../docs/features/live-lessons.md?raw";
-import search from "../../../../docs/features/search-and-indexing.md?raw";
+import credits from "../../../../docs/features/app/credits.md?raw";
+import liveLessons from "../../../../docs/features/app/live-lessons.md?raw";
+import search from "../../../../docs/features/operations/search-and-indexing.md?raw";
 import sandboxSecurity from "../../../../docs/security/sandbox-security.md?raw";
 import services from "../../../web/src/admin/system/services.ts?raw";
 import wrangler from "../../wrangler.toml?raw";
@@ -35,16 +35,16 @@ export const adminDocs: ContextDoc[] = [
   ...Object.entries(architecture)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([path, text]): ContextDoc => ({ path: repoPath(path), text })),
-  { path: "docs/features/credits.md", text: credits },
+  { path: "docs/features/app/credits.md", text: credits },
   { path: "apps/web/src/admin/system/services.ts", text: services },
   // Small config files before the long feature docs, so a growing doc can't push them out.
   { path: "apps/worker/wrangler.toml", text: wrangler },
   { path: "apps/worker/src/settings.ts", text: settings },
   { path: "firebase.json", text: firebase },
   { path: "firestore.rules", text: firestoreRules },
-  { path: "docs/features/live-lessons.md", text: liveLessons },
+  { path: "docs/features/app/live-lessons.md", text: liveLessons },
   { path: "docs/security/sandbox-security.md", text: sandboxSecurity },
-  { path: "docs/features/search-and-indexing.md", text: search },
+  { path: "docs/features/operations/search-and-indexing.md", text: search },
   { path: "docs/setup.md", text: setup },
   { path: "docs/README.md", text: docsIndex },
   { path: "packages/sdk/REFERENCE.md", text: reference, mode: "outline" },

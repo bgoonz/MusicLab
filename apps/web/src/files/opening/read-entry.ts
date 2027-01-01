@@ -2,7 +2,7 @@ import { t } from "../../i18n";
 import { cloudName } from "../connect/cloud-name";
 import { filesState } from "../storage/location";
 import type { FileEntry, FileStore } from "../store";
-import { CloudError } from "../sync/cloud-service";
+import { CloudError } from "../sync/clouds/cloud-service";
 
 /** A file in My files as a File the opener reads like one from the browser's chooser. */
 export async function readEntry(

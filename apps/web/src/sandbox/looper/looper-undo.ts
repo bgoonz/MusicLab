@@ -1,4 +1,4 @@
-import { currentUndo, dismissUndo, showUndo, subscribeUndo } from "../../app/interaction/undo";
+import { currentUndo, dismissUndo, showUndo, subscribeUndo } from "../../app/interaction/undo-and-retry/undo";
 import { t } from "../../i18n";
 import type { LooperAside, LooperHost } from "./looper";
 

@@ -19,7 +19,7 @@ import {
   type ToolVersionRecord,
   type VersionKind,
 } from "../services/tools/tools";
-import { onToolCollected } from "./tool-collected";
+import { onToolCollected } from "./build/tool-collected";
 
 export interface VersionItem {
   id: string;

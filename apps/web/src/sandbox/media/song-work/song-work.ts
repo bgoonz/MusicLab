@@ -22,8 +22,8 @@ import {
   hearingSong,
   monoSamples,
 } from "../../transcription/transcribe";
-import { mediaMarkerKey } from "../markerStore";
-import { loadStems, separationOf, stemSamples, type StemSet } from "../stems";
+import { mediaMarkerKey } from "../markers/markerStore";
+import { loadStems, separationOf, stemSamples, type StemSet } from "../stems/stems";
 import { createEars, type Ears, type OpenSong } from "./ears";
 import type { SongAsks } from "./hear-song";
 import {

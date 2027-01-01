@@ -126,7 +126,7 @@ function suffix() {
 
 /**
  * What kind of problem made an answer unusable: a label for measurement (Build usage counts them, step 5
- * of docs/plans/ai-build-cost-and-speed.md), never the problem's text.
+ * of docs/plans/ai-and-money/ai-build-cost-and-speed.md), never the problem's text.
  */
 export type ProblemKind =
   | "truncated"

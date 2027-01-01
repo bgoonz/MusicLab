@@ -78,7 +78,7 @@ Bryan (voice call, 21 Dec) wanted drums and bass together with everything else s
 
 Uploaded 19:40 UTC from `12d698d4` (bundle and archive), live markers past the Score Player fix `f4726369`:
 no stray lines with one stave, the playing notes coloured, the highlight on every note; plus everything live
-up to 21 Dec. Not submitted for App Review (1.0.2 (38) is in review). [Log](../../log/2026-12-21-ios-build-42.md).
+up to 21 Dec. Not submitted for App Review (1.0.2 (38) is in review). [Log](../../log/releases/2026-12-21-ios-build-42.md).
 
 Bryan checked Score Player on 42 on his phone: "All three pass". Nothing left.
 
@@ -114,7 +114,7 @@ bass, clarinet, nylon and steel guitar, trumpet) and are unchanged.
   reference through `retune-samples.ts` (seven notes retuned; `--dry` now flags none of the new files). Loudness
   against the MS Basic instruments they replace: within 1.4 dB at velocity 0.8 and 0.4 (tuba's loud layer uses
   the middle takes; the loudest capped at the peak limit). Sounds folder 20 → 24 MB. /about and
-  [band-sound.md](../../features/band-sound.md) credit and describe it. `recorded.test.ts` lists the layered
+  [band-sound.md](../../features/tools/band-sound.md) credit and describe it. `recorded.test.ts` lists the layered
   instruments. `npm run checks` passed (`land.test.ts` timed out under load, passes alone); `e2e:changed` see the
   commit.
 - **Still MS Basic:** saxes, electric piano, organ, choir, banjo, vibraphone, marimba and the Clean electric
@@ -162,7 +162,7 @@ folder changes.
   saves the .ics into My files › Calendar instead of opening the phone's Calendar; drag and drop is
   computer-only.
 - Next: watch for Bryan's report after a cache clear on the live site. Files on every device (website and apps) without paying to host them: plan in
-  [docs/plans/my-files-sync.md](../../plans/my-files-sync.md); Bryan picks the steps.
+  [docs/plans/my-files-sync.md](../../plans/product/my-files-sync.md); Bryan picks the steps.
 ### 21 December 2026 — Song Studio separation is BS-RoFormer, Demucs gone (Claude Opus, side session)
 
 Bryan heard Demucs and BS-RoFormer side by side on his neo-soul backing track, found BS-RoFormer "way, way better"
@@ -176,7 +176,7 @@ and asked for Demucs to go entirely. Branch `claude/muscriptor-local` (worktree 
 - **Timed on the T4** first (Bryan: "Time it first"): a 6.5-minute song 105 s from cold, 88 s warm (57 s separating,
   22 s encoding), under the front door's 140 s. `Stems.run` logs both times.
 - **Demucs removed:** `separator.py`'s four-source fallback and every doc that described Demucs as current
-  ([feature doc](../../features/song-studio.md), [services/stems/README.md](../../../services/stems/README.md), E31.3). The app
+  ([feature doc](../../features/tools/song-studio.md), [services/stems/README.md](../../../services/stems/README.md), E31.3). The app
   still reads four-file sets: browsers keep sets separated before 21 Dec.
 - **The dev app:** `localStorage["practice-lab:local-stems"] = "1"` in a development build separates on the Mac
   (`apps/web/src/sandbox/local-stems.ts`, `services/stems/local_server.py`, Mac setup in the README). Unit tests and
@@ -273,8 +273,8 @@ the iOS app. Branch `claude/mobile-ios-responsiveness-8eeeb2`.
 
 Free mode, headphones in. The phone microphone with headphones (18 Dec) passed and stays. On
 `claude/looper-four-fixes`, template v12; details in
-[looper-flow.md](../../features/looper-flow.md#testflight-102-42-fixes-21-december-branch-claudelooper-four-fixes)
-and the [log](../../log/2026-12-21-looper-four-fixes.md).
+[looper-flow.md](../../features/tools/looper-flow.md#testflight-102-42-fixes-21-december-branch-claudelooper-four-fixes)
+and the [log](../../log/songs-and-sound/2026-12-21-looper-four-fixes.md).
 
 - **False "phone needed the sound", then it recorded anyway:** `AudioSessionPlugin.swift` sends
   `sinceChangeMs` (its own or the route's last session change) with each interruption; `stopsTheTool`

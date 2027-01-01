@@ -805,7 +805,7 @@ export function createRunEngine({
     // The whole run is kept alive with waitUntil, not only its settling: if the browser goes away
     // (a closed tab, a reload, a phone locking), Cloudflare cancels the request's own promises,
     // which used to strand the run unsettled, holding the user's slot or credit for 15 minutes and
-    // refusing their next build as "busy" (docs/plans/build-reliability.md).
+    // refusing their next build as "busy" (docs/plans/ai-and-money/build-reliability.md).
     return stream(c, (out) => {
       const done = runStream(out);
       deps.waitUntil?.(done.catch(() => {}));

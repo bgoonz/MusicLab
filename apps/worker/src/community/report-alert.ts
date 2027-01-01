@@ -5,7 +5,7 @@ import type { D1Database } from "../ai/store";
  * get a timely response). The app files the report in Firestore (reports/, underReview/) as before,
  * then asks the Worker (POST /free/report-alert, signed in only) to send this; the Worker can't read
  * Firestore, so the daily alert can't see reports on its own. Sent through the same Email Routing
- * binding as the daily alert (ALERT_EMAIL, ALERT_TO, ALERT_FROM: docs/features/admin-alerts.md).
+ * binding as the daily alert (ALERT_EMAIL, ALERT_TO, ALERT_FROM: docs/features/operations/admin-alerts.md).
  *
  * Limits use the feedback_sends table (no migration), with "report:<uid>" as the sender, so one
  * account can't flood the inbox. Nothing about the reporter is in the email.

@@ -10,7 +10,7 @@ import { classifyRefusal, upstreamReason } from "./refusals";
  * A paid build whose credits run out part-way is finished by our free budget (Bryan, 31 December 2026: "if they run
  * out of credits partway through, we spend our free budget on finishing their tool"). The person pays for the part
  * their credits did; the rest costs them nothing and counts as one of their free builds, in the same books and under
- * the same limits as any other (docs/plans/finish-from-free-budget.md).
+ * the same limits as any other (docs/plans/ai-and-money/finish-from-free-budget.md).
  */
 
 /** Said while it finishes. The app has the same words, to translate them (apps/web ai-progress.ts). */

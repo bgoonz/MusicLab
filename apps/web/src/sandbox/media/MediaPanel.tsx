@@ -1,4 +1,4 @@
-import { RetryNotice } from "../../app/interaction/RetryNotice";
+import { RetryNotice } from "../../app/interaction/undo-and-retry/RetryNotice";
 import {
   AUDIO_PEAKS,
   MEDIA_ACCEPT,
@@ -47,10 +47,10 @@ import {
   recordError,
   recordingStarter,
   type Recording,
-} from "./media-recorder";
-import { MarkerList, MarkerTicks } from "./MarkerList";
-import { LinkCapture } from "./LinkCapture";
-import { RecordingNow } from "./RecordingNow";
+} from "./recording/media-recorder";
+import { MarkerList, MarkerTicks } from "./markers/MarkerList";
+import { LinkCapture } from "./recording/LinkCapture";
+import { RecordingNow } from "./recording/RecordingNow";
 import { SavedRecordingsDialog } from "../recording/SavedRecordingsDialog";
 import { FromMyFiles } from "../../files/opening/pick";
 import type { SavedSources } from "../../services/recordings/saved-recordings";
@@ -60,9 +60,9 @@ import {
   restoreMarker,
   sameMarkers,
   updateMarkers,
-} from "./markerStore";
-import { showUndo } from "../../app/interaction/undo";
-import { aLotStored, aLotWords, holdSong } from "./stored-songs";
+} from "./markers/markerStore";
+import { showUndo } from "../../app/interaction/undo-and-retry/undo";
+import { aLotStored, aLotWords, holdSong } from "./stems/stored-songs";
 import { msg, t, tn } from "../../i18n";
 import {
   fadeVolume,
@@ -80,7 +80,7 @@ import {
   stemsAtFull,
   type StemSet,
   type StemsQuote,
-} from "./stems";
+} from "./stems/stems";
 import styles from "../ToolFrame.module.css";
 
 const c = classes(styles);

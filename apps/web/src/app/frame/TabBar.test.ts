@@ -62,7 +62,7 @@ describe("what floats above the tab bar", () => {
     );
     // Dropped to the bottom of the screen only where there is no tab bar.
     for (const [file, name] of [
-      ["app/interaction/UndoMessage.module.css", "undo-region"],
+      ["app/interaction/undo-and-retry/UndoMessage.module.css", "undo-region"],
       ["files/saving/SavedToast.module.css", "saved-toast"],
     ])
       expect(css(file!), file).toContain(

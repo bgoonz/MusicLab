@@ -1,5 +1,5 @@
 /**
- * What the app says with no network (docs/plans/mobile-offline.md). In the phone apps templates, saved tools, their
+ * What the app says with no network (docs/plans/phone-apps/mobile-offline.md). In the phone apps templates, saved tools, their
  * sounds and practice progress work offline; the pages below need the internet, so offline they say so plainly
  * instead of failing with an error.
  */

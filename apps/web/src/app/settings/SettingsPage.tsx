@@ -1,7 +1,7 @@
 import { useBlocking } from "../../community/blocking";
 import { sizeText } from "../../files/size-text";
 import { t } from "../../i18n";
-import { showNotice } from "../interaction/undo";
+import { showNotice } from "../interaction/undo-and-retry/undo";
 import {
   BETA_FEATURES,
   EFFORTS,
@@ -36,7 +36,7 @@ import {
   clearStored,
   storedSongs,
   totalBytes,
-} from "../../sandbox/media/stored-songs";
+} from "../../sandbox/media/stems/stored-songs";
 import { StoredSongs } from "./StoredSongs";
 import { ToolMemoryPanel } from "./ToolMemory";
 import { deviceFiles } from "../../services/files/device-files";
@@ -50,7 +50,7 @@ import {
   savesToMyFiles as savesToFolder,
 } from "../../files/flags";
 import { endDriveKey, whyNotDelete } from "../../files/connect/account-files";
-import { useConfirm } from "../interaction/ConfirmDialog";
+import { useConfirm } from "../interaction/dialogs/ConfirmDialog";
 import { useServices } from "../services";
 import {
   anonymizeComments,
@@ -58,10 +58,10 @@ import {
 } from "../../services/community/public-profiles";
 import { deleteAccountInOrder } from "../../services/account/delete-account";
 import { noteAccountDeleted } from "../account/account-deleted";
-import { toDateKey } from "../../services/practice/calendar";
+import { toDateKey } from "../../services/practice/calendar/calendar";
 import { explainError, plainMessage } from "../load-state";
 import { useUserSettings } from "./settings";
-import { ModelPicker } from "../../workshop/ModelPicker";
+import { ModelPicker } from "../../workshop/models/ModelPicker";
 import { AUTO_MODEL, effortLevel, isAuto } from "../ai/ai-progress";
 import { classes } from "../interaction/classes";
 import styles from "./SettingsPage.module.css";
@@ -144,7 +144,7 @@ export function SettingsPage() {
         : "free";
   const navigate = useNavigate();
   // Plan & billing is its own view (/settings#billing): the rest of Settings is hidden while it's open.
-  // The app sells nothing and shows no billing (docs/plans/capacitor-app.md, "Payments").
+  // The app sells nothing and shows no billing (docs/plans/phone-apps/capacitor-app.md, "Payments").
   const location = useLocation();
   const billing = !IS_NATIVE && location.hash === "#billing";
   useEffect(() => {
@@ -242,7 +242,7 @@ export function SettingsPage() {
     db && !user.isGuest
       ? async () => {
           await (
-            await import("../../services/practice/shared-routines")
+            await import("../../services/practice/routines/shared-routines")
           ).unshareAll(db, user.id);
         }
       : undefined;
@@ -302,7 +302,7 @@ export function SettingsPage() {
                 () => anonymizeComments(db, user.id),
                 async () =>
                   (
-                    await import("../../services/practice/shared-routines")
+                    await import("../../services/practice/routines/shared-routines")
                   ).deleteSentRecaps(db, user.id),
                 async () =>
                   (await import("../../services/lessons/live")).deleteMyRooms(

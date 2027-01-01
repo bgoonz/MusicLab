@@ -24,7 +24,7 @@ import { poolMeter } from "./meter";
 import { poolPeriod, type PoolWho } from "./store";
 
 /**
- * A build paid by the monthly pool (docs/plans/monthly-build-pool.md). It comes before everything else and stands
+ * A build paid by the monthly pool (docs/plans/ai-and-money/monthly-build-pool.md). It comes before everything else and stands
  * apart from the run engine: when the pool can't pay, or Anthropic can't answer, the same request goes on to today's
  * rules as if the pool weren't there.
  */

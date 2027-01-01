@@ -1,8 +1,8 @@
 import type { Video, VideoState } from "@practice-lab/protocol";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useTheme } from "../app/settings/theme";
-import { Modal } from "../app/interaction/Modal";
-import { VideoPanel } from "../sandbox/media/VideoPanel";
+import { Modal } from "../app/interaction/dialogs/Modal";
+import { VideoPanel } from "../sandbox/media/video/VideoPanel";
 import {
   youtubeWatchUrl,
   type VideoReference,

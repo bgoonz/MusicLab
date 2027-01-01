@@ -13,7 +13,7 @@ import { Note, Scale } from "tonal";
 import { grip } from "../chords/fretting";
 import { plainSymbol } from "../chords/chord-symbol";
 import { chordParts } from "../chords/voicings";
-import { parseTab, tabTuning, type TabPosition } from "../ui/tab-model";
+import { parseTab, tabTuning, type TabPosition } from "../ui/elements/notation/tab-model";
 import { chordMeaning, chordWriting, type ChordWriting } from "./chord-writing";
 
 export type ProblemCode =

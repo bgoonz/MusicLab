@@ -4,8 +4,8 @@ import {
   type CalendarWeek,
   sessionsForSlots,
   unplannedSessions,
-} from "../services/practice/calendar";
-import { type RoutineRecord, type SessionRecord } from "../services/practice/routines";
+} from "../services/practice/calendar/calendar";
+import { type RoutineRecord, type SessionRecord } from "../services/practice/routines/routines";
 import { classes } from "../app/interaction/classes";
 import { Button, ButtonLink, Card } from "../ui";
 import styles from "./CalendarPage.module.css";

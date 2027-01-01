@@ -7,7 +7,7 @@ import type {
 } from "@practice-lab/protocol";
 import type { DBSchema, IDBPDatabase } from "idb";
 import { keptDatabase } from "../kept-database";
-import { readInTime } from "../queued-write";
+import { readInTime } from "../firestore/queued-write";
 
 /**
  * Saved tools and their full version history. The app depends on this interface only: today
@@ -160,7 +160,7 @@ export interface ToolVersionRecord {
 export interface NewVersion {
   /**
    * The version's own id, for a result more than one page or device may save (a hosted build,
-   * workshop/collect-builds.ts). One that is there already is returned as it is, never saved twice.
+   * workshop/build/collect-builds.ts). One that is there already is returned as it is, never saved twice.
    */
   versionId?: string;
   tool: Tool;

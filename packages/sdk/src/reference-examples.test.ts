@@ -210,19 +210,22 @@ describe("REFERENCE.md: arrange, toTracks and toMidi", () => {
 });
 
 describe("REFERENCE.md: elements that read their attributes once", () => {
-  const elements = new URL("./ui/elements/", import.meta.url);
+  const file = (name: string) => {
+    const folder = /^(slider|tempo)$/.test(name) ? "controls" : name === "beats" ? "playing" : "instruments";
+    return new URL(`./ui/elements/${folder}/${name}.ts`, import.meta.url);
+  };
   it.each(["beats", "pads", "slider", "tempo", "keyboard", "fretboard"])(
     "names <lab-%s> only while it does",
     (name) => {
       const said = /^(`<lab-[^.]*?)\sattributes once,/m.exec(reference)![1]!;
-      const source = readFileSync(new URL(`${name}.ts`, elements), "utf8");
+      const source = readFileSync(file(name), "utf8");
       expect(said.includes(`\`<lab-${name}>\``)).toBe(
         !source.includes("observedAttributes"),
       );
     },
   );
   it("gives <lab-tempo>'s own range", () => {
-    const source = readFileSync(new URL("tempo.ts", elements), "utf8");
+    const source = readFileSync(file("tempo"), "utf8");
     const own = (name: string) =>
       new RegExp(`numberAttr\\(this, "${name}", (\\d+)\\)`).exec(source)![1];
     expect(reference).toContain(

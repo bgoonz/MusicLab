@@ -52,9 +52,9 @@ const change = (el: Element, name: string, now: string) => {
 };
 beforeAll(async () => {
   vi.stubGlobal("HTMLElement", FakeEl);
-  const { beats } = await import("./beats");
-  const { pads } = await import("./pads");
-  const { slider } = await import("./slider");
+  const { beats } = await import("./playing/beats");
+  const { pads } = await import("./instruments/pads");
+  const { slider } = await import("./controls/slider");
   const kinds = {
     beats: beats({ clock: { meter: { beats: 4, unit: 4 } } as never }),
     pads: pads(),

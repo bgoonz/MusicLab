@@ -1,6 +1,6 @@
 /**
  * Settings › Practice Lab in the iPhone's Settings app, kept in step with Settings in the app
- * (docs/features/ios-settings.md). The rows there are UserDefaults values (Settings.bundle, written by
+ * (docs/features/app/ios-settings.md). The rows there are UserDefaults values (Settings.bundle, written by
  * apps/mobile/scripts/ios-settings-bundle.mjs), plus the Language row iOS adds itself (AppleLanguages in
  * the app's own defaults). NativeSettingsPlugin.swift reads and writes them.
  *

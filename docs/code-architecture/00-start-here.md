@@ -45,12 +45,12 @@ On the phone, with no network, step 2 loads the copy of the sandbox packed into 
 
 A signed-in musician types a description on the Library or in the Workshop (`/new`).
 
-1. The page calls the generator through `apps/web/src/services/ai/generation.ts`. On the live site that is the Worker (`POST /free/generate`), with the person's Firebase ID token. On a dev machine with the local API up, the same call can go to `POST /api/generate`. With the musician's own OpenRouter key, the browser calls OpenRouter directly and the Worker is not involved.
+1. The page calls the generator through `apps/web/src/services/ai/builds/generation.ts`. On the live site that is the Worker (`POST /free/generate`), with the person's Firebase ID token. On a dev machine with the local API up, the same call can go to `POST /api/generate`. With the musician's own OpenRouter key, the browser calls OpenRouter directly and the Worker is not involved.
 2. `packages/generator` builds a system prompt from `packages/sdk/REFERENCE.md`, the template guide, and a few example tools (the default prompt is `lean-v1`). It asks the model for one fenced HTML tool file.
 3. The reply is parsed, checked against the protocol schema, and linted (no `fetch`, no `localStorage`, no `eval`). A bad file is sent back to the model for a repair. A good file is streamed to the page as NDJSON events.
 4. The Workshop shows it in the same `ToolFrame` as walk 1. **Keep change** writes one version through the tool repository. A guest writes IndexedDB. A signed-in account writes Firestore. The page does not know which.
 
-Allowances, credits and the two OpenRouter keys are in [AI generation](08-ai-generation.md) and the [credits runbook](../features/credits.md). The phone build does not include the Workshop.
+Allowances, credits and the two OpenRouter keys are in [AI generation](08-ai-generation.md) and the [credits runbook](../features/app/credits.md). The phone build does not include the Workshop.
 
 ## Walk 3 — sign in, and the same pages change stores
 
@@ -75,7 +75,7 @@ Firestore rules, not the React code, decide what that uid may read. The Worker c
 | **Account** | A Firebase uid. Practice data syncs through Firestore. |
 | **Admin** | A person `firestore.rules` treats as the owner. The admin UI keys off that. |
 | **Staff** | A uid in the Worker's `STAFF_UIDS`. Worker admin routes key off that. The two lists are separate. |
-| **Credits** | Paid balance in D1 for hosted AI after the free allowance. The runbook is [credits.md](../features/credits.md). |
+| **Credits** | Paid balance in D1 for hosted AI after the free allowance. The runbook is [credits.md](../features/app/credits.md). |
 
 ## Where to go next
 

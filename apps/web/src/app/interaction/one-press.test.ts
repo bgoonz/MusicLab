@@ -44,10 +44,10 @@ const KEPT: { file: string; title: string; why: Why }[] = [
   { file: "lessons/LessonPage.tsx", title: "lesson.cleaned", why: "can't be brought back" },
   { file: "lessons/LessonPage.tsx", title: 't("Replace what was written meanwhile?")', why: "can't be brought back" },
   { file: "lessons/LessonPage.tsx", title: '`Delete "${lesson.title}"?`', why: "can't be brought back" },
-  { file: "library/RecentlyDeleted.tsx", title: "t('Delete \"{title}\" for good?'", why: "can't be brought back" },
+  { file: "library/your-tools/RecentlyDeleted.tsx", title: "t('Delete \"{title}\" for good?'", why: "can't be brought back" },
   // Takes the template away from everyone.
   { file: "library/templates/TemplateAdminControls.tsx", title: '`Delete "${title}"?`', why: "someone else" },
-  { file: "library/YouTubeLibraryPage.tsx", title: 't("Remove saved video?")', why: "can't be brought back" },
+  { file: "library/your-tools/YouTubeLibraryPage.tsx", title: 't("Remove saved video?")', why: "can't be brought back" },
   { file: "live/LivePage.tsx", title: '"End the lesson?"', why: "someone else" },
   { file: "live/LiveRoomPage.tsx", title: '"End the lesson?"', why: "someone else" },
   { file: "practice/PlayRoutinePage.tsx", title: 't("Discard this session?")', why: "can't be brought back" },

@@ -11,7 +11,7 @@ export async function requestReportAlert(
 ): Promise<void> {
   try {
     const [{ FREE_API }, { workerFetch }] = await Promise.all([
-      import("../ai/generation"),
+      import("../ai/builds/generation"),
       import("../worker-request"),
     ]);
     const token = FREE_API ? await idToken() : null;

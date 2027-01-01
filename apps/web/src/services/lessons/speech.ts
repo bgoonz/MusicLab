@@ -1,6 +1,6 @@
 /**
  * The browser's built-in speech recognizer (Chrome, Edge and Safari; not Firefox). Used by live lessons'
- * transcript (live/useTranscriber.ts) and by the mic on every AI prompt (ui/Dictation.tsx). It's free, but
+ * transcript (live/recording/useTranscriber.ts) and by the mic on every AI prompt (ui/Dictation.tsx). It's free, but
  * Chrome sends the audio to Google's speech service; Safari recognizes on the device or with Apple.
  */
 
