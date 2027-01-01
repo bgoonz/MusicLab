@@ -577,7 +577,7 @@ export const LISTS = {
       "top": "README follow-ups pickup-2026-12-28 pickup-2026-12-30",
       "product": "professional-tool professionalization-pass-3 practice-improvements routine-editor-and-lesson-context my-files-sync my-files move-between-clouds page-help-chat i18n image-style-test",
       "songs-and-scores": "song-studio-transcription song-chord-map-robust score-player aria-sheet-music",
-      "ai-and-money": "monthly-build-pool ai-build-cost-and-speed build-reliability builds-outlive-the-page finish-from-free-budget credit-reconciliation",
+      "ai-and-money": "monthly-build-pool ai-build-cost-and-speed build-reliability builds-outlive-the-page finish-from-free-budget live-thinking credit-reconciliation",
       "phone-apps": "professional-phone-app capacitor-app app-review-risks app-store-listing mobile-offline iphone-mic-audio-checklist app-to-web-sign-in",
       "code": "refactor-plan folder-grouping code-reuse-2026-12-15 performance-next dev-environment bug-hunt-2026-12-06 bug-hunt-2026-12-15 bug-hunt-2026-12-25 bug-hunt-2026-12-30",
       "reaching-musicians": "adoption-plan adoption-research competition-and-monetization",
