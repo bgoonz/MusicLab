@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), not landed
+
+Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
+[What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time. Built on `claude/group-everything-31-december`, so it lands after that.
+Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). **Next:** land it. The last round unless Bryan says otherwise.
+
 ## Latest — No long flat folders left, code or docs (`claude/eager-mccarthy-46fq25`, cloud, 31 December)
 
 About 700 files moved into folders named for a subject; only paths changed. What went where and what stays flat: [the plan](docs/plans/code/folder-grouping.md#the-second-round).

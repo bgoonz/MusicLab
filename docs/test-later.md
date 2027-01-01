@@ -29,6 +29,11 @@ Another half hour? [tools-on-phone](#tools-on-phone), [chord-strip](#chord-strip
   2. Go to another page of the site without pressing Stop. It says your recording is kept. Back in Song Studio, press Saved recordings: it is there and plays. Delete it, then Undo.
   3. Hold the phone sideways in a tool in Full screen (the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner)). Nothing hides under the camera, and the gap at the sides isn't too wide.
   - Result (hunt-round-8):
+- [ ] <a id="hunt-round-13"></a>**hunt-round-13. What stays after you look away** · live after its landing · 6 min · the website on the iPhone
+  1. [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal): record a loop, close the tab, open the page again. The loop is there.
+  2. Start a drone in the [Tuner](https://practicelabmusic.com/practice/chromatic-tuner) and leave it for longer than your phone's auto-lock. The screen stays on.
+  3. In a live lesson with another device, start the click and a recording, then call Siri and close it. The click comes back by itself, and it is in the recording from there on.
+  - Result (hunt-round-13):
 - [ ] <a id="hunt-round-7"></a>**hunt-round-7. A call while you loop** · live after its landing · 3 min · the website on the iPhone, [Looper Pedal](https://practicelabmusic.com/practice/online-looper-pedal)
   1. Record a first layer and let it loop. Record a second layer, press Finish, and have someone call you just after. Decline or end the call: both layers are still there, and the loop waits until you press Play.
   2. The same, but let the call come while you are still playing the layer. Say whether that layer is kept or dropped; dropped is expected for now.
