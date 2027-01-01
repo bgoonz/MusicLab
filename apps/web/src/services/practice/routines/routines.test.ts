@@ -21,6 +21,7 @@ import {
   applyRoutineEdit,
   countedTime,
   drillSettings,
+  lastPickUp,
   missingDrillMessage,
   saidSomething,
   newDrill,
@@ -32,6 +33,7 @@ import {
   totalMinutes,
   withDrillSettings,
   type RoutineRecord,
+  type SessionRecord,
 } from "./routines";
 
 describe("what a drill counts for", () => {
@@ -49,6 +51,22 @@ describe("what a drill counts for", () => {
     // Chord changes in a minute, layers recorded, passes played.
     expect(percentRight({ attempts: 1, reps: 42 })).toBeNull();
     expect(percentRight(null)).toBeNull();
+  });
+});
+
+describe("the note for next time", () => {
+  const session = (routineId: string, endedAt: number, pickUp: string) =>
+    ({ routineId, endedAt, pickUp }) as SessionRecord;
+
+  it("is the one the routine's own newest session left, if it left one", () => {
+    const sessions = [
+      session("a", 2, " Bar 9, slower "),
+      session("b", 3, "Scales"),
+      session("a", 1, "Old"),
+    ];
+    expect(lastPickUp(sessions, "a")).toBe("Bar 9, slower");
+    expect(lastPickUp(sessions, "c")).toBeNull();
+    expect(lastPickUp([...sessions, session("a", 4, "")], "a")).toBeNull();
   });
 });
 

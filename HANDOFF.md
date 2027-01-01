@@ -38,6 +38,12 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), not landed
+
+Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).
+[What was wrong, why it was missed, and what is left](docs/plans/code/bug-hunt-2026-12-30.md#round-13-a-full-pass-sixteen-readers). A drone by itself now counts as practice time.
+Parts **sandbox,app**; no migration, rule or limit. **Not tested:** an iPhone ([the check](docs/test-later.md#hunt-round-13)). **Next:** land it. The last round unless Bryan says otherwise.
+
 ## Latest — Play on a band's page sounds as the band played it (`claude/band-play-first`, 31 December), not live
 
 No service, limit or stored data changes. [What, and the numbers](docs/features/tools/song-studio.md); [off](docs/rollback.md#band-as-played). It holds the playback code `claude/song-studio-piano` shares (`songPerformance`, `performed`), the same text,

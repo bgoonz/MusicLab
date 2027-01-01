@@ -64,10 +64,13 @@ export function useFreePlay(tool: { key: string; title: string } | null) {
     };
   }, [key]);
 
-  return useCallback((change: "start" | "stop", source?: "sound") => {
-    tracker.current?.activity(
-      change,
-      source === "sound" ? "sound" : "sustained",
-    );
-  }, []);
+  return useCallback(
+    (change: "start" | "stop", source?: "sound", held?: boolean) => {
+      tracker.current?.activity(
+        change,
+        source !== "sound" ? "sustained" : held ? "held" : "sound",
+      );
+    },
+    [],
+  );
 }

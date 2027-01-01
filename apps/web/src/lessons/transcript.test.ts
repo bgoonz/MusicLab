@@ -58,6 +58,14 @@ describe("parseNotes", () => {
     ]);
   });
 
+  it("keeps the lines of notes no AI wrote", () => {
+    const source = "Anna: hi\nBen: hello\n\nAnna: so, the scale";
+    expect(parseNotes(source, true)).toEqual([
+      { kind: "paragraph", text: "Anna: hi\nBen: hello" },
+      { kind: "paragraph", text: "Anna: so, the scale" },
+    ]);
+  });
+
   it("a numbered list goes on after a line of text, and doesn't start at 1 again", () => {
     const source = "1. Slow\nKeep it even.\n2. Fast\n3) Faster";
     expect(parseNotes(source).at(-1)).toEqual({

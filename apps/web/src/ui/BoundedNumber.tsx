@@ -60,6 +60,18 @@ export function BoundedNumber({
     };
   }, [min, max, commitWhenRemoved]);
 
+  // Changed from outside (the other person's tempo) after what was typed here was taken: the box shows that, and
+  // leaving it doesn't put the old number back. One still half typed stays.
+  useEffect(() => {
+    const typed =
+      draftRef.current === null
+        ? null
+        : boundedWhileTyping(draftRef.current, min, max);
+    if (typed === null || typed === value) return;
+    draftRef.current = null;
+    setDraft(null);
+  }, [value, min, max]);
+
   const finish = (raw: string) => {
     draftRef.current = null;
     setDraft(null);

@@ -321,7 +321,8 @@ function runTool(
       send({ type: "output-offset", ...measurement }),
     excerpt,
     report: (result) => reportResult({ type: "result", result }),
-    activity: (source, active) => send({ type: "activity", source, active }),
+    activity: (source, active, held) =>
+      send({ type: "activity", source, active, ...(held ? { held } : {}) }),
     soundFailed: () => send({ type: "sound-failed" }),
     samplesFailed: () => send({ type: "samples-failed" }),
     lockScreen,

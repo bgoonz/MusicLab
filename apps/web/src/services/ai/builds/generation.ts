@@ -449,15 +449,19 @@ export function freeGenerator(
     },
     buildSeen: async (runId) => {
       // Lost: the next app to open finds it saved already, and says so again.
-      await apiFetch(
-        "quiet",
-        `${FREE_API}/free/run/${encodeURIComponent(runId)}/seen`,
-        {
-          method: "POST",
-          headers: { ...(await auth()), "Content-Type": "application/json" },
-          body: "{}",
-        },
-      ).catch(() => {});
+      try {
+        await apiFetch(
+          "quiet",
+          `${FREE_API}/free/run/${encodeURIComponent(runId)}/seen`,
+          {
+            method: "POST",
+            headers: { ...(await auth()), "Content-Type": "application/json" },
+            body: "{}",
+          },
+        );
+      } catch {
+        // No connection, or a sign-in that couldn't be renewed without one.
+      }
     },
   };
 }

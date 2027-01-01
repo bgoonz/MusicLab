@@ -17,6 +17,8 @@ import type { SessionRecord } from "./routines/routines";
  *   clock every {@link FREE_PLAY_TICK_MS}, so the device was asleep (a laptop closed with a tool playing).
  * - A tool that only makes sounds (a keyboard, a quiz) counts the gaps between its sounds up to
  *   {@link FREE_PLAY_SOUND_GAP_SECONDS}; a longer silence starts a new burst, and nothing is counted for it.
+ * - A drone counts while it goes on, by the rules of a click: nobody need be playing. Ten minutes in the background, and
+ *   no new sitting at the cap until something is played or the drone is started again.
  * - A quiet stretch of {@link FREE_PLAY_SITTING_GAP_SECONDS} ends the sitting; the next sound starts a new record.
  * - A sitting counts at most {@link FREE_PLAY_SITTING_MAX_SECONDS}: a metronome left running overnight in a
  *   tab that stays open is not eight hours of practice. At the cap the count stops and the record is
@@ -38,8 +40,9 @@ export const FREE_PLAY_SAVE_EVERY_MS = 180_000;
 /**
  * "sustained": a clock, listening or a player, reported once when it starts and again when it stops.
  * "sound": a sound played, reported while sounds go on and never stopped (the frame's `onActivity`).
+ * "held": a drone that goes on sounding, reported every few seconds after the "sound" that began it.
  */
-export type FreePlaySource = "sustained" | "sound";
+export type FreePlaySource = "sustained" | "sound" | "held";
 
 /** One sitting: the time counted so far, saved as one session record under `id`. */
 export interface Sitting {
@@ -181,6 +184,17 @@ export function createFreePlayTracker({
         lastSound = null;
         saveCurrent();
         return;
+      }
+      if (source === "held") {
+        // A clock or a player counts already; and at the cap this is the same sitting, going on.
+        if (sustained || capped()) return;
+        if (
+          hiddenAt !== null &&
+          at > hiddenAt + ms(FREE_PLAY_HIDDEN_LIMIT_SECONDS)
+        ) {
+          lastSound = null;
+          return;
+        }
       }
       // A clock that has counted its three hours is still running: its sounds are not a new sitting.
       if (source === "sound" && sustained && capped()) return;

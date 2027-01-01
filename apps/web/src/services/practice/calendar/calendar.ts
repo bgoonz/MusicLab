@@ -4,7 +4,7 @@ import type {
   OwnedRecord,
   RecordRepository,
 } from "../../records";
-import { sentOrQueued } from "../../firestore/queued-write";
+import { inOneStep, sentOrQueued } from "../../firestore/queued-write";
 import type { RoutineRecord, SessionRecord } from "../routines/routines";
 
 /**
@@ -315,33 +315,22 @@ function madeAlready(
   );
 }
 
-/**
- * The change in one step on the account, given up when no answer comes in time. It isn't begun later, then; one
- * already on its way can still arrive, which `attempt` is for.
- */
-async function changeAtOnce(
+/** The change in one step on the account; one that got no answer can still arrive, which `attempt` is for. */
+function changeAtOnce(
   calendar: EditableRecords<CalendarWeek>,
   id: string,
   change: (week: CalendarWeek) => CalendarWeek,
   fresh: CalendarWeek,
   attempt: Attempt,
 ): Promise<CalendarWeek> {
-  let late = false;
-  const noAnswer = () =>
-    Object.assign(new Error("No answer in time."), { code: "unavailable" });
-  const step = calendar.update(
-    id,
+  return inOneStep<CalendarWeek>(
+    (step) => calendar.update(id, step, fresh),
     (week) => {
-      if (late) throw noAnswer();
       attempt.before = week;
       attempt.after = change(week);
       return attempt.after;
     },
-    fresh,
   );
-  if (await sentOrQueued(step)) return step;
-  late = true;
-  throw noAnswer();
 }
 
 /**
