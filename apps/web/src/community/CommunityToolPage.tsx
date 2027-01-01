@@ -506,9 +506,9 @@ function CommunityTool({ publishedId }: { publishedId: string }) {
             onFullPageSlot={passage.onFullPageSlot}
             bar={bar}
             onEvent={keepScore.onEvent}
-            onActivity={(change, source) => {
+            onActivity={(change, source, held) => {
               keepScore.onActivity();
-              freePlay(change, source);
+              freePlay(change, source, held);
             }}
           />
         ) : (

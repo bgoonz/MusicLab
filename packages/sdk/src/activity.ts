@@ -1,6 +1,11 @@
 import type { ActivitySource } from "@practice-lab/protocol";
 
-export type ActivitySender = (source: ActivitySource, active: boolean) => void;
+/** `held`: not played just now, a drone that goes on. */
+export type ActivitySender = (
+  source: ActivitySource,
+  active: boolean,
+  held?: boolean,
+) => void;
 
 export interface ActivityTimers {
   now(): number;
@@ -39,15 +44,16 @@ export function createActivityReporter(
   const held = new Set<object>();
   let again: unknown = null;
 
-  const sound = () => {
+  const sound = (held = false) => {
     const now = timers.now();
     if (now - lastSound < SOUND_REPORT_MS) return;
     lastSound = now;
-    send("sound", true);
+    if (held) send("sound", true, true);
+    else send("sound", true);
   };
   const repeat = () => {
     again = timers.setTimeout(() => {
-      if (heard()) sound();
+      if (heard()) sound(true);
       repeat();
     }, HELD_REPORT_MS);
   };
@@ -77,7 +83,7 @@ export function createActivityReporter(
         send("clock", false);
       }, CLOCK_STOP_GRACE_MS);
     },
-    sound,
+    sound: () => sound(),
     /** A drone started; call what this returns when it stops. */
     hold(): () => void {
       const one = {};

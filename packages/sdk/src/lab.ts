@@ -257,7 +257,7 @@ export interface LabHost {
   /** A passage the musician chose, for tools with "excerpt": true in the manifest. */
   excerpt?: Excerpt | null;
   /** Tell the host the tool started or stopped making music (the routine player's drill timer). */
-  activity?(source: ActivitySource, active: boolean): void;
+  activity?(source: ActivitySource, active: boolean, held?: boolean): void;
   /** Sound the tool asked for didn't start; the app counts it. */
   soundFailed?(): void;
   /** Some instrument samples couldn't be loaded and a synth stands in; the app says so once. */

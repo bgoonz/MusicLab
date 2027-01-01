@@ -928,7 +928,8 @@ export function useGeneration(deps: GenerationDeps) {
       );
   }, [user.id]);
   // The build paused on this page, each page its own: the Workshop goes from one tool to the next as it is.
-  const path = useLocation().pathname;
+  // Read again at each visit (`key`): "Open" in the notice about one can lead to the page already open.
+  const { pathname: path, key: visit } = useLocation();
   useEffect(() => {
     const paused = loadPausedBuild(user.id, path);
     setState((s) => {
@@ -943,7 +944,7 @@ export function useGeneration(deps: GenerationDeps) {
             : "This build needs more credits than you have. Add credits, then Continue.",
       };
     });
-  }, [user.id, path]);
+  }, [user.id, path, visit]);
 
   // Back from Checkout with credits bought: Stripe's word to the Worker can come seconds later, and until
   // the page knows of them Continue would only say there are none.

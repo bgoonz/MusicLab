@@ -247,8 +247,13 @@ interface ToolFrameProps {
    * video player it opened), or everything stopped. "start" can repeat (each sound); "stop" follows only
    * a clock, listening or player that was running. A "start" for a sound carries `"sound"` as its
    * second argument: those repeat while sounds go on and are never followed by a "stop".
+   * `held`: a drone that goes on, which needs nobody there.
    */
-  onActivity?: (change: "start" | "stop", source?: "sound") => void;
+  onActivity?: (
+    change: "start" | "stop",
+    source?: "sound",
+    held?: boolean,
+  ) => void;
   /**
    * Given, the frame asks the tool for a picture of its page a moment after it starts (the card image
    * of a tool built with AI) and hands it over as a JPEG data: URL. Nothing happens if it can't be drawn.
@@ -1218,7 +1223,7 @@ function RunningFrame({
             soundAwake.current.on();
             if (now - interruptedAt.current > LATE_SOUND_MS)
               setInterrupted(null);
-            latest.current.onActivity?.("start", "sound");
+            latest.current.onActivity?.("start", "sound", event.held);
           } else {
             // Stopped: its last notes don't count as sounding any more.
             if (event.source === "clock" && !event.active)

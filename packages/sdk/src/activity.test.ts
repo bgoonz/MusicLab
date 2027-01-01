@@ -35,10 +35,11 @@ function fakeTimers() {
 }
 
 function setup() {
-  const sent: [string, boolean][] = [];
+  const sent: [source: string, active: boolean, held?: true][] = [];
   const { timers, advance } = fakeTimers();
   const activity = createActivityReporter(
-    (source, active) => sent.push([source, active]),
+    (source, active, held) =>
+      sent.push(held ? [source, active, true] : [source, active]),
     timers,
   );
   return { activity, sent, advance };
@@ -52,6 +53,9 @@ describe("activity reporter", () => {
     const second = activity.hold();
     for (let i = 0; i < 4; i++) advance(HELD_REPORT_MS);
     expect(sent).toHaveLength(5);
+    // Said apart from a sound just played: nobody need be there.
+    expect(sent[0]).toEqual(["sound", true]);
+    expect(sent[1]).toEqual(["sound", true, true]);
     first();
     first();
     advance(HELD_REPORT_MS);

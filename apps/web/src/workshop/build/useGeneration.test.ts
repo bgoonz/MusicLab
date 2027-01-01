@@ -7,6 +7,7 @@ import { GenerateRequestSchema, type Tool } from "@practice-lab/protocol";
 const react = vi.hoisted(() => ({
   state: undefined as unknown,
   effects: [] as (() => void | (() => void))[],
+  deps: [] as (readonly unknown[] | undefined)[],
 }));
 
 vi.mock("react", () => ({
@@ -23,12 +24,19 @@ vi.mock("react", () => ({
       },
     ];
   },
-  useEffect: (effect: () => void | (() => void)) => {
+  useEffect: (
+    effect: () => void | (() => void),
+    deps?: readonly unknown[],
+  ) => {
     react.effects.push(effect);
+    react.deps.push(deps);
   },
 }));
 
-vi.mock("react-router", () => ({ useLocation: () => ({ pathname: "/new" }) }));
+const visit = vi.hoisted(() => ({ key: "first" }));
+vi.mock("react-router", () => ({
+  useLocation: () => ({ pathname: "/new", key: visit.key }),
+}));
 const collected = vi.hoisted(() => [] as string[]);
 vi.mock("./tool-collected", () => ({
   toolCollected: (id: string) => collected.push(id),
@@ -345,6 +353,26 @@ it("a build that runs out of credits after the Workshop closed says where its Co
   expect(fake.finished).toEqual([
     expect.objectContaining({ status: "failed", page: "/new", away: true }),
   ]);
+});
+
+it("looks for a paused build at each visit, also to the page already open", () => {
+  const pausedEffect = () => {
+    react.deps = [];
+    setup();
+    const i = react.deps.findIndex((deps) => deps?.includes("/new"));
+    return { deps: react.deps[i], run: react.effects[i]! };
+  };
+  const before = pausedEffect();
+  before.run();
+  expect(state()).not.toHaveProperty("paused");
+  savePausedBuild("u1", ranShort);
+  // "Open" in the notice: the same address, another visit, so React runs the effect again.
+  visit.key = "second";
+  const after = pausedEffect();
+  visit.key = "first";
+  expect(after.deps).not.toEqual(before.deps);
+  after.run();
+  expect(state()).toMatchObject({ busy: false, paused: true });
 });
 
 it("keeps a build whose save failed for the page it was started on (10-10)", async () => {

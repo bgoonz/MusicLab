@@ -142,7 +142,13 @@ export type SandboxEvent =
    * the app listening to the microphone or MIDI for it (not while measuring latency). Sounds are only
    * ever active. The routine player starts a drill's timer on these.
    */
-  | { kind: "activity"; source: ActivitySource | InputSource; active: boolean }
+  | {
+      kind: "activity";
+      source: ActivitySource | InputSource;
+      active: boolean;
+      /** A drone that goes on, not a sound just played. */
+      held?: boolean;
+    }
   /** Sound the tool asked for didn't start. */
   | { kind: "sound-failed" }
   /**
@@ -1358,6 +1364,7 @@ export class SandboxController {
           kind: "activity",
           source: message.source,
           active: message.active,
+          ...(message.held ? { held: true } : {}),
         });
         break;
       case "size": {
