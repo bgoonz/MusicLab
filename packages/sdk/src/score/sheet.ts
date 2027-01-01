@@ -29,6 +29,7 @@ import {
   type SheetStave,
 } from "./sheet-staves";
 import { noteKey, noteLoudness } from "./sheet-loudness";
+import { sheetPresses } from "./sheet-press";
 import { partSounds, type SheetPartSound } from "./sheet-sounds";
 
 export type { SheetIsolation, SheetStave } from "./sheet-staves";
@@ -307,6 +308,11 @@ export function createSheet(
   let marked: { from: number; to: number } | null = null;
   let marks: HTMLElement | null = null;
   let clefs: HTMLElement | null = null;
+  const presses = sheetPresses(container, (stave) =>
+    clefs
+      ?.querySelector<HTMLElement>(`button[data-stave="${stave}"]`)
+      ?.click(),
+  );
   /** The parts' names, as `info.parts` has them. */
   let names: string[] = [];
   let shorts: string[] = [];
@@ -1286,10 +1292,7 @@ export function createSheet(
       steps.find((step) => step.measure === bar - 1)?.bpm ?? info?.bpm ?? 0,
     drawnBars,
     barAt(clientX, clientY) {
-      const outer = container.getBoundingClientRect();
-      const x =
-        clientX - outer.left - container.clientLeft + container.scrollLeft;
-      const y = clientY - outer.top - container.clientTop + container.scrollTop;
+      const { x, y } = presses.at(clientX, clientY);
       const near = (bar: SheetBar) =>
         y < bar.top ? bar.top - y : y > bar.bottom ? y - bar.bottom : 0;
       const hits = drawnBars()
@@ -1366,6 +1369,7 @@ export function createSheet(
     },
     destroy() {
       stop();
+      presses.stop();
       observer?.disconnect();
       observer = null;
       if (resizeTimer) clearTimeout(resizeTimer);

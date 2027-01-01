@@ -9,7 +9,11 @@ vi.mock("opensheetmusicdisplay", () => {
 });
 
 it("a score whose drawing code didn't arrive says so, and the next one asks for it again", async () => {
-  const sheet = createSheet({} as HTMLElement, { voice: {} } as SheetOptions);
+  const container = { addEventListener() {}, ownerDocument: new EventTarget() };
+  const sheet = createSheet(
+    container as unknown as HTMLElement,
+    { voice: {} } as SheetOptions,
+  );
   await expect(sheet.load("<score-partwise/>")).rejects.toThrow(NOT_LOADED);
   await expect(sheet.load("<score-partwise/>")).rejects.toThrow(NOT_LOADED);
   expect(asked).toBe(2);
