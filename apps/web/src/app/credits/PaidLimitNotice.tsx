@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { onPaidLimit } from "../../services/credits/paid-limit";
 import { classes } from "../interaction/classes";
 import { Modal } from "../interaction/dialogs/Modal";
 import { Button } from "../../ui";
 import { requestCreditRefund } from "../../services/credits/billing";
+import {
+  readCreditsState,
+  refundedSince,
+  type CreditsState,
+} from "../../services/credits/credits-state";
 import { useServices } from "../services";
 import styles from "../interaction/dialogs/ConfirmDialog.module.css";
 import { money, t } from "../../i18n";
@@ -46,6 +51,22 @@ function Notice({
   const location = useLocation();
   const [refund, setRefund] = useState<RefundState>({ kind: "idle" });
 
+  // What had been refunded when this opened, to tell a refund made here whose answer was lost.
+  const before = useRef<Promise<CreditsState | null> | null>(null);
+  const readCredits = async () => {
+    const token = await auth.idToken();
+    return token ? readCreditsState(token) : null;
+  };
+  useEffect(() => {
+    before.current = readCredits().catch(() => null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once, as it opens
+  }, []);
+  async function wentThrough() {
+    const then = await before.current;
+    const now = then && (await readCredits().catch(() => null));
+    return Boolean(now && refundedSince(then, now));
+  }
+
   async function askRefund() {
     setRefund({ kind: "busy" });
     const token = await auth.idToken().catch(() => null);
@@ -56,7 +77,9 @@ function Notice({
           "Paid AI spending limit",
         ).catch(() => "failed" as const)
       : "failed";
-    if (result === "failed") {
+    if ((result === "failed" || result === null) && (await wentThrough())) {
+      setRefund({ kind: "done", text: t("Refunded to your card") });
+    } else if (result === "failed") {
       setRefund({
         kind: "error",
         text: t(
