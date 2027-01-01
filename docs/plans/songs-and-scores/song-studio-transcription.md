@@ -378,6 +378,7 @@ when a singer is heard. Billed for the three: 7.2, 2.2 and 0.9 cents, starts inc
   10.7 cents, worked out from that bill with MuScriptor's idle 30 s, so 181 of them are about $19.40, under Modal's $20 limit, which separation shares. It was 10, for 200 songs, by the first bill (7.2 cents).
   Chosen because it needs no new data: it also counts a cheap song as a dear one. Counting by length and parts would allow more songs, but the ticket is given before the Worker
   knows either, so the app would have to say and the service check it. Worth building if 181 a month turns out too few.
+  **12 since the guitar's check** (Bryan's yes, 31 December): **166 songs a month and 16 a day.** It goes live before the notes service that checks the guitar (`claude/guitar-check`).
 - **Tests on Modal: $1.65 left** of Bryan's $2 (16.3 cents billed on 30 December, 18.4 on 31 December). Temporary `modal run` only.
 - Six parts are twice today's upload, about 60 MB for a 4-minute song; sending 16 kHz would take off a quarter.
 
