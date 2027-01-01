@@ -574,6 +574,53 @@ describe("lab.clock on the real Tone: every beat still comes, once", () => {
   });
 });
 
+describe("a tempo set by hand while a range's plan climbs, with nothing else in the tool", () => {
+  async function climb(tempo: { step: number; to?: number }, from = 80) {
+    const rig = setUp();
+    const { clock } = rig;
+    const tempos: number[] = [];
+    clock.onBeat(({ bpm, passStart }) => {
+      if (passStart) tempos.push(Math.round(bpm));
+    });
+    clock.bpm = from;
+    clock.setRange({ from: 0, bars: 1, tempo });
+    await clock.start();
+    const passes = (count: number) => {
+      while (tempos.length < count) rig.play(0.1);
+      rig.play(0.5);
+    };
+    return { clock, tempos, passes };
+  }
+
+  it("goes on from it, up or down, and Stop keeps it", async () => {
+    const up = await climb({ step: 5, to: 120 });
+    up.passes(3);
+    up.clock.bpm = 70;
+    up.passes(6);
+    expect(up.tempos).toEqual([80, 85, 90, 75, 80, 85]);
+    up.clock.stop();
+    expect(Math.round(up.clock.bpm)).toBe(70);
+
+    const down = await climb({ step: -10, to: 60 }, 100);
+    down.passes(2);
+    down.clock.bpm = 80;
+    down.passes(5);
+    expect(down.tempos).toEqual([100, 90, 70, 60, 60]);
+  });
+
+  it("stays at one set past the end, and forgets it at the next Play", async () => {
+    const { clock, tempos, passes } = await climb({ step: 5, to: 90 });
+    passes(2);
+    clock.bpm = 110;
+    passes(4);
+    clock.stop();
+    clock.bpm = 80;
+    await clock.start();
+    passes(6);
+    expect(tempos).toEqual([80, 85, 110, 110, 80, 85]);
+  });
+});
+
 describe.each([
   ["Chord Play-Along", "chord-play-along.html"],
   [
