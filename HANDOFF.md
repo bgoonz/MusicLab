@@ -38,6 +38,11 @@ under about 150 lines: drop the oldest **Recent** lines past 30.
 **Known test faults**, on old code too: a scripted click lost just after a page scrolls; `listening-latency` and
 `settings.spec.ts:20` under load. The release checks rerun failures alone themselves.
 
+## Latest — The small faults left by the bug hunt (`claude/small-faults-left`, 31 December), not landed
+
+About a dozen fixed, a few lines each, and [the rest as one list](docs/plans/code/bug-hunt-2026-12-30.md#the-small-faults-that-are-left-31-december), quickest and most noticeable first. It holds `claude/golden-path-swapped-frame` too.
+Parts **sandbox,app**; no migration, rule or limit. In a live lesson the bar goes on through a new tempo only when both pages are new. **Next:** land it. No round 14 until Bryan answers the stop rule.
+
 ## Latest — Bug hunt, round 13 (`claude/bug-hunt-round-13`, 31 December), on main as `701518d9a`
 
 Sixteen readers: 1 serious fault, 14 medium, about 28 small. The serious one: a loop in the Looper was gone after leaving, a reload or Reset; now it stays on the device until Clear (also alone on `claude/looper-keeps-loop`).

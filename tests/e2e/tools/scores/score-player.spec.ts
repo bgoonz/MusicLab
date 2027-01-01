@@ -10,7 +10,10 @@ import { status, toolFrame } from "../../helpers";
 
 const fixture = (name: string) =>
   fileURLToPath(
-    new URL(`../../../../apps/web/src/excerpts/fixtures/${name}`, import.meta.url),
+    new URL(
+      `../../../../apps/web/src/excerpts/fixtures/${name}`,
+      import.meta.url,
+    ),
   );
 const library = (name: string) =>
   fileURLToPath(
@@ -27,6 +30,12 @@ async function start(page: Page, path = "/templates/score-player/edit") {
   await expect(frame.locator("#open")).toBeVisible({ timeout: 20_000 });
   return frame;
 }
+const settingsParam = (values: Record<string, unknown>) =>
+  Buffer.from(JSON.stringify(values))
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 type Tool = ReturnType<typeof toolFrame>;
 async function openFile(frame: Tool, file: string, title: string) {
   await frame.locator("#file").setInputFiles(file);
@@ -132,6 +141,31 @@ test("Score Player: a sample plays without a file of your own, with Play on the 
       "lab.memory('scores').list().then((items) => items.length)",
     ),
   ).toBe(0);
+});
+
+test("a routine goes on with the sample that was open last, in its own bars", async ({
+  page,
+}) => {
+  const frame = await start(page, "/templates/score-player");
+  await frame.getByRole("button", { name: "Try a sample" }).press("Enter");
+  await frame.locator("#sampleList button").first().press("Enter");
+  await expect(frame.locator("#title")).toHaveText("Ode to Joy");
+  await expect
+    .poll(() => realm(page).evaluate("saved.lastSample"))
+    .toBe("ode-to-joy");
+  await page.goto(
+    `/templates/score-player?settings=${settingsParam({ from: 5, to: 8 })}`,
+  );
+  const again = toolFrame(page);
+  await expect(again.locator("#title")).toHaveText("Ode to Joy", {
+    timeout: 20_000,
+  });
+  await expect
+    .poll(() => realm(page).evaluate("loop ?? once"))
+    .toMatchObject({
+      from: 5,
+      to: 8,
+    });
 });
 
 test("a file that isn't MusicXML says what to do instead", async ({ page }) => {

@@ -45,11 +45,17 @@ describe("what the other side sends", () => {
       start,
       { ...start, bpm: 30 },
       { ...start, bpm: 260, at: start.at + 0.5 },
+      { ...start, place: 3 },
       { t: "stop" },
       { t: "ping", a: start.at },
       { t: "pong", a: start.at, b: start.at + 20 },
     ])
       expect(read(message)).toEqual(message);
+  });
+
+  it("leaves out a place that isn't in the bar", () => {
+    for (const place of [0, 4, -1, 1.5, "2", null])
+      expect(read({ ...start, place })).toEqual(start);
   });
 
   it("takes the number of a press, and a page that sends none", () => {
@@ -142,6 +148,35 @@ describe("the shared click", () => {
       page.result.start(70, 4);
       expect(presses().at(-1)).toMatchObject({ t: "start", n: 4 });
     }
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("a new tempo goes on in the bar it came in, on both sides", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("document", { visibilityState: "visible" });
+    const { useSharedMetronome } = await import("./useSharedMetronome");
+    const sent: { t: string; place?: number }[] = [];
+    const channel = {
+      readyState: "open",
+      send: (data: string) => sent.push(JSON.parse(data)),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as RTCDataChannel;
+    const page = mount(() => useSharedMetronome(channel, "host"));
+    page.result.start(60, 4);
+    expect(sent.at(-1)).not.toHaveProperty("place");
+    // Just before the third beat: 800 ms of lead, two seconds and a bit.
+    vi.advanceTimersByTime(800 + 1700);
+    page.result.start(120, 4);
+    expect(sent.at(-1)).toMatchObject({ bpm: 120, place: 2 });
+    // Three beats of the new tempo on, the bar has come round.
+    vi.advanceTimersByTime(300 + 1200);
+    page.result.start(100, 4);
+    expect(sent.at(-1)).toMatchObject({ bpm: 100, place: 1 });
+    // Another number of beats begins its own bar.
+    page.result.start(100, 3);
+    expect(sent.at(-1)).not.toHaveProperty("place");
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });

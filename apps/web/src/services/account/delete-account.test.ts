@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { AppleAccountError } from "../sign-in/sign-in-method";
 import {
   AccountNotDeletedError,
+  DELETE_IN_THE_APP,
   deleteAccountInOrder,
   SIGN_IN_NOT_CONFIRMED,
   type AccountDeletionSteps,
@@ -43,6 +45,16 @@ describe("deleteAccountInOrder", () => {
     });
     await expect(deleteAccountInOrder(steps)).rejects.toThrow(
       SIGN_IN_NOT_CONFIRMED,
+    );
+    expect(calls).toEqual(["sign-in"]);
+  });
+
+  it("sends an account made with Apple to the iPhone app", async () => {
+    const { calls, steps } = fakeSteps(async () => {
+      throw new AppleAccountError();
+    });
+    await expect(deleteAccountInOrder(steps)).rejects.toThrow(
+      DELETE_IN_THE_APP,
     );
     expect(calls).toEqual(["sign-in"]);
   });

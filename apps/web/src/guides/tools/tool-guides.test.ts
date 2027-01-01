@@ -12,7 +12,7 @@ import type { ToolGuide } from "./types";
 
 /** The words each guide had on its `updated` day. */
 const WORDS: Record<string, string> = {
-  "standard-metronome": "c67c92e0",
+  "standard-metronome": "fa8386d8",
   "chord-play-along": "06588d5a",
   "chromatic-tuner": "256ed000",
   "vocal-warm-ups": "435f0b4f",
