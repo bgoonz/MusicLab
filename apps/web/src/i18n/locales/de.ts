@@ -353,7 +353,9 @@ const catalog: Catalog = {
   "Live-lesson relay, 1 hour": "Relay für Live-Unterricht, 1 Stunde",
   "Page help question": "Frage zur Seitenhilfe",
   "Refund didn't go through; credits restored": "Erstattung fehlgeschlagen; Credits wiederhergestellt",
-  "Refunded to your card": "Auf deine Karte erstattet",
+  "Refund to your card": "Erstattung auf deine Karte",
+  "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.":
+    "Wir konnten die Erstattung nicht bestätigen. Sieh in einer Minute unter „Aktivität“ in „Tarif & Abrechnung“ nach, bevor du noch einmal fragst.",
   "Added by Practice Lab": "Von Practice Lab gutgeschrieben",
   "Adjustment": "Korrektur",
   "Refunds and cancellations": "Erstattungen und Stornierungen",
@@ -653,6 +655,8 @@ const catalog: Catalog = {
   "Where should I start?": "Wo fange ich an?",
   "Sign in to use this: it shares things with other people.": "Melde dich an, um das zu nutzen: Hier teilst du Dinge mit anderen.",
   "Needs an account.": "Braucht ein Konto.",
+  "Without an account everything is kept on this device. **Sign in** (in Settings) to keep it in your account and use it on other devices.":
+    "Ohne Konto bleibt alles auf diesem Gerät. **Melde dich an** (in den Einstellungen), um alles in deinem Konto zu behalten und auf anderen Geräten zu nutzen.",
   "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Ohne Konto bleibt alles in diesem Browser. **Melde dich an** (im Menü), um alles in deinem Konto zu behalten, es auf anderen Geräten zu nutzen, in der Community zu veröffentlichen und Live-Unterricht zu haben.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Die [Einstellungen](/settings) gelten überall: Standardtempo, Klang und Schlüssel für Tools, der Routine-Timer und das Design.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Die [Einstellungen](/settings) gelten überall: Standardtempo, Klang und Schlüssel für Tools, der Routine-Timer, dein Instrument für die KI und das Design.",
@@ -968,6 +972,8 @@ const catalog: Catalog = {
   "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.": "Meldungen kommen von einem Konto, damit wir nachfassen und Missbrauch stoppen können. Melde dich an, dann öffnet sich das Meldeformular. Um die Tools dieser Person ab sofort nicht mehr zu sehen, nutz „{name} blockieren“.",
   "by {name} · version {version} · updated {date}": "von {name} · Version {version} · aktualisiert am {date}",
   "Rated 13+": "Ab 13 Jahren",
+  "You published this. You can change it, and choose which version is public, on the website.":
+    "Du hast das veröffentlicht. Auf der Website kannst du es ändern und wählen, welche Version öffentlich ist.",
   "You published this. Edit your original, then choose which version is public from its page.": "Du hast das veröffentlicht. Bearbeite dein Original und wähl dann auf seiner Seite, welche Version öffentlich ist.",
   "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.": "Du hast das veröffentlicht, aber das Original ist nicht mehr in deiner Bibliothek (es wurde gelöscht). „Veröffentlichung zurückziehen“ nimmt es aus der Community.",
   "This tool didn't load.": "Dieses Tool wurde nicht geladen.",
@@ -1274,6 +1280,22 @@ const catalog: Catalog = {
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Von {site}. Aktualisiert am {date}.",
+
+  // guides/app-words.ts
+  "Drag routines onto days to plan a week.":
+    "Zieh Routinen auf Tage, um eine Woche zu planen.",
+  "Open a recording, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.":
+    "Öffne eine Aufnahme, loope die schwierigen Takte, verlangsame sie, ohne die Tonhöhe zu ändern, und steigere dich wieder bis zum Originaltempo.",
+  "Keep a practice tool as a file, or send someone a copy that runs in any browser.":
+    "Speichere ein Übe-Tool als Datei oder schick jemandem eine Kopie, die in jedem Browser läuft.",
+  "**Saved automatically.** Every tool is saved on this device, or in your account when you're signed in, so it's on every device.":
+    "**Automatisch gespeichert.** Jedes Tool wird auf diesem Gerät gespeichert, oder in deinem Konto, wenn du angemeldet bist, und ist so auf jedem Gerät da.",
+  "**Export** a tool as one `.html` file to keep or send it. It opens in any browser.":
+    "**Exportiere** ein Tool als eine `.html`-Datei, um es aufzubewahren oder zu verschicken. Sie öffnet sich in jedem Browser.",
+  "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored on this device. Microphone timing (measured from the bar above tools that listen) is kept per device.":
+    "Ohne Konto werden deine Tools, Versionen, dein Fortschritt, Unterrichtsstunden, Routinen und Einstellungen auf diesem Gerät gespeichert. Das Mikrofon-Timing (gemessen über die Leiste über Tools, die zuhören) wird pro Gerät gespeichert.",
+  "This is about the website: the app has no AI builder. When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.":
+    "Das betrifft die Website; in der App gibt es keinen KI-Builder. Wenn du ein Tool erstellst oder änderst, eine Unterrichtsstunde aufbereitest oder den Planer nutzt, geht, was du eingegeben hast (und das betroffene Tool oder die Stunde), an OpenRouter und das gewählte Modell. Mit eigenem Schlüssel geht es direkt aus deinem Browser; mit der kostenlosen KI läuft es über den Server von Practice Lab, der die Kosten, ob es geklappt hat, und den Titel des neuen Tools speichert, nicht deine Eingabe. Er behält außerdem das fertige Ergebnis bis zu zwei Tage, damit dein Browser es abholen kann, wenn die Verbindung abbricht.",
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Lerne, ein eigenes Übungs-Tool zu erstellen, Unterrichtsnotizen in getimte Übungen zu verwandeln und dein Üben mit Routinen und dem Kalender zu planen.",

@@ -294,7 +294,6 @@ export function recordCollected(
 // ---------- builds that finish away from the Workshop ----------
 
 let workshopsOpen = 0;
-export const workshopOpen = () => workshopsOpen > 0;
 const finishedListeners = new Set<(entry: BuildEntry) => void>();
 
 /** The Workshop calls this while it's on screen, so finished builds are announced only elsewhere. */
@@ -303,9 +302,22 @@ export function useWorkshopPresence() {
     workshopsOpen++;
     return () => {
       workshopsOpen--;
+      if (workshopsOpen === 0) pickedFor = null;
     };
   }, []);
 }
+
+/** Whose builds the open Workshop has looked through for the one it collects itself. */
+let pickedFor: string | null = null;
+
+/** The Workshop has taken the newest build left running, if any: the others are saved like on any page. */
+export function workshopPicked(owner: string) {
+  pickedFor = owner;
+}
+
+/** An open Workshop is about to take the newest build this device left running. */
+export const workshopWillPick = (owner: string) =>
+  workshopsOpen > 0 && pickedFor !== owner;
 
 /** Hear about builds that finished while no Workshop was open. */
 export function onBackgroundFinish(listener: (entry: BuildEntry) => void) {

@@ -24,10 +24,7 @@ vi.mock("react", () => ({
       },
     ];
   },
-  useEffect: (
-    effect: () => void | (() => void),
-    deps?: readonly unknown[],
-  ) => {
+  useEffect: (effect: () => void | (() => void), deps?: readonly unknown[]) => {
     react.effects.push(effect);
     react.deps.push(deps);
   },
@@ -49,6 +46,7 @@ const fake = vi.hoisted(() => ({
   finished: [] as unknown[],
   reopened: [] as string[],
   started: 0,
+  picked: 0,
 }));
 vi.mock("../../app/ai/ai", () => ({ useAi: () => fake.ai }));
 vi.mock("../../app/services", () => ({
@@ -70,6 +68,7 @@ vi.mock("../../services/ai/builds/build-history", () => ({
     return { id, mode: "create", startedAt: 0, run: { id: "r", attempt: 0 } };
   },
   forgetBuildRun: () => {},
+  workshopPicked: () => fake.picked++,
 }));
 vi.mock("../../services/analytics/funnel", () => ({
   reportFunnel: () => {},
@@ -91,12 +90,18 @@ vi.mock("../../services/ai/builds/generation", () => ({ FREE_API: "" }));
 
 // A failed save is told at once here (the real one waits between its tries).
 vi.mock("../../services/ai/builds/unsaved-build", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../services/ai/builds/unsaved-build")>()),
+  ...(await importOriginal<
+    typeof import("../../services/ai/builds/unsaved-build")
+  >()),
   saveWithRetry: (save: () => Promise<unknown>) => save(),
 }));
 
 import { loadUnsavedBuilds } from "../../services/ai/builds/unsaved-build";
-import { savePausedBuild, loadPausedBuild } from "../../services/ai/builds/paused-build";
+import {
+  savePausedBuild,
+  loadPausedBuild,
+  rememberRunningBuild,
+} from "../../services/ai/builds/paused-build";
 import { ServerError } from "../../services/credits/paid-limit";
 import type { RunOutcome } from "./delivery";
 import { totalCost } from "./run-cost";
@@ -313,6 +318,70 @@ it("replacing the build that was in the way of a Continue still carries on from 
   expect(generator.generate.mock.calls[1]![0]).toMatchObject({
     resume: "run-1",
   });
+});
+
+/** Opens the Workshop with this run left from before a reload, and what the Worker says became of it. */
+async function reopenWith(status: object) {
+  const { deps, generator } = setup();
+  Object.assign(generator, { kind: "free", runStatus: async () => status });
+  Object.assign(fake.ai, { ready: true, runLookup: () => generator });
+  fake.collectable = [
+    {
+      id: "h1",
+      mode: "create",
+      startedAt: Date.now(),
+      run: { id: "run-2", attempt: 0 },
+    },
+  ];
+  fake.picked = 0;
+  react.effects = [];
+  // eslint-disable-next-line react-hooks/rules-of-hooks -- as in setup
+  useGeneration(deps);
+  for (const effect of react.effects) effect();
+  await flush();
+  await flush();
+}
+const continued = {
+  ...ranShort,
+  resumeRunId: "run-2",
+  carriedFrom: {
+    resumeRunId: "run-1",
+    code: "credits_short",
+    pausedAt: ranShort.pausedAt,
+  },
+} as typeof ranShort;
+const interrupted = {
+  status: "failed",
+  error: "It was interrupted.",
+  code: "interrupted",
+};
+
+it("a Continue remembers what it carries on, for when its page closes", async () => {
+  savePausedBuild("u1", ranShort);
+  const { generation } = setup();
+  generation.continuePaused();
+  expect(JSON.parse(storage.get(runningKey)!)).toMatchObject([
+    { carriedFrom: { resumeRunId: "run-1", code: "credits_short" } },
+  ]);
+});
+
+it("a Continue that failed while its page was closed is offered again, its draft included", async () => {
+  rememberRunningBuild("u1", continued);
+  await reopenWith(interrupted);
+  expect(state()).toMatchObject({ busy: false, paused: true });
+  expect(loadPausedBuild("u1", "/new")).toEqual(ranShort);
+  // The older builds left running needn't wait for this page to be left.
+  expect(fake.picked).toBe(1);
+});
+
+it("one collected on another tool's page says where its Continue is, instead of offering one that does nothing", async () => {
+  rememberRunningBuild("u1", { ...continued, path: "/t/a/edit" });
+  await reopenWith(interrupted);
+  expect(state()).not.toHaveProperty("paused");
+  expect(loadPausedBuild("u1", "/t/a/edit")).not.toBeNull();
+  expect(fake.finished).toEqual([
+    expect.objectContaining({ page: "/t/a/edit", away: true }),
+  ]);
 });
 
 it("a Continue the musician cancels isn't offered again", async () => {

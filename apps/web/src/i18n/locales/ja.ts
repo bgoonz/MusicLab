@@ -353,7 +353,9 @@ const catalog: Catalog = {
   "Live-lesson relay, 1 hour": "ライブレッスン中継（1時間）",
   "Page help question": "ページヘルプの質問",
   "Refund didn't go through; credits restored": "返金に失敗したため、クレジットを戻しました",
-  "Refunded to your card": "カードに返金済み",
+  "Refund to your card": "カードへの返金",
+  "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.":
+    "返金を確認できませんでした。もう一度申し込む前に、1分ほど待って「プランとお支払い」の「履歴」を見てください。",
   "Added by Practice Lab": "Practice Lab が追加",
   "Adjustment": "調整",
   "Refunds and cancellations": "返金とキャンセル",
@@ -653,6 +655,8 @@ const catalog: Catalog = {
   "Where should I start?": "どこから始めればいい？",
   "Sign in to use this: it shares things with other people.": "ほかの人と共有する機能のため、ログインが必要です。",
   "Needs an account.": "アカウントが必要です。",
+  "Without an account everything is kept on this device. **Sign in** (in Settings) to keep it in your account and use it on other devices.":
+    "アカウントがない場合、すべてこの端末に保存されます。**ログイン**（設定の中）すると、アカウントに保存してほかの端末でも使えます。",
   "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "アカウントがない場合、すべてこのブラウザに保存されます。**ログイン**（メニューの中）すると、アカウントに保存してほかのデバイスで使えるほか、コミュニティへの公開やライブレッスンもできます。",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、テーマを設定できます。",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "[設定](/settings)はどこにでも適用されます。ツールの既定のテンポ・音色・音部記号、ルーティンのタイマー、AI に伝える楽器、テーマを設定できます。",
@@ -968,6 +972,8 @@ const catalog: Catalog = {
   "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.": "報告はアカウントから行います。対応や不正利用の防止のためです。ログインすると報告フォームが開きます。この作成者のツールを今すぐ非表示にするには、「{name}をブロック」を使ってください。",
   "by {name} · version {version} · updated {date}": "{name} · バージョン {version} · 更新日 {date}",
   "Rated 13+": "13歳以上",
+  "You published this. You can change it, and choose which version is public, on the website.":
+    "これはあなたが公開したツールです。変更や、公開するバージョンの選択はウェブサイトでできます。",
   "You published this. Edit your original, then choose which version is public from its page.": "これはあなたが公開したツールです。元のツールを編集し、そのページで公開するバージョンを選んでください。",
   "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.": "これはあなたが公開したツールですが、元のツールはライブラリにもうありません（削除されました）。「公開を取り消す」でコミュニティから取り下げられます。",
   "This tool didn't load.": "このツールを読み込めませんでした。",
@@ -1274,6 +1280,22 @@ const catalog: Catalog = {
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "{site} 作成。{date}更新。",
+
+  // guides/app-words.ts
+  "Drag routines onto days to plan a week.":
+    "ルーティンを日付にドラッグして1週間の予定を組みます。",
+  "Open a recording, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.":
+    "録音を開き、難しい小節をループして、音の高さを変えずにテンポを落とし、少しずつ元の速さに戻します。",
+  "Keep a practice tool as a file, or send someone a copy that runs in any browser.":
+    "練習ツールをファイルとして保存したり、どのブラウザでも動くコピーを誰かに送ったりできます。",
+  "**Saved automatically.** Every tool is saved on this device, or in your account when you're signed in, so it's on every device.":
+    "**自動で保存。** ツールはすべてこの端末に、ログイン中はアカウントに保存されるので、どの端末でも使えます。",
+  "**Export** a tool as one `.html` file to keep or send it. It opens in any browser.":
+    "ツールを1つの `.html` ファイルとして**エクスポート**すれば、保管したり送ったりできます。どのブラウザでも開けます。",
+  "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored on this device. Microphone timing (measured from the bar above tools that listen) is kept per device.":
+    "アカウントがない場合、ツール、版、練習の記録、レッスン、ルーティン、設定はこの端末に保存されます。マイクのタイミング（音を聞くツールの上のバーで測定）は端末ごとに保存されます。",
+  "This is about the website: the app has no AI builder. When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.":
+    "これはウェブサイトについての説明です。アプリには AI でツールを作る機能はありません。ツールを作ったり変更したり、レッスンを整理したり、プランナーを使ったりすると、入力した内容（と対象のツールやレッスン）が OpenRouter と選んだモデルに送られます。自分のキーならブラウザから直接送られます。無料の AI では Practice Lab のサーバーを経由し、サーバーには費用、成功したかどうか、新しいツールのタイトルが残り、入力内容は残りません。また、接続が切れてもブラウザが受け取れるよう、できあがった結果を最長 2 日間保管します。",
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "自分専用の練習ツールの作り方、レッスンのメモを時間付きのドリルにする方法、ルーティンとカレンダーで音楽の練習を予定に組む方法を紹介します。",

@@ -353,7 +353,9 @@ const catalog: Catalog = {
   "Live-lesson relay, 1 hour": "Repetidor de clase en vivo, 1 hora",
   "Page help question": "Pregunta de ayuda de la página",
   "Refund didn't go through; credits restored": "El reembolso no se completó; créditos restituidos",
-  "Refunded to your card": "Reembolsado a tu tarjeta",
+  "Refund to your card": "Reembolso a tu tarjeta",
+  "We couldn't confirm the refund. Look at Activity in Plan & billing in a minute, before you ask again.":
+    "No pudimos confirmar el reembolso. Mira \"Actividad\" en \"Plan y facturación\" dentro de un minuto, antes de volver a pedirlo.",
   "Added by Practice Lab": "Añadidos por Practice Lab",
   "Adjustment": "Ajuste",
   "Refunds and cancellations": "Reembolsos y cancelaciones",
@@ -653,6 +655,8 @@ const catalog: Catalog = {
   "Where should I start?": "¿Por dónde empiezo?",
   "Sign in to use this: it shares things with other people.": "Inicia sesión para usar esto: comparte cosas con otras personas.",
   "Needs an account.": "Necesita una cuenta.",
+  "Without an account everything is kept on this device. **Sign in** (in Settings) to keep it in your account and use it on other devices.":
+    "Sin cuenta, todo se guarda en este dispositivo. **Inicia sesión** (en Ajustes) para guardarlo en tu cuenta y usarlo en otros dispositivos.",
   "Without an account everything is kept in this browser. **Sign in** (in the menu) to keep it in your account, use it on other devices, publish to the community and have live lessons.": "Sin cuenta, todo se guarda en este navegador. **Inicia sesión** (en el menú) para guardarlo en tu cuenta, usarlo en otros dispositivos, publicar en la comunidad y tener clases en vivo.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas y el tema.",
   "[Settings](/settings) apply everywhere: default tempo, sound and clef for tools, the routine timer, your instrument for AI and the theme.": "Los [Ajustes](/settings) se aplican en todas partes: tempo, sonido y clave predeterminados para las herramientas, el temporizador de rutinas, tu instrumento para la IA y el tema.",
@@ -968,6 +972,8 @@ const catalog: Catalog = {
   "Reports come from an account, so we can follow up and stop misuse. Sign in and the report form opens. To stop seeing this creator's tools now, use Block {name}.": "Los reportes se hacen desde una cuenta, para poder hacer seguimiento y frenar los abusos. Inicia sesión y se abrirá el formulario de reporte. Para dejar de ver las herramientas de esta persona ahora, usa «Bloquear a {name}».",
   "by {name} · version {version} · updated {date}": "de {name} · versión {version} · actualizada el {date}",
   "Rated 13+": "Para mayores de 13",
+  "You published this. You can change it, and choose which version is public, on the website.":
+    "La publicaste tú. En el sitio web puedes cambiarla y elegir qué versión es pública.",
   "You published this. Edit your original, then choose which version is public from its page.": "La publicaste tú. Edita tu original y luego elige desde su página qué versión es pública.",
   "You published this, but its original isn't in your library any more (it was deleted). Unpublish takes it out of the community.": "La publicaste tú, pero su original ya no está en tu biblioteca (se borró). «Retirar de la comunidad» la quita de la comunidad.",
   "This tool didn't load.": "Esta herramienta no se cargó.",
@@ -1274,6 +1280,22 @@ const catalog: Catalog = {
 
   // guides/GuidesPage.tsx
   "By {site}. Updated {date}.": "Por {site}. Actualizado el {date}.",
+
+  // guides/app-words.ts
+  "Drag routines onto days to plan a week.":
+    "Arrastra rutinas a los días para planificar una semana.",
+  "Open a recording, loop the hard bars, slow them down without changing the pitch, and work back up to full speed.":
+    "Abre una grabación, repite en bucle los compases difíciles, ralentízalos sin cambiar el tono y vuelve poco a poco a la velocidad original.",
+  "Keep a practice tool as a file, or send someone a copy that runs in any browser.":
+    "Guarda una herramienta de práctica como archivo o envía a alguien una copia que funciona en cualquier navegador.",
+  "**Saved automatically.** Every tool is saved on this device, or in your account when you're signed in, so it's on every device.":
+    "**Se guarda solo.** Cada herramienta se guarda en este dispositivo, o en tu cuenta si has iniciado sesión, así que está en todos tus dispositivos.",
+  "**Export** a tool as one `.html` file to keep or send it. It opens in any browser.":
+    "**Exporta** una herramienta como un único archivo `.html` para guardarla o enviarla. Se abre en cualquier navegador.",
+  "Without an account, your tools, versions, saved progress, lessons, routines and settings are stored on this device. Microphone timing (measured from the bar above tools that listen) is kept per device.":
+    "Sin cuenta, tus herramientas, versiones, progreso guardado, clases, rutinas y ajustes se guardan en este dispositivo. El retardo del micrófono (medido desde la barra sobre las herramientas que escuchan) se guarda por dispositivo.",
+  "This is about the website: the app has no AI builder. When you build or change a tool, clean up a lesson, or use the planner, what you typed (and the tool or lesson involved) goes to OpenRouter and the model you chose. With your own key it goes straight from your browser; with free hosted AI it goes through Practice Lab's server, which keeps the cost, whether it worked, and the new tool's title, not what you typed. It also keeps the finished result for up to two days, so your browser can collect it if the connection breaks.":
+    "Esto se refiere al sitio web; la app no crea herramientas con IA. Cuando creas o cambias una herramienta, ordenas una clase o usas el planificador, lo que escribiste (y la herramienta o la clase en cuestión) va a OpenRouter y al modelo que elegiste. Con tu propia clave va directamente desde tu navegador; con la IA gratuita alojada pasa por el servidor de Practice Lab, que guarda el coste, si funcionó y el título de la nueva herramienta, no lo que escribiste. También guarda el resultado terminado hasta dos días, para que tu navegador pueda recogerlo si se corta la conexión.",
 
   // guides/messages.ts
   "Learn how to build a custom practice tool, turn lesson notes into timed drills, and schedule your music practice with routines and the calendar.": "Aprende a crear una herramienta de práctica a tu medida, convertir tus notas de clase en ejercicios cronometrados y organizar tu práctica musical con rutinas y el calendario.",

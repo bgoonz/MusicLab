@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { sendAgain } from "./keeping-edits";
+import { parseUserSettings } from "@practice-lab/protocol";
+import { keepingEdits, sendAgain } from "./keeping-edits";
+import { routineEditsKey } from "./kept-edits-key";
 
 let page: { visibilityState: string; shown: () => void; online: () => void };
 beforeEach(() => {
@@ -63,4 +65,34 @@ it("asks less and less often, and at once when the page is shown or back online"
   page.online();
   await vi.advanceTimersByTimeAsync(0);
   expect(kind.flush).toHaveBeenCalledTimes(tries + 2);
+});
+
+it("a backup, read from the server, has the edit that waits here", async () => {
+  const kept = new Map([
+    [
+      routineEditsKey("u"),
+      JSON.stringify({
+        r1: {
+          opened: { title: "Old", drills: [] },
+          edited: { title: "New", drills: [] },
+        },
+      }),
+    ],
+  ]);
+  vi.stubGlobal("navigator", { onLine: false });
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: () => {},
+    removeItem: () => {},
+  });
+  const stores = {
+    routines: { list: async () => [{ id: "r1", title: "Old", drills: [] }] },
+    lessons: { list: async () => [] },
+    settings: { load: async () => parseUserSettings({}) },
+  };
+  const storage = {
+    repositories: () => ({ ...stores, fromServer: () => stores }),
+  } as unknown as Parameters<typeof keepingEdits>[0];
+  const server = keepingEdits(storage).repositories("u").fromServer!();
+  expect(await server.routines.list()).toMatchObject([{ title: "New" }]);
 });

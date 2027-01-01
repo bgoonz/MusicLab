@@ -15,6 +15,7 @@ import {
 import {
   loadPausedBuild,
   rememberRunningBuild,
+  type PausedBuild,
 } from "../../services/ai/builds/paused-build";
 import {
   IndexedDbToolRepository,
@@ -23,10 +24,12 @@ import {
 import { collectWaitingBuilds, saveWaitingBuild } from "./collect-builds";
 import { onToolCollected } from "./tool-collected";
 
-const presence = vi.hoisted(() => ({ open: false }));
+const presence = vi.hoisted(() => ({ willPick: false }));
 vi.mock("../../services/ai/builds/build-history", async (original) => ({
-  ...(await original<typeof import("../../services/ai/builds/build-history")>()),
-  workshopOpen: () => presence.open,
+  ...(await original<
+    typeof import("../../services/ai/builds/build-history")
+  >()),
+  workshopWillPick: () => presence.willPick,
 }));
 
 const OWNER = "ann";
@@ -158,7 +161,7 @@ describe("collecting a build whose page was closed", () => {
   });
 
   it("one this device started is looked for again while the Workshop is open", async () => {
-    presence.open = true;
+    presence.willPick = true;
     startBuild(OWNER, {
       mode: "create",
       prompt: "a drone",
@@ -167,7 +170,7 @@ describe("collecting a build whose page was closed", () => {
     expect(await collect(repo(), worker(waiting(), done()))).toEqual({
       running: true,
     });
-    presence.open = false;
+    presence.willPick = false;
   });
 
   it("one that can't be saved now still waits", async () => {
@@ -292,7 +295,7 @@ describe("a build that failed with its page closed", () => {
       resumable,
     } as RunStatus);
 
-  const remembered = () => {
+  const remembered = (more: Partial<PausedBuild> = {}) => {
     started();
     rememberRunningBuild(OWNER, {
       request: { mode: "create", prompt: "a drone" },
@@ -302,7 +305,8 @@ describe("a build that failed with its page closed", () => {
       path: "/new",
       resumeRunId: runId,
       code: "credits_short",
-      pausedAt: 1,
+      pausedAt: Date.now(),
+      ...more,
     });
   };
 
@@ -321,6 +325,43 @@ describe("a build that failed with its page closed", () => {
     const paused = loadPausedBuild(OWNER, "/new");
     expect(paused?.request).toMatchObject({ prompt: "a drone" });
     expect(paused?.resumeRunId).toBeUndefined();
+  });
+
+  it("short of credits: another build started since doesn't take its Continue away", async () => {
+    remembered();
+    remembered({ path: "/t/b/edit", resumeRunId: "run-b" });
+    await collect(repo(), short());
+    expect(loadPausedBuild(OWNER, "/new")?.resumeRunId).toBe(runId);
+  });
+
+  describe("a Continue", () => {
+    const from = {
+      resumeRunId: "run-first",
+      code: "credits_short" as const,
+      pausedAt: Date.now() - 60_000,
+    };
+    const failed = (code: string) =>
+      worker(waiting({ status: "failed" }), {
+        status: "failed",
+        error: "It was interrupted.",
+        code,
+      } as RunStatus);
+
+    it("that failed for another reason is offered again, with the draft it carried on", async () => {
+      remembered({ carriedFrom: from });
+      await collect(repo(), failed("interrupted"));
+      expect(loadPausedBuild(OWNER, "/new")).toMatchObject({
+        ...from,
+        request: { prompt: "a drone" },
+      });
+      expect(told).toEqual([expect.objectContaining({ page: "/new" })]);
+    });
+
+    it("that was cancelled isn't", async () => {
+      remembered({ carriedFrom: from });
+      await collect(repo(), failed("cancelled"));
+      expect(loadPausedBuild(OWNER, "/new")).toBeNull();
+    });
   });
 
   it("short of credits: another device says where to continue, once, and leaves it for that one", async () => {

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link, useParams } from "react-router";
 import { shareImage, usePageMeta } from "../app/page-meta";
 import { classes } from "../app/interaction/classes";
@@ -19,6 +20,7 @@ import { useListedTemplates } from "../library/templates/useTemplateStatus";
 import { GUIDE_DATES } from "./dates";
 import { TOOL_GUIDES, toolGuidePath } from "./tools/tool-guides";
 import { GUIDES, guideBySlug, type Guide } from "./guides";
+import { inTheApp } from "./app-words";
 import { Art, type Drawing } from "../art/Art";
 import {
   bookArt,
@@ -85,7 +87,7 @@ function GuideCards({ audience }: { audience: Guide["audience"] }) {
               <Art drawing={GUIDE_ART[guide.slug] ?? bookArt} />
             </span>
             <strong>{t(guide.title)}</strong>
-            <span>{t(guide.summary)}</span>
+            <span>{t((IS_NATIVE ? inTheApp(guide) : guide).summary)}</span>
             <Icon name="arrow" size={18} />
           </Card>
         </li>
@@ -179,7 +181,11 @@ const guideDay = (slug: string) =>
 export function GuidePage() {
   const T = localize(GUIDES_PAGE);
   const { slug = "" } = useParams();
-  const guide = guideBySlug(slug);
+  const words = guideBySlug(slug);
+  const guide = useMemo(
+    () => (words && IS_NATIVE ? inTheApp(words) : words),
+    [words],
+  );
   const shown = useListed();
   usePageMeta(
     guide ? `${t(guide.title)} · ${SITE_NAME}` : T.notFound.metaTitle,
